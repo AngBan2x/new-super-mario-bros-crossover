@@ -45,3 +45,15 @@ Pendiente de fidelidad: hitbox exacto, ancho/alto por apariencia, reglas de coli
 6. **UI y flujo**: titulo, seleccion de personaje, HUD, menus, mundos, game over, guardado.
 7. **Personajes**: Luigi y luego los ~20 personajes crossover (Mega Man, Simon, Samus, Link, Ryu, Bill, Pit, ...), cada uno con su fisica y armas.
 8. **Modernizacion**: gamepad, pantalla completa, remapeo de teclas, PWA/offline, editor de niveles.
+
+## Backlog (documentado para mas adelante)
+### Launcher / script de inicializacion
+Un unico comando (p. ej. `python3 tools/setup.py` o `npm run setup` + `npm run play`) que deje el proyecto jugable desde cero:
+1. Crear `original/` si no existe y buscar ahi el `.exe` (o un `.zip` que lo contenga, descomprimiendolo).
+2. Si falta el archivo: mensaje claro con instrucciones (donde colocarlo, nombre esperado) y codigo de salida distinto de 0; no continuar.
+3. Verificar requisitos (Node >= 22, Python 3 + Pillow) y avisar de lo que falte.
+4. Ejecutar `tools/extract_swf.py original/supermariobroscrossover.exe web/public/assets`, con manejo de errores (archivo corrupto, trailer de proyector no encontrado, disco lleno).
+5. Ejecutar `npm install` en `web/` si falta `node_modules/`.
+6. Omitir pasos ya hechos (idempotente) y ofrecer `--force` para re-extraer.
+7. Arrancar `npm run dev` (opcional: abrir el navegador).
+Consideraciones: validar el `.exe` (tamano/hash conocido) para detectar versiones distintas; no ejecutar nunca el binario, solo parsearlo.
