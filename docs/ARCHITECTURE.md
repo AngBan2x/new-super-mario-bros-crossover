@@ -38,8 +38,8 @@ Hecho: parser de niveles XML (33+52+32 niveles parseados), bucle de paso fijo, f
 Pendiente de fidelidad: hitbox exacto, ancho/alto por apariencia, reglas de colision del original (`LevObj`/`Ground`).
 
 ## Fases siguientes (a discutir)
-2. **Graficos**: portar el sistema tema/paleta/skin (`BmdInfo`, `BackgroundInfo`, `Palette`) para componer tiles y sprites reales a partir de los PNG; animaciones.
-3. **Objetos de nivel**: bloques de item y ladrillos (golpe desde abajo), monedas, tuberias/transporte entre areas, banderas, plataformas moviles.
+2. **Graficos** (dividida en 2A atlas y tiles, 2B Mario, 2C paletas/temas/skins; ver [`PHASE2.md`](PHASE2.md)): sprites y tiles reales a partir de los PNG y los clips `MovieClipInfo` del SWF.
+3. **Objetos de nivel**: bloques de item y ladrillos (golpe desde abajo), monedas, tuberias/transporte entre areas, banderas, plataformas moviles, **checkpoints** (campo `LOCKED_CP` del XML; hoy Mario reaparece al inicio).
 4. **Enemigos y pickups**: IA de enemigos, pisotones, hongo/flor/estrella, proyectiles, dano y muerte.
 5. **Audio**: libgme WASM, SFX, musica por nivel y efectos de musica.
 6. **UI y flujo**: titulo, seleccion de personaje, HUD, menus, mundos, game over, guardado.
