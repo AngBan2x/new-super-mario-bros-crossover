@@ -3,3 +3,6 @@ web/dist/
 # Assets extraidos del juego original: contenido con copyright de terceros (Nintendo, Capcom, Konami, etc.).
 # Se generan localmente con tools/extract_swf.py; NO se versionan.
 web/public/assets/
+
+# Carpeta local para el .exe/.zip original del juego (no versionar)
+original/
