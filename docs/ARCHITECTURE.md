@@ -25,14 +25,23 @@ Parsea el SWF embebido (no ejecuta nada) y produce:
 | `smbc/messageBoxes` | `ui/*` |
 | `explodingRabbit/cross/games`, `smbc/sound` | `audio/*` |
 
-## Decisiones abiertas
-1. **Música**: 436 archivos de chiptune de consola. Opciones: (a) emulador a WASM (game-music-emu) con AudioWorklet, fiel y compacto (28 MB de fuente); (b) pre-renderizar a OGG/Opus, simple pero pesado. Recomendado: (a).
-2. **Física**: el original va a 24 fps de Flash; hay que portar la lógica a timestep fijo para conservar el "feel".
-3. **Licencias**: los assets de terceros no se redistribuyen; cada usuario los extrae de su copia.
+## Decisiones tomadas
+1. **Musica**: game-music-emu (libgme) compilado a WASM + AudioWorklet. Los 436 archivos de consola se cargan tal cual.
+2. **Tiempo y fotogramas**: simulacion de paso fijo a 60 Hz (`core/fixedStep.ts`), desacoplada del render.
+   - El original es *time-based* (velocidades en px/s, friccion con `pow(f, dt)`), asi que el "game feel" se conserva portando las constantes tal cual.
+   - FPS maximo seleccionable (15/20/30/45/60, tope 60). **Frameskip ON**: si el render llega tarde se simulan varios pasos y se mantiene la velocidad real. **OFF**: maximo 1 paso por frame (el juego se ralentiza, como en Flash).
+3. **Resolucion**: 512x480 logicos, tiles de 32 px (16 px nativos x2), igual que el original.
+4. **Licencias**: los assets de terceros no se redistribuyen; cada usuario los extrae de su copia.
 
-## Fases
-1. Núcleo: bucle fijo, tilemap desde XML, Mario base, cámara.
-2. Enemigos, pickups, bloques, nivel 1-1 jugable.
-3. Audio (SFX y música) y UI (menús, selección de personaje).
-4. Resto de personajes y juegos crossover.
-5. Modernización: gamepad, guardado local, pantalla completa, PWA.
+## Estado de la Fase 1
+Hecho: parser de niveles XML (33+52+32 niveles parseados), bucle de paso fijo, fisica de Mario (caminar/correr/derrapar/salto variable) y colision con tiles, camara, nivel 1-1 con placeholders. `npm test` en `web/` ejecuta las pruebas de humo.
+Pendiente de fidelidad: hitbox exacto, ancho/alto por apariencia, reglas de colision del original (`LevObj`/`Ground`).
+
+## Fases siguientes (a discutir)
+2. **Graficos**: portar el sistema tema/paleta/skin (`BmdInfo`, `BackgroundInfo`, `Palette`) para componer tiles y sprites reales a partir de los PNG; animaciones.
+3. **Objetos de nivel**: bloques de item y ladrillos (golpe desde abajo), monedas, tuberias/transporte entre areas, banderas, plataformas moviles.
+4. **Enemigos y pickups**: IA de enemigos, pisotones, hongo/flor/estrella, proyectiles, dano y muerte.
+5. **Audio**: libgme WASM, SFX, musica por nivel y efectos de musica.
+6. **UI y flujo**: titulo, seleccion de personaje, HUD, menus, mundos, game over, guardado.
+7. **Personajes**: Luigi y luego los ~20 personajes crossover (Mega Man, Simon, Samus, Link, Ryu, Bill, Pit, ...), cada uno con su fisica y armas.
+8. **Modernizacion**: gamepad, pantalla completa, remapeo de teclas, PWA/offline, editor de niveles.
