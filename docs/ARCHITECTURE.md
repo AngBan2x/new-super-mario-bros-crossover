@@ -46,6 +46,9 @@ Pendiente de fidelidad: hitbox exacto, ancho/alto por apariencia, reglas de coli
 7. **Personajes**: Luigi y luego los ~20 personajes crossover (Mega Man, Simon, Samus, Link, Ryu, Bill, Pit, ...), cada uno con su fisica y armas.
 8. **Modernizacion**: gamepad, pantalla completa, remapeo de teclas, PWA/offline, editor de niveles.
 
+## Pared invisible izquierda (hecho)
+Borde izquierdo de la camara como limite para Mario (ON por defecto, como la NES). Solo aplica donde la camara avanza unicamente hacia la derecha. Si algo lo empuja contra la pared y un solido a la vez, es aplastado (`Mario.crushed`, hoy reaparece al inicio). Tecla `W` **temporal**: cuando exista el menu de Pausa, la opcion se movera ahi y se quitara la tecla. Revisar en areas con scroll libre o camara fija (jefes).
+
 ## Backlog (documentado para mas adelante)
 ### Launcher / script de inicializacion
 Un unico comando (p. ej. `python3 tools/setup.py` o `npm run setup` + `npm run play`) que deje el proyecto jugable desde cero:

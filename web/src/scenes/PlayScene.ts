@@ -39,7 +39,7 @@ export class PlayScene extends Phaser.Scene {
       .setScrollFactor(0).setDepth(20);
 
     const kb = this.input.keyboard!;
-    this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,SHIFT,Z,F,OPEN_BRACKET,CLOSED_BRACKET') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,SHIFT,Z,F,W,OPEN_BRACKET,CLOSED_BRACKET') as Record<string, Phaser.Input.Keyboard.Key>;
     this.applySettings();
     this.cameras.main.setBounds(0, 0, this.area.cols * TILE, VIEW_H);
   }
@@ -74,6 +74,8 @@ export class PlayScene extends Phaser.Scene {
     const JD = Phaser.Input.Keyboard.JustDown;
     let changed = false;
     if (JD(this.keys.F!)) { this.settings.frameskip = !this.settings.frameskip; changed = true; }
+    // TEMPORAL: cuando exista el menu de pausa, esta opcion se movera ahi y se quitara la tecla W.
+    if (JD(this.keys.W!)) { this.settings.leftWall = !this.settings.leftWall; changed = true; }
     const i = (FPS_OPTIONS as readonly number[]).indexOf(this.settings.fps);
     if (JD(this.keys.OPEN_BRACKET!) && i > 0) { this.settings.fps = FPS_OPTIONS[i - 1]!; changed = true; }
     if (JD(this.keys.CLOSED_BRACKET!) && i < FPS_OPTIONS.length - 1) { this.settings.fps = FPS_OPTIONS[i + 1]!; changed = true; }
@@ -87,9 +89,11 @@ export class PlayScene extends Phaser.Scene {
       left: k.LEFT!.isDown, right: k.RIGHT!.isDown,
       run: k.SHIFT!.isDown || k.Z!.isDown, jump: k.SPACE!.isDown || k.UP!.isDown,
     };
+    // La pared sigue al borde izquierdo de la camara (que solo avanza hacia la derecha).
+    this.mario.wallX = this.settings.leftWall ? this.cameraX : null;
     this.loop.advance(delta, (dt) => {
       this.mario.step(dt, inp);
-      if (this.mario.y > (this.area.rows + 2) * TILE) this.respawn();
+      if (this.mario.crushed || this.mario.y > (this.area.rows + 2) * TILE) this.respawn();
     });
 
     const m = this.mario;
@@ -98,9 +102,10 @@ export class PlayScene extends Phaser.Scene {
     this.cameraX = Math.max(this.cameraX, Math.min(m.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W));
     this.cameras.main.scrollX = Math.max(0, this.cameraX);
     this.hud.setText(
-      `fps max ${this.settings.fps} ([ ] cambiar)  frameskip ${this.settings.frameskip ? 'ON' : 'OFF'} (F)\n` +
-      `pasos/frame ${this.loop.lastSteps}  vx ${m.vx.toFixed(0)}  vy ${m.vy.toFixed(0)}  ${m.onGround ? 'suelo' : 'aire'}\n` +
+      `fps max ${this.settings.fps} ([ ])  frameskip ${this.settings.frameskip ? 'ON' : 'OFF'} (F)\n` +
+      `pared izq. ${this.settings.leftWall ? 'ON' : 'OFF'} (W)  ${m.onGround ? 'suelo' : 'aire'}  vx ${m.vx.toFixed(0)}\n` +
       '← → mover · Shift/Z correr · Espacio/↑ saltar',
     );
+
   }
 }

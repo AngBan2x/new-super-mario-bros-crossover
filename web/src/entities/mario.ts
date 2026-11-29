@@ -31,6 +31,10 @@ export class Mario {
   x = 0; y = 0; vx = 0; vy = 0;
   facing: 1 | -1 = 1;
   onGround = false;
+  /** Pared invisible izquierda (borde izquierdo de la camara). null = desactivada. */
+  wallX: number | null = null;
+  /** true si la pared lo dejo atrapado contra un solido en este paso (aplastado). */
+  crushed = false;
   private vxMax = MAX_WALK;
   private jumpRise = false;
   private jumpEnd = 0;
@@ -124,6 +128,13 @@ export class Mario {
       this.vx = 0;
     }
     this.x = nx;
+    this.crushed = false;
+    if (this.wallX !== null && this.x - HIT_W / 2 < this.wallX) {
+      this.x = this.wallX + HIT_W / 2;
+      if (this.vx < 0) this.vx = 0;
+      // Empujado contra la pared y contra un solido a la vez: aplastado (como en la NES).
+      if (this.overlaps(this.x, this.y)) this.crushed = true;
+    }
   }
 
   private moveY(dt: number): void {
