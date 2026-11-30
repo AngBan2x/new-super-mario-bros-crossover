@@ -17,3 +17,5 @@ public/*.swf
 *.swf
 .aistudio/
 assets/.aistudio/
+__pycache__/
+*.pyc
