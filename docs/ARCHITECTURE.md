@@ -26,6 +26,7 @@ Parsea el SWF embebido (no ejecuta nada) y produce:
 | `explodingRabbit/cross/games`, `smbc/sound` | `audio/*` |
 
 ## Decisiones tomadas
+0. **Proceso**: la documentacion se actualiza en el mismo commit que el cambio (`DEVELOPMENT.md`).
 1. **Musica**: game-music-emu (libgme) compilado a WASM + AudioWorklet. Los 436 archivos de consola se cargan tal cual.
 2. **Tiempo y fotogramas**: simulacion de paso fijo a 60 Hz (`core/fixedStep.ts`), desacoplada del render.
    - El original es *time-based* (velocidades en px/s, friccion con `pow(f, dt)`), asi que el "game feel" se conserva portando las constantes tal cual.
@@ -36,6 +37,9 @@ Parsea el SWF embebido (no ejecuta nada) y produce:
 ## Estado de la Fase 1
 Hecho: parser de niveles XML (33+52+32 niveles parseados), bucle de paso fijo, fisica de Mario (caminar/correr/derrapar/salto variable) y colision con tiles, camara, nivel 1-1 con placeholders. `npm test` en `web/` ejecuta las pruebas de humo.
 Pendiente de fidelidad: hitbox exacto, ancho/alto por apariencia, reglas de colision del original (`LevObj`/`Ground`).
+
+## Estado de la Fase 2
+2A y 2B completas; 2C y 2D parciales; 2E (motor de paletas y tablas de tema por nivel) es el siguiente paso. Detalle y hallazgos en [`PHASE2.md`](PHASE2.md). Reglas del proceso (incluida mantener esta documentacion al dia) en [`DEVELOPMENT.md`](DEVELOPMENT.md); controles y ejecucion en [`RUNNING.md`](RUNNING.md).
 
 ## Fases siguientes (a discutir)
 2. **Graficos** (dividida en 2A atlas y tiles, 2B Mario, 2C paletas/temas/skins; ver [`PHASE2.md`](PHASE2.md)): sprites y tiles reales a partir de los PNG y los clips `MovieClipInfo` del SWF.
