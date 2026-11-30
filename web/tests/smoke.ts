@@ -56,20 +56,20 @@ ok(r15n.simT < r15.simT * 0.6, `sin frameskip a 15 fps el juego se ralentiza (${
 ok(!isSolid([]) && isSolid([{ name: 'groundNormal', props: {} }]), 'isSolid basico');
 // Mario no atraviesa la pared izquierda ni el suelo
 const w = new Mario(a); w.x = 40; w.y = y0; for (let i = 0; i < 200; i++) w.step(SIM_DT, { ...idle, left: true });
-ok(w.x >= 12 - 1e-6, `pared izquierda respetada (x=${w.x.toFixed(1)})`);
+ok(w.x >= w.hitW / 2 - 1e-6, `pared izquierda respetada (x=${w.x.toFixed(1)})`);
 // Pared invisible: Mario no pasa del borde izquierdo de la camara; desactivada si wallX = null
 const pw = new Mario(a); pw.x = 400; pw.y = y0; pw.wallX = 300;
 for (let i = 0; i < 200; i++) pw.step(SIM_DT, { ...idle, left: true });
-ok(Math.abs(pw.x - (300 + 12)) < 1e-6 && pw.vx === 0, `pared de camara respetada (x=${pw.x.toFixed(1)})`);
+ok(Math.abs(pw.x - (300 + pw.hitW / 2)) < 1e-6 && pw.vx === 0, `pared de camara respetada (x=${pw.x.toFixed(1)})`);
 const pn = new Mario(a); pn.x = 400; pn.y = y0; pn.wallX = null;
 for (let i = 0; i < 60; i++) pn.step(SIM_DT, { ...idle, left: true });
 ok(pn.x < 300, `sin pared Mario puede retroceder (x=${pn.x.toFixed(1)})`);
 // Aplastado: la pared avanza y lo empuja contra un solido a su derecha
 const col = 9; a.cells[12]![col] = [{ name: 'groundBlock', props: {} }];
-const pc = new Mario(a); pc.x = col * TILE - 12; pc.y = y0; pc.wallX = pc.x - 12 + 6;
+const pc = new Mario(a); pc.x = col * TILE - pc.hitW / 2; pc.y = y0; pc.wallX = pc.x - pc.hitW / 2 + 6;
 pc.step(SIM_DT, idle);
 ok(pc.crushed === true, 'Mario aplastado al quedar entre la pared y un solido');
-const pf = new Mario(a); pf.x = col * TILE - 12 - 100; pf.y = y0; pf.wallX = pf.x - 12 + 6; pf.step(SIM_DT, idle);
+const pf = new Mario(a); pf.x = col * TILE - pf.hitW / 2 - 100; pf.y = y0; pf.wallX = pf.x - pf.hitW / 2 + 6; pf.step(SIM_DT, idle);
 ok(pf.crushed === false, 'sin solido detras no hay aplastamiento');
 a.cells[12]![col] = [];
 

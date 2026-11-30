@@ -1,0 +1,118 @@
+import Phaser from 'phaser';
+
+/**
+ * Atlas de graficos de SMBC (generado por tools/extract_atlas.py).
+ *
+ * - Las hojas PNG estan a 1x (celdas de 16 px con rejilla); los clips del SWF trabajan sobre tableros a 2x.
+ *   Por eso cada hoja se reescala x2 (sin suavizado) al cargarla y los recortes usan las coordenadas del atlas tal cual.
+ * - Los frames con varias capas (p. ej. Mario grande) se componen en un canvas la primera vez que se piden.
+ */
+export interface AtlasLayer { srcX: number; srcY: number; w: number; h: number; offX: number; offY: number; sheet: number }
+export interface AtlasBox { kind: 'hit' | 'hit2' | 'attack'; x: number; y: number; w: number; h: number }
+export interface AtlasFrame { label: string | null; layers: AtlasLayer[]; boxes: AtlasBox[] }
+export interface AtlasData { clips: Record<string, { frames: AtlasFrame[] }> }
+
+/** Hoja -> clave de textura. Los ids son los "contenedores" del SWF (ver docs/PHASE2.md). */
+export const SHEET_IDS = { theme: 164, map: 107, mario: 189, enemy: 93 } as const;
+export type SheetName = keyof typeof SHEET_IDS;
+const SHEET_BY_ID = new Map<number, SheetName>(Object.entries(SHEET_IDS).map(([k, v]) => [v, k as SheetName]));
+
+export interface Sprite { tex: string; frame: string; offX: number; offY: number; w: number; h: number }
+
+export class Atlas {
+  private data: AtlasData;
+  private scene: Phaser.Scene;
+  private labelIdx = new Map<string, Map<string, number>>();
+  private cache = new Map<string, Sprite | null>();
+  /** desplazamiento (px a 2x) por hoja, p. ej. para elegir otro bloque de tema */
+  private shift: Partial<Record<SheetName, { dx: number; dy: number }>> = {};
+
+  constructor(scene: Phaser.Scene, data: AtlasData, sheets: Record<SheetName, string>, shift: Atlas['shift'] = {}) {
+    this.scene = scene; this.data = data; this.shift = shift;
+    for (const name of Object.keys(sheets) as SheetName[]) this.scaleSheet(name, sheets[name]);
+    for (const [clip, v] of Object.entries(data.clips)) {
+      const m = new Map<string, number>();
+      v.frames.forEach((f, i) => { if (f.label && !m.has(f.label)) m.set(f.label, i); });
+      this.labelIdx.set(clip, m);
+    }
+  }
+
+  private scaleSheet(name: SheetName, key: string): void {
+    const src = this.scene.textures.get(key).getSourceImage() as HTMLImageElement;
+    const id = `sheet2x:${name}`;
+    const tex = (this.scene.textures.exists(id) ? this.scene.textures.get(id) : this.scene.textures.createCanvas(id, src.width * 2, src.height * 2)!) as Phaser.Textures.CanvasTexture;
+    const ctx = tex.getContext(); ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, tex.width, tex.height);
+    ctx.drawImage(src, 0, 0, src.width * 2, src.height * 2); tex.refresh();
+  }
+
+  /** Cambia la imagen de una hoja (skin/estilo distinto con el mismo diseno). Los frames se mantienen. */
+  swapSheet(name: SheetName, key: string): void {
+    this.scaleSheet(name, key);
+    // los frames compuestos se vuelven a generar con la nueva hoja
+    for (const k of [...this.cache.keys()]) {
+      const sp = this.cache.get(k);
+      if (sp && sp.tex.startsWith('comp:')) { this.scene.textures.remove(sp.tex); this.cache.delete(k); }
+    }
+  }
+
+  /** Cambia el bloque de tema (desplazamiento a 2x). Hay que volver a crear los objetos que usen la hoja de tema. */
+  setShift(name: SheetName, dx: number, dy: number): void {
+    this.shift[name] = { dx, dy };
+    for (const k of [...this.cache.keys()]) if (!k.startsWith('comp:')) { const sp = this.cache.get(k); if (sp?.tex === `sheet2x:${name}`) this.cache.delete(k); }
+  }
+
+  hasClip(clip: string): boolean { return this.data.clips[clip] !== undefined; }
+  frameCount(clip: string): number { return this.data.clips[clip]?.frames.length ?? 0; }
+  indexOf(clip: string, label: string): number { return this.labelIdx.get(clip)?.get(label) ?? -1; }
+  frameData(clip: string, index: number): AtlasFrame | undefined { return this.data.clips[clip]?.frames[index]; }
+  labels(clip: string): string[] { return [...(this.labelIdx.get(clip)?.keys() ?? [])]; }
+
+  /** Sprite de un frame por indice, o null si el frame no tiene graficos. */
+  sprite(clip: string, index: number): Sprite | null {
+    const key = `${clip}:${index}`;
+    if (this.cache.has(key)) return this.cache.get(key)!;
+    const f = this.frameData(clip, index);
+    let out: Sprite | null = null;
+    if (f && f.layers.length > 0) out = f.layers.length === 1 ? this.single(key, f.layers[0]!) : this.composite(key, f.layers);
+    this.cache.set(key, out);
+    return out;
+  }
+
+  spriteByLabel(clip: string, label: string): Sprite | null {
+    const i = this.indexOf(clip, label);
+    return i < 0 ? null : this.sprite(clip, i);
+  }
+
+  private region(l: AtlasLayer): { tex: string; x: number; y: number; w: number; h: number } {
+    const name = SHEET_BY_ID.get(l.sheet);
+    if (!name) throw new Error(`Hoja desconocida ${l.sheet}`);
+    const s = this.shift[name] ?? { dx: 0, dy: 0 };
+    return { tex: `sheet2x:${name}`, x: Math.round(l.srcX) + s.dx, y: Math.round(l.srcY) + s.dy, w: Math.round(l.w), h: Math.round(l.h) };
+  }
+
+  private single(key: string, l: AtlasLayer): Sprite | null {
+    if (!SHEET_BY_ID.has(l.sheet)) return null;
+    const r = this.region(l); const t = this.scene.textures.get(r.tex);
+    const fk = `${key}@${r.x},${r.y}`;
+    if (!t.has(fk)) t.add(fk, 0, r.x, r.y, r.w, r.h);
+    return { tex: r.tex, frame: fk, offX: l.offX, offY: l.offY, w: r.w, h: r.h };
+  }
+
+  private composite(key: string, layers: AtlasLayer[]): Sprite | null {
+    const ls = layers.filter((l) => SHEET_BY_ID.has(l.sheet));
+    if (ls.length === 0) return null;
+    const x0 = Math.min(...ls.map((l) => l.offX)), y0 = Math.min(...ls.map((l) => l.offY));
+    const x1 = Math.max(...ls.map((l) => l.offX + l.w)), y1 = Math.max(...ls.map((l) => l.offY + l.h));
+    const w = Math.round(x1 - x0), h = Math.round(y1 - y0);
+    const cid = `comp:${key}`;
+    if (this.scene.textures.exists(cid)) this.scene.textures.remove(cid);
+    const tex = this.scene.textures.createCanvas(cid, w, h)!; const ctx = tex.getContext();
+    for (const l of ls) {
+      const r = this.region(l); const img = this.scene.textures.get(r.tex).getSourceImage() as HTMLCanvasElement;
+      ctx.drawImage(img, r.x, r.y, r.w, r.h, Math.round(l.offX - x0), Math.round(l.offY - y0), r.w, r.h);
+    }
+    tex.refresh();
+    return { tex: `comp:${key}`, frame: '__BASE', offX: x0, offY: y0, w, h };
+  }
+}

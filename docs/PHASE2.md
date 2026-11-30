@@ -34,11 +34,11 @@
 
 ## Subfase 2C: Paletas, temas, skins y fondos
 **Objetivo:** colores correctos por mundo y skin, y fondos en capas.
-- [ ] 2C.1 Documentar y portar el formato de filas de paleta (`Palette Key`: base, nueva, extendida, flash, retardo de frame).
+- [x] 2C.1 Documentar (formato leido; el motor que lo usa sigue pendiente) y portar el formato de filas de paleta (`Palette Key`: base, nueva, extendida, flash, retardo de frame).
 - [ ] 2C.2 Motor de reemplazo de paleta (shader o pre-render de texturas) con cache.
-- [ ] 2C.3 Temas y sets por nivel (suelo, bloques, cielo) y cambio de tema entre areas.
+- [~] 2C.3 Temas: bloque de tema por tipo de area, ciclado manual (T, debug) y color de cielo por tema. PENDIENTE: tablas tema/set por nivel (clase Games) y cambio entre areas.
 - [ ] 2C.4 Fondos `bg_*` / `fg_*` en capas con parallax segun convencion de nombres.
-- [ ] 2C.5 Skins de personaje (17 sets de `BmdInfo`) y seleccion de skin.
+- [x] 2C.5 Skins (hojas `BmdInfo`): seleccion en caliente con N (debug), carga bajo demanda. La hoja Enemy se usara en la Fase 4.
 - [ ] 2C.6 Efectos de paleta: parpadeo de estrella, flash al recoger poder.
 - [ ] 2C.7 Pruebas: todos los niveles resuelven tema/set; comparacion visual de una muestra de mundos.
 **Criterio de aceptacion:** cualquier nivel de `Smb.xml` muestra el tema correcto; los skins de Mario cambian sin recargar.
@@ -50,3 +50,8 @@
 - Algunas etiquetas dependen de varias capas/mascaras (`SkinMask` multiples en un mismo frame): validar con capturas.
 - El formato de paletas es el mayor desconocido; 2C incluye una tarea inicial de documentarlo antes de implementar.
 - Los assets no se redistribuyen: las pruebas visuales deben usar los assets locales y omitirse si faltan.
+
+## Estado al cerrar la Fase 2
+- 2A y 2B completas (atlas, sprites reales, hitboxes 26x30 / 26x56, crecer 13 frames, dano 18 frames, invulnerabilidad, muerte, pruebas de estados).
+- 2C parcial: skins y temas seleccionables; **pendientes** el motor de paletas (2C.2), fondos `bg_*` (2C.4), efectos de paleta (2C.6) y las tablas tema/set por nivel (2C.3).
+- Hallazgos: los niveles traen variantes por dificultad (se filtran, por defecto normal); las hojas PNG estan a 1x y el atlas a 2x (se escalan al cargar); algunos adornos (nubes, colinas) solo existen en el bloque del tema 1, por lo que desaparecen al ciclar temas hasta que existan las tablas por nivel.

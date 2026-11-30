@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Genera atlas.json con los clips `MovieClipInfo_*` del SWF de SMBC.
+
+Cada clip es una lista de frames con etiqueta. Por frame se simula la lista de visualizacion de Flash
+(profundidades, PlaceObject2/3, RemoveObject) y se interpreta:
+  - "contenedor" (sin clase): hoja de sprites desplazada por (-srcX, -srcY)
+  - SkinMask (1x1 escalado): recorte w x h en coordenadas locales (x, y)
+  - HRect / SecondaryHRect / ARect (8x8 escalados): cajas de colision/ataque
+Resultado por frame: layers[{srcX, srcY, w, h, offX, offY}] y boxes[{kind, x, y, w, h}].
+
+Uso: python3 tools/extract_atlas.py <exe|swf> <salida.json>
+"""
+import json, struct, sys
+sys.path.insert(0, __import__('os').path.dirname(__file__))
+from extract_swf import load_swf, tags
+
+def raw_tags(b, p=0):
+    """Itera etiquetas SWF en un buffer sin cabecera (cuerpo de DefineSprite)."""
+    while p + 2 <= len(b):
+        h, = struct.unpack('<H', b[p:p + 2]); t, l = h >> 6, h & 63; p += 2
+        if l == 63: l, = struct.unpack('<I', b[p:p + 4]); p += 4
+        yield t, b[p:p + l]; p += l
+
+class BitReader:
+    def __init__(s, b, p=0): s.b, s.p, s.bit = b, p, 0
+    def u(s, n):
+        v = 0
+        for _ in range(n):
+            v = (v << 1) | ((s.b[s.p] >> (7 - s.bit)) & 1); s.bit += 1
+            if s.bit == 8: s.bit = 0; s.p += 1
+        return v
+    def sg(s, n):
+        v = s.u(n); return v - (1 << n) if n and v >> (n - 1) else v
+    def align(s):
+        if s.bit: s.bit = 0; s.p += 1
+
+def matrix(b, p):
+    r = BitReader(b, p); sx = sy = 1.0; r0 = r1 = 0.0
+    if r.u(1): n = r.u(5); sx = r.sg(n) / 65536; sy = r.sg(n) / 65536
+    if r.u(1): n = r.u(5); r0 = r.sg(n) / 65536; r1 = r.sg(n) / 65536
+    n = r.u(5); tx = r.sg(n) / 20; ty = r.sg(n) / 20; r.align()
+    return {'sx': sx, 'sy': sy, 'r0': r0, 'r1': r1, 'tx': tx, 'ty': ty}, r.p
+
+def cstr(b, p):
+    e = b.index(0, p); return b[p:e].decode('utf8', 'replace'), e + 1
+
+def place(t, x):
+    """-> (flags dict, depth, charId|None, matrix|None)"""
+    if t == 26:
+        f = x[0]; depth, = struct.unpack('<H', x[1:3]); p = 3; f2 = 0
+    else:
+        f, f2 = x[0], x[1]; depth, = struct.unpack('<H', x[2:4]); p = 4
+        if (f2 & 0x08) or ((f2 & 0x10) and (f & 2)): _, p = cstr(x, p)
+    ch = m = None
+    if f & 2: ch, = struct.unpack('<H', x[p:p + 2]); p += 2
+    if f & 4: m, p = matrix(x, p)
+    return f, depth, ch, m
+
+def main(src, out):
+    d = load_swf(src); top = list(tags(d)); names = {}
+    for t, b in top:
+        if t == 76:
+            n, = struct.unpack('<H', b[:2]); p = 2
+            for _ in range(n):
+                i, = struct.unpack('<H', b[p:p + 2]); nm, p = cstr(b, p + 2); names[i] = nm.split('.')[-1]
+    kind = {'SkinMask': 'mask', 'HRect': 'hit', 'SecondaryHRect': 'hit2', 'ARect': 'attack'}
+    clips = {}
+    for t, b in top:
+        if t != 39: continue
+        cid, = struct.unpack('<H', b[:2]); nm = names.get(cid, '')
+        if not nm.startswith('MovieClipInfo_'): continue
+        dl = {}; frames = []; label = None
+        for tt, x in raw_tags(b[4:]):
+            if tt == 43: label = x[:-1].decode('utf8', 'replace')
+            elif tt in (26, 70):
+                f, depth, ch, m = place(tt, x)
+                cur = dl.get(depth)
+                if f & 2 and not (f & 1): cur = {'ch': ch, 'm': m}          # objeto nuevo
+                elif f & 1 and cur is not None:                              # mover/reemplazar
+                    cur = dict(cur)
+                    if ch is not None: cur['ch'] = ch
+                    if m is not None: cur['m'] = m
+                if cur is not None: dl[depth] = cur
+            elif tt == 28: dl.pop(struct.unpack('<H', x[:2])[0], None)
+            elif tt == 1:
+                layers, boxes, cont = [], [], None
+                for depth in sorted(dl):
+                    o = dl[depth]; k = kind.get(names.get(o['ch'], '')); m = o['m']
+                    if m is None: continue
+                    if k is None and names.get(o['ch'], '') == '': cont = (o['ch'], m)
+                    elif k == 'mask' and cont:
+                        layers.append({'srcX': cont[1]['tx'] * -1 + m['tx'], 'srcY': -cont[1]['ty'] + m['ty'],
+                                       'w': m['sx'], 'h': m['sy'], 'offX': m['tx'], 'offY': m['ty'], 'sheet': cont[0]})
+                    elif k in ('hit', 'hit2', 'attack'):
+                        boxes.append({'kind': k, 'x': m['tx'], 'y': m['ty'], 'w': 8 * m['sx'], 'h': 8 * m['sy']})
+                frames.append({'label': label, 'layers': layers, 'boxes': boxes}); label = None
+        clips[nm[len('MovieClipInfo_'):]] = {'frames': frames}
+    json.dump({'clips': clips}, open(out, 'w'), separators=(',', ':'))
+    print(f'{len(clips)} clips, {sum(len(c["frames"]) for c in clips.values())} frames -> {out}')
+
+if __name__ == '__main__':
+    main(sys.argv[1], sys.argv[2])

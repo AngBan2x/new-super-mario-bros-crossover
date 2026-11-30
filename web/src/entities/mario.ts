@@ -6,7 +6,7 @@ import type { Area } from '../core/levelParser.ts';
  * Fase 1: caminar/correr, derrape, salto variable y colision con tiles. Sin agua, vides ni power-ups.
  * x = centro horizontal, y = pies. Eje Y hacia abajo.
  */
-export interface Input { left: boolean; right: boolean; run: boolean; jump: boolean }
+export interface Input { left: boolean; right: boolean; run: boolean; jump: boolean; down?: boolean }
 
 // Constantes (Mario.as / MarioBase.as)
 const GRAVITY = 1500;
@@ -23,9 +23,23 @@ const JUMP_RUN_VX = 175;
 const JUMP = { normal: { speed: 400, height: 84 }, run: { speed: 420, height: 112 } };
 const JUMP_HEIGHT_MIN = 38;
 
-// Hitbox de Mario chico (aproximada; se ajustara contra el original en la Fase 2).
-export const HIT_W = 24;
-export const HIT_H = 32;
+/** Cajas de colision (HRect del atlas, MarioMc): chico stand_1, grande stand_2, agachado crouch_2. */
+export interface HitSize { w: number; h: number }
+export const DEFAULT_HITBOXES: Record<'small' | 'big' | 'crouch', HitSize> = {
+  small: { w: 26, h: 30 }, big: { w: 26, h: 56 }, crouch: { w: 26, h: 30 },
+};
+
+// Transiciones (MarioBase.as / Character.as)
+export const DIE_FREEZE = 0.25;       // DIE_FREEZE_TMR_DUR
+export const DIE_BOOST = 500;         // DIE_BOOST
+export const DIE_GRAVITY = 1200;      // DIE_GRAVITY
+export const DIE_VY_MAX = 540;        // DIE_VY_MAX_PSV
+export const DIE_RESPAWN = 3.0;       // DIE_TMR_DEL_NORMAL / _PIT
+export const INVULN_TIME = 1.25;      // noDamageTmrDur
+export const GROW_FRAME_TIME = 0.05;  // ANIM_MIN_FAST_TMR (50 ms) por frame de growStart..growEnd
+export const HURT_FRAME_TIME = 0.075; // ANIM_MODERATE_TMR (75 ms) por frame de takeDamageStart..End
+export type Power = 'small' | 'big';
+export type Phase = 'normal' | 'growing' | 'shrinking' | 'dying';
 
 export class Mario {
   x = 0; y = 0; vx = 0; vy = 0;
@@ -43,18 +57,119 @@ export class Mario {
   private frictionY = false;
   private jumpHeld = false;
 
+  // Estado de apariencia y transiciones
+  power: Power = 'small';
+  phase: Phase = 'normal';
+  phaseTime = 0;
+  invuln = 0;
+  crouching = false;
+  skidding = false;
+  hitboxes = { ...DEFAULT_HITBOXES };
+  /** duraciones de las animaciones de crecer/dano (segundos); la escena las fija desde el atlas */
+  growDuration = 13 * GROW_FRAME_TIME;
+  hurtDuration = 20 * HURT_FRAME_TIME;
+  needsRespawn = false;
+  private pitDeath = false;
+  private dieLaunched = false;
+  private forcedCrouch = false;
+
   private readonly area: Area;
   constructor(area: Area) { this.area = area; }
 
+  get hitW(): number { return this.currentHit().w; }
+  get hitH(): number { return this.currentHit().h; }
+  /** true mientras una transicion congela el resto del mundo (como freezeGame() del original) */
+  get freezesWorld(): boolean { return this.phase === 'growing' || this.phase === 'shrinking'; }
+  get alive(): boolean { return this.phase !== 'dying'; }
+
+  private currentHit(): HitSize {
+    if (this.power === 'small') return this.hitboxes.small;
+    return this.crouching || this.forcedCrouch ? this.hitboxes.crouch : this.hitboxes.big;
+  }
+
+  /** Recoge un hongo: chico -> grande (con animacion y congelando el mundo). */
+  grow(): void {
+    if (this.phase !== 'normal' || this.power === 'big') return;
+    this.phase = 'growing'; this.phaseTime = 0;
+  }
+
+  /** Recibe un golpe: grande -> chico (con animacion e invulnerabilidad); chico -> muere. */
+  hit(): void {
+    if (this.phase !== 'normal' || this.invuln > 0) return;
+    if (this.power === 'big') { this.phase = 'shrinking'; this.phaseTime = 0; this.crouching = false; this.forcedCrouch = false; }
+    else this.die();
+  }
+
+  /** Muerte: congelado 250 ms, salto de -500 px/s y caida sin colisiones. En un pozo no hay pausa ni salto. */
+  die(pit = false): void {
+    if (this.phase === 'dying') return;
+    this.phase = 'dying'; this.phaseTime = 0; this.pitDeath = pit; this.dieLaunched = false;
+    this.vx = 0; this.crouching = false; this.forcedCrouch = false; this.jumpRise = false; this.frictionY = false;
+    this.vy = 0;
+  }
+
+  /** Vuelve al estado inicial (reaparicion). */
+  reset(x: number, y: number): void {
+    Object.assign(this, { x, y, vx: 0, vy: 0, power: 'small', phase: 'normal', phaseTime: 0, invuln: 0, crouching: false,
+      skidding: false, needsRespawn: false, forcedCrouch: false, onGround: false });
+    this.jumpRise = false; this.frictionY = false; this.releasedJump = true; this.jumpHeld = false; this.vxMax = MAX_WALK;
+  }
+
+  private stepPhase(dt: number): boolean {
+    this.phaseTime += dt;
+    if (this.phase === 'growing') {
+      if (this.phaseTime >= this.growDuration) { this.phase = 'normal'; this.power = 'big'; this.settleHitbox(); }
+      return true;
+    }
+    if (this.phase === 'shrinking') {
+      if (this.phaseTime >= this.hurtDuration) { this.phase = 'normal'; this.power = 'small'; this.invuln = INVULN_TIME; }
+      return true;
+    }
+    if (this.phase === 'dying') {
+      if (!this.pitDeath && this.phaseTime < DIE_FREEZE) return true;
+      if (!this.dieLaunched) { this.dieLaunched = true; if (!this.pitDeath) this.vy = -DIE_BOOST; }
+      this.vy = Math.min(this.vy + DIE_GRAVITY * dt, DIE_VY_MAX); this.y += this.vy * dt;
+      if (this.phaseTime >= DIE_RESPAWN) this.needsRespawn = true;
+      return true;
+    }
+    return false;
+  }
+
+  /** Al terminar de crecer: si no cabe de pie (techo encima), queda agachado hasta que haya espacio. */
+  private settleHitbox(): void {
+    this.forcedCrouch = false;
+    if (this.overlaps(this.x, this.y)) this.forcedCrouch = true;
+  }
+
   step(dt: number, inp: Input): void {
+    if (this.stepPhase(dt)) return;
+    if (this.invuln > 0) this.invuln = Math.max(0, this.invuln - dt);
+    this.updateCrouch(inp);
+    if (this.crouching && this.onGround) inp = { ...inp, left: false, right: false };
     this.horizontal(dt, inp);
     this.vertical(dt, inp);
     this.moveX(dt);
     this.moveY(dt);
   }
 
+  private updateCrouch(i: Input): void {
+    if (this.power !== 'big') { this.crouching = false; this.forcedCrouch = false; return; }
+    if (this.forcedCrouch && !this.crouching) {
+      this.forcedCrouch = false;
+      if (this.overlaps(this.x, this.y)) this.forcedCrouch = true; // sigue sin espacio para ponerse de pie
+      return;
+    }
+    const want = !!i.down && this.onGround;
+    if (want) { this.crouching = true; return; }
+    if (this.crouching) {
+      this.crouching = false;
+      if (this.overlaps(this.x, this.y)) this.crouching = true; // no se puede levantar bajo un techo
+    }
+  }
+
   private horizontal(dt: number, i: Input): void {
     const dirPressed = i.left !== i.right;
+    this.skidding = this.onGround && ((i.right && !i.left && this.vx < -MIN_WALK_SPEED) || (i.left && !i.right && this.vx > MIN_WALK_SPEED));
     if (i.right && !i.left) {
       this.vx += AX * dt;
       if (this.onGround) { this.facing = 1; if (this.vx < 0) this.vx *= Math.pow(FX_SKID, dt); }
@@ -113,8 +228,9 @@ export class Mario {
   }
 
   private overlaps(x: number, y: number): boolean {
-    const c0 = Math.floor((x - HIT_W / 2) / TILE), c1 = Math.floor((x + HIT_W / 2 - 1e-6) / TILE);
-    const r0 = Math.floor((y - HIT_H) / TILE), r1 = Math.floor((y - 1e-6) / TILE);
+    const hw = this.hitW, hh = this.hitH;
+    const c0 = Math.floor((x - hw / 2) / TILE), c1 = Math.floor((x + hw / 2 - 1e-6) / TILE);
+    const r0 = Math.floor((y - hh) / TILE), r1 = Math.floor((y - 1e-6) / TILE);
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (this.solidAt(c, r)) return true;
     return false;
   }
@@ -123,14 +239,14 @@ export class Mario {
     let nx = this.x + this.vx * dt;
     if (this.overlaps(nx, this.y)) {
       // Ajusta al borde del tile contra el que choca
-      const half = HIT_W / 2;
+      const half = this.hitW / 2;
       nx = this.vx > 0 ? Math.floor((nx + half) / TILE) * TILE - half : (Math.floor((nx - half) / TILE) + 1) * TILE + half;
       this.vx = 0;
     }
     this.x = nx;
     this.crushed = false;
-    if (this.wallX !== null && this.x - HIT_W / 2 < this.wallX) {
-      this.x = this.wallX + HIT_W / 2;
+    if (this.wallX !== null && this.x - this.hitW / 2 < this.wallX) {
+      this.x = this.wallX + this.hitW / 2;
       if (this.vx < 0) this.vx = 0;
       // Empujado contra la pared y contra un solido a la vez: aplastado (como en la NES).
       if (this.overlaps(this.x, this.y)) this.crushed = true;
@@ -142,7 +258,7 @@ export class Mario {
     this.onGround = false;
     if (this.overlaps(this.x, ny)) {
       if (this.vy > 0) { ny = Math.floor(ny / TILE) * TILE; this.onGround = true; }
-      else { ny = (Math.floor((ny - HIT_H) / TILE) + 1) * TILE + HIT_H; this.endRise(); }
+      else { ny = (Math.floor((ny - this.hitH) / TILE) + 1) * TILE + this.hitH; this.endRise(); }
       this.vy = 0;
     }
     this.y = ny;

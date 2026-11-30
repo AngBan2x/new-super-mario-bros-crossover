@@ -1,0 +1,87 @@
+import Phaser from 'phaser';
+import type { Atlas } from './atlas.ts';
+import { GROW_FRAME_TIME, HURT_FRAME_TIME, type HitSize, type Mario } from '../entities/mario.ts';
+
+const CLIP = 'MarioMc';
+const FLICKER = 0.08; // flickerTmrDel (80 ms)
+
+/** Intervalo por frame de caminar/correr segun |vx| (MarioBase.as: WALK_TMR_*, RUN_TMR_*; en segundos). */
+export function walkFrameTime(vxAbs: number): number {
+  if (vxAbs <= 50) return 0.115;   // ANIM_VERY_SLOW
+  if (vxAbs <= 100) return 0.1;    // ANIM_SLOW
+  if (vxAbs <= 165) return 0.075;  // ANIM_MODERATE
+  if (vxAbs <= 220) return 0.05;   // ANIM_MIN_FAST
+  return 1 / 30;                   // ANIM_FAST
+}
+
+/**
+ * Elige y dibuja el frame de MarioMc segun el estado de `Mario`.
+ * Etiquetas: stand/walk-1..4/skid/jumpStart/fallStart/crouch/die con sufijo _1 (chico) o _2 (grande);
+ * growStart..growEnd y takeDamageStart..takeDamageEnd son secuencias de frames sin etiqueta intermedia.
+ */
+export class MarioSprite {
+  readonly image: Phaser.GameObjects.Image;
+  private walkPhase = 0;
+  private flicker = 0;
+  /** recorrido de las secuencias de crecer y recibir dano, en frames del atlas */
+  readonly growRange: [number, number];
+  readonly hurtRange: [number, number];
+
+  constructor(scene: Phaser.Scene, private atlas: Atlas, private mario: Mario) {
+    this.growRange = [atlas.indexOf(CLIP, 'growStart'), atlas.indexOf(CLIP, 'growEnd')];
+    this.hurtRange = [atlas.indexOf(CLIP, 'takeDamageStart'), atlas.indexOf(CLIP, 'takeDamageEnd')];
+    mario.growDuration = (this.growRange[1] - this.growRange[0] + 1) * GROW_FRAME_TIME;
+    mario.hurtDuration = (this.hurtRange[1] - this.hurtRange[0] + 1) * HURT_FRAME_TIME;
+    const s = atlas.spriteByLabel(CLIP, 'stand_1')!;
+    this.image = scene.add.image(0, 0, s.tex, s.frame).setOrigin(0).setDepth(10);
+    this.setHitboxesFromAtlas();
+  }
+
+  /** HRect de cada apariencia (stand_1, stand_2, crouch_2) -> cajas de colision de Mario. */
+  private setHitboxesFromAtlas(): void {
+    const box = (label: string): HitSize | null => {
+      const f = this.atlas.frameData(CLIP, this.atlas.indexOf(CLIP, label));
+      const b = f?.boxes.find((x) => x.kind === 'hit');
+      return b ? { w: b.w, h: b.h } : null;
+    };
+    const small = box('stand_1'), big = box('stand_2'), crouch = box('crouch_2');
+    if (small) this.mario.hitboxes.small = small;
+    if (big) this.mario.hitboxes.big = big;
+    if (crouch) this.mario.hitboxes.crouch = crouch;
+  }
+
+  /** Indice de frame del atlas para el estado actual. */
+  frameIndex(): number {
+    const m = this.mario, a = this.atlas, suf = m.power === 'big' ? '_2' : '_1';
+    const by = (l: string) => { const i = a.indexOf(CLIP, l); return i >= 0 ? i : a.indexOf(CLIP, `stand${suf}`); };
+    if (m.phase === 'dying') return by('die_1');
+    if (m.phase === 'growing') {
+      const [s, e] = this.growRange;
+      return Math.min(e, s + Math.floor(m.phaseTime / GROW_FRAME_TIME));
+    }
+    if (m.phase === 'shrinking') {
+      const [s, e] = this.hurtRange;
+      return Math.min(e, s + Math.floor(m.phaseTime / HURT_FRAME_TIME));
+    }
+    if (m.crouching || (m.power === 'big' && m.hitH === m.hitboxes.crouch.h && m.hitboxes.crouch.h < m.hitboxes.big.h)) return by('crouch_2');
+    if (!m.onGround) return by(m.vy < 0 ? `jumpStart${suf}` : `fallStart${suf}`);
+    if (m.skidding) return by(`skid${suf}`);
+    if (Math.abs(m.vx) < 1) return by(`stand${suf}`);
+    return by(`walk-${(Math.floor(this.walkPhase) % 4) + 1}${suf}`);
+  }
+
+  update(dt: number): void {
+    const m = this.mario;
+    if (m.phase === 'normal' && m.onGround && Math.abs(m.vx) >= 1) this.walkPhase += dt / walkFrameTime(Math.abs(m.vx));
+    else if (!m.onGround || Math.abs(m.vx) < 1) this.walkPhase = 0;
+    this.flicker = m.invuln > 0 ? (this.flicker + dt) % (FLICKER * 2) : 0;
+
+    const s = this.atlas.sprite(CLIP, this.frameIndex());
+    if (!s) return;
+    this.image.setTexture(s.tex, s.frame);
+    const left = m.facing === -1 ? m.x - (s.offX + s.w) : m.x + s.offX;
+    this.image.setPosition(left, m.y + s.offY).setFlipX(m.facing === -1);
+    // Tras recibir dano el personaje parpadea (80 ms) con alpha .65 durante la invulnerabilidad.
+    this.image.setVisible(m.invuln <= 0 || this.flicker < FLICKER).setAlpha(m.invuln > 0 ? 0.65 : 1);
+  }
+}
