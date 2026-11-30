@@ -1,21 +1,26 @@
 #!/usr/bin/env python3
 """
 Extract sprites, backgrounds, sprite-timeline manifests, sound effects,
-and sanitized campaign XMLs from `public/Super Mario Bros. Crossover v3.1.2 MOD.zip`.
+and sanitized campaign XMLs from an original Super Mario Bros. Crossover
+Flash projector (.exe), Shockwave Flash (.swf), or .zip archive containing one.
+
+Usage:
+  python3 scripts/extract_smbc_assets.py [path/to/smbc.swf|.exe|.zip]
+  python3 scripts/extract_smbc_assets.py --check
 """
 
+import argparse
 import json
 import math
-import os
 import re
 import struct
+import sys
 import xml.etree.ElementTree as ET
 import zipfile
 import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ZIP_PATH = ROOT / "public" / "Super Mario Bros. Crossover v3.1.2 MOD.zip"
 XML_SRC_DIR = ROOT / "assets" / "documents"
 OUT_DIR = ROOT / "public" / "assets" / "extracted"
 IMG_DIR = OUT_DIR / "images"
@@ -23,6 +28,19 @@ SFX_DIR = OUT_DIR / "sfx"
 CAMP_DIR = OUT_DIR / "campaigns"
 
 BMD_SCALE = 2.0
+
+REQUIRED_XML_FILES = [
+    ("smb", "Super Mario Bros.", "levelDataSmb.xml"),
+    ("lostLevels", "SMB: The Lost Levels", "levelDataLostLevels.xml"),
+    ("special", "SMB Special", "levelDataSpecial.xml"),
+]
+
+SMBC_REQUIRED_SYMBOLS = {
+    "com.smbc.data.HRect",
+    "com.smbc.graphics.SkinMask",
+    "com.smbc.graphics.BmdInfo_Mario000",
+    "com.smbc.graphics.BmdInfo_Map000",
+}
 
 
 class BitReader:
@@ -356,22 +374,184 @@ def parse_place_object2(sb: bytes):
     return flags, depth, ch, mat, name
 
 
+def find_embedded_swf(raw: bytes) -> bytes:
+    """Locate an embedded FWS/CWS SWF payload inside a .swf, .exe projector, or raw binary."""
+    if raw[:3] in (b"FWS", b"CWS"):
+        return raw
+
+    # Flash projector EXEs append the SWF near the end of the binary; search backwards for FWS/CWS
+    candidates = []
+    for sig in (b"FWS\x0e", b"CWS\x0e", b"FWS\x0d", b"CWS\x0d", b"FWS", b"CWS"):
+        pos = raw.rfind(sig)
+        while pos != -1:
+            if pos + 8 <= len(raw):
+                version = raw[pos + 3]
+                file_len = struct.unpack_from("<I", raw, pos + 4)[0]
+                if 6 <= version <= 50 and 1024 <= file_len <= 150_000_000:
+                    candidates.append((pos, raw[pos : pos + file_len] if raw[:3] == b"FWS" else raw[pos:]))
+                    break
+            pos = raw.rfind(sig, 0, pos)
+        if candidates:
+            break
+
+    if not candidates:
+        raise RuntimeError(
+            "Could not find an embedded Flash SWF (FWS/CWS) header in the provided file. "
+            "Please provide an authentic Super Mario Bros. Crossover .swf, .exe, or .zip archive."
+        )
+
+    swf = candidates[0][1]
+    if swf[:3] == b"CWS":
+        try:
+            body = zlib.decompress(swf[8:])
+            swf = b"FWS" + swf[3:8] + body
+        except zlib.error as exc:
+            raise RuntimeError(f"Found compressed CWS header but failed to decompress SWF body: {exc}") from exc
+    return swf
+
+
+def decompress_swf_if_needed(swf: bytes) -> bytes:
+    if swf[:3] == b"CWS":
+        body = zlib.decompress(swf[8:])
+        return b"FWS" + swf[3:8] + body
+    if swf[:3] != b"FWS":
+        raise RuntimeError("Invalid SWF header (expected FWS or CWS).")
+    return swf
+
+
+def load_swf_from_source(source_path: Path) -> bytes:
+    if not source_path.exists():
+        raise FileNotFoundError(f"Source file not found: {source_path}")
+
+    suffix = source_path.suffix.lower()
+    if suffix == ".zip":
+        with zipfile.ZipFile(source_path) as zf:
+            members = zf.namelist()
+            swf_members = [n for n in members if n.lower().endswith(".swf") and not n.startswith("__MACOSX")]
+            exe_members = [n for n in members if n.lower().endswith(".exe") and not n.startswith("__MACOSX")]
+            target_member = swf_members[0] if swf_members else (exe_members[0] if exe_members else None)
+            if not target_member:
+                raise RuntimeError(f"No .swf or .exe found inside zip archive: {source_path}")
+            print(f"Reading '{target_member}' from archive {source_path}...")
+            raw = zf.read(target_member)
+    else:
+        print(f"Reading Flash data from {source_path}...")
+        raw = source_path.read_bytes()
+
+    swf = find_embedded_swf(raw)
+    return decompress_swf_if_needed(swf)
+
+
+def discover_default_source() -> Path | None:
+    search_dirs = [ROOT / "original", ROOT / "public", ROOT]
+    for d in search_dirs:
+        if not d.exists():
+            continue
+        for ext in ("*.swf", "*.exe", "*.zip"):
+            matches = sorted(p for p in d.glob(ext) if not p.name.startswith("."))
+            if matches:
+                return matches[0]
+    return None
+
+
+def validate_smbc_swf(tags_by_cid: dict, sym_map: dict) -> None:
+    """Verify the parsed SWF genuinely contains Super Mario Bros. Crossover assets."""
+    symbols = set(sym_map.values())
+    missing_core = [s for s in sorted(SMBC_REQUIRED_SYMBOLS) if s not in symbols]
+    mc_count = sum(1 for s in symbols if s.startswith("com.smbc.data.MovieClipInfo_"))
+    bmd_count = sum(1 for s in symbols if s.startswith("com.smbc.graphics.BmdInfo_"))
+    bmp_count = sum(1 for (t, _) in tags_by_cid.values() if t == 36)
+    sfx_count = sum(1 for (t, _) in tags_by_cid.values() if t == 14)
+
+    if missing_core or mc_count < 100 or bmd_count < 50 or bmp_count < 250 or sfx_count < 1:
+        raise RuntimeError(
+            "The provided file does not appear to be an authentic Super Mario Bros. Crossover (v3.x) Flash build.\n"
+            f"  Detected: {mc_count} MovieClipInfo symbols, {bmd_count} BmdInfo sheets, "
+            f"{bmp_count} lossless bitmaps, {sfx_count} sounds.\n"
+            f"  Missing core markers: {missing_core or 'none'}"
+        )
+
+
+def check_extracted_assets() -> bool:
+    required_files = [
+        OUT_DIR / "assets-manifest.json",
+        OUT_DIR / "sprites-manifest.json",
+        OUT_DIR / "sfx-manifest.json",
+        OUT_DIR / "campaigns-index.json",
+        CAMP_DIR / "levelDataSmb.xml",
+        CAMP_DIR / "levelDataLostLevels.xml",
+        CAMP_DIR / "levelDataSpecial.xml",
+    ]
+    missing = [str(p.relative_to(ROOT)) for p in required_files if not p.exists()]
+    if missing:
+        print("Extracted SMBC assets are incomplete. Missing files:")
+        for m in missing:
+            print(f"  - {m}")
+        return False
+
+    try:
+        am = json.loads((OUT_DIR / "assets-manifest.json").read_text(encoding="utf-8"))
+        sm = json.loads((OUT_DIR / "sprites-manifest.json").read_text(encoding="utf-8"))
+        ci = json.loads((OUT_DIR / "campaigns-index.json").read_text(encoding="utf-8"))
+        sfx = json.loads((OUT_DIR / "sfx-manifest.json").read_text(encoding="utf-8"))
+    except Exception as exc:
+        print(f"Failed to parse extracted JSON manifests: {exc}")
+        return False
+
+    has_core_bmd = isinstance(am.get("bmd"), dict) and "Mario000" in am["bmd"] and "Map000" in am["bmd"]
+    has_clips = isinstance(sm, dict) and len(sm) >= 100
+    has_campaigns = isinstance(ci, list) and len(ci) >= 3
+    has_sfx = isinstance(sfx, dict) and len(sfx) >= 1
+    if not (has_core_bmd and has_clips and has_campaigns and has_sfx):
+        print("Extracted SMBC manifests failed structural validation.")
+        return False
+
+    print(
+        f"Verified extracted SMBC assets: {len(am.get('spritesheetsByCid', {}))} images, "
+        f"{len(sm)} clips, {len(sfx)} sounds, {len(ci)} campaigns."
+    )
+    return True
+
+
 def main():
+    parser = argparse.ArgumentParser(
+        description="Extract & verify Super Mario Bros. Crossover assets from an original Flash file (.swf/.exe/.zip)."
+    )
+    parser.add_argument(
+        "source",
+        nargs="?",
+        help="Path to the original SMBC .swf, .exe, or .zip archive (optional if placed in ./original/ or ./public/).",
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Verify whether extracted assets in public/assets/extracted/ are already present and valid.",
+    )
+    args = parser.parse_args()
+
+    if args.check:
+        sys.exit(0 if check_extracted_assets() else 1)
+
+    source_path = Path(args.source).expanduser().resolve() if args.source else discover_default_source()
+    if source_path is None:
+        print(
+            "Error: Could not find an SMBC Flash source file (.swf, .exe, or .zip).\n"
+            "Usage:\n"
+            "  npm run extract -- /path/to/SuperMarioBrosCrossover.swf\n"
+            "or place the .swf/.exe/.zip inside ./original/ or ./public/ and run `npm run extract`.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+    for _, _, xml_name in REQUIRED_XML_FILES:
+        if not (XML_SRC_DIR / xml_name).exists():
+            raise FileNotFoundError(f"Required level XML missing from {XML_SRC_DIR / xml_name}")
+
     IMG_DIR.mkdir(parents=True, exist_ok=True)
     SFX_DIR.mkdir(parents=True, exist_ok=True)
     CAMP_DIR.mkdir(parents=True, exist_ok=True)
 
-    print(f"Reading SWF from {ZIP_PATH}...")
-    with zipfile.ZipFile(ZIP_PATH) as zf:
-        exe_names = [n for n in zf.namelist() if n.endswith(".exe")]
-        if not exe_names:
-            raise RuntimeError("No .exe found in zip archive")
-        data = zf.read(exe_names[0])
-
-    idx = data.rfind(b"FWS\x0e")
-    if idx == -1:
-        idx = data.rfind(b"FWS")
-    swf = data[idx:]
+    swf = load_swf_from_source(source_path)
 
     pos = 8
     nbits = swf[pos] >> 3
@@ -404,6 +584,9 @@ def main():
                 sym_map[cid] = name
         if t == 0:
             break
+
+    validate_smbc_swf(tags_by_cid, sym_map)
+    print("Validated authentic Super Mario Bros. Crossover SWF payload.")
 
     # Map sprite children back to symbols so unnamed bitmaps get clean descriptive names
     sprite_to_bitmap = {}
@@ -769,13 +952,8 @@ def main():
     print(f"Extracted {sfx_count} SFX audio clips.")
 
     # 4. Copy & sanitize XML campaign files + build campaign index
-    campaigns_index = {}
-    campaign_files = [
-        ("smb", "Super Mario Bros.", "levelDataSmb.xml"),
-        ("lostLevels", "SMB: The Lost Levels", "levelDataLostLevels.xml"),
-        ("special", "SMB Special", "levelDataSpecial.xml"),
-    ]
-    for cid, title, fname in campaign_files:
+    campaigns_index = []
+    for cid, title, fname in REQUIRED_XML_FILES:
         src_xml = XML_SRC_DIR / fname
         raw_text = src_xml.read_text(encoding="utf-8")
         sanitized = sanitize_smbc_xml(raw_text)
@@ -785,20 +963,49 @@ def main():
 
         levels_summary = []
         total_areas = 0
-        for lvl_el in root_el.findall("./levels/level"):
-            lid = lvl_el.attrib.get("id", "")
-            area_ids = [a.attrib.get("id", "") for a in lvl_el.findall("./area")]
-            total_areas += len(area_ids)
-            levels_summary.append({"id": lid, "areas": area_ids})
+        for lvl_el in root_el.findall("./LEVEL"):
+            lid = lvl_el.attrib.get("ID", "")
+            time_limit = int(lvl_el.attrib.get("TIME", "400") or "400")
+            main_area = lvl_el.attrib.get("MAIN_AREA", "a")
+            hw_area = lvl_el.attrib.get("HW_AREA", main_area)
+            locked_cp = lvl_el.attrib.get("LOCKED_CP", "false").lower() == "true"
 
-        campaigns_index[cid] = {
+            areas_summary = []
+            for ar_el in lvl_el.findall("./AREA"):
+                aid = ar_el.attrib.get("ID", "a")
+                atype = ar_el.attrib.get("TYPE", "normal")
+                music = ar_el.attrib.get("MUSIC", "")
+                map_el = ar_el.find("./MAP")
+                map_text = (map_el.text or "") if map_el is not None else ""
+                rows = [r.rstrip("]").strip() for r in map_text.split("],") if r.strip()]
+                width = max((len(r.split(",")) for r in rows), default=0)
+                height = len(rows) or 15
+                areas_summary.append({
+                    "id": aid,
+                    "type": atype,
+                    "music": music,
+                    "width": width,
+                    "height": height,
+                })
+
+            total_areas += len(areas_summary)
+            levels_summary.append({
+                "id": lid,
+                "time": time_limit,
+                "mainArea": main_area,
+                "hwArea": hw_area,
+                "lockedCp": locked_cp,
+                "areas": areas_summary,
+            })
+
+        campaigns_index.append({
             "id": cid,
             "title": title,
             "url": f"/assets/extracted/campaigns/{fname}",
             "levelCount": len(levels_summary),
             "areaCount": total_areas,
             "levels": levels_summary,
-        }
+        })
         print(f"Sanitized & indexed campaign {cid}: {len(levels_summary)} levels, {total_areas} areas.")
 
     (OUT_DIR / "campaigns-index.json").write_text(json.dumps(campaigns_index, indent=2), encoding="utf-8")
