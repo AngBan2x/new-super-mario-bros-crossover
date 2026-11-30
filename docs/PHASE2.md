@@ -55,3 +55,12 @@
 - 2A y 2B completas (atlas, sprites reales, hitboxes 26x30 / 26x56, crecer 13 frames, dano 18 frames, invulnerabilidad, muerte, pruebas de estados).
 - 2C parcial: skins y temas seleccionables; **pendientes** el motor de paletas (2C.2), fondos `bg_*` (2C.4), efectos de paleta (2C.6) y las tablas tema/set por nivel (2C.3).
 - Hallazgos: los niveles traen variantes por dificultad (se filtran, por defecto normal); las hojas PNG estan a 1x y el atlas a 2x (se escalan al cargar); algunos adornos (nubes, colinas) solo existen en el bloque del tema 1, por lo que desaparecen al ciclar temas hasta que existan las tablas por nivel.
+
+## Correcciones tras la primera prueba (2D)
+- Reglas por skin portadas de `MarioBase.setCurrentBmdSkin`: ciclo de caminar de 3 o 4 frames (segun `walk-4_2` vacio), `hasFallFrame` (segun `fallStart_2`), `hasSmallCrouchFrame` (segun `crouch_1`). Un frame vacio en la hoja ya no deja a Mario invisible.
+- Pluma (`featherStg`, 2a capa de los frames grandes): solo con flor de fuego (`Mario.fire`, se activa en la Fase 3).
+- Salto agachado: la postura se mantiene en el aire mientras siga pulsado abajo. Mario chico solo se agacha si el skin tiene `crouch_1`.
+- Bandera: `flag.x = nx - TILE` con `nx = celda + TILE/2` (FlagPole.rcvFlag) => desplazada 16 px a la izquierda.
+- Numeracion: skins y temas se muestran desde 0 (el indice interno de tema sigue siendo 1..16 como `GraphicsManager`).
+- Depuracion: `?debug&col=N` coloca a Mario en la columna N.
+- Pendiente (2C, ver arriba): motor de paletas (fondos celestes/verdes/rojos en tubos, castillo y suelo-nube, paleta de bloques `?`), tablas de tema/set por nivel (arbustos, nubes, castillo), animacion real de bloques `?`.

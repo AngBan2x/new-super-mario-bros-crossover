@@ -69,14 +69,35 @@ export class Atlas {
   labels(clip: string): string[] { return [...(this.labelIdx.get(clip)?.keys() ?? [])]; }
 
   /** Sprite de un frame por indice, o null si el frame no tiene graficos. */
-  sprite(clip: string, index: number): Sprite | null {
-    const key = `${clip}:${index}`;
+  sprite(clip: string, index: number, dropLayers: readonly number[] = []): Sprite | null {
+    const key = dropLayers.length ? `${clip}:${index}:d${dropLayers.join('')}` : `${clip}:${index}`;
     if (this.cache.has(key)) return this.cache.get(key)!;
     const f = this.frameData(clip, index);
+    const layers = f ? f.layers.filter((_, i) => !dropLayers.includes(i)) : [];
     let out: Sprite | null = null;
-    if (f && f.layers.length > 0) out = f.layers.length === 1 ? this.single(key, f.layers[0]!) : this.composite(key, f.layers);
+    if (layers.length > 0) out = layers.length === 1 ? this.single(key, layers[0]!) : this.composite(key, layers);
     this.cache.set(key, out);
     return out;
+  }
+
+  /**
+   * true si las capas indicadas del frame no tienen ningun pixel visible en la hoja actual
+   * (equivale a frameIsEmpty() del original, que decide el ciclo de caminar, el frame de caida y el de agacharse por skin).
+   */
+  frameIsEmpty(clip: string, index: number, dropLayers: readonly number[] = []): boolean {
+    const f = this.frameData(clip, index);
+    if (!f) return true;
+    for (let i = 0; i < f.layers.length; i++) {
+      if (dropLayers.includes(i)) continue;
+      const l = f.layers[i]!;
+      const name = SHEET_BY_ID.get(l.sheet);
+      if (!name) continue;
+      const r = this.region(l);
+      const tex = this.scene.textures.get(r.tex) as Phaser.Textures.CanvasTexture;
+      const d = tex.getContext().getImageData(r.x, r.y, Math.max(1, r.w), Math.max(1, r.h)).data;
+      for (let p = 3; p < d.length; p += 4) if (d[p]! > 0) return false;
+    }
+    return true;
   }
 
   spriteByLabel(clip: string, label: string): Sprite | null {

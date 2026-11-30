@@ -105,7 +105,9 @@ export class LevelView {
       } else if (n === 'bushGreen') {
         s = this.sprite('SceneryThemeMc', this.bushLabel(r, c)); if (s) this.put(s, x, y, DEPTH.bush);
       } else if (this.atlas.indexOf('SceneryMc', n) >= 0) {
-        s = this.atlas.spriteByLabel('SceneryMc', n); if (s) this.put(s, x, y, DEPTH.scenery);
+        // La bandera cuelga a la izquierda del asta: FlagPole.rcvFlag() hace flag.x = nx - TILE, con nx = celda + TILE/2.
+        const fx = n === 'flag' ? x - TILE / 2 : x;
+        s = this.atlas.spriteByLabel('SceneryMc', n); if (s) this.put(s, fx, y, DEPTH.scenery);
       }
     }
   }

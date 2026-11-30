@@ -56,6 +56,9 @@ export class PlayScene extends Phaser.Scene {
     this.area.cells.forEach((row, r) => row.forEach((cell, c) => {
       if (cell.some((o) => o.name === 'playerStart')) this.start = { x: c * TILE + TILE / 2, y: (r + 1) * TILE };
     }));
+    // Depuracion: ?debug&col=190 coloca a Mario (y la camara) en esa columna para probar zonas lejanas del nivel.
+    const col = this.debug ? Number(new URLSearchParams(location.search).get('col')) : 0;
+    if (col > 0) this.start.x = col * TILE + TILE / 2;
     this.respawn();
     this.marioSprite = new MarioSprite(this, this.atlas, this.mario);
 
@@ -118,11 +121,12 @@ export class PlayScene extends Phaser.Scene {
   private rebuildView(): void {
     this.view.destroy();
     this.view = new LevelView(this, this.atlas, this.area);
+    this.marioSprite.refresh();
   }
 
   private respawn(): void {
     this.mario.reset(this.start.x, this.start.y);
-    this.cameraX = 0;
+    this.cameraX = Math.max(0, Math.min(this.start.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W));
   }
 
   private applySettings(): void {
@@ -178,7 +182,7 @@ export class PlayScene extends Phaser.Scene {
     this.cameras.main.scrollX = Math.max(0, this.cameraX);
     this.hud.setText(
       `fps max ${this.settings.fps} ([ ])  frameskip ${this.settings.frameskip ? 'ON' : 'OFF'} (F)\n` +
-      `pared izq. ${this.settings.leftWall ? 'ON' : 'OFF'} (W)  ${m.power} ${m.phase} skin ${this.skin} tema ${this.themeNo}  vx ${m.vx.toFixed(0)}\n` +
+      `pared izq. ${this.settings.leftWall ? 'ON' : 'OFF'} (W)  ${m.power} ${m.phase} skin ${this.skin} tema ${this.themeNo - 1}  vx ${m.vx.toFixed(0)}\n` +
       '← → mover · ↓ agacharse · Shift/Z correr · Espacio/↑ saltar' + (this.debug ? '\nDEBUG: G crecer · H golpe · K morir · N skin · T tema' : ''),
     );
 

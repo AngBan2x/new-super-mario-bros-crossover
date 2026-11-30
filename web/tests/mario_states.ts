@@ -45,7 +45,24 @@ ok(DEFAULT_HITBOXES.small.h === 30 && DEFAULT_HITBOXES.big.h === 56 && DEFAULT_H
   run(m, 0.1, { ...idle, down: true }); ok(m.crouching && m.hitH === 30, 'agachado reduce el hitbox');
   const x0 = m.x; run(m, 0.2, { ...idle, down: true, right: true }); ok(Math.abs(m.x - x0) < 1e-9, 'agachado en el suelo no avanza');
   run(m, 0.1); ok(!m.crouching && m.hitH === 56, 'al soltar se levanta');
-  const s = fresh(); run(s, 0.1, { ...idle, down: true }); ok(!s.crouching, 'Mario chico no se agacha');
+  const s = fresh(); run(s, 0.1, { ...idle, down: true }); ok(!s.crouching, 'Mario chico no se agacha (skin sin frame crouch_1)');
+  const c = fresh(); c.canCrouchSmall = true; run(c, 0.1, { ...idle, down: true });
+  ok(c.crouching, 'Mario chico se agacha si el skin tiene frame crouch_1');
+}
+
+// Salto agachado: la postura se mantiene en el aire mientras siga pulsado abajo
+{
+  const m = fresh(); m.growDuration = 0.2; m.grow(); run(m, 0.4);
+  run(m, 0.1, { ...idle, down: true });
+  const y0 = m.y; run(m, 0.1, { ...idle, down: true, jump: true });
+  ok(!m.onGround && m.y < y0 && m.crouching && m.hitH === 30, 'salta agachado y mantiene la postura en el aire');
+  run(m, 0.2, { ...idle, down: true, jump: true });
+  ok(m.crouching, 'sigue agachado durante el ascenso');
+  run(m, 0.1, { ...idle, jump: true });
+  ok(!m.crouching && m.hitH === 56, 'al soltar abajo en el aire se pone de pie');
+  const k = fresh(); k.growDuration = 0.2; k.grow(); run(k, 0.4);
+  run(k, 0.05, { ...idle, jump: true }); run(k, 0.1, { ...idle, jump: true, down: true });
+  ok(!k.crouching, 'abajo pulsado ya en el aire (sin agacharse antes) no agacha');
 }
 
 // Dano: grande -> chico con invulnerabilidad; chico -> muere

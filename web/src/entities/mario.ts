@@ -72,6 +72,10 @@ export class Mario {
   private pitDeath = false;
   private dieLaunched = false;
   private forcedCrouch = false;
+  /** El skin tiene frame de agacharse pequeno (crouch_1 con graficos); si no, chico no puede agacharse. */
+  canCrouchSmall = false;
+  /** Poder de flor de fuego (la pluma de algunos skins solo se muestra con el). Se activa en la Fase 3. */
+  fire = false;
 
   private readonly area: Area;
   constructor(area: Area) { this.area = area; }
@@ -153,13 +157,17 @@ export class Mario {
   }
 
   private updateCrouch(i: Input): void {
-    if (this.power !== 'big') { this.crouching = false; this.forcedCrouch = false; return; }
+    if (this.power !== 'big') {
+      this.forcedCrouch = false;
+      if (!this.canCrouchSmall) { this.crouching = false; return; }
+    }
     if (this.forcedCrouch && !this.crouching) {
       this.forcedCrouch = false;
       if (this.overlaps(this.x, this.y)) this.forcedCrouch = true; // sigue sin espacio para ponerse de pie
       return;
     }
-    const want = !!i.down && this.onGround;
+    // Salto agachado: la postura se mantiene en el aire mientras siga pulsado abajo (como el original).
+    const want = !!i.down && (this.onGround || this.crouching);
     if (want) { this.crouching = true; return; }
     if (this.crouching) {
       this.crouching = false;

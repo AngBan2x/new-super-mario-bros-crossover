@@ -24,6 +24,15 @@ export class MarioSprite {
   private walkPhase = 0;
   private flicker = 0;
   /** recorrido de las secuencias de crecer y recibir dano, en frames del atlas */
+  /** Capa de pluma (featherStg): segunda capa de los frames con apariencia grande; solo visible con flor de fuego. */
+  private static readonly FEATHER_LAYER = [1] as const;
+  /** Propiedades que dependen de las hojas del skin actual (se recalculan en refresh()). */
+  private walkLen = 4;
+  private hasFall = true;
+  private hasSmallCrouch = true;
+  private leftByJump = true;
+  private wasOnGround = true;
+  private heldFrame = 0;
   readonly growRange: [number, number];
   readonly hurtRange: [number, number];
 
@@ -35,6 +44,18 @@ export class MarioSprite {
     const s = atlas.spriteByLabel(CLIP, 'stand_1')!;
     this.image = scene.add.image(0, 0, s.tex, s.frame).setOrigin(0).setDepth(10);
     this.setHitboxesFromAtlas();
+    this.refresh();
+  }
+
+  /** Reglas por skin del original (MarioBase.setCurrentBmdSkin): se llama al crear y al cambiar de skin. */
+  refresh(): void {
+    const a = this.atlas, empty = (l: string) => {
+      const i = a.indexOf(CLIP, l); return i < 0 || a.frameIsEmpty(CLIP, i, MarioSprite.FEATHER_LAYER);
+    };
+    this.walkLen = empty('walk-4_2') ? 3 : 4; // skins de 3 frames (estilo NES) o de 4
+    this.hasFall = !empty('fallStart_2');
+    this.hasSmallCrouch = !empty('crouch_1');
+    this.mario.canCrouchSmall = this.hasSmallCrouch;
   }
 
   /** HRect de cada apariencia (stand_1, stand_2, crouch_2) -> cajas de colision de Mario. */
@@ -63,11 +84,15 @@ export class MarioSprite {
       const [s, e] = this.hurtRange;
       return Math.min(e, s + Math.floor(m.phaseTime / HURT_FRAME_TIME));
     }
-    if (m.crouching || (m.power === 'big' && m.hitH === m.hitboxes.crouch.h && m.hitboxes.crouch.h < m.hitboxes.big.h)) return by('crouch_2');
-    if (!m.onGround) return by(m.vy < 0 ? `jumpStart${suf}` : `fallStart${suf}`);
+    if (m.crouching || (m.power === 'big' && m.hitH === m.hitboxes.crouch.h && m.hitboxes.crouch.h < m.hitboxes.big.h)) return by(`crouch${suf}`);
+    if (!m.onGround) {
+      if (this.hasFall) return by(m.vy < 0 ? `jumpStart${suf}` : `fallStart${suf}`);
+      // Sin frame de caida: tras saltar se queda jumpStart; al caer de un borde se mantiene el frame que tenia.
+      return this.leftByJump ? by(`jumpStart${suf}`) : this.heldFrame;
+    }
     if (m.skidding) return by(`skid${suf}`);
     if (Math.abs(m.vx) < 1) return by(`stand${suf}`);
-    return by(`walk-${(Math.floor(this.walkPhase) % 4) + 1}${suf}`);
+    return by(`walk-${(Math.floor(this.walkPhase) % this.walkLen) + 1}${suf}`);
   }
 
   update(dt: number): void {
@@ -76,7 +101,12 @@ export class MarioSprite {
     else if (!m.onGround || Math.abs(m.vx) < 1) this.walkPhase = 0;
     this.flicker = m.invuln > 0 ? (this.flicker + dt) % (FLICKER * 2) : 0;
 
-    const s = this.atlas.sprite(CLIP, this.frameIndex());
+    if (this.wasOnGround && !m.onGround) this.leftByJump = m.vy < 0;
+    this.wasOnGround = m.onGround;
+    const fi = this.frameIndex();
+    if (m.onGround) this.heldFrame = fi;
+    // La pluma solo aparece con la flor de fuego (y solo en los skins que la dibujan).
+    const s = this.atlas.sprite(CLIP, fi, m.fire ? [] : MarioSprite.FEATHER_LAYER);
     if (!s) return;
     this.image.setTexture(s.tex, s.frame);
     const left = m.facing === -1 ? m.x - (s.offX + s.w) : m.x + s.offX;
