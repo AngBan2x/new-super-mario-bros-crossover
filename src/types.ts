@@ -237,6 +237,7 @@ export interface TileData {
   bumpOffset?: number;
   bumpVel?: number;
   broken?: boolean;
+  used?: boolean;
   hidden?: boolean;
   revealed?: boolean;
 }
@@ -268,9 +269,17 @@ export interface SceneryItem {
 }
 
 export interface SpawnerZone {
-  kind: 'lakituStart' | 'lakituEnd' | 'bulletStart' | 'bulletEnd' | 'flyingCheepStart' | 'flyingCheepEnd';
+  kind:
+    | 'lakituStart'
+    | 'lakituEnd'
+    | 'bulletStart'
+    | 'bulletEnd'
+    | 'flyingCheepStart'
+    | 'flyingCheepEnd'
+    | 'bowserFireStart';
   x: number;
   y: number;
+  timer?: number;
 }
 
 export interface MovingPlatform {

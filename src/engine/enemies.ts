@@ -80,7 +80,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
     }
   }
 
-  // Spawner Zones (Bullet Bill blasters & Lakitu/Cheep zones)
+  // Spawner Zones (Bullet Bill blasters & Lakitu/Cheep/BowserFire zones)
   if (!frozenAll) {
     for (let r = 0; r < state.rows; r++) {
       for (let c = 0; c < state.cols; c++) {
@@ -128,6 +128,158 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
         }
       }
     }
+
+    // Active XML Spawner Zones
+    for (const sp of state.spawners) {
+      if (sp.kind === 'lakituStart') {
+        const endZone = state.spawners.find((e) => e.kind === 'lakituEnd' && e.x > sp.x);
+        const endX = endZone ? endZone.x : state.worldWidth - TILE_SIZE * 16;
+        if (p.x >= sp.x && p.x <= endX) {
+          const hasLakitu = state.enemies.some((en) => en.kind === 'lakitu' && en.state === 'active');
+          if (!hasLakitu) {
+            sp.timer = (sp.timer ?? 1.2) - dt;
+            if (sp.timer <= 0) {
+              sp.timer = 5.0;
+              state.enemies.push({
+                id: nextUid('lak'),
+                kind: 'lakitu',
+                x: Math.min(endX, state.cameraX + 490),
+                y: state.cameraY + 84,
+                vx: -90,
+                vy: 0,
+                width: 28,
+                height: 44,
+                facing: -1,
+                hp: 1,
+                maxHp: 1,
+                state: 'active',
+                stateTimer: 0,
+                frozenTimer: 0,
+                hitFlashTimer: 0,
+                animTimer: 0,
+                baseX: sp.x,
+                baseY: endX,
+                winged: false,
+                gravityAffected: false,
+                shellSpeed: 0,
+                shootTimer: 2.4,
+                jumpTimer: 0,
+                armored: false,
+                fireImmune: false,
+                scoreValue: 800,
+              });
+            }
+          }
+        }
+      } else if (sp.kind === 'flyingCheepStart') {
+        const endZone = state.spawners.find((e) => e.kind === 'flyingCheepEnd' && e.x > sp.x);
+        const endX = endZone ? endZone.x : state.worldWidth - TILE_SIZE * 12;
+        if (p.x >= sp.x && p.x <= endX) {
+          sp.timer = (sp.timer ?? 0.9) - dt;
+          if (sp.timer <= 0) {
+            sp.timer = 1.0 + Math.random() * 0.8;
+            const spawnX = state.cameraX + 140 + Math.random() * 340;
+            state.enemies.push({
+              id: nextUid('fc'),
+              kind: 'cheep_flying',
+              x: spawnX,
+              y: state.worldHeight - 4,
+              vx: -(95 + Math.random() * 75),
+              vy: -(490 + Math.random() * 90),
+              width: 26,
+              height: 26,
+              facing: -1,
+              hp: 1,
+              maxHp: 1,
+              state: 'active',
+              stateTimer: 0,
+              frozenTimer: 0,
+              hitFlashTimer: 0,
+              animTimer: 0,
+              baseX: spawnX,
+              baseY: state.worldHeight,
+              winged: false,
+              gravityAffected: true,
+              shellSpeed: 0,
+              shootTimer: 0,
+              jumpTimer: 0,
+              armored: false,
+              fireImmune: false,
+              scoreValue: 200,
+            });
+          }
+        }
+      } else if (sp.kind === 'bulletStart') {
+        const endZone = state.spawners.find((e) => e.kind === 'bulletEnd' && e.x > sp.x);
+        const endX = endZone ? endZone.x : state.worldWidth - TILE_SIZE * 12;
+        if (p.x >= sp.x && p.x <= endX) {
+          sp.timer = (sp.timer ?? 1.8) - dt;
+          if (sp.timer <= 0) {
+            sp.timer = 2.4 + Math.random() * 1.4;
+            const spawnY = Math.max(96, Math.min(state.worldHeight - 96, p.y - 24 + (Math.random() - 0.5) * 140));
+            soundManager.playSound('bulletCannon');
+            state.enemies.push({
+              id: nextUid('bb'),
+              kind: 'bullet_bill',
+              x: state.cameraX + 540,
+              y: spawnY,
+              vx: -205,
+              vy: 0,
+              width: 28,
+              height: 24,
+              facing: -1,
+              hp: 1,
+              maxHp: 1,
+              state: 'active',
+              stateTimer: 0,
+              frozenTimer: 0,
+              hitFlashTimer: 0,
+              animTimer: 0,
+              baseX: state.cameraX + 540,
+              baseY: spawnY,
+              winged: false,
+              gravityAffected: false,
+              shellSpeed: 0,
+              shootTimer: 0,
+              jumpTimer: 0,
+              armored: false,
+              fireImmune: true,
+              scoreValue: 200,
+            });
+          }
+        }
+      } else if (sp.kind === 'bowserFireStart') {
+        const hasBowserNearby = state.enemies.some(
+          (en) => (en.kind === 'bowser' || en.kind === 'bowser_fake') && en.x < state.cameraX + 560
+        );
+        if (p.x >= sp.x && !hasBowserNearby) {
+          sp.timer = (sp.timer ?? 2.2) - dt;
+          if (sp.timer <= 0) {
+            sp.timer = 2.8 + Math.random() * 1.6;
+            soundManager.playSound('bowserFire');
+            const fireY = state.cameraY + 120 + Math.random() * 200;
+            state.projectiles.push({
+              id: nextUid('bf'),
+              owner: 'enemy',
+              kind: 'bowser_fire',
+              x: state.cameraX + 530,
+              y: fireY,
+              vx: -210,
+              vy: 0,
+              width: 32,
+              height: 16,
+              damage: 1,
+              facing: -1,
+              age: 0,
+              maxAge: 3.4,
+              bounces: 0,
+              gravityScale: 0,
+              properties: ['fire'],
+            });
+          }
+        }
+      }
+    }
   }
 
   // Enemies Loop
@@ -153,8 +305,8 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
     }
 
     // Activation distance optimization (keep near camera)
-    if (en.x < state.cameraX - 180 || en.x > state.cameraX + 680) {
-      if (en.kind === 'bullet_bill') {
+    if (en.kind !== 'lakitu' && (en.x < state.cameraX - 180 || en.x > state.cameraX + 680)) {
+      if (en.kind === 'bullet_bill' || en.kind === 'cheep_flying') {
         state.enemies.splice(i, 1);
       }
       continue;
@@ -342,6 +494,74 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number): void {
     return;
   }
 
+  if (en.kind === 'cheep_flying') {
+    en.x += en.vx * dt;
+    en.vy += 640 * dt;
+    en.y += en.vy * dt;
+    if (en.y > state.worldHeight + 48) {
+      en.state = 'dead';
+      en.stateTimer = 0;
+    }
+    return;
+  }
+
+  if (en.kind === 'lakitu') {
+    const targetX = p.x + p.facing * 44;
+    const dx = targetX - en.x;
+    en.vx += Math.sign(dx) * 320 * dt;
+    en.vx = Math.max(-175, Math.min(175, en.vx));
+    en.x += en.vx * dt;
+    en.y = state.cameraY + 84 + Math.sin(en.animTimer * 2.5) * 6;
+    en.facing = p.x < en.x ? -1 : 1;
+
+    // Retire off left side once past lakituEnd zone
+    if (p.x > en.baseY) {
+      en.vx = -180;
+      if (en.x < state.cameraX - 60) {
+        en.state = 'dead';
+        en.stateTimer = 0;
+      }
+      return;
+    }
+
+    en.shootTimer -= dt;
+    if (en.shootTimer <= 0) {
+      en.shootTimer = 3.2;
+      const spinyCount = state.enemies.filter((e) => e.kind === 'spiny' && e.state === 'active').length;
+      if (spinyCount < 4) {
+        state.enemies.push({
+          id: nextUid('spn'),
+          kind: 'spiny',
+          x: en.x,
+          y: en.y,
+          vx: (p.x < en.x ? -1 : 1) * 45,
+          vy: -160,
+          width: 26,
+          height: 28,
+          facing: p.x < en.x ? -1 : 1,
+          hp: 1,
+          maxHp: 1,
+          state: 'active',
+          stateTimer: 1.0, // >0 while hatching egg
+          frozenTimer: 0,
+          hitFlashTimer: 0,
+          animTimer: 0,
+          baseX: en.x,
+          baseY: en.y,
+          winged: false,
+          gravityAffected: true,
+          shellSpeed: 0,
+          shootTimer: 0,
+          jumpTimer: 0,
+          armored: true,
+          fireImmune: false,
+          scoreValue: 200,
+        });
+      }
+    }
+    return;
+  }
+
   if (en.kind === 'parakoopa_red') {
     en.y = en.baseY + Math.sin(en.animTimer * 2.1) * 68;
     return;
@@ -455,6 +675,10 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number): void {
   }
 
   // Standard grounded walkers & shells
+  if (en.kind === 'spiny' && en.stateTimer > 0) {
+    en.stateTimer = Math.max(0, en.stateTimer - dt);
+  }
+
   if (en.state === 'shell') {
     en.stateTimer -= dt;
     if (en.stateTimer <= 0) {
@@ -470,6 +694,9 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number): void {
     if (en.vx !== 0 && isSolidAt(state, wallCol, midRow)) {
       en.vx = -en.vx;
       en.facing = (en.vx >= 0 ? 1 : -1) as -1 | 1;
+      if (en.state === 'sliding_shell') {
+        soundManager.playSound('bump');
+      }
     } else if (en.kind === 'koopa_red' && en.state === 'active' && en.vy === 0) {
       const lookRow = Math.floor((en.y + 4) / TILE_SIZE);
       if (!isSolidAt(state, wallCol, lookRow)) {
@@ -486,6 +713,11 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number): void {
     const col = Math.floor(en.x / TILE_SIZE);
     if (en.vy >= 0 && isSolidAt(state, col, footRow)) {
       en.y = footRow * TILE_SIZE;
+      if (en.kind === 'spiny' && en.stateTimer > 0) {
+        en.stateTimer = 0;
+        en.facing = p.x < en.x ? -1 : 1;
+        en.vx = en.facing * 65;
+      }
       en.vy = en.kind === 'parakoopa_green' ? -360 : 0;
     }
     if (en.y > state.worldHeight + 80) {

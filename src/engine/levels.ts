@@ -430,7 +430,8 @@ export function buildGameStateFromParsedLevel(params: {
         t === 'bulletBillStart' ||
         t === 'bulletBillEnd' ||
         t === 'flyingCheepStart' ||
-        t === 'flyingCheepEnd'
+        t === 'flyingCheepEnd' ||
+        t === 'bowserFireBallStart'
       ) {
         const sk =
           t === 'lakituStart'
@@ -443,7 +444,9 @@ export function buildGameStateFromParsedLevel(params: {
                   ? 'bulletEnd'
                   : t === 'flyingCheepStart'
                     ? 'flyingCheepStart'
-                    : 'flyingCheepEnd';
+                    : t === 'bowserFireBallStart'
+                      ? 'bowserFireStart'
+                      : 'flyingCheepEnd';
         spawners.push({ kind: sk, x: c * TILE_SIZE, y: r * TILE_SIZE });
       } else if (t === 'movingPlatform') {
         const wTiles = item.mods.width || 3;
@@ -519,6 +522,7 @@ export function buildGameStateFromParsedLevel(params: {
         !t.startsWith('lakitu') &&
         !t.startsWith('bulletBill') &&
         !t.startsWith('flyingCheep') &&
+        t !== 'bowserFireBallStart' &&
         t !== 'movingPlatform' &&
         t !== 'springGreen' &&
         t !== 'springRed' &&

@@ -47,6 +47,13 @@ export default function PixelSpritePreview({
       ctx.imageSmoothingEnabled = false;
 
       if (!assets.isReady()) {
+        ctx.fillStyle = '#1E2330';
+        ctx.fillRect(4, 4, canvas.width - 8, canvas.height - 8);
+        ctx.fillStyle = '#F5C451';
+        ctx.font = `bold ${Math.max(12, Math.round(size * 0.42))}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(character[0].toUpperCase(), canvas.width / 2, canvas.height / 2 + 1);
         if (animate) rafId = requestAnimationFrame(draw);
         return;
       }
@@ -66,6 +73,7 @@ export default function PixelSpritePreview({
       let clipName = 'Mario';
       let label: string | number = 'stand_1';
       let overrideSubClipFrames: Record<string, string | number> | undefined;
+      let hiddenSubClips: string[] | undefined;
 
       switch (character) {
         case 'mario':
@@ -76,11 +84,14 @@ export default function PixelSpritePreview({
         case 'link':
           clipName = 'Link';
           label = animate ? ['walkStart', 'walk-2', 'walk-3', 'walkEnd'][frame] : 'stand';
+          hiddenSubClips = ['LinkSword'];
+          overrideSubClipFrames = { LinkShield: 'side_1' };
           break;
         case 'megaman':
         case 'bass':
           clipName = 'MegaMan';
           label = animate ? `walk-${frame + 1}` : 'stand';
+          overrideSubClipFrames = { MegaManArm: animate ? `walk-${(frame % 3) + 1}` : 'normal' };
           break;
         case 'samus':
           clipName = 'Samus';
@@ -89,6 +100,7 @@ export default function PixelSpritePreview({
         case 'simon':
           clipName = 'Simon';
           label = animate ? ['walkStart', 'walk-2', 'walk-3', 'walkEnd'][frame] : 'stand';
+          hiddenSubClips = ['SimonWhip'];
           break;
         case 'bill':
           clipName = 'Bill';
@@ -120,6 +132,7 @@ export default function PixelSpritePreview({
       assets.drawClipFrame(ctx, clipName, label, 32, 58, {
         ...env,
         overrideSubClipFrames,
+        hiddenSubClips,
       });
       ctx.restore();
 

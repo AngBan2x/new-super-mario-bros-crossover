@@ -100,6 +100,8 @@ interface ParsedPaletteTable {
   data: Uint8ClampedArray;
 }
 
+export type AssetLoadStatus = 'idle' | 'loading' | 'ready' | 'missing';
+
 class AssetRegistry {
   public assetsManifest: AssetsManifest | null = null;
   public spritesManifest: Record<string, SpriteClipDef> | null = null;
@@ -107,6 +109,8 @@ class AssetRegistry {
   public sfxManifest: Record<string, SfxEntry> | null = null;
 
   private loaded = false;
+  private status: AssetLoadStatus = 'idle';
+  private errorReason: string | null = null;
   private loadingPromise: Promise<void> | null = null;
   private listeners = new Set<() => void>();
 
@@ -119,6 +123,14 @@ class AssetRegistry {
     return this.loaded;
   }
 
+  public getStatus(): AssetLoadStatus {
+    return this.status;
+  }
+
+  public getErrorReason(): string | null {
+    return this.errorReason;
+  }
+
   public subscribe(cb: () => void): () => void {
     this.listeners.add(cb);
     return () => this.listeners.delete(cb);
@@ -128,23 +140,46 @@ class AssetRegistry {
     this.listeners.forEach((cb) => cb());
   }
 
+  public async retryLoad(): Promise<void> {
+    this.loaded = false;
+    this.loadingPromise = null;
+    this.status = 'idle';
+    this.errorReason = null;
+    await this.ensureLoaded();
+  }
+
   public async ensureLoaded(): Promise<void> {
     if (this.loaded) return;
     if (this.loadingPromise) return this.loadingPromise;
 
+    this.status = 'loading';
+    this.errorReason = null;
+    this.notify();
+
     this.loadingPromise = (async () => {
       try {
-        const [amRes, smRes, ciRes, sfxRes] = await Promise.all([
-          fetch('/assets/extracted/assets-manifest.json'),
-          fetch('/assets/extracted/sprites-manifest.json'),
-          fetch('/assets/extracted/campaigns-index.json'),
-          fetch('/assets/extracted/sfx-manifest.json'),
-        ]);
-        this.assetsManifest = await amRes.json();
-        this.spritesManifest = await smRes.json();
-        this.campaignsIndex = await ciRes.json();
-        this.sfxManifest = await sfxRes.json();
+        const urls = [
+          '/assets/extracted/assets-manifest.json',
+          '/assets/extracted/sprites-manifest.json',
+          '/assets/extracted/campaigns-index.json',
+          '/assets/extracted/sfx-manifest.json',
+        ];
+        const responses = await Promise.all(urls.map((u) => fetch(u)));
+        const missingIdx = responses.findIndex((r) => !r.ok);
+        if (missingIdx >= 0) {
+          throw new Error(`Missing extracted manifest (${responses[missingIdx].status}): ${urls[missingIdx]}`);
+        }
+
+        const [amJson, smJson, ciJson, sfxJson] = await Promise.all(
+          responses.map((r) => r.json())
+        );
+
+        this.assetsManifest = amJson;
+        this.spritesManifest = smJson;
+        this.campaignsIndex = ciJson;
+        this.sfxManifest = sfxJson;
         this.loaded = true;
+        this.status = 'ready';
 
         // Preload core Map000, theme_000, Enemy000, Interface000, palette_000 and Mario000
         const warmUrls = [
@@ -159,7 +194,11 @@ class AssetRegistry {
         await Promise.all(warmUrls.map((u) => this.loadImage(u)));
         this.notify();
       } catch (err) {
-        console.error('Failed loading SMBC extracted manifests:', err);
+        this.loaded = false;
+        this.status = 'missing';
+        this.loadingPromise = null;
+        this.errorReason = err instanceof Error ? err.message : 'Extracted SMBC assets were not found.';
+        this.notify();
       }
     })();
 
@@ -566,6 +605,7 @@ class AssetRegistry {
       gameBoyFilter?: boolean;
       themeTileOffset?: boolean;
       overrideSubClipFrames?: Record<string, string | number>;
+      hiddenSubClips?: string[];
     }
   ): boolean {
     const frame = this.getFrame(clipName, labelOrIndex);
@@ -637,6 +677,9 @@ class AssetRegistry {
 
     // Draw nested subClips (e.g. BillTorso + BillLegs, Sophia wheels + base, MegaMan head + arm)
     for (const sc of subClips) {
+      if (opts.hiddenSubClips && (opts.hiddenSubClips.includes(sc.clip) || (sc.name && opts.hiddenSubClips.includes(sc.name)))) {
+        continue;
+      }
       const targetFrame = opts.overrideSubClipFrames?.[sc.clip] ?? opts.overrideSubClipFrames?.[sc.name || ''] ?? 0;
       const ok = this.drawClipFrame(ctx, sc.clip, targetFrame, sc.x, sc.y, {
         ...opts,

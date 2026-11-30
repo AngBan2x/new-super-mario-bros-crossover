@@ -191,6 +191,7 @@ export function hitBlockFromBelow(state: GameState, col: number, row: number, ca
       tile.coinsLeft = (tile.coinsLeft ?? 1) - 1;
       if (tile.coinsLeft <= 0) {
         tile.kind = 'hard';
+        tile.used = true;
         tile.token = 'groundBlock';
         tile.variant = 'groundBlock';
         tile.item = undefined;
@@ -759,7 +760,7 @@ export function updatePlayerPhysics(
         return;
       }
     } else if (warp.dir === 'right' && input.right && p.onGround) {
-      if (Math.abs(p.x + p.width / 2 - wx) < 14 && Math.abs(p.y - (wy + TILE_SIZE * 2)) < 18) {
+      if (Math.abs(p.x + p.width / 2 - wx) < 16 && Math.abs(p.y - (wy + TILE_SIZE)) < 18) {
         p.pipeState = { phase: 'enter', dir: 'right', timer: 0.45, dest: warp.dest, number: warp.number };
         soundManager.playSound('pipe');
         return;

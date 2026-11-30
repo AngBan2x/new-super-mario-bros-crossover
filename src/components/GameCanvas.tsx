@@ -51,6 +51,7 @@ interface GameCanvasProps {
   onHudSync: (hud: LiveRunHud) => void;
   onStageClear: (score: number, coins: number, lives: number, timeLeft: number) => void;
   onGameOver: (score: number) => void;
+  onWarpLevel?: (destLevelId: string) => void;
 }
 
 export default function GameCanvas({
@@ -68,14 +69,15 @@ export default function GameCanvas({
   onHudSync,
   onStageClear,
   onGameOver,
+  onWarpLevel,
 }: GameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stateRef = useRef<GameState | null>(null);
   const keysPressedRef = useRef<Record<string, boolean>>({});
   const prevInputRef = useRef<InputSnapshot>(EMPTY_INPUT);
 
-  const callbacksRef = useRef({ onModeChange, onHudSync, onStageClear, onGameOver });
-  callbacksRef.current = { onModeChange, onHudSync, onStageClear, onGameOver };
+  const callbacksRef = useRef({ onModeChange, onHudSync, onStageClear, onGameOver, onWarpLevel });
+  callbacksRef.current = { onModeChange, onHudSync, onStageClear, onGameOver, onWarpLevel };
 
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -195,6 +197,10 @@ export default function GameCanvas({
             updateGameState(st, currInput, prevInput, dt, {
               onChangeArea: (destAreaId, pipeNum) => {
                 if (!level) return;
+                if (destAreaId.includes('-') && callbacksRef.current.onWarpLevel) {
+                  callbacksRef.current.onWarpLevel(destAreaId);
+                  return;
+                }
                 const nextState = buildGameStateFromParsedLevel({
                   campaignId,
                   level,

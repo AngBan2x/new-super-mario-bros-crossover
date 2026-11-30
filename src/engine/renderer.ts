@@ -329,6 +329,8 @@ function drawSceneryItem(
 ): void {
   const t = sc.token;
   if (t.startsWith('sceneryText_')) {
+    const drewText = assets.drawClipFrame(ctx, 'Scenery', t, sc.x, sc.y, env);
+    if (drewText) return;
     const ch = t.replace('sceneryText_', '');
     const txt = ch === 'WelcomeToWarpZone' ? 'WELCOME TO WARP ZONE!' : ch;
     ctx.font = 'bold 14px monospace';
@@ -345,20 +347,20 @@ function drawSceneryItem(
     return;
   }
 
-  const themeSceneryLabels = [
-    'bushGreenLeft',
-    'bushGreenMid',
-    'bushGreenRight',
-    'bushGreenSmall',
-    'fence',
-    'railing',
-    'treeSmallTop',
-    'treeBigTop',
-    'treeSmallTrunk',
-    'treeBigTrunk',
-  ];
-  if (themeSceneryLabels.includes(t) || t.startsWith('bush') || t.startsWith('tree') || t === 'fence' || t === 'railing') {
-    const drew = assets.drawClipFrame(ctx, 'SceneryTheme', t, sc.x, sc.y, {
+  if (
+    t.startsWith('bush') ||
+    t.startsWith('tree') ||
+    t.startsWith('railing') ||
+    t.startsWith('standardPlatformStem') ||
+    t === 'fence'
+  ) {
+    const themeLabel =
+      t === 'bushGreen'
+        ? 'bushGreenSmall'
+        : t === 'standardPlatformStem'
+          ? 'standardPlatformStemMid'
+          : t;
+    const drew = assets.drawClipFrame(ctx, 'SceneryTheme', themeLabel, sc.x, sc.y, {
       ...env,
       themeTileOffset: true,
     });
@@ -379,6 +381,8 @@ function drawSceneryItem(
     peach: 'peach',
     bridgeChain: 'bridgeChain',
     poleWhite: 'poleWhite',
+    wavesDay: 'wavesDayEven',
+    wavesNight: 'wavesNight',
   };
   const label = clipLabelMap[t] || t;
   const drew = assets.drawClipFrame(ctx, 'Scenery', label, sc.x, sc.y, env);
@@ -430,6 +434,16 @@ function drawTile(
     return;
   }
 
+  if (tile.used) {
+    const drew = assets.drawClipFrame(ctx, 'ItemBlock', 'hitResting', cx, botY, env);
+    if (drew) return;
+    ctx.fillStyle = '#78350F';
+    ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+    ctx.strokeStyle = '#451A03';
+    ctx.strokeRect(x + 1, y + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+    return;
+  }
+
   if (tile.kind === 'qblock') {
     const frame = Math.floor(elapsed * 5) % 3;
     const drew = assets.drawClipFrame(ctx, 'ItemBlock', frame, cx, botY, env);
@@ -462,6 +476,11 @@ function drawTile(
     ctx.fillStyle = '#92400E';
     ctx.fillRect(x, y, TILE_SIZE, 14);
     return;
+  }
+
+  if (tile.token === 'groundBillBlasterTop') {
+    const drewCanon = assets.drawClipFrame(ctx, 'Canon', 0, cx, botY, env);
+    if (drewCanon) return;
   }
 
   if (tile.kind.startsWith('pipe') || tile.kind === 'blaster') {
@@ -602,7 +621,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, en: EnemyEntity, elapsed: numb
     label = f2 === 0 ? 'walkStart' : 'walkEnd';
   } else if (en.kind === 'spiny') {
     clip = 'Spiney';
-    label = f2 === 0 ? 'walkStart' : 'walkEnd';
+    label = en.stateTimer > 0 ? (f2 === 0 ? 'ballStart' : 'ballEnd') : f2 === 0 ? 'walkStart' : 'walkEnd';
   } else if (en.kind === 'piranha_green' || en.kind === 'piranha_green_down') {
     clip = 'PiranhaGreen';
     label = f2 === 0 ? 'open_1' : 'close_1';
@@ -614,6 +633,9 @@ function drawEnemy(ctx: CanvasRenderingContext2D, en: EnemyEntity, elapsed: numb
     label = f2 === 0 ? 'start' : 'end';
   } else if (en.kind === 'cheep_fast') {
     clip = 'CheepFast';
+    label = f2 === 0 ? 'start' : 'end';
+  } else if (en.kind === 'cheep_flying') {
+    clip = 'CheepFlying';
     label = f2 === 0 ? 'start' : 'end';
   } else if (en.kind === 'podoboo') {
     clip = 'LavaFireBall';
@@ -694,7 +716,12 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
     } else if (shooting) {
       label = 'shoot';
     }
-    drew = assets.drawClipFrame(ctx, 'MegaMan', label, p.x, p.y, { ...env, facing: p.facing });
+    const armLabel = shooting ? 'shoot' : walking ? `walk-${(p.walkFrame % 3) + 1}` : 'normal';
+    drew = assets.drawClipFrame(ctx, 'MegaMan', label, p.x, p.y, {
+      ...env,
+      facing: p.facing,
+      overrideSubClipFrames: { MegaManArm: armLabel },
+    });
     if (p.chargeTimer > 0.35 && Math.floor(elapsed * 20) % 2 === 0) {
       ctx.strokeStyle = p.chargeTimer > 0.9 ? '#FACC15' : '#38BDF8';
       ctx.lineWidth = 2;
@@ -732,15 +759,35 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
     } else if (walking) {
       label = ['walkStart', 'walk-2', 'walk-3', 'walkEnd'][p.walkFrame % 4];
     }
-    drew = assets.drawClipFrame(ctx, 'Link', label, p.x, p.y, { ...env, facing: p.facing });
+    const swordLabel = p.upgrades.includes('magicSword') ? 'sword_2' : 'sword_1';
+    const shieldLabel = p.upgrades.includes('magicShield') ? 'side_2' : 'side_1';
+    drew = assets.drawClipFrame(ctx, 'Link', label, p.x, p.y, {
+      ...env,
+      facing: p.facing,
+      hiddenSubClips: p.attackTimer > 0 ? undefined : ['LinkSword'],
+      overrideSubClipFrames: {
+        LinkSword: swordLabel,
+        LinkShield: shieldLabel,
+      },
+    });
   } else if (p.type === 'simon') {
     let label = 'stand';
-    let whipLabel: string | number = 0;
+    const whipTier = p.upgrades.includes('whipLevel3') ? 3 : p.powerTier >= 1 ? 2 : 1;
+    let whipLabel: string | number = `hang_${whipTier}`;
+    const isWhipping = p.attackTimer > 0 && p.shootAnimTimer <= 0;
+
     if (p.climbingVine) label = 'climbStart';
     else if (p.attackTimer > 0) {
       // Simon uses regular attack animation frames for both whip & sub-weapon throw
       label = p.attackTimer > 0.16 ? 'attackStart' : p.attackTimer > 0.08 ? 'attack-2' : 'attackEnd';
-      whipLabel = p.shootAnimTimer > 0 ? 0 : p.attackTimer > 0.14 ? 'wave_1' : 'straight_1';
+      if (isWhipping) {
+        whipLabel =
+          p.attackTimer > 0.18
+            ? `hang_${whipTier}`
+            : p.attackTimer > 0.11
+              ? `wave_${whipTier}`
+              : `straight_${whipTier}`;
+      }
     } else if (p.crouching) label = 'crouch';
     else if (!p.onGround) label = 'jump';
     else if (walking) label = ['walkStart', 'walk-2', 'walk-3', 'walkEnd'][p.walkFrame % 4];
@@ -748,6 +795,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
     drew = assets.drawClipFrame(ctx, 'Simon', label, p.x, p.y, {
       ...env,
       facing: p.facing,
+      hiddenSubClips: isWhipping ? undefined : ['SimonWhip'],
       overrideSubClipFrames: { SimonWhip: whipLabel },
     });
   } else if (p.type === 'bill') {

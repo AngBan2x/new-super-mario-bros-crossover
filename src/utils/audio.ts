@@ -118,25 +118,34 @@ class SoundManager {
   }
 
   private async preloadExtractedSfx(): Promise<void> {
+    if (this.loadingBuffers) return;
     this.loadingBuffers = true;
-    await assets.ensureLoaded();
-    const manifest = assets.sfxManifest;
-    const ctx = this.ctx;
-    if (!manifest || !ctx) return;
+    try {
+      await assets.ensureLoaded();
+      const manifest = assets.sfxManifest;
+      const ctx = this.ctx;
+      if (!manifest || !ctx) {
+        this.loadingBuffers = false;
+        return;
+      }
 
-    await Promise.all(
-      Object.entries(manifest).map(async ([name, entry]) => {
-        if (this.decodedBuffers.has(name)) return;
-        try {
-          const res = await fetch(entry.url);
-          const arr = await res.arrayBuffer();
-          const buf = await ctx.decodeAudioData(arr);
-          this.decodedBuffers.set(name, buf);
-        } catch {
-          // Graceful fallback to synthesized Web Audio SFX
-        }
-      })
-    );
+      await Promise.all(
+        Object.entries(manifest).map(async ([name, entry]) => {
+          if (this.decodedBuffers.has(name)) return;
+          try {
+            const res = await fetch(entry.url);
+            if (!res.ok) return;
+            const arr = await res.arrayBuffer();
+            const buf = await ctx.decodeAudioData(arr);
+            this.decodedBuffers.set(name, buf);
+          } catch {
+            // Graceful fallback to synthesized Web Audio SFX
+          }
+        })
+      );
+    } catch {
+      this.loadingBuffers = false;
+    }
   }
 
   public playSound(cue: SoundCue): void {

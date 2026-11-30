@@ -27,7 +27,7 @@ import {
   MAP_SKIN_SETS,
   SUBWEAPON_LABELS,
 } from './data/catalog';
-import { assets } from './engine/assets';
+import { assets, AssetLoadStatus } from './engine/assets';
 import {
   deleteCustomLevel,
   loadCampaignLevels,
@@ -70,7 +70,8 @@ export default function App() {
   const [playtestLevel, setPlaytestLevel] = useState<ParsedLevel | null>(null);
   const [selectedChar, setSelectedChar] = useState<CharacterId>('mario');
   const [resetToken, setResetToken] = useState<number>(1);
-  const [assetsReady, setAssetsReady] = useState<boolean>(assets.isReady());
+  const [assetsStatus, setAssetsStatus] = useState<AssetLoadStatus>(assets.getStatus());
+  const [campaignMissing, setCampaignMissing] = useState<boolean>(false);
 
   const [bestScore, setBestScore] = useState<number>(() => {
     const saved = localStorage.getItem(STORAGE_BEST_SCORE);
@@ -148,8 +149,8 @@ export default function App() {
 
   // Load extracted sprites & campaign XMLs
   useEffect(() => {
-    void assets.ensureLoaded().then(() => setAssetsReady(true));
-    const unsub = assets.subscribe(() => setAssetsReady(assets.isReady()));
+    void assets.ensureLoaded().then(() => setAssetsStatus(assets.getStatus()));
+    const unsub = assets.subscribe(() => setAssetsStatus(assets.getStatus()));
     return unsub;
   }, []);
 
@@ -158,22 +159,24 @@ export default function App() {
       const custom = loadCustomLevels();
       setCustomLevels(custom);
       setLevelMap(custom);
-      if (!custom.has(selectedLevelId)) {
-        const firstId = custom.keys().next().value;
-        if (firstId) setSelectedLevelId(firstId);
-      }
+      setCampaignMissing(false);
+      setSelectedLevelId((prev) => (custom.has(prev) ? prev : custom.keys().next().value || prev));
       return;
     }
 
     let cancelled = false;
-    void loadCampaignLevels(campaignId).then((loaded) => {
-      if (cancelled) return;
-      setLevelMap(loaded);
-      if (!loaded.has(selectedLevelId)) {
-        const firstId = loaded.keys().next().value;
-        if (firstId) setSelectedLevelId(firstId);
-      }
-    });
+    void loadCampaignLevels(campaignId)
+      .then((loaded) => {
+        if (cancelled) return;
+        setCampaignMissing(false);
+        setLevelMap(loaded);
+        setSelectedLevelId((prev) => (loaded.has(prev) ? prev : loaded.keys().next().value || prev));
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setCampaignMissing(true);
+        setLevelMap(new Map());
+      });
     return () => {
       cancelled = true;
     };
@@ -427,6 +430,13 @@ export default function App() {
                   onHudSync={setHud}
                   onStageClear={() => setMode('level_clear')}
                   onGameOver={() => setMode('game_over')}
+                  onWarpLevel={(destLevelId) => {
+                    if (levelMap.has(destLevelId)) {
+                      soundManager.playSound('pipe');
+                      setSelectedLevelId(destLevelId);
+                      setResetToken(0);
+                    }
+                  }}
                 />
 
                 {/* TITLE OVERLAY */}
@@ -436,15 +446,58 @@ export default function App() {
                       <h1 className="text-base font-arcade text-[#F5C451] leading-relaxed mb-3">
                         SUPER MARIO BROS. CROSSOVER
                       </h1>
-                      <p className="text-xs text-[#CBD2E0] leading-relaxed mb-5">
+                      <p className="text-xs text-[#CBD2E0] leading-relaxed mb-4">
                         10 playable heroes, 17 visual skin packs, and 117 stages across SMB, The Lost Levels, and SMB Special.
                       </p>
+
+                      {(assetsStatus === 'missing' || campaignMissing) && (
+                        <div className="mb-4 p-3 bg-[#1E1418] border border-[#E5484D]/70 rounded text-left text-[11px] text-[#F4F6FA] space-y-1.5">
+                          <div className="font-semibold text-[#F5C451]">
+                            Game Assets Not Extracted Yet
+                          </div>
+                          <p className="text-[#CBD2E0] leading-relaxed">
+                            Provide your own copy of SMBC (.swf, .exe, or .zip) and run the extractor before playing official campaigns:
+                          </p>
+                          <code className="block bg-[#0B0D12] border border-[#272C3A] px-2 py-1.5 rounded font-mono text-[10px] text-[#4ADE80] select-all overflow-x-auto whitespace-nowrap">
+                            npm run extract -- /path/to/smbc.swf
+                          </code>
+                          <div className="flex items-center justify-between pt-1">
+                            <span className="text-[10px] text-[#9BA3B4]">
+                              Or test custom stages in the Editor.
+                            </span>
+                            <button
+                              onClick={() => {
+                                void assets.retryLoad();
+                                if (campaignId !== 'custom') {
+                                  void loadCampaignLevels(campaignId)
+                                    .then((loaded) => {
+                                      setCampaignMissing(false);
+                                      setLevelMap(loaded);
+                                    })
+                                    .catch(() => setCampaignMissing(true));
+                                }
+                              }}
+                              className="px-2.5 py-1 bg-[#1E2330] hover:bg-[#272D3E] border border-[#272C3A] rounded text-[10px] font-medium text-white"
+                            >
+                              Retry Check
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
                       <div className="space-y-2.5">
                         <button
                           onClick={() => launchLevel(selectedChar, selectedLevelId, true)}
-                          className="w-full py-2.5 px-4 bg-[#D94814] hover:bg-[#B83B0E] text-white font-semibold text-xs rounded transition-colors"
+                          disabled={!currentLevel && assetsStatus === 'loading'}
+                          className="w-full py-2.5 px-4 bg-[#D94814] hover:bg-[#B83B0E] disabled:opacity-60 text-white font-semibold text-xs rounded transition-colors"
                         >
-                          {assetsReady ? `Start ${CAMPAIGN_LIST.find((c) => c.id === campaignId)?.shortName} (${selectedLevelId})` : 'Loading Assets...'}
+                          {assetsStatus === 'ready'
+                            ? `Start ${CAMPAIGN_LIST.find((c) => c.id === campaignId)?.shortName} (${selectedLevelId})`
+                            : assetsStatus === 'missing' || campaignMissing
+                              ? currentLevel
+                                ? `Play ${selectedLevelId} (Fallback Graphics)`
+                                : 'Open Custom Editor or Retry'
+                              : 'Loading Assets...'}
                         </button>
                         <div className="grid grid-cols-3 gap-2">
                           <button
