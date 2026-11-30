@@ -1,0 +1,599 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+export type CampaignId = 'smb' | 'lostLevels' | 'special' | 'custom';
+export type Difficulty = 'easy' | 'normal' | 'hard';
+export type AreaType =
+  | 'normal'
+  | 'underGround'
+  | 'water'
+  | 'castle'
+  | 'platform'
+  | 'pipeBonus'
+  | 'coinHeaven'
+  | 'cheepCheep';
+
+export type CharacterId =
+  | 'mario'
+  | 'luigi'
+  | 'link'
+  | 'megaman'
+  | 'bass'
+  | 'samus'
+  | 'simon'
+  | 'bill'
+  | 'ryu'
+  | 'sophia';
+
+export type CharacterType = CharacterId;
+
+export type ScreenTheme = 'nes' | 'midnight' | 'forest' | 'gameboy';
+
+export type StatusPropertyTag =
+  | 'pierce_armor'
+  | 'pierce_always'
+  | 'freeze'
+  | 'fire'
+  | 'explosive'
+  | 'knockback'
+  | 'stop_time'
+  | 'star'
+  | 'deflectable';
+
+export type SubWeaponId =
+  | 'none'
+  // Mario / Luigi
+  | 'fire_flower'
+  | 'hammer'
+  // Link
+  | 'boomerang'
+  | 'magic_boomerang'
+  | 'bomb'
+  | 'bow'
+  // Mega Man / Bass
+  | 'metal_blade'
+  | 'pharaoh_shot'
+  | 'flame_blast'
+  | 'screw_crusher'
+  | 'water_shield'
+  | 'hard_knuckle'
+  | 'rush_coil'
+  // Samus
+  | 'missile'
+  | 'ice_beam'
+  | 'wave_beam'
+  | 'bomb_morph'
+  // Simon
+  | 'dagger'
+  | 'axe'
+  | 'cross'
+  | 'holy_water'
+  | 'stopwatch'
+  // Bill
+  | 'machine_gun'
+  | 'spread_gun'
+  | 'laser_gun'
+  | 'flare_gun'
+  // Ryu
+  | 'shuriken'
+  | 'windmill_shuriken'
+  | 'fire_wheel'
+  // Sophia
+  | 'sophia_missile'
+  | 'homing_missile'
+  | 'crusher_beam';
+
+export interface CharacterSkinDef {
+  skinNum: number;
+  name: string;
+  sourceGame: string;
+  consoleTag: string;
+  isProtoMan?: boolean;
+  isGameBoy?: boolean;
+  isLance?: boolean;
+}
+
+export interface CharacterMeta {
+  id: CharacterId;
+  charNum: number;
+  name: string;
+  title: string;
+  originGame: string;
+  consoleTag: string;
+  accentColor: string;
+  controlsHint: string;
+  abilities: string[];
+  bmdPrefix: string;
+  portraitCid: number;
+  defaultSkins: CharacterSkinDef[];
+  /** Physical AABB width & height in 512x480 stage space (1 tile = 32px). */
+  baseWidth: number;
+  baseHeight: number;
+  tallHeight: number;
+  walkSpeed: number;
+  runSpeed: number;
+  jumpPower: number;
+  gravity: number;
+}
+
+export interface MapSkinSetDef {
+  skinNum: number;
+  name: string;
+  shortName: string;
+  consoleTag: string;
+}
+
+export interface ActionMappings {
+  left: string;
+  right: string;
+  up: string;
+  down: string;
+  jump: string;
+  attack: string;
+  run: string;
+  start: string;
+  select: string;
+}
+
+export interface GamepadMappings {
+  left: number;
+  right: number;
+  up: number;
+  down: number;
+  jump: number;
+  attack: number;
+  run: number;
+  start: number;
+  select: number;
+}
+
+export interface CampaignLevelSummary {
+  id: string;
+  time: number;
+  mainArea: string;
+  hwArea: string;
+  lockedCp: boolean;
+  areas: Array<{
+    id: string;
+    type: AreaType;
+    music: string;
+    width: number;
+    height: number;
+  }>;
+}
+
+export interface TokenModifiers {
+  ContainedItem?: string;
+  HideOnDifficulties?: string;
+  WideCharacter?: 'Hide' | 'Show';
+  BadSwimmer?: 'Hide' | 'Show';
+  charHorz?: 'Hide' | 'Show';
+  charVert?: 'Hide' | 'Show';
+  Invisible?: boolean;
+  shiftRight?: boolean;
+  shiftUp?: boolean;
+  pTransDest?: string;
+  BowserType?: 'Fireball' | 'FireballHammer' | 'Hammer';
+  poorBowserFighter?: boolean;
+  number?: number;
+  type?: string;
+  width?: number;
+}
+
+export interface CellTokenItem {
+  token: string;
+  mods: TokenModifiers;
+}
+
+export interface ParsedArea {
+  id: string;
+  type: AreaType;
+  music: string;
+  width: number;
+  height: number;
+  /** Row-major grid [row][col] of stacked token items. */
+  grid: CellTokenItem[][];
+}
+
+export interface ParsedLevel {
+  id: string;
+  time: number;
+  mainArea: string;
+  hwArea: string;
+  lockedCp: boolean;
+  areas: ParsedArea[];
+  rawXml?: string;
+}
+
+export type TileKind =
+  | 'empty'
+  | 'ground'
+  | 'brick'
+  | 'qblock'
+  | 'hard'
+  | 'pipe_tl'
+  | 'pipe_tr'
+  | 'pipe_bl'
+  | 'pipe_br'
+  | 'pipe_hl'
+  | 'pipe_hr'
+  | 'bridge'
+  | 'blaster'
+  | 'lava'
+  | 'water'
+  | 'ice_block';
+
+export interface TileData {
+  kind: TileKind;
+  token: string;
+  mods: TokenModifiers;
+  /** Auto-tile variant key matching SimpleGround / Brick / ItemBlock frames. */
+  variant?: string;
+  item?: string;
+  coinsLeft?: number;
+  hitCount?: number;
+  bumpOffset?: number;
+  bumpVel?: number;
+  broken?: boolean;
+  hidden?: boolean;
+  revealed?: boolean;
+}
+
+export interface PipeWarp {
+  col: number;
+  row: number;
+  dir: 'down' | 'right' | 'up';
+  dest: string; // e.g. 'b', 'a', 'c', '4-1', etc.
+  number: number;
+  isExitOnly?: boolean;
+  exitSide?: 'top' | 'left';
+}
+
+export interface TeleporterZone {
+  col: number;
+  row: number;
+  kind: 'start' | 'startOne' | 'end' | 'checkpoint' | 'pitStart' | 'pitEnd';
+  number: number;
+}
+
+export interface SceneryItem {
+  token: string;
+  col: number;
+  row: number;
+  x: number;
+  y: number;
+  mods: TokenModifiers;
+}
+
+export interface SpawnerZone {
+  kind: 'lakituStart' | 'lakituEnd' | 'bulletStart' | 'bulletEnd' | 'flyingCheepStart' | 'flyingCheepEnd';
+  x: number;
+  y: number;
+}
+
+export interface MovingPlatform {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  vx: number;
+  vy: number;
+  baseX: number;
+  baseY: number;
+  platformType: string;
+  phase: number;
+  falling: boolean;
+  triggered: boolean;
+  pulleyLink?: boolean;
+}
+
+export interface SpringEntity {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  kind: 'green' | 'red';
+  compressTimer: number;
+}
+
+export interface VineEntity {
+  id: string;
+  x: number;
+  y: number;
+  topY: number;
+  targetTopY: number;
+  active: boolean;
+}
+
+export interface FireBarEntity {
+  id: string;
+  x: number;
+  y: number;
+  angle: number;
+  speed: number; // rad/s
+  length: number; // number of fireballs (6 or 12)
+}
+
+export interface HeroEntity {
+  id: string;
+  type: CharacterId;
+  skinNum: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  width: number;
+  height: number;
+  facing: 1 | -1;
+  aimX: number; // -1, 0, 1
+  aimY: number; // -1 (up), 0, 1 (down)
+  onGround: boolean;
+  inWater: boolean;
+  crouching: boolean;
+  morphBall: boolean;
+  climbingVine: boolean;
+  wallClinging: boolean;
+  wallSide: -1 | 0 | 1;
+  onPlatform: boolean;
+  jumpsRemaining: number;
+  maxJumps: number;
+  powerTier: 0 | 1 | 2; // 0=base/small, 1=super/mushroom, 2=fire/varia/powered
+  hp: number;
+  maxHp: number;
+  invulnTimer: number;
+  starTimer: number;
+  attackTimer: number;
+  attackCooldown: number;
+  attackStep: number;
+  shootAnimTimer: number;
+  chargeTimer: number;
+  dashTimer: number;
+  slideTimer: number;
+  hoverFuel: number;
+  maxHoverFuel: number;
+  /** Generic weapon/ammo resource (hearts, missiles, energy, ninjitsu). */
+  ammo: number;
+  maxAmmo: number;
+  subWeapon: SubWeaponId;
+  unlockedWeapons: SubWeaponId[];
+  /** Character upgrade flags synced with PickupInfo strings. */
+  upgrades: string[];
+  animTimer: number;
+  walkFrame: number;
+  jumpSpinTimer: number;
+  dead: boolean;
+  deathTimer: number;
+  /** Pipe transition animation state. */
+  pipeState?: {
+    phase: 'enter' | 'exit';
+    dir: 'down' | 'right' | 'up';
+    timer: number;
+    dest: string;
+    number: number;
+  };
+  /** Flagpole slide & castle walk state. */
+  goalState?: {
+    phase: 'sliding' | 'walking' | 'entering' | 'bridge_break' | 'done';
+    timer: number;
+    flagY: number;
+  };
+  /** Link / Simon / Samus / Bill / MegaMan / Sophia state extras. */
+  shieldActive?: boolean;
+  doubleShotLevel?: 1 | 2 | 3;
+  rapidLevel?: 0 | 1 | 2;
+  /** Bowser stomp / bounce protection frames. */
+  coyoteTimer: number;
+  jumpBufferTimer: number;
+  stompCombo: number;
+  canSwitchCharTimer: number;
+}
+
+export type EnemyKind =
+  | 'goomba'
+  | 'koopa_green'
+  | 'koopa_red'
+  | 'parakoopa_green'
+  | 'parakoopa_green_horiz'
+  | 'parakoopa_red'
+  | 'beetle'
+  | 'spiketop'
+  | 'spiny'
+  | 'piranha_green'
+  | 'piranha_red'
+  | 'piranha_green_down'
+  | 'piranha_red_down'
+  | 'blooper'
+  | 'cheep_slow'
+  | 'cheep_fast'
+  | 'cheep_flying'
+  | 'hammer_bro'
+  | 'hammer_bro_chase'
+  | 'lakitu'
+  | 'bullet_bill'
+  | 'podoboo'
+  | 'bowser'
+  | 'bowser_fake'
+  | 'crab'
+  | 'fly'
+  | 'fire_enemy'
+  | 'barrel'
+  | 'icicle';
+
+export interface EnemyEntity {
+  id: string;
+  kind: EnemyKind;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  width: number;
+  height: number;
+  facing: -1 | 1;
+  hp: number;
+  maxHp: number;
+  state: 'active' | 'shell' | 'sliding_shell' | 'squished' | 'dead' | 'frozen';
+  stateTimer: number;
+  frozenTimer: number;
+  hitFlashTimer: number;
+  animTimer: number;
+  baseX: number;
+  baseY: number;
+  winged: boolean;
+  gravityAffected: boolean;
+  shellSpeed: number;
+  shootTimer: number;
+  jumpTimer: number;
+  /** Bowser/SpikeTop/Piranha metadata */
+  armored: boolean;
+  fireImmune: boolean;
+  upsideDown?: boolean;
+  bowserType?: 'Fireball' | 'FireballHammer' | 'Hammer';
+  scoreValue: number;
+}
+
+export interface ProjectileEntity {
+  id: string;
+  owner: 'player' | 'enemy';
+  kind: string;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  width: number;
+  height: number;
+  damage: number;
+  facing: -1 | 1;
+  age: number;
+  maxAge: number;
+  bounces: number;
+  gravityScale: number;
+  properties: StatusPropertyTag[];
+  /** Extra fields for boomerang return, spread scale, flare orbit, sword attach, water shield */
+  orbitAngle?: number;
+  orbitRadius?: number;
+  returning?: boolean;
+  pierceCount?: number;
+  hitIds?: string[];
+  color?: string;
+}
+
+export interface PickupEntity {
+  id: string;
+  kind: string; // e.g. 'mushroom', 'fireFlower', 'star', 'oneUp', 'poisonMushroom', 'coin', 'hammer', 'clock', 'wing', 'hudsonBee', 'atom', 'explodingRabbit', 'charUpgrade'
+  upgradeKey?: string;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  width: number;
+  height: number;
+  emergeTimer: number;
+  emergeStartY: number;
+  bounces: boolean;
+  gravityScale: number;
+  age: number;
+  collected: boolean;
+}
+
+export interface EffectEntity {
+  id: string;
+  kind: 'text' | 'brick' | 'spark' | 'explosion' | 'fireball_pop' | 'coin_pop' | 'firework' | 'star_burst' | 'slash_arc';
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  age: number;
+  maxAge: number;
+  text?: string;
+  color?: string;
+  scale?: number;
+}
+
+export interface GameSettingsState {
+  difficulty: Difficulty;
+  mapSkin: number; // 0..16
+  enemySkin: number; // -1 = match map, or 0..15
+  interfaceSkin: number; // -1 = match map, or 0..16
+  gameBoyFilter: boolean;
+  crtScanlines: boolean;
+  sfxVolume: number;
+  bgmVolume: number;
+  classicUpgrades: boolean;
+  perCharSkin: Record<CharacterId, number>;
+}
+
+export interface GameState {
+  mode: 'title' | 'playing' | 'paused' | 'level_clear' | 'game_over' | 'victory' | 'editor';
+  campaignId: CampaignId;
+  levelId: string;
+  areaId: string;
+  areaType: AreaType;
+  themeNum: number;
+  themeSet: number;
+  score: number;
+  coins: number;
+  lives: number;
+  timeLeft: number;
+  hurryUp: boolean;
+  stopwatchTimer: number;
+  cameraX: number;
+  cameraY: number;
+  worldWidth: number;
+  worldHeight: number;
+  rows: number;
+  cols: number;
+  tiles: TileData[][];
+  scenery: SceneryItem[];
+  pipeWarps: PipeWarp[];
+  teleporters: TeleporterZone[];
+  spawners: SpawnerZone[];
+  platforms: MovingPlatform[];
+  springs: SpringEntity[];
+  vines: VineEntity[];
+  fireBars: FireBarEntity[];
+  flagpole: {
+    x: number;
+    topY: number;
+    bottomY: number;
+    flagY: number;
+    triggered: boolean;
+  } | null;
+  axe: {
+    x: number;
+    y: number;
+    triggered: boolean;
+  } | null;
+  castleDoor: {
+    x: number;
+    y: number;
+  } | null;
+  checkpoint: {
+    col: number;
+    row: number;
+    areaId: string;
+    reached: boolean;
+  } | null;
+  playerStart: {
+    x: number;
+    y: number;
+  };
+  player: HeroEntity;
+  enemies: EnemyEntity[];
+  projectiles: ProjectileEntity[];
+  pickups: PickupEntity[];
+  effects: EffectEntity[];
+  elapsedTime: number;
+  hitFreezeTimer: number;
+  activeEventBanner: string | null;
+  eventBannerTimer: number;
+  isPlaytestingEditor: boolean;
+  /** Bridge collapse animation when axe is touched */
+  bridgeCollapse?: {
+    tiles: Array<{ row: number; col: number }>;
+    timer: number;
+  };
+}

@@ -1,0 +1,496 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { TILE_SIZE } from '../data/catalog';
+import { EnemyEntity, GameState, StatusPropertyTag } from '../types';
+import { soundManager } from '../utils/audio';
+import { spawnExplosion, spawnScoreEffect, spawnStarBurst } from './effects';
+import { nextUid } from './levels';
+import { aabbOverlap, damagePlayer, isSolidAt } from './physics';
+
+export function damageEnemy(
+  state: GameState,
+  enemy: EnemyEntity,
+  dmg: number,
+  properties: StatusPropertyTag[],
+  sourceX: number
+): void {
+  if (enemy.state === 'dead' || enemy.state === 'squished') return;
+
+  if (properties.includes('freeze') && enemy.kind !== 'bowser' && enemy.kind !== 'podoboo') {
+    enemy.frozenTimer = 4.5;
+    enemy.state = 'frozen';
+    enemy.vx = 0;
+    soundManager.playSound('freeze');
+    return;
+  }
+
+  if (properties.includes('fire') && enemy.fireImmune) {
+    soundManager.playSound('bump');
+    return;
+  }
+
+  if (enemy.armored && !properties.includes('pierce_armor') && !properties.includes('explosive')) {
+    soundManager.playSound('bump');
+    return;
+  }
+
+  enemy.hp -= dmg;
+  enemy.hitFlashTimer = 0.14;
+  soundManager.playSound('enemyHit');
+
+  if (enemy.hp <= 0) {
+    enemy.state = 'dead';
+    enemy.stateTimer = 0.75;
+    enemy.gravityAffected = true;
+    enemy.vy = -240;
+    enemy.vx = enemy.x >= sourceX ? 85 : -85;
+    soundManager.playSound(enemy.kind === 'bowser' ? 'bowserFall' : 'kick');
+    spawnScoreEffect(state, enemy.x, enemy.y - enemy.height, enemy.scoreValue);
+    if (enemy.kind === 'bowser' || enemy.kind === 'bowser_fake') {
+      spawnExplosion(state, enemy.x, enemy.y - 28, '#FACC15');
+    }
+  }
+}
+
+export function updateEnemiesAndHazards(state: GameState, dt: number): void {
+  const p = state.player;
+  const frozenAll = state.stopwatchTimer > 0;
+  if (state.stopwatchTimer > 0) {
+    state.stopwatchTimer = Math.max(0, state.stopwatchTimer - dt);
+  }
+
+  // Update FireBars (active even during stopwatch? AS3 stops enemies only)
+  for (const fb of state.fireBars) {
+    if (!frozenAll) {
+      fb.angle += fb.speed * dt;
+    }
+    if (!p.dead && !p.goalState && !p.pipeState && p.starTimer <= 0 && p.invulnTimer <= 0) {
+      for (let idx = 1; idx < fb.length; idx++) {
+        const dist = idx * 14;
+        const bx = fb.x + Math.cos(fb.angle) * dist;
+        const by = fb.y + Math.sin(fb.angle) * dist;
+        if (aabbOverlap(p.x - p.width / 2, p.y - p.height, p.width, p.height, bx - 6, by - 6, 12, 12)) {
+          damagePlayer(state, fb.x);
+          break;
+        }
+      }
+    }
+  }
+
+  // Spawner Zones (Bullet Bill blasters & Lakitu/Cheep zones)
+  if (!frozenAll) {
+    for (let r = 0; r < state.rows; r++) {
+      for (let c = 0; c < state.cols; c++) {
+        const tile = state.tiles[r][c];
+        if (tile.token === 'groundBillBlasterTop') {
+          const tx = c * TILE_SIZE + 16;
+          const ty = r * TILE_SIZE + 28;
+          if (Math.abs(tx - p.x) > 48 && Math.abs(tx - p.x) < 360) {
+            if (!tile.bumpVel) tile.bumpVel = 2.6 + Math.random();
+            tile.bumpVel -= dt;
+            if (tile.bumpVel <= 0) {
+              tile.bumpVel = 3.2;
+              const dir = p.x < tx ? -1 : 1;
+              soundManager.playSound('bulletCannon');
+              state.enemies.push({
+                id: nextUid('bb'),
+                kind: 'bullet_bill',
+                x: tx + dir * 20,
+                y: ty,
+                vx: dir * 195,
+                vy: 0,
+                width: 28,
+                height: 24,
+                facing: dir,
+                hp: 1,
+                maxHp: 1,
+                state: 'active',
+                stateTimer: 0,
+                frozenTimer: 0,
+                hitFlashTimer: 0,
+                animTimer: 0,
+                baseX: tx,
+                baseY: ty,
+                winged: false,
+                gravityAffected: false,
+                shellSpeed: 0,
+                shootTimer: 0,
+                jumpTimer: 0,
+                armored: false,
+                fireImmune: true,
+                scoreValue: 200,
+              });
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Enemies Loop
+  for (let i = state.enemies.length - 1; i >= 0; i--) {
+    const en = state.enemies[i];
+    if (en.hitFlashTimer > 0) en.hitFlashTimer = Math.max(0, en.hitFlashTimer - dt);
+
+    if (en.state === 'squished') {
+      en.stateTimer -= dt;
+      if (en.stateTimer <= 0) state.enemies.splice(i, 1);
+      continue;
+    }
+
+    if (en.state === 'dead') {
+      en.stateTimer -= dt;
+      en.vy += 1050 * dt;
+      en.x += en.vx * dt;
+      en.y += en.vy * dt;
+      if (en.stateTimer <= 0 || en.y > state.worldHeight + 100) {
+        state.enemies.splice(i, 1);
+      }
+      continue;
+    }
+
+    // Activation distance optimization (keep near camera)
+    if (en.x < state.cameraX - 180 || en.x > state.cameraX + 680) {
+      if (en.kind === 'bullet_bill') {
+        state.enemies.splice(i, 1);
+      }
+      continue;
+    }
+
+    if (en.frozenTimer > 0) {
+      en.frozenTimer -= dt;
+      if (en.frozenTimer <= 0) {
+        en.state = 'active';
+        en.vx = en.facing * 65;
+      }
+    }
+
+    if (!frozenAll && en.frozenTimer <= 0) {
+      en.animTimer += dt;
+      updateEnemyAI(state, en, dt);
+    }
+
+    // Shell vs other enemies
+    if (en.state === 'sliding_shell') {
+      for (const other of state.enemies) {
+        if (other.id === en.id || other.state === 'dead' || other.state === 'squished') continue;
+        if (
+          aabbOverlap(
+            en.x - en.width / 2,
+            en.y - en.height,
+            en.width,
+            en.height,
+            other.x - other.width / 2,
+            other.y - other.height,
+            other.width,
+            other.height
+          )
+        ) {
+          damageEnemy(state, other, 5, ['pierce_armor', 'explosive'], en.x);
+        }
+      }
+    }
+
+    // Player vs Enemy Collision
+    if (!p.dead && !p.goalState && !p.pipeState) {
+      if (
+        aabbOverlap(
+          p.x - p.width / 2,
+          p.y - p.height,
+          p.width,
+          p.height,
+          en.x - en.width / 2,
+          en.y - en.height,
+          en.width,
+          en.height
+        )
+      ) {
+        if (p.starTimer > 0) {
+          damageEnemy(state, en, 10, ['star', 'pierce_armor', 'explosive'], p.x);
+          spawnStarBurst(state, en.x, en.y - en.height / 2);
+          continue;
+        }
+
+        // Frozen enemies act safely
+        if (en.state === 'frozen') {
+          if (p.vy >= 0 && p.y <= en.y - en.height + 14) {
+            p.y = en.y - en.height;
+            p.vy = 0;
+            p.onGround = true;
+          }
+          continue;
+        }
+
+        // Stopped Koopa/Beetle shell kick
+        if (en.state === 'shell') {
+          const kickDir = p.x < en.x ? 1 : -1;
+          en.state = 'sliding_shell';
+          en.vx = kickDir * en.shellSpeed;
+          en.x += kickDir * 10;
+          soundManager.playSound('kick');
+          spawnScoreEffect(state, en.x, en.y - 24, 400);
+          continue;
+        }
+
+        // Stomp check
+        const playerFalling = p.vy > 0;
+        const playerAbove = p.y - p.vy * dt <= en.y - en.height * 0.45;
+        const stompImmune =
+          en.kind.startsWith('piranha') ||
+          en.kind === 'spiny' ||
+          en.kind === 'spiketop' ||
+          en.kind === 'podoboo' ||
+          en.kind === 'fire_enemy' ||
+          en.kind === 'bowser' ||
+          en.kind === 'bowser_fake' ||
+          en.kind === 'icicle';
+
+        if (playerFalling && playerAbove) {
+          if (stompImmune) {
+            // Link Down-Thrust or Samus Screw Attack can still bounce safely!
+            if (p.type === 'link' && p.attackTimer > 0) {
+              p.vy = -420;
+            } else {
+              damagePlayer(state, en.x);
+            }
+          } else {
+            p.vy = -430;
+            p.onGround = false;
+            p.stompCombo += 1;
+            const comboPts = Math.min(8000, 100 * Math.pow(2, p.stompCombo - 1));
+            soundManager.playSound('stomp');
+
+            if (en.winged) {
+              en.winged = false;
+              en.kind = en.kind === 'parakoopa_red' ? 'koopa_red' : 'koopa_green';
+              en.gravityAffected = true;
+              en.vx = en.facing * 65;
+              spawnScoreEffect(state, en.x, en.y - en.height, comboPts);
+            } else if (en.kind === 'goomba' || en.kind === 'crab' || en.kind === 'fly') {
+              en.state = 'squished';
+              en.stateTimer = 0.35;
+              en.vx = 0;
+              spawnScoreEffect(state, en.x, en.y - en.height, comboPts);
+            } else if (
+              en.kind === 'koopa_green' ||
+              en.kind === 'koopa_red' ||
+              en.kind === 'beetle'
+            ) {
+              en.state = 'shell';
+              en.vx = 0;
+              en.height = 26;
+              en.stateTimer = 6.0;
+              spawnScoreEffect(state, en.x, en.y - en.height, comboPts);
+            } else {
+              damageEnemy(state, en, 1, ['pierce_armor'], p.x);
+            }
+          }
+        } else {
+          damagePlayer(state, en.x);
+        }
+      }
+    }
+  }
+}
+
+function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number): void {
+  const p = state.player;
+
+  if (en.kind.startsWith('piranha')) {
+    const cycle = en.animTimer % 3.2;
+    const nearPipe = Math.abs(p.x - en.x) < 38;
+    const offset = cycle < 1.2 ? (cycle / 1.2) * 32 : cycle < 2.2 ? 32 : cycle < 3.0 ? ((3.0 - cycle) / 0.8) * 32 : 0;
+    if (nearPipe && offset < 4) {
+      en.animTimer -= dt; // wait hidden until player backs off
+    }
+    en.y = en.upsideDown ? en.baseY + offset : en.baseY - offset;
+    return;
+  }
+
+  if (en.kind === 'podoboo') {
+    const t = en.animTimer % 2.4;
+    if (t < 1.4) {
+      const norm = (t - 0.7) / 0.7;
+      en.y = en.baseY - 190 * (1 - norm * norm);
+      en.vy = norm > 0 ? 1 : -1;
+    } else {
+      en.y = en.baseY + 48;
+    }
+    return;
+  }
+
+  if (en.kind === 'blooper') {
+    en.shootTimer -= dt;
+    if (en.shootTimer <= 0) {
+      en.shootTimer = 1.1;
+      en.vy = -170;
+      en.vx = p.x < en.x ? -95 : 95;
+    }
+    en.vy = Math.min(110, en.vy + 220 * dt);
+    en.x += en.vx * dt;
+    en.y += en.vy * dt;
+    en.vx *= 0.96;
+    return;
+  }
+
+  if (en.kind === 'cheep_slow' || en.kind === 'cheep_fast') {
+    en.x += en.vx * dt;
+    en.y = en.baseY + Math.sin(en.animTimer * 3.5) * 14;
+    return;
+  }
+
+  if (en.kind === 'parakoopa_red') {
+    en.y = en.baseY + Math.sin(en.animTimer * 2.1) * 68;
+    return;
+  }
+
+  if (en.kind === 'parakoopa_green_horiz') {
+    en.x = en.baseX + Math.sin(en.animTimer * 1.8) * 76;
+    en.facing = Math.cos(en.animTimer * 1.8) >= 0 ? 1 : -1;
+    return;
+  }
+
+  if (en.kind === 'bullet_bill') {
+    en.x += en.vx * dt;
+    return;
+  }
+
+  if (en.kind === 'bowser' || en.kind === 'bowser_fake') {
+    en.facing = p.x < en.x ? -1 : 1;
+    en.x += Math.sin(en.animTimer * 1.3) * 48 * dt;
+    en.x = Math.max(en.baseX - 96, Math.min(en.baseX + 64, en.x));
+
+    en.jumpTimer -= dt;
+    if (en.jumpTimer <= 0) {
+      en.jumpTimer = 2.4 + Math.random();
+      if (en.vy === 0) en.vy = -340;
+    }
+    en.vy += 900 * dt;
+    en.y += en.vy * dt;
+    const footRow = Math.floor(en.y / TILE_SIZE);
+    const col = Math.floor(en.x / TILE_SIZE);
+    if (en.vy > 0 && isSolidAt(state, col, footRow)) {
+      en.y = footRow * TILE_SIZE;
+      en.vy = 0;
+    }
+
+    en.shootTimer -= dt;
+    if (en.shootTimer <= 0) {
+      en.shootTimer = en.bowserType === 'FireballHammer' ? 1.5 : 2.3;
+      if (en.bowserType === 'Hammer' || en.bowserType === 'FireballHammer') {
+        soundManager.playSound('axe');
+        state.projectiles.push({
+          id: nextUid('bh'),
+          owner: 'enemy',
+          kind: 'enemy_hammer',
+          x: en.x + en.facing * 12,
+          y: en.y - 44,
+          vx: en.facing * (140 + Math.random() * 80),
+          vy: -430,
+          width: 18,
+          height: 18,
+          damage: 1,
+          facing: en.facing,
+          age: 0,
+          maxAge: 2.5,
+          bounces: 0,
+          gravityScale: 0.9,
+          properties: ['deflectable'],
+        });
+      }
+      if (en.bowserType !== 'Hammer') {
+        soundManager.playSound('bowserFire');
+        state.projectiles.push({
+          id: nextUid('bf'),
+          owner: 'enemy',
+          kind: 'bowser_fire',
+          x: en.x + en.facing * 24,
+          y: en.y - 36,
+          vx: en.facing * 210,
+          vy: 0,
+          width: 32,
+          height: 16,
+          damage: 1,
+          facing: en.facing,
+          age: 0,
+          maxAge: 3.2,
+          bounces: 0,
+          gravityScale: 0,
+          properties: ['fire'],
+        });
+      }
+    }
+    return;
+  }
+
+  if (en.kind === 'hammer_bro' || en.kind === 'hammer_bro_chase') {
+    en.facing = p.x < en.x ? -1 : 1;
+    en.x += (en.kind === 'hammer_bro_chase' ? en.facing * 52 : Math.sin(en.animTimer * 2.5) * 42) * dt;
+    en.shootTimer -= dt;
+    if (en.shootTimer <= 0) {
+      en.shootTimer = 1.65;
+      soundManager.playSound('axe');
+      state.projectiles.push({
+        id: nextUid('eh'),
+        owner: 'enemy',
+        kind: 'enemy_hammer',
+        x: en.x + en.facing * 8,
+        y: en.y - 34,
+        vx: en.facing * 150,
+        vy: -430,
+        width: 18,
+        height: 18,
+        damage: 1,
+        facing: en.facing,
+        age: 0,
+        maxAge: 2.4,
+        bounces: 0,
+        gravityScale: 0.95,
+        properties: ['deflectable'],
+      });
+    }
+  }
+
+  // Standard grounded walkers & shells
+  if (en.state === 'shell') {
+    en.stateTimer -= dt;
+    if (en.stateTimer <= 0) {
+      en.state = 'active';
+      en.height = en.kind === 'beetle' ? 28 : 44;
+      en.vx = en.facing * 65;
+    }
+  } else {
+    en.x += en.vx * dt;
+    const edgeX = en.x + Math.sign(en.vx) * (en.width / 2 + 2);
+    const wallCol = Math.floor(edgeX / TILE_SIZE);
+    const midRow = Math.floor((en.y - en.height * 0.5) / TILE_SIZE);
+    if (en.vx !== 0 && isSolidAt(state, wallCol, midRow)) {
+      en.vx = -en.vx;
+      en.facing = (en.vx >= 0 ? 1 : -1) as -1 | 1;
+    } else if (en.kind === 'koopa_red' && en.state === 'active' && en.vy === 0) {
+      const lookRow = Math.floor((en.y + 4) / TILE_SIZE);
+      if (!isSolidAt(state, wallCol, lookRow)) {
+        en.vx = -en.vx;
+        en.facing = (en.vx >= 0 ? 1 : -1) as -1 | 1;
+      }
+    }
+  }
+
+  if (en.gravityAffected) {
+    en.vy = Math.min(620, en.vy + 1180 * dt);
+    en.y += en.vy * dt;
+    const footRow = Math.floor(en.y / TILE_SIZE);
+    const col = Math.floor(en.x / TILE_SIZE);
+    if (en.vy >= 0 && isSolidAt(state, col, footRow)) {
+      en.y = footRow * TILE_SIZE;
+      en.vy = en.kind === 'parakoopa_green' ? -360 : 0;
+    }
+    if (en.y > state.worldHeight + 80) {
+      en.state = 'dead';
+      en.stateTimer = 0;
+    }
+  }
+}

@@ -1,0 +1,19 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# Copyrighted / extracted SMBC binary & media assets (generated locally via `npm run extract`)
+original/
+public/assets/
+public/*.zip
+public/*.exe
+public/*.swf
+*.exe
+*.swf
+.aistudio/
+assets/.aistudio/

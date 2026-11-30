@@ -1,0 +1,870 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { CHAR_META, SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE } from '../data/catalog';
+import { GameState, HeroEntity, PickupEntity } from '../types';
+import { soundManager } from '../utils/audio';
+import {
+  spawnBrickDebris,
+  spawnCoinPop,
+  spawnExplosion,
+  spawnFirework,
+  spawnScoreEffect,
+  spawnStarBurst,
+} from './effects';
+import { InputSnapshot, isJustPressed } from './input';
+import { nextUid } from './levels';
+
+export interface PhysicsCallbacks {
+  onChangeArea: (destAreaId: string, pipeNum: number) => void;
+  onLevelClear: () => void;
+  onPlayerDeath: () => void;
+}
+
+export function aabbOverlap(
+  ax: number,
+  ay: number,
+  aw: number,
+  ah: number,
+  bx: number,
+  by: number,
+  bw: number,
+  bh: number
+): boolean {
+  return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+}
+
+export function isSolidTileKind(kind: string, includeHidden = false, revealed = true): boolean {
+  if (!includeHidden && !revealed) return false;
+  return (
+    kind === 'ground' ||
+    kind === 'brick' ||
+    kind === 'qblock' ||
+    kind === 'hard' ||
+    kind === 'pipe_tl' ||
+    kind === 'pipe_tr' ||
+    kind === 'pipe_bl' ||
+    kind === 'pipe_br' ||
+    kind === 'pipe_hl' ||
+    kind === 'pipe_hr' ||
+    kind === 'bridge' ||
+    kind === 'blaster' ||
+    kind === 'ice_block'
+  );
+}
+
+export function isSolidAt(state: GameState, col: number, row: number): boolean {
+  if (col < 0 || col >= state.cols) return true;
+  if (row < 0) return false;
+  if (row >= state.rows) return false;
+  const tile = state.tiles[row][col];
+  if (!tile || tile.broken) return false;
+  if (tile.hidden && !tile.revealed) return false;
+  return isSolidTileKind(tile.kind, false, tile.revealed !== false);
+}
+
+/** Determine exact pickup kind to spawn when hitting a block based on hero state + AS3 PickupInfo. */
+export function resolveBlockPickupKind(itemName: string, player: HeroEntity): string {
+  const lower = itemName.toLowerCase();
+  if (lower === 'coin' || lower === 'multicoin') return 'coin';
+  if (lower === 'star') return 'star';
+  if (lower === 'oneupmushroom' || lower === '1up') return 'oneUp';
+  if (lower === 'poisonmushroom') return 'poisonMushroom';
+  if (lower === 'vine') return 'vine';
+  if (lower === 'hammer') return 'hammer';
+  if (lower === 'clock') return 'clock';
+  if (lower === 'wing') return 'wing';
+  if (lower === 'hudsonbee') return 'hudsonBee';
+  if (lower === 'atom') return 'atom';
+  if (lower === 'explodingrabbit') return 'explodingRabbit';
+
+  if (lower === 'mushroom') {
+    if (player.type === 'mario' || player.type === 'luigi') {
+      return player.powerTier === 0 ? 'mushroom' : 'fireFlower';
+    }
+    return 'mushroom';
+  }
+  if (lower === 'fireflower') {
+    if (player.type === 'mario' || player.type === 'luigi') {
+      return player.powerTier === 0 ? 'mushroom' : 'fireFlower';
+    }
+    return 'fireFlower';
+  }
+  return itemName || 'mushroom';
+}
+
+export function spawnPickupFromBlock(state: GameState, itemName: string, col: number, row: number): void {
+  const resolved = resolveBlockPickupKind(itemName, state.player);
+  const cx = col * TILE_SIZE + TILE_SIZE / 2;
+  const topY = row * TILE_SIZE;
+
+  if (resolved === 'coin') {
+    state.coins += 1;
+    if (state.coins >= 100) {
+      state.coins -= 100;
+      state.lives += 1;
+      soundManager.playSound('1up');
+      spawnScoreEffect(state, cx, topY - 12, 0, '1UP');
+    } else {
+      soundManager.playSound('coin');
+    }
+    spawnCoinPop(state, cx, topY - 6);
+    return;
+  }
+
+  if (resolved === 'vine') {
+    soundManager.playSound('vine');
+    state.vines.push({
+      id: nextUid('vine'),
+      x: cx,
+      y: topY,
+      topY: topY - 8,
+      targetTopY: Math.max(TILE_SIZE, topY - TILE_SIZE * 7),
+      active: true,
+    });
+    return;
+  }
+
+  soundManager.playSound('powerupAppear');
+
+  const bounces = resolved === 'star' || resolved === 'clock' || resolved === 'wing';
+  const movesHorizontally =
+    resolved === 'mushroom' ||
+    resolved === 'oneUp' ||
+    resolved === 'poisonMushroom' ||
+    resolved === 'star';
+
+  const pickup: PickupEntity = {
+    id: nextUid('pk'),
+    kind: resolved,
+    x: cx,
+    y: topY,
+    vx: movesHorizontally ? 85 : 0,
+    vy: bounces ? -240 : 0,
+    width: 26,
+    height: 28,
+    emergeTimer: 0.36,
+    emergeStartY: topY + TILE_SIZE,
+    bounces,
+    gravityScale: movesHorizontally || bounces ? 1 : 0,
+    age: 0,
+    collected: false,
+  };
+  state.pickups.push(pickup);
+}
+
+export function hitBlockFromBelow(state: GameState, col: number, row: number, canBreakBrick: boolean): boolean {
+  if (row < 0 || row >= state.rows || col < 0 || col >= state.cols) return false;
+  const tile = state.tiles[row][col];
+  if (!tile || tile.broken) return false;
+
+  // Reveal invisible block on upward head-hit
+  if (tile.hidden && !tile.revealed) {
+    tile.revealed = true;
+    tile.hidden = false;
+  }
+
+  if (tile.kind === 'brick' || tile.kind === 'qblock') {
+    // Check if there are enemies standing directly above this block and launch/kill them!
+    const blockLeft = col * TILE_SIZE;
+    const blockRight = blockLeft + TILE_SIZE;
+    const blockTop = row * TILE_SIZE;
+    for (const en of state.enemies) {
+      if (en.state === 'dead' || en.state === 'squished') continue;
+      if (en.x + en.width / 2 > blockLeft && en.x - en.width / 2 < blockRight && Math.abs(en.y - blockTop) < 10) {
+        en.vy = -260;
+        en.hp = 0;
+        en.state = 'dead';
+        en.stateTimer = 0.8;
+        en.gravityAffected = true;
+        soundManager.playSound('kick');
+        spawnScoreEffect(state, en.x, en.y - 24, en.scoreValue);
+      }
+    }
+
+    if (tile.item && (tile.coinsLeft ?? 0) > 0) {
+      tile.bumpOffset = -10;
+      tile.bumpVel = 80;
+      const itemToSpawn = tile.item;
+      tile.coinsLeft = (tile.coinsLeft ?? 1) - 1;
+      if (tile.coinsLeft <= 0) {
+        tile.kind = 'hard';
+        tile.token = 'groundBlock';
+        tile.variant = 'groundBlock';
+        tile.item = undefined;
+      }
+      spawnPickupFromBlock(state, itemToSpawn, col, row);
+      return true;
+    }
+
+    if (tile.kind === 'brick') {
+      if (canBreakBrick) {
+        tile.kind = 'empty';
+        tile.broken = true;
+        soundManager.playSound('brickBreak');
+        spawnBrickDebris(state, col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE + TILE_SIZE / 2);
+        state.score += 50;
+      } else {
+        tile.bumpOffset = -9;
+        tile.bumpVel = 75;
+        soundManager.playSound('bump');
+      }
+      return true;
+    }
+  }
+
+  soundManager.playSound('bump');
+  return false;
+}
+
+export function damagePlayer(state: GameState, sourceX?: number, forceKill = false): void {
+  const p = state.player;
+  if (p.dead || p.goalState || p.pipeState) return;
+  if (!forceKill && (p.invulnTimer > 0 || p.starTimer > 0)) return;
+
+  if (!forceKill && (p.powerTier > 0 || p.hp > 1)) {
+    if (p.hp > 1) {
+      p.hp -= 1;
+    }
+    if (p.powerTier > 0) {
+      p.powerTier = (p.powerTier - 1) as 0 | 1 | 2;
+      if (p.powerTier === 0 && (p.type === 'mario' || p.type === 'luigi')) {
+        p.height = CHAR_META[p.type].baseHeight;
+      }
+    }
+    p.invulnTimer = 2.0;
+    p.vy = -220;
+    if (sourceX !== undefined) {
+      p.vx = p.x < sourceX ? -140 : 140;
+    }
+    soundManager.playSound('powerdown');
+    return;
+  }
+
+  p.dead = true;
+  p.deathTimer = 2.0;
+  p.vy = -520;
+  p.vx = 0;
+  p.crouching = false;
+  p.morphBall = false;
+  soundManager.stopAllLoops();
+  soundManager.stopBgm();
+  soundManager.playSound('die');
+}
+
+function findGoalBonus(flagHeightRatio: number): number {
+  if (flagHeightRatio > 0.85) return 5000;
+  if (flagHeightRatio > 0.65) return 2000;
+  if (flagHeightRatio > 0.45) return 800;
+  if (flagHeightRatio > 0.25) return 400;
+  return 100;
+}
+
+export function updatePlayerPhysics(
+  state: GameState,
+  input: InputSnapshot,
+  prevInput: InputSnapshot,
+  dt: number,
+  callbacks: PhysicsCallbacks
+): void {
+  const p = state.player;
+  const meta = CHAR_META[p.type];
+
+  // Update block bump animations & bridge collapse
+  for (let r = 0; r < state.rows; r++) {
+    for (let c = 0; c < state.cols; c++) {
+      const tile = state.tiles[r][c];
+      if (tile.bumpOffset && tile.bumpOffset < 0) {
+        tile.bumpOffset += (tile.bumpVel ?? 75) * dt;
+        if (tile.bumpOffset >= 0) {
+          tile.bumpOffset = 0;
+          tile.bumpVel = 0;
+        }
+      }
+    }
+  }
+
+  // Update vines growth
+  for (const vine of state.vines) {
+    if (vine.active && vine.topY > vine.targetTopY) {
+      vine.topY = Math.max(vine.targetTopY, vine.topY - 120 * dt);
+    }
+  }
+
+  // Update bridge collapse animation
+  if (state.bridgeCollapse) {
+    state.bridgeCollapse.timer -= dt;
+    if (state.bridgeCollapse.timer <= 0 && state.bridgeCollapse.tiles.length > 0) {
+      const nextTile = state.bridgeCollapse.tiles.shift()!;
+      const t = state.tiles[nextTile.row]?.[nextTile.col];
+      if (t) {
+        t.kind = 'empty';
+        t.broken = true;
+        spawnBrickDebris(state, nextTile.col * TILE_SIZE + 16, nextTile.row * TILE_SIZE + 16, '#92400E');
+        soundManager.playSound('bridgeBreak');
+      }
+      state.bridgeCollapse.timer = 0.055;
+      if (state.bridgeCollapse.tiles.length === 0) {
+        // Drop Bowser!
+        for (const en of state.enemies) {
+          if (en.kind === 'bowser' || en.kind === 'bowser_fake') {
+            en.state = 'dead';
+            en.vy = 20;
+            en.gravityAffected = true;
+            en.stateTimer = 2.0;
+            soundManager.playSound('bowserFall');
+            spawnScoreEffect(state, en.x, en.y - 40, en.scoreValue);
+          }
+        }
+        state.bridgeCollapse = undefined;
+      }
+    }
+  }
+
+  // Death sequence
+  if (p.dead) {
+    p.deathTimer -= dt;
+    p.vy += 1200 * dt;
+    p.y += p.vy * dt;
+    if (p.deathTimer <= 0) {
+      callbacks.onPlayerDeath();
+    }
+    return;
+  }
+
+  // Pipe warp animation
+  if (p.pipeState) {
+    p.pipeState.timer -= dt;
+    const speed = 72;
+    if (p.pipeState.phase === 'enter') {
+      if (p.pipeState.dir === 'down') p.y += speed * dt;
+      else if (p.pipeState.dir === 'right') p.x += speed * dt;
+      else if (p.pipeState.dir === 'up') p.y -= speed * dt;
+      if (p.pipeState.timer <= 0) {
+        const { dest, number } = p.pipeState;
+        p.pipeState = undefined;
+        callbacks.onChangeArea(dest, number);
+      }
+    } else {
+      if (p.pipeState.dir === 'up') p.y -= speed * dt;
+      if (p.pipeState.timer <= 0) {
+        p.pipeState = undefined;
+      }
+    }
+    return;
+  }
+
+  // Goal / Flagpole / Castle sequence
+  if (p.goalState) {
+    p.goalState.timer += dt;
+    if (p.goalState.phase === 'sliding' && state.flagpole) {
+      const slideSpeed = 240;
+      p.x = state.flagpole.x - 10;
+      p.y = Math.min(state.flagpole.bottomY, p.y + slideSpeed * dt);
+      state.flagpole.flagY = Math.min(state.flagpole.bottomY - 24, state.flagpole.flagY + slideSpeed * dt);
+      if (p.y >= state.flagpole.bottomY - 2) {
+        p.goalState.phase = 'walking';
+        p.goalState.timer = 0;
+        p.facing = 1;
+        soundManager.playSound('stageClear');
+      }
+    } else if (p.goalState.phase === 'walking') {
+      p.vx = 135;
+      p.x += p.vx * dt;
+      p.animTimer += dt;
+      p.walkFrame = Math.floor(p.animTimer * 10) % 4;
+      const targetX = state.castleDoor?.x ?? (state.flagpole ? state.flagpole.x + TILE_SIZE * 5 : p.x + 120);
+      if (p.x >= targetX) {
+        p.goalState.phase = 'done';
+        p.goalState.timer = 0;
+        p.vx = 0;
+        const fireworks = state.coins % 10 === 1 || state.coins % 10 === 3 || state.coins % 10 === 6 ? 3 : 1;
+        for (let i = 0; i < fireworks; i++) {
+          spawnFirework(state, targetX + (i - 1) * 56, p.y - 120 - i * 24);
+        }
+        callbacks.onLevelClear();
+      }
+    } else if (p.goalState.phase === 'bridge_break') {
+      if (!state.bridgeCollapse && p.goalState.timer > 0.7) {
+        p.vx = 140;
+        p.x += p.vx * dt;
+        p.animTimer += dt;
+        p.walkFrame = Math.floor(p.animTimer * 10) % 4;
+        const targetX = state.castleDoor?.x ?? state.worldWidth - TILE_SIZE * 3;
+        if (p.x >= targetX || p.goalState.timer > 3.2) {
+          p.goalState.phase = 'done';
+          callbacks.onLevelClear();
+        }
+      }
+    }
+    return;
+  }
+
+  // Decrement timers
+  if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
+  if (p.starTimer > 0) {
+    p.starTimer = Math.max(0, p.starTimer - dt);
+    if (p.starTimer === 0) {
+      soundManager.setBgm(state.areaType, state.hurryUp);
+    }
+  }
+  if (p.attackTimer > 0) p.attackTimer = Math.max(0, p.attackTimer - dt);
+  if (p.attackCooldown > 0) p.attackCooldown = Math.max(0, p.attackCooldown - dt);
+  if (p.shootAnimTimer > 0) p.shootAnimTimer = Math.max(0, p.shootAnimTimer - dt);
+  if (p.slideTimer > 0) p.slideTimer = Math.max(0, p.slideTimer - dt);
+  if (p.dashTimer > 0) p.dashTimer = Math.max(0, p.dashTimer - dt);
+  if (p.jumpSpinTimer > 0) p.jumpSpinTimer = Math.max(0, p.jumpSpinTimer - dt);
+
+  p.inWater = state.areaType === 'water';
+
+  // Facing & Aiming
+  const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  if (moveDir !== 0 && !p.wallClinging) {
+    p.facing = moveDir as 1 | -1;
+  }
+
+  // Bill 8-way aim (allows diagonal downwards when walking!) & Samus/Sophia upward aim
+  p.aimX = moveDir !== 0 ? moveDir : p.facing;
+  if (input.up && !input.down) {
+    p.aimY = -1;
+    if (moveDir === 0) p.aimX = 0; // straight up
+  } else if (input.down && !input.up) {
+    if (p.type === 'bill') {
+      // Bill aims diagonally down when walking/airborne with direction, or straight down in air without horiz
+      if (moveDir !== 0 || !p.onGround) {
+        p.aimY = 1;
+        if (moveDir === 0 && !p.onGround) p.aimX = 0;
+      } else {
+        // Prone on ground -> horizontal shot low
+        p.aimY = 0;
+      }
+    } else {
+      p.aimY = 1;
+    }
+  } else {
+    p.aimY = 0;
+  }
+
+  // Crouching / Morph Ball
+  const wantsCrouch = input.down && p.onGround && p.type !== 'sophia';
+  if (p.type === 'samus' && p.upgrades.includes('morphBall')) {
+    if (isJustPressed(input, prevInput, 'down') && p.onGround) {
+      p.morphBall = !p.morphBall;
+    } else if (isJustPressed(input, prevInput, 'up') && p.morphBall) {
+      p.morphBall = false;
+    }
+    p.crouching = false;
+  } else if (p.type === 'bill') {
+    // Bill is prone only when holding down AND not moving left/right on ground
+    p.crouching = wantsCrouch && moveDir === 0;
+  } else {
+    p.crouching = wantsCrouch;
+  }
+
+  // Physical hitbox height matching sprite state (exact bottom-center anchor)
+  if (p.morphBall) {
+    p.height = 24;
+  } else if (p.crouching || p.slideTimer > 0) {
+    p.height = Math.max(24, Math.round(meta.baseHeight * 0.65));
+  } else {
+    p.height = p.powerTier > 0 ? meta.tallHeight : meta.baseHeight;
+  }
+  p.width = meta.baseWidth;
+
+  // Vine climbing check
+  const nearVine = state.vines.find(
+    (v) => v.active && Math.abs(p.x - v.x) < 16 && p.y <= v.y + 8 && p.y >= v.topY - 8
+  );
+  if (nearVine && (input.up || (input.down && !p.onGround))) {
+    p.climbingVine = true;
+    p.x = nearVine.x;
+    p.vx = 0;
+  } else if (!nearVine) {
+    p.climbingVine = false;
+  }
+
+  if (p.climbingVine) {
+    p.vy = (input.down ? 1 : input.up ? -1 : 0) * 140;
+    p.y += p.vy * dt;
+    if (isJustPressed(input, prevInput, 'jump')) {
+      p.climbingVine = false;
+      p.vy = -meta.jumpPower * 0.85;
+    }
+  } else {
+    // Slide / Dash trigger for MegaMan & Bass
+    if ((p.type === 'megaman' || p.type === 'bass') && p.onGround && input.down && isJustPressed(input, prevInput, 'jump')) {
+      p.slideTimer = 0.34;
+      p.vx = p.facing * 320;
+    }
+
+    // Horizontal Movement
+    const isRunning = (p.type === 'mario' || p.type === 'luigi' || p.type === 'ryu' || p.type === 'sophia') && input.run;
+    const maxSpd = p.slideTimer > 0 ? 320 : isRunning ? meta.runSpeed : meta.walkSpeed;
+    const waterFactor = p.inWater ? 0.68 : 1;
+    const targetVx = p.crouching && p.type !== 'samus' ? 0 : moveDir * maxSpd * waterFactor;
+
+    const accel = p.onGround ? (p.type === 'luigi' ? 920 : 1250) : 780;
+    if (p.slideTimer <= 0) {
+      if (p.vx < targetVx) p.vx = Math.min(targetVx, p.vx + accel * dt);
+      else if (p.vx > targetVx) p.vx = Math.max(targetVx, p.vx - accel * dt);
+    }
+
+    // Coyote time & Jump buffer
+    if (p.onGround || p.onPlatform) {
+      p.coyoteTimer = 0.09;
+      p.jumpsRemaining = p.maxJumps;
+      p.stompCombo = 0;
+      if (p.type === 'sophia') {
+        p.hoverFuel = Math.min(p.maxHoverFuel, p.hoverFuel + 120 * dt);
+      }
+    } else {
+      p.coyoteTimer = Math.max(0, p.coyoteTimer - dt);
+    }
+
+    if (isJustPressed(input, prevInput, 'jump')) {
+      p.jumpBufferTimer = 0.11;
+    } else {
+      p.jumpBufferTimer = Math.max(0, p.jumpBufferTimer - dt);
+    }
+
+    // Execute Jump / Wall Jump / Swim
+    if (p.jumpBufferTimer > 0 && p.slideTimer <= 0) {
+      if (p.inWater) {
+        p.jumpBufferTimer = 0;
+        p.vy = -265;
+        soundManager.playSound('swim');
+      } else if (p.wallClinging && p.type === 'ryu') {
+        p.jumpBufferTimer = 0;
+        p.wallClinging = false;
+        p.vy = -meta.jumpPower * 0.96;
+        p.vx = -p.wallSide * 240;
+        p.facing = (-p.wallSide) as 1 | -1;
+        soundManager.playSound('jump');
+      } else if (p.coyoteTimer > 0 || p.jumpsRemaining > 0) {
+        if (p.coyoteTimer <= 0) {
+          p.jumpsRemaining = Math.max(0, p.jumpsRemaining - 1);
+        } else {
+          p.jumpsRemaining = Math.max(0, p.maxJumps - 1);
+        }
+        p.coyoteTimer = 0;
+        p.jumpBufferTimer = 0;
+        p.onGround = false;
+        p.onPlatform = false;
+        const highJumpBonus = p.upgrades.includes('highJump') ? 1.14 : 1;
+        p.vy = -meta.jumpPower * highJumpBonus;
+        if (p.type === 'samus' && moveDir !== 0 && !p.morphBall) {
+          p.jumpSpinTimer = 0.6;
+        }
+        soundManager.playSound(p.type === 'link' ? 'linkJump' : p.powerTier > 0 ? 'bigJump' : 'jump');
+      }
+    }
+
+    // Variable jump height cut
+    if (!input.jump && p.vy < -180 && !p.inWater) {
+      p.vy += meta.gravity * 1.45 * dt;
+    }
+
+    // Sophia III Hover Thrusters
+    if (p.type === 'sophia' && !p.onGround && input.jump && p.vy > -20 && p.hoverFuel > 0) {
+      p.vy -= 1420 * dt;
+      p.vy = Math.max(-140, p.vy);
+      p.hoverFuel = Math.max(0, p.hoverFuel - 48 * dt);
+    }
+
+    // Gravity
+    const grav = p.inWater ? meta.gravity * 0.34 : p.wallClinging ? 140 : meta.gravity;
+    p.vy = Math.min(p.inWater ? 260 : 720, p.vy + grav * dt);
+
+    // Move & Collide X
+    const prevX = p.x;
+    p.x += p.vx * dt;
+    const halfW = p.width / 2;
+
+    const topRow = Math.floor((p.y - p.height + 3) / TILE_SIZE);
+    const botRow = Math.floor((p.y - 3) / TILE_SIZE);
+
+    p.wallClinging = false;
+    if (p.vx > 0) {
+      const rightCol = Math.floor((p.x + halfW) / TILE_SIZE);
+      for (let r = topRow; r <= botRow; r++) {
+        if (isSolidAt(state, rightCol, r)) {
+          p.x = rightCol * TILE_SIZE - halfW - 0.01;
+          p.vx = 0;
+          if (p.type === 'ryu' && !p.onGround && input.right) {
+            p.wallClinging = true;
+            p.wallSide = 1;
+            p.vy = Math.min(p.vy, 60);
+          }
+          break;
+        }
+      }
+    } else if (p.vx < 0) {
+      const leftCol = Math.floor((p.x - halfW) / TILE_SIZE);
+      for (let r = topRow; r <= botRow; r++) {
+        if (isSolidAt(state, leftCol, r)) {
+          p.x = (leftCol + 1) * TILE_SIZE + halfW + 0.01;
+          p.vx = 0;
+          if (p.type === 'ryu' && !p.onGround && input.left) {
+            p.wallClinging = true;
+            p.wallSide = -1;
+            p.vy = Math.min(p.vy, 60);
+          }
+          break;
+        }
+      }
+    }
+
+    // Clamp to left edge / world width
+    if (p.x - halfW < 0) {
+      p.x = halfW;
+      p.vx = 0;
+    }
+    if (p.x + halfW > state.worldWidth) {
+      p.x = state.worldWidth - halfW;
+      p.vx = 0;
+    }
+    void prevX;
+
+    // Move & Collide Y
+    const prevY = p.y;
+    p.y += p.vy * dt;
+    p.onGround = false;
+    p.onPlatform = false;
+
+    const leftCol = Math.floor((p.x - halfW + 2) / TILE_SIZE);
+    const rightCol = Math.floor((p.x + halfW - 2) / TILE_SIZE);
+
+    if (p.vy >= 0) {
+      const footRow = Math.floor(p.y / TILE_SIZE);
+      for (let c = leftCol; c <= rightCol; c++) {
+        if (isSolidAt(state, c, footRow)) {
+          p.y = footRow * TILE_SIZE;
+          p.vy = 0;
+          p.onGround = true;
+          break;
+        }
+      }
+
+      // Check moving platforms (one-way top landing)
+      if (!p.onGround) {
+        for (const plat of state.platforms) {
+          if (
+            p.x + halfW > plat.x &&
+            p.x - halfW < plat.x + plat.width &&
+            prevY <= plat.y + 8 &&
+            p.y >= plat.y
+          ) {
+            p.y = plat.y;
+            p.vy = 0;
+            p.onGround = true;
+            p.onPlatform = true;
+            p.x += plat.vx * dt;
+            if (plat.platformType.toLowerCase().includes('fall')) {
+              plat.triggered = true;
+            }
+            break;
+          }
+        }
+      }
+    } else if (p.vy < 0) {
+      const headRow = Math.floor((p.y - p.height) / TILE_SIZE);
+      let hitHead = false;
+      for (let c = leftCol; c <= rightCol; c++) {
+        // Also reveal invisible blocks even when not solid beforehand
+        const tile = state.tiles[headRow]?.[c];
+        if (tile && !tile.broken && (isSolidAt(state, c, headRow) || tile.hidden)) {
+          if (!hitHead) {
+            p.y = (headRow + 1) * TILE_SIZE + p.height + 0.01;
+            p.vy = 20;
+            hitHead = true;
+          }
+          const canBreak = p.powerTier > 0 || p.type === 'sophia' || p.type === 'simon' || p.type === 'ryu';
+          hitBlockFromBelow(state, c, headRow, canBreak);
+        }
+      }
+    }
+
+    // Water top ceiling clamp (can't jump out of water world ceiling)
+    if (p.inWater && p.y - p.height < TILE_SIZE * 1.5) {
+      p.y = TILE_SIZE * 1.5 + p.height;
+      if (p.vy < 0) p.vy = 0;
+    }
+
+    // Check Springs
+    for (const spr of state.springs) {
+      if (spr.compressTimer > 0) spr.compressTimer = Math.max(0, spr.compressTimer - dt);
+      if (
+        aabbOverlap(
+          p.x - halfW,
+          p.y - p.height,
+          p.width,
+          p.height,
+          spr.x - spr.width / 2,
+          spr.y - spr.height,
+          spr.width,
+          spr.height
+        ) &&
+        p.vy >= 0
+      ) {
+        p.vy = spr.kind === 'red' ? (input.jump ? -860 : -640) : input.jump ? -720 : -520;
+        p.onGround = false;
+        spr.compressTimer = 0.25;
+        soundManager.playSound('spring');
+      }
+    }
+
+    // Walk animation step
+    if (p.onGround && Math.abs(p.vx) > 15) {
+      p.animTimer += dt * (Math.abs(p.vx) / 140);
+      p.walkFrame = Math.floor(p.animTimer * 6) % 4;
+    } else {
+      p.walkFrame = 0;
+    }
+  }
+
+  // Check Lava Hazard
+  const feetCol = Math.floor(p.x / TILE_SIZE);
+  const feetRow = Math.floor((p.y - 4) / TILE_SIZE);
+  if (state.tiles[feetRow]?.[feetCol]?.kind === 'lava') {
+    damagePlayer(state, p.x, true);
+    return;
+  }
+
+  // Check Bottom Pit / PitTransfer
+  if (p.y - p.height > state.worldHeight + 24) {
+    const pit = state.teleporters.find((tp) => tp.kind === 'pitStart');
+    const pitEnd = pit ? state.teleporters.find((tp) => tp.kind === 'pitEnd' && tp.number === pit.number) : undefined;
+    if (pitEnd) {
+      p.x = pitEnd.col * TILE_SIZE + TILE_SIZE / 2;
+      p.y = (pitEnd.row + 1) * TILE_SIZE;
+      p.vy = 0;
+      soundManager.playSound('pipe');
+    } else {
+      damagePlayer(state, p.x, true);
+      return;
+    }
+  }
+
+  // Check Pipe Warps
+  for (const warp of state.pipeWarps) {
+    if (warp.isExitOnly) continue;
+    const wx = warp.col * TILE_SIZE;
+    const wy = warp.row * TILE_SIZE;
+    if (warp.dir === 'down' && input.down && p.onGround) {
+      if (Math.abs(p.x - (wx + TILE_SIZE)) < 22 && Math.abs(p.y - wy) < 10) {
+        p.pipeState = { phase: 'enter', dir: 'down', timer: 0.45, dest: warp.dest, number: warp.number };
+        soundManager.playSound('pipe');
+        return;
+      }
+    } else if (warp.dir === 'right' && input.right && p.onGround) {
+      if (Math.abs(p.x + p.width / 2 - wx) < 14 && Math.abs(p.y - (wy + TILE_SIZE * 2)) < 18) {
+        p.pipeState = { phase: 'enter', dir: 'right', timer: 0.45, dest: warp.dest, number: warp.number };
+        soundManager.playSound('pipe');
+        return;
+      }
+    }
+  }
+
+  // Check Same-Area Teleporters
+  for (const tp of state.teleporters) {
+    if (tp.kind === 'start' || tp.kind === 'startOne') {
+      const tx = tp.col * TILE_SIZE;
+      const ty = tp.row * TILE_SIZE;
+      if (aabbOverlap(p.x - p.width / 2, p.y - p.height, p.width, p.height, tx, ty, TILE_SIZE, TILE_SIZE)) {
+        const dest = state.teleporters.find((d) => d.kind === 'end' && d.number === tp.number);
+        if (dest) {
+          p.x = dest.col * TILE_SIZE + TILE_SIZE / 2;
+          p.y = (dest.row + 1) * TILE_SIZE;
+          p.vx = 0;
+          p.vy = 0;
+          soundManager.playSound('pipe');
+          break;
+        }
+      }
+    }
+  }
+
+  // Check Halfway Checkpoint
+  if (state.checkpoint && !state.checkpoint.reached) {
+    if (p.x >= state.checkpoint.col * TILE_SIZE) {
+      state.checkpoint.reached = true;
+      soundManager.playSound('checkpoint');
+      spawnStarBurst(state, state.checkpoint.col * TILE_SIZE + 16, state.checkpoint.row * TILE_SIZE, '#4ADE80');
+      spawnScoreEffect(state, p.x, p.y - p.height - 14, 500, 'CHECKPOINT');
+    }
+  }
+
+  // Check Flagpole Goal
+  if (state.flagpole && !state.flagpole.triggered) {
+    if (Math.abs(p.x - state.flagpole.x) < 18 && p.y >= state.flagpole.topY) {
+      state.flagpole.triggered = true;
+      const ratio = 1 - Math.max(0, Math.min(1, (p.y - state.flagpole.topY) / Math.max(1, state.flagpole.bottomY - state.flagpole.topY)));
+      const bonus = findGoalBonus(ratio);
+      spawnScoreEffect(state, state.flagpole.x, p.y - 32, bonus);
+      soundManager.stopBgm();
+      soundManager.playSound('flagpole');
+      p.vx = 0;
+      p.vy = 0;
+      p.goalState = { phase: 'sliding', timer: 0, flagY: state.flagpole.flagY };
+      return;
+    }
+  }
+
+  // Check Bowser Axe Goal
+  if (state.axe && !state.axe.triggered) {
+    if (Math.abs(p.x - state.axe.x) < 26 && Math.abs(p.y - state.axe.y) < 38) {
+      state.axe.triggered = true;
+      soundManager.stopBgm();
+      soundManager.playSound('worldClear');
+      spawnExplosion(state, state.axe.x, state.axe.y - 16, '#FACC15');
+
+      const bridgeTiles: Array<{ row: number; col: number }> = [];
+      for (let c = state.cols - 1; c >= 0; c--) {
+        for (let r = 0; r < state.rows; r++) {
+          if (state.tiles[r][c]?.kind === 'bridge') {
+            bridgeTiles.push({ row: r, col: c });
+          }
+        }
+      }
+      state.bridgeCollapse = { tiles: bridgeTiles, timer: 0.04 };
+      p.vx = 0;
+      p.vy = 0;
+      p.goalState = { phase: 'bridge_break', timer: 0, flagY: 0 };
+      return;
+    }
+  }
+
+  // Update Moving Platforms
+  for (const plat of state.platforms) {
+    plat.phase += dt * 1.4;
+    const prevPx = plat.x;
+    const prevPy = plat.y;
+    const pt = plat.platformType.toLowerCase();
+    if (pt.includes('fall') && plat.triggered) {
+      plat.vy += 680 * dt;
+      plat.y += plat.vy * dt;
+    } else if (pt.includes('up')) {
+      plat.y -= 75 * dt;
+      if (plat.y < -32) plat.y = state.worldHeight + 16;
+    } else if (pt.includes('down')) {
+      plat.y += 75 * dt;
+      if (plat.y > state.worldHeight + 16) plat.y = -32;
+    } else if (pt.includes('horz') || pt.includes('horiz')) {
+      plat.x = plat.baseX + Math.sin(plat.phase) * 96;
+    } else {
+      plat.y = plat.baseY + Math.sin(plat.phase) * 72;
+    }
+    plat.vx = (plat.x - prevPx) / Math.max(0.001, dt);
+    if (!pt.includes('fall')) {
+      plat.vy = (plat.y - prevPy) / Math.max(0.001, dt);
+    }
+  }
+
+  // Smooth Camera Tracking
+  const targetCamX = Math.max(0, Math.min(state.worldWidth - SCREEN_WIDTH, p.x - SCREEN_WIDTH * 0.4));
+  state.cameraX += (targetCamX - state.cameraX) * Math.min(1, dt * 10);
+  const targetCamY = Math.max(0, Math.min(state.worldHeight - SCREEN_HEIGHT, p.y - SCREEN_HEIGHT * 0.65));
+  state.cameraY += (targetCamY - state.cameraY) * Math.min(1, dt * 8);
+}

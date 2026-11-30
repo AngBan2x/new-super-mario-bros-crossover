@@ -1,0 +1,472 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { assets } from '../engine/assets';
+import { AreaType } from '../types';
+
+export type SoundCue =
+  | 'jump'
+  | 'bigJump'
+  | 'linkJump'
+  | 'swim'
+  | 'stomp'
+  | 'kick'
+  | 'bump'
+  | 'brickBreak'
+  | 'coin'
+  | 'powerupAppear'
+  | 'powerup'
+  | 'powerdown'
+  | '1up'
+  | 'fireball'
+  | 'pipe'
+  | 'flagpole'
+  | 'stageClear'
+  | 'worldClear'
+  | 'die'
+  | 'gameOver'
+  | 'pause'
+  | 'cursor'
+  | 'points'
+  | 'bridgeBreak'
+  | 'checkpoint'
+  | 'spring'
+  | 'vine'
+  // Character combat SFX
+  | 'swordSlash'
+  | 'swordBeam'
+  | 'boomerang'
+  | 'bow'
+  | 'bomb'
+  | 'megaBuster'
+  | 'chargeShot'
+  | 'screwCrusher'
+  | 'waterShield'
+  | 'samusShot'
+  | 'samusIce'
+  | 'samusMissile'
+  | 'samusStep'
+  | 'whip'
+  | 'dagger'
+  | 'axe'
+  | 'holyWater'
+  | 'stopwatch'
+  | 'billShot'
+  | 'billMachine'
+  | 'billSpread'
+  | 'billLaser'
+  | 'ryuSlash'
+  | 'shuriken'
+  | 'fireWheel'
+  | 'sophiaCannon'
+  | 'sophiaMissile'
+  | 'bowserFire'
+  | 'bowserFall'
+  | 'bulletCannon'
+  | 'enemyHit'
+  | 'freeze';
+
+const EXTRACTED_BUFFER_MAP: Partial<Record<SoundCue, string>> = {
+  linkJump: 'LinkJumpSnd',
+  boomerang: 'LinkBoomerangSnd',
+  cursor: 'GameCharacterSelectCursorSnd',
+  points: 'GamePointsSnd',
+  bridgeBreak: 'GameBridgeBreakSnd',
+  billShot: 'BillNormalShotSnd',
+  billMachine: 'BillMachineGunSnd',
+  screwCrusher: 'MegaManScrewCrusherSnd',
+  waterShield: 'MegaManWaterShieldSnd',
+  samusShot: 'SamusLongBeamSnd',
+  samusIce: 'SamusIceBeamSnd',
+  samusStep: 'SamusStepSnd',
+};
+
+class SoundManager {
+  private ctx: AudioContext | null = null;
+  private decodedBuffers = new Map<string, AudioBuffer>();
+  private loadingBuffers = false;
+  private sfxVolume = 0.75;
+  private bgmVolume = 0.45;
+  private bgmEnabled = true;
+  private bgmTimer: number | null = null;
+  private bgmTrack: string | null = null;
+  private bgmStep = 0;
+  private hurryUp = false;
+  private activeLoops = new Map<string, { osc?: OscillatorNode; gain?: GainNode; source?: AudioBufferSourceNode }>();
+
+  public unlock(): AudioContext | null {
+    if (typeof window === 'undefined') return null;
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return null;
+      this.ctx = new AudioCtx();
+    }
+    if (this.ctx.state === 'suspended') {
+      void this.ctx.resume();
+    }
+    if (!this.loadingBuffers) {
+      void this.preloadExtractedSfx();
+    }
+    return this.ctx;
+  }
+
+  public setVolumes(sfx: number, bgm: number): void {
+    this.sfxVolume = Math.max(0, Math.min(1, sfx));
+    this.bgmVolume = Math.max(0, Math.min(1, bgm));
+  }
+
+  private async preloadExtractedSfx(): Promise<void> {
+    this.loadingBuffers = true;
+    await assets.ensureLoaded();
+    const manifest = assets.sfxManifest;
+    const ctx = this.ctx;
+    if (!manifest || !ctx) return;
+
+    await Promise.all(
+      Object.entries(manifest).map(async ([name, entry]) => {
+        if (this.decodedBuffers.has(name)) return;
+        try {
+          const res = await fetch(entry.url);
+          const arr = await res.arrayBuffer();
+          const buf = await ctx.decodeAudioData(arr);
+          this.decodedBuffers.set(name, buf);
+        } catch {
+          // Graceful fallback to synthesized Web Audio SFX
+        }
+      })
+    );
+  }
+
+  public playSound(cue: SoundCue): void {
+    if (this.sfxVolume <= 0.01) return;
+    const ctx = this.unlock();
+    if (!ctx) return;
+
+    const extractedKey = EXTRACTED_BUFFER_MAP[cue];
+    if (extractedKey) {
+      const buf = this.decodedBuffers.get(extractedKey);
+      if (buf) {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const g = ctx.createGain();
+        g.gain.value = this.sfxVolume * 0.75;
+        src.connect(g);
+        g.connect(ctx.destination);
+        src.start();
+        return;
+      }
+    }
+
+    const now = ctx.currentTime;
+    const vol = this.sfxVolume * 0.25;
+
+    switch (cue) {
+      case 'jump':
+        this.sweep(ctx, now, 180, 520, 0.14, 'square', vol);
+        break;
+      case 'bigJump':
+      case 'linkJump':
+        this.sweep(ctx, now, 140, 440, 0.17, 'square', vol);
+        break;
+      case 'swim':
+        this.sweep(ctx, now, 260, 410, 0.1, 'triangle', vol * 0.8);
+        break;
+      case 'stomp':
+        this.sweep(ctx, now, 320, 90, 0.11, 'triangle', vol * 1.2);
+        break;
+      case 'kick':
+        this.sweep(ctx, now, 420, 150, 0.12, 'square', vol);
+        break;
+      case 'bump':
+        this.sweep(ctx, now, 150, 75, 0.09, 'triangle', vol * 1.1);
+        break;
+      case 'brickBreak':
+        this.noiseBurst(ctx, now, 0.14, vol * 1.3);
+        this.sweep(ctx, now, 200, 60, 0.12, 'sawtooth', vol * 0.8);
+        break;
+      case 'coin':
+      case 'points':
+        this.tone(ctx, now, 987.77, 0.06, 'square', vol);
+        this.tone(ctx, now + 0.06, 1318.51, 0.18, 'square', vol);
+        break;
+      case 'powerupAppear':
+        this.arpeggio(ctx, now, [330, 392, 494, 587], 0.05, 'triangle', vol);
+        break;
+      case 'powerup':
+        this.arpeggio(ctx, now, [523, 659, 784, 1046, 784, 1046, 1318], 0.06, 'square', vol);
+        break;
+      case 'powerdown':
+      case 'pipe':
+        this.arpeggio(ctx, now, [494, 415, 349, 294, 247], 0.06, 'sawtooth', vol);
+        break;
+      case '1up':
+        this.arpeggio(ctx, now, [330, 392, 659, 523, 587, 784], 0.075, 'square', vol);
+        break;
+      case 'fireball':
+        this.sweep(ctx, now, 620, 180, 0.09, 'square', vol * 0.9);
+        break;
+      case 'swordSlash':
+      case 'ryuSlash':
+        this.noiseBurst(ctx, now, 0.07, vol * 0.7);
+        this.sweep(ctx, now, 720, 260, 0.08, 'sawtooth', vol * 0.65);
+        break;
+      case 'swordBeam':
+        this.sweep(ctx, now, 1100, 480, 0.13, 'square', vol * 0.7);
+        break;
+      case 'megaBuster':
+        this.sweep(ctx, now, 920, 280, 0.08, 'square', vol * 0.8);
+        break;
+      case 'chargeShot':
+        this.sweep(ctx, now, 640, 160, 0.22, 'sawtooth', vol * 1.1);
+        this.noiseBurst(ctx, now, 0.14, vol * 0.8);
+        break;
+      case 'samusShot':
+      case 'billShot':
+        this.sweep(ctx, now, 840, 240, 0.08, 'square', vol * 0.85);
+        break;
+      case 'billMachine':
+        this.sweep(ctx, now, 680, 210, 0.05, 'sawtooth', vol * 0.75);
+        break;
+      case 'billSpread':
+        this.sweep(ctx, now, 980, 310, 0.1, 'square', vol * 0.95);
+        break;
+      case 'billLaser':
+        this.sweep(ctx, now, 1400, 350, 0.16, 'sawtooth', vol * 0.9);
+        break;
+      case 'samusIce':
+      case 'freeze':
+        this.arpeggio(ctx, now, [1046, 1396, 1760], 0.04, 'triangle', vol);
+        break;
+      case 'samusMissile':
+      case 'sophiaMissile':
+        this.noiseBurst(ctx, now, 0.12, vol * 0.9);
+        this.sweep(ctx, now, 420, 140, 0.15, 'sawtooth', vol * 0.8);
+        break;
+      case 'whip':
+        this.noiseBurst(ctx, now, 0.09, vol * 1.1);
+        this.sweep(ctx, now, 520, 140, 0.09, 'sawtooth', vol * 0.8);
+        break;
+      case 'dagger':
+      case 'shuriken':
+        this.sweep(ctx, now, 980, 620, 0.06, 'triangle', vol * 0.8);
+        break;
+      case 'axe':
+      case 'boomerang':
+        this.sweep(ctx, now, 340, 560, 0.09, 'triangle', vol * 0.9);
+        break;
+      case 'holyWater':
+      case 'fireWheel':
+        this.noiseBurst(ctx, now, 0.18, vol * 0.8);
+        this.sweep(ctx, now, 500, 240, 0.18, 'triangle', vol * 0.7);
+        break;
+      case 'bomb':
+      case 'bridgeBreak':
+        this.noiseBurst(ctx, now, 0.25, vol * 1.4);
+        this.sweep(ctx, now, 160, 42, 0.25, 'sawtooth', vol);
+        break;
+      case 'stopwatch':
+        this.arpeggio(ctx, now, [880, 659, 880, 659], 0.07, 'square', vol);
+        break;
+      case 'sophiaCannon':
+        this.sweep(ctx, now, 520, 140, 0.11, 'square', vol);
+        break;
+      case 'spring':
+        this.sweep(ctx, now, 220, 880, 0.22, 'triangle', vol);
+        break;
+      case 'vine':
+      case 'checkpoint':
+        this.arpeggio(ctx, now, [392, 494, 587, 784], 0.07, 'triangle', vol);
+        break;
+      case 'bowserFire':
+      case 'bulletCannon':
+        this.noiseBurst(ctx, now, 0.2, vol * 1.1);
+        this.sweep(ctx, now, 140, 65, 0.2, 'sawtooth', vol * 0.9);
+        break;
+      case 'bowserFall':
+        this.sweep(ctx, now, 420, 75, 0.55, 'sawtooth', vol * 1.1);
+        break;
+      case 'flagpole':
+        this.sweep(ctx, now, 784, 330, 0.45, 'square', vol * 0.9);
+        break;
+      case 'stageClear':
+        this.arpeggio(ctx, now, [392, 523, 659, 784, 1046, 784, 1046], 0.11, 'square', vol);
+        break;
+      case 'worldClear':
+        this.arpeggio(ctx, now, [523, 659, 784, 1046, 988, 1046, 1318], 0.13, 'square', vol);
+        break;
+      case 'die':
+        this.arpeggio(ctx, now, [659, 622, 587, 523, 440, 349, 262], 0.1, 'square', vol);
+        break;
+      case 'gameOver':
+        this.arpeggio(ctx, now, [523, 392, 330, 440, 494, 440, 392, 349, 392, 330], 0.14, 'triangle', vol);
+        break;
+      case 'pause':
+        this.arpeggio(ctx, now, [659, 523, 659, 523], 0.055, 'square', vol);
+        break;
+      case 'cursor':
+        this.tone(ctx, now, 784, 0.04, 'square', vol * 0.7);
+        break;
+      case 'enemyHit':
+        this.sweep(ctx, now, 480, 210, 0.07, 'square', vol * 0.8);
+        break;
+      default:
+        this.tone(ctx, now, 440, 0.07, 'square', vol * 0.6);
+        break;
+    }
+  }
+
+  public startChargeLoop(): void {
+    if (this.activeLoops.has('charge') || this.sfxVolume <= 0.01) return;
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(180, ctx.currentTime);
+    osc.frequency.linearRampToValueAtTime(760, ctx.currentTime + 0.9);
+    gain.gain.setValueAtTime(this.sfxVolume * 0.08, ctx.currentTime);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    this.activeLoops.set('charge', { osc, gain });
+  }
+
+  public stopLoop(id: string): void {
+    const entry = this.activeLoops.get(id);
+    if (!entry) return;
+    try {
+      entry.osc?.stop();
+      entry.source?.stop();
+    } catch {
+      // ignore already stopped
+    }
+    this.activeLoops.delete(id);
+  }
+
+  public stopAllLoops(): void {
+    for (const key of Array.from(this.activeLoops.keys())) {
+      this.stopLoop(key);
+    }
+  }
+
+  public setBgm(track: AreaType | 'star' | 'none', hurry = false): void {
+    const normalized = track === 'none' ? null : track;
+    if (this.bgmTrack === normalized && this.hurryUp === hurry && this.bgmTimer !== null) return;
+    this.stopBgm();
+    if (!normalized || !this.bgmEnabled) return;
+    this.bgmTrack = normalized;
+    this.hurryUp = hurry;
+    this.bgmStep = 0;
+
+    const melodies: Record<string, number[]> = {
+      normal: [659, 659, 0, 659, 0, 523, 659, 0, 784, 0, 0, 0, 392, 0, 0, 0],
+      platform: [659, 659, 0, 659, 0, 523, 659, 0, 784, 0, 0, 0, 392, 0, 0, 0],
+      cheepCheep: [523, 659, 784, 659, 587, 740, 880, 740, 523, 659, 784, 1046, 880, 784, 659, 587],
+      coinHeaven: [784, 988, 1175, 1318, 1175, 988, 784, 659, 784, 988, 1175, 1568, 1318, 1175, 988, 784],
+      underGround: [523, 1046, 440, 880, 466, 932, 0, 0, 523, 1046, 440, 880, 466, 932, 0, 0],
+      pipeBonus: [523, 1046, 440, 880, 466, 932, 0, 0, 349, 698, 294, 587, 311, 622, 0, 0],
+      water: [392, 440, 494, 523, 587, 659, 587, 523, 494, 523, 587, 494, 440, 392, 330, 392],
+      castle: [330, 349, 392, 349, 330, 311, 330, 392, 294, 330, 349, 330, 294, 277, 294, 349],
+      star: [587, 587, 587, 0, 523, 587, 0, 659, 587, 523, 587, 0, 494, 523, 0, 587],
+    };
+
+    const notes = melodies[normalized] || melodies.normal;
+    const baseMs = normalized === 'star' ? 110 : normalized === 'water' ? 210 : 155;
+    const stepMs = hurry ? Math.round(baseMs * 0.72) : baseMs;
+
+    this.bgmTimer = window.setInterval(() => {
+      if (!this.ctx || this.ctx.state !== 'running' || this.bgmVolume <= 0.01) return;
+      const freq = notes[this.bgmStep % notes.length];
+      this.bgmStep++;
+      if (freq > 0) {
+        const vol = this.bgmVolume * 0.08;
+        const type: OscillatorType = normalized === 'water' ? 'triangle' : normalized === 'castle' ? 'sawtooth' : 'square';
+        this.tone(this.ctx, this.ctx.currentTime, freq, stepMs / 1000 * 0.82, type, vol);
+      }
+    }, stepMs);
+  }
+
+  public stopBgm(): void {
+    if (this.bgmTimer !== null) {
+      clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    }
+    this.bgmTrack = null;
+  }
+
+  private tone(
+    ctx: AudioContext,
+    startTime: number,
+    freq: number,
+    dur: number,
+    type: OscillatorType,
+    vol: number
+  ): void {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, startTime);
+    g.gain.setValueAtTime(vol, startTime);
+    g.gain.exponentialRampToValueAtTime(0.001, startTime + dur);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(startTime);
+    osc.stop(startTime + dur + 0.01);
+  }
+
+  private sweep(
+    ctx: AudioContext,
+    startTime: number,
+    fStart: number,
+    fEnd: number,
+    dur: number,
+    type: OscillatorType,
+    vol: number
+  ): void {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(fStart, startTime);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, fEnd), startTime + dur);
+    g.gain.setValueAtTime(vol, startTime);
+    g.gain.exponentialRampToValueAtTime(0.001, startTime + dur);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(startTime);
+    osc.stop(startTime + dur + 0.01);
+  }
+
+  private arpeggio(
+    ctx: AudioContext,
+    startTime: number,
+    freqs: number[],
+    stepDur: number,
+    type: OscillatorType,
+    vol: number
+  ): void {
+    freqs.forEach((f, idx) => {
+      if (f > 0) this.tone(ctx, startTime + idx * stepDur, f, stepDur * 0.92, type, vol);
+    });
+  }
+
+  private noiseBurst(ctx: AudioContext, startTime: number, dur: number, vol: number): void {
+    const bufferSize = Math.max(1, Math.floor(ctx.sampleRate * dur));
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, startTime);
+    g.gain.exponentialRampToValueAtTime(0.001, startTime + dur);
+    src.connect(g);
+    g.connect(ctx.destination);
+    src.start(startTime);
+  }
+}
+
+export const soundManager = new SoundManager();

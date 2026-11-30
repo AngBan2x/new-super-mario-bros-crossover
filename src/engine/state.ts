@@ -1,0 +1,57 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { GameState } from '../types';
+import { soundManager } from '../utils/audio';
+import { collectPickups, handlePlayerCombat, updateProjectiles } from './combat';
+import { updateEffects } from './effects';
+import { updateEnemiesAndHazards } from './enemies';
+import { InputSnapshot } from './input';
+import { damagePlayer, PhysicsCallbacks, updatePlayerPhysics } from './physics';
+
+export interface SimulationCallbacks extends PhysicsCallbacks {}
+
+export function updateGameState(
+  state: GameState,
+  input: InputSnapshot,
+  prevInput: InputSnapshot,
+  dt: number,
+  callbacks: SimulationCallbacks
+): void {
+  if (state.mode !== 'playing') return;
+
+  const stepDt = Math.min(dt, 0.05);
+  state.elapsedTime += stepDt;
+
+  if (state.eventBannerTimer > 0) {
+    state.eventBannerTimer = Math.max(0, state.eventBannerTimer - stepDt);
+    if (state.eventBannerTimer === 0) state.activeEventBanner = null;
+  }
+
+  if (state.hitFreezeTimer > 0) {
+    state.hitFreezeTimer = Math.max(0, state.hitFreezeTimer - stepDt);
+    return;
+  }
+
+  // Level Countdown Timer (runs unless dead or already reached goal)
+  if (!state.player.dead && !state.player.goalState && !state.player.pipeState) {
+    state.timeLeft -= stepDt * 2.2; // ~2.2 game-seconds per real second matching NES SMB
+    if (state.timeLeft <= 100 && !state.hurryUp) {
+      state.hurryUp = true;
+      soundManager.setBgm(state.player.starTimer > 0 ? 'star' : state.areaType, true);
+    }
+    if (state.timeLeft <= 0) {
+      state.timeLeft = 0;
+      damagePlayer(state, state.player.x, true);
+    }
+  }
+
+  updatePlayerPhysics(state, input, prevInput, stepDt, callbacks);
+  handlePlayerCombat(state, input, prevInput, stepDt);
+  updateProjectiles(state, stepDt);
+  collectPickups(state, stepDt);
+  updateEnemiesAndHazards(state, stepDt);
+  updateEffects(state, stepDt);
+}

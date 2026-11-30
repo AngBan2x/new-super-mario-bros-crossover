@@ -1,0 +1,1304 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { CHAR_META, TILE_SIZE } from '../data/catalog';
+import { GameState, ProjectileEntity, StatusPropertyTag, SubWeaponId } from '../types';
+import { soundManager } from '../utils/audio';
+import {
+  spawnExplosion,
+  spawnFireballPop,
+  spawnScoreEffect,
+  spawnSlashArc,
+  spawnStarBurst,
+} from './effects';
+import { damageEnemy } from './enemies';
+import { InputSnapshot, isJustPressed } from './input';
+import { nextUid } from './levels';
+import { aabbOverlap, damagePlayer, hitBlockFromBelow, isSolidAt } from './physics';
+
+function fireSubWeapon(state: GameState): void {
+  const p = state.player;
+  const dir = p.facing;
+  const cx = p.x + dir * 14;
+  const cy = p.y - p.height * 0.58;
+
+  // Check if hero uses ammo for secondary weapon
+  const spendAmmo = (cost: number) => {
+    if (p.ammo < cost) return false;
+    p.ammo -= cost;
+    return true;
+  };
+
+  p.shootAnimTimer = 0.22;
+
+  switch (p.subWeapon) {
+    case 'boomerang':
+    case 'magic_boomerang': {
+      const isMagic = p.subWeapon === 'magic_boomerang';
+      soundManager.playSound('boomerang');
+      state.projectiles.push({
+        id: nextUid('prj'),
+        owner: 'player',
+        kind: isMagic ? 'magic_boomerang' : 'boomerang',
+        x: cx,
+        y: cy,
+        vx: dir * (isMagic ? 390 : 310),
+        vy: 0,
+        width: 22,
+        height: 22,
+        damage: isMagic ? 2 : 1,
+        facing: dir,
+        age: 0,
+        maxAge: 2.2,
+        bounces: 0,
+        gravityScale: 0,
+        properties: isMagic ? ['pierce_armor', 'pierce_always'] : ['pierce_always'],
+        returning: false,
+      });
+      break;
+    }
+    case 'bomb': {
+      if (!spendAmmo(2)) return;
+      soundManager.playSound('bomb');
+      state.projectiles.push({
+        id: nextUid('prj'),
+        owner: 'player',
+        kind: 'link_bomb',
+        x: cx,
+        y: cy,
+        vx: dir * 140,
+        vy: -180,
+        width: 22,
+        height: 22,
+        damage: 4,
+        facing: dir,
+        age: 0,
+        maxAge: 1.25,
+        bounces: 1,
+        gravityScale: 1,
+        properties: ['explosive', 'pierce_armor'],
+      });
+      break;
+    }
+    case 'bow': {
+      if (!spendAmmo(1)) return;
+      soundManager.playSound('bow');
+      state.projectiles.push({
+        id: nextUid('prj'),
+        owner: 'player',
+        kind: 'arrow',
+        x: cx,
+        y: cy,
+        vx: dir * 480,
+        vy: 0,
+        width: 26,
+        height: 10,
+        damage: 2,
+        facing: dir,
+        age: 0,
+        maxAge: 1.4,
+        bounces: 0,
+        gravityScale: 0,
+        properties: ['pierce_armor'],
+      });
+      break;
+    }
+    case 'metal_blade': {
+      if (!spendAmmo(1)) return;
+      soundManager.playSound('megaBuster');
+      const ax = p.aimX || dir;
+      const ay = p.aimY;
+      const len = Math.hypot(ax, ay) || 1;
+      state.projectiles.push({
+        id: nextUid('prj'),
+        owner: 'player',
+        kind: 'metal_blade',
+        x: cx,
+        y: cy,
+        vx: (ax / len) * 430,
+        vy: (ay / len) * 430,
+        width: 22,
+        height: 22,
+        damage: 2,
+        facing: dir,
+        age: 0,
+        maxAge: 1.5,
+        bounces: 0,
+        gravityScale: 0,
+        properties: ['pierce_armor', 'pierce_always'],
+      });
+      break;
+    }
+    case 'pharaoh_shot':
+    case 'flame_blast':
+    case 'hard_knuckle':
+    case 'screw_crusher': {
+      if (!spendAmmo(2)) return;
+      soundManager.playSound(p.subWeapon === 'screw_crusher' ? 'screwCrusher' : 'chargeShot');
+      state.projectiles.push({
+        id: nextUid('prj'),
+        owner: 'player',
+        kind: p.subWeapon,
+        x: cx,
+        y: cy,
+        vx: dir * (p.subWeapon === 'screw_crusher' ? 280 : 390),
+        vy: p.subWeapon === 'screw_crusher' ? -260 : 0,
+        width: 26,
+        height: 24,
+        damage: 3,
+        facing: dir,
+        age: 0,
+        maxAge: 1.6,
+        bounces: 0,
+        gravityScale: p.subWeapon === 'screw_crusher' ? 0.7 : 0,
+        properties: ['fire', 'pierce_armor'],
+      });
+      break;
+    }
+    case 'water_shield': {
+      if (!spendAmmo(3)) return;
+      soundManager.playSound('waterShield');
+      for (let i = 0; i < 4; i++) {
+        state.projectiles.push({
+          id: nextUid('prj'),
+          owner: 'player',
+          kind: 'water_shield_orb',
+          x: p.x,
+          y: p.y - p.height / 2,
+          vx: 0,
+          vy: 0,
+          width: 20,
+          height: 20,
+          damage: 2,
+          facing: dir,
+          age: 0,
+          maxAge: 5.0,
+          bounces: 0,
+          gravityScale: 0,
+          properties: ['pierce_always'],
+          orbitAngle: (Math.PI * 2 * i) / 4,
+          orbitRadius: 36,
+        });
+      }
+      break;
+    }
+    case 'rush_coil': {
+      if (!spendAmmo(3)) return;
+      p.vy = -760;
+      p.onGround = false;
+      soundManager.playSound('spring');
+      spawnStarBurst(state, p.x, p.y, '#EF4444');
+      break;
+    }
+    case 'missile':
+    case 'sophia_missile':
+    case 'homing_missile': {
+      if (!spendAmmo(1)) return;
+      soundManager.playSound(p.type === 'samus' ? 'samusMissile' : 'sophiaMissile');
+      state.projectiles.push({
+        id: nextUid('prj'),
+        owner: 'player',
+        kind: p.subWeapon,
+        x: cx,
+        y: cy,
+        vx: dir * 420,
+        vy: 0,
+        width: 24,
+        height: 14,
+        damage: 3,
+        facing: dir,
+        age: 0,
+        maxAge: 1.8,
+        bounces: 0,
+        gravityScale: 0,
+        properties: ['explosive', 'pierce_armor'],
+      });
+      break;
+    }
+    case 'dagger': {
+      if (!spendAmmo(1)) return;
+      soundManager.playSound('dagger');
+      state.projectiles.push({
+        id: nextUid('prj'),
+        owner: 'player',
+        kind: 'dagger',
+        x: cx,
+        y: cy,
+        vx: dir * 460,
+        vy: 0,
+        width: 24,
+        height: 10,
+        damage: 2,
+        facing: dir,
+        age: 0,
+        maxAge: 1.2,
+        bounces: 0,
+        gravityScale: 0,
+        properties: ['pierce_armor'],
+      });
+      break;
+    }
+    case 'axe': {
+      if (!spendAmmo(1)) return;
+      soundManager.playSound('axe');
+      state.projectiles.push({
+        id: nextUid('prj'),
+        owner: 'player',
+        kind: 'simon_axe',
+        x: cx,
+        y: cy - 8,
+        vx: dir * 195,
+        vy: -470,
+        width: 24,
+        height: 24,
+        damage: 3,
+        facing: dir,
+        age: 0,
+        maxAge: 1.8,
+        bounces: 0,
+        gravityScale: 0.95,
+        properties: ['pierce_armor', 'pierce_always'],
+      });
+      break;
+    }
+    case 'cross': {
+      if (!spendAmmo(1)) return;
+      soundManager.playSound('boomerang');
+      state.projectiles.push({
+        id: nextUid('prj'),
+        owner: 'player',
+        kind: 'simon_cross',
+        x: cx,
+        y: cy,
+        vx: dir * 320,
+        vy: 0,
+        width: 24,
+        height: 24,
+        damage: 2,
+        facing: dir,
+        age: 0,
+        maxAge: 2.3,
+        bounces: 0,
+        gravityScale: 0,
+        properties: ['pierce_always', 'pierce_armor'],
+        returning: false,
+      });
+      break;
+    }
+    case 'holy_water': {
+      if (!spendAmmo(1)) return;
+      soundManager.playSound('holyWater');
+      state.projectiles.push({
+        id: nextUid('prj'),
+        owner: 'player',
+        kind: 'holy_water',
+        x: cx,
+        y: cy,
+        vx: dir * 185,
+        vy: -160,
+        width: 20,
+        height: 20,
+        damage: 2,
+        facing: dir,
+        age: 0,
+        maxAge: 1.8,
+        bounces: 0,
+        gravityScale: 0.9,
+        properties: ['fire', 'pierce_armor'],
+      });
+      break;
+    }
+    case 'stopwatch': {
+      if (!spendAmmo(5)) return;
+      state.stopwatchTimer = 5.5;
+      soundManager.playSound('stopwatch');
+      spawnStarBurst(state, p.x, p.y - p.height / 2, '#60A5FA');
+      break;
+    }
+    case 'shuriken':
+    case 'windmill_shuriken': {
+      if (!spendAmmo(2)) return;
+      soundManager.playSound('shuriken');
+      state.projectiles.push({
+        id: nextUid('prj'),
+        owner: 'player',
+        kind: p.subWeapon,
+        x: cx,
+        y: cy,
+        vx: dir * 420,
+        vy: 0,
+        width: 22,
+        height: 22,
+        damage: p.subWeapon === 'windmill_shuriken' ? 3 : 2,
+        facing: dir,
+        age: 0,
+        maxAge: 2.0,
+        bounces: 0,
+        gravityScale: 0,
+        properties: ['pierce_always'],
+        returning: false,
+      });
+      break;
+    }
+    case 'fire_wheel': {
+      if (!spendAmmo(4)) return;
+      soundManager.playSound('fireWheel');
+      for (let i = -1; i <= 1; i++) {
+        state.projectiles.push({
+          id: nextUid('prj'),
+          owner: 'player',
+          kind: 'fire_wheel',
+          x: p.x + dir * 16,
+          y: p.y - p.height / 2 + i * 24,
+          vx: dir * 320,
+          vy: i * 160,
+          width: 26,
+          height: 26,
+          damage: 3,
+          facing: dir,
+          age: 0,
+          maxAge: 1.5,
+          bounces: 0,
+          gravityScale: 0,
+          properties: ['fire', 'pierce_always', 'pierce_armor'],
+        });
+      }
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+export function handlePlayerCombat(
+  state: GameState,
+  input: InputSnapshot,
+  prevInput: InputSnapshot,
+  dt: number
+): void {
+  const p = state.player;
+  if (p.dead || p.goalState || p.pipeState) return;
+
+  const pressedAttack = isJustPressed(input, prevInput, 'attack');
+  const pressedRun = isJustPressed(input, prevInput, 'run');
+
+  // Cycle unlocked weapons with Select button
+  if (isJustPressed(input, prevInput, 'select') && p.unlockedWeapons.length > 1) {
+    const idx = p.unlockedWeapons.indexOf(p.subWeapon);
+    p.subWeapon = p.unlockedWeapons[(idx + 1) % p.unlockedWeapons.length];
+    soundManager.playSound('cursor');
+  }
+
+  // Secondary / Sub-Weapon trigger (Up+Attack or Run for armed heroes)
+  const usesRunAsSub =
+    p.type === 'link' ||
+    p.type === 'megaman' ||
+    p.type === 'bass' ||
+    p.type === 'samus' ||
+    p.type === 'simon' ||
+    p.type === 'ryu' ||
+    p.type === 'sophia';
+
+  if (
+    usesRunAsSub &&
+    p.attackCooldown <= 0 &&
+    (pressedRun || (pressedAttack && input.up && p.type === 'simon')) &&
+    p.subWeapon !== 'none'
+  ) {
+    if (p.type === 'simon') {
+      p.attackTimer = 0.24;
+    }
+    p.attackCooldown = 0.22;
+    fireSubWeapon(state);
+    return;
+  }
+
+  // Mega Man Charge Shot hold logic
+  if (p.type === 'megaman') {
+    if (input.attack) {
+      p.chargeTimer += dt;
+      if (p.chargeTimer > 0.32) {
+        soundManager.startChargeLoop();
+      }
+    } else if (prevInput.attack) {
+      soundManager.stopLoop('charge');
+      if (p.chargeTimer >= 0.9) {
+        const dir = p.facing;
+        const bx = p.x + dir * 20;
+        const by = p.y - p.height * 0.56;
+        soundManager.playSound('chargeShot');
+        p.shootAnimTimer = 0.28;
+        state.projectiles.push({
+          id: nextUid('prj'),
+          owner: 'player',
+          kind: 'mega_charge',
+          x: bx,
+          y: by,
+          vx: dir * 520,
+          vy: 0,
+          width: 34,
+          height: 26,
+          damage: 4,
+          facing: dir,
+          age: 0,
+          maxAge: 1.3,
+          bounces: 0,
+          gravityScale: 0,
+          properties: ['pierce_armor', 'pierce_always'],
+        });
+        p.chargeTimer = 0;
+        return;
+      }
+      p.chargeTimer = 0;
+    }
+  } else {
+    p.chargeTimer = 0;
+  }
+
+  // Samus Screw Attack active hitbox while spinning in air
+  if (p.type === 'samus' && p.upgrades.includes('screwAttack') && p.jumpSpinTimer > 0 && !p.onGround) {
+    for (const en of state.enemies) {
+      if (en.state === 'dead' || en.state === 'squished') continue;
+      if (
+        aabbOverlap(
+          p.x - p.width * 0.7,
+          p.y - p.height,
+          p.width * 1.4,
+          p.height,
+          en.x - en.width / 2,
+          en.y - en.height,
+          en.width,
+          en.height
+        )
+      ) {
+        damageEnemy(state, en, 3, ['pierce_armor'], p.x);
+      }
+    }
+  }
+
+  // Primary Attack
+  const wantsAutoBill = p.type === 'bill' && p.subWeapon === 'machine_gun' && input.attack;
+  const wantsBassAuto = p.type === 'bass' && input.attack;
+  if (!pressedAttack && !wantsAutoBill && !wantsBassAuto) return;
+  if (p.attackCooldown > 0) return;
+
+  const dir = p.facing;
+  const centerY = p.y - p.height * 0.56;
+
+  switch (p.type) {
+    case 'mario':
+    case 'luigi': {
+      if (p.subWeapon === 'hammer' || p.upgrades.includes('hammer')) {
+        p.attackCooldown = 0.26;
+        p.shootAnimTimer = 0.2;
+        soundManager.playSound('axe');
+        state.projectiles.push({
+          id: nextUid('prj'),
+          owner: 'player',
+          kind: 'player_hammer',
+          x: p.x + dir * 12,
+          y: p.y - p.height + 6,
+          vx: dir * 210,
+          vy: -430,
+          width: 22,
+          height: 22,
+          damage: 3,
+          facing: dir,
+          age: 0,
+          maxAge: 1.8,
+          bounces: 0,
+          gravityScale: 0.95,
+          properties: ['pierce_armor', 'pierce_always'],
+        });
+      } else if (p.powerTier >= 2) {
+        const activeFireballs = state.projectiles.filter(
+          (pr) => pr.owner === 'player' && pr.kind === 'mario_fireball'
+        ).length;
+        if (activeFireballs < 2) {
+          p.attackCooldown = 0.16;
+          p.shootAnimTimer = 0.2;
+          soundManager.playSound('fireball');
+          state.projectiles.push({
+            id: nextUid('prj'),
+            owner: 'player',
+            kind: 'mario_fireball',
+            x: p.x + dir * 14,
+            y: p.y - p.height * 0.6,
+            vx: dir * 340,
+            vy: 80,
+            width: 16,
+            height: 16,
+            damage: 1,
+            facing: dir,
+            age: 0,
+            maxAge: 2.0,
+            bounces: 6,
+            gravityScale: 0.85,
+            properties: ['fire'],
+          });
+        }
+      }
+      break;
+    }
+
+    case 'link': {
+      p.attackTimer = 0.22;
+      p.attackCooldown = 0.26;
+      soundManager.playSound('swordSlash');
+      const isUpThrust = !p.onGround && input.up;
+      const isDownThrust = !p.onGround && input.down;
+      const swordDmg = p.upgrades.includes('magicSword') ? 3 : 2;
+      const sx = isUpThrust || isDownThrust ? p.x - 12 : dir > 0 ? p.x + 8 : p.x - 42;
+      const sy = isUpThrust ? p.y - p.height - 26 : isDownThrust ? p.y - 4 : p.y - p.height * 0.72;
+      const sw = isUpThrust || isDownThrust ? 24 : 34;
+      const sh = isUpThrust || isDownThrust ? 26 : 18;
+      spawnSlashArc(state, sx + sw / 2, sy + sh / 2, dir, '#E2E8F0');
+
+      for (const en of state.enemies) {
+        if (en.state === 'dead' || en.state === 'squished') continue;
+        if (aabbOverlap(sx, sy, sw, sh, en.x - en.width / 2, en.y - en.height, en.width, en.height)) {
+          damageEnemy(state, en, swordDmg, ['pierce_armor'], p.x);
+          if (isDownThrust) {
+            p.vy = -440; // Down-thrust pogo bounce
+          }
+        }
+      }
+
+      // Full-HP Sword Beam
+      if (p.hp >= p.maxHp && !isUpThrust && !isDownThrust) {
+        const activeBeams = state.projectiles.filter((pr) => pr.kind === 'sword_beam').length;
+        if (activeBeams === 0) {
+          soundManager.playSound('swordBeam');
+          state.projectiles.push({
+            id: nextUid('prj'),
+            owner: 'player',
+            kind: 'sword_beam',
+            x: p.x + dir * 20,
+            y: p.y - p.height * 0.6,
+            vx: dir * 420,
+            vy: 0,
+            width: 24,
+            height: 14,
+            damage: 2,
+            facing: dir,
+            age: 0,
+            maxAge: 1.0,
+            bounces: 0,
+            gravityScale: 0,
+            properties: ['pierce_armor'],
+          });
+        }
+      }
+      break;
+    }
+
+    case 'megaman': {
+      const count = state.projectiles.filter((pr) => pr.owner === 'player' && pr.kind === 'mega_buster').length;
+      if (count < 3) {
+        p.attackCooldown = 0.12;
+        p.shootAnimTimer = 0.22;
+        soundManager.playSound('megaBuster');
+        state.projectiles.push({
+          id: nextUid('prj'),
+          owner: 'player',
+          kind: 'mega_buster',
+          x: p.x + dir * 18,
+          y: p.y - p.height * 0.56,
+          vx: dir * 460,
+          vy: 0,
+          width: 16,
+          height: 12,
+          damage: 1,
+          facing: dir,
+          age: 0,
+          maxAge: 1.1,
+          bounces: 0,
+          gravityScale: 0,
+          properties: [],
+        });
+      }
+      break;
+    }
+
+    case 'bass': {
+      p.attackCooldown = 0.11;
+      p.shootAnimTimer = 0.18;
+      soundManager.playSound('megaBuster');
+      const ax = p.aimX || dir;
+      const ay = p.aimY;
+      const len = Math.hypot(ax, ay) || 1;
+      state.projectiles.push({
+        id: nextUid('prj'),
+        owner: 'player',
+        kind: 'bass_buster',
+        x: p.x + (ax / len) * 18,
+        y: p.y - p.height * 0.58 + (ay / len) * 14,
+        vx: (ax / len) * 470,
+        vy: (ay / len) * 470,
+        width: 14,
+        height: 12,
+        damage: 1,
+        facing: dir,
+        age: 0,
+        maxAge: 1.0,
+        bounces: 0,
+        gravityScale: 0,
+        properties: [],
+      });
+      break;
+    }
+
+    case 'samus': {
+      if (p.morphBall && p.upgrades.includes('bomb')) {
+        p.attackCooldown = 0.28;
+        soundManager.playSound('bomb');
+        state.projectiles.push({
+          id: nextUid('prj'),
+          owner: 'player',
+          kind: 'morph_bomb',
+          x: p.x,
+          y: p.y - 10,
+          vx: 0,
+          vy: 0,
+          width: 16,
+          height: 16,
+          damage: 3,
+          facing: dir,
+          age: 0,
+          maxAge: 0.75,
+          bounces: 0,
+          gravityScale: 0,
+          properties: ['explosive', 'pierce_armor'],
+        });
+      } else {
+        p.attackCooldown = 0.16;
+        p.shootAnimTimer = 0.22;
+        const isIce = p.subWeapon === 'ice_beam' || p.upgrades.includes('iceBeam');
+        const isWave = p.subWeapon === 'wave_beam' || p.upgrades.includes('waveBeam');
+        const isLong = p.upgrades.includes('longBeam');
+        const shootUp = input.up && !input.down;
+        const props: StatusPropertyTag[] = [];
+        if (isIce) props.push('freeze');
+        if (isWave) props.push('pierce_always', 'pierce_armor');
+
+        soundManager.playSound(isIce ? 'samusIce' : 'samusShot');
+        state.projectiles.push({
+          id: nextUid('prj'),
+          owner: 'player',
+          kind: isIce ? 'samus_ice' : isWave ? 'samus_wave' : 'samus_beam',
+          x: shootUp ? p.x + dir * 2 : p.x + dir * 18,
+          y: shootUp ? p.y - p.height - 6 : p.y - p.height * 0.62,
+          vx: shootUp ? 0 : dir * 480,
+          vy: shootUp ? -480 : 0,
+          width: 18,
+          height: 14,
+          damage: isWave ? 2 : 1,
+          facing: dir,
+          age: 0,
+          maxAge: isLong || isWave ? 1.1 : 0.42,
+          bounces: 0,
+          gravityScale: 0,
+          properties: props,
+        });
+      }
+      break;
+    }
+
+    case 'simon': {
+      p.attackTimer = 0.25;
+      p.attackCooldown = 0.3;
+      soundManager.playSound('whip');
+      const whipRange = p.upgrades.includes('whipLevel3') ? 74 : 54;
+      const wx = dir > 0 ? p.x + 8 : p.x - 8 - whipRange;
+      const wy = p.y - p.height * 0.68;
+      for (const en of state.enemies) {
+        if (en.state === 'dead' || en.state === 'squished') continue;
+        if (aabbOverlap(wx, wy, whipRange, 20, en.x - en.width / 2, en.y - en.height, en.width, en.height)) {
+          damageEnemy(state, en, p.upgrades.includes('whipLevel3') ? 3 : 2, ['pierce_armor'], p.x);
+        }
+      }
+      break;
+    }
+
+    case 'bill': {
+      const rapid = p.rapidLevel ? 0.72 : 1;
+      const weap = p.subWeapon;
+      p.attackCooldown = (weap === 'machine_gun' ? 0.11 : weap === 'laser_gun' ? 0.28 : 0.18) * rapid;
+      p.shootAnimTimer = 0.2;
+
+      const ax = p.aimX;
+      const ay = p.aimY;
+      const len = Math.hypot(ax, ay) || 1;
+      const nx = ax / len;
+      const ny = ay / len;
+
+      // Exact barrel muzzle alignment from Contra NES / Bill.as
+      const muzzleX = p.x + nx * 20;
+      const muzzleY = p.crouching ? p.y - 12 : p.y - p.height * 0.64 + ny * 14;
+
+      if (weap === 'spread_gun') {
+        soundManager.playSound('billSpread');
+        const baseAngle = Math.atan2(ny, nx);
+        for (const offsetDeg of [-22, -11, 0, 11, 22]) {
+          const ang = baseAngle + (offsetDeg * Math.PI) / 180;
+          state.projectiles.push({
+            id: nextUid('prj'),
+            owner: 'player',
+            kind: 'bill_red',
+            x: muzzleX,
+            y: muzzleY,
+            vx: Math.cos(ang) * 440,
+            vy: Math.sin(ang) * 440,
+            width: 14,
+            height: 14,
+            damage: 1,
+            facing: dir,
+            age: 0,
+            maxAge: 1.0,
+            bounces: 0,
+            gravityScale: 0,
+            properties: ['pierce_armor'],
+          });
+        }
+      } else if (weap === 'laser_gun') {
+        soundManager.playSound('billLaser');
+        for (let s = 0; s < 3; s++) {
+          state.projectiles.push({
+            id: nextUid('prj'),
+            owner: 'player',
+            kind: 'bill_laser',
+            x: muzzleX + nx * s * 14,
+            y: muzzleY + ny * s * 14,
+            vx: nx * 560,
+            vy: ny * 560,
+            width: 24,
+            height: 14,
+            damage: 2,
+            facing: dir,
+            age: 0,
+            maxAge: 0.9,
+            bounces: 0,
+            gravityScale: 0,
+            properties: ['pierce_always', 'pierce_armor'],
+          });
+        }
+      } else if (weap === 'flare_gun') {
+        soundManager.playSound('billSpread');
+        state.projectiles.push({
+          id: nextUid('prj'),
+          owner: 'player',
+          kind: 'bill_flare',
+          x: muzzleX,
+          y: muzzleY,
+          vx: nx * 380,
+          vy: ny * 380,
+          width: 18,
+          height: 18,
+          damage: 2,
+          facing: dir,
+          age: 0,
+          maxAge: 1.3,
+          bounces: 0,
+          gravityScale: 0,
+          properties: ['fire', 'pierce_armor'],
+        });
+      } else {
+        soundManager.playSound(weap === 'machine_gun' ? 'billMachine' : 'billShot');
+        state.projectiles.push({
+          id: nextUid('prj'),
+          owner: 'player',
+          kind: weap === 'machine_gun' ? 'bill_red' : 'bill_normal',
+          x: muzzleX,
+          y: muzzleY,
+          vx: nx * 470,
+          vy: ny * 470,
+          width: 12,
+          height: 12,
+          damage: 1,
+          facing: dir,
+          age: 0,
+          maxAge: 1.1,
+          bounces: 0,
+          gravityScale: 0,
+          properties: [],
+        });
+      }
+      break;
+    }
+
+    case 'ryu': {
+      p.attackTimer = 0.2;
+      p.attackCooldown = 0.22;
+      soundManager.playSound('ryuSlash');
+      const isJumpSlash = !p.onGround && p.upgrades.includes('jumpSlash');
+      const sx = isJumpSlash ? p.x - 24 : dir > 0 ? p.x + 8 : p.x - 48;
+      const sy = isJumpSlash ? p.y - p.height : p.y - p.height * 0.78;
+      const sw = isJumpSlash ? 48 : 40;
+      const sh = isJumpSlash ? 44 : 26;
+      spawnSlashArc(state, sx + sw / 2, sy + sh / 2, dir, '#60A5FA');
+      for (const en of state.enemies) {
+        if (en.state === 'dead' || en.state === 'squished') continue;
+        if (aabbOverlap(sx, sy, sw, sh, en.x - en.width / 2, en.y - en.height, en.width, en.height)) {
+          damageEnemy(state, en, 3, ['pierce_armor'], p.x);
+        }
+      }
+      break;
+    }
+
+    case 'sophia': {
+      p.attackCooldown = 0.16;
+      p.shootAnimTimer = 0.2;
+      const shootUp = input.up && !input.down;
+      soundManager.playSound('sophiaCannon');
+      state.projectiles.push({
+        id: nextUid('prj'),
+        owner: 'player',
+        kind: p.upgrades.includes('hyper') ? 'sophia_hyper' : 'sophia_bullet',
+        x: shootUp ? p.x : p.x + dir * 22,
+        y: shootUp ? p.y - p.height - 6 : centerY,
+        vx: shootUp ? 0 : dir * 480,
+        vy: shootUp ? -480 : 0,
+        width: 18,
+        height: 14,
+        damage: p.upgrades.includes('hyper') ? 2 : 1,
+        facing: dir,
+        age: 0,
+        maxAge: 1.0,
+        bounces: 0,
+        gravityScale: 0,
+        properties: p.upgrades.includes('crusher') ? ['pierce_armor'] : [],
+      });
+      break;
+    }
+  }
+}
+
+export function updateProjectiles(state: GameState, dt: number): void {
+  const p = state.player;
+
+  for (let i = state.projectiles.length - 1; i >= 0; i--) {
+    const pr = state.projectiles[i];
+    pr.age += dt;
+    if (pr.age >= pr.maxAge) {
+      if (pr.kind === 'morph_bomb' || pr.kind === 'link_bomb') {
+        triggerBombExplosion(state, pr);
+      }
+      state.projectiles.splice(i, 1);
+      continue;
+    }
+
+    // Special trajectories
+    if (pr.kind === 'water_shield_orb') {
+      pr.orbitAngle = (pr.orbitAngle ?? 0) + dt * 5.2;
+      pr.x = p.x + Math.cos(pr.orbitAngle) * (pr.orbitRadius ?? 36);
+      pr.y = p.y - p.height / 2 + Math.sin(pr.orbitAngle) * (pr.orbitRadius ?? 36);
+    } else if (
+      pr.kind === 'boomerang' ||
+      pr.kind === 'magic_boomerang' ||
+      pr.kind === 'simon_cross' ||
+      pr.kind === 'windmill_shuriken'
+    ) {
+      if (!pr.returning && pr.age > 0.36) {
+        pr.vx -= pr.facing * 980 * dt;
+        if (Math.sign(pr.vx) !== pr.facing) pr.returning = true;
+      } else if (pr.returning) {
+        const dx = p.x - pr.x;
+        const dy = p.y - p.height / 2 - pr.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        pr.vx = (dx / dist) * 340;
+        pr.vy = (dy / dist) * 340;
+        if (dist < 22) {
+          state.projectiles.splice(i, 1);
+          continue;
+        }
+      }
+      pr.x += pr.vx * dt;
+      pr.y += pr.vy * dt;
+    } else if (pr.kind === 'homing_missile') {
+      const target = state.enemies.find((e) => e.state === 'active');
+      if (target) {
+        const dx = target.x - pr.x;
+        const dy = target.y - target.height / 2 - pr.y;
+        const d = Math.hypot(dx, dy) || 1;
+        pr.vx += ((dx / d) * 440 - pr.vx) * Math.min(1, dt * 6);
+        pr.vy += ((dy / d) * 440 - pr.vy) * Math.min(1, dt * 6);
+      }
+      pr.x += pr.vx * dt;
+      pr.y += pr.vy * dt;
+    } else {
+      if (pr.gravityScale > 0) {
+        pr.vy += 1200 * pr.gravityScale * dt;
+      }
+      pr.x += pr.vx * dt;
+      pr.y += pr.vy * dt;
+    }
+
+    // Remove out of world bounds
+    if (pr.x < state.cameraX - 80 || pr.x > state.cameraX + 620 || pr.y > state.worldHeight + 60) {
+      state.projectiles.splice(i, 1);
+      continue;
+    }
+
+    // Tile Collision
+    const col = Math.floor(pr.x / TILE_SIZE);
+    const row = Math.floor(pr.y / TILE_SIZE);
+    const isPassThrough =
+      pr.properties.includes('pierce_always') ||
+      pr.kind === 'simon_axe' ||
+      pr.kind === 'player_hammer' ||
+      pr.kind === 'water_shield_orb' ||
+      pr.kind === 'bowser_fire' ||
+      pr.kind === 'enemy_hammer';
+
+    if (!isPassThrough && isSolidAt(state, col, row)) {
+      if (pr.kind === 'mario_fireball' && pr.bounces > 0) {
+        const prevRow = Math.floor((pr.y - pr.vy * dt) / TILE_SIZE);
+        if (prevRow < row && pr.vy > 0) {
+          pr.y = row * TILE_SIZE - 2;
+          pr.vy = -310;
+          pr.bounces -= 1;
+        } else {
+          spawnFireballPop(state, pr.x, pr.y);
+          state.projectiles.splice(i, 1);
+          continue;
+        }
+      } else if (pr.kind === 'holy_water') {
+        pr.vx = 0;
+        pr.vy = 0;
+        pr.gravityScale = 0;
+        pr.y = row * TILE_SIZE - 6;
+      } else if (pr.kind === 'morph_bomb' || pr.kind === 'link_bomb') {
+        pr.vx = 0;
+        pr.vy = 0;
+        pr.y = row * TILE_SIZE - 8;
+      } else {
+        if (pr.properties.includes('explosive')) {
+          triggerBombExplosion(state, pr);
+        } else {
+          spawnFireballPop(state, pr.x, pr.y);
+        }
+        state.projectiles.splice(i, 1);
+        continue;
+      }
+    }
+
+    // Player projectile vs Enemy
+    if (pr.owner === 'player') {
+      let consumed = false;
+      for (const en of state.enemies) {
+        if (en.state === 'dead' || en.state === 'squished') continue;
+        if (pr.hitIds?.includes(en.id)) continue;
+        if (
+          aabbOverlap(
+            pr.x - pr.width / 2,
+            pr.y - pr.height / 2,
+            pr.width,
+            pr.height,
+            en.x - en.width / 2,
+            en.y - en.height,
+            en.width,
+            en.height
+          )
+        ) {
+          if (!pr.hitIds) pr.hitIds = [];
+          pr.hitIds.push(en.id);
+          damageEnemy(state, en, pr.damage, pr.properties, pr.x);
+          if (!pr.properties.includes('pierce_always') && pr.kind !== 'holy_water') {
+            if (pr.properties.includes('explosive')) {
+              triggerBombExplosion(state, pr);
+            } else {
+              spawnFireballPop(state, pr.x, pr.y);
+            }
+            consumed = true;
+            break;
+          }
+        }
+      }
+      if (consumed) {
+        state.projectiles.splice(i, 1);
+        continue;
+      }
+    } else {
+      // Enemy projectile vs Player (Check Proto Man shield deflection!)
+      if (
+        !p.dead &&
+        aabbOverlap(
+          pr.x - pr.width / 2,
+          pr.y - pr.height / 2,
+          pr.width,
+          pr.height,
+          p.x - p.width / 2,
+          p.y - p.height,
+          p.width,
+          p.height
+        )
+      ) {
+        const isProtoMan = p.type === 'megaman' && CHAR_META.megaman.defaultSkins.find((s) => s.skinNum === p.skinNum)?.isProtoMan;
+        const facingSource = (pr.x < p.x && p.facing === -1) || (pr.x > p.x && p.facing === 1);
+        if (
+          pr.properties.includes('deflectable') &&
+          ((isProtoMan && facingSource && p.shootAnimTimer <= 0) ||
+            (p.type === 'link' && facingSource && p.attackTimer <= 0))
+        ) {
+          pr.vx = -pr.vx;
+          pr.vy = -120;
+          pr.owner = 'player';
+          soundManager.playSound('bump');
+        } else {
+          damagePlayer(state, pr.x);
+          state.projectiles.splice(i, 1);
+        }
+      }
+    }
+  }
+}
+
+function triggerBombExplosion(state: GameState, pr: ProjectileEntity): void {
+  spawnExplosion(state, pr.x, pr.y, '#F97316');
+  soundManager.playSound('bomb');
+  // Damage nearby enemies & break nearby bricks
+  const radius = 56;
+  for (const en of state.enemies) {
+    if (en.state === 'dead') continue;
+    if (Math.hypot(en.x - pr.x, en.y - en.height / 2 - pr.y) < radius) {
+      damageEnemy(state, en, pr.damage, ['explosive', 'pierce_armor'], pr.x);
+    }
+  }
+  const c0 = Math.floor((pr.x - 32) / TILE_SIZE);
+  const c1 = Math.floor((pr.x + 32) / TILE_SIZE);
+  const r0 = Math.floor((pr.y - 32) / TILE_SIZE);
+  const r1 = Math.floor((pr.y + 32) / TILE_SIZE);
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c <= c1; c++) {
+      if (state.tiles[r]?.[c]?.kind === 'brick') {
+        hitBlockFromBelow(state, c, r, true);
+      }
+    }
+  }
+}
+
+export function applyPickupToHero(state: GameState, kind: string): void {
+  const p = state.player;
+
+  switch (kind) {
+    case 'coin': {
+      state.coins += 1;
+      if (state.coins >= 100) {
+        state.coins -= 100;
+        state.lives += 1;
+        soundManager.playSound('1up');
+        spawnScoreEffect(state, p.x, p.y - p.height, 0, '1UP');
+      } else {
+        soundManager.playSound('coin');
+        spawnScoreEffect(state, p.x, p.y - p.height, 200);
+      }
+      break;
+    }
+    case 'oneUp': {
+      state.lives += 1;
+      soundManager.playSound('1up');
+      spawnScoreEffect(state, p.x, p.y - p.height, 0, '1UP');
+      break;
+    }
+    case 'poisonMushroom': {
+      damagePlayer(state, p.x);
+      break;
+    }
+    case 'star': {
+      p.starTimer = 10.5;
+      soundManager.playSound('powerup');
+      soundManager.setBgm('star', state.hurryUp);
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+      break;
+    }
+    case 'clock': {
+      state.stopwatchTimer = 6.0;
+      soundManager.playSound('stopwatch');
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000, 'STOP TIME');
+      break;
+    }
+    case 'mushroom': {
+      p.powerTier = Math.max(1, p.powerTier) as 0 | 1 | 2;
+      p.hp = Math.min(p.maxHp, Math.max(p.hp, 2));
+      p.ammo = Math.min(p.maxAmmo, p.ammo + 10);
+      p.height = CHAR_META[p.type].tallHeight;
+      if (p.type === 'bill') {
+        p.subWeapon = 'machine_gun';
+        unlockWeapon(p, 'machine_gun');
+      } else if (p.type === 'link') {
+        addUpgrade(p, 'magicShield');
+      } else if (p.type === 'samus') {
+        addUpgrade(p, 'morphBall');
+        addUpgrade(p, 'bomb');
+      } else if (p.type === 'simon') {
+        addUpgrade(p, 'whipLevel3');
+      } else if (p.type === 'ryu') {
+        addUpgrade(p, 'jumpSlash');
+      } else if (p.type === 'sophia') {
+        addUpgrade(p, 'hyper');
+      }
+      soundManager.playSound('powerup');
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+      break;
+    }
+    case 'fireFlower': {
+      p.powerTier = 2;
+      p.hp = p.maxHp;
+      p.ammo = Math.min(p.maxAmmo, p.ammo + 15);
+      p.height = CHAR_META[p.type].tallHeight;
+      if (p.type === 'mario' || p.type === 'luigi') {
+        p.subWeapon = 'fire_flower';
+        unlockWeapon(p, 'fire_flower');
+      } else if (p.type === 'bill') {
+        p.subWeapon = 'spread_gun';
+        unlockWeapon(p, 'spread_gun');
+        unlockWeapon(p, 'laser_gun');
+      } else if (p.type === 'samus') {
+        addUpgrade(p, 'iceBeam');
+        addUpgrade(p, 'waveBeam');
+        addUpgrade(p, 'screwAttack');
+        p.subWeapon = 'missile';
+        unlockWeapon(p, 'missile');
+      } else if (p.type === 'link') {
+        addUpgrade(p, 'magicSword');
+        p.subWeapon = 'magic_boomerang';
+        unlockWeapon(p, 'magic_boomerang');
+        unlockWeapon(p, 'bow');
+        unlockWeapon(p, 'bomb');
+      } else if (p.type === 'simon') {
+        addUpgrade(p, 'whipLevel3');
+        p.subWeapon = 'cross';
+        unlockWeapon(p, 'cross');
+        unlockWeapon(p, 'axe');
+        unlockWeapon(p, 'holy_water');
+        unlockWeapon(p, 'stopwatch');
+      } else if (p.type === 'megaman' || p.type === 'bass') {
+        unlockWeapon(p, 'pharaoh_shot');
+        unlockWeapon(p, 'water_shield');
+        unlockWeapon(p, 'screw_crusher');
+        unlockWeapon(p, 'rush_coil');
+        p.subWeapon = 'pharaoh_shot';
+      } else if (p.type === 'ryu') {
+        p.subWeapon = 'fire_wheel';
+        unlockWeapon(p, 'fire_wheel');
+        unlockWeapon(p, 'windmill_shuriken');
+      } else if (p.type === 'sophia') {
+        p.subWeapon = 'homing_missile';
+        unlockWeapon(p, 'homing_missile');
+        addUpgrade(p, 'hyper');
+      }
+      soundManager.playSound('powerup');
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+      break;
+    }
+    case 'hammer': {
+      addUpgrade(p, 'hammer');
+      p.powerTier = 2;
+      if (p.type === 'mario' || p.type === 'luigi') {
+        p.subWeapon = 'hammer';
+        unlockWeapon(p, 'hammer');
+      } else {
+        p.ammo = p.maxAmmo;
+      }
+      soundManager.playSound('powerup');
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000, 'HAMMER');
+      break;
+    }
+    case 'wing': {
+      addUpgrade(p, 'highJump');
+      p.maxJumps = Math.max(p.maxJumps, 2);
+      p.jumpsRemaining = p.maxJumps;
+      soundManager.playSound('powerup');
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000, 'WING');
+      break;
+    }
+    case 'hudsonBee': {
+      soundManager.playSound('1up');
+      spawnScoreEffect(state, p.x, p.y - p.height, 8000, '8000');
+      break;
+    }
+    case 'atom':
+    case 'explodingRabbit': {
+      soundManager.playSound('bomb');
+      for (const en of state.enemies) {
+        if (en.state !== 'dead' && Math.abs(en.x - p.x) < 320) {
+          damageEnemy(state, en, 4, ['explosive', 'pierce_armor'], p.x);
+        }
+      }
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000, 'POWER BLAST');
+      break;
+    }
+  }
+}
+
+function addUpgrade(p: GameState['player'], key: string): void {
+  if (!p.upgrades.includes(key)) p.upgrades.push(key);
+}
+
+function unlockWeapon(p: GameState['player'], w: SubWeaponId): void {
+  if (!p.unlockedWeapons.includes(w)) p.unlockedWeapons.push(w);
+}
+
+export function collectPickups(state: GameState, dt: number): void {
+  const p = state.player;
+  for (let i = state.pickups.length - 1; i >= 0; i--) {
+    const pk = state.pickups[i];
+    if (pk.collected) {
+      state.pickups.splice(i, 1);
+      continue;
+    }
+    pk.age += dt;
+
+    if (pk.emergeTimer > 0) {
+      pk.emergeTimer = Math.max(0, pk.emergeTimer - dt);
+    } else if (pk.kind !== 'coin' && pk.kind !== 'fireFlower' && pk.kind !== 'hammer') {
+      if (pk.gravityScale > 0) {
+        pk.vy += 1050 * pk.gravityScale * dt;
+      }
+      pk.x += pk.vx * dt;
+      pk.y += pk.vy * dt;
+
+      // Wall turn
+      const col = Math.floor((pk.x + Math.sign(pk.vx) * 14) / TILE_SIZE);
+      const midRow = Math.floor((pk.y - 12) / TILE_SIZE);
+      if (pk.vx !== 0 && isSolidAt(state, col, midRow)) {
+        pk.vx = -pk.vx;
+      }
+
+      // Ground landing / Star bouncing
+      const footRow = Math.floor(pk.y / TILE_SIZE);
+      const pkCol = Math.floor(pk.x / TILE_SIZE);
+      if (pk.vy > 0 && isSolidAt(state, pkCol, footRow)) {
+        pk.y = footRow * TILE_SIZE;
+        pk.vy = pk.bounces ? -340 : 0;
+      }
+
+      if (pk.y > state.worldHeight + 60) {
+        state.pickups.splice(i, 1);
+        continue;
+      }
+    }
+
+    // Player collection check
+    if (
+      !p.dead &&
+      pk.emergeTimer <= 0.12 &&
+      aabbOverlap(
+        p.x - p.width / 2,
+        p.y - p.height,
+        p.width,
+        p.height,
+        pk.x - pk.width / 2,
+        pk.y - pk.height,
+        pk.width,
+        pk.height
+      )
+    ) {
+      pk.collected = true;
+      applyPickupToHero(state, pk.kind);
+      state.pickups.splice(i, 1);
+    }
+  }
+}

@@ -1,0 +1,966 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { CHAR_META, SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE, resolveAreaTheme } from '../data/catalog';
+import {
+  EnemyEntity,
+  GameSettingsState,
+  GameState,
+  HeroEntity,
+  PickupEntity,
+  ProjectileEntity,
+  SceneryItem,
+  TileData,
+} from '../types';
+import { assets } from './assets';
+
+interface DrawEnv {
+  charId: HeroEntity['type'];
+  charSkin: number;
+  charVariantCol: number;
+  mapSkin: number;
+  enemySkin: number;
+  interfaceSkin: number;
+  themeNum: number;
+  setNum: number;
+  gameBoyFilter: boolean;
+}
+
+const ENEMY_DIRECT_UV: Record<string, Array<[number, number, number, number]>> = {
+  blooper: [
+    [376, 32, 24, 24],
+    [401, 32, 24, 24],
+  ],
+  lakitu: [
+    [451, 7, 24, 24],
+    [476, 7, 24, 24],
+  ],
+  hammer_bro: [
+    [276, 82, 24, 24],
+    [301, 82, 24, 24],
+    [326, 82, 24, 24],
+    [351, 82, 24, 24],
+  ],
+  bullet_bill: [
+    [251, 107, 24, 24],
+    [276, 107, 24, 24],
+    [301, 107, 24, 24],
+  ],
+};
+
+function drawDirectEnemyCell(
+  ctx: CanvasRenderingContext2D,
+  env: DrawEnv,
+  uv: [number, number, number, number],
+  x: number,
+  y: number,
+  facing: -1 | 1,
+  dw = 48,
+  dh = 48
+): boolean {
+  const sheet = assets.getStyledSheet({
+    bmpCid: 92,
+    charId: env.charId,
+    charSkin: env.charSkin,
+    mapSkin: env.mapSkin,
+    enemySkin: env.enemySkin,
+    interfaceSkin: env.interfaceSkin,
+    themeNum: env.themeNum,
+    setNum: env.setNum,
+    gameBoyFilter: env.gameBoyFilter,
+  });
+  if (!sheet) return false;
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.scale(-facing, 1);
+  ctx.drawImage(sheet, uv[0], uv[1], uv[2], uv[3], -dw / 2, -dh, dw, dh);
+  ctx.restore();
+  return true;
+}
+
+export function renderGame(
+  ctx: CanvasRenderingContext2D,
+  state: GameState,
+  settings: GameSettingsState
+): void {
+  ctx.imageSmoothingEnabled = false;
+
+  const p = state.player;
+  const resolvedTheme = resolveAreaTheme(state.levelId, state.areaId, state.areaType);
+
+  let charVariantCol = 0;
+  if (p.starTimer > 0) {
+    charVariantCol = 2 + (Math.floor(state.elapsedTime * 18) % 3);
+  } else if (p.powerTier >= 2) {
+    charVariantCol = 1;
+  }
+
+  const env: DrawEnv = {
+    charId: p.type,
+    charSkin: p.skinNum,
+    charVariantCol,
+    mapSkin: settings.mapSkin,
+    enemySkin: settings.enemySkin,
+    interfaceSkin: settings.interfaceSkin,
+    themeNum: state.themeNum,
+    setNum: state.themeSet,
+    gameBoyFilter: settings.gameBoyFilter,
+  };
+
+  // 1. Sky / Background Color
+  ctx.fillStyle = settings.gameBoyFilter ? '#cadc9f' : resolvedTheme.bgColor;
+  ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+
+  // 2. Parallax Background Images
+  const bgUrls = assets.getBackgroundLayerUrls(settings.mapSkin, state.themeNum, state.themeSet);
+  for (let i = 0; i < bgUrls.length; i++) {
+    const bgImg = assets.getImageSync(bgUrls[i]);
+    if (bgImg && bgImg.naturalWidth > 0) {
+      const parallax = i === 0 ? 0.25 : 0.45;
+      const bgW = bgImg.naturalWidth * 2;
+      const bgH = bgImg.naturalHeight * 2;
+      const offsetX = -((state.cameraX * parallax) % bgW);
+      const drawY = Math.max(0, SCREEN_HEIGHT - bgH);
+      for (let x = offsetX; x < SCREEN_WIDTH; x += bgW) {
+        ctx.drawImage(bgImg, 0, 0, bgImg.naturalWidth, bgImg.naturalHeight, Math.round(x), drawY, bgW, bgH);
+      }
+    }
+  }
+
+  ctx.save();
+  ctx.translate(-Math.round(state.cameraX), -Math.round(state.cameraY));
+
+  const minCol = Math.max(0, Math.floor(state.cameraX / TILE_SIZE) - 2);
+  const maxCol = Math.min(state.cols - 1, Math.ceil((state.cameraX + SCREEN_WIDTH) / TILE_SIZE) + 2);
+
+  // 3. Scenery (hills, bushes, clouds, castles, railings, fences, warp text)
+  for (const sc of state.scenery) {
+    if (sc.x < state.cameraX - 160 || sc.x > state.cameraX + SCREEN_WIDTH + 160) continue;
+    drawSceneryItem(ctx, sc, state, env);
+  }
+
+  // 4. Vines
+  for (const vine of state.vines) {
+    if (!vine.active) continue;
+    for (let y = vine.y - TILE_SIZE; y >= vine.topY; y -= TILE_SIZE) {
+      const drew = assets.drawClipFrame(ctx, 'VineSegment', 0, vine.x, y + TILE_SIZE, env);
+      if (!drew) {
+        ctx.fillStyle = '#16A34A';
+        ctx.fillRect(vine.x - 4, y, 8, TILE_SIZE);
+      }
+    }
+  }
+
+  // 5. Flagpole
+  if (state.flagpole) {
+    const fp = state.flagpole;
+    const h = fp.bottomY - fp.topY;
+    ctx.fillStyle = '#22C55E';
+    ctx.fillRect(fp.x - 2, fp.topY + 8, 4, h - 8);
+    ctx.fillStyle = '#FACC15';
+    ctx.beginPath();
+    ctx.arc(fp.x, fp.topY + 6, 7, 0, Math.PI * 2);
+    ctx.fill();
+    // Flag
+    const drewFlag = assets.drawClipFrame(ctx, 'Scenery', 'flag', fp.x - 16, fp.flagY + 24, env);
+    if (!drewFlag) {
+      ctx.fillStyle = '#EF4444';
+      ctx.beginPath();
+      ctx.moveTo(fp.x - 2, fp.flagY);
+      ctx.lineTo(fp.x - 28, fp.flagY + 12);
+      ctx.lineTo(fp.x - 2, fp.flagY + 24);
+      ctx.fill();
+    }
+  }
+
+  // 6. Tiles (Invisible mode skin 7 hides standard ground/brick until revealed)
+  const invisibleSkin = settings.mapSkin === 7;
+  for (let r = 0; r < state.rows; r++) {
+    for (let c = minCol; c <= maxCol; c++) {
+      const tile = state.tiles[r][c];
+      if (!tile || tile.kind === 'empty' || tile.broken) continue;
+      if (tile.hidden && !tile.revealed) continue;
+      if (invisibleSkin && (tile.kind === 'ground' || tile.kind === 'brick')) continue;
+      drawTile(ctx, tile, c, r, state.elapsedTime, env);
+    }
+  }
+
+  // 7. Springs
+  for (const spr of state.springs) {
+    const clip = spr.kind === 'red' ? 'SpringRed' : 'SpringGreen';
+    const frame = spr.compressTimer > 0 ? 3 : 0;
+    const drew = assets.drawClipFrame(ctx, clip, frame, spr.x, spr.y, env);
+    if (!drew) {
+      ctx.fillStyle = spr.kind === 'red' ? '#EF4444' : '#22C55E';
+      ctx.fillRect(spr.x - 14, spr.y - (spr.compressTimer > 0 ? 16 : 28), 28, spr.compressTimer > 0 ? 16 : 28);
+    }
+  }
+
+  // 8. Moving Platforms
+  for (const plat of state.platforms) {
+    const wTiles = Math.max(2, Math.round(plat.width / TILE_SIZE));
+    const frameLabel = wTiles >= 6 ? 'normal-6' : wTiles === 4 ? 'normal-4' : wTiles === 2 ? 'normal-2' : 'normal-3';
+    const drew = assets.drawClipFrame(ctx, 'Platform', frameLabel, plat.x + plat.width / 2, plat.y + plat.height, env);
+    if (!drew) {
+      ctx.fillStyle = '#F59E0B';
+      ctx.fillRect(plat.x, plat.y, plat.width, plat.height);
+      ctx.fillStyle = '#78350F';
+      ctx.fillRect(plat.x, plat.y + 4, plat.width, 4);
+    }
+  }
+
+  // 9. Bowser Axe
+  if (state.axe && !state.axe.triggered) {
+    const frameIdx = Math.floor(state.elapsedTime * 8) % 6;
+    const drew = assets.drawClipFrame(ctx, 'BowserAxe', frameIdx, state.axe.x, state.axe.y, env);
+    if (!drew) {
+      ctx.fillStyle = '#FACC15';
+      ctx.fillRect(state.axe.x - 10, state.axe.y - 28, 20, 20);
+    }
+  }
+
+  // 10. Pickups & Coins
+  for (const pk of state.pickups) {
+    if (pk.x < state.cameraX - 48 || pk.x > state.cameraX + SCREEN_WIDTH + 48) continue;
+    drawPickup(ctx, pk, state.elapsedTime, env);
+  }
+
+  // 11. FireBars
+  for (const fb of state.fireBars) {
+    for (let idx = 0; idx < fb.length; idx++) {
+      const bx = fb.x + Math.cos(fb.angle) * idx * 14;
+      const by = fb.y + Math.sin(fb.angle) * idx * 14;
+      const drew = assets.drawClipFrame(ctx, 'FireBarChild', Math.floor(state.elapsedTime * 12) % 4, bx, by + 6, env);
+      if (!drew) {
+        ctx.fillStyle = idx % 2 === 0 ? '#F97316' : '#FACC15';
+        ctx.beginPath();
+        ctx.arc(bx, by, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  // 12. Enemies
+  for (const en of state.enemies) {
+    if (en.x < state.cameraX - 80 || en.x > state.cameraX + SCREEN_WIDTH + 80) continue;
+    drawEnemy(ctx, en, state.elapsedTime, env);
+  }
+
+  // 13. Player (unless flickering out of invuln frames)
+  if (!(p.invulnTimer > 0 && Math.floor(p.invulnTimer * 18) % 2 === 0)) {
+    drawPlayer(ctx, p, state.elapsedTime, env);
+  }
+
+  // 14. Projectiles
+  for (const pr of state.projectiles) {
+    drawProjectile(ctx, pr, state.elapsedTime, env);
+  }
+
+  // 15. Particle & Score Effects
+  for (const ef of state.effects) {
+    if (ef.kind === 'text' && ef.text) {
+      ctx.font = 'bold 12px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#000000';
+      ctx.fillText(ef.text, Math.round(ef.x) + 1, Math.round(ef.y) + 1);
+      ctx.fillStyle = ef.color || '#FFFFFF';
+      ctx.fillText(ef.text, Math.round(ef.x), Math.round(ef.y));
+    } else if (ef.kind === 'brick') {
+      ctx.fillStyle = ef.color || '#C84C0C';
+      ctx.save();
+      ctx.translate(ef.x, ef.y);
+      ctx.rotate(ef.age * 12);
+      ctx.fillRect(-6, -6, 12, 12);
+      ctx.restore();
+    } else if (ef.kind === 'coin_pop') {
+      const drew = assets.drawClipFrame(ctx, 'FlyingCoin', Math.floor(ef.age * 16) % 5, ef.x, ef.y, env);
+      if (!drew) {
+        ctx.fillStyle = '#FACC15';
+        ctx.fillRect(ef.x - 5, ef.y - 12, 10, 14);
+      }
+    } else if (ef.kind === 'explosion') {
+      const r = 10 + (ef.age / ef.maxAge) * 24;
+      ctx.strokeStyle = ef.color || '#F97316';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(ef.x, ef.y, r, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (ef.kind === 'firework') {
+      const r = 6 + (ef.age / ef.maxAge) * 38;
+      for (let k = 0; k < 8; k++) {
+        const a = (Math.PI * 2 * k) / 8;
+        ctx.fillStyle = k % 2 === 0 ? '#FDE047' : '#F43F5E';
+        ctx.fillRect(ef.x + Math.cos(a) * r - 2, ef.y + Math.sin(a) * r - 2, 5, 5);
+      }
+    } else if (ef.kind === 'spark' || ef.kind === 'fireball_pop' || ef.kind === 'star_burst') {
+      ctx.fillStyle = ef.color || '#FDBA74';
+      ctx.fillRect(ef.x - 3, ef.y - 3, 6, 6);
+    } else if (ef.kind === 'slash_arc') {
+      ctx.strokeStyle = ef.color || '#E2E8F0';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      const sgn = ef.scale ?? 1;
+      ctx.arc(ef.x, ef.y, 18, sgn > 0 ? -0.9 : Math.PI - 0.9, sgn > 0 ? 0.9 : Math.PI + 0.9);
+      ctx.stroke();
+    }
+  }
+
+  ctx.restore();
+
+  // 16. Game Boy tint / CRT Scanline overlay
+  if (settings.crtScanlines) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+    for (let y = 0; y < SCREEN_HEIGHT; y += 3) {
+      ctx.fillRect(0, y, SCREEN_WIDTH, 1);
+    }
+  }
+
+  // 17. Authentic Retro Top HUD
+  drawTopHud(ctx, state);
+}
+
+function drawSceneryItem(
+  ctx: CanvasRenderingContext2D,
+  sc: SceneryItem,
+  state: GameState,
+  env: DrawEnv
+): void {
+  const t = sc.token;
+  if (t.startsWith('sceneryText_')) {
+    const ch = t.replace('sceneryText_', '');
+    const txt = ch === 'WelcomeToWarpZone' ? 'WELCOME TO WARP ZONE!' : ch;
+    ctx.font = 'bold 14px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(txt, sc.x, sc.y - 8);
+    return;
+  }
+
+  if (t === 'halfwayPoint') {
+    ctx.fillStyle = state.checkpoint?.reached ? '#4ADE80' : '#FACC15';
+    ctx.fillRect(sc.x - 2, sc.y - 44, 4, 44);
+    ctx.fillRect(sc.x - 2, sc.y - 44, 18, 12);
+    return;
+  }
+
+  const themeSceneryLabels = [
+    'bushGreenLeft',
+    'bushGreenMid',
+    'bushGreenRight',
+    'bushGreenSmall',
+    'fence',
+    'railing',
+    'treeSmallTop',
+    'treeBigTop',
+    'treeSmallTrunk',
+    'treeBigTrunk',
+  ];
+  if (themeSceneryLabels.includes(t) || t.startsWith('bush') || t.startsWith('tree') || t === 'fence' || t === 'railing') {
+    const drew = assets.drawClipFrame(ctx, 'SceneryTheme', t, sc.x, sc.y, {
+      ...env,
+      themeTileOffset: true,
+    });
+    if (drew) return;
+  }
+
+  const clipLabelMap: Record<string, string> = {
+    castleSmall: 'castleSmall',
+    castleBig: 'castleBig',
+    hillSmall: 'hillSmall',
+    hillMedium: 'hillMedium',
+    hillBig: 'hillBig',
+    cloudSmall: 'cloudSmall',
+    cloudSingle: 'cloudSingle',
+    cloudDouble: 'cloudDouble',
+    cloudTriple: 'cloudTriple',
+    toad: 'toad',
+    peach: 'peach',
+    bridgeChain: 'bridgeChain',
+    poleWhite: 'poleWhite',
+  };
+  const label = clipLabelMap[t] || t;
+  const drew = assets.drawClipFrame(ctx, 'Scenery', label, sc.x, sc.y, env);
+  if (drew) return;
+
+  // Crisp fallback geometry before/without clip
+  if (t.includes('hill')) {
+    ctx.fillStyle = '#15803D';
+    ctx.beginPath();
+    ctx.moveTo(sc.x - 36, sc.y);
+    ctx.lineTo(sc.x, sc.y - 44);
+    ctx.lineTo(sc.x + 36, sc.y);
+    ctx.fill();
+  } else if (t.includes('bush')) {
+    ctx.fillStyle = '#4ADE80';
+    ctx.fillRect(sc.x - 16, sc.y - 20, 32, 20);
+  } else if (t.includes('cloud')) {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(sc.x - 24, sc.y - 24, 48, 22);
+  } else if (t.includes('castle')) {
+    ctx.fillStyle = '#B45309';
+    ctx.fillRect(sc.x - 48, sc.y - 96, 96, 96);
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(sc.x - 12, sc.y - 36, 24, 36);
+  }
+}
+
+function drawTile(
+  ctx: CanvasRenderingContext2D,
+  tile: TileData,
+  col: number,
+  row: number,
+  elapsed: number,
+  env: DrawEnv
+): void {
+  const x = col * TILE_SIZE;
+  const y = row * TILE_SIZE + (tile.bumpOffset || 0);
+  const cx = x + TILE_SIZE / 2;
+  const botY = y + TILE_SIZE;
+
+  if (tile.kind === 'lava') {
+    const drew = assets.drawClipFrame(ctx, 'Scenery', 'wavesLava', cx, botY, env);
+    if (!drew) {
+      ctx.fillStyle = '#DC2626';
+      ctx.fillRect(x, y + 6, TILE_SIZE, TILE_SIZE - 6);
+      ctx.fillStyle = '#FDBA74';
+      ctx.fillRect(x, y + 4 + Math.sin(elapsed * 6 + col) * 2, TILE_SIZE, 4);
+    }
+    return;
+  }
+
+  if (tile.kind === 'qblock') {
+    const frame = Math.floor(elapsed * 5) % 3;
+    const drew = assets.drawClipFrame(ctx, 'ItemBlock', frame, cx, botY, env);
+    if (drew) return;
+    ctx.fillStyle = '#F59E0B';
+    ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+    ctx.strokeStyle = '#78350F';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 1, y + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+    ctx.fillStyle = '#78350F';
+    ctx.font = 'bold 20px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('?', cx, y + 23);
+    return;
+  }
+
+  if (tile.kind === 'brick') {
+    const drew = assets.drawClipFrame(ctx, 'Brick', 0, cx, botY, env);
+    if (drew) return;
+    ctx.fillStyle = '#B45309';
+    ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+    ctx.strokeStyle = '#1E293B';
+    ctx.strokeRect(x + 1, y + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+    return;
+  }
+
+  if (tile.kind === 'bridge') {
+    const drew = assets.drawClipFrame(ctx, 'BowserBridge', 'normal', cx, botY, env);
+    if (drew) return;
+    ctx.fillStyle = '#92400E';
+    ctx.fillRect(x, y, TILE_SIZE, 14);
+    return;
+  }
+
+  if (tile.kind.startsWith('pipe') || tile.kind === 'blaster') {
+    const simpleLabel = tile.variant || tile.token;
+    const drew = assets.drawClipFrame(ctx, 'SimpleGround', simpleLabel, cx, botY, env);
+    if (drew) return;
+    ctx.fillStyle = tile.kind === 'blaster' ? '#334155' : '#16A34A';
+    ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+    ctx.strokeStyle = '#052E16';
+    ctx.strokeRect(x + 1, y + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+    return;
+  }
+
+  // GroundTheme auto-tiled block
+  const variant = tile.variant || 'groundBlock';
+  const drew = assets.drawClipFrame(ctx, 'GroundTheme', variant, cx, botY, {
+    ...env,
+    themeTileOffset: true,
+  });
+  if (drew) return;
+
+  ctx.fillStyle = tile.kind === 'hard' ? '#92400E' : '#C84C0C';
+  ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+  ctx.strokeStyle = '#451A03';
+  ctx.strokeRect(x + 1, y + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+}
+
+function drawPickup(ctx: CanvasRenderingContext2D, pk: PickupEntity, elapsed: number, env: DrawEnv): void {
+  const emergeProgress = pk.emergeTimer > 0 ? 1 - pk.emergeTimer / 0.36 : 1;
+  const drawY = pk.emergeTimer > 0 ? pk.emergeStartY - (pk.emergeStartY - pk.y) * emergeProgress : pk.y;
+  const frame4 = Math.floor(elapsed * 8) % 4;
+
+  let clip = 'Mushroom';
+  let label: string | number = 'redStart';
+  if (pk.kind === 'coin') {
+    clip = 'Coin';
+    label = frame4;
+  } else if (pk.kind === 'oneUp') {
+    clip = 'Mushroom';
+    label = 'greenStart';
+  } else if (pk.kind === 'poisonMushroom') {
+    clip = 'Mushroom';
+    label = 'poisonStart';
+  } else if (pk.kind === 'fireFlower') {
+    clip = 'FireFlower';
+    label = frame4;
+  } else if (pk.kind === 'star') {
+    clip = 'Star';
+    label = frame4;
+  } else if (pk.kind === 'hammer') {
+    clip = 'HammerPickup';
+    label = frame4;
+  } else if (pk.kind === 'clock') {
+    clip = 'Clock';
+    label = frame4;
+  } else if (pk.kind === 'wing') {
+    clip = 'Wing';
+    label = frame4;
+  } else if (pk.kind === 'hudsonBee') {
+    clip = 'HudsonBee';
+    label = frame4;
+  } else if (pk.kind === 'atom') {
+    clip = 'Atom';
+    label = 0;
+  } else if (pk.kind === 'explodingRabbit') {
+    clip = 'ExplodingRabbitPowerup';
+    label = frame4;
+  }
+
+  const drew = assets.drawClipFrame(ctx, clip, label, pk.x, drawY, env);
+  if (!drew) {
+    ctx.fillStyle = pk.kind === 'coin' ? '#FACC15' : pk.kind === 'oneUp' ? '#22C55E' : '#EF4444';
+    ctx.beginPath();
+    ctx.arc(pk.x, drawY - 12, 10, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawEnemy(ctx: CanvasRenderingContext2D, en: EnemyEntity, elapsed: number, env: DrawEnv): void {
+  const flash = en.hitFlashTimer > 0 && Math.floor(en.hitFlashTimer * 30) % 2 === 0;
+  if (flash) return;
+
+  if (en.kind in ENEMY_DIRECT_UV) {
+    const frames = ENEMY_DIRECT_UV[en.kind];
+    let fIdx = Math.floor(en.animTimer * 6) % frames.length;
+    if (en.kind === 'blooper') fIdx = en.vy < 0 ? 0 : 1;
+    const drew = drawDirectEnemyCell(ctx, env, frames[fIdx], en.x, en.y, en.facing);
+    if (drew) {
+      drawFrozenOverlay(ctx, en);
+      return;
+    }
+  }
+
+  const f2 = Math.floor(en.animTimer * 6) % 2;
+  let clip = 'Goomba';
+  let label: string | number = f2 === 0 ? 'walkStart' : 'walkEnd';
+
+  if (en.kind === 'goomba') {
+    clip = 'Goomba';
+    label = en.state === 'squished' ? 'die' : f2 === 0 ? 'walkStart' : 'walkEnd';
+  } else if (en.kind === 'koopa_green' || en.kind === 'parakoopa_green' || en.kind === 'parakoopa_green_horiz') {
+    clip = 'KoopaGreen';
+    label =
+      en.state === 'sliding_shell'
+        ? f2 === 0
+          ? 'shellSpinStart'
+          : 'shellSpinEnd'
+        : en.state === 'shell'
+          ? 'shell'
+          : en.winged
+            ? f2 === 0
+              ? 'wingStart'
+              : 'wingEnd'
+            : f2 === 0
+              ? 'walkStart'
+              : 'walkEnd';
+  } else if (en.kind === 'koopa_red' || en.kind === 'parakoopa_red') {
+    clip = 'KoopaRed';
+    label =
+      en.state === 'sliding_shell'
+        ? f2 === 0
+          ? 'shellSpinStart'
+          : 'shellSpinEnd'
+        : en.state === 'shell'
+          ? 'shell'
+          : en.winged
+            ? f2 === 0
+              ? 'wingStart'
+              : 'wingEnd'
+            : f2 === 0
+              ? 'walkStart'
+              : 'walkEnd';
+  } else if (en.kind === 'beetle') {
+    clip = 'Beetle';
+    label = en.state === 'shell' || en.state === 'sliding_shell' ? 'shell' : f2 === 0 ? 'walkStart' : 'walkEnd';
+  } else if (en.kind === 'spiketop') {
+    clip = 'SpikeTop';
+    label = f2 === 0 ? 'walkStart' : 'walkEnd';
+  } else if (en.kind === 'spiny') {
+    clip = 'Spiney';
+    label = f2 === 0 ? 'walkStart' : 'walkEnd';
+  } else if (en.kind === 'piranha_green' || en.kind === 'piranha_green_down') {
+    clip = 'PiranhaGreen';
+    label = f2 === 0 ? 'open_1' : 'close_1';
+  } else if (en.kind === 'piranha_red' || en.kind === 'piranha_red_down') {
+    clip = 'PiranhaRed';
+    label = f2 === 0 ? 'open_1' : 'close_1';
+  } else if (en.kind === 'cheep_slow') {
+    clip = 'CheepSlow';
+    label = f2 === 0 ? 'start' : 'end';
+  } else if (en.kind === 'cheep_fast') {
+    clip = 'CheepFast';
+    label = f2 === 0 ? 'start' : 'end';
+  } else if (en.kind === 'podoboo') {
+    clip = 'LavaFireBall';
+    label = Math.floor(elapsed * 8) % 3;
+  } else if (en.kind === 'bowser') {
+    clip = 'Bowser';
+    label = en.shootTimer < 0.25 ? 'breatheFire' : en.vy !== 0 ? 'jump' : f2 === 0 ? 'walkStart' : 'walkEnd';
+  } else if (en.kind === 'bowser_fake') {
+    clip = 'BowserFake';
+    label = en.shootTimer < 0.25 ? 'breatheFire' : f2 === 0 ? 'walkStart' : 'walkEnd';
+  } else if (en.kind === 'crab') {
+    clip = 'Crab';
+    label = f2 === 0 ? 'walkStart' : 'walkEnd';
+  } else if (en.kind === 'fly') {
+    clip = 'Fly';
+    label = f2 === 0 ? 'flyStart' : 'flyEnd';
+  } else if (en.kind === 'fire_enemy') {
+    clip = 'FireEnemy';
+    label = Math.floor(en.animTimer * 8) % 4;
+  } else if (en.kind === 'barrel') {
+    clip = 'Barrel';
+    label = Math.floor(en.animTimer * 10) % 4;
+  } else if (en.kind === 'icicle') {
+    clip = 'Icicle';
+    label = Math.floor(en.animTimer * 6) % 4;
+  }
+
+  const scaleY = en.upsideDown || en.state === 'dead' ? -1 : 1;
+  const drew = assets.drawClipFrame(ctx, clip, label, en.x, en.y, {
+    ...env,
+    facing: (-en.facing) as 1 | -1,
+    scaleY,
+  });
+
+  if (!drew) {
+    ctx.fillStyle = en.kind === 'bowser' ? '#16A34A' : '#B91C1C';
+    ctx.fillRect(en.x - en.width / 2, en.y - en.height, en.width, en.height);
+  }
+
+  drawFrozenOverlay(ctx, en);
+}
+
+function drawFrozenOverlay(ctx: CanvasRenderingContext2D, en: EnemyEntity): void {
+  if (en.state !== 'frozen') return;
+  ctx.fillStyle = 'rgba(125, 211, 252, 0.55)';
+  ctx.fillRect(en.x - en.width / 2 - 2, en.y - en.height - 2, en.width + 4, en.height + 4);
+  ctx.strokeStyle = '#E0F2FE';
+  ctx.strokeRect(en.x - en.width / 2 - 2, en.y - en.height - 2, en.width + 4, en.height + 4);
+}
+
+function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: number, env: DrawEnv): void {
+  const walking = p.onGround && Math.abs(p.vx) > 12;
+  const shooting = p.shootAnimTimer > 0;
+  let drew = false;
+
+  if (p.type === 'mario' || p.type === 'luigi') {
+    const tier = p.powerTier >= 1 ? 2 : 1;
+    let label = `stand_${tier}`;
+    if (p.dead) label = 'die_1';
+    else if (p.climbingVine) label = `climbStart_${tier}`;
+    else if (p.crouching) label = `crouch_${tier}`;
+    else if (!p.onGround) label = p.inWater ? `paddleFastStart_${tier}` : p.vy < 0 ? `jumpStart_${tier}` : `fallStart_${tier}`;
+    else if (walking) {
+      const wf = (p.walkFrame % 3) + 1;
+      label = shooting && tier === 2 ? `walkShoot-${wf}_2` : `walk-${wf}_${tier}`;
+    } else if (shooting && tier === 2) {
+      label = 'shoot_2';
+    }
+    drew = assets.drawClipFrame(ctx, 'Mario', label, p.x, p.y, { ...env, facing: p.facing });
+  } else if (p.type === 'megaman' || p.type === 'bass') {
+    let label = 'stand';
+    if (p.slideTimer > 0) label = 'slide';
+    else if (p.climbingVine) label = 'climbStart';
+    else if (!p.onGround) label = shooting ? 'jumpShoot' : 'jump';
+    else if (walking) {
+      const wf = (p.walkFrame % 4) + 1;
+      label = shooting ? `walkShoot-${wf}` : `walk-${wf}`;
+    } else if (shooting) {
+      label = 'shoot';
+    }
+    drew = assets.drawClipFrame(ctx, 'MegaMan', label, p.x, p.y, { ...env, facing: p.facing });
+    if (p.chargeTimer > 0.35 && Math.floor(elapsed * 20) % 2 === 0) {
+      ctx.strokeStyle = p.chargeTimer > 0.9 ? '#FACC15' : '#38BDF8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - p.height / 2, 22, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  } else if (p.type === 'samus') {
+    let label = 'stand';
+    const upAim = p.aimY < 0;
+    if (p.morphBall) {
+      label = `ball-${(Math.floor(elapsed * 12) % 3) + 1}` === 'ball-1' ? 'ballStart' : `ball-${(Math.floor(elapsed * 12) % 2) + 2}`;
+    } else if (p.jumpSpinTimer > 0 && !p.onGround) {
+      label = 'flipStart';
+    } else if (p.crouching) {
+      label = shooting ? 'crouchShoot' : 'crouch';
+    } else if (!p.onGround) {
+      label = upAim ? (shooting ? 'upJumpShoot' : 'upJump') : shooting ? 'jumpShoot' : 'jump';
+    } else if (walking) {
+      const wf = (p.walkFrame % 3) + 1;
+      label = upAim ? (shooting ? `upWalkShoot-${wf}` : `upWalk-${wf}`) : shooting ? `shootWalk-${wf}` : `walk-${wf}`;
+    } else {
+      label = upAim ? (shooting ? 'upStandShoot' : 'upStand') : shooting ? 'standShoot' : 'stand';
+    }
+    drew = assets.drawClipFrame(ctx, 'Samus', label, p.x, p.y, { ...env, facing: p.facing });
+  } else if (p.type === 'link') {
+    let label = 'stand';
+    if (p.climbingVine) label = 'climbStart';
+    else if (!p.onGround && p.attackTimer > 0) {
+      label = p.aimY > 0 ? 'dwnThrustStart' : p.aimY < 0 ? 'upThrustStart' : 'attack-2';
+    } else if (p.attackTimer > 0) {
+      label = p.attackTimer > 0.14 ? 'attackStart' : 'attack-2';
+    } else if (!p.onGround) {
+      label = 'jumpStart';
+    } else if (walking) {
+      label = ['walkStart', 'walk-2', 'walk-3', 'walkEnd'][p.walkFrame % 4];
+    }
+    drew = assets.drawClipFrame(ctx, 'Link', label, p.x, p.y, { ...env, facing: p.facing });
+  } else if (p.type === 'simon') {
+    let label = 'stand';
+    let whipLabel: string | number = 0;
+    if (p.climbingVine) label = 'climbStart';
+    else if (p.attackTimer > 0) {
+      // Simon uses regular attack animation frames for both whip & sub-weapon throw
+      label = p.attackTimer > 0.16 ? 'attackStart' : p.attackTimer > 0.08 ? 'attack-2' : 'attackEnd';
+      whipLabel = p.shootAnimTimer > 0 ? 0 : p.attackTimer > 0.14 ? 'wave_1' : 'straight_1';
+    } else if (p.crouching) label = 'crouch';
+    else if (!p.onGround) label = 'jump';
+    else if (walking) label = ['walkStart', 'walk-2', 'walk-3', 'walkEnd'][p.walkFrame % 4];
+
+    drew = assets.drawClipFrame(ctx, 'Simon', label, p.x, p.y, {
+      ...env,
+      facing: p.facing,
+      overrideSubClipFrames: { SimonWhip: whipLabel },
+    });
+  } else if (p.type === 'bill') {
+    if (p.crouching) {
+      drew = assets.drawClipFrame(ctx, 'Bill', shooting ? 'crouchShoot' : 'crouch', p.x, p.y, {
+        ...env,
+        facing: p.facing,
+      });
+    } else if (!p.onGround) {
+      drew = assets.drawClipFrame(ctx, 'Bill', `jump-${(Math.floor(elapsed * 14) % 2) + 2}`, p.x, p.y, {
+        ...env,
+        facing: p.facing,
+      });
+    } else {
+      const legLabel = walking ? ['walk-1', 'walk-2', 'walk-3'][p.walkFrame % 3] : 'stand';
+      let torsoLabel = 'normal';
+      if (p.aimY < 0 && p.aimX === 0) torsoLabel = shooting ? 'upShoot' : 'up';
+      else if (p.aimY < 0) torsoLabel = shooting ? 'diagUpShoot' : 'diagUp';
+      else if (p.aimY > 0) torsoLabel = shooting ? 'diagDwnShoot' : 'diagDwn';
+      else torsoLabel = shooting ? 'normalShoot' : 'normal';
+
+      drew = assets.drawClipFrame(ctx, 'Bill', 'main', p.x, p.y, {
+        ...env,
+        facing: p.facing,
+        overrideSubClipFrames: {
+          BillLegs: legLabel,
+          BillTorso: torsoLabel,
+        },
+      });
+    }
+  } else if (p.type === 'ryu') {
+    let label = 'standStart';
+    if (p.wallClinging) label = 'climbStop';
+    else if (p.attackTimer > 0) label = !p.onGround ? 'jumpSlashStart' : 'attack-2';
+    else if (p.crouching) label = 'crouch';
+    else if (!p.onGround) label = `flip-${(Math.floor(elapsed * 14) % 3) + 2}`;
+    else if (walking) label = ['walkStart', 'walk-2', 'walk-3', 'walkEnd'][p.walkFrame % 4];
+    drew = assets.drawClipFrame(ctx, 'Ryu', label, p.x, p.y, { ...env, facing: p.facing });
+  } else if (p.type === 'sophia') {
+    const wheelLabel = walking ? `roll-${(p.walkFrame % 4) + 1}` : 'start';
+    const baseLabel = p.aimY < 0 ? 'up' : 'horz';
+    drew = assets.drawClipFrame(ctx, 'Sophia', 'main', p.x, p.y, {
+      ...env,
+      facing: p.facing,
+      overrideSubClipFrames: {
+        SophiaBase: baseLabel,
+        SophiaFrontWheel: wheelLabel,
+        SophiaBackWheel: wheelLabel,
+      },
+    });
+  }
+
+  if (!drew) {
+    ctx.fillStyle = CHAR_META[p.type].accentColor;
+    ctx.fillRect(p.x - p.width / 2, p.y - p.height, p.width, p.height);
+  }
+}
+
+function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, elapsed: number, env: DrawEnv): void {
+  let clip = '';
+  let label: string | number = 0;
+
+  if (pr.kind === 'mario_fireball') {
+    clip = 'MarioFireBall';
+    label = Math.floor(elapsed * 16) % 4;
+  } else if (pr.kind === 'mega_buster') {
+    clip = 'MegaManProjectile';
+    label = 'megaBusterStart';
+  } else if (pr.kind === 'bass_buster') {
+    clip = 'MegaManProjectile';
+    label = 'bassBuster';
+  } else if (pr.kind === 'mega_charge') {
+    clip = 'MegaManProjectile';
+    label = 'strongChargeStart';
+  } else if (pr.kind === 'metal_blade') {
+    clip = 'MegaManProjectile';
+    label = 'metalBladeStart';
+  } else if (pr.kind === 'water_shield_orb') {
+    clip = 'MegaManProjectile';
+    label = 'waterShield';
+  } else if (pr.kind === 'bill_normal') {
+    clip = 'BillBullet';
+    label = 'normal';
+  } else if (pr.kind === 'bill_red') {
+    clip = 'BillBullet';
+    label = 'red';
+  } else if (pr.kind === 'bill_laser') {
+    clip = 'BillBullet';
+    label = 'laser';
+  } else if (pr.kind === 'bill_flare') {
+    clip = 'BillBullet';
+    label = 'flare';
+  } else if (pr.kind === 'samus_beam') {
+    clip = 'SamusShot';
+    label = 'normal';
+  } else if (pr.kind === 'samus_ice') {
+    clip = 'SamusShot';
+    label = 'ice';
+  } else if (pr.kind === 'samus_wave') {
+    clip = 'SamusShot';
+    label = 'wave';
+  } else if (pr.kind === 'missile') {
+    clip = 'SamusShot';
+    label = 'missile';
+  } else if (pr.kind === 'morph_bomb') {
+    clip = 'SamusBomb';
+    label = Math.floor(elapsed * 12) % 3;
+  } else if (pr.kind === 'dagger') {
+    clip = 'SimonProjectile';
+    label = 'dagger';
+  } else if (pr.kind === 'simon_axe') {
+    clip = 'SimonProjectile';
+    label = Math.floor(elapsed * 14) % 4;
+  } else if (pr.kind === 'simon_cross') {
+    clip = 'SimonProjectile';
+    label = 'crossStart';
+  } else if (pr.kind === 'holy_water') {
+    clip = 'SimonProjectile';
+    label = 'holyWaterFlameStart';
+  } else if (pr.kind === 'boomerang' || pr.kind === 'magic_boomerang') {
+    clip = 'LinkBoomerang';
+    label = pr.kind === 'magic_boomerang' ? 'blueStart' : 'yellowStart';
+  } else if (pr.kind === 'arrow') {
+    clip = 'LinkProjectile';
+    label = 'arrow';
+  } else if (pr.kind === 'sword_beam') {
+    clip = 'LinkProjectile';
+    label = 'shootingSwordStart';
+  } else if (pr.kind === 'link_bomb') {
+    clip = 'LinkProjectile';
+    label = 'bomb';
+  } else if (pr.kind === 'shuriken' || pr.kind === 'windmill_shuriken') {
+    clip = 'RyuProjectile';
+    label = pr.kind === 'windmill_shuriken' ? 'windmillShurikenStart' : 'shurikenStart';
+  } else if (pr.kind === 'fire_wheel') {
+    clip = 'RyuProjectile';
+    label = 'fireWheelStart';
+  } else if (pr.kind === 'sophia_bullet' || pr.kind === 'sophia_hyper') {
+    clip = 'SophiaBullet';
+    label = pr.kind === 'sophia_hyper' ? 'hyperStart' : 'normalStart';
+  } else if (pr.kind === 'sophia_missile' || pr.kind === 'homing_missile') {
+    clip = 'SophiaBullet';
+    label = 'missile';
+  } else if (pr.kind === 'bowser_fire') {
+    clip = 'BowserFireBall';
+    label = 'start';
+  } else if (pr.kind === 'enemy_hammer' || pr.kind === 'player_hammer') {
+    clip = 'Hammer';
+    label = 'normalStart';
+  }
+
+  let drew = false;
+  if (clip) {
+    drew = assets.drawClipFrame(ctx, clip, label, pr.x, pr.y + pr.height / 2, {
+      ...env,
+      facing: pr.facing,
+    });
+  }
+  if (!drew) {
+    ctx.fillStyle = pr.owner === 'enemy' ? '#EF4444' : '#FACC15';
+    ctx.beginPath();
+    ctx.arc(pr.x, pr.y, Math.max(4, pr.width / 2), 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawTopHud(ctx: CanvasRenderingContext2D, state: GameState): void {
+  const p = state.player;
+  const meta = CHAR_META[p.type];
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(8, 11, 18, 0.72)';
+  ctx.fillRect(0, 0, SCREEN_WIDTH, 40);
+
+  ctx.font = 'bold 12px monospace';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.textBaseline = 'top';
+
+  // Left: HERO + SCORE
+  ctx.textAlign = 'left';
+  ctx.fillText(meta.name.toUpperCase().slice(0, 10), 16, 6);
+  ctx.fillText(String(state.score).padStart(6, '0'), 16, 21);
+
+  // Coins
+  ctx.fillStyle = '#FACC15';
+  ctx.fillText(`COIN x${String(state.coins).padStart(2, '0')}`, 132, 21);
+  ctx.fillStyle = '#E2E8F0';
+  ctx.fillText(`LIFE x${state.lives}`, 132, 6);
+
+  // World
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText('WORLD', 278, 6);
+  ctx.fillText(state.levelId, 278, 21);
+
+  // HP / Weapon Resource
+  ctx.fillStyle = '#93C5FD';
+  const resText =
+    p.type === 'mario' || p.type === 'luigi'
+      ? p.powerTier === 2
+        ? 'FIRE'
+        : p.powerTier === 1
+          ? 'SUPER'
+          : 'SMALL'
+      : `HP:${p.hp}  WPN:${p.ammo}`;
+  ctx.fillText(resText, 376, 6);
+  ctx.fillStyle = '#FDBA74';
+  ctx.fillText(p.subWeapon === 'none' ? meta.consoleTag : p.subWeapon.replace('_', ' ').toUpperCase().slice(0, 14), 376, 21);
+
+  // Time
+  ctx.textAlign = 'right';
+  ctx.fillStyle = state.hurryUp ? '#EF4444' : '#FFFFFF';
+  ctx.fillText('TIME', SCREEN_WIDTH - 16, 6);
+  ctx.fillText(String(Math.ceil(state.timeLeft)).padStart(3, '0'), SCREEN_WIDTH - 16, 21);
+  ctx.restore();
+}
