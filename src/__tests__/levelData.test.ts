@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest';
+import {
+  createBlankCustomLevelXml,
+  getStoredCellColumn,
+  parseLevelDataXml,
+  resolveGroundAutoTile,
+  sanitizeSmbcXml,
+  serializeAreaToXml,
+  shouldSpawnWithModifiers,
+  tokenToTileKind,
+} from '../engine/levelData';
+import { TileData } from '../types';
+
+describe('levelData XML parser & auto-tiler', () => {
+  it('sanitizes bare && modifiers while keeping valid XML entities intact', () => {
+    const raw =
+      '<MAP>brick&&ContainedItem=Mushroom&amp;&amp;HideOnDifficulties=Hard</MAP>';
+    const clean = sanitizeSmbcXml(raw);
+    expect(clean).toBe(
+      '<MAP>brick&amp;&amp;ContainedItem=Mushroom&amp;&amp;HideOnDifficulties=Hard</MAP>'
+    );
+  });
+
+  it('parses stacked cell tokens () and && modifiers into Grid rows', () => {
+    const xml = `
+      <LEVELDATA>
+        <LEVEL ID="1-1" TIME="400" MAIN_AREA="a" HW_AREA="a" LOCKED_CP="False">
+          <AREA ID="a" TYPE="normal">
+            <MAP>
+              0,itemBlock&&ContainedItem=Mushroom,0],
+              playerStart,hillMedium()castleSmall,enemyGoomba&&HideOnDifficulties=Easy]
+            </MAP>
+          </AREA>
+        </LEVEL>
+      </LEVELDATA>
+    `;
+    const levels = parseLevelDataXml(xml);
+    const lv = levels.get('1-1');
+    expect(lv).toBeDefined();
+    expect(lv?.time).toBe(400);
+    expect(lv?.areas).toHaveLength(1);
+    const area = lv!.areas[0];
+    expect(area.width).toBe(3);
+    expect(area.height).toBe(2);
+
+    const row0 = area.grid[0];
+    expect(row0).toHaveLength(1);
+    expect(row0[0].token).toBe('itemBlock');
+    expect(row0[0].mods.ContainedItem).toBe('Mushroom');
+    expect(getStoredCellColumn(row0[0])).toBe(1);
+
+    const row1 = area.grid[1];
+    expect(row1.map((c) => `${c.token}@${getStoredCellColumn(c)}`)).toEqual([
+      'playerStart@0',
+      'hillMedium@1',
+      'castleSmall@1',
+      'enemyGoomba@2',
+    ]);
+    expect(row1[3].mods.HideOnDifficulties).toBe('easy');
+  });
+
+  it('round-trips custom XML creation through parseLevelDataXml & serializeAreaToXml', () => {
+    const starter = createBlankCustomLevelXml('C-9', 24, 15);
+    const parsed = parseLevelDataXml(starter);
+    const level = parsed.get('C-9');
+    expect(level).toBeDefined();
+    expect(level?.areas[0].width).toBe(24);
+    expect(level?.areas[0].height).toBe(15);
+
+    const serialized = serializeAreaToXml('C-9', 350, [
+      {
+        id: 'a',
+        type: 'underGround',
+        tokens: [
+          ['playerStart', '0', 'brick&&ContainedItem=Coin'],
+          ['groundNormal', 'groundNormal', 'groundNormal'],
+        ],
+      },
+    ]);
+    const reparsed = parseLevelDataXml(serialized).get('C-9');
+    expect(reparsed?.time).toBe(350);
+    expect(reparsed?.areas[0].type).toBe('underGround');
+    expect(reparsed?.areas[0].grid[0][1].mods.ContainedItem).toBe('Coin');
+  });
+
+  it('filters conditional spawns by difficulty and character traits', () => {
+    expect(
+      shouldSpawnWithModifiers({ HideOnDifficulties: 'easy,normal' }, 'easy', 'mario')
+    ).toBe(false);
+    expect(
+      shouldSpawnWithModifiers({ HideOnDifficulties: 'easy,normal' }, 'hard', 'mario')
+    ).toBe(true);
+    expect(shouldSpawnWithModifiers({ WideCharacter: 'Hide' }, 'normal', 'sophia')).toBe(
+      false
+    );
+    expect(shouldSpawnWithModifiers({ WideCharacter: 'Hide' }, 'normal', 'mario')).toBe(
+      true
+    );
+    expect(shouldSpawnWithModifiers({ BadSwimmer: 'Show' }, 'normal', 'bill')).toBe(true);
+    expect(shouldSpawnWithModifiers({ BadSwimmer: 'Show' }, 'normal', 'mario')).toBe(false);
+  });
+
+  it('resolves SimpleGround 8-neighbor auto-tiling variants accurately', () => {
+    const emptyTile = (): TileData => ({ kind: 'empty', token: '0', mods: {} });
+    const groundTile = (): TileData => ({ kind: 'ground', token: 'groundNormal', mods: {} });
+
+    const grid: TileData[][] = [
+      [emptyTile(), emptyTile(), emptyTile()],
+      [groundTile(), groundTile(), groundTile()],
+      [groundTile(), groundTile(), groundTile()],
+    ];
+
+    expect(resolveGroundAutoTile(grid, 1, 0, 3, 3)).toBe('groundNormalTopMid'); // c-1 < 0 treated solid
+    expect(resolveGroundAutoTile(grid, 1, 1, 3, 3)).toBe('groundNormalTopMid');
+    expect(tokenToTileKind('brick')).toBe('brick');
+    expect(tokenToTileKind('wavesLava')).toBe('lava');
+    expect(tokenToTileKind('enemyGoomba')).toBeNull();
+  });
+});
