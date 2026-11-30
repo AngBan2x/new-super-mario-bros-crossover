@@ -130,7 +130,7 @@ export function parseLevelDataXml(xmlText: string): Map<string, ParsedLevel> {
 
       const rawRows = mapStr
         .split('],')
-        .map((r) => r.replace(/\]$/, '').trim())
+        .map((r) => r.trim().replace(/\]$/, '').trim())
         .filter((r) => r.length > 0);
 
       const grid: CellTokenItem[][][] = [];
