@@ -38,28 +38,36 @@ export class Atlas {
   }
 
   private scaleSheet(name: SheetName, key: string): void {
-    const src = this.scene.textures.get(key).getSourceImage() as HTMLImageElement;
-    const id = `sheet2x:${name}`;
-    const tex = (this.scene.textures.exists(id) ? this.scene.textures.get(id) : this.scene.textures.createCanvas(id, src.width * 2, src.height * 2)!) as Phaser.Textures.CanvasTexture;
-    const ctx = tex.getContext(); ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, tex.width, tex.height);
-    ctx.drawImage(src, 0, 0, src.width * 2, src.height * 2); tex.refresh();
+    this.scaleSource(name, this.scene.textures.get(key).getSourceImage() as HTMLImageElement | HTMLCanvasElement);
   }
 
-  /** Cambia la imagen de una hoja (skin/estilo distinto con el mismo diseno). Los frames se mantienen. */
-  swapSheet(name: SheetName, key: string): void {
-    this.scaleSheet(name, key);
-    // los frames compuestos se vuelven a generar con la nueva hoja
-    for (const k of [...this.cache.keys()]) {
-      const sp = this.cache.get(k);
-      if (sp && sp.tex.startsWith('comp:')) { this.scene.textures.remove(sp.tex); this.cache.delete(k); }
-    }
+  /** Dibuja una hoja a 1x (imagen o canvas) escalada x2 en la textura `sheet2x:<name>`; la recrea si cambia el tamano. */
+  private scaleSource(name: SheetName, src: HTMLImageElement | HTMLCanvasElement): void {
+    const id = `sheet2x:${name}`, w = src.width * 2, h = src.height * 2;
+    let tex = this.scene.textures.exists(id) ? this.scene.textures.get(id) as Phaser.Textures.CanvasTexture : null;
+    if (tex && (tex.width !== w || tex.height !== h)) { this.scene.textures.remove(id); tex = null; }
+    tex ??= this.scene.textures.createCanvas(id, w, h)!;
+    const ctx = tex.getContext(); ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(src, 0, 0, w, h); tex.refresh();
   }
+
+  /** Olvida los sprites ya creados (sus frames/compuestos dependen del contenido de las hojas). */
+  private invalidate(): void {
+    for (const sp of this.cache.values()) if (sp && sp.tex.startsWith('comp:') && this.scene.textures.exists(sp.tex)) this.scene.textures.remove(sp.tex);
+    this.cache.clear();
+  }
+
+  /** Cambia la imagen de una hoja (skin distinto o version recoloreada). Los datos del atlas se mantienen. */
+  swapSheet(name: SheetName, key: string): void { this.scaleSheet(name, key); this.invalidate(); }
+
+  /** Igual que swapSheet pero con un canvas ya preparado (hoja recoloreada). */
+  swapSheetSource(name: SheetName, src: HTMLCanvasElement): void { this.scaleSource(name, src); this.invalidate(); }
 
   /** Cambia el bloque de tema (desplazamiento a 2x). Hay que volver a crear los objetos que usen la hoja de tema. */
   setShift(name: SheetName, dx: number, dy: number): void {
     this.shift[name] = { dx, dy };
-    for (const k of [...this.cache.keys()]) if (!k.startsWith('comp:')) { const sp = this.cache.get(k); if (sp?.tex === `sheet2x:${name}`) this.cache.delete(k); }
+    this.invalidate();
   }
 
   hasClip(clip: string): boolean { return this.data.clips[clip] !== undefined; }

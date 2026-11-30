@@ -7,7 +7,10 @@ import { Mario, type Input } from '../entities/mario.ts';
 import { MarioSprite } from '../graphics/marioSprite.ts';
 import { Atlas, type AtlasData } from '../graphics/atlas.ts';
 import { LevelView } from '../graphics/levelView.ts';
-import { themeForAreaType, themeShift } from '../graphics/themes.ts';
+import { themeShift } from '../graphics/themes.ts';
+import { PaletteSheet } from '../core/paletteSheet.ts';
+import { recolorSheet } from '../graphics/recolor.ts';
+import { gameOfSkin, themeFor, themeGroupsOfSkin, NUM_SKINS, type ThemeGroup } from '../core/themes.ts';
 
 export const VIEW_W = 512, VIEW_H = 480;
 
@@ -27,7 +30,10 @@ export class PlayScene extends Phaser.Scene {
   private atlas!: Atlas;
   private view!: LevelView;
   private skin = 0;
-  private themeNo = 1;
+  private group: ThemeGroup = { name: '?', theme: 1, set: 1 };
+  private groupIdx = 0;
+  private levelFullId = '1-1a';
+  private pal = new Map<number, PaletteSheet>();
   private loadingSkin = false;
 
   constructor() { super('play'); }
@@ -35,22 +41,33 @@ export class PlayScene extends Phaser.Scene {
   preload(): void {
     this.load.text('lvl', 'assets/level/Smb.xml');
     this.load.json('atlas', 'assets/atlas.json');
-    // Skin 0 (SMB clasico). Las demas skins/paletas llegan con la Fase 2C.
-    this.load.image('src:theme0', 'assets/images/BmdInfo_theme_000.png');
-    this.load.image('src:map0', 'assets/images/BmdInfo_Map000.png');
-    this.load.image('src:mario0', 'assets/images/BmdInfo_Mario000.png');
     this.load.image('src:enemy', 'assets/images/BmdInfo_Enemy000.png');
+    this.loadSkinFiles(0);
+  }
+
+  private static skinFiles(n: number): [string, string][] {
+    const pad = String(n).padStart(3, '0');
+    return [
+      [`src:theme${n}`, `assets/images/BmdInfo_theme_${pad}.png`],
+      [`src:map${n}`, `assets/images/BmdInfo_Map${pad}.png`],
+      [`src:mario${n}`, `assets/images/BmdInfo_Mario${pad}.png`],
+      [`src:pal${n}`, `assets/images/BmdInfo_palette_${pad}.png`],
+    ];
+  }
+
+  private loadSkinFiles(n: number): boolean {
+    const todo = PlayScene.skinFiles(n).filter(([k]) => !this.textures.exists(k));
+    for (const [k, f] of todo) this.load.image(k, f);
+    return todo.length > 0;
   }
 
   create(): void {
     const level = parseLevel(this.cache.text.get('lvl') as string, '1-1');
     this.area = level.areas.get(level.mainArea)!;
+    this.levelFullId = `1-1${this.area.id}`;
     this.atlas = new Atlas(this, this.cache.json.get('atlas') as AtlasData,
-      { theme: 'src:theme0', map: 'src:map0', mario: 'src:mario0', enemy: 'src:enemy' },
-      { theme: themeShift(themeForAreaType(this.area.type)) });
-    this.themeNo = themeForAreaType(this.area.type);
+      { theme: 'src:theme0', map: 'src:map0', mario: 'src:mario0', enemy: 'src:enemy' });
     this.view = new LevelView(this, this.atlas, this.area);
-    this.applySky();
 
     this.mario = new Mario(this.area);
     this.area.cells.forEach((row, r) => row.forEach((cell, c) => {
@@ -66,56 +83,79 @@ export class PlayScene extends Phaser.Scene {
       .setScrollFactor(0).setDepth(20);
 
     const kb = this.input.keyboard!;
-    this.skin = 0;
     this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,SHIFT,Z,F,W,DOWN,G,H,K,N,T,OPEN_BRACKET,CLOSED_BRACKET') as Record<string, Phaser.Input.Keyboard.Key>;
     this.applySettings();
     this.cameras.main.setBounds(0, 0, this.area.cols * TILE, VIEW_H);
-    this.applySky();
+    this.useSkin(0);
   }
 
-  /** Color de cielo segun el tema (normal azul; subterraneo/castillo/agua oscuros). */
+  /** Color de cielo provisional segun el grupo de tema (los fondos reales `bg_*` llegan en 2C.4). */
   private applySky(): void {
-    const dark = this.themeNo === 3 || this.themeNo === 5;
-    this.cameras.main.setBackgroundColor(dark ? 0x000000 : this.themeNo === 4 ? 0x2038ec : 0x5c94fc);
+    const n = this.group.name;
+    const dark = /UNDERGROUND|CASTLE|NIGHT|BLACK|CAVE|DARK/.test(n);
+    this.cameras.main.setBackgroundColor(dark ? 0x000000 : 0x5c94fc);
   }
 
-  /** Cambia de skin (hojas Mario/Map/theme con otro estilo; mismo atlas). Carga bajo demanda. */
-  private changeSkin(n: number): void {
+  /** Selecciona un skin: carga sus hojas si hace falta, elige el tema del nivel segun el juego del skin y recolorea. */
+  private useSkin(n: number): void {
     if (this.loadingSkin) return;
-    const pad = String(n).padStart(3, '0');
-    const files: [string, string][] = [
-      [`src:theme${n}`, `assets/images/BmdInfo_theme_${pad}.png`],
-      [`src:map${n}`, `assets/images/BmdInfo_Map${pad}.png`],
-      [`src:mario${n}`, `assets/images/BmdInfo_Mario${pad}.png`],
-    ];
-    const todo = files.filter(([k]) => !this.textures.exists(k));
-    const apply = (): void => {
-      this.atlas.swapSheet('theme', `src:theme${n}`);
-      this.atlas.swapSheet('map', `src:map${n}`);
-      this.atlas.swapSheet('mario', `src:mario${n}`);
+    const go = (): void => {
       this.skin = n; this.loadingSkin = false;
-      this.rebuildView();
+      this.atlas.swapSheet('mario', `src:mario${n}`);
+      this.groupsOfSkin = themeGroupsOfSkin(n);
+      const g = themeFor(n, this.levelFullId, this.area.type);
+      this.groupIdx = Math.max(0, this.groupsOfSkin.findIndex((x) => x.name === g?.name));
+      this.applyGroup(g ?? this.groupsOfSkin[0] ?? { name: '?', theme: 1, set: 1 });
     };
-    if (!todo.length) { apply(); return; }
-    this.loadingSkin = true;
-    for (const [k, f] of todo) this.load.image(k, f);
-    this.load.once('complete', apply);
-    this.load.once('loaderror', () => { this.loadingSkin = false; });
-    this.load.start();
+    if (this.loadSkinFiles(n)) {
+      this.loadingSkin = true;
+      this.load.once('complete', go);
+      this.load.once('loaderror', () => { this.loadingSkin = false; });
+      this.load.start();
+    } else go();
   }
 
-  /** Numero de bloques de tema que caben en la hoja actual. */
-  private themeCount(): number {
-    const h = (this.textures.get(`src:theme${this.skin}`).getSourceImage() as HTMLImageElement).height;
-    return [1, 245, 483, 721].filter((y) => y + 237 <= h + 7).length * 4;
+  private groupsOfSkin: ThemeGroup[] = [];
+
+  private paletteOf(skin: number): PaletteSheet {
+    let p = this.pal.get(skin);
+    if (p) return p;
+    const img = this.textures.get(`src:pal${skin}`).getSourceImage() as HTMLImageElement;
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const ctx = c.getContext('2d', { willReadFrequently: true })!; ctx.drawImage(img, 0, 0);
+    const d = ctx.getImageData(0, 0, c.width, c.height).data;
+    p = new PaletteSheet((x, y) => {
+      if (x < 0 || y < 0 || x >= c.width || y >= c.height) return 0;
+      const i = (y * c.width + x) * 4, a = d[i + 3]!;
+      return a === 0 ? 0 : ((a << 24) | (d[i]! << 16) | (d[i + 1]! << 8) | d[i + 2]!) >>> 0;
+    }, c.width, c.height);
+    this.pal.set(skin, p);
+    return p;
   }
 
-  private cycleTheme(): void {
-    this.themeNo = (this.themeNo % this.themeCount()) + 1;
-    const sh = themeShift(this.themeNo);
+  /** Aplica un grupo de tema (bloque de tema + set de color) recoloreando las hojas de tema y de mapa. */
+  private applyGroup(g: ThemeGroup): void {
+    this.group = g;
+    const pal = this.paletteOf(this.skin);
+    const sh = themeShift(g.theme); // px a 2x del bloque del tema respecto al bloque 1
+    for (const kind of ['theme', 'map'] as const) {
+      const src = this.textures.get(`src:${kind}${this.skin}`).getSourceImage() as HTMLImageElement;
+      const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+      const ctx = c.getContext('2d', { willReadFrequently: true })!; ctx.drawImage(src, 0, 0);
+      const img = ctx.getImageData(0, 0, c.width, c.height);
+      recolorSheet(img, pal, kind, g.set, g.theme, sh.dx / 2, sh.dy / 2);
+      ctx.putImageData(img, 0, 0);
+      this.atlas.swapSheetSource(kind, c);
+    }
     this.atlas.setShift('theme', sh.dx, sh.dy);
     this.applySky();
     this.rebuildView();
+  }
+
+  private cycleGroup(): void {
+    if (!this.groupsOfSkin.length) return;
+    this.groupIdx = (this.groupIdx + 1) % this.groupsOfSkin.length;
+    this.applyGroup(this.groupsOfSkin[this.groupIdx]!);
   }
 
   private rebuildView(): void {
@@ -160,8 +200,8 @@ export class PlayScene extends Phaser.Scene {
       if (JD(k.G!)) this.mario.grow();
       if (JD(k.H!)) this.mario.hit();
       if (JD(k.K!)) this.mario.die();
-      if (JD(k.N!)) this.changeSkin((this.skin + 1) % 16);
-      if (JD(k.T!)) this.cycleTheme();
+      if (JD(k.N!)) this.useSkin((this.skin + 1) % Math.min(NUM_SKINS, 16));
+      if (JD(k.T!)) this.cycleGroup();
     }
     // La pared sigue al borde izquierdo de la camara (que solo avanza hacia la derecha).
     this.mario.wallX = this.settings.leftWall ? this.cameraX : null;
@@ -182,7 +222,7 @@ export class PlayScene extends Phaser.Scene {
     this.cameras.main.scrollX = Math.max(0, this.cameraX);
     this.hud.setText(
       `fps max ${this.settings.fps} ([ ])  frameskip ${this.settings.frameskip ? 'ON' : 'OFF'} (F)\n` +
-      `pared izq. ${this.settings.leftWall ? 'ON' : 'OFF'} (W)  ${m.power} ${m.phase} skin ${this.skin} tema ${this.themeNo - 1}  vx ${m.vx.toFixed(0)}\n` +
+      `pared izq. ${this.settings.leftWall ? 'ON' : 'OFF'} (W)  ${m.power} ${m.phase} skin ${this.skin} (${gameOfSkin(this.skin).replace('Game', '')}) ${this.group.name} (${this.group.theme},${this.group.set})  vx ${m.vx.toFixed(0)}\n` +
       '← → mover · ↓ agacharse · Shift/Z correr · Espacio/↑ saltar' + (this.debug ? '\nDEBUG: G crecer · H golpe · K morir · N skin · T tema' : ''),
     );
 

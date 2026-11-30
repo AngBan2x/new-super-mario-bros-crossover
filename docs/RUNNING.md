@@ -6,7 +6,7 @@ python3 tools/extract_swf.py original/supermariobroscrossover.exe web/public/ass
 python3 tools/extract_atlas.py original/supermariobroscrossover.exe web/public/assets/atlas.json
 cd web && npm install
 ```
-Sin `atlas.json` el juego no arranca. (Un script unico de setup esta en el backlog de `ARCHITECTURE.md`.)
+Sin `atlas.json` el juego no arranca. Las tablas de tema (`web/src/data/themeTables.json`, `mapItems.json`) estan versionadas; se regeneran con `python3 tools/extract_themes.py` si cambia el AS3. El juego tambien necesita `BmdInfo_palette_NNN.png` (los extrae `extract_swf.py`). (Un script unico de setup esta en el backlog de `ARCHITECTURE.md`.)
 
 ## Ejecutar
 `cd web && npm run dev` y abrir la URL indicada. Pruebas: `npm test`, `npx tsc --noEmit`.
@@ -26,8 +26,8 @@ Sin `atlas.json` el juego no arranca. (Un script unico de setup esta en el backl
 | Tecla / parametro | Accion |
 |---|---|
 | G / H / K | crecer / recibir golpe / morir |
-| N | siguiente skin (0..15) |
-| T | siguiente bloque de tema (se muestra 0..N-1) |
+| N | siguiente skin (0..15); elige el tema que su juego asigna al nivel |
+| T | siguiente grupo de tema del juego del skin (HUD: nombre y (tema,set)) |
 | `?debug&col=N` | coloca a Mario en la columna N (p. ej. `col=192` junto a la bandera) |
 
 Si las teclas no responden, hacer clic en el juego para darle foco.

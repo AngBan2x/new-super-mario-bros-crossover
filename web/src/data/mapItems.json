@@ -1,0 +1,788 @@
+{
+ "1": {
+  "name": "GroundNormal",
+  "recolor": true,
+  "rects": [
+   [
+    1,
+    24,
+    67,
+    67
+   ],
+   [
+    69,
+    7,
+    84,
+    84
+   ]
+  ]
+ },
+ "10": {
+  "name": "MovingPlatform",
+  "recolor": true,
+  "rects": [
+   [
+    1,
+    194,
+    103,
+    33
+   ],
+   [
+    103,
+    194,
+    67,
+    33
+   ],
+   [
+    171,
+    194,
+    33,
+    33
+   ]
+  ]
+ },
+ "11": {
+  "name": "Railing",
+  "recolor": true,
+  "rects": [
+   [
+    171,
+    58,
+    50,
+    16
+   ]
+  ]
+ },
+ "12": {
+  "name": "AlternatingBrickSet",
+  "recolor": true,
+  "rects": [
+   [
+    1,
+    160,
+    50,
+    16
+   ]
+  ]
+ },
+ "13": {
+  "name": "BowserBridge",
+  "recolor": true,
+  "rects": [
+   [
+    52,
+    160,
+    16,
+    16
+   ]
+  ]
+ },
+ "14": {
+  "name": "FlagPoleBlock",
+  "recolor": true,
+  "rects": [
+   [
+    1,
+    177,
+    16,
+    16
+   ]
+  ]
+ },
+ "15": {
+  "name": "FireBarBlock",
+  "recolor": true,
+  "rects": [
+   [
+    18,
+    177,
+    16,
+    16
+   ]
+  ]
+ },
+ "16": {
+  "name": "ThinGround",
+  "recolor": true,
+  "rects": [
+   [
+    120,
+    177,
+    67,
+    16
+   ]
+  ]
+ },
+ "17": {
+  "name": "SinglePieceGround",
+  "recolor": true,
+  "rects": [
+   [
+    35,
+    177,
+    16,
+    16
+   ]
+  ]
+ },
+ "2": {
+  "name": "BlockNormal",
+  "recolor": true,
+  "rects": [
+   [
+    1,
+    92,
+    67,
+    67
+   ],
+   [
+    69,
+    92,
+    84,
+    84
+   ]
+  ]
+ },
+ "3": {
+  "name": "Grass",
+  "recolor": true,
+  "rects": [
+   [
+    154,
+    7,
+    67,
+    50
+   ]
+  ]
+ },
+ "4": {
+  "name": "Fence",
+  "recolor": true,
+  "rects": [
+   [
+    188,
+    109,
+    16,
+    16
+   ]
+  ]
+ },
+ "40": {
+  "name": "Pipe",
+  "recolor": true,
+  "rects": [
+   [
+    392,
+    109,
+    67,
+    84
+   ]
+  ]
+ },
+ "41": {
+  "name": "Hill",
+  "recolor": true,
+  "rects": [
+   [
+    188,
+    41,
+    50,
+    33
+   ],
+   [
+    171,
+    75,
+    84,
+    50
+   ],
+   [
+    477,
+    143,
+    118,
+    67
+   ]
+  ]
+ },
+ "42": {
+  "name": "Cloud",
+  "recolor": true,
+  "rects": [
+   [
+    239,
+    41,
+    84,
+    33
+   ],
+   [
+    256,
+    75,
+    67,
+    33
+   ],
+   [
+    460,
+    194,
+    16,
+    16
+   ]
+  ]
+ },
+ "43": {
+  "name": "Mushroom",
+  "recolor": true,
+  "rects": [
+   [
+    324,
+    7,
+    67,
+    16
+   ]
+  ]
+ },
+ "44": {
+  "name": "PoisonMushroom",
+  "recolor": true,
+  "rects": [
+   [
+    324,
+    24,
+    67,
+    16
+   ]
+  ]
+ },
+ "45": {
+  "name": "FireFlower",
+  "recolor": true,
+  "rects": [
+   [
+    324,
+    58,
+    67,
+    16
+   ]
+  ]
+ },
+ "46": {
+  "name": "OneUp",
+  "recolor": true,
+  "rects": [
+   [
+    324,
+    41,
+    67,
+    16
+   ]
+  ]
+ },
+ "47": {
+  "name": "Star",
+  "recolor": true,
+  "rects": [
+   [
+    324,
+    75,
+    67,
+    16
+   ]
+  ]
+ },
+ "48": {
+  "name": "YoshiEgg",
+  "recolor": true,
+  "rects": [
+   [
+    324,
+    160,
+    16,
+    16
+   ]
+  ]
+ },
+ "49": {
+  "name": "SpringGreen",
+  "recolor": true,
+  "rects": [
+   [
+    477,
+    7,
+    50,
+    33
+   ]
+  ]
+ },
+ "5": {
+  "name": "TreeTall",
+  "recolor": true,
+  "rects": [
+   [
+    154,
+    58,
+    16,
+    67
+   ]
+  ]
+ },
+ "50": {
+  "name": "SpringRed",
+  "recolor": true,
+  "rects": [
+   [
+    477,
+    41,
+    50,
+    33
+   ]
+  ]
+ },
+ "51": {
+  "name": "Brick",
+  "recolor": true,
+  "rects": [
+   [
+    409,
+    7,
+    67,
+    33
+   ]
+  ]
+ },
+ "52": {
+  "name": "BrickHitResting",
+  "recolor": true,
+  "rects": [
+   [
+    392,
+    7,
+    16,
+    16
+   ]
+  ]
+ },
+ "53": {
+  "name": "BrickHitMoving",
+  "recolor": true,
+  "rects": [
+   [
+    392,
+    24,
+    16,
+    16
+   ]
+  ]
+ },
+ "54": {
+  "name": "ItemBlockHitResting",
+  "recolor": true,
+  "rects": [
+   [
+    392,
+    41,
+    16,
+    16
+   ]
+  ]
+ },
+ "55": {
+  "name": "ItemBlock",
+  "recolor": true,
+  "rects": [
+   [
+    409,
+    41,
+    67,
+    16
+   ]
+  ]
+ },
+ "56": {
+  "name": "Vine",
+  "recolor": true,
+  "rects": [
+   [
+    460,
+    58,
+    16,
+    135
+   ]
+  ]
+ },
+ "57": {
+  "name": "Coin",
+  "recolor": true,
+  "rects": [
+   [
+    324,
+    92,
+    67,
+    16
+   ]
+  ]
+ },
+ "58": {
+  "name": "FlyingCoin",
+  "recolor": true,
+  "rects": [
+   [
+    324,
+    109,
+    67,
+    16
+   ]
+  ]
+ },
+ "59": {
+  "name": "RedCoin",
+  "recolor": true,
+  "rects": [
+   [
+    324,
+    143,
+    67,
+    16
+   ]
+  ]
+ },
+ "6": {
+  "name": "TreeShort",
+  "recolor": true,
+  "rects": [
+   [
+    171,
+    75,
+    16,
+    50
+   ]
+  ]
+ },
+ "60": {
+  "name": "BowserAxe",
+  "recolor": true,
+  "rects": [
+   [
+    324,
+    126,
+    67,
+    16
+   ]
+  ]
+ },
+ "61": {
+  "name": "BrickPiece",
+  "recolor": true,
+  "rects": [
+   [
+    392,
+    194,
+    33,
+    16
+   ]
+  ]
+ },
+ "62": {
+  "name": "WaterSwimStage",
+  "recolor": true,
+  "rects": [
+   [
+    171,
+    126,
+    135,
+    33
+   ],
+   [
+    307,
+    143,
+    16,
+    16
+   ]
+  ]
+ },
+ "63": {
+  "name": "WaterRegularStage",
+  "recolor": true,
+  "rects": [
+   [
+    171,
+    160,
+    152,
+    16
+   ]
+  ]
+ },
+ "64": {
+  "name": "Lava",
+  "recolor": true,
+  "rects": [
+   [
+    171,
+    177,
+    152,
+    16
+   ]
+  ]
+ },
+ "65": {
+  "name": "Firework",
+  "recolor": true,
+  "rects": [
+   [
+    188,
+    7,
+    135,
+    33
+   ]
+  ]
+ },
+ "66": {
+  "name": "CoinExplosion",
+  "recolor": true,
+  "rects": [
+   [
+    409,
+    58,
+    50,
+    16
+   ],
+   [
+    392,
+    75,
+    67,
+    33
+   ]
+  ]
+ },
+ "67": {
+  "name": "BowserBridgeBreak",
+  "recolor": true,
+  "rects": [
+   [
+    477,
+    75,
+    50,
+    67
+   ]
+  ]
+ },
+ "68": {
+  "name": "Pully",
+  "recolor": true,
+  "rects": [
+   [
+    256,
+    109,
+    67,
+    16
+   ]
+  ]
+ },
+ "69": {
+  "name": "Canon",
+  "recolor": true,
+  "rects": [
+   [
+    528,
+    92,
+    16,
+    50
+   ]
+  ]
+ },
+ "7": {
+  "name": "StandardPlatform",
+  "recolor": true,
+  "rects": [
+   [
+    154,
+    126,
+    67,
+    50
+   ]
+  ]
+ },
+ "70": {
+  "name": "FlagPole",
+  "recolor": true,
+  "rects": [
+   [
+    103,
+    58,
+    16,
+    33
+   ]
+  ]
+ },
+ "71": {
+  "name": "Flag",
+  "recolor": true,
+  "rects": [
+   [
+    120,
+    58,
+    50,
+    16
+   ]
+  ]
+ },
+ "73": {
+  "name": "CastleBig",
+  "recolor": true,
+  "rects": [
+   [
+    1,
+    7,
+    101,
+    84
+   ]
+  ]
+ },
+ "74": {
+  "name": "CastleSmall",
+  "recolor": true,
+  "rects": [
+   [
+    1,
+    92,
+    169,
+    101
+   ]
+  ]
+ },
+ "75": {
+  "name": "Leaf",
+  "recolor": true,
+  "rects": [
+   [
+    341,
+    160,
+    33,
+    16
+   ]
+  ]
+ },
+ "76": {
+  "name": "AxeObtained",
+  "recolor": true,
+  "rects": [
+   [
+    324,
+    143,
+    67,
+    16
+   ]
+  ]
+ },
+ "77": {
+  "name": "HudsonBee",
+  "recolor": true,
+  "rects": [
+   [
+    528,
+    7,
+    67,
+    16
+   ]
+  ]
+ },
+ "78": {
+  "name": "Hammer",
+  "recolor": true,
+  "rects": [
+   [
+    528,
+    24,
+    67,
+    16
+   ],
+   [
+    426,
+    194,
+    33,
+    16
+   ]
+  ]
+ },
+ "79": {
+  "name": "Wing",
+  "recolor": true,
+  "rects": [
+   [
+    528,
+    41,
+    67,
+    16
+   ]
+  ]
+ },
+ "8": {
+  "name": "CoralHorizontal",
+  "recolor": true,
+  "rects": [
+   [
+    52,
+    177,
+    67,
+    16
+   ]
+  ]
+ },
+ "80": {
+  "name": "Clock",
+  "recolor": true,
+  "rects": [
+   [
+    528,
+    58,
+    67,
+    16
+   ]
+  ]
+ },
+ "81": {
+  "name": "LuckyStar",
+  "recolor": true,
+  "rects": [
+   [
+    528,
+    75,
+    67,
+    16
+   ]
+  ]
+ },
+ "82": {
+  "name": "ExplodingRabbitPowerup",
+  "recolor": true,
+  "rects": [
+   [
+    324,
+    194,
+    67,
+    16
+   ]
+  ]
+ },
+ "83": {
+  "name": "BrickWall",
+  "recolor": true,
+  "rects": [
+   [
+    103,
+    7,
+    50,
+    33
+   ]
+  ]
+ },
+ "9": {
+  "name": "CoralVertical",
+  "recolor": true,
+  "rects": [
+   [
+    120,
+    77,
+    67,
+    16
+   ]
+  ]
+ }
+}

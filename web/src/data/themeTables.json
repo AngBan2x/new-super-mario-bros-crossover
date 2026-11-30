@@ -1,0 +1,3246 @@
+{
+ "skins": {
+  "0": {
+   "game": "GameSuperMarioBros",
+   "groups": {
+    "TG_CASTLE": [
+     5,
+     1
+    ],
+    "TG_CASTLE_OVERWORLD": [
+     8,
+     1
+    ],
+    "TG_CASTLE_WATER": [
+     5,
+     2
+    ],
+    "TG_CLOUDS": [
+     6,
+     1
+    ],
+    "TG_CLOUDS_OVERWORLD": [
+     6,
+     2
+    ],
+    "TG_COIN_HEAVEN": [
+     3,
+     1
+    ],
+    "TG_COIN_HEAVEN_BLUE": [
+     3,
+     3
+    ],
+    "TG_COIN_HEAVEN_GRAY": [
+     3,
+     4
+    ],
+    "TG_COIN_HEAVEN_NIGHT": [
+     3,
+     2
+    ],
+    "TG_MUSHROOM_PLATFORM": [
+     2,
+     1
+    ],
+    "TG_MUSHROOM_PLATFORM_ORANGE": [
+     2,
+     2
+    ],
+    "TG_OVERWORLD": [
+     1,
+     1
+    ],
+    "TG_OVERWORLD_CASTLE_WALL": [
+     1,
+     8
+    ],
+    "TG_OVERWORLD_GRAY": [
+     1,
+     5
+    ],
+    "TG_OVERWORLD_NIGHT": [
+     1,
+     2
+    ],
+    "TG_OVERWORLD_SNOW": [
+     1,
+     3
+    ],
+    "TG_OVERWORLD_SNOW_NIGHT": [
+     1,
+     4
+    ],
+    "TG_OVERWORLD_WATER": [
+     7,
+     1
+    ],
+    "TG_UNDERGROUND": [
+     1,
+     6
+    ],
+    "TG_UNDERGROUND_SCENERY": [
+     1,
+     9
+    ],
+    "TG_UNDERGROUND_WATER": [
+     1,
+     7
+    ],
+    "TG_WATER": [
+     4,
+     1
+    ],
+    "TG_WATER_GRAY": [
+     7,
+     2
+    ],
+    "TG_WATER_NIGHT": [
+     4,
+     2
+    ]
+   },
+   "levels": {
+    "": {
+     "3coinHeaven": "TG_COIN_HEAVEN_NIGHT",
+     "3normal": "TG_OVERWORLD_SNOW_NIGHT",
+     "3platform": "TG_OVERWORLD_NIGHT",
+     "4normal": "TG_MUSHROOM_PLATFORM",
+     "4platform": "TG_MUSHROOM_PLATFORM_ORANGE",
+     "5normal": "TG_OVERWORLD_SNOW",
+     "6coinHeaven": "TG_COIN_HEAVEN_NIGHT",
+     "6normal": "TG_OVERWORLD_NIGHT",
+     "6platform": "TG_OVERWORLD_GRAY",
+     "7-2c": "TG_OVERWORLD",
+     "7normal": "TG_OVERWORLD_SNOW",
+     "8water": "TG_CASTLE_WATER",
+     "castle": "TG_CASTLE",
+     "cheepCheep": "TG_OVERWORLD",
+     "coinHeaven": "TG_COIN_HEAVEN",
+     "intro": "TG_OVERWORLD",
+     "normal": "TG_OVERWORLD",
+     "pipeBonus": "TG_UNDERGROUND",
+     "platform": "TG_OVERWORLD",
+     "underGround": "TG_UNDERGROUND",
+     "water": "TG_WATER"
+    },
+    "LostLevels": {
+     "10-2a": "TG_OVERWORLD",
+     "10-2c": "TG_CLOUDS_OVERWORLD",
+     "10normal": "TG_MUSHROOM_PLATFORM_ORANGE",
+     "10platform": "TG_CLOUDS",
+     "11-4b": "TG_CLOUDS",
+     "12-3a": "TG_OVERWORLD_GRAY",
+     "12cheepCheep": "TG_OVERWORLD_NIGHT",
+     "12normal": "TG_OVERWORLD_NIGHT",
+     "12platform": "TG_OVERWORLD_NIGHT",
+     "13-4b": "TG_OVERWORLD",
+     "13normal": "TG_OVERWORLD_SNOW",
+     "2cheepCheep": "TG_OVERWORLD_NIGHT",
+     "2normal": "TG_OVERWORLD_NIGHT",
+     "3-2a": "TG_OVERWORLD",
+     "3-2c": "TG_OVERWORLD",
+     "3coinHeaven": "TG_COIN_HEAVEN",
+     "3normal": "TG_OVERWORLD_SNOW",
+     "3platform": "TG_OVERWORLD_SNOW",
+     "4platform": "TG_OVERWORLD",
+     "5-2a": "TG_OVERWORLD",
+     "5-2c": "TG_OVERWORLD",
+     "5-2d": "TG_OVERWORLD",
+     "5normal": "TG_OVERWORLD_SNOW",
+     "6normal": "TG_OVERWORLD",
+     "7normal": "TG_OVERWORLD_SNOW_NIGHT",
+     "7platform": "TG_OVERWORLD_GRAY",
+     "8-1a": "TG_OVERWORLD_SNOW",
+     "8-1b": "TG_WATER",
+     "8-1c": "TG_OVERWORLD_SNOW",
+     "8-4b": "TG_CASTLE",
+     "8normal": "TG_MUSHROOM_PLATFORM_ORANGE",
+     "8platform": "TG_CLOUDS",
+     "9-3a": "TG_CASTLE_OVERWORLD",
+     "9-4a": "TG_WATER_GRAY",
+     "9coinHeaven": "TG_COIN_HEAVEN_GRAY",
+     "9water": "TG_OVERWORLD_WATER"
+    },
+    "Special": {
+     "2-2c": "TG_UNDERGROUND_SCENERY",
+     "3-1b": "TG_WATER_NIGHT",
+     "3-2b": "TG_MUSHROOM_PLATFORM_ORANGE",
+     "4-1b": "TG_COIN_HEAVEN",
+     "4-3b": "TG_COIN_HEAVEN_BLUE",
+     "6-2c": "TG_UNDERGROUND_WATER",
+     "6-2e": "TG_WATER_NIGHT",
+     "8-2b": "TG_WATER",
+     "8-2c": "TG_OVERWORLD_CASTLE_WALL",
+     "8-3c": "TG_MUSHROOM_PLATFORM_ORANGE",
+     "8platform": "TG_MUSHROOM_PLATFORM_ORANGE"
+    }
+   }
+  },
+  "1": {
+   "game": "GameSuperMarioBrosSnes",
+   "groups": {
+    "TG_CASTLE": [
+     5,
+     1
+    ],
+    "TG_CASTLE_BOWSER": [
+     5,
+     3
+    ],
+    "TG_CASTLE_WATER": [
+     5,
+     2
+    ],
+    "TG_CLOUDS": [
+     8,
+     1
+    ],
+    "TG_CLOUDS_BRIGHT": [
+     8,
+     2
+    ],
+    "TG_CLOUDS_GOOMBA_STATUES": [
+     8,
+     3
+    ],
+    "TG_CLOUDS_OVERWORLD": [
+     8,
+     4
+    ],
+    "TG_COIN_HEAVEN": [
+     7,
+     1
+    ],
+    "TG_COIN_HEAVEN_NIGHT": [
+     7,
+     2
+    ],
+    "TG_MUSHROOM_PLATFORMS": [
+     6,
+     1
+    ],
+    "TG_MUSHROOM_PLATFORMS_OVERWORLD": [
+     6,
+     2
+    ],
+    "TG_OVERWORLD_BIG_HILLS": [
+     1,
+     1
+    ],
+    "TG_OVERWORLD_CASTLE": [
+     9,
+     1
+    ],
+    "TG_OVERWORLD_CASTLE_WALLS": [
+     1,
+     7
+    ],
+    "TG_OVERWORLD_FOREST": [
+     1,
+     5
+    ],
+    "TG_OVERWORLD_GOOMBA_STATUES": [
+     1,
+     4
+    ],
+    "TG_OVERWORLD_NIGHT_WITHOUT_TREES": [
+     1,
+     8
+    ],
+    "TG_OVERWORLD_NIGHT_WITH_TREES": [
+     1,
+     9
+    ],
+    "TG_OVERWORLD_SKY": [
+     1,
+     10
+    ],
+    "TG_OVERWORLD_SMALL_BROWN_HILLS": [
+     1,
+     6
+    ],
+    "TG_OVERWORLD_SMALL_GREEN_HILLS": [
+     1,
+     3
+    ],
+    "TG_OVERWORLD_SNOW": [
+     2,
+     1
+    ],
+    "TG_OVERWORLD_SNOW_NIGHT": [
+     2,
+     2
+    ],
+    "TG_OVERWORLD_WATER_FALL": [
+     1,
+     2
+    ],
+    "TG_UNDERGROUND": [
+     3,
+     1
+    ],
+    "TG_UNDERGROUND_BONUS": [
+     3,
+     2
+    ],
+    "TG_UNDERGROUND_SCENERY": [
+     3,
+     4
+    ],
+    "TG_UNDERGROUND_WATER": [
+     3,
+     3
+    ],
+    "TG_WATER": [
+     4,
+     1
+    ],
+    "TG_WATER_DARK_GROUND_BROWN": [
+     11,
+     1
+    ],
+    "TG_WATER_DARK_GROUND_GREEN": [
+     10,
+     1
+    ],
+    "TG_WATER_NIGHT": [
+     4,
+     2
+    ]
+   },
+   "levels": {
+    "": {
+     "2-1a": "TG_OVERWORLD_SMALL_GREEN_HILLS",
+     "3-3a": "TG_OVERWORLD_NIGHT_WITHOUT_TREES",
+     "3coinHeaven": "TG_COIN_HEAVEN_NIGHT",
+     "3normal": "TG_OVERWORLD_SNOW_NIGHT",
+     "4-1a": "TG_MUSHROOM_PLATFORMS_OVERWORLD",
+     "4-2e": "TG_MUSHROOM_PLATFORMS_OVERWORLD",
+     "4platform": "TG_MUSHROOM_PLATFORMS",
+     "5normal": "TG_OVERWORLD_SNOW",
+     "6-2d": "TG_COIN_HEAVEN_NIGHT",
+     "6-3a": "TG_OVERWORLD_NIGHT_WITHOUT_TREES",
+     "6coinHeaven": "TG_COIN_HEAVEN_NIGHT",
+     "6normal": "TG_OVERWORLD_NIGHT_WITH_TREES",
+     "7-2c": "TG_OVERWORLD_BIG_HILLS",
+     "7normal": "TG_OVERWORLD_SNOW",
+     "8-2a": "TG_OVERWORLD_SMALL_BROWN_HILLS",
+     "8-3a": "TG_OVERWORLD_CASTLE_WALLS",
+     "8castle": "TG_CASTLE_BOWSER",
+     "8water": "TG_CASTLE_WATER",
+     "castle": "TG_CASTLE",
+     "cheepCheep": "TG_OVERWORLD_GOOMBA_STATUES",
+     "coinHeaven": "TG_COIN_HEAVEN",
+     "intro": "TG_OVERWORLD_BIG_HILLS",
+     "normal": "TG_OVERWORLD_BIG_HILLS",
+     "pipeBonus": "TG_UNDERGROUND_BONUS",
+     "platform": "TG_OVERWORLD_WATER_FALL",
+     "underGround": "TG_UNDERGROUND",
+     "water": "TG_WATER"
+    },
+    "LostLevels": {
+     "10-3a": "TG_CLOUDS_GOOMBA_STATUES",
+     "10normal": "TG_CLOUDS_OVERWORLD",
+     "11-1a": "TG_OVERWORLD_FOREST",
+     "11-4b": "TG_OVERWORLD_SKY",
+     "12-1a": "TG_OVERWORLD_SNOW_NIGHT",
+     "12cheepCheep": "TG_OVERWORLD_NIGHT_WITHOUT_TREES",
+     "12platform": "TG_OVERWORLD_NIGHT_WITHOUT_TREES",
+     "13-3a": "TG_OVERWORLD_CASTLE_WALLS",
+     "13-4b": "TG_OVERWORLD_FOREST",
+     "13castle": "TG_CASTLE_BOWSER",
+     "13normal": "TG_OVERWORLD_SMALL_GREEN_HILLS",
+     "2cheepCheep": "TG_OVERWORLD_NIGHT_WITHOUT_TREES",
+     "2coinHeaven": "TG_COIN_HEAVEN_NIGHT",
+     "2normal": "TG_OVERWORLD_NIGHT_WITH_TREES",
+     "3-1a": "TG_OVERWORLD_SNOW",
+     "3-2c": "TG_OVERWORLD_BIG_HILLS",
+     "3-3a": "TG_OVERWORLD_WATER_FALL",
+     "4normal": "TG_MUSHROOM_PLATFORMS_OVERWORLD",
+     "4platform": "TG_OVERWORLD_WATER_FALL",
+     "5-1a": "TG_OVERWORLD_SNOW",
+     "5-2c": "TG_OVERWORLD_WATER_FALL",
+     "5-2d": "TG_OVERWORLD_BIG_HILLS",
+     "6-2c": "TG_OVERWORLD_BIG_HILLS",
+     "6cheepCheep": "TG_OVERWORLD_GOOMBA_STATUES",
+     "6normal": "TG_OVERWORLD_SMALL_GREEN_HILLS",
+     "7normal": "TG_OVERWORLD_NIGHT_WITH_TREES",
+     "7platform": "TG_OVERWORLD_NIGHT_WITHOUT_TREES",
+     "8-1a": "TG_OVERWORLD_SMALL_GREEN_HILLS",
+     "8-1b": "TG_WATER",
+     "8-1c": "TG_OVERWORLD_SNOW",
+     "8-2a": "TG_OVERWORLD_SMALL_BROWN_HILLS",
+     "8-2b": "TG_CLOUDS",
+     "8-3a": "TG_CLOUDS_BRIGHT",
+     "8-4b": "TG_CASTLE_WATER",
+     "8castle": "TG_CASTLE_BOWSER",
+     "9-3a": "TG_OVERWORLD_CASTLE",
+     "9-4a": "TG_WATER_DARK_GROUND_GREEN",
+     "9water": "TG_WATER_DARK_GROUND_BROWN"
+    },
+    "Special": {
+     "2-2c": "TG_UNDERGROUND_SCENERY",
+     "3-1b": "TG_WATER_NIGHT",
+     "3-2b": "TG_MUSHROOM_PLATFORMS_OVERWORLD",
+     "4-2a": "TG_MUSHROOM_PLATFORMS_OVERWORLD",
+     "4coinHeaven": "TG_COIN_HEAVEN",
+     "4normal": "TG_MUSHROOM_PLATFORMS_OVERWORLD",
+     "6-2c": "TG_UNDERGROUND_WATER",
+     "6-2d": "TG_OVERWORLD_NIGHT_WITHOUT_TREES",
+     "6-2e": "TG_WATER_NIGHT",
+     "8-2b": "TG_WATER",
+     "8-2c": "TG_OVERWORLD_CASTLE_WALLS",
+     "8-3a": "TG_OVERWORLD_SMALL_BROWN_HILLS",
+     "8-3c": "TG_OVERWORLD_SMALL_BROWN_HILLS",
+     "8platform": "TG_MUSHROOM_PLATFORMS"
+    }
+   }
+  },
+  "10": {
+   "game": "GameSuperMarioWorld",
+   "groups": {
+    "TG_BLUE_MOUNTAINS": [
+     1,
+     1
+    ],
+    "TG_BONUS": [
+     6,
+     1
+    ],
+    "TG_CASTLE_BROWN_BLACK": [
+     5,
+     5
+    ],
+    "TG_CASTLE_BROWN_DARK": [
+     5,
+     6
+    ],
+    "TG_CASTLE_DARK": [
+     5,
+     7
+    ],
+    "TG_CASTLE_GRAY_BLACK": [
+     5,
+     2
+    ],
+    "TG_CASTLE_GRAY_DARK": [
+     5,
+     3
+    ],
+    "TG_CASTLE_GRAY_PILLARS": [
+     5,
+     1
+    ],
+    "TG_CASTLE_WATER": [
+     5,
+     8
+    ],
+    "TG_CASTLE_WHITE_PILLARS": [
+     5,
+     4
+    ],
+    "TG_CAVE_BROWN": [
+     2,
+     1
+    ],
+    "TG_CAVE_BROWN_DARK": [
+     2,
+     5
+    ],
+    "TG_CAVE_GRAY": [
+     2,
+     2
+    ],
+    "TG_CAVE_ICE": [
+     2,
+     3
+    ],
+    "TG_CLIFFS_CHOCOLATE": [
+     1,
+     6
+    ],
+    "TG_CLIFFS_CHOCOLATE_SPIRAL": [
+     1,
+     7
+    ],
+    "TG_CLIFFS_GREEN": [
+     1,
+     2
+    ],
+    "TG_CLIFFS_WHITE": [
+     1,
+     4
+    ],
+    "TG_CLIFFS_WHITE_SPIRAL": [
+     1,
+     8
+    ],
+    "TG_FOREST_CYAN": [
+     3,
+     3
+    ],
+    "TG_FOREST_GRAY": [
+     3,
+     2
+    ],
+    "TG_FOREST_GRAY_UNDERGROUND": [
+     3,
+     4
+    ],
+    "TG_FOREST_GREEN": [
+     3,
+     1
+    ],
+    "TG_GHOST_HOUSE_BROWN_BLACK": [
+     4,
+     2
+    ],
+    "TG_GHOST_HOUSE_BROWN_DARK": [
+     4,
+     1
+    ],
+    "TG_GHOST_HOUSE_DARK": [
+     4,
+     3
+    ],
+    "TG_GHOST_HOUSE_WATER": [
+     4,
+     4
+    ],
+    "TG_GREEN_GROUND_CLOUDS": [
+     1,
+     14
+    ],
+    "TG_HILLS_DARK": [
+     1,
+     10
+    ],
+    "TG_HILLS_DARK_BLACK_SKY": [
+     1,
+     12
+    ],
+    "TG_HILLS_DARK_LOW": [
+     1,
+     9
+    ],
+    "TG_HILLS_DARK_TALL": [
+     1,
+     11
+    ],
+    "TG_HILLS_DARK_TALL_DARK_SKY": [
+     1,
+     13
+    ],
+    "TG_HILLS_GREEN": [
+     1,
+     3
+    ],
+    "TG_HILLS_LIGHT_GREEN": [
+     1,
+     15
+    ],
+    "TG_ICE_CLIFFS": [
+     8,
+     1
+    ],
+    "TG_ICE_CLIFFS_SPIRAL": [
+     8,
+     2
+    ],
+    "TG_SKY_BLUE": [
+     7,
+     3
+    ],
+    "TG_SKY_PEACH": [
+     7,
+     1
+    ],
+    "TG_SKY_STARS": [
+     7,
+     2
+    ],
+    "TG_TREES_AND_STARS": [
+     1,
+     5
+    ],
+    "TG_WATER": [
+     2,
+     4
+    ]
+   },
+   "levels": {
+    "": {
+     "2castle": "TG_CASTLE_GRAY_BLACK",
+     "2intro": "TG_HILLS_GREEN",
+     "2normal": "TG_HILLS_GREEN",
+     "3-2a": "TG_CAVE_GRAY",
+     "3castle": "TG_CASTLE_GRAY_DARK",
+     "3coinHeaven": "TG_SKY_STARS",
+     "3normal": "TG_CAVE_BROWN_DARK",
+     "3platform": "TG_TREES_AND_STARS",
+     "4castle": "TG_CASTLE_WHITE_PILLARS",
+     "4intro": "TG_ICE_CLIFFS",
+     "4normal": "TG_ICE_CLIFFS",
+     "4platform": "TG_ICE_CLIFFS_SPIRAL",
+     "4underGround": "TG_CAVE_ICE",
+     "5-2a": "TG_FOREST_GRAY",
+     "5castle": "TG_CASTLE_BROWN_BLACK",
+     "5normal": "TG_FOREST_GREEN",
+     "5platform": "TG_FOREST_CYAN",
+     "6-2a": "TG_CLIFFS_CHOCOLATE_SPIRAL",
+     "6castle": "TG_CASTLE_BROWN_DARK",
+     "6coinHeaven": "TG_SKY_BLUE",
+     "6normal": "TG_CLIFFS_CHOCOLATE",
+     "6platform": "TG_CLIFFS_WHITE_SPIRAL",
+     "7castle": "TG_GHOST_HOUSE_DARK",
+     "7cheepCheep": "TG_GHOST_HOUSE_BROWN_BLACK",
+     "7intro": "TG_GHOST_HOUSE_BROWN_DARK",
+     "7normal": "TG_GHOST_HOUSE_BROWN_DARK",
+     "7pipeBonus": "TG_GHOST_HOUSE_BROWN_DARK",
+     "7platform": "TG_GHOST_HOUSE_BROWN_BLACK",
+     "7water": "TG_GHOST_HOUSE_WATER",
+     "8-2a": "TG_HILLS_DARK",
+     "8-3a": "TG_HILLS_DARK_TALL",
+     "8castle": "TG_CASTLE_DARK",
+     "8normal": "TG_HILLS_DARK_LOW",
+     "8water": "TG_CASTLE_WATER",
+     "castle": "TG_CASTLE_GRAY_PILLARS",
+     "cheepCheep": "TG_CLIFFS_WHITE",
+     "coinHeaven": "TG_SKY_PEACH",
+     "intro": "TG_BLUE_MOUNTAINS",
+     "normal": "TG_BLUE_MOUNTAINS",
+     "pipeBonus": "TG_BONUS",
+     "platform": "TG_CLIFFS_GREEN",
+     "underGround": "TG_CAVE_BROWN",
+     "water": "TG_WATER"
+    },
+    "LostLevels": {
+     "10castle": "TG_CASTLE_WHITE_PILLARS",
+     "10coinHeaven": "TG_SKY_BLUE",
+     "10intro": "TG_ICE_CLIFFS",
+     "10normal": "TG_ICE_CLIFFS",
+     "10platform": "TG_ICE_CLIFFS_SPIRAL",
+     "10underGround": "TG_CAVE_ICE",
+     "11-2a": "TG_FOREST_GRAY",
+     "11-2c": "TG_FOREST_GRAY",
+     "11-4b": "TG_FOREST_CYAN",
+     "11castle": "TG_CASTLE_BROWN_BLACK",
+     "11normal": "TG_FOREST_GREEN",
+     "11platform": "TG_FOREST_CYAN",
+     "12castle": "TG_CASTLE_BROWN_DARK",
+     "12cheepCheep": "TG_CLIFFS_CHOCOLATE_SPIRAL",
+     "12coinHeaven": "TG_SKY_BLUE",
+     "12normal": "TG_CLIFFS_CHOCOLATE",
+     "12platform": "TG_CLIFFS_WHITE_SPIRAL",
+     "13-2a": "TG_HILLS_DARK",
+     "13-3a": "TG_HILLS_DARK_TALL",
+     "13-4b": "TG_HILLS_DARK_TALL",
+     "13castle": "TG_CASTLE_DARK",
+     "13coinHeaven": "TG_SKY_STARS",
+     "13normal": "TG_HILLS_DARK_LOW",
+     "2-2a": "TG_HILLS_LIGHT_GREEN",
+     "3-1a": "TG_CAVE_BROWN_DARK",
+     "3-1c": "TG_SKY_STARS",
+     "3-2c": "TG_TREES_AND_STARS",
+     "4-1c": "TG_SKY_BLUE",
+     "5-2b": "TG_FOREST_GRAY_UNDERGROUND",
+     "5-2c": "TG_FOREST_GRAY",
+     "5-2d": "TG_FOREST_GRAY",
+     "6-2a": "TG_CLIFFS_CHOCOLATE_SPIRAL",
+     "6-2c": "TG_CLIFFS_CHOCOLATE_SPIRAL",
+     "6-3a": "TG_CLIFFS_WHITE_SPIRAL",
+     "8-1b": "TG_WATER",
+     "8-1c": "TG_HILLS_DARK_LOW",
+     "8-2a": "TG_HILLS_DARK",
+     "8-2b": "TG_TREES_AND_STARS",
+     "8-3a": "TG_TREES_AND_STARS",
+     "8-3b": "TG_SKY_STARS",
+     "9-3a": "TG_GHOST_HOUSE_DARK",
+     "9-3b": "TG_GHOST_HOUSE_BROWN_DARK",
+     "9water": "TG_GHOST_HOUSE_WATER"
+    },
+    "Special": {
+     "3-1a": "TG_CLIFFS_WHITE",
+     "3-1c": "TG_CAVE_BROWN_DARK",
+     "3-2a": "TG_CAVE_GRAY",
+     "3-2b": "TG_GREEN_GROUND_CLOUDS",
+     "6-2d": "TG_CLIFFS_CHOCOLATE_SPIRAL",
+     "8-1a": "TG_HILLS_DARK_LOW",
+     "8-2a": "TG_HILLS_DARK_LOW",
+     "8-2b": "TG_WATER",
+     "8-2c": "TG_HILLS_DARK_TALL_DARK_SKY",
+     "8-3a": "TG_HILLS_DARK_TALL_DARK_SKY",
+     "8-3c": "TG_HILLS_DARK_BLACK_SKY"
+    }
+   }
+  },
+  "11": {
+   "game": "GameSuperMarioBrosLostLevels",
+   "groups": {
+    "TG_CASTLE": [
+     3,
+     1
+    ],
+    "TG_CASTLE_OVERWORLD": [
+     7,
+     1
+    ],
+    "TG_CASTLE_WATER": [
+     3,
+     2
+    ],
+    "TG_CLOUDS": [
+     4,
+     1
+    ],
+    "TG_CLOUDS_OVERWORLD": [
+     4,
+     2
+    ],
+    "TG_COIN_HEAVEN": [
+     5,
+     1
+    ],
+    "TG_COIN_HEAVEN_BLUE": [
+     5,
+     4
+    ],
+    "TG_COIN_HEAVEN_GRAY": [
+     5,
+     3
+    ],
+    "TG_COIN_HEAVEN_NIGHT": [
+     5,
+     2
+    ],
+    "TG_OVERWORLD": [
+     1,
+     1
+    ],
+    "TG_OVERWORLD_CASTLE_WALL": [
+     1,
+     6
+    ],
+    "TG_OVERWORLD_GRAY": [
+     1,
+     5
+    ],
+    "TG_OVERWORLD_NIGHT": [
+     1,
+     2
+    ],
+    "TG_OVERWORLD_SNOW": [
+     1,
+     3
+    ],
+    "TG_OVERWORLD_SNOW_NIGHT": [
+     1,
+     4
+    ],
+    "TG_OVERWORLD_WATER": [
+     6,
+     1
+    ],
+    "TG_UNDERGROUND": [
+     1,
+     7
+    ],
+    "TG_UNDERGROUND_SCENERY": [
+     1,
+     8
+    ],
+    "TG_UNDERGROUND_WATER": [
+     1,
+     9
+    ],
+    "TG_WATER": [
+     2,
+     1
+    ],
+    "TG_WATER_GRAY": [
+     6,
+     2
+    ],
+    "TG_WATER_NIGHT": [
+     2,
+     2
+    ]
+   },
+   "levels": {
+    "": {
+     "3coinHeaven": "TG_COIN_HEAVEN_NIGHT",
+     "3normal": "TG_OVERWORLD_SNOW_NIGHT",
+     "3platform": "TG_OVERWORLD_SNOW_NIGHT",
+     "4normal": "TG_CLOUDS_OVERWORLD",
+     "4platform": "TG_CLOUDS",
+     "5normal": "TG_OVERWORLD_SNOW",
+     "6coinHeaven": "TG_COIN_HEAVEN_NIGHT",
+     "6normal": "TG_OVERWORLD_NIGHT",
+     "6platform": "TG_OVERWORLD_GRAY",
+     "7-2c": "TG_OVERWORLD",
+     "7normal": "TG_OVERWORLD_SNOW",
+     "8normal": "TG_OVERWORLD",
+     "8water": "TG_CASTLE_WATER",
+     "castle": "TG_CASTLE",
+     "cheepCheep": "TG_OVERWORLD",
+     "coinHeaven": "TG_COIN_HEAVEN",
+     "intro": "TG_OVERWORLD",
+     "normal": "TG_OVERWORLD",
+     "pipeBonus": "TG_UNDERGROUND",
+     "platform": "TG_OVERWORLD",
+     "underGround": "TG_UNDERGROUND",
+     "water": "TG_WATER"
+    },
+    "LostLevels": {
+     "10-2a": "TG_OVERWORLD",
+     "10-2c": "TG_CLOUDS_OVERWORLD",
+     "10normal": "TG_CLOUDS",
+     "10platform": "TG_CLOUDS",
+     "11-4b": "TG_CLOUDS",
+     "12-3a": "TG_OVERWORLD_GRAY",
+     "12cheepCheep": "TG_OVERWORLD_NIGHT",
+     "12normal": "TG_OVERWORLD_NIGHT",
+     "12platform": "TG_OVERWORLD_NIGHT",
+     "13-4b": "TG_OVERWORLD",
+     "13normal": "TG_OVERWORLD_SNOW",
+     "2cheepCheep": "TG_OVERWORLD_NIGHT",
+     "2normal": "TG_OVERWORLD_NIGHT",
+     "3-2a": "TG_OVERWORLD",
+     "3-2c": "TG_OVERWORLD",
+     "3coinHeaven": "TG_COIN_HEAVEN",
+     "3normal": "TG_OVERWORLD_SNOW",
+     "3platform": "TG_OVERWORLD_SNOW",
+     "4-3a": "TG_OVERWORLD",
+     "5-2a": "TG_OVERWORLD",
+     "5-2c": "TG_OVERWORLD",
+     "5-2d": "TG_OVERWORLD",
+     "5-3a": "TG_OVERWORLD",
+     "5normal": "TG_OVERWORLD_SNOW",
+     "5pipeBonus": "TG_UNDERGROUND",
+     "6normal": "TG_OVERWORLD",
+     "7normal": "TG_OVERWORLD_SNOW_NIGHT",
+     "7platform": "TG_OVERWORLD_GRAY",
+     "8-1a": "TG_OVERWORLD_SNOW",
+     "8-1b": "TG_WATER",
+     "8-1c": "TG_OVERWORLD_SNOW",
+     "8-4b": "TG_CASTLE",
+     "8normal": "TG_CLOUDS",
+     "8platform": "TG_CLOUDS",
+     "9-3a": "TG_CASTLE_OVERWORLD",
+     "9-4a": "TG_WATER_GRAY",
+     "9coinHeaven": "TG_COIN_HEAVEN_GRAY",
+     "9water": "TG_OVERWORLD_WATER"
+    },
+    "Special": {
+     "2-2c": "TG_UNDERGROUND_SCENERY",
+     "3-1b": "TG_WATER_NIGHT",
+     "3-2b": "TG_CLOUDS",
+     "4-1b": "TG_COIN_HEAVEN",
+     "4-3b": "TG_COIN_HEAVEN_BLUE",
+     "6-2c": "TG_UNDERGROUND_WATER",
+     "6-2e": "TG_WATER_NIGHT",
+     "8-2b": "TG_WATER",
+     "8-2c": "TG_OVERWORLD_CASTLE_WALL",
+     "8-3c": "TG_CLOUDS",
+     "8platform": "TG_CLOUDS"
+    }
+   }
+  },
+  "12": {
+   "game": "GameSuperMarioBros2",
+   "groups": {
+    "TG_BONUS": [
+     14,
+     1
+    ],
+    "TG_CASTLE": [
+     3,
+     1
+    ],
+    "TG_CASTLE_DESERT": [
+     6,
+     1
+    ],
+    "TG_CASTLE_ICE": [
+     9,
+     1
+    ],
+    "TG_CASTLE_RED": [
+     11,
+     1
+    ],
+    "TG_CASTLE_SKY": [
+     13,
+     1
+    ],
+    "TG_CASTLE_SKY_WATER": [
+     13,
+     2
+    ],
+    "TG_CASTLE_SUB_SPACE": [
+     3,
+     2
+    ],
+    "TG_CASTLE_TREE": [
+     10,
+     1
+    ],
+    "TG_CAVE": [
+     2,
+     1
+    ],
+    "TG_CAVE_ICE": [
+     8,
+     1
+    ],
+    "TG_COIN_HEAVEN": [
+     15,
+     1
+    ],
+    "TG_COIN_HEAVEN_NIGHT": [
+     15,
+     2
+    ],
+    "TG_COIN_HEAVEN_SUB_SPACE": [
+     15,
+     3
+    ],
+    "TG_DESERT": [
+     4,
+     1
+    ],
+    "TG_DESERT_NIGHT": [
+     5,
+     1
+    ],
+    "TG_GRASS": [
+     1,
+     1
+    ],
+    "TG_GRASS_NIGHT": [
+     1,
+     2
+    ],
+    "TG_ICE": [
+     7,
+     1
+    ],
+    "TG_PLATFORM_NIGHT": [
+     2,
+     2
+    ],
+    "TG_SKY": [
+     12,
+     1
+    ],
+    "TG_SUB_SPACE": [
+     1,
+     3
+    ],
+    "TG_WATER": [
+     16,
+     1
+    ],
+    "TG_WATERFALL": [
+     1,
+     4
+    ],
+    "TG_WATER_SUB_SPACE": [
+     16,
+     2
+    ]
+   },
+   "levels": {
+    "": {
+     "3castle": "TG_CASTLE_DESERT",
+     "3normal": "TG_DESERT",
+     "3platform": "TG_DESERT_NIGHT",
+     "4castle": "TG_CASTLE_ICE",
+     "4coinHeaven": "TG_ICE",
+     "4intro": "TG_ICE",
+     "4normal": "TG_ICE",
+     "4platform": "TG_ICE",
+     "4underGround": "TG_CAVE_ICE",
+     "5castle": "TG_CASTLE_TREE",
+     "5coinHeaven": "TG_COIN_HEAVEN_NIGHT",
+     "5intro": "TG_GRASS_NIGHT",
+     "5normal": "TG_GRASS_NIGHT",
+     "5platform": "TG_PLATFORM_NIGHT",
+     "6castle": "TG_CASTLE_RED",
+     "6normal": "TG_DESERT",
+     "6platform": "TG_DESERT_NIGHT",
+     "7castle": "TG_CASTLE_SUB_SPACE",
+     "7cheepCheep": "TG_SUB_SPACE",
+     "7intro": "TG_SUB_SPACE",
+     "7normal": "TG_SUB_SPACE",
+     "7platform": "TG_SUB_SPACE",
+     "7water": "TG_WATER_SUB_SPACE",
+     "8castle": "TG_CASTLE_SKY",
+     "8normal": "TG_SKY",
+     "8platform": "TG_SKY",
+     "8water": "TG_CASTLE_SKY_WATER",
+     "castle": "TG_CASTLE",
+     "cheepCheep": "TG_GRASS",
+     "coinHeaven": "TG_COIN_HEAVEN",
+     "intro": "TG_GRASS",
+     "normal": "TG_GRASS",
+     "pipeBonus": "TG_BONUS",
+     "platform": "TG_WATERFALL",
+     "underGround": "TG_CAVE",
+     "water": "TG_WATER"
+    },
+    "LostLevels": {
+     "10castle": "TG_CASTLE_RED",
+     "10intro": "TG_DESERT",
+     "10normal": "TG_DESERT",
+     "10platform": "TG_DESERT",
+     "12-1c": "TG_COIN_HEAVEN_NIGHT",
+     "12castle": "TG_CASTLE_TREE",
+     "12cheepCheep": "TG_PLATFORM_NIGHT",
+     "12normal": "TG_GRASS_NIGHT",
+     "12platform": "TG_PLATFORM_NIGHT",
+     "13-4c": "TG_CASTLE_SKY",
+     "13castle": "TG_CASTLE_SKY",
+     "13normal": "TG_SKY",
+     "2castle": "TG_CASTLE_DESERT",
+     "2cheepCheep": "TG_DESERT",
+     "2normal": "TG_DESERT",
+     "3castle": "TG_CASTLE",
+     "3normal": "TG_GRASS",
+     "3platform": "TG_WATERFALL",
+     "6castle": "TG_CASTLE",
+     "6cheepCheep": "TG_WATERFALL",
+     "6normal": "TG_GRASS",
+     "7castle": "TG_CASTLE_RED",
+     "7normal": "TG_DESERT",
+     "7platform": "TG_DESERT",
+     "8-1b": "TG_WATER",
+     "9castle": "TG_SUB_SPACE",
+     "9coinHeaven": "TG_COIN_HEAVEN_SUB_SPACE",
+     "9normal": "TG_SUB_SPACE",
+     "9water": "TG_WATER_SUB_SPACE"
+    },
+    "Special": {
+     "4-3b": "TG_COIN_HEAVEN",
+     "6-2d": "TG_DESERT",
+     "8-2b": "TG_WATER"
+    }
+   }
+  },
+  "13": {
+   "game": "GameSuperMarioBros2Snes",
+   "groups": {
+    "TG_BONUS_CAVE": [
+     14,
+     1
+    ],
+    "TG_BONUS_DESERT": [
+     14,
+     2
+    ],
+    "TG_BONUS_ICE": [
+     14,
+     3
+    ],
+    "TG_BONUS_SKY": [
+     14,
+     5
+    ],
+    "TG_BONUS_SUB_SPACE": [
+     14,
+     4
+    ],
+    "TG_CASTLE_DESERT": [
+     6,
+     1
+    ],
+    "TG_CASTLE_DESERT_2": [
+     11,
+     1
+    ],
+    "TG_CASTLE_ICE": [
+     9,
+     1
+    ],
+    "TG_CASTLE_RED": [
+     3,
+     1
+    ],
+    "TG_CASTLE_SKY": [
+     13,
+     1
+    ],
+    "TG_CASTLE_TREE": [
+     10,
+     1
+    ],
+    "TG_CASTLE_WATER": [
+     13,
+     2
+    ],
+    "TG_CAVE": [
+     2,
+     1
+    ],
+    "TG_CAVE_DESERT": [
+     5,
+     1
+    ],
+    "TG_CAVE_ICE": [
+     8,
+     1
+    ],
+    "TG_COIN_HEAVEN": [
+     15,
+     1
+    ],
+    "TG_COIN_HEAVEN_NIGHT": [
+     15,
+     2
+    ],
+    "TG_COIN_HEAVEN_SUB_SPACE": [
+     15,
+     3
+    ],
+    "TG_DESERT": [
+     4,
+     1
+    ],
+    "TG_DESERT_DAY": [
+     4,
+     2
+    ],
+    "TG_GRASS": [
+     1,
+     1
+    ],
+    "TG_ICE": [
+     7,
+     1
+    ],
+    "TG_ICE_HILLS": [
+     7,
+     2
+    ],
+    "TG_NIGHT": [
+     1,
+     4
+    ],
+    "TG_PLATFORM": [
+     1,
+     2
+    ],
+    "TG_PLATFORM_NIGHT": [
+     2,
+     2
+    ],
+    "TG_SKY": [
+     12,
+     1
+    ],
+    "TG_SUB_SPACE": [
+     1,
+     5
+    ],
+    "TG_SUB_SPACE_CASTLE": [
+     3,
+     2
+    ],
+    "TG_SUB_SPACE_CHEEP_CHEEP": [
+     1,
+     6
+    ],
+    "TG_SUB_SPACE_WATER": [
+     2,
+     4
+    ],
+    "TG_WATER": [
+     2,
+     3
+    ],
+    "TG_WATERFALL": [
+     1,
+     3
+    ]
+   },
+   "levels": {
+    "": {
+     "3-2a": "TG_DESERT_DAY",
+     "3castle": "TG_CASTLE_DESERT",
+     "3coinHeaven": "TG_COIN_HEAVEN_NIGHT",
+     "3normal": "TG_DESERT",
+     "3pipeBonus": "TG_BONUS_DESERT",
+     "3platform": "TG_CAVE_DESERT",
+     "4castle": "TG_CASTLE_ICE",
+     "4coinHeaven": "TG_ICE",
+     "4intro": "TG_ICE_HILLS",
+     "4normal": "TG_ICE_HILLS",
+     "4pipeBonus": "TG_BONUS_ICE",
+     "4platform": "TG_ICE",
+     "4underGround": "TG_CAVE_ICE",
+     "5castle": "TG_CASTLE_TREE",
+     "5coinHeaven": "TG_COIN_HEAVEN_NIGHT",
+     "5intro": "TG_NIGHT",
+     "5normal": "TG_NIGHT",
+     "5platform": "TG_PLATFORM_NIGHT",
+     "6-2a": "TG_DESERT_DAY",
+     "6castle": "TG_CASTLE_DESERT_2",
+     "6normal": "TG_DESERT",
+     "6pipeBonus": "TG_BONUS_DESERT",
+     "6platform": "TG_DESERT_DAY",
+     "7castle": "TG_SUB_SPACE_CASTLE",
+     "7cheepCheep": "TG_SUB_SPACE_CHEEP_CHEEP",
+     "7intro": "TG_SUB_SPACE",
+     "7normal": "TG_SUB_SPACE",
+     "7pipeBonus": "TG_BONUS_SUB_SPACE",
+     "7water": "TG_SUB_SPACE_WATER",
+     "8castle": "TG_CASTLE_SKY",
+     "8normal": "TG_SKY",
+     "8pipeBonus": "TG_BONUS_SKY",
+     "8platform": "TG_SKY",
+     "8water": "TG_CASTLE_WATER",
+     "castle": "TG_CASTLE_RED",
+     "cheepCheep": "TG_WATERFALL",
+     "coinHeaven": "TG_COIN_HEAVEN",
+     "intro": "TG_GRASS",
+     "normal": "TG_GRASS",
+     "pipeBonus": "TG_BONUS_CAVE",
+     "platform": "TG_PLATFORM",
+     "underGround": "TG_CAVE",
+     "water": "TG_WATER"
+    },
+    "LostLevels": {
+     "1-2d": "TG_PLATFORM",
+     "10-2c": "TG_DESERT_DAY",
+     "10castle": "TG_CASTLE_DESERT_2",
+     "10coinHeaven": "TG_COIN_HEAVEN_NIGHT",
+     "10intro": "TG_DESERT",
+     "10normal": "TG_DESERT",
+     "10pipeBonus": "TG_BONUS_DESERT",
+     "10platform": "TG_DESERT_DAY",
+     "11-2c": "TG_PLATFORM",
+     "12castle": "TG_CASTLE_TREE",
+     "12cheepCheep": "TG_PLATFORM_NIGHT",
+     "12coinHeaven": "TG_COIN_HEAVEN_NIGHT",
+     "12normal": "TG_NIGHT",
+     "12platform": "TG_PLATFORM_NIGHT",
+     "13-4c": "TG_CASTLE_SKY",
+     "13castle": "TG_CASTLE_SKY",
+     "13normal": "TG_SKY",
+     "13pipeBonus": "TG_BONUS_SKY",
+     "2-2a": "TG_DESERT_DAY",
+     "2castle": "TG_CASTLE_DESERT",
+     "2cheepCheep": "TG_DESERT_DAY",
+     "2coinHeaven": "TG_COIN_HEAVEN_NIGHT",
+     "2normal": "TG_DESERT",
+     "2pipeBonus": "TG_BONUS_DESERT",
+     "3-2c": "TG_PLATFORM",
+     "3castle": "TG_CASTLE_RED",
+     "3intro": "TG_GRASS",
+     "3normal": "TG_GRASS",
+     "3pipeBonus": "TG_BONUS_CAVE",
+     "3platform": "TG_PLATFORM",
+     "5-2d": "TG_PLATFORM_NIGHT",
+     "6-2c": "TG_WATERFALL",
+     "6castle": "TG_CASTLE_RED",
+     "6cheepCheep": "TG_WATERFALL",
+     "6intro": "TG_GRASS",
+     "6normal": "TG_GRASS",
+     "7-2a": "TG_PLATFORM_NIGHT",
+     "7castle": "TG_CASTLE_DESERT_2",
+     "7normal": "TG_DESERT_DAY",
+     "7pipeBonus": "TG_BONUS_DESERT",
+     "7platform": "TG_DESERT",
+     "8-1b": "TG_WATER",
+     "8-1c": "TG_CAVE",
+     "9castle": "TG_SUB_SPACE_CASTLE",
+     "9coinHeaven": "TG_COIN_HEAVEN_SUB_SPACE",
+     "9normal": "TG_SUB_SPACE",
+     "9water": "TG_SUB_SPACE_WATER"
+    },
+    "Special": {
+     "4-3b": "TG_COIN_HEAVEN",
+     "6-2d": "TG_DESERT_DAY",
+     "8-2b": "TG_WATER"
+    }
+   }
+  },
+  "14": {
+   "game": "GameSuperMarioBrosSpecial",
+   "groups": {
+    "TG_CASTLE": [
+     5,
+     1
+    ],
+    "TG_CASTLE_OVERWORLD": [
+     8,
+     1
+    ],
+    "TG_CASTLE_WATER": [
+     5,
+     2
+    ],
+    "TG_CLOUDS": [
+     6,
+     1
+    ],
+    "TG_COIN_HEAVEN": [
+     3,
+     1
+    ],
+    "TG_COIN_HEAVEN_BLUE": [
+     3,
+     3
+    ],
+    "TG_COIN_HEAVEN_NIGHT": [
+     3,
+     2
+    ],
+    "TG_MUSHROOM_PLATFORM": [
+     2,
+     1
+    ],
+    "TG_OVERWORLD": [
+     1,
+     1
+    ],
+    "TG_OVERWORLD_CASTLE_WALL": [
+     1,
+     5
+    ],
+    "TG_OVERWORLD_NIGHT": [
+     1,
+     2
+    ],
+    "TG_OVERWORLD_WATER": [
+     7,
+     1
+    ],
+    "TG_UNDER_GROUND": [
+     1,
+     3
+    ],
+    "TG_UNDER_GROUND_SCENERY": [
+     1,
+     6
+    ],
+    "TG_UNDER_GROUND_WATER": [
+     1,
+     4
+    ],
+    "TG_WATER": [
+     4,
+     1
+    ],
+    "TG_WATER_BLACK": [
+     7,
+     2
+    ],
+    "TG_WATER_NIGHT": [
+     4,
+     2
+    ]
+   },
+   "levels": {
+    "": {
+     "3coinHeaven": "TG_COIN_HEAVEN_NIGHT",
+     "3normal": "TG_OVERWORLD_NIGHT",
+     "3platform": "TG_OVERWORLD_NIGHT",
+     "4normal": "TG_MUSHROOM_PLATFORM",
+     "4platform": "TG_MUSHROOM_PLATFORM",
+     "6coinHeaven": "TG_COIN_HEAVEN_NIGHT",
+     "6normal": "TG_OVERWORLD_NIGHT",
+     "6platform": "TG_OVERWORLD_NIGHT",
+     "8water": "TG_CASTLE_WATER",
+     "castle": "TG_CASTLE",
+     "cheepCheep": "TG_OVERWORLD",
+     "coinHeaven": "TG_COIN_HEAVEN",
+     "intro": "TG_OVERWORLD",
+     "normal": "TG_OVERWORLD",
+     "pipeBonus": "TG_UNDER_GROUND",
+     "platform": "TG_OVERWORLD",
+     "underGround": "TG_UNDER_GROUND",
+     "water": "TG_WATER"
+    },
+    "LostLevels": {
+     "10-2a": "TG_OVERWORLD",
+     "10-2c": "TG_CLOUDS",
+     "10normal": "TG_MUSHROOM_PLATFORM",
+     "10platform": "TG_CLOUDS",
+     "11-4b": "TG_CLOUDS",
+     "12-3a": "TG_OVERWORLD_NIGHT",
+     "12cheepCheep": "TG_OVERWORLD_NIGHT",
+     "12normal": "TG_OVERWORLD_NIGHT",
+     "12platform": "TG_OVERWORLD_NIGHT",
+     "13-4b": "TG_OVERWORLD",
+     "2cheepCheep": "TG_OVERWORLD_NIGHT",
+     "2normal": "TG_OVERWORLD_NIGHT",
+     "3-2a": "TG_OVERWORLD",
+     "3-2c": "TG_OVERWORLD",
+     "3coinHeaven": "TG_COIN_HEAVEN",
+     "3normal": "TG_OVERWORLD",
+     "3platform": "TG_OVERWORLD",
+     "4platform": "TG_OVERWORLD",
+     "5-2a": "TG_OVERWORLD",
+     "5-2c": "TG_OVERWORLD",
+     "5-2d": "TG_OVERWORLD",
+     "6normal": "TG_OVERWORLD",
+     "7normal": "TG_OVERWORLD_NIGHT",
+     "7platform": "TG_OVERWORLD_NIGHT",
+     "8-1b": "TG_WATER",
+     "8-4b": "TG_CASTLE",
+     "8normal": "TG_MUSHROOM_PLATFORM",
+     "8platform": "TG_CLOUDS",
+     "9-3a": "TG_CASTLE_OVERWORLD",
+     "9-4a": "TG_WATER_BLACK",
+     "9coinHeaven": "TG_COIN_HEAVEN_NIGHT",
+     "9water": "TG_OVERWORLD_WATER"
+    },
+    "Special": {
+     "2-2c": "TG_UNDER_GROUND_SCENERY",
+     "3-1b": "TG_WATER_NIGHT",
+     "3-2b": "TG_MUSHROOM_PLATFORM",
+     "4-1b": "TG_COIN_HEAVEN",
+     "4-3b": "TG_COIN_HEAVEN_BLUE",
+     "6-2c": "TG_UNDER_GROUND_WATER",
+     "6-2e": "TG_WATER_NIGHT",
+     "8-2b": "TG_WATER",
+     "8-2c": "TG_OVERWORLD_CASTLE_WALL",
+     "8platform": "TG_MUSHROOM_PLATFORM"
+    }
+   }
+  },
+  "15": {
+   "game": "GameCastlevania",
+   "groups": {
+    "TG_BLUE_PILLARS": [
+     5,
+     3
+    ],
+    "TG_BLUE_WALLS": [
+     3,
+     1
+    ],
+    "TG_CATACOMBS": [
+     3,
+     2
+    ],
+    "TG_CAVE": [
+     4,
+     1
+    ],
+    "TG_COURTYARD": [
+     1,
+     1
+    ],
+    "TG_ENTRYWAY": [
+     2,
+     1
+    ],
+    "TG_FINAL": [
+     8,
+     1
+    ],
+    "TG_GARDEN": [
+     5,
+     1
+    ],
+    "TG_GREAT_HALL": [
+     6,
+     2
+    ],
+    "TG_PRISON": [
+     6,
+     1
+    ],
+    "TG_RED_PILLARS_1": [
+     2,
+     3
+    ],
+    "TG_RED_PILLARS_2": [
+     2,
+     4
+    ],
+    "TG_RED_PILLARS_3": [
+     2,
+     5
+    ],
+    "TG_RUINS": [
+     7,
+     1
+    ],
+    "TG_SEWER": [
+     5,
+     2
+    ],
+    "TG_WATER": [
+     2,
+     2
+    ]
+   },
+   "levels": {
+    "": {
+     "2intro": "TG_ENTRYWAY",
+     "2normal": "TG_ENTRYWAY",
+     "3-3a": "TG_RED_PILLARS_2",
+     "3-4a": "TG_RED_PILLARS_3",
+     "3intro": "TG_RED_PILLARS_1",
+     "3normal": "TG_RED_PILLARS_1",
+     "4castle": "TG_CATACOMBS",
+     "4intro": "TG_BLUE_WALLS",
+     "4normal": "TG_BLUE_WALLS",
+     "4platform": "TG_BLUE_WALLS",
+     "5castle": "TG_BLUE_PILLARS",
+     "5intro": "TG_GARDEN",
+     "5normal": "TG_GARDEN",
+     "5platform": "TG_GARDEN",
+     "6castle": "TG_BLUE_PILLARS",
+     "6cheepCheep": "TG_GARDEN",
+     "6coinHeaven": "TG_GARDEN",
+     "6intro": "TG_SEWER",
+     "6normal": "TG_SEWER",
+     "6platform": "TG_SEWER",
+     "7castle": "TG_GREAT_HALL",
+     "7cheepCheep": "TG_PRISON",
+     "7intro": "TG_PRISON",
+     "7normal": "TG_PRISON",
+     "7platform": "TG_PRISON",
+     "8castle": "TG_FINAL",
+     "8normal": "TG_RUINS",
+     "castle": "TG_ENTRYWAY",
+     "cheepCheep": "TG_ENTRYWAY",
+     "coinHeaven": "TG_BLUE_WALLS",
+     "intro": "TG_COURTYARD",
+     "normal": "TG_COURTYARD",
+     "pipeBonus": "TG_CAVE",
+     "platform": "TG_COURTYARD",
+     "underGround": "TG_CAVE",
+     "water": "TG_WATER"
+    },
+    "LostLevels": {
+     "10-3a": "TG_BLUE_WALLS",
+     "11intro": "TG_ENTRYWAY",
+     "11normal": "TG_ENTRYWAY",
+     "11platform": "TG_ENTRYWAY",
+     "12castle": "TG_BLUE_PILLARS",
+     "12cheepCheep": "TG_GARDEN",
+     "12normal": "TG_SEWER",
+     "12platform": "TG_GARDEN",
+     "13-1a": "TG_PRISON",
+     "13-2a": "TG_GREAT_HALL",
+     "13-3a": "TG_RUINS",
+     "13-4b": "TG_RUINS",
+     "13castle": "TG_FINAL",
+     "8-2b": "TG_BLUE_WALLS",
+     "8-3a": "TG_BLUE_WALLS",
+     "9-3a": "TG_RUINS"
+    },
+    "Special": {
+     "2-4b": "TG_COURTYARD",
+     "8-1a": "TG_RUINS",
+     "8-2a": "TG_RUINS"
+    }
+   }
+  },
+  "16": {
+   "game": "GameSuperMarioBrosAllNightNippon",
+   "groups": {
+    "TG_CASTLE": [
+     5,
+     1
+    ],
+    "TG_CASTLE_OVERWORLD": [
+     8,
+     1
+    ],
+    "TG_CASTLE_WATER": [
+     5,
+     2
+    ],
+    "TG_CLOUDS": [
+     6,
+     1
+    ],
+    "TG_COIN_HEAVEN": [
+     3,
+     1
+    ],
+    "TG_COIN_HEAVEN_BLUE": [
+     3,
+     3
+    ],
+    "TG_COIN_HEAVEN_GRAY": [
+     3,
+     4
+    ],
+    "TG_COIN_HEAVEN_NIGHT": [
+     3,
+     2
+    ],
+    "TG_MUSHROOM_PLATFORM": [
+     2,
+     1
+    ],
+    "TG_MUSHROOM_PLATFORM_ORANGE": [
+     2,
+     2
+    ],
+    "TG_OVERWORLD": [
+     1,
+     1
+    ],
+    "TG_OVERWORLD_CASTLE_WALL": [
+     1,
+     8
+    ],
+    "TG_OVERWORLD_GRAY": [
+     1,
+     5
+    ],
+    "TG_OVERWORLD_NIGHT": [
+     1,
+     2
+    ],
+    "TG_OVERWORLD_SNOW": [
+     1,
+     3
+    ],
+    "TG_OVERWORLD_SNOW_NIGHT": [
+     1,
+     4
+    ],
+    "TG_OVERWORLD_WATER": [
+     7,
+     1
+    ],
+    "TG_UNDERGROUND": [
+     1,
+     6
+    ],
+    "TG_UNDERGROUND_SCENERY": [
+     1,
+     9
+    ],
+    "TG_UNDERGROUND_WATER": [
+     1,
+     7
+    ],
+    "TG_WATER": [
+     4,
+     1
+    ],
+    "TG_WATER_GRAY": [
+     7,
+     2
+    ],
+    "TG_WATER_NIGHT": [
+     4,
+     2
+    ]
+   },
+   "levels": {
+    "": {
+     "1intro": "TG_OVERWORLD_NIGHT",
+     "1normal": "TG_OVERWORLD_NIGHT",
+     "1platform": "TG_OVERWORLD_NIGHT",
+     "3coinHeaven": "TG_COIN_HEAVEN_NIGHT",
+     "3normal": "TG_OVERWORLD_SNOW_NIGHT",
+     "3platform": "TG_OVERWORLD_NIGHT",
+     "4normal": "TG_MUSHROOM_PLATFORM",
+     "4platform": "TG_MUSHROOM_PLATFORM_ORANGE",
+     "5normal": "TG_OVERWORLD_SNOW",
+     "6coinHeaven": "TG_COIN_HEAVEN_NIGHT",
+     "6normal": "TG_OVERWORLD_NIGHT",
+     "6platform": "TG_OVERWORLD_GRAY",
+     "7-2c": "TG_OVERWORLD",
+     "7normal": "TG_OVERWORLD_SNOW",
+     "8water": "TG_CASTLE_WATER",
+     "castle": "TG_CASTLE",
+     "cheepCheep": "TG_OVERWORLD",
+     "coinHeaven": "TG_COIN_HEAVEN",
+     "intro": "TG_OVERWORLD",
+     "normal": "TG_OVERWORLD",
+     "pipeBonus": "TG_UNDERGROUND",
+     "platform": "TG_OVERWORLD",
+     "underGround": "TG_UNDERGROUND",
+     "water": "TG_WATER"
+    },
+    "LostLevels": {
+     "10-2a": "TG_OVERWORLD",
+     "10-2c": "TG_MUSHROOM_PLATFORM",
+     "10normal": "TG_MUSHROOM_PLATFORM_ORANGE",
+     "10platform": "TG_MUSHROOM_PLATFORM_ORANGE",
+     "11-4b": "TG_CLOUDS",
+     "12-3a": "TG_OVERWORLD_GRAY",
+     "12cheepCheep": "TG_OVERWORLD_NIGHT",
+     "12normal": "TG_OVERWORLD_NIGHT",
+     "12platform": "TG_OVERWORLD_NIGHT",
+     "13-4b": "TG_OVERWORLD",
+     "13normal": "TG_OVERWORLD_SNOW",
+     "2cheepCheep": "TG_OVERWORLD_NIGHT",
+     "2normal": "TG_OVERWORLD_NIGHT",
+     "3-2a": "TG_OVERWORLD",
+     "3-2c": "TG_OVERWORLD",
+     "3coinHeaven": "TG_COIN_HEAVEN",
+     "3normal": "TG_OVERWORLD_SNOW",
+     "3platform": "TG_OVERWORLD_SNOW",
+     "4platform": "TG_OVERWORLD",
+     "5-2a": "TG_OVERWORLD",
+     "5-2c": "TG_OVERWORLD",
+     "5-2d": "TG_OVERWORLD",
+     "5normal": "TG_OVERWORLD_SNOW",
+     "6normal": "TG_OVERWORLD",
+     "7normal": "TG_OVERWORLD_SNOW_NIGHT",
+     "7platform": "TG_OVERWORLD_GRAY",
+     "8-1a": "TG_OVERWORLD_SNOW",
+     "8-1b": "TG_WATER",
+     "8-1c": "TG_OVERWORLD_SNOW",
+     "8-4b": "TG_CASTLE",
+     "8normal": "TG_MUSHROOM_PLATFORM_ORANGE",
+     "8platform": "TG_CLOUDS",
+     "9-3a": "TG_CASTLE_OVERWORLD",
+     "9-4a": "TG_WATER_GRAY",
+     "9coinHeaven": "TG_COIN_HEAVEN_GRAY",
+     "9water": "TG_OVERWORLD_WATER"
+    },
+    "Special": {
+     "2-2c": "TG_UNDERGROUND_SCENERY",
+     "3-1b": "TG_WATER_NIGHT",
+     "3-2b": "TG_MUSHROOM_PLATFORM_ORANGE",
+     "4-1b": "TG_COIN_HEAVEN",
+     "4-3b": "TG_COIN_HEAVEN_BLUE",
+     "6-2c": "TG_UNDERGROUND_WATER",
+     "6-2e": "TG_WATER_NIGHT",
+     "8-2b": "TG_WATER",
+     "8-2c": "TG_OVERWORLD_CASTLE_WALL",
+     "8-3c": "TG_MUSHROOM_PLATFORM_ORANGE",
+     "8platform": "TG_MUSHROOM_PLATFORM_ORANGE"
+    }
+   }
+  },
+  "2": {
+   "game": "GameSuperMarioLand2",
+   "groups": {
+    "TG_BEE_HIVE": [
+     8,
+     1
+    ],
+    "TG_CASTLE": [
+     10,
+     1
+    ],
+    "TG_CHECKER_BOARD": [
+     12,
+     1
+    ],
+    "TG_GHOST_HOUSE": [
+     7,
+     1
+    ],
+    "TG_JUNGLE": [
+     5,
+     1
+    ],
+    "TG_LIBRARY": [
+     9,
+     1
+    ],
+    "TG_MOON": [
+     6,
+     1
+    ],
+    "TG_OVERWORLD": [
+     1,
+     1
+    ],
+    "TG_OVERWORLD_NIGHT": [
+     1,
+     3
+    ],
+    "TG_OVERWORLD_NIGHT_FENCE": [
+     1,
+     4
+    ],
+    "TG_OVERWORLD_TREES": [
+     1,
+     2
+    ],
+    "TG_SUB": [
+     11,
+     1
+    ],
+    "TG_UNDERGROUND": [
+     2,
+     1
+    ],
+    "TG_WARIO_CASTLE": [
+     3,
+     1
+    ],
+    "TG_WARIO_CASTLE_WATER": [
+     3,
+     2
+    ],
+    "TG_WATER": [
+     4,
+     1
+    ]
+   },
+   "levels": {
+    "": {
+     "1platform": "TG_OVERWORLD_TREES",
+     "2cheepCheep": "TG_LIBRARY",
+     "2intro": "TG_LIBRARY",
+     "2normal": "TG_LIBRARY",
+     "2platform": "TG_LIBRARY",
+     "3cheepCheep": "TG_GHOST_HOUSE",
+     "3intro": "TG_GHOST_HOUSE",
+     "3normal": "TG_GHOST_HOUSE",
+     "3platform": "TG_GHOST_HOUSE",
+     "4cheepCheep": "TG_OVERWORLD_NIGHT",
+     "4intro": "TG_OVERWORLD_NIGHT",
+     "4normal": "TG_OVERWORLD_NIGHT",
+     "4platform": "TG_OVERWORLD_NIGHT_FENCE",
+     "5cheepCheep": "TG_JUNGLE",
+     "5intro": "TG_JUNGLE",
+     "5normal": "TG_JUNGLE",
+     "5platform": "TG_JUNGLE",
+     "6cheepCheep": "TG_SUB",
+     "6intro": "TG_SUB",
+     "6normal": "TG_SUB",
+     "6platform": "TG_SUB",
+     "7cheepCheep": "TG_BEE_HIVE",
+     "7intro": "TG_BEE_HIVE",
+     "7normal": "TG_BEE_HIVE",
+     "7platform": "TG_BEE_HIVE",
+     "8castle": "TG_WARIO_CASTLE",
+     "8normal": "TG_MOON",
+     "8platform": "TG_MOON",
+     "8water": "TG_WARIO_CASTLE_WATER",
+     "castle": "TG_CASTLE",
+     "cheepCheep": "TG_OVERWORLD",
+     "coinHeaven": "TG_CHECKER_BOARD",
+     "intro": "TG_OVERWORLD",
+     "normal": "TG_OVERWORLD",
+     "pipeBonus": "TG_CHECKER_BOARD",
+     "platform": "TG_OVERWORLD",
+     "underGround": "TG_UNDERGROUND",
+     "water": "TG_WATER"
+    },
+    "LostLevels": {
+     "10intro": "TG_BEE_HIVE",
+     "10normal": "TG_BEE_HIVE",
+     "10platform": "TG_BEE_HIVE",
+     "12cheepCheep": "TG_GHOST_HOUSE",
+     "12normal": "TG_GHOST_HOUSE",
+     "12platform": "TG_GHOST_HOUSE",
+     "13castle": "TG_WARIO_CASTLE",
+     "13normal": "TG_MOON",
+     "2cheepCheep": "TG_OVERWORLD_NIGHT_FENCE",
+     "2normal": "TG_OVERWORLD_NIGHT",
+     "3intro": "TG_LIBRARY",
+     "3normal": "TG_LIBRARY",
+     "3platform": "TG_LIBRARY",
+     "4normal": "TG_GHOST_HOUSE",
+     "4platform": "TG_GHOST_HOUSE",
+     "5intro": "TG_JUNGLE",
+     "5normal": "TG_JUNGLE",
+     "5platform": "TG_JUNGLE",
+     "6cheepCheep": "TG_SUB",
+     "6intro": "TG_SUB",
+     "6normal": "TG_SUB",
+     "7normal": "TG_BEE_HIVE",
+     "7platform": "TG_BEE_HIVE",
+     "8-1b": "TG_WATER",
+     "8-4b": "TG_WARIO_CASTLE_WATER",
+     "8normal": "TG_MOON",
+     "8platform": "TG_MOON",
+     "9castle": "TG_SUB",
+     "9normal": "TG_SUB"
+    },
+    "Special": {
+     "8-2b": "TG_WATER"
+    }
+   }
+  },
+  "3": {
+   "game": "GameSuperMarioBros3",
+   "groups": {
+    "TG_AIRSHIP": [
+     9,
+     1
+    ],
+    "TG_AIRSHIP_INNER": [
+     12,
+     1
+    ],
+    "TG_BONUS": [
+     5,
+     2
+    ],
+    "TG_BONUS_BLUE": [
+     5,
+     8
+    ],
+    "TG_BONUS_DESERT": [
+     15,
+     1
+    ],
+    "TG_BONUS_ICE": [
+     5,
+     9
+    ],
+    "TG_BONUS_PIPE": [
+     5,
+     10
+    ],
+    "TG_BOWSER_CASTLE": [
+     11,
+     1
+    ],
+    "TG_BOWSER_CASTLE_WATER": [
+     11,
+     2
+    ],
+    "TG_CASTLE_CLOUD": [
+     5,
+     6
+    ],
+    "TG_CASTLE_DARK": [
+     5,
+     7
+    ],
+    "TG_CASTLE_DESERT": [
+     14,
+     1
+    ],
+    "TG_CASTLE_ICE": [
+     13,
+     1
+    ],
+    "TG_CASTLE_NORMAL": [
+     5,
+     3
+    ],
+    "TG_CASTLE_PIPE": [
+     5,
+     5
+    ],
+    "TG_CASTLE_WATER": [
+     5,
+     4
+    ],
+    "TG_CLOUDS": [
+     7,
+     1
+    ],
+    "TG_DESERT_BLUE_SKY": [
+     8,
+     1
+    ],
+    "TG_DESERT_PINK_SKY": [
+     8,
+     2
+    ],
+    "TG_GRASS": [
+     10,
+     1
+    ],
+    "TG_GRASS_DESERT": [
+     10,
+     3
+    ],
+    "TG_GRASS_NIGHT": [
+     10,
+     2
+    ],
+    "TG_ICE": [
+     2,
+     1
+    ],
+    "TG_OVERWORLD": [
+     1,
+     1
+    ],
+    "TG_OVERWORLD_NIGHT": [
+     1,
+     2
+    ],
+    "TG_PIPES": [
+     6,
+     1
+    ],
+    "TG_UNDERGROUND": [
+     3,
+     1
+    ],
+    "TG_UNDERGROUND_ICE": [
+     3,
+     2
+    ],
+    "TG_WATER_OVERWORLD": [
+     5,
+     1
+    ],
+    "TG_WATER_SWIMMING": [
+     4,
+     1
+    ],
+    "TG_WATER_SWIMMING_ICE": [
+     4,
+     2
+    ],
+    "TG_WATER_SWIMMING_MUD": [
+     4,
+     3
+    ]
+   },
+   "levels": {
+    "": {
+     "1-2d": "TG_GRASS",
+     "2castle": "TG_CASTLE_WATER",
+     "2cheepCheep": "TG_WATER_OVERWORLD",
+     "2intro": "TG_WATER_OVERWORLD",
+     "2normal": "TG_WATER_OVERWORLD",
+     "2pipeBonus": "TG_BONUS",
+     "3-2a": "TG_GRASS_DESERT",
+     "3castle": "TG_CASTLE_DESERT",
+     "3intro": "TG_DESERT_BLUE_SKY",
+     "3normal": "TG_DESERT_BLUE_SKY",
+     "3pipeBonus": "TG_BONUS_DESERT",
+     "3platform": "TG_DESERT_PINK_SKY",
+     "4castle": "TG_CASTLE_ICE",
+     "4intro": "TG_ICE",
+     "4normal": "TG_ICE",
+     "4pipeBonus": "TG_BONUS_ICE",
+     "4platform": "TG_ICE",
+     "4underGround": "TG_UNDERGROUND_ICE",
+     "5castle": "TG_CASTLE_DARK",
+     "5intro": "TG_OVERWORLD_NIGHT",
+     "5normal": "TG_OVERWORLD_NIGHT",
+     "5pipeBonus": "TG_BONUS",
+     "5platform": "TG_OVERWORLD_NIGHT",
+     "6castle": "TG_CASTLE_PIPE",
+     "6cheepCheep": "TG_PIPES",
+     "6intro": "TG_PIPES",
+     "6normal": "TG_PIPES",
+     "6pipeBonus": "TG_BONUS_PIPE",
+     "6platform": "TG_PIPES",
+     "7castle": "TG_CASTLE_CLOUD",
+     "7cheepCheep": "TG_CLOUDS",
+     "7intro": "TG_CLOUDS",
+     "7normal": "TG_CLOUDS",
+     "7pipeBonus": "TG_BONUS",
+     "7platform": "TG_CLOUDS",
+     "8-1a": "TG_GRASS_NIGHT",
+     "8-2b": "TG_AIRSHIP_INNER",
+     "8castle": "TG_BOWSER_CASTLE",
+     "8normal": "TG_AIRSHIP",
+     "8pipeBonus": "TG_BONUS_BLUE",
+     "8water": "TG_BOWSER_CASTLE_WATER",
+     "castle": "TG_CASTLE_NORMAL",
+     "cheepCheep": "TG_OVERWORLD",
+     "coinHeaven": "TG_CLOUDS",
+     "intro": "TG_OVERWORLD",
+     "normal": "TG_OVERWORLD",
+     "pipeBonus": "TG_BONUS_BLUE",
+     "platform": "TG_GRASS",
+     "underGround": "TG_UNDERGROUND",
+     "water": "TG_WATER_SWIMMING"
+    },
+    "LostLevels": {
+     "10platform": "TG_OVERWORLD",
+     "11castle": "TG_CASTLE_WATER",
+     "11intro": "TG_WATER_OVERWORLD",
+     "11normal": "TG_WATER_OVERWORLD",
+     "11platform": "TG_WATER_OVERWORLD",
+     "12castle": "TG_CASTLE_PIPE",
+     "12cheepCheep": "TG_PIPES",
+     "12normal": "TG_PIPES",
+     "12pipeBonus": "TG_BONUS_PIPE",
+     "12platform": "TG_PIPES",
+     "13-2a": "TG_GRASS_NIGHT",
+     "13-3a": "TG_AIRSHIP",
+     "13castle": "TG_BOWSER_CASTLE",
+     "13normal": "TG_OVERWORLD_NIGHT",
+     "13pipeBonus": "TG_BONUS_BLUE",
+     "2-2a": "TG_DESERT_PINK_SKY",
+     "2castle": "TG_CASTLE_DESERT",
+     "2cheepCheep": "TG_GRASS_DESERT",
+     "2normal": "TG_DESERT_BLUE_SKY",
+     "2pipeBonus": "TG_BONUS_DESERT",
+     "3castle": "TG_CASTLE_WATER",
+     "3intro": "TG_WATER_OVERWORLD",
+     "3normal": "TG_WATER_OVERWORLD",
+     "3pipeBonus": "TG_BONUS",
+     "3platform": "TG_WATER_OVERWORLD",
+     "4castle": "TG_CASTLE_DARK",
+     "4normal": "TG_OVERWORLD_NIGHT",
+     "4pipeBonus": "TG_BONUS",
+     "4platform": "TG_OVERWORLD_NIGHT",
+     "5castle": "TG_CASTLE_ICE",
+     "5intro": "TG_ICE",
+     "5normal": "TG_ICE",
+     "5pipeBonus": "TG_BONUS_ICE",
+     "5platform": "TG_ICE",
+     "5underGround": "TG_UNDERGROUND_ICE",
+     "7-1c": "TG_OVERWORLD",
+     "8-1b": "TG_WATER_SWIMMING_MUD",
+     "8-2c": "TG_AIRSHIP_INNER",
+     "8platform": "TG_CLOUDS",
+     "9castle": "TG_WATER_OVERWORLD",
+     "9normal": "TG_WATER_OVERWORLD"
+    },
+    "Special": {
+     "3-2a": "TG_DESERT_BLUE_SKY",
+     "3-2b": "TG_GRASS_DESERT",
+     "6-2c": "TG_WATER_SWIMMING_ICE",
+     "8-2a": "TG_GRASS_NIGHT",
+     "8-2b": "TG_WATER_SWIMMING_MUD",
+     "8-3b": "TG_AIRSHIP_INNER"
+    }
+   }
+  },
+  "4": {
+   "game": "GameSuperMarioBros3Snes",
+   "groups": {
+    "TG_BLOCKS": [
+     1,
+     1
+    ],
+    "TG_BONUS_BLUE": [
+     12,
+     1
+    ],
+    "TG_BONUS_GREEN": [
+     12,
+     2
+    ],
+    "TG_BONUS_ICE": [
+     14,
+     2
+    ],
+    "TG_BOWSER_CASTLE": [
+     11,
+     1
+    ],
+    "TG_BOWSER_CASTLE_FINAL": [
+     11,
+     3
+    ],
+    "TG_BOWSER_CASTLE_WATER": [
+     11,
+     2
+    ],
+    "TG_CASTLE_BLUE": [
+     13,
+     1
+    ],
+    "TG_CASTLE_GRAY": [
+     13,
+     2
+    ],
+    "TG_CASTLE_ICE": [
+     14,
+     1
+    ],
+    "TG_CASTLE_WALL": [
+     9,
+     2
+    ],
+    "TG_CASTLE_WATER": [
+     13,
+     3
+    ],
+    "TG_CAVE": [
+     3,
+     1
+    ],
+    "TG_CAVE_BONUS": [
+     3,
+     3
+    ],
+    "TG_CAVE_ICE": [
+     3,
+     2
+    ],
+    "TG_DESERT_CASTLE": [
+     8,
+     3
+    ],
+    "TG_DESERT_DUNES": [
+     8,
+     2
+    ],
+    "TG_DESERT_HILLS": [
+     10,
+     3
+    ],
+    "TG_DESERT_PYRAMIDS": [
+     8,
+     1
+    ],
+    "TG_FOREST": [
+     1,
+     2
+    ],
+    "TG_FOREST_HILLS": [
+     10,
+     1
+    ],
+    "TG_FOREST_TREETOPS": [
+     1,
+     3
+    ],
+    "TG_NIGHT_HILLS": [
+     10,
+     2
+    ],
+    "TG_PIPES": [
+     6,
+     1
+    ],
+    "TG_PIPES_WATER": [
+     6,
+     2
+    ],
+    "TG_SKY": [
+     7,
+     1
+    ],
+    "TG_SKY_HILLS": [
+     7,
+     2
+    ],
+    "TG_SNOW_FOREST": [
+     2,
+     1
+    ],
+    "TG_SNOW_HILLS": [
+     2,
+     2
+    ],
+    "TG_TANKS_VOLCANOS": [
+     9,
+     1
+    ],
+    "TG_TANK_INNER": [
+     15,
+     1
+    ],
+    "TG_WATER": [
+     4,
+     1
+    ],
+    "TG_WATERFALLS_WAVES": [
+     5,
+     1
+    ]
+   },
+   "levels": {
+    "": {
+     "1-2c": "TG_CAVE_BONUS",
+     "2castle": "TG_CASTLE_WATER",
+     "2intro": "TG_WATERFALLS_WAVES",
+     "2normal": "TG_WATERFALLS_WAVES",
+     "2pipeBonus": "TG_BONUS_GREEN",
+     "3-2a": "TG_DESERT_HILLS",
+     "3castle": "TG_DESERT_CASTLE",
+     "3normal": "TG_DESERT_PYRAMIDS",
+     "3platform": "TG_DESERT_DUNES",
+     "4-1b": "TG_BONUS_ICE",
+     "4-2d": "TG_CAVE_BONUS",
+     "4castle": "TG_CASTLE_ICE",
+     "4intro": "TG_SNOW_FOREST",
+     "4normal": "TG_SNOW_FOREST",
+     "4platform": "TG_SNOW_HILLS",
+     "4underGround": "TG_CAVE_ICE",
+     "5normal": "TG_FOREST",
+     "5platform": "TG_FOREST_TREETOPS",
+     "6castle": "TG_CASTLE_GRAY",
+     "6cheepCheep": "TG_PIPES",
+     "6intro": "TG_PIPES",
+     "6normal": "TG_PIPES",
+     "6pipeBonus": "TG_BONUS_GREEN",
+     "6platform": "TG_PIPES",
+     "7castle": "TG_CASTLE_GRAY",
+     "7cheepCheep": "TG_SKY_HILLS",
+     "7intro": "TG_SKY",
+     "7normal": "TG_SKY",
+     "7pipeBonus": "TG_BONUS_GREEN",
+     "7platform": "TG_SKY_HILLS",
+     "8-2a": "TG_TANKS_VOLCANOS",
+     "8-3a": "TG_CASTLE_WALL",
+     "8-4c": "TG_BOWSER_CASTLE_FINAL",
+     "8castle": "TG_BOWSER_CASTLE",
+     "8normal": "TG_NIGHT_HILLS",
+     "8water": "TG_BOWSER_CASTLE_WATER",
+     "castle": "TG_CASTLE_BLUE",
+     "cheepCheep": "TG_WATERFALLS_WAVES",
+     "coinHeaven": "TG_SKY",
+     "intro": "TG_BLOCKS",
+     "normal": "TG_BLOCKS",
+     "pipeBonus": "TG_BONUS_BLUE",
+     "platform": "TG_FOREST_HILLS",
+     "underGround": "TG_CAVE",
+     "water": "TG_WATER"
+    },
+    "LostLevels": {
+     "10platform": "TG_BLOCKS",
+     "11castle": "TG_CASTLE_WATER",
+     "11intro": "TG_WATERFALLS_WAVES",
+     "11normal": "TG_WATERFALLS_WAVES",
+     "11platform": "TG_WATERFALLS_WAVES",
+     "12castle": "TG_CASTLE_GRAY",
+     "12cheepCheep": "TG_PIPES",
+     "12normal": "TG_PIPES",
+     "12pipeBonus": "TG_BONUS_GREEN",
+     "12platform": "TG_PIPES",
+     "13-2a": "TG_NIGHT_HILLS",
+     "13-3a": "TG_CASTLE_WALL",
+     "13castle": "TG_BOWSER_CASTLE",
+     "13normal": "TG_FOREST",
+     "2-2a": "TG_DESERT_DUNES",
+     "2castle": "TG_DESERT_CASTLE",
+     "2cheepCheep": "TG_DESERT_HILLS",
+     "2normal": "TG_DESERT_PYRAMIDS",
+     "3castle": "TG_CASTLE_WATER",
+     "3intro": "TG_WATERFALLS_WAVES",
+     "3normal": "TG_WATERFALLS_WAVES",
+     "3pipeBonus": "TG_BONUS_GREEN",
+     "3platform": "TG_WATERFALLS_WAVES",
+     "4-1b": "TG_WATER",
+     "4castle": "TG_CASTLE_BLUE",
+     "4normal": "TG_FOREST",
+     "4platform": "TG_FOREST_TREETOPS",
+     "5castle": "TG_CASTLE_ICE",
+     "5intro": "TG_SNOW_FOREST",
+     "5normal": "TG_SNOW_FOREST",
+     "5pipeBonus": "TG_BONUS_ICE",
+     "5platform": "TG_SNOW_HILLS",
+     "5underGround": "TG_CAVE_ICE",
+     "7-1c": "TG_BLOCKS",
+     "8-2c": "TG_TANK_INNER",
+     "8-4b": "TG_BOWSER_CASTLE_WATER",
+     "8platform": "TG_SKY",
+     "8water": "TG_WATER",
+     "9castle": "TG_WATERFALLS_WAVES",
+     "9normal": "TG_WATERFALLS_WAVES"
+    },
+    "Special": {
+     "1-2c": "TG_CAVE_BONUS",
+     "1-2d": "TG_FOREST_HILLS",
+     "3-2a": "TG_DESERT_PYRAMIDS",
+     "3-2b": "TG_DESERT_HILLS",
+     "4-2d": "TG_CAVE_BONUS",
+     "4-3b": "TG_SKY",
+     "6-2c": "TG_PIPES_WATER",
+     "8-1a": "TG_NIGHT_HILLS",
+     "8-2a": "TG_NIGHT_HILLS",
+     "8-2b": "TG_WATER",
+     "8-2c": "TG_CASTLE_WALL",
+     "8-3b": "TG_TANK_INNER",
+     "8-3c": "TG_TANKS_VOLCANOS"
+    }
+   }
+  },
+  "5": {
+   "game": "GameDemonReturns",
+   "groups": {
+    "TG_BONUS": [
+     2,
+     5
+    ],
+    "TG_CASTLE_1": [
+     4,
+     1
+    ],
+    "TG_CASTLE_2": [
+     4,
+     2
+    ],
+    "TG_CASTLE_3": [
+     4,
+     3
+    ],
+    "TG_CASTLE_4": [
+     4,
+     4
+    ],
+    "TG_CASTLE_4_WATER": [
+     4,
+     5
+    ],
+    "TG_COIN_HEAVEN_NORMAL": [
+     5,
+     1
+    ],
+    "TG_COIN_HEAVEN_SPECIAL": [
+     5,
+     2
+    ],
+    "TG_OVERWORLD_1": [
+     1,
+     1
+    ],
+    "TG_OVERWORLD_2": [
+     1,
+     2
+    ],
+    "TG_OVERWORLD_3": [
+     1,
+     3
+    ],
+    "TG_OVERWORLD_4": [
+     1,
+     4
+    ],
+    "TG_PLATFORM_1": [
+     3,
+     1
+    ],
+    "TG_PLATFORM_2": [
+     3,
+     2
+    ],
+    "TG_PLATFORM_3": [
+     3,
+     3
+    ],
+    "TG_PLATFORM_4": [
+     3,
+     4
+    ],
+    "TG_UNDERGROUND_1": [
+     2,
+     1
+    ],
+    "TG_UNDERGROUND_2": [
+     2,
+     2
+    ],
+    "TG_UNDERGROUND_3": [
+     2,
+     3
+    ],
+    "TG_UNDERGROUND_4": [
+     2,
+     4
+    ],
+    "TG_WATER_1": [
+     6,
+     1
+    ],
+    "TG_WATER_2": [
+     6,
+     2
+    ],
+    "TG_WATER_3": [
+     6,
+     3
+    ],
+    "TG_WATER_4": [
+     6,
+     4
+    ]
+   },
+   "levels": {
+    "": {
+     "3castle": "TG_CASTLE_2",
+     "3cheepCheep": "TG_PLATFORM_2",
+     "3intro": "TG_OVERWORLD_2",
+     "3normal": "TG_OVERWORLD_2",
+     "3platform": "TG_PLATFORM_2",
+     "3underGround": "TG_UNDERGROUND_2",
+     "3water": "TG_WATER_2",
+     "4castle": "TG_CASTLE_2",
+     "4cheepCheep": "TG_PLATFORM_2",
+     "4intro": "TG_OVERWORLD_2",
+     "4normal": "TG_OVERWORLD_2",
+     "4platform": "TG_PLATFORM_2",
+     "4underGround": "TG_UNDERGROUND_2",
+     "4water": "TG_WATER_2",
+     "5castle": "TG_CASTLE_3",
+     "5cheepCheep": "TG_PLATFORM_3",
+     "5intro": "TG_OVERWORLD_3",
+     "5normal": "TG_OVERWORLD_3",
+     "5platform": "TG_PLATFORM_3",
+     "5underGround": "TG_UNDERGROUND_3",
+     "5water": "TG_WATER_3",
+     "6castle": "TG_CASTLE_3",
+     "6cheepCheep": "TG_PLATFORM_3",
+     "6intro": "TG_OVERWORLD_3",
+     "6normal": "TG_OVERWORLD_3",
+     "6platform": "TG_PLATFORM_3",
+     "6underGround": "TG_UNDERGROUND_3",
+     "6water": "TG_WATER_3",
+     "7castle": "TG_CASTLE_4",
+     "7cheepCheep": "TG_PLATFORM_4",
+     "7intro": "TG_OVERWORLD_4",
+     "7normal": "TG_OVERWORLD_4",
+     "7platform": "TG_PLATFORM_4",
+     "7underGround": "TG_UNDERGROUND_4",
+     "7water": "TG_WATER_4",
+     "8castle": "TG_CASTLE_4",
+     "8cheepCheep": "TG_PLATFORM_4",
+     "8intro": "TG_OVERWORLD_4",
+     "8normal": "TG_OVERWORLD_4",
+     "8platform": "TG_PLATFORM_4",
+     "8underGround": "TG_UNDERGROUND_4",
+     "8water": "TG_CASTLE_4_WATER",
+     "castle": "TG_CASTLE_1",
+     "cheepCheep": "TG_PLATFORM_1",
+     "coinHeaven": "TG_COIN_HEAVEN_NORMAL",
+     "intro": "TG_OVERWORLD_1",
+     "normal": "TG_OVERWORLD_1",
+     "pipeBonus": "TG_BONUS",
+     "platform": "TG_PLATFORM_1",
+     "underGround": "TG_UNDERGROUND_1",
+     "water": "TG_WATER_1"
+    },
+    "LostLevels": {
+     "10-3a": "TG_COIN_HEAVEN_NORMAL",
+     "11castle": "TG_CASTLE_2",
+     "11cheepCheep": "TG_PLATFORM_2",
+     "11intro": "TG_OVERWORLD_2",
+     "11normal": "TG_OVERWORLD_2",
+     "11platform": "TG_PLATFORM_2",
+     "11underGround": "TG_UNDERGROUND_2",
+     "11water": "TG_WATER_2",
+     "12castle": "TG_CASTLE_3",
+     "12cheepCheep": "TG_PLATFORM_3",
+     "12intro": "TG_OVERWORLD_3",
+     "12normal": "TG_OVERWORLD_3",
+     "12platform": "TG_PLATFORM_3",
+     "12underGround": "TG_UNDERGROUND_3",
+     "12water": "TG_WATER_3",
+     "13castle": "TG_CASTLE_4",
+     "13cheepCheep": "TG_PLATFORM_4",
+     "13intro": "TG_OVERWORLD_4",
+     "13normal": "TG_OVERWORLD_4",
+     "13platform": "TG_PLATFORM_4",
+     "13underGround": "TG_UNDERGROUND_4",
+     "13water": "TG_WATER_4",
+     "8-1b": "TG_WATER_4",
+     "8-2b": "TG_COIN_HEAVEN_NORMAL",
+     "8-3a": "TG_COIN_HEAVEN_NORMAL",
+     "9-3a": "TG_OVERWORLD_3"
+    },
+    "Special": {
+     "6-2d": "TG_UNDERGROUND_3",
+     "8-2b": "TG_WATER_4"
+    }
+   }
+  },
+  "6": {
+   "game": "GameBlasterMaster",
+   "groups": {
+    "TG_AREA_1_1": [
+     1,
+     1
+    ],
+    "TG_AREA_1_2": [
+     2,
+     1
+    ],
+    "TG_AREA_1_3": [
+     2,
+     2
+    ],
+    "TG_AREA_1_4": [
+     1,
+     2
+    ],
+    "TG_AREA_2_1": [
+     3,
+     1
+    ],
+    "TG_AREA_2_2": [
+     2,
+     3
+    ],
+    "TG_AREA_2_2_B": [
+     2,
+     4
+    ],
+    "TG_AREA_2_3": [
+     4,
+     1
+    ],
+    "TG_AREA_2_4": [
+     4,
+     2
+    ],
+    "TG_AREA_3_1": [
+     5,
+     1
+    ],
+    "TG_AREA_3_2": [
+     5,
+     2
+    ],
+    "TG_AREA_3_3": [
+     6,
+     1
+    ],
+    "TG_AREA_3_4": [
+     5,
+     3
+    ],
+    "TG_AREA_4_1": [
+     7,
+     1
+    ],
+    "TG_AREA_4_2": [
+     7,
+     2
+    ],
+    "TG_AREA_4_3": [
+     8,
+     1
+    ],
+    "TG_AREA_4_4": [
+     8,
+     2
+    ],
+    "TG_AREA_5_1": [
+     13,
+     1
+    ],
+    "TG_AREA_5_2": [
+     13,
+     2
+    ],
+    "TG_AREA_5_3": [
+     13,
+     3
+    ],
+    "TG_AREA_5_4": [
+     13,
+     4
+    ],
+    "TG_AREA_6_1": [
+     11,
+     1
+    ],
+    "TG_AREA_6_2": [
+     11,
+     2
+    ],
+    "TG_AREA_6_3": [
+     12,
+     1
+    ],
+    "TG_AREA_6_4": [
+     12,
+     2
+    ],
+    "TG_AREA_7_1": [
+     9,
+     1
+    ],
+    "TG_AREA_7_2": [
+     9,
+     2
+    ],
+    "TG_AREA_7_3": [
+     10,
+     1
+    ],
+    "TG_AREA_7_4": [
+     10,
+     2
+    ],
+    "TG_AREA_8_1": [
+     14,
+     1
+    ],
+    "TG_AREA_8_2": [
+     15,
+     1
+    ],
+    "TG_AREA_8_3": [
+     15,
+     2
+    ],
+    "TG_AREA_8_4": [
+     16,
+     1
+    ],
+    "TG_AREA_8_4_WATER": [
+     13,
+     5
+    ]
+   },
+   "levels": {
+    "": {
+     "1-2c": "TG_AREA_1_3",
+     "2-2c": "TG_AREA_2_3",
+     "2castle": "TG_AREA_2_4",
+     "2cheepCheep": "TG_AREA_2_3",
+     "2coinHeaven": "TG_AREA_2_3",
+     "2intro": "TG_AREA_2_1",
+     "2normal": "TG_AREA_2_1",
+     "2pipeBonus": "TG_AREA_2_3",
+     "2platform": "TG_AREA_2_3",
+     "2underGround": "TG_AREA_2_3",
+     "3-2a": "TG_AREA_3_3",
+     "3castle": "TG_AREA_3_4",
+     "3coinHeaven": "TG_AREA_3_2",
+     "3intro": "TG_AREA_3_1",
+     "3normal": "TG_AREA_3_1",
+     "3pipeBonus": "TG_AREA_3_3",
+     "3platform": "TG_AREA_3_2",
+     "3underGround": "TG_AREA_3_3",
+     "4castle": "TG_AREA_4_4",
+     "4coinHeaven": "TG_AREA_4_3",
+     "4intro": "TG_AREA_4_1",
+     "4normal": "TG_AREA_4_1",
+     "4pipeBonus": "TG_AREA_4_2",
+     "4platform": "TG_AREA_4_3",
+     "4underGround": "TG_AREA_4_2",
+     "5-2a": "TG_AREA_7_2",
+     "5castle": "TG_AREA_7_4",
+     "5coinHeaven": "TG_AREA_7_3",
+     "5intro": "TG_AREA_7_1",
+     "5normal": "TG_AREA_7_1",
+     "5pipeBonus": "TG_AREA_7_2",
+     "5platform": "TG_AREA_7_3",
+     "5underGround": "TG_AREA_7_2",
+     "5water": "TG_AREA_5_2",
+     "6-2a": "TG_AREA_6_2",
+     "6castle": "TG_AREA_6_4",
+     "6coinHeaven": "TG_AREA_6_4",
+     "6intro": "TG_AREA_6_1",
+     "6normal": "TG_AREA_6_1",
+     "6pipeBonus": "TG_AREA_6_3",
+     "6platform": "TG_AREA_6_3",
+     "6underGround": "TG_AREA_6_3",
+     "6water": "TG_AREA_5_2",
+     "7castle": "TG_AREA_5_4",
+     "7cheepCheep": "TG_AREA_5_3",
+     "7intro": "TG_AREA_5_1",
+     "7normal": "TG_AREA_5_1",
+     "7pipeBonus": "TG_AREA_5_3",
+     "7platform": "TG_AREA_5_3",
+     "7underGround": "TG_AREA_5_3",
+     "7water": "TG_AREA_5_2",
+     "8-2a": "TG_AREA_8_2",
+     "8-3a": "TG_AREA_8_3",
+     "8castle": "TG_AREA_8_4",
+     "8coinHeaven": "TG_AREA_8_1",
+     "8intro": "TG_AREA_8_1",
+     "8normal": "TG_AREA_8_1",
+     "8pipeBonus": "TG_AREA_8_3",
+     "8platform": "TG_AREA_8_1",
+     "8underGround": "TG_AREA_8_3",
+     "8water": "TG_AREA_8_4_WATER",
+     "castle": "TG_AREA_1_4",
+     "cheepCheep": "TG_AREA_1_3",
+     "coinHeaven": "TG_AREA_1_3",
+     "intro": "TG_AREA_1_1",
+     "normal": "TG_AREA_1_1",
+     "pipeBonus": "TG_AREA_1_2",
+     "platform": "TG_AREA_1_3",
+     "underGround": "TG_AREA_1_2",
+     "water": "TG_AREA_2_2"
+    },
+    "LostLevels": {
+     "1-2d": "TG_AREA_1_3",
+     "10-2c": "TG_AREA_1_3",
+     "11-1a": "TG_AREA_3_1",
+     "11-1b": "TG_AREA_3_2",
+     "11-2a": "TG_AREA_3_1",
+     "11-2b": "TG_AREA_2_2_B",
+     "11-2c": "TG_AREA_3_2",
+     "11-3a": "TG_AREA_3_2",
+     "11-4a": "TG_AREA_3_4",
+     "11-4b": "TG_AREA_3_2",
+     "12-1a": "TG_AREA_7_1",
+     "12-1b": "TG_AREA_7_2",
+     "12-1c": "TG_AREA_7_3",
+     "12-2a": "TG_AREA_7_2",
+     "12-3a": "TG_AREA_7_3",
+     "12-4a": "TG_AREA_7_4",
+     "13-1a": "TG_AREA_8_1",
+     "13-1b": "TG_AREA_8_3",
+     "13-2a": "TG_AREA_8_2",
+     "13-2b": "TG_AREA_8_3",
+     "13-2c": "TG_AREA_8_1",
+     "13-3a": "TG_AREA_8_3",
+     "13-4a": "TG_AREA_8_4",
+     "13-4b": "TG_AREA_8_2",
+     "13-4c": "TG_AREA_8_3",
+     "13-4d": "TG_AREA_8_4",
+     "3-2a": "TG_AREA_3_1",
+     "3-2b": "TG_AREA_2_2_B",
+     "3-3a": "TG_AREA_3_2",
+     "4-1b": "TG_AREA_5_2",
+     "4-2a": "TG_AREA_4_3",
+     "5-2a": "TG_AREA_7_1",
+     "5-2c": "TG_AREA_7_3",
+     "6-2a": "TG_AREA_6_1",
+     "6-2c": "TG_AREA_6_3",
+     "6-3a": "TG_AREA_6_3",
+     "8-2b": "TG_AREA_8_3",
+     "8-3a": "TG_AREA_8_3",
+     "9-1a": "TG_AREA_8_4",
+     "9-1b": "TG_AREA_5_2",
+     "9-2a": "TG_AREA_8_4_WATER",
+     "9-3a": "TG_AREA_8_2",
+     "9-3b": "TG_AREA_8_3",
+     "9-4a": "TG_AREA_8_4_WATER"
+    },
+    "Special": {
+     "2-2d": "TG_AREA_2_3",
+     "3-1b": "TG_AREA_2_2_B",
+     "3-2a": "TG_AREA_3_2",
+     "3-2b": "TG_AREA_3_3",
+     "4-2c": "TG_AREA_4_3",
+     "8-2b": "TG_AREA_8_4_WATER",
+     "8-2c": "TG_AREA_8_2",
+     "8-3a": "TG_AREA_8_2",
+     "8-3b": "TG_AREA_8_3",
+     "8-3c": "TG_AREA_8_2"
+    }
+   }
+  },
+  "7": {
+   "game": "GameInvisible",
+   "groups": {
+    "TG_BLACK": [
+     1,
+     3
+    ],
+    "TG_DAY": [
+     1,
+     1
+    ],
+    "TG_NIGHT": [
+     1,
+     2
+    ],
+    "TG_WATER": [
+     1,
+     4
+    ],
+    "TG_WATER_NIGHT": [
+     1,
+     5
+    ]
+   },
+   "levels": {
+    "": {
+     "3coinHeaven": "TG_NIGHT",
+     "3normal": "TG_NIGHT",
+     "3platform": "TG_NIGHT",
+     "6coinHeaven": "TG_NIGHT",
+     "6normal": "TG_NIGHT",
+     "6platform": "TG_NIGHT",
+     "castle": "TG_BLACK",
+     "cheepCheep": "TG_DAY",
+     "coinHeaven": "TG_DAY",
+     "intro": "TG_DAY",
+     "normal": "TG_DAY",
+     "pipeBonus": "TG_BLACK",
+     "platform": "TG_DAY",
+     "underGround": "TG_BLACK",
+     "water": "TG_WATER"
+    },
+    "LostLevels": {
+     "12cheepCheep": "TG_NIGHT",
+     "12normal": "TG_NIGHT",
+     "12platform": "TG_NIGHT",
+     "2cheepCheep": "TG_NIGHT",
+     "2normal": "TG_NIGHT",
+     "3normal": "TG_DAY",
+     "3platform": "TG_DAY",
+     "6cheepCheep": "TG_DAY",
+     "6normal": "TG_DAY",
+     "7normal": "TG_NIGHT",
+     "7platform": "TG_NIGHT",
+     "9-4a": "TG_WATER_NIGHT",
+     "9coinHeaven": "TG_NIGHT"
+    },
+    "Special": {
+     "3-1b": "TG_WATER_NIGHT",
+     "6-2c": "TG_WATER_NIGHT",
+     "6-2e": "TG_WATER_NIGHT"
+    }
+   }
+  },
+  "8": {
+   "game": "GameSuperMarioBrosAtari",
+   "groups": {
+    "TG_CASTLE": [
+     5,
+     1
+    ],
+    "TG_CASTLE_OVERWORLD": [
+     8,
+     1
+    ],
+    "TG_CASTLE_WATER": [
+     5,
+     2
+    ],
+    "TG_CLOUDS": [
+     6,
+     1
+    ],
+    "TG_COIN_HEAVEN": [
+     3,
+     1
+    ],
+    "TG_COIN_HEAVEN_BLUE": [
+     3,
+     3
+    ],
+    "TG_COIN_HEAVEN_GRAY": [
+     3,
+     4
+    ],
+    "TG_COIN_HEAVEN_NIGHT": [
+     3,
+     2
+    ],
+    "TG_MUSHROOM_PLATFORM": [
+     2,
+     1
+    ],
+    "TG_OVERWORLD": [
+     1,
+     1
+    ],
+    "TG_OVERWORLD_GRAY": [
+     1,
+     5
+    ],
+    "TG_OVERWORLD_NIGHT": [
+     1,
+     2
+    ],
+    "TG_OVERWORLD_SNOW": [
+     1,
+     3
+    ],
+    "TG_OVERWORLD_SNOW_NIGHT": [
+     1,
+     4
+    ],
+    "TG_OVERWORLD_WATER": [
+     7,
+     1
+    ],
+    "TG_UNDERGROUND": [
+     1,
+     6
+    ],
+    "TG_UNDERGROUND_SCENERY": [
+     1,
+     8
+    ],
+    "TG_UNDERGROUND_WATER": [
+     1,
+     7
+    ],
+    "TG_WATER": [
+     4,
+     1
+    ],
+    "TG_WATER_GRAY": [
+     7,
+     2
+    ],
+    "TG_WATER_NIGHT": [
+     4,
+     2
+    ]
+   },
+   "levels": {
+    "": {
+     "3coinHeaven": "TG_COIN_HEAVEN_NIGHT",
+     "3normal": "TG_OVERWORLD_SNOW_NIGHT",
+     "3platform": "TG_OVERWORLD_NIGHT",
+     "4normal": "TG_MUSHROOM_PLATFORM",
+     "4platform": "TG_MUSHROOM_PLATFORM",
+     "5normal": "TG_OVERWORLD_SNOW",
+     "6coinHeaven": "TG_COIN_HEAVEN_NIGHT",
+     "6normal": "TG_OVERWORLD_NIGHT",
+     "6platform": "TG_OVERWORLD_GRAY",
+     "7-2c": "TG_OVERWORLD",
+     "7normal": "TG_OVERWORLD_SNOW",
+     "8water": "TG_CASTLE_WATER",
+     "castle": "TG_CASTLE",
+     "cheepCheep": "TG_OVERWORLD",
+     "coinHeaven": "TG_COIN_HEAVEN",
+     "intro": "TG_OVERWORLD",
+     "normal": "TG_OVERWORLD",
+     "pipeBonus": "TG_UNDERGROUND",
+     "platform": "TG_OVERWORLD",
+     "underGround": "TG_UNDERGROUND",
+     "water": "TG_WATER"
+    },
+    "LostLevels": {
+     "10-2a": "TG_OVERWORLD",
+     "10-2c": "TG_CLOUDS",
+     "10normal": "TG_MUSHROOM_PLATFORM",
+     "10platform": "TG_MUSHROOM_PLATFORM",
+     "12-3a": "TG_OVERWORLD_GRAY",
+     "12cheepCheep": "TG_OVERWORLD_NIGHT",
+     "12normal": "TG_OVERWORLD_NIGHT",
+     "12platform": "TG_OVERWORLD_NIGHT",
+     "13-4b": "TG_OVERWORLD",
+     "13normal": "TG_OVERWORLD_SNOW",
+     "2cheepCheep": "TG_OVERWORLD_NIGHT",
+     "2normal": "TG_OVERWORLD_NIGHT",
+     "3-2a": "TG_OVERWORLD",
+     "3-2c": "TG_OVERWORLD",
+     "3coinHeaven": "TG_COIN_HEAVEN",
+     "3normal": "TG_OVERWORLD_SNOW",
+     "3platform": "TG_OVERWORLD_SNOW",
+     "4normal": "TG_MUSHROOM_PLATFORM",
+     "4platform": "TG_MUSHROOM_PLATFORM",
+     "5-2a": "TG_OVERWORLD",
+     "5-2c": "TG_OVERWORLD",
+     "5-2d": "TG_OVERWORLD",
+     "5normal": "TG_OVERWORLD_SNOW",
+     "6cheepCheep": "TG_OVERWORLD",
+     "6intro": "TG_OVERWORLD",
+     "6normal": "TG_OVERWORLD",
+     "7normal": "TG_OVERWORLD_SNOW_NIGHT",
+     "7platform": "TG_OVERWORLD_GRAY",
+     "8-1a": "TG_OVERWORLD_SNOW",
+     "8-1c": "TG_OVERWORLD_SNOW",
+     "8-4b": "TG_CASTLE",
+     "8normal": "TG_MUSHROOM_PLATFORM",
+     "8platform": "TG_CLOUDS",
+     "9-3a": "TG_CASTLE_OVERWORLD",
+     "9-4a": "TG_WATER_GRAY",
+     "9coinHeaven": "TG_COIN_HEAVEN_GRAY",
+     "9water": "TG_OVERWORLD_WATER"
+    },
+    "Special": {
+     "2-2c": "TG_UNDERGROUND_SCENERY",
+     "3-1b": "TG_WATER_NIGHT",
+     "3-2b": "TG_MUSHROOM_PLATFORM",
+     "4-1b": "TG_COIN_HEAVEN",
+     "4-3b": "TG_COIN_HEAVEN_BLUE",
+     "6-2c": "TG_UNDERGROUND_WATER",
+     "6-2e": "TG_WATER_NIGHT",
+     "8-1a": "TG_MUSHROOM_PLATFORM",
+     "8-2a": "TG_MUSHROOM_PLATFORM",
+     "8-2b": "TG_WATER"
+    }
+   }
+  },
+  "9": {
+   "game": "GameZeldaAdventureOfLink",
+   "groups": {
+    "TG_CAVE_DARK": [
+     2,
+     1
+    ],
+    "TG_CAVE_LAVA": [
+     2,
+     3
+    ],
+    "TG_CAVE_LIGHT": [
+     2,
+     2
+    ],
+    "TG_DESERT_BROWN_CACTI": [
+     6,
+     2
+    ],
+    "TG_DESERT_GREEN_CACTI": [
+     6,
+     1
+    ],
+    "TG_FOREST_LEAVES": [
+     5,
+     1
+    ],
+    "TG_FOREST_TREES": [
+     4,
+     1
+    ],
+    "TG_GRASS": [
+     1,
+     1
+    ],
+    "TG_GRASS_PILLARS": [
+     1,
+     2
+    ],
+    "TG_PALACE_1": [
+     7,
+     1
+    ],
+    "TG_PALACE_2": [
+     8,
+     1
+    ],
+    "TG_PALACE_3": [
+     9,
+     1
+    ],
+    "TG_PALACE_4": [
+     10,
+     1
+    ],
+    "TG_PALACE_5": [
+     11,
+     1
+    ],
+    "TG_PALACE_6": [
+     12,
+     1
+    ],
+    "TG_PALACE_7": [
+     13,
+     1
+    ],
+    "TG_PALACE_8": [
+     14,
+     1
+    ],
+    "TG_PALACE_8_WATER": [
+     15,
+     1
+    ],
+    "TG_SEA": [
+     2,
+     4
+    ],
+    "TG_SKY": [
+     2,
+     5
+    ],
+    "TG_SKY_NIGHT": [
+     2,
+     6
+    ],
+    "TG_SWAMP": [
+     1,
+     3
+    ],
+    "TG_WATER": [
+     3,
+     1
+    ],
+    "TG_WATER_NIGHT": [
+     3,
+     2
+    ]
+   },
+   "levels": {
+    "": {
+     "1-2d": "TG_SEA",
+     "2-2c": "TG_SEA",
+     "2castle": "TG_PALACE_2",
+     "2intro": "TG_SWAMP",
+     "2normal": "TG_SWAMP",
+     "3castle": "TG_PALACE_3",
+     "3coinHeaven": "TG_SKY_NIGHT",
+     "3normal": "TG_FOREST_TREES",
+     "3platform": "TG_FOREST_TREES",
+     "3water": "TG_WATER_NIGHT",
+     "4-2c": "TG_SEA",
+     "4-2e": "TG_SEA",
+     "4castle": "TG_PALACE_4",
+     "4intro": "TG_GRASS_PILLARS",
+     "4normal": "TG_GRASS_PILLARS",
+     "5castle": "TG_PALACE_5",
+     "5normal": "TG_DESERT_GREEN_CACTI",
+     "6castle": "TG_PALACE_6",
+     "6coinHeaven": "TG_SKY_NIGHT",
+     "6normal": "TG_FOREST_LEAVES",
+     "6platform": "TG_FOREST_LEAVES",
+     "6water": "TG_WATER_NIGHT",
+     "7-2c": "TG_SEA",
+     "7castle": "TG_PALACE_7",
+     "7intro": "TG_DESERT_BROWN_CACTI",
+     "7normal": "TG_DESERT_BROWN_CACTI",
+     "8castle": "TG_PALACE_8",
+     "8normal": "TG_CAVE_LAVA",
+     "8water": "TG_PALACE_8_WATER",
+     "castle": "TG_PALACE_1",
+     "cheepCheep": "TG_SEA",
+     "coinHeaven": "TG_SKY",
+     "intro": "TG_GRASS",
+     "normal": "TG_GRASS",
+     "pipeBonus": "TG_CAVE_LIGHT",
+     "platform": "TG_SEA",
+     "underGround": "TG_CAVE_DARK",
+     "water": "TG_WATER"
+    },
+    "LostLevels": {
+     "1-2d": "TG_SEA",
+     "10-2c": "TG_SEA",
+     "10castle": "TG_PALACE_2",
+     "10intro": "TG_SWAMP",
+     "10normal": "TG_SWAMP",
+     "11-1b": "TG_SKY_NIGHT",
+     "11castle": "TG_PALACE_7",
+     "11intro": "TG_FOREST_LEAVES",
+     "11normal": "TG_FOREST_LEAVES",
+     "11platform": "TG_FOREST_LEAVES",
+     "12castle": "TG_PALACE_6",
+     "12cheepCheep": "TG_DESERT_BROWN_CACTI",
+     "12normal": "TG_DESERT_BROWN_CACTI",
+     "12platform": "TG_DESERT_BROWN_CACTI",
+     "13-2c": "TG_SKY_NIGHT",
+     "13castle": "TG_PALACE_8",
+     "13normal": "TG_CAVE_LAVA",
+     "2castle": "TG_PALACE_2",
+     "2cheepCheep": "TG_FOREST_TREES",
+     "2coinHeaven": "TG_SKY_NIGHT",
+     "2normal": "TG_FOREST_TREES",
+     "3-2c": "TG_SEA",
+     "3castle": "TG_PALACE_3",
+     "3coinHeaven": "TG_SKY",
+     "3intro": "TG_SWAMP",
+     "3normal": "TG_SWAMP",
+     "3water": "TG_WATER",
+     "4castle": "TG_PALACE_4",
+     "4normal": "TG_DESERT_GREEN_CACTI",
+     "5-2c": "TG_SEA",
+     "5castle": "TG_PALACE_5",
+     "5intro": "TG_DESERT_BROWN_CACTI",
+     "5normal": "TG_DESERT_BROWN_CACTI",
+     "6-2c": "TG_SEA",
+     "6castle": "TG_PALACE_6",
+     "6intro": "TG_GRASS_PILLARS",
+     "6normal": "TG_GRASS_PILLARS",
+     "6water": "TG_WATER",
+     "7castle": "TG_PALACE_7",
+     "7normal": "TG_FOREST_LEAVES",
+     "8-1b": "TG_WATER",
+     "8castle": "TG_PALACE_8",
+     "8coinHeaven": "TG_SKY",
+     "8normal": "TG_CAVE_LAVA",
+     "8platform": "TG_SKY",
+     "9-3a": "TG_GRASS_PILLARS",
+     "9-4a": "TG_WATER_NIGHT",
+     "B-2b": "TG_WATER_NIGHT"
+    },
+    "Special": {
+     "1-2d": "TG_SEA",
+     "2-2c": "TG_CAVE_DARK",
+     "2-2d": "TG_SEA",
+     "2-4b": "TG_SEA",
+     "3-2b": "TG_SWAMP",
+     "4-1b": "TG_SKY",
+     "4-2a": "TG_GRASS_PILLARS",
+     "6-2d": "TG_FOREST_LEAVES",
+     "8-1a": "TG_CAVE_LAVA",
+     "8-2a": "TG_CAVE_LAVA",
+     "8-2b": "TG_WATER_NIGHT",
+     "8-3b": "TG_CAVE_LAVA"
+    }
+   }
+  }
+ }
+}

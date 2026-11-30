@@ -35,8 +35,8 @@
 ## Subfase 2C: Paletas, temas, skins y fondos
 **Objetivo:** colores correctos por mundo y skin, y fondos en capas.
 - [x] 2C.1 Documentar (formato leido; el motor que lo usa sigue pendiente) y portar el formato de filas de paleta (`Palette Key`: base, nueva, extendida, flash, retardo de frame).
-- [ ] 2C.2 Motor de reemplazo de paleta (shader o pre-render de texturas) con cache.
-- [~] 2C.3 Temas: bloque de tema por tipo de area, ciclado manual (T, debug) y color de cielo por tema. PENDIENTE: tablas tema/set por nivel (clase Games) y cambio entre areas.
+- [x] 2C.2 Motor de reemplazo de paleta (pre-render de texturas) para hojas de tema y mapa. Paletas de personaje/enemigos: pendiente (2C.6 / Fases 3-4). Sin cache por (skin,grupo) todavia: se recalcula al cambiar.
+- [x] 2C.3 Tema y set por nivel y skin: tablas extraidas del AS3 (`tools/extract_themes.py` -> `web/src/data/themeTables.json`), busqueda como `Themes.determineTheme`. Cambio de tema entre areas: pendiente (Fase 3, al haber tuberias).
 - [ ] 2C.4 Fondos `bg_*` / `fg_*` en capas con parallax segun convencion de nombres.
 - [x] 2C.5 Skins (hojas `BmdInfo`): seleccion en caliente con N (debug), carga bajo demanda. La hoja Enemy se usara en la Fase 4.
 - [ ] 2C.6 Efectos de paleta: parpadeo de estrella, flash al recoger poder.
@@ -53,7 +53,7 @@
 
 ## Estado al cerrar la Fase 2
 - 2A y 2B completas (atlas, sprites reales, hitboxes 26x30 / 26x56, crecer 13 frames, dano 18 frames, invulnerabilidad, muerte, pruebas de estados).
-- 2C parcial: skins y temas seleccionables; **pendientes** el motor de paletas (2C.2), fondos `bg_*` (2C.4), efectos de paleta (2C.6) y las tablas tema/set por nivel (2C.3).
+- 2C parcial: skins, temas y motor de paletas para hojas de tema y mapa (ver 2E); **pendientes** fondos `bg_*` (2C.4), paletas de personaje y efectos de paleta (2C.6).
 - Hallazgos: los niveles traen variantes por dificultad (se filtran, por defecto normal); las hojas PNG estan a 1x y el atlas a 2x (se escalan al cargar); algunos adornos (nubes, colinas) solo existen en el bloque del tema 1, por lo que desaparecen al ciclar temas hasta que existan las tablas por nivel.
 
 ## Correcciones tras la primera prueba (2D)
@@ -64,3 +64,14 @@
 - Numeracion: skins y temas se muestran desde 0 (el indice interno de tema sigue siendo 1..16 como `GraphicsManager`).
 - Depuracion: `?debug&col=N` coloca a Mario en la columna N.
 - Pendiente (2C, ver arriba): motor de paletas (fondos celestes/verdes/rojos en tubos, castillo y suelo-nube, paleta de bloques `?`), tablas de tema/set por nivel (arbustos, nubes, castillo), animacion real de bloques `?`.
+
+## Subfase 2E: motor de paletas y tablas de tema (hecho)
+Hallazgos (fuente AS3):
+- `ThemeGroup(theme, set)`: `theme` = bloque (1..16) de la hoja de tema **y** columna de la hoja de paletas; `set` = fila de la hoja de paletas. El juego de cada skin tiene su propia tabla (`Game*.as`, `setUpLevelThemes`); clave de busqueda: id completo (`1-1a`), mundo+tipo (`1normal`), tipo (`normal`), primero en el pack de mapas activo y luego en la general. SMB: subterraneo = tema 1 set 6 (el mismo bloque de tema recoloreado, no otro bloque).
+- Hoja de paletas `BmdInfo_palette_NNN` (por skin): por columna de tema, 3 tipos (mapa/enemigos/interfaz) de 21 px; fila y = numero de item + 100*set. Primer color de fila = indicador (Palette Key). Se recolorea solo si la fila de salida empieza por amarillo o rojo.
+- Items < 40 pertenecen a la hoja de tema (entrada = set 0 del tema, salida = set del grupo); items >= 40 a la hoja de mapa (entrada = set 0 tema 0). Rectangulos por item: `GraphicsManager.MAP_INFO_ARR` -> `web/src/data/mapItems.json`.
+- Reemplazo = `BitmapData.threshold("==")` sobre el ARGB completo, item por item, solo dentro de sus rectangulos. Un color de salida ausente se trata como 0 (transparente), igual que `uint(undefined)`.
+- Bug propio corregido: la textura 2x de una hoja se creaba con el tamano de la primera skin; al cambiar a una hoja de otro tamano se recortaba (explicaba tiles ausentes, p. ej. skin 7). Ahora se recrea al cambiar de tamano.
+Implementacion: `core/paletteSheet.ts`, `core/themes.ts`, `graphics/recolor.ts`, `PlayScene.useSkin/applyGroup`. Pruebas: `tests/palette.ts`.
+Comportamiento: al cambiar de skin (N) se elige el tema que ese juego asigna al nivel; T recorre todos los grupos de tema del juego del skin (el HUD muestra juego, nombre y (tema,set)).
+Pendiente: fondos `bg_*` (el cielo sigue siendo un color provisional segun el nombre del grupo; hills/nubes que en algunos skins son fondos no aparecen), paletas de Mario (fuego/estrella), ciclo real de animacion de bloques `?`, tema por area al cambiar de area. Los resultados de la prueba del usuario por skin/tema deben revisarse otra vez con este motor.

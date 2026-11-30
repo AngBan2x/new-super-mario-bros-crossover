@@ -1,0 +1,54 @@
+/**
+ * Recoloreado de hojas por paleta (port de GraphicsManager.recolorItems).
+ * Para cada item se reemplazan, dentro de sus rectangulos, los colores de la fila de entrada por los de la fila de salida
+ * (BitmapData.threshold "==" sobre el valor ARGB completo), uno tras otro y en orden.
+ */
+import mapItems from '../data/mapItems.json' with { type: 'json' };
+import { ITEM_NUM_MAP_REG_START, PaletteSheet, THEME_TYPE, replacementsFor } from '../core/paletteSheet.ts';
+
+interface ItemInfo { name: string; recolor: boolean; rects: number[][] }
+const ITEMS = mapItems as unknown as Record<string, ItemInfo>;
+
+export type SheetKind = 'theme' | 'map';
+
+/** Pixeles RGBA (orden de bytes de ImageData) -> reemplazo de color ARGB en un rectangulo. */
+function replaceInRect(img: { data: Uint8ClampedArray | Uint8Array; width: number; height: number },
+  rx: number, ry: number, rw: number, rh: number, from: number, to: number): void {
+  const fa = from >>> 24, fr = (from >>> 16) & 255, fg = (from >>> 8) & 255, fb = from & 255;
+  const ta = to >>> 24, tr = (to >>> 16) & 255, tg = (to >>> 8) & 255, tb = to & 255;
+  const d = img.data;
+  const x1 = Math.min(img.width, rx + rw), y1 = Math.min(img.height, ry + rh);
+  for (let y = Math.max(0, ry); y < y1; y++) {
+    for (let x = Math.max(0, rx); x < x1; x++) {
+      const i = (y * img.width + x) * 4;
+      // Un pixel totalmente transparente equivale a 0x00000000 (en Flash la comparacion es sobre el valor completo).
+      const pa = d[i + 3]!;
+      const pr = pa === 0 ? 0 : d[i]!, pg = pa === 0 ? 0 : d[i + 1]!, pb = pa === 0 ? 0 : d[i + 2]!;
+      if (pa === fa && pr === fr && pg === fg && pb === fb) {
+        d[i] = tr; d[i + 1] = tg; d[i + 2] = tb; d[i + 3] = ta;
+      }
+    }
+  }
+}
+
+/**
+ * Recolorea `img` (hoja a 1x) con el tema/set indicados.
+ * kind 'theme': items 1..39, rectangulos del bloque 1 desplazados al bloque del tema (dx, dy en px a 1x).
+ * kind 'map': items >= 40, sin desplazamiento.
+ * Devuelve cuantos items se recolorearon.
+ */
+export function recolorSheet(img: { data: Uint8ClampedArray | Uint8Array; width: number; height: number },
+  pal: PaletteSheet, kind: SheetKind, set: number, theme: number, dx = 0, dy = 0): number {
+  let done = 0;
+  for (const [key, info] of Object.entries(ITEMS)) {
+    const item = Number(key);
+    if (!info.recolor) continue;
+    if (kind === 'theme' ? item >= ITEM_NUM_MAP_REG_START : item < ITEM_NUM_MAP_REG_START) continue;
+    const pairs = replacementsFor(pal.inOut(item, set, theme, THEME_TYPE.MAP).rows);
+    if (!pairs) continue;
+    const ox = kind === 'theme' ? dx : 0, oy = kind === 'theme' ? dy : 0;
+    for (const { from, to } of pairs) for (const r of info.rects) replaceInRect(img, r[0]! + ox, r[1]! + oy, r[2]!, r[3]!, from, to);
+    done++;
+  }
+  return done;
+}
