@@ -73,7 +73,6 @@ export default function PixelSpritePreview({
       let clipName = 'Mario';
       let label: string | number = 'stand_1';
       let overrideSubClipFrames: Record<string, string | number> | undefined;
-      let hiddenSubClips: string[] | undefined;
 
       switch (character) {
         case 'mario':
@@ -84,14 +83,16 @@ export default function PixelSpritePreview({
         case 'link':
           clipName = 'Link';
           label = animate ? ['walkStart', 'walk-2', 'walk-3', 'walkEnd'][frame] : 'stand';
-          hiddenSubClips = ['LinkSword'];
           overrideSubClipFrames = { LinkShield: 'side_1' };
           break;
         case 'megaman':
         case 'bass':
           clipName = 'MegaMan';
           label = animate ? `walk-${frame + 1}` : 'stand';
-          overrideSubClipFrames = { MegaManArm: animate ? `walk-${(frame % 3) + 1}` : 'normal' };
+          overrideSubClipFrames = {
+            MegaManArm: animate ? `walk-${(frame % 3) + 1}` : 'normal',
+            MegaManHead: 'openClosed_1',
+          };
           break;
         case 'samus':
           clipName = 'Samus';
@@ -100,7 +101,6 @@ export default function PixelSpritePreview({
         case 'simon':
           clipName = 'Simon';
           label = animate ? ['walkStart', 'walk-2', 'walk-3', 'walkEnd'][frame] : 'stand';
-          hiddenSubClips = ['SimonWhip'];
           break;
         case 'bill':
           clipName = 'Bill';
@@ -119,8 +119,8 @@ export default function PixelSpritePreview({
           label = 'main';
           overrideSubClipFrames = {
             SophiaBase: 'horz',
-            SophiaFrontWheel: animate ? `roll-${frame + 1}` : 'start',
-            SophiaBackWheel: animate ? `roll-${frame + 1}` : 'start',
+            SophiaFrontWheel: animate ? ['start', 'roll-1', 'roll-3', 'roll-4'][frame % 4] : 'start',
+            SophiaBackWheel: animate ? ['start', 'roll-1', 'roll-3', 'roll-4'][frame % 4] : 'start',
           };
           break;
       }
@@ -129,10 +129,13 @@ export default function PixelSpritePreview({
       const scaleFit = size / 64;
       ctx.save();
       ctx.scale(scaleFit, scaleFit);
-      assets.drawClipFrame(ctx, clipName, label, 32, 58, {
+      assets.drawClipFrame(ctx, clipName, label, 32, 62, {
         ...env,
+        hasFeather: false,
+        swordExtension: false,
+        isAttacking: false,
+        isWhipping: false,
         overrideSubClipFrames,
-        hiddenSubClips,
       });
       ctx.restore();
 

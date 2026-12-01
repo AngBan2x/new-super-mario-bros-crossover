@@ -46,7 +46,183 @@ export interface AssetsManifest {
   backgrounds: Record<string, string>;
   spritesheetsByCid: Record<string, { url: string; width: number; height: number; sym: string }>;
   gbPalette?: string;
+  logo?: string;
   allImages?: Record<string, string>;
+}
+
+export interface LayerVisibilityOptions {
+  hasFeather?: boolean;
+  swordExtension?: boolean;
+  isWhipping?: boolean;
+  isAttacking?: boolean;
+}
+
+const RYU_SWORD_FRAMES_1 = new Set([
+  'attackStart',
+  'attack-2',
+  'attack-3',
+  'fallAttackStart',
+  'fallAttack-2',
+  'fallAttack-3',
+  'crouchAttackStart',
+  'crouchAttack-2',
+  'crouchAttack-3',
+]);
+const RYU_SWORD_FRAMES_2 = new Set([
+  'attack-4',
+  'attack-5',
+  'fallAttack-4',
+  'fallAttack-5',
+  'crouchAttack-4',
+  'crouchAttack-5',
+]);
+const LINK_SWORD_REMAIN = new Set([
+  'attackStart',
+  'attack-2',
+  'attackEndGround',
+  'attackEndJump',
+  'attackDownStart',
+  'attackDown2',
+  'attackDownEnd',
+  'attackDwnStart',
+  'attackDwn-2',
+  'attackDwnEnd',
+  'attackUpStart',
+  'attackUp2',
+  'attackUp-2',
+  'attackUpEnd',
+  'upThrustEnd',
+  'dwnThrustEnd',
+]);
+const LINK_SHIELD_REMOVE = new Set([
+  'attackStart',
+  'attackUp2',
+  'attackUp-2',
+  'attackUpEnd',
+  'upThrustStart',
+  'raiseArms',
+]);
+const SIMON_WHIP_REMAIN = new Set([
+  'attackStart',
+  'attack-2',
+  'attackEnd',
+  'crouchAttackStart',
+  'crouchAttack-2',
+  'crouchAttackEnd',
+]);
+const MARIO_FEATHER_FRAMES = new Set([
+  'stand_2', 'standUp_2', 'pipe_2',
+  'walk-1_2', 'walk-2_2', 'walk-3_2',
+  'walkShoot-1_2', 'walkShoot-2_2', 'walkShoot-3_2',
+  'jumpStart_2', 'jumpEnd_2', 'skid_2', 'shoot_2',
+  'swimStillStart_2', 'swimStillEnd_2',
+  'paddleFastStart_2', 'paddleFast-2_2', 'paddleFast-3_2', 'paddleFast-4_2',
+  'paddleFast-5_2', 'paddleFast-6_2', 'paddleFast-7_2', 'paddleFastEnd_2',
+  'paddleSlowStart_2', 'paddleSlow-2_2', 'paddleSlow-3_2', 'paddleSlow-4_2',
+  'paddleSlow-5_2', 'paddleSlow-6_2', 'paddleSlow-7_2', 'paddleSlow-8_2',
+  'paddleSlow-9_2', 'paddleSlowEnd_2',
+  'climbStart_2', 'climbEnd_2',
+]);
+const MEGAMAN_HEAD_REMOVE = new Set(['teleportStart', 'teleport-2', 'teleportEnd']);
+const MEGAMAN_ARM_STAY = new Set([
+  'stand', 'step', 'shoot', 'throw',
+  'walk-0', 'walk-1', 'walk-2', 'walk-3', 'walk-4',
+  'walkStart', 'walkEnd',
+  'walkShoot-1', 'walkShoot-2', 'walkShoot-3', 'walkShoot-4',
+  'walkShootStart', 'walkShootEnd',
+  'jumpShoot', 'jumpThrow',
+]);
+
+/**
+ * Pure AS3 CustomMovieClip.removeObjsFromFrames() parity resolver.
+ * Determines which bitmap layers and nested MovieClip subClips must be hidden
+ * for a given clip & effective frame label so unused appendages/overlays never leak.
+ */
+export function resolveVisibleLayersForClip(
+  clipName: string,
+  frameLabel: string | null | undefined,
+  opts: LayerVisibilityOptions = {}
+): {
+  hiddenLayers: Set<string>;
+  hiddenSubClips: Set<string>;
+} {
+  const hiddenLayers = new Set<string>();
+  const hiddenSubClips = new Set<string>();
+  const label = frameLabel || '';
+
+  if (clipName === 'Mario' || clipName === 'Luigi') {
+    const showFeather = Boolean(opts.hasFeather) && MARIO_FEATHER_FRAMES.has(label);
+    if (!showFeather) {
+      hiddenLayers.add('featherStg');
+    }
+  } else if (clipName === 'Ryu') {
+    const ext = Boolean(opts.swordExtension);
+    const showSword =
+      RYU_SWORD_FRAMES_1.has(label) || (ext && RYU_SWORD_FRAMES_2.has(label));
+    if (!showSword) {
+      hiddenLayers.add('swordStg');
+    }
+    const showWave = ext && RYU_SWORD_FRAMES_1.has(label);
+    if (!showWave) {
+      hiddenLayers.add('swordWaveStg');
+    }
+  } else if (clipName === 'Sophia') {
+    if (label === 'main' || label === '') {
+      hiddenLayers.add('baseSkin');
+      hiddenLayers.add('frontWheelSkin');
+      hiddenLayers.add('backWheelSkin');
+    } else {
+      hiddenSubClips.add('SophiaBase');
+      hiddenSubClips.add('SophiaFrontWheel');
+      hiddenSubClips.add('SophiaBackWheel');
+      hiddenSubClips.add('base');
+      hiddenSubClips.add('frontWheel');
+      hiddenSubClips.add('backWheel');
+    }
+  } else if (clipName === 'Bill') {
+    if (label === 'main' || label === '') {
+      hiddenLayers.add('billFullBody');
+    } else {
+      hiddenSubClips.add('BillLegs');
+      hiddenSubClips.add('BillTorso');
+    }
+  } else if (clipName === 'Link') {
+    const showSword =
+      (opts.isAttacking ?? true) && LINK_SWORD_REMAIN.has(label);
+    if (!showSword) {
+      hiddenSubClips.add('LinkSword');
+    }
+    if (LINK_SHIELD_REMOVE.has(label)) {
+      hiddenSubClips.add('LinkShield');
+    }
+  } else if (clipName === 'Simon') {
+    const showWhip =
+      (opts.isWhipping ?? true) && SIMON_WHIP_REMAIN.has(label);
+    if (!showWhip) {
+      hiddenSubClips.add('SimonWhip');
+      hiddenSubClips.add('whip');
+    }
+  } else if (clipName === 'MegaMan') {
+    if (MEGAMAN_HEAD_REMOVE.has(label)) {
+      hiddenSubClips.add('MegaManHead');
+      hiddenSubClips.add('head');
+    }
+    if (!MEGAMAN_ARM_STAY.has(label)) {
+      hiddenSubClips.add('MegaManArm');
+      hiddenSubClips.add('arm');
+    }
+  }
+
+  return { hiddenLayers, hiddenSubClips };
+}
+
+export function resolveEffectiveFrameLabel(clip: SpriteClipDef, frame: SpriteFrame): string | null {
+  if (frame.label) return frame.label;
+  const targetIdx = Math.max(0, clip.frames.indexOf(frame));
+  for (let i = targetIdx; i >= 0; i--) {
+    if (clip.frames[i]?.label) return clip.frames[i].label;
+  }
+  return null;
 }
 
 export interface SfxEntry {
@@ -181,7 +357,7 @@ class AssetRegistry {
         this.loaded = true;
         this.status = 'ready';
 
-        // Preload core Map000, theme_000, Enemy000, Interface000, palette_000 and Mario000
+        // Preload core Map000, theme_000, Enemy000, Interface000, palette_000, Mario000, and ExplodingRabbitLogo
         const warmUrls = [
           this.assetsManifest?.bmd?.Map000,
           this.assetsManifest?.bmd?.theme_000,
@@ -190,6 +366,8 @@ class AssetRegistry {
           this.assetsManifest?.bmd?.palette_000,
           this.assetsManifest?.bmd?.Mario000,
           this.assetsManifest?.bmd?.mario_palette,
+          this.assetsManifest?.logo,
+          this.assetsManifest?.spritesheetsByCid?.['127']?.url,
         ].filter(Boolean) as string[];
         await Promise.all(warmUrls.map((u) => this.loadImage(u)));
         this.notify();
@@ -606,14 +784,30 @@ class AssetRegistry {
       themeTileOffset?: boolean;
       overrideSubClipFrames?: Record<string, string | number>;
       hiddenSubClips?: string[];
+      hasFeather?: boolean;
+      swordExtension?: boolean;
+      isWhipping?: boolean;
+      isAttacking?: boolean;
     }
   ): boolean {
+    const clip = this.getClip(clipName);
     const frame = this.getFrame(clipName, labelOrIndex);
-    if (!frame) return false;
+    if (!clip || !frame) return false;
 
     const layers = frame.layers || [];
     const subClips = frame.subClips || [];
     if (layers.length === 0 && subClips.length === 0) return false;
+
+    const effectiveLabel = resolveEffectiveFrameLabel(clip, frame);
+    const { hiddenLayers, hiddenSubClips } = resolveVisibleLayersForClip(clipName, effectiveLabel, {
+      hasFeather: opts.hasFeather,
+      swordExtension: opts.swordExtension,
+      isWhipping: opts.isWhipping,
+      isAttacking: opts.isAttacking,
+    });
+    if (opts.hiddenSubClips) {
+      for (const h of opts.hiddenSubClips) hiddenSubClips.add(h);
+    }
 
     ctx.save();
     ctx.translate(Math.round(worldX), Math.round(worldY));
@@ -627,6 +821,8 @@ class AssetRegistry {
 
     // Draw direct layers
     for (const layer of layers) {
+      if (layer.name && hiddenLayers.has(layer.name)) continue;
+
       const sheet = this.getStyledSheet({
         bmpCid: layer.bmpCid,
         charId: opts.charId,
@@ -677,12 +873,13 @@ class AssetRegistry {
 
     // Draw nested subClips (e.g. BillTorso + BillLegs, Sophia wheels + base, MegaMan head + arm)
     for (const sc of subClips) {
-      if (opts.hiddenSubClips && (opts.hiddenSubClips.includes(sc.clip) || (sc.name && opts.hiddenSubClips.includes(sc.name)))) {
+      if (hiddenSubClips.has(sc.clip) || (sc.name && hiddenSubClips.has(sc.name))) {
         continue;
       }
       const targetFrame = opts.overrideSubClipFrames?.[sc.clip] ?? opts.overrideSubClipFrames?.[sc.name || ''] ?? 0;
       const ok = this.drawClipFrame(ctx, sc.clip, targetFrame, sc.x, sc.y, {
         ...opts,
+        hiddenSubClips: undefined, // parent visibility set does not hide child internal layers
         facing: 1, // parent already flipped
         scaleX: sc.scaleX,
         scaleY: sc.scaleY,

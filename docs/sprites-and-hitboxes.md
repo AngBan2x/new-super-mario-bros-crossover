@@ -43,3 +43,23 @@ All extracted `hRect` boxes use bottom-center origin `(0, 0)` where `x = -width 
 | Bloopa (Blooper) | Stretched / Smushed | `30 × 48` / `30 × 31.9` |
 | Hammer Bro | Body + Overhead (`hRect2`) | `20 × 36` + `[4, -48, 16, 20]` |
 | Bowser / Fake | Walk / Jump | `29 × 48` |
+
+---
+
+## 3. AS3 `removeObjsFromFrames` Layer & SubClip Parity (`src/engine/assets.ts`, `src/engine/renderer.ts`)
+
+Because exported Flash timelines place all bitmap skins and nested child MovieClips onto frames and selectively hide them at runtime via `CustomMovieClip.removeObjsFromFrames()`, `resolveVisibleLayersForClip()` enforces those exact per-frame rules before rendering:
+
+| Clip | Hidden Layers | Hidden SubClips |
+| --- | --- | --- |
+| `Mario` / `Luigi` | `featherStg` hidden unless `hasFeather` and frame in `MARIO_FEATHER_FRAMES` | — |
+| `Ryu` | `swordStg` hidden outside `SWORD_FRAMES_1` (or `SWORD_FRAMES_2` with extension); `swordWaveStg` hidden unless extension wave active | — |
+| `Sophia` | `baseSkin`, `frontWheelSkin`, `backWheelSkin` hidden on `main` | `SophiaBase`, `SophiaFrontWheel`, `SophiaBackWheel` hidden outside `main` |
+| `Bill` | `billFullBody` hidden on `main` | `BillLegs`, `BillTorso` hidden outside `main` |
+| `Link` | — | `LinkSword` hidden outside attack frames; `LinkShield` hidden on `attackStart` / `attackUp*` / `upThrustStart` / `raiseArms` |
+| `Simon` | — | `SimonWhip` hidden unless actively whipping on attack frames |
+| `MegaMan` | — | `MegaManHead` hidden on `teleport*`; `MegaManArm` hidden outside `ARM_STAY_ARR` |
+
+### Flipped Enemy Anchor Fix
+All clips use bottom-center origin `(0, 0)`. Applying `scaleY = -1` directly at `en.y` drew flipped/upside-down sprites underneath the floor tile (`en.y .. en.y + height`). `drawEnemy()` now translates upside-down sprites to `drawY = en.y - en.height` before scaling `scaleY = -1` so flipped shells and knocked enemies stay cleanly aligned above ground.
+

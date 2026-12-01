@@ -28,58 +28,6 @@ interface DrawEnv {
   gameBoyFilter: boolean;
 }
 
-const ENEMY_DIRECT_UV: Record<string, Array<[number, number, number, number]>> = {
-  blooper: [
-    [376, 32, 24, 24],
-    [401, 32, 24, 24],
-  ],
-  lakitu: [
-    [451, 7, 24, 24],
-    [476, 7, 24, 24],
-  ],
-  hammer_bro: [
-    [276, 82, 24, 24],
-    [301, 82, 24, 24],
-    [326, 82, 24, 24],
-    [351, 82, 24, 24],
-  ],
-  bullet_bill: [
-    [251, 107, 24, 24],
-    [276, 107, 24, 24],
-    [301, 107, 24, 24],
-  ],
-};
-
-function drawDirectEnemyCell(
-  ctx: CanvasRenderingContext2D,
-  env: DrawEnv,
-  uv: [number, number, number, number],
-  x: number,
-  y: number,
-  facing: -1 | 1,
-  dw = 48,
-  dh = 48
-): boolean {
-  const sheet = assets.getStyledSheet({
-    bmpCid: 92,
-    charId: env.charId,
-    charSkin: env.charSkin,
-    mapSkin: env.mapSkin,
-    enemySkin: env.enemySkin,
-    interfaceSkin: env.interfaceSkin,
-    themeNum: env.themeNum,
-    setNum: env.setNum,
-    gameBoyFilter: env.gameBoyFilter,
-  });
-  if (!sheet) return false;
-  ctx.save();
-  ctx.translate(Math.round(x), Math.round(y));
-  ctx.scale(-facing, 1);
-  ctx.drawImage(sheet, uv[0], uv[1], uv[2], uv[3], -dw / 2, -dh, dw, dh);
-  ctx.restore();
-  return true;
-}
-
 export function renderGame(
   ctx: CanvasRenderingContext2D,
   state: GameState,
@@ -268,12 +216,25 @@ export function renderGame(
       ctx.fillStyle = ef.color || '#FFFFFF';
       ctx.fillText(ef.text, Math.round(ef.x), Math.round(ef.y));
     } else if (ef.kind === 'brick') {
-      ctx.fillStyle = ef.color || '#C84C0C';
-      ctx.save();
-      ctx.translate(ef.x, ef.y);
-      ctx.rotate(ef.age * 12);
-      ctx.fillRect(-6, -6, 12, 12);
-      ctx.restore();
+      const drewBrick = assets.drawClipFrame(
+        ctx,
+        'BrickPiece',
+        state.themeNum === 2 ? 'blue' : 'brown',
+        ef.x,
+        ef.y,
+        {
+          ...env,
+          rotationDeg: (ef.age * 720) % 360,
+        }
+      );
+      if (!drewBrick) {
+        ctx.fillStyle = ef.color || '#C84C0C';
+        ctx.save();
+        ctx.translate(ef.x, ef.y);
+        ctx.rotate(ef.age * 12);
+        ctx.fillRect(-6, -6, 12, 12);
+        ctx.restore();
+      }
     } else if (ef.kind === 'coin_pop') {
       const drew = assets.drawClipFrame(ctx, 'FlyingCoin', Math.floor(ef.age * 16) % 5, ef.x, ef.y, env);
       if (!drew) {
@@ -563,17 +524,6 @@ function drawEnemy(ctx: CanvasRenderingContext2D, en: EnemyEntity, elapsed: numb
   const flash = en.hitFlashTimer > 0 && Math.floor(en.hitFlashTimer * 30) % 2 === 0;
   if (flash) return;
 
-  if (en.kind in ENEMY_DIRECT_UV) {
-    const frames = ENEMY_DIRECT_UV[en.kind];
-    let fIdx = Math.floor(en.animTimer * 6) % frames.length;
-    if (en.kind === 'blooper') fIdx = en.vy < 0 ? 0 : 1;
-    const drew = drawDirectEnemyCell(ctx, env, frames[fIdx], en.x, en.y, en.facing);
-    if (drew) {
-      drawFrozenOverlay(ctx, en);
-      return;
-    }
-  }
-
   const f2 = Math.floor(en.animTimer * 6) % 2;
   let clip = 'Goomba';
   let label: string | number = f2 === 0 ? 'walkStart' : 'walkEnd';
@@ -637,6 +587,18 @@ function drawEnemy(ctx: CanvasRenderingContext2D, en: EnemyEntity, elapsed: numb
   } else if (en.kind === 'cheep_flying') {
     clip = 'CheepFlying';
     label = f2 === 0 ? 'start' : 'end';
+  } else if (en.kind === 'blooper') {
+    clip = 'Bloopa';
+    label = en.vy < 0 ? 'stretched' : 'smushed';
+  } else if (en.kind === 'lakitu') {
+    clip = 'Lakitu';
+    label = en.shootTimer < 0.25 ? 'hide' : 'normal';
+  } else if (en.kind === 'hammer_bro') {
+    clip = 'HammerBro';
+    label = en.shootTimer < 0.28 ? (f2 === 0 ? 'throw-1' : 'throw-2') : f2 === 0 ? 'walk-1' : 'walk-2';
+  } else if (en.kind === 'bullet_bill') {
+    clip = 'BulletBill';
+    label = ['flyStart', 'fly-2', 'fly-3', 'fly-4'][Math.floor(en.animTimer * 10) % 4];
   } else if (en.kind === 'podoboo') {
     clip = 'LavaFireBall';
     label = Math.floor(elapsed * 8) % 3;
@@ -663,8 +625,11 @@ function drawEnemy(ctx: CanvasRenderingContext2D, en: EnemyEntity, elapsed: numb
     label = Math.floor(en.animTimer * 6) % 4;
   }
 
-  const scaleY = en.upsideDown || en.state === 'dead' ? -1 : 1;
-  const drew = assets.drawClipFrame(ctx, clip, label, en.x, en.y, {
+  const flippedY = Boolean(en.upsideDown || en.state === 'dead');
+  const scaleY = flippedY ? -1 : 1;
+  // Clips use bottom-center origin (0,0), so vertical flip must pivot around en.y - en.height
+  const drawY = flippedY ? en.y - en.height : en.y;
+  const drew = assets.drawClipFrame(ctx, clip, label, en.x, drawY, {
     ...env,
     facing: (-en.facing) as 1 | -1,
     scaleY,
@@ -704,7 +669,11 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
     } else if (shooting && tier === 2) {
       label = 'shoot_2';
     }
-    drew = assets.drawClipFrame(ctx, 'Mario', label, p.x, p.y, { ...env, facing: p.facing });
+    drew = assets.drawClipFrame(ctx, 'Mario', label, p.x, p.y, {
+      ...env,
+      facing: p.facing,
+      hasFeather: p.upgrades.includes('capeFeather'),
+    });
   } else if (p.type === 'megaman' || p.type === 'bass') {
     let label = 'stand';
     if (p.slideTimer > 0) label = 'slide';
@@ -720,7 +689,10 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
     drew = assets.drawClipFrame(ctx, 'MegaMan', label, p.x, p.y, {
       ...env,
       facing: p.facing,
-      overrideSubClipFrames: { MegaManArm: armLabel },
+      overrideSubClipFrames: {
+        MegaManArm: armLabel,
+        MegaManHead: 'openClosed_1',
+      },
     });
     if (p.chargeTimer > 0.35 && Math.floor(elapsed * 20) % 2 === 0) {
       ctx.strokeStyle = p.chargeTimer > 0.9 ? '#FACC15' : '#38BDF8';
@@ -733,7 +705,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
     let label = 'stand';
     const upAim = p.aimY < 0;
     if (p.morphBall) {
-      label = `ball-${(Math.floor(elapsed * 12) % 3) + 1}` === 'ball-1' ? 'ballStart' : `ball-${(Math.floor(elapsed * 12) % 2) + 2}`;
+      label = ['ballStart', 'ball-2', 'ball-3', 'ballEnd'][Math.floor(elapsed * 12) % 4];
     } else if (p.jumpSpinTimer > 0 && !p.onGround) {
       label = 'flipStart';
     } else if (p.crouching) {
@@ -751,9 +723,20 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
     let label = 'stand';
     if (p.climbingVine) label = 'climbStart';
     else if (!p.onGround && p.attackTimer > 0) {
-      label = p.aimY > 0 ? 'dwnThrustStart' : p.aimY < 0 ? 'upThrustStart' : 'attack-2';
+      label =
+        p.aimY > 0
+          ? p.attackTimer > 0.12
+            ? 'dwnThrustStart'
+            : 'dwnThrustEnd'
+          : p.aimY < 0
+            ? p.attackTimer > 0.12
+              ? 'upThrustStart'
+              : 'upThrustEnd'
+            : p.attackTimer > 0.14
+              ? 'attackStart'
+              : 'attack-2';
     } else if (p.attackTimer > 0) {
-      label = p.attackTimer > 0.14 ? 'attackStart' : 'attack-2';
+      label = p.attackTimer > 0.14 ? 'attackStart' : p.attackTimer > 0.06 ? 'attack-2' : 'attackEndGround';
     } else if (!p.onGround) {
       label = 'jumpStart';
     } else if (walking) {
@@ -764,7 +747,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
     drew = assets.drawClipFrame(ctx, 'Link', label, p.x, p.y, {
       ...env,
       facing: p.facing,
-      hiddenSubClips: p.attackTimer > 0 ? undefined : ['LinkSword'],
+      isAttacking: p.attackTimer > 0,
       overrideSubClipFrames: {
         LinkSword: swordLabel,
         LinkShield: shieldLabel,
@@ -778,15 +761,18 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
 
     if (p.climbingVine) label = 'climbStart';
     else if (p.attackTimer > 0) {
-      // Simon uses regular attack animation frames for both whip & sub-weapon throw
-      label = p.attackTimer > 0.16 ? 'attackStart' : p.attackTimer > 0.08 ? 'attack-2' : 'attackEnd';
       if (isWhipping) {
+        const prefix = p.crouching ? 'crouchAttack' : 'attack';
+        label = p.attackTimer > 0.16 ? `${prefix}Start` : p.attackTimer > 0.08 ? `${prefix}-2` : `${prefix}End`;
         whipLabel =
           p.attackTimer > 0.18
             ? `hang_${whipTier}`
             : p.attackTimer > 0.11
               ? `wave_${whipTier}`
               : `straight_${whipTier}`;
+      } else {
+        const prefix = p.crouching ? 'crouchThrow' : 'throw';
+        label = p.attackTimer > 0.16 ? `${prefix}Start` : p.attackTimer > 0.08 ? `${prefix}-2` : `${prefix}End`;
       }
     } else if (p.crouching) label = 'crouch';
     else if (!p.onGround) label = 'jump';
@@ -795,7 +781,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
     drew = assets.drawClipFrame(ctx, 'Simon', label, p.x, p.y, {
       ...env,
       facing: p.facing,
-      hiddenSubClips: isWhipping ? undefined : ['SimonWhip'],
+      isWhipping,
       overrideSubClipFrames: { SimonWhip: whipLabel },
     });
   } else if (p.type === 'bill') {
@@ -829,13 +815,25 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
   } else if (p.type === 'ryu') {
     let label = 'standStart';
     if (p.wallClinging) label = 'climbStop';
-    else if (p.attackTimer > 0) label = !p.onGround ? 'jumpSlashStart' : 'attack-2';
-    else if (p.crouching) label = 'crouch';
+    else if (p.attackTimer > 0) {
+      const step = p.attackTimer > 0.14 ? 'Start' : p.attackTimer > 0.06 ? '-2' : '-3';
+      if (!p.onGround) {
+        label = `fallAttack${step}`;
+      } else if (p.crouching) {
+        label = `crouchAttack${step}`;
+      } else {
+        label = `attack${step}`;
+      }
+    } else if (p.crouching) label = 'crouch';
     else if (!p.onGround) label = `flip-${(Math.floor(elapsed * 14) % 3) + 2}`;
     else if (walking) label = ['walkStart', 'walk-2', 'walk-3', 'walkEnd'][p.walkFrame % 4];
-    drew = assets.drawClipFrame(ctx, 'Ryu', label, p.x, p.y, { ...env, facing: p.facing });
+    drew = assets.drawClipFrame(ctx, 'Ryu', label, p.x, p.y, {
+      ...env,
+      facing: p.facing,
+      swordExtension: p.upgrades.includes('swordExtension'),
+    });
   } else if (p.type === 'sophia') {
-    const wheelLabel = walking ? `roll-${(p.walkFrame % 4) + 1}` : 'start';
+    const wheelLabel = walking ? ['start', 'roll-1', 'roll-3', 'roll-4'][p.walkFrame % 4] : 'start';
     const baseLabel = p.aimY < 0 ? 'up' : 'horz';
     drew = assets.drawClipFrame(ctx, 'Sophia', 'main', p.x, p.y, {
       ...env,
