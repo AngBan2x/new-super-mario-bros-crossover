@@ -523,17 +523,42 @@ export interface EffectEntity {
   scale?: number;
 }
 
+export type GameModeOption = 'standard' | 'single_char' | 'random_char' | 'survival';
+export type PowerupModeOption = 'modern' | 'classic';
+
+export interface CheatSettings {
+  unlockedAll: boolean;
+  levelSelectUnlocked: boolean;
+  invincible: boolean;
+  infiniteLives: boolean;
+  infiniteTime: boolean;
+  infiniteAmmo: boolean;
+  allWeaponsPierce: boolean;
+  alwaysBreakBricks: boolean;
+  everyoneCanStomp: boolean;
+  waterMode: boolean;
+}
+
 export interface GameSettingsState {
   difficulty: Difficulty;
+  gameMode: GameModeOption;
+  powerupMode: PowerupModeOption;
   mapSkin: number; // 0..16
+  randomMapSkin: boolean;
   enemySkin: number; // -1 = match map, or 0..15
   interfaceSkin: number; // -1 = match map, or 0..16
   gameBoyFilter: boolean;
   crtScanlines: boolean;
+  sfxEnabled: boolean;
+  bgmEnabled: boolean;
   sfxVolume: number;
   bgmVolume: number;
   classicUpgrades: boolean;
+  classicSpecialInput: boolean;
+  tutorials: boolean;
+  cheatNotify: boolean;
   perCharSkin: Record<CharacterId, number>;
+  cheats: CheatSettings;
 }
 
 export interface GameState {
@@ -601,6 +626,7 @@ export interface GameState {
   activeEventBanner: string | null;
   eventBannerTimer: number;
   isPlaytestingEditor: boolean;
+  activeCheats?: CheatSettings;
   /** Bridge collapse animation when axe is touched */
   bridgeCollapse?: {
     tiles: Array<{ row: number; col: number }>;

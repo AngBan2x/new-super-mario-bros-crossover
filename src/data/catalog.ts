@@ -8,6 +8,7 @@ import {
   CampaignId,
   CharacterId,
   CharacterMeta,
+  CheatSettings,
   GameSettingsState,
   MapSkinSetDef,
   SubWeaponId,
@@ -86,6 +87,24 @@ export const CHAR_ORDER: CharacterId[] = [
   'bill',
   'ryu',
   'sophia',
+];
+
+export type CharSelectCell = CharacterId | 'map_skin' | 'random';
+
+/** Authentic AS3 CharacterSelectBox 2x6 grid order. */
+export const CHAR_SELECT_GRID_ORDER: CharSelectCell[] = [
+  'mario',
+  'luigi',
+  'link',
+  'samus',
+  'simon',
+  'map_skin',
+  'megaman',
+  'bass',
+  'bill',
+  'ryu',
+  'sophia',
+  'random',
 ];
 
 export const CHAR_META: Record<CharacterId, CharacterMeta> = {
@@ -442,16 +461,37 @@ export const SUBWEAPON_LABELS: Record<SubWeaponId, string> = {
   crusher_beam: 'Crusher Beam',
 };
 
+export const DEFAULT_CHEATS: CheatSettings = {
+  unlockedAll: false,
+  levelSelectUnlocked: false,
+  invincible: false,
+  infiniteLives: false,
+  infiniteTime: false,
+  infiniteAmmo: false,
+  allWeaponsPierce: false,
+  alwaysBreakBricks: false,
+  everyoneCanStomp: false,
+  waterMode: false,
+};
+
 export const DEFAULT_SETTINGS: GameSettingsState = {
   difficulty: 'normal',
+  gameMode: 'standard',
+  powerupMode: 'modern',
   mapSkin: 0,
+  randomMapSkin: false,
   enemySkin: -1,
   interfaceSkin: -1,
   gameBoyFilter: false,
   crtScanlines: false,
+  sfxEnabled: true,
+  bgmEnabled: true,
   sfxVolume: 0.75,
   bgmVolume: 0.45,
   classicUpgrades: true,
+  classicSpecialInput: false,
+  tutorials: true,
+  cheatNotify: true,
   perCharSkin: {
     mario: 0,
     luigi: 0,
@@ -464,6 +504,7 @@ export const DEFAULT_SETTINGS: GameSettingsState = {
     ryu: 0,
     sophia: 0,
   },
+  cheats: DEFAULT_CHEATS,
 };
 
 /** Resolve AS3 Themes.determineTheme(fullLevStr, levelType) -> { themeNum (1..9), setNum (1..9) }. */

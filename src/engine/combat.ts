@@ -48,11 +48,12 @@ function hitTilesInMeleeBox(
   height: number,
   canBreakBrick: boolean
 ): void {
+  const effectiveBreak = canBreakBrick || Boolean(state.activeCheats?.alwaysBreakBricks);
   const hits = findOverlappingSolidTiles(state, x, y, width, height);
   for (const { col, row } of hits) {
     const tile = state.tiles[row]?.[col];
     if (tile && (tile.kind === 'brick' || tile.kind === 'qblock')) {
-      hitBlockFromBelow(state, col, row, canBreakBrick);
+      hitBlockFromBelow(state, col, row, effectiveBreak);
     }
   }
 }
@@ -65,6 +66,7 @@ function fireSubWeapon(state: GameState): void {
 
   // Check if hero uses ammo for secondary weapon
   const spendAmmo = (cost: number) => {
+    if (state.activeCheats?.infiniteAmmo) return true;
     if (p.ammo < cost) return false;
     p.ammo -= cost;
     return true;
@@ -1051,7 +1053,7 @@ export function updateProjectiles(state: GameState, dt: number): void {
           if (!pr.hitIds) pr.hitIds = [];
           pr.hitIds.push(en.id);
           damageEnemy(state, en, pr.damage, pr.properties, pr.x);
-          if (!pr.properties.includes('pierce_always') && pr.kind !== 'holy_water') {
+          if (!pr.properties.includes('pierce_always') && !state.activeCheats?.allWeaponsPierce && pr.kind !== 'holy_water') {
             if (pr.properties.includes('explosive')) {
               triggerBombExplosion(state, pr);
             } else {

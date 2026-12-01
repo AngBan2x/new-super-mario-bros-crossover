@@ -35,8 +35,8 @@ export function updateGameState(
     return;
   }
 
-  // Level Countdown Timer (runs unless dead or already reached goal)
-  if (!state.player.dead && !state.player.goalState && !state.player.pipeState) {
+  // Level Countdown Timer (runs unless dead, reached goal, or infiniteTime cheat active)
+  if (!state.player.dead && !state.player.goalState && !state.player.pipeState && !state.activeCheats?.infiniteTime) {
     state.timeLeft -= stepDt * 2.2; // ~2.2 game-seconds per real second matching NES SMB
     if (state.timeLeft <= 100 && !state.hurryUp) {
       state.hurryUp = true;

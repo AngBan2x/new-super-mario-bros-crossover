@@ -273,7 +273,7 @@ export function hitBlockFromBelow(state: GameState, col: number, row: number, ca
 export function damagePlayer(state: GameState, sourceX?: number, forceKill = false): void {
   const p = state.player;
   if (p.dead || p.goalState || p.pipeState) return;
-  if (!forceKill && (p.invulnTimer > 0 || p.starTimer > 0)) return;
+  if (!forceKill && (p.invulnTimer > 0 || p.starTimer > 0 || state.activeCheats?.invincible)) return;
 
   if (!forceKill && (p.powerTier > 0 || p.hp > 1)) {
     if (p.hp > 1) {
@@ -468,7 +468,7 @@ export function updatePlayerPhysics(
   if (p.dashTimer > 0) p.dashTimer = Math.max(0, p.dashTimer - dt);
   if (p.jumpSpinTimer > 0) p.jumpSpinTimer = Math.max(0, p.jumpSpinTimer - dt);
 
-  p.inWater = state.areaType === 'water';
+  p.inWater = state.areaType === 'water' || Boolean(state.activeCheats?.waterMode);
 
   // Facing & Aiming
   const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
@@ -787,7 +787,12 @@ export function updatePlayerPhysics(
       if (candidates.length > 0) {
         p.y = (headRow + 1) * TILE_SIZE + p.height + 0.01;
         p.vy = 20;
-        const canBreak = p.powerTier > 0 || p.type === 'sophia' || p.type === 'simon' || p.type === 'ryu';
+        const canBreak =
+          p.powerTier > 0 ||
+          p.type === 'sophia' ||
+          p.type === 'simon' ||
+          p.type === 'ryu' ||
+          Boolean(state.activeCheats?.alwaysBreakBricks);
         if (p.type === 'sophia') {
           for (const c of candidates) {
             hitBlockFromBelow(state, c, headRow, canBreak);
@@ -850,7 +855,7 @@ export function updatePlayerPhysics(
   // Check Lava Hazard
   const feetCol = Math.floor(p.x / TILE_SIZE);
   const feetRow = Math.floor((p.y - 4) / TILE_SIZE);
-  if (state.tiles[feetRow]?.[feetCol]?.kind === 'lava') {
+  if (state.tiles[feetRow]?.[feetCol]?.kind === 'lava' && !state.activeCheats?.invincible) {
     damagePlayer(state, p.x, true);
     return;
   }

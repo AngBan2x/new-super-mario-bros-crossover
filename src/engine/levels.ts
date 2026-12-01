@@ -605,7 +605,7 @@ export function buildGameStateFromParsedLevel(params: {
 
   const charSkin = settings.perCharSkin[charId] ?? 0;
   const player = createHeroEntity(charId, charSkin, spawnX, spawnY, params.carryPlayer);
-  player.inWater = areaType === 'water';
+  player.inWater = areaType === 'water' || Boolean(settings.cheats?.waterMode);
   if (exitPipeState) player.pipeState = exitPipeState;
 
   const worldWidth = cols * TILE_SIZE;
@@ -655,5 +655,6 @@ export function buildGameStateFromParsedLevel(params: {
     activeEventBanner: null,
     eventBannerTimer: 0,
     isPlaytestingEditor: Boolean(params.isPlaytestingEditor),
+    activeCheats: settings.cheats,
   };
 }

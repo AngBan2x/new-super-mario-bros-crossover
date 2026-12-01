@@ -278,8 +278,10 @@ export function renderGame(
     }
   }
 
-  // 17. Authentic Retro Top HUD
-  drawTopHud(ctx, state);
+  // 17. Authentic Retro Top HUD (suppressed on TitleLevel demo matching AS3)
+  if (state.mode !== 'title') {
+    drawTopHud(ctx, state);
+  }
 }
 
 function drawSceneryItem(

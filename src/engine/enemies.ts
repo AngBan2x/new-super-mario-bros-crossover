@@ -364,7 +364,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
           en.height
         )
       ) {
-        if (p.starTimer > 0) {
+        if (p.starTimer > 0 || state.activeCheats?.invincible) {
           damageEnemy(state, en, 10, ['star', 'pierce_armor', 'explosive'], p.x);
           spawnStarBurst(state, en.x, en.y - en.height / 2);
           continue;
@@ -397,14 +397,15 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
         const enemyTop = en.y - en.height;
         const playerAbove = prevBottom <= enemyTop + Math.max(15, en.height * 0.45);
         const stompImmune =
-          en.kind.startsWith('piranha') ||
-          en.kind === 'spiny' ||
-          en.kind === 'spiketop' ||
-          en.kind === 'podoboo' ||
-          en.kind === 'fire_enemy' ||
-          en.kind === 'bowser' ||
-          en.kind === 'bowser_fake' ||
-          en.kind === 'icicle';
+          !state.activeCheats?.everyoneCanStomp &&
+          (en.kind.startsWith('piranha') ||
+            en.kind === 'spiny' ||
+            en.kind === 'spiketop' ||
+            en.kind === 'podoboo' ||
+            en.kind === 'fire_enemy' ||
+            en.kind === 'bowser' ||
+            en.kind === 'bowser_fake' ||
+            en.kind === 'icicle');
 
         if (playerFalling && playerAbove) {
           if (stompImmune) {
