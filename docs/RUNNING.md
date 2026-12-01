@@ -28,6 +28,9 @@ Sin `atlas.json` el juego no arranca. Las tablas de tema (`web/src/data/themeTab
 | G / H / K | crecer / recibir golpe / morir |
 | N | siguiente skin (0..15); elige el tema que su juego asigna al nivel |
 | T | siguiente grupo de tema del juego del skin (HUD: nombre y (tema,set)) |
+| V | dibuja el marco del sprite de Mario (magenta) y el borde izquierdo de la camara (cian); util para reportar la barra vertical |
 | `?debug&col=N` | coloca a Mario en la columna N (p. ej. `col=192` junto a la bandera) |
+
+El HUD de depuracion muestra x de Mario, camara, numero de muertes y la causa de la ultima (tambien en la consola como `[smbc] muerte #N`). En consola, `window.__smbc` expone `{x, y, vx, world, sim, cam, power, phase, atlas}`.
 
 Si las teclas no responden, hacer clic en el juego para darle foco.

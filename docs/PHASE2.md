@@ -53,6 +53,7 @@
 
 ## Estado al cerrar la Fase 2
 - 2A y 2B completas (atlas, sprites reales, hitboxes 26x30 / 26x56, crecer 13 frames, dano 18 frames, invulnerabilidad, muerte, pruebas de estados).
+- 2F: velocidad corregida, animaciones con tiempos del original y HUD ajustado (ver abajo).
 - 2C parcial: skins, temas y motor de paletas para hojas de tema y mapa (ver 2E); **pendientes** fondos `bg_*` (2C.4), paletas de personaje y efectos de paleta (2C.6).
 - Hallazgos: los niveles traen variantes por dificultad (se filtran, por defecto normal); las hojas PNG estan a 1x y el atlas a 2x (se escalan al cargar); algunos adornos (nubes, colinas) solo existen en el bloque del tema 1, por lo que desaparecen al ciclar temas hasta que existan las tablas por nivel.
 
@@ -75,3 +76,24 @@ Hallazgos (fuente AS3):
 Implementacion: `core/paletteSheet.ts`, `core/themes.ts`, `graphics/recolor.ts`, `PlayScene.useSkin/applyGroup`. Pruebas: `tests/palette.ts`.
 Comportamiento: al cambiar de skin (N) se elige el tema que ese juego asigna al nivel; T recorre todos los grupos de tema del juego del skin (el HUD muestra juego, nombre y (tema,set)).
 Pendiente: fondos `bg_*` (el cielo sigue siendo un color provisional segun el nombre del grupo; hills/nubes que en algunos skins son fondos no aparecen), paletas de Mario (fuego/estrella), ciclo real de animacion de bloques `?`, tema por area al cambiar de area. Los resultados de la prueba del usuario por skin/tema deben revisarse otra vez con este motor.
+
+## Segunda ronda de pruebas (2F): velocidad, animaciones y HUD
+**Velocidad.** Causa: con `fps.limit`, el `delta` de Phaser llega inflado (medido: la simulacion iba hasta 1.8x el tiempo real). Ahora `PlayScene.update` mide el tiempo con `performance.now()`. Verificado en Chromium: sim/real = 1.00 con frameskip ON y OFF (con frameskip OFF y sin tope de rAF baja a 0.70 a proposito: el juego se ralentiza).
+
+**Ciclos de animacion (original).** Usan `CustomTimer` (Timer de Flash, ms reales) que solo dispara en limites de frame del reproductor; el original corre a 30 fps (`FRAME_RATE_LOCKED = 30`, 60 desbloqueado), asi que el periodo efectivo es `ceil(retardo / 33.33) * 33.33` (`core/animTiming.ts`, constante `ANIM_FRAME_MS`; si se prefiere el comportamiento a 60 fps basta cambiarla).
+| Timer | Retardo (ms) | Periodo efectivo | Uso |
+|---|---|---|---|
+| FAST | 33.3 | 33 | caminar >220 px/s |
+| MIN_FAST | 50 | 67 | caminar 165-220 |
+| MODERATE | 75 | 100 | caminar 100-165 |
+| SLOW | 100 | 100 | caminar 50-100 |
+| VERY_SLOW | 115 | 133 | caminar <=50 |
+| SLOWEST | 130 | 133 | bloques ?, ladrillos, monedas, bandera |
+| SUPER_SLOWEST | 280 | 300 | arbustos |
+Skins 4 y 5 usan una escala de caminar mas lenta (un escalon por tramo). El primer frame de `?`, moneda y ladrillo se mantiene N ticks extra, donde N sale de la fila turquesa (frame delay) de la hoja de paletas del skin (`frameDelay`). Antes todo iba a ~60 fps. Pruebas: `tests/timing.ts`.
+
+**HUD.** Fuente 12 px con ajuste de linea (`wordWrap`), cabe en 512 px; se agregaron skin y tema en el modo debug.
+
+**Reaparicion.** En 1-1 solo hay un `playerStart`; en pruebas automaticas (400 saltos, ~10 muertes) Mario siempre reaparece en el inicio con la camara en 0. El reporte de reapariciones en otros sitios **no se pudo reproducir**: se agrego el contador/causa de muertes al HUD debug para capturarlo. No hay checkpoints ni bandera/tuberias aun (Fase 3); al pasar el final del nivel Mario cae en x~2836 y muere.
+
+**Barra vertical a la izquierda de Mario.** **Sin resolver.** No aparece en ~2000 capturas (1x y 1.25x, Mario chico/grande); los frames de Mario no tienen pixeles en los bordes ni columnas sueltas (114 frames MarioMc del skin 0). En la captura del usuario la barra es ~34 px a la izquierda de Mario (coincide con el borde izquierdo del marco del sprite, de 68 px). Tecla V (debug) dibuja el marco para ayudar a localizarla.

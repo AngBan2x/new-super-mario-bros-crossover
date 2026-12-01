@@ -1,3 +1,4 @@
+import { DEL, timerPeriod } from '../core/animTiming.ts';
 import Phaser from 'phaser';
 import type { Atlas } from './atlas.ts';
 import { GROW_FRAME_TIME, HURT_FRAME_TIME, type HitSize, type Mario } from '../entities/mario.ts';
@@ -5,13 +6,19 @@ import { GROW_FRAME_TIME, HURT_FRAME_TIME, type HitSize, type Mario } from '../e
 const CLIP = 'MarioMc';
 const FLICKER = 0.08; // flickerTmrDel (80 ms)
 
-/** Intervalo por frame de caminar/correr segun |vx| (MarioBase.as: WALK_TMR_*, RUN_TMR_*; en segundos). */
-export function walkFrameTime(vxAbs: number): number {
-  if (vxAbs <= 50) return 0.115;   // ANIM_VERY_SLOW
-  if (vxAbs <= 100) return 0.1;    // ANIM_SLOW
-  if (vxAbs <= 165) return 0.075;  // ANIM_MODERATE
-  if (vxAbs <= 220) return 0.05;   // ANIM_MIN_FAST
-  return 1 / 30;                   // ANIM_FAST
+/**
+ * Intervalo (s) entre frames de caminar/correr segun |vx| (MarioBase.as: WALK_TMR_*, RUN_TMR_*, AnimationTimers.as),
+ * redondeado al limite de frame de Flash (ver animTiming.ts). Los skins 4 y 5 usan timers mas lentos al correr.
+ */
+export function walkFrameTime(vxAbs: number, skin = 0): number {
+  const slowSet = skin === 4 || skin === 5;
+  let ms: number;
+  if (vxAbs <= 50) ms = DEL.VERY_SLOW;
+  else if (vxAbs <= 100) ms = DEL.SLOW;
+  else if (vxAbs <= 165) ms = slowSet ? DEL.SLOW : DEL.MODERATE;
+  else if (vxAbs <= 220) ms = slowSet ? DEL.MODERATE : DEL.MIN_FAST;
+  else ms = slowSet ? DEL.MIN_FAST : DEL.FAST;
+  return timerPeriod(ms) / 1000;
 }
 
 /**
@@ -27,6 +34,8 @@ export class MarioSprite {
   /** Capa de pluma (featherStg): segunda capa de los frames con apariencia grande; solo visible con flor de fuego. */
   private static readonly FEATHER_LAYER = [1] as const;
   /** Propiedades que dependen de las hojas del skin actual (se recalculan en refresh()). */
+  /** Numero de skin (afecta a los timers de caminar). */
+  skin = 0;
   private walkLen = 4;
   private hasFall = true;
   private hasSmallCrouch = true;
@@ -97,7 +106,7 @@ export class MarioSprite {
 
   update(dt: number): void {
     const m = this.mario;
-    if (m.phase === 'normal' && m.onGround && Math.abs(m.vx) >= 1) this.walkPhase += dt / walkFrameTime(Math.abs(m.vx));
+    if (m.phase === 'normal' && m.onGround && Math.abs(m.vx) >= 1) this.walkPhase += dt / walkFrameTime(Math.abs(m.vx), this.skin);
     else if (!m.onGround || Math.abs(m.vx) < 1) this.walkPhase = 0;
     this.flicker = m.invuln > 0 ? (this.flicker + dt) % (FLICKER * 2) : 0;
 

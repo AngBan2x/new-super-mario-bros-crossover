@@ -8,7 +8,7 @@ import { MarioSprite } from '../graphics/marioSprite.ts';
 import { Atlas, type AtlasData } from '../graphics/atlas.ts';
 import { LevelView } from '../graphics/levelView.ts';
 import { themeShift } from '../graphics/themes.ts';
-import { PaletteSheet } from '../core/paletteSheet.ts';
+import { PaletteSheet, frameDelay } from '../core/paletteSheet.ts';
 import { recolorSheet } from '../graphics/recolor.ts';
 import { gameOfSkin, themeFor, themeGroupsOfSkin, NUM_SKINS, type ThemeGroup } from '../core/themes.ts';
 
@@ -27,6 +27,7 @@ export class PlayScene extends Phaser.Scene {
   private settings = loadSettings();
   private start = { x: 0, y: 0 };
   private cameraX = 0;
+  private showBounds = false;
   private atlas!: Atlas;
   private view!: LevelView;
   private skin = 0;
@@ -79,14 +80,16 @@ export class PlayScene extends Phaser.Scene {
     this.respawn();
     this.marioSprite = new MarioSprite(this, this.atlas, this.mario);
 
-    this.hud = this.add.text(8, 8, '', { fontFamily: 'monospace', fontSize: '14px', color: '#fff', backgroundColor: '#000a' })
+    this.hud = this.add.text(8, 8, '', { fontFamily: 'monospace', fontSize: '12px', color: '#fff', backgroundColor: '#000a', wordWrap: { width: VIEW_W - 16, useAdvancedWrap: true } })
       .setScrollFactor(0).setDepth(20);
 
     const kb = this.input.keyboard!;
-    this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,SHIFT,Z,F,W,DOWN,G,H,K,N,T,OPEN_BRACKET,CLOSED_BRACKET') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,SHIFT,Z,F,W,DOWN,G,H,K,N,T,OPEN_BRACKET,CLOSED_BRACKET,V') as Record<string, Phaser.Input.Keyboard.Key>;
     this.applySettings();
     this.cameras.main.setBounds(0, 0, this.area.cols * TILE, VIEW_H);
     this.useSkin(0);
+    // Depuracion/pruebas automaticas: estado legible desde la consola o Playwright.
+    if (this.debug) Object.defineProperty(window, '__smbc', { configurable: true, get: () => ({ x: this.mario.x, y: this.mario.y, vx: this.mario.vx, world: this.worldTime, sim: this.simTime, atlas: this.atlas, cam: this.cameraX, power: this.mario.power, phase: this.mario.phase }) });
   }
 
   /** Color de cielo provisional segun el grupo de tema (los fondos reales `bg_*` llegan en 2C.4). */
@@ -116,6 +119,8 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private groupsOfSkin: ThemeGroup[] = [];
+  /** Segundos simulados (depuracion: debe avanzar 1 s por segundo real). */
+  private simTime = 0;
 
   private paletteOf(skin: number): PaletteSheet {
     let p = this.pal.get(skin);
@@ -160,9 +165,17 @@ export class PlayScene extends Phaser.Scene {
 
   private rebuildView(): void {
     this.view.destroy();
-    this.view = new LevelView(this, this.atlas, this.area);
+    const pal = this.paletteOf(this.skin);
+    // ItemBlock=55, Coin=57, Brick=51 (MapInfo.as): ticks extra del primer frame segun la hoja de paletas del skin.
+    this.view = new LevelView(this, this.atlas, this.area, { itemBlock: frameDelay(pal, 55), coin: frameDelay(pal, 57), brick: frameDelay(pal, 51) });
+    this.marioSprite.skin = this.skin;
     this.marioSprite.refresh();
   }
+
+  /** Depuracion: cuenta de muertes y causa de la ultima, para aclarar reapariciones raras. */
+  private deaths = 0;
+  private lastDeath = '';
+  private outline?: Phaser.GameObjects.Graphics;
 
   private respawn(): void {
     this.mario.reset(this.start.x, this.start.y);
@@ -187,7 +200,15 @@ export class PlayScene extends Phaser.Scene {
     if (changed) this.applySettings();
   }
 
-  override update(_time: number, delta: number): void {
+  /** Instante (performance.now) del ultimo update, para medir el tiempo real transcurrido. */
+  private lastNow = 0;
+
+  override update(): void {
+    // El `delta` de Phaser llega inflado con fps.limit (medido: la simulacion iba hasta 1.8x mas rapida que el tiempo real),
+    // asi que el tiempo se mide directamente con el reloj del navegador.
+    const now = performance.now();
+    const delta = this.lastNow ? now - this.lastNow : 1000 / 60;
+    this.lastNow = now;
     this.readSettingsKeys();
     const k = this.keys;
     const inp: Input = {
@@ -202,14 +223,21 @@ export class PlayScene extends Phaser.Scene {
       if (JD(k.K!)) this.mario.die();
       if (JD(k.N!)) this.useSkin((this.skin + 1) % Math.min(NUM_SKINS, 16));
       if (JD(k.T!)) this.cycleGroup();
+      if (JD(k.V!)) { this.showBounds = !this.showBounds; if (!this.showBounds) this.outline?.clear(); }
     }
     // La pared sigue al borde izquierdo de la camara (que solo avanza hacia la derecha).
     this.mario.wallX = this.settings.leftWall ? this.cameraX : null;
     this.loop.advance(delta, (dt) => {
+      this.simTime += dt;
       this.mario.step(dt, inp);
       if (this.mario.crushed) this.mario.die();
       else if (this.mario.alive && this.mario.y > (this.area.rows + 2) * TILE) this.mario.die(true);
-      if (this.mario.needsRespawn) this.respawn();
+      if (this.mario.needsRespawn) {
+        this.deaths++;
+        this.lastDeath = `x ${this.mario.x.toFixed(0)} y ${this.mario.y.toFixed(0)} cam ${this.cameraX.toFixed(0)} -> inicio (${this.start.x}, ${this.start.y})`;
+        if (this.debug) console.info(`[smbc] muerte #${this.deaths}: ${this.lastDeath}`);
+        this.respawn();
+      }
       this.marioSprite.update(dt);
     });
 
@@ -220,11 +248,20 @@ export class PlayScene extends Phaser.Scene {
     // Como en el original, la camara solo avanza hacia la derecha.
     this.cameraX = Math.max(this.cameraX, Math.min(m.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W));
     this.cameras.main.scrollX = Math.max(0, this.cameraX);
+    if (this.debug && this.showBounds) {
+      this.outline ??= this.add.graphics().setDepth(15);
+      const b = this.marioSprite.image.getBounds();
+      this.outline.clear().lineStyle(1, 0xff00ff, 1).strokeRect(b.x, b.y, b.width, b.height)
+        .lineStyle(1, 0x00ffff, 1).lineBetween(this.cameraX, 0, this.cameraX, VIEW_H);
+    }
     this.hud.setText(
-      `fps max ${this.settings.fps} ([ ])  frameskip ${this.settings.frameskip ? 'ON' : 'OFF'} (F)\n` +
-      `pared izq. ${this.settings.leftWall ? 'ON' : 'OFF'} (W)  ${m.power} ${m.phase} skin ${this.skin} (${gameOfSkin(this.skin).replace('Game', '')}) ${this.group.name} (${this.group.theme},${this.group.set})  vx ${m.vx.toFixed(0)}\n` +
-      '← → mover · ↓ agacharse · Shift/Z correr · Espacio/↑ saltar' + (this.debug ? '\nDEBUG: G crecer · H golpe · K morir · N skin · T tema' : ''),
+      `fps max ${this.settings.fps} ([ ]) · frameskip ${this.settings.frameskip ? 'ON' : 'OFF'} (F) · pared izq. ${this.settings.leftWall ? 'ON' : 'OFF'} (W)\n` +
+      '← → mover · ↓ agacharse · Shift/Z correr · Espacio/↑ saltar' +
+      (this.debug
+        ? `\nDEBUG: G crecer · H golpe · K morir · N skin · T tema · V marco\n${m.power} ${m.phase} · vx ${m.vx.toFixed(0)}\n` +
+          `x ${m.x.toFixed(0)} · camara ${this.cameraX.toFixed(0)} · muertes ${this.deaths}${this.lastDeath ? ' (' + this.lastDeath + ')' : ''}\n` +
+          `skin ${this.skin} (${gameOfSkin(this.skin).replace('Game', '')})\ntema ${this.group.name} (${this.group.theme},${this.group.set})`
+        : ''),
     );
-
   }
 }

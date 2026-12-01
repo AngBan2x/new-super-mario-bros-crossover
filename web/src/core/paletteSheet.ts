@@ -92,3 +92,18 @@ export function replacementsFor(rows: number[][]): { from: number; to: number }[
   for (let j = 1; j < n; j++) out.push({ from: (inRow[j] ?? 0) >>> 0, to: (outRow[j] ?? 0) >>> 0 }); // salida ausente = 0 (transparente), como uint(undefined)
   return out;
 }
+
+/**
+ * Retardo (en ticks) del frame inicial de un item animado (GraphicsManager.getFrameDelay): la hoja de paletas
+ * marca con una fila turquesa, en el set 0, cuantos ticks extra se mantiene el primer frame (bloques `?`, monedas...).
+ * Se buscan las filas del set 0 de todos los temas; la cantidad de colores tras el indicador es el retardo. 0 si no hay.
+ */
+export function frameDelay(pal: PaletteSheet, item: number): number {
+  const rows: number[][] = [];
+  const std = pal.box(item, 0, 0, THEME_TYPE.MAP);
+  if (!std) return 0;
+  rows.push(std);
+  for (let col = 1; col < pal.numCols; col++) { const a = pal.box(item, 0, col, THEME_TYPE.MAP); if (!a) break; rows.push(a); }
+  for (const r of rows) if (r[0] === COLOR.FRAME_DELAY) return r.length - 1;
+  return 0;
+}
