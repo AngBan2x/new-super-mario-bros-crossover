@@ -337,6 +337,105 @@ def sanitize_smbc_xml(raw_xml: str) -> str:
     return re.sub(r"&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)", "&amp;", raw_xml)
 
 
+def parse_shape_bitmap_cids(tag_type: int, body: bytes) -> list[int]:
+    """Return bitmap CIDs referenced by clipped/tiled bitmap fills in a DefineShape* tag."""
+    if tag_type not in (2, 22, 32, 83) or len(body) < 4:
+        return []
+    br = BitReader(body, 2)
+    br.read_rect_px()
+    if tag_type == 83:
+        br.read_rect_px()
+        br.read_bits(8)
+    p = br.bitpos >> 3
+    if p >= len(body):
+        return []
+    fill_count = body[p]
+    p += 1
+    if fill_count == 0xFF and p + 2 <= len(body):
+        fill_count = struct.unpack_from("<H", body, p)[0]
+        p += 2
+    out = []
+    for _ in range(fill_count):
+        if p >= len(body):
+            break
+        ft = body[p]
+        p += 1
+        if ft == 0x00:
+            p += 4 if tag_type in (32, 83) else 3
+        elif ft in (0x10, 0x12, 0x13):
+            mbr = BitReader(body, p)
+            mbr.read_matrix()
+            p = mbr.bitpos >> 3
+            if ft == 0x13:
+                p += 2
+            if p < len(body):
+                grad_count = body[p] & 0x0F
+                p += 1 + grad_count * (5 if tag_type in (32, 83) else 4)
+        elif ft in (0x40, 0x41, 0x42, 0x43):
+            if p + 2 > len(body):
+                break
+            bcid = struct.unpack_from("<H", body, p)[0]
+            p += 2
+            mbr = BitReader(body, p)
+            mbr.read_matrix()
+            p = mbr.bitpos >> 3
+            out.append(bcid)
+    return out
+
+
+def get_display_obj_local_bounds(
+    cid: int,
+    tags_by_cid: dict,
+    sprite_parsed: dict,
+    cache: dict,
+    depth: int = 0,
+):
+    """Resolve (xmin, xmax, ymin, ymax) pixel bounds for a DefineShape or first frame of a DefineSprite."""
+    if cid in cache:
+        return cache[cid]
+    if depth > 4 or cid not in tags_by_cid:
+        return None
+    t, b = tags_by_cid[cid]
+    if t in (2, 22, 32, 83):
+        br = BitReader(b, 2)
+        rect = br.read_rect_px()
+        cache[cid] = rect
+        return rect
+    if t == 39 and cid in sprite_parsed:
+        _, subs = sprite_parsed[cid]
+        dl = {}
+        all_pts = []
+        for st, sb in subs:
+            if st == 28:
+                dl.pop(struct.unpack_from("<H", sb, 0)[0], None)
+            elif st == 26:
+                flags, d, ch, mat, _ = parse_place_object2(sb)
+                if (flags & 0x01) and not (flags & 0x02):
+                    if d in dl and mat is not None:
+                        dl[d]["mat"] = mat
+                else:
+                    dl[d] = {
+                        "cid": ch,
+                        "mat": mat or {"a": 1.0, "b": 0.0, "c": 0.0, "d": 1.0, "tx": 0.0, "ty": 0.0},
+                    }
+            elif st == 1:
+                for ent in dl.values():
+                    cb = get_display_obj_local_bounds(ent["cid"], tags_by_cid, sprite_parsed, cache, depth + 1)
+                    if cb:
+                        x0, x1, y0, y1 = cb
+                        for cx, cy in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
+                            all_pts.append(apply_mat(ent["mat"], cx, cy))
+                break
+        if all_pts:
+            xs = [pt[0] for pt in all_pts]
+            ys = [pt[1] for pt in all_pts]
+            rect = (min(xs), max(xs), min(ys), max(ys))
+            cache[cid] = rect
+            return rect
+    cache[cid] = None
+    return None
+
+
 def parse_place_object2(sb: bytes):
     flags = sb[0]
     depth = struct.unpack_from("<H", sb, 1)[0]
@@ -502,12 +601,35 @@ def check_extracted_assets() -> bool:
     has_clips = isinstance(sm, dict) and len(sm) >= 100
     has_campaigns = isinstance(ci, list) and len(ci) >= 3
     has_sfx = isinstance(sfx, dict) and len(sfx) >= 1
-    if not (has_core_bmd and has_clips and has_campaigns and has_sfx):
-        print("Extracted SMBC manifests failed structural validation.")
+    required_direct_clips = ["HammerBro", "Lakitu", "BulletBill", "Bloopa"]
+    missing_direct = [name for name in required_direct_clips if name not in sm or not sm[name].get("frames")]
+    if not (has_core_bmd and has_clips and has_campaigns and has_sfx) or missing_direct:
+        print(f"Extracted SMBC manifests failed structural validation. Missing clips: {missing_direct}")
+        return False
+
+    logo_url = am.get("logo", "")
+    if not logo_url or not (ROOT / "public" / logo_url.lstrip("/")).exists():
+        print("Extracted SMBC assets missing ExplodingRabbitLogo image.")
+        return False
+
+    full_sheet_leaks = []
+    sheets_by_cid = am.get("spritesheetsByCid", {})
+    for clip_name, clip_data in sm.items():
+        if clip_name.startswith("bg_") or clip_name.startswith("fg_"):
+            continue
+        for f in clip_data.get("frames", []):
+            for layer in f.get("layers", []):
+                info = sheets_by_cid.get(str(layer.get("bmpCid")))
+                uv = layer.get("uv")
+                if info and uv and info.get("width", 0) > 100 and info.get("height", 0) > 100:
+                    if uv[2] == info["width"] and uv[3] == info["height"]:
+                        full_sheet_leaks.append((clip_name, f.get("frame"), layer.get("name")))
+    if full_sheet_leaks:
+        print(f"Found {len(full_sheet_leaks)} sprite frames with uncropped full-sheet UVs: {full_sheet_leaks[:5]}")
         return False
 
     print(
-        f"Verified extracted SMBC assets: {len(am.get('spritesheetsByCid', {}))} images, "
+        f"Verified extracted SMBC assets: {len(sheets_by_cid)} images, "
         f"{len(sm)} clips, {len(sfx)} sounds, {len(ci)} campaigns."
     )
     return True
@@ -615,12 +737,26 @@ def main():
                 if ch in tags_by_cid and tags_by_cid[ch][0] == 39:
                     parent_of_sprite.setdefault(ch, []).append(cid)
 
-    # 1. Extract all 573 DefineBitsLossless2 images
+    # Discover ExplodingRabbitLogo bitmap CID(s) from its DefineSprite -> DefineShape chain
+    logo_bmp_cids = set()
+    for cid, sym in sym_map.items():
+        if sym == "com.smbc.graphics.ExplodingRabbitLogo" and cid in sprite_parsed:
+            _, subs = sprite_parsed[cid]
+            for st, sb in subs:
+                if st == 26 and (sb[0] & 0x02):
+                    ch = struct.unpack_from("<H", sb, 3)[0]
+                    if ch in tags_by_cid:
+                        for bcid in parse_shape_bitmap_cids(tags_by_cid[ch][0], tags_by_cid[ch][1]):
+                            if bcid in tags_by_cid and tags_by_cid[bcid][0] == 36:
+                                logo_bmp_cids.add(bcid)
+
+    # 1. Extract all DefineBitsLossless2 images
     assets_manifest = {
         "bmd": {},
         "backgrounds": {},
         "spritesheetsByCid": {},
         "gbPalette": "",
+        "logo": "",
         "allImages": {},
     }
     used_filenames = set()
@@ -654,6 +790,10 @@ def main():
         elif sym == "com.smbc.graphics.Palette_GbPalettesClass":
             fname = make_unique_filename("gb_palettes")
             assets_manifest["gbPalette"] = f"/assets/extracted/images/{fname}"
+        elif cid in logo_bmp_cids:
+            fname = make_unique_filename("exploding_rabbit_logo")
+            assets_manifest["logo"] = f"/assets/extracted/images/{fname}"
+            assets_manifest["allImages"]["com.smbc.graphics.ExplodingRabbitLogo"] = f"/assets/extracted/images/{fname}"
         else:
             # Check if embedded via skin sprite for a Background or Character group
             parent_sprites = bitmap_to_sprites.get(cid, [])
@@ -720,7 +860,7 @@ def main():
     (OUT_DIR / "assets-manifest.json").write_text(json.dumps(assets_manifest, indent=2), encoding="utf-8")
     print(f"Extracted {img_count} PNGs, {len(assets_manifest['bmd'])} BmdInfo sheets, {len(assets_manifest['backgrounds'])} backgrounds.")
 
-    # 2. Extract all MovieClipInfo_* sprites and hitboxes
+    # 2. Extract MovieClipInfo_* and directly-embedded entity/UI sprites + hitboxes
     cid_HRECT = None
     cid_HRECT2 = None
     cid_ARECT = None
@@ -735,16 +875,27 @@ def main():
         elif sym == "com.smbc.graphics.SkinMask":
             cid_MASK = cid
 
+    reserved_cids = {c for c in (cid_HRECT, cid_HRECT2, cid_ARECT) if c is not None}
+    bounds_cache = {}
     sprites_manifest = {}
-    for cid, sym in sorted(sym_map.items(), key=lambda kv: kv[1]):
-        if not sym.startswith("com.smbc.data.MovieClipInfo_"):
-            continue
-        mc_name = sym[len("com.smbc.data.MovieClipInfo_") :]
-        if mc_name.endswith("Mc"):
-            short_name = mc_name[:-2]
-        else:
-            short_name = mc_name
 
+    def resolve_clip_short_name(sym: str) -> str | None:
+        if sym.startswith("com.smbc.data.MovieClipInfo_"):
+            mc_name = sym[len("com.smbc.data.MovieClipInfo_") :]
+            return mc_name[:-2] if mc_name.endswith("Mc") else mc_name
+        if sym.startswith("com.smbc.graphics.BackgroundInfo_"):
+            return sym[len("com.smbc.graphics.BackgroundInfo_") :]
+        for prefix in ("com.smbc.enemies.", "com.smbc.projectiles.", "com.smbc.pickups."):
+            if sym.startswith(prefix):
+                return sym[len(prefix) :]
+        if sym in ("com.smbc.graphics.PullyRope", "com.smbc.ground.Pipe"):
+            return sym.rsplit(".", 1)[-1]
+        return None
+
+    for cid, sym in sorted(sym_map.items(), key=lambda kv: kv[1]):
+        short_name = resolve_clip_short_name(sym)
+        if not short_name:
+            continue
         if cid not in sprite_parsed:
             continue
         fcount, subs = sprite_parsed[cid]
@@ -814,20 +965,39 @@ def main():
                         # Standalone mask without preceded skin (should be paired below)
                         pass
                     elif ic in sprite_to_bitmap:
-                        # Check if next ordered item is SkinMask
                         bmp_cid = sprite_to_bitmap[ic]
-                        if i + 1 < len(ordered) and ordered[i + 1]["cid"] == cid_MASK:
-                            mitem = ordered[i + 1]
+                        mask_bounds = None
+                        mitem = None
+                        if i + 1 < len(ordered):
+                            cand = ordered[i + 1]
+                            mc = cand["cid"]
+                            msym = sym_map.get(mc, "")
+                            if (
+                                mc not in reserved_cids
+                                and mc not in sprite_to_bitmap
+                                and not msym.startswith("com.smbc.data.MovieClipInfo_")
+                                and not msym.startswith("com.smbc.enemies.")
+                            ):
+                                mb = get_display_obj_local_bounds(mc, tags_by_cid, sprite_parsed, bounds_cache)
+                                if mb and (mb[1] > mb[0]) and (mb[3] > mb[2]):
+                                    mask_bounds = mb
+                                    mitem = cand
+
+                        if mask_bounds is not None and mitem is not None:
                             mmat = mitem["mat"]
-                            # Transform SkinMask corners (0,0)-(1,1) into bmp space
+                            mx0, mx1, my0, my1 = mask_bounds
                             inv_skin = invert_mat(imat)
-                            corners = []
-                            for cx, cy in [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)]:
+                            parent_xs = []
+                            parent_ys = []
+                            uv_corners = []
+                            for cx, cy in ((mx0, my0), (mx1, my0), (mx0, my1), (mx1, my1)):
                                 px, py = apply_mat(mmat, cx, cy)
+                                parent_xs.append(px)
+                                parent_ys.append(py)
                                 lx, ly = apply_mat(inv_skin, px, py)
-                                corners.append((lx / BMD_SCALE, ly / BMD_SCALE))
-                            xs = [p[0] for p in corners]
-                            ys = [p[1] for p in corners]
+                                uv_corners.append((lx / BMD_SCALE, ly / BMD_SCALE))
+                            xs = [p[0] for p in uv_corners]
+                            ys = [p[1] for p in uv_corners]
                             uv_x = round(min(xs))
                             uv_y = round(min(ys))
                             uv_w = max(1, round(max(xs) - min(xs)))
@@ -838,13 +1008,13 @@ def main():
                                 "name": item["name"] or "skin",
                                 "bmpCid": bmp_cid,
                                 "uv": [uv_x, uv_y, uv_w, uv_h],
-                                "x": round(mmat["tx"], 2),
-                                "y": round(mmat["ty"], 2),
+                                "x": round(min(parent_xs), 2),
+                                "y": round(min(parent_ys), 2),
                                 "scaleX": sx,
                                 "scaleY": sy,
                                 "rotation": rot,
                             })
-                            i += 1  # consume SkinMask
+                            i += 1  # consume mask item
                         else:
                             # Direct placed bitmap container without mask
                             binfo = assets_manifest["spritesheetsByCid"].get(str(bmp_cid))
@@ -897,7 +1067,7 @@ def main():
                 labels[f["label"]] = f["frame"]
 
         sprites_manifest[short_name] = {
-            "symbol": mc_name,
+            "symbol": sym,
             "totalFrames": len(frames),
             "labels": labels,
             "frames": frames,
