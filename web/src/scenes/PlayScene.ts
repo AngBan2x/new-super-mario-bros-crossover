@@ -9,6 +9,7 @@ import { Atlas, type AtlasData } from '../graphics/atlas.ts';
 import { LevelView } from '../graphics/levelView.ts';
 import { themeShift } from '../graphics/themes.ts';
 import { PaletteSheet, frameDelay } from '../core/paletteSheet.ts';
+import { decodePng, type RawImage } from '../core/png.ts';
 import { recolorSheet } from '../graphics/recolor.ts';
 import { gameOfSkin, themeFor, themeGroupsOfSkin, NUM_SKINS, type ThemeGroup } from '../core/themes.ts';
 
@@ -38,6 +39,15 @@ export class PlayScene extends Phaser.Scene {
   private groupIdx = 0;
   private levelFullId = '1-1a';
   private pal = new Map<number, PaletteSheet>();
+  /** PNG decodificados sin canvas (clave `src:...`). Ver core/png.ts. */
+  private raws = new Map<string, RawImage>();
+
+  private async raw(key: string): Promise<RawImage> {
+    let r = this.raws.get(key);
+    if (!r) { r = await decodePng(this.cache.binary.get(`bin:${key}`) as ArrayBuffer); this.raws.set(key, r); }
+    return r;
+  }
+
   private loadingSkin = false;
 
   constructor() { super('play'); }
@@ -61,7 +71,7 @@ export class PlayScene extends Phaser.Scene {
 
   private loadSkinFiles(n: number): boolean {
     const todo = PlayScene.skinFiles(n).filter(([k]) => !this.textures.exists(k));
-    for (const [k, f] of todo) this.load.image(k, f);
+    for (const [k, f] of todo) { this.load.image(k, f); this.load.binary(`bin:${k}`, f); }
     return todo.length > 0;
   }
 
@@ -105,9 +115,11 @@ export class PlayScene extends Phaser.Scene {
   /** Selecciona un skin: carga sus hojas si hace falta, elige el tema del nivel segun el juego del skin y recolorea. */
   private useSkin(n: number): void {
     if (this.loadingSkin) return;
-    const go = (): void => {
+    const go = async (): Promise<void> => {
+      // Se decodifican las hojas del skin antes de usarlas (todo el recoloreado trabaja sobre estos pixeles exactos).
+      await Promise.all(['theme', 'map', 'mario', 'pal'].map((k) => this.raw(`src:${k}${n}`)));
       this.skin = n; this.loadingSkin = false;
-      this.atlas.swapSheet('mario', `src:mario${n}`);
+      this.atlas.swapSheet('mario', `src:mario${n}`, this.raws.get(`src:mario${n}`));
       this.groupsOfSkin = themeGroupsOfSkin(n);
       const g = themeFor(n, this.levelFullId, this.area.type);
       this.groupIdx = Math.max(0, this.groupsOfSkin.findIndex((x) => x.name === g?.name));
@@ -115,10 +127,10 @@ export class PlayScene extends Phaser.Scene {
     };
     if (this.loadSkinFiles(n)) {
       this.loadingSkin = true;
-      this.load.once('complete', go);
+      this.load.once('complete', () => { void go(); });
       this.load.once('loaderror', () => { this.loadingSkin = false; });
       this.load.start();
-    } else go();
+    } else void go();
   }
 
   private groupsOfSkin: ThemeGroup[] = [];
@@ -128,15 +140,13 @@ export class PlayScene extends Phaser.Scene {
   private paletteOf(skin: number): PaletteSheet {
     let p = this.pal.get(skin);
     if (p) return p;
-    const img = this.textures.get(`src:pal${skin}`).getSourceImage() as HTMLImageElement;
-    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
-    const ctx = c.getContext('2d', { willReadFrequently: true })!; ctx.drawImage(img, 0, 0);
-    const d = ctx.getImageData(0, 0, c.width, c.height).data;
+    const img = this.raws.get(`src:pal${skin}`)!;
+    const d = img.data, W = img.width, H = img.height;
     p = new PaletteSheet((x, y) => {
-      if (x < 0 || y < 0 || x >= c.width || y >= c.height) return 0;
-      const i = (y * c.width + x) * 4, a = d[i + 3]!;
+      if (x < 0 || y < 0 || x >= W || y >= H) return 0;
+      const i = (y * W + x) * 4, a = d[i + 3]!;
       return a === 0 ? 0 : ((a << 24) | (d[i]! << 16) | (d[i + 1]! << 8) | d[i + 2]!) >>> 0;
-    }, c.width, c.height);
+    }, W, H);
     this.pal.set(skin, p);
     return p;
   }
@@ -147,13 +157,12 @@ export class PlayScene extends Phaser.Scene {
     const pal = this.paletteOf(this.skin);
     const sh = themeShift(g.theme); // px a 2x del bloque del tema respecto al bloque 1
     for (const kind of ['theme', 'map'] as const) {
-      const src = this.textures.get(`src:${kind}${this.skin}`).getSourceImage() as HTMLImageElement;
-      const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
-      const ctx = c.getContext('2d', { willReadFrequently: true })!; ctx.drawImage(src, 0, 0);
-      const img = ctx.getImageData(0, 0, c.width, c.height);
+      const raw = this.raws.get(`src:${kind}${this.skin}`)!;
+      const c = document.createElement('canvas'); c.width = raw.width; c.height = raw.height;
+      const img = new ImageData(new Uint8ClampedArray(raw.data), raw.width, raw.height);
       recolorSheet(img, pal, kind, g.set, g.theme, sh.dx / 2, sh.dy / 2);
-      ctx.putImageData(img, 0, 0);
-      this.atlas.swapSheetSource(kind, c);
+      c.getContext('2d')!.putImageData(img, 0, 0);
+      this.atlas.swapSheetSource(kind, c, { width: img.width, height: img.height, data: img.data });
     }
     this.atlas.setShift('theme', sh.dx, sh.dy);
     this.applySky();

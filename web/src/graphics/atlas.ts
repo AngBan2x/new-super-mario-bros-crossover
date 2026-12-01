@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import type { RawImage } from '../core/png.ts';
 
 /**
  * Atlas de graficos de SMBC (generado por tools/extract_atlas.py).
@@ -26,6 +27,8 @@ export class Atlas {
   private cache = new Map<string, Sprite | null>();
   /** desplazamiento (px a 2x) por hoja, p. ej. para elegir otro bloque de tema */
   private shift: Partial<Record<SheetName, { dx: number; dy: number }>> = {};
+  /** Pixeles 1x de cada hoja decodificados sin canvas (la lectura de canvas puede estar alterada por el navegador). */
+  private raws: Partial<Record<SheetName, RawImage>> = {};
 
   constructor(scene: Phaser.Scene, data: AtlasData, sheets: Record<SheetName, string>, shift: Atlas['shift'] = {}) {
     this.scene = scene; this.data = data; this.shift = shift;
@@ -59,10 +62,10 @@ export class Atlas {
   }
 
   /** Cambia la imagen de una hoja (skin distinto o version recoloreada). Los datos del atlas se mantienen. */
-  swapSheet(name: SheetName, key: string): void { this.scaleSheet(name, key); this.invalidate(); }
+  swapSheet(name: SheetName, key: string, raw?: RawImage): void { this.raws[name] = raw; this.scaleSheet(name, key); this.invalidate(); }
 
   /** Igual que swapSheet pero con un canvas ya preparado (hoja recoloreada). */
-  swapSheetSource(name: SheetName, src: HTMLCanvasElement): void { this.scaleSource(name, src); this.invalidate(); }
+  swapSheetSource(name: SheetName, src: HTMLCanvasElement, raw?: RawImage): void { this.raws[name] = raw; this.scaleSource(name, src); this.invalidate(); }
 
   /** Cambia el bloque de tema (desplazamiento a 2x). Hay que volver a crear los objetos que usen la hoja de tema. */
   setShift(name: SheetName, dx: number, dy: number): void {
@@ -101,6 +104,14 @@ export class Atlas {
       const name = SHEET_BY_ID.get(l.sheet);
       if (!name) continue;
       const r = this.region(l);
+      const raw = this.raws[name];
+      if (raw) {
+        // r esta a 2x: se mira el rectangulo equivalente en la hoja 1x
+        const x0 = Math.max(0, Math.floor(r.x / 2)), y0 = Math.max(0, Math.floor(r.y / 2));
+        const x1 = Math.min(raw.width, Math.ceil((r.x + Math.max(1, r.w)) / 2)), y1 = Math.min(raw.height, Math.ceil((r.y + Math.max(1, r.h)) / 2));
+        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (raw.data[(y * raw.width + x) * 4 + 3]! > 0) return false;
+        continue;
+      }
       const tex = this.scene.textures.get(r.tex) as Phaser.Textures.CanvasTexture;
       const d = tex.getContext().getImageData(r.x, r.y, Math.max(1, r.w), Math.max(1, r.h)).data;
       for (let p = 3; p < d.length; p += 4) if (d[p]! > 0) return false;
