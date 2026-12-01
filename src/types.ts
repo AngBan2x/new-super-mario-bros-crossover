@@ -236,6 +236,7 @@ export interface TileData {
   hitCount?: number;
   bumpOffset?: number;
   bumpVel?: number;
+  blasterCooldown?: number;
   broken?: boolean;
   used?: boolean;
   hidden?: boolean;

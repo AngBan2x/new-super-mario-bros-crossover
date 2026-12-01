@@ -7,8 +7,8 @@ import { TILE_SIZE } from '../data/catalog';
 import { EnemyEntity, GameState, StatusPropertyTag } from '../types';
 import { soundManager } from '../utils/audio';
 import { spawnExplosion, spawnScoreEffect, spawnStarBurst } from './effects';
-import { nextUid } from './levels';
-import { aabbOverlap, damagePlayer, isSolidAt } from './physics';
+import { getEnemyDimensions, nextUid } from './levels';
+import { aabbOverlap, damagePlayer, hitBlockFromBelow, isSolidAt } from './physics';
 
 export function damageEnemy(
   state: GameState,
@@ -89,11 +89,12 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
           const tx = c * TILE_SIZE + 16;
           const ty = r * TILE_SIZE + 28;
           if (Math.abs(tx - p.x) > 48 && Math.abs(tx - p.x) < 360) {
-            if (!tile.bumpVel) tile.bumpVel = 2.6 + Math.random();
-            tile.bumpVel -= dt;
-            if (tile.bumpVel <= 0) {
-              tile.bumpVel = 3.2;
+            if (tile.blasterCooldown === undefined) tile.blasterCooldown = 2.6 + Math.random();
+            tile.blasterCooldown -= dt;
+            if (tile.blasterCooldown <= 0) {
+              tile.blasterCooldown = 3.2;
               const dir = p.x < tx ? -1 : 1;
+              const bbDim = getEnemyDimensions('bullet_bill');
               soundManager.playSound('bulletCannon');
               state.enemies.push({
                 id: nextUid('bb'),
@@ -102,8 +103,8 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
                 y: ty,
                 vx: dir * 195,
                 vy: 0,
-                width: 28,
-                height: 24,
+                width: bbDim.width,
+                height: bbDim.height,
                 facing: dir,
                 hp: 1,
                 maxHp: 1,
@@ -140,6 +141,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
             sp.timer = (sp.timer ?? 1.2) - dt;
             if (sp.timer <= 0) {
               sp.timer = 5.0;
+              const lakDim = getEnemyDimensions('lakitu');
               state.enemies.push({
                 id: nextUid('lak'),
                 kind: 'lakitu',
@@ -147,8 +149,8 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
                 y: state.cameraY + 84,
                 vx: -90,
                 vy: 0,
-                width: 28,
-                height: 44,
+                width: lakDim.width,
+                height: lakDim.height,
                 facing: -1,
                 hp: 1,
                 maxHp: 1,
@@ -179,6 +181,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
           if (sp.timer <= 0) {
             sp.timer = 1.0 + Math.random() * 0.8;
             const spawnX = state.cameraX + 140 + Math.random() * 340;
+            const fcDim = getEnemyDimensions('cheep_flying');
             state.enemies.push({
               id: nextUid('fc'),
               kind: 'cheep_flying',
@@ -186,8 +189,8 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
               y: state.worldHeight - 4,
               vx: -(95 + Math.random() * 75),
               vy: -(490 + Math.random() * 90),
-              width: 26,
-              height: 26,
+              width: fcDim.width,
+              height: fcDim.height,
               facing: -1,
               hp: 1,
               maxHp: 1,
@@ -217,6 +220,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
           if (sp.timer <= 0) {
             sp.timer = 2.4 + Math.random() * 1.4;
             const spawnY = Math.max(96, Math.min(state.worldHeight - 96, p.y - 24 + (Math.random() - 0.5) * 140));
+            const bbDim = getEnemyDimensions('bullet_bill');
             soundManager.playSound('bulletCannon');
             state.enemies.push({
               id: nextUid('bb'),
@@ -225,8 +229,8 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
               y: spawnY,
               vx: -205,
               vy: 0,
-              width: 28,
-              height: 24,
+              width: bbDim.width,
+              height: bbDim.height,
               facing: -1,
               hp: 1,
               maxHp: 1,
@@ -387,9 +391,11 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
           continue;
         }
 
-        // Stomp check
-        const playerFalling = p.vy > 0;
-        const playerAbove = p.y - p.vy * dt <= en.y - en.height * 0.45;
+        // Stomp check with AS3 STOMP_PADDING = 15
+        const playerFalling = p.vy >= 0;
+        const prevBottom = p.y - p.vy * dt;
+        const enemyTop = en.y - en.height;
+        const playerAbove = prevBottom <= enemyTop + Math.max(15, en.height * 0.45);
         const stompImmune =
           en.kind.startsWith('piranha') ||
           en.kind === 'spiny' ||
@@ -418,6 +424,9 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
             if (en.winged) {
               en.winged = false;
               en.kind = en.kind === 'parakoopa_red' ? 'koopa_red' : 'koopa_green';
+              const dim = getEnemyDimensions(en.kind);
+              en.width = dim.width;
+              en.height = dim.height;
               en.gravityAffected = true;
               en.vx = en.facing * 65;
               spawnScoreEffect(state, en.x, en.y - en.height, comboPts);
@@ -431,9 +440,10 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
               en.kind === 'koopa_red' ||
               en.kind === 'beetle'
             ) {
+              const dim = getEnemyDimensions(en.kind);
               en.state = 'shell';
               en.vx = 0;
-              en.height = 26;
+              en.height = dim.shellHeight ?? 26;
               en.stateTimer = 6.0;
               spawnScoreEffect(state, en.x, en.y - en.height, comboPts);
             } else {
@@ -528,6 +538,7 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number): void {
     if (en.shootTimer <= 0) {
       en.shootTimer = 3.2;
       const spinyCount = state.enemies.filter((e) => e.kind === 'spiny' && e.state === 'active').length;
+      const spinyDim = getEnemyDimensions('spiny');
       if (spinyCount < 4) {
         state.enemies.push({
           id: nextUid('spn'),
@@ -536,8 +547,8 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number): void {
           y: en.y,
           vx: (p.x < en.x ? -1 : 1) * 45,
           vy: -160,
-          width: 26,
-          height: 28,
+          width: spinyDim.width,
+          height: spinyDim.height,
           facing: p.x < en.x ? -1 : 1,
           hp: 1,
           maxHp: 1,
@@ -682,26 +693,49 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number): void {
   if (en.state === 'shell') {
     en.stateTimer -= dt;
     if (en.stateTimer <= 0) {
+      const dim = getEnemyDimensions(en.kind);
       en.state = 'active';
-      en.height = en.kind === 'beetle' ? 28 : 44;
+      en.height = dim.height;
       en.vx = en.facing * 65;
     }
   } else {
     en.x += en.vx * dt;
-    const edgeX = en.x + Math.sign(en.vx) * (en.width / 2 + 2);
-    const wallCol = Math.floor(edgeX / TILE_SIZE);
-    const midRow = Math.floor((en.y - en.height * 0.5) / TILE_SIZE);
-    if (en.vx !== 0 && isSolidAt(state, wallCol, midRow)) {
-      en.vx = -en.vx;
-      en.facing = (en.vx >= 0 ? 1 : -1) as -1 | 1;
-      if (en.state === 'sliding_shell') {
-        soundManager.playSound('bump');
+    if (en.vx !== 0) {
+      const dirSign = Math.sign(en.vx);
+      const edgeX = en.x + dirSign * (en.width / 2 + 1);
+      const wallCol = Math.floor(edgeX / TILE_SIZE);
+      const topRow = Math.floor((en.y - en.height + 2) / TILE_SIZE);
+      const botRow = Math.floor((en.y - 2) / TILE_SIZE);
+
+      let hitWallRow = -1;
+      for (let r = topRow; r <= botRow; r++) {
+        if (isSolidAt(state, wallCol, r)) {
+          hitWallRow = r;
+          break;
+        }
       }
-    } else if (en.kind === 'koopa_red' && en.state === 'active' && en.vy === 0) {
-      const lookRow = Math.floor((en.y + 4) / TILE_SIZE);
-      if (!isSolidAt(state, wallCol, lookRow)) {
+
+      if (hitWallRow >= 0) {
+        // Snap enemy outside struck wall tile before reversing
+        en.x =
+          dirSign > 0
+            ? wallCol * TILE_SIZE - en.width / 2 - 0.5
+            : (wallCol + 1) * TILE_SIZE + en.width / 2 + 0.5;
+        if (en.state === 'sliding_shell' && state.tiles[hitWallRow]?.[wallCol]?.kind === 'brick') {
+          hitBlockFromBelow(state, wallCol, hitWallRow, true);
+        }
         en.vx = -en.vx;
         en.facing = (en.vx >= 0 ? 1 : -1) as -1 | 1;
+        if (en.state === 'sliding_shell') {
+          soundManager.playSound('bump');
+        }
+      } else if (en.kind === 'koopa_red' && en.state === 'active' && en.vy === 0) {
+        const footRow = Math.floor((en.y + 4) / TILE_SIZE);
+        const centerCol = Math.floor(en.x / TILE_SIZE);
+        if (isSolidAt(state, centerCol, footRow) && !isSolidAt(state, wallCol, footRow)) {
+          en.vx = -en.vx;
+          en.facing = (en.vx >= 0 ? 1 : -1) as -1 | 1;
+        }
       }
     }
   }

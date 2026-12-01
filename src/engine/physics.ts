@@ -55,6 +55,8 @@ export function isSolidTileKind(kind: string, includeHidden = false, revealed = 
   );
 }
 
+export const CORNER_ROUNDING_AMOUNT = 9;
+
 export function isSolidAt(state: GameState, col: number, row: number): boolean {
   if (col < 0 || col >= state.cols) return true;
   if (row < 0) return false;
@@ -63,6 +65,54 @@ export function isSolidAt(state: GameState, col: number, row: number): boolean {
   if (!tile || tile.broken) return false;
   if (tile.hidden && !tile.revealed) return false;
   return isSolidTileKind(tile.kind, false, tile.revealed !== false);
+}
+
+export function getHeroCrouchHeight(charId: HeroEntity['type']): number {
+  switch (charId) {
+    case 'samus':
+    case 'simon':
+    case 'ryu':
+    case 'sophia':
+      return 31;
+    default:
+      return 30;
+  }
+}
+
+export function getHeroHitboxDimensions(p: HeroEntity): { width: number; height: number } {
+  const meta = CHAR_META[p.type];
+  if (p.morphBall) {
+    return { width: meta.baseWidth, height: 26 };
+  }
+  if (p.crouching || p.slideTimer > 0) {
+    return { width: meta.baseWidth, height: getHeroCrouchHeight(p.type) };
+  }
+  return {
+    width: meta.baseWidth,
+    height: p.powerTier > 0 ? meta.tallHeight : meta.baseHeight,
+  };
+}
+
+export function canOccupyBox(
+  state: GameState,
+  x: number,
+  y: number,
+  width: number,
+  height: number
+): boolean {
+  const halfW = width / 2;
+  const leftCol = Math.floor((x - halfW + 2) / TILE_SIZE);
+  const rightCol = Math.floor((x + halfW - 2) / TILE_SIZE);
+  const topRow = Math.floor((y - height + 1) / TILE_SIZE);
+  const botRow = Math.floor((y - 3) / TILE_SIZE);
+  for (let r = topRow; r <= botRow; r++) {
+    for (let c = leftCol; c <= rightCol; c++) {
+      if (isSolidAt(state, c, r)) {
+        return false;
+      }
+    }
+  }
+  return true;
 }
 
 /** Determine exact pickup kind to spawn when hitting a block based on hero state + AS3 PickupInfo. */
@@ -448,31 +498,50 @@ export function updatePlayerPhysics(
     p.aimY = 0;
   }
 
-  // Crouching / Morph Ball
+  // Crouching / Morph Ball with ceiling headroom enforcement
+  const standingHeight = p.powerTier > 0 ? meta.tallHeight : meta.baseHeight;
+  const hasStandHeadroom = () => canOccupyBox(state, p.x, p.y, meta.baseWidth, standingHeight);
+  const prevSlideTimer = p.slideTimer;
+
   const wantsCrouch = input.down && p.onGround && p.type !== 'sophia';
+  let forcedCrouch = false;
   if (p.type === 'samus' && p.upgrades.includes('morphBall')) {
     if (isJustPressed(input, prevInput, 'down') && p.onGround) {
       p.morphBall = !p.morphBall;
+      if (!p.morphBall && !hasStandHeadroom()) {
+        p.morphBall = true;
+      }
     } else if (isJustPressed(input, prevInput, 'up') && p.morphBall) {
-      p.morphBall = false;
+      if (hasStandHeadroom()) {
+        p.morphBall = false;
+      }
     }
     p.crouching = false;
   } else if (p.type === 'bill') {
-    // Bill is prone only when holding down AND not moving left/right on ground
-    p.crouching = wantsCrouch && moveDir === 0;
+    const billWantsCrouch = wantsCrouch && moveDir === 0;
+    if (p.crouching && !billWantsCrouch && !hasStandHeadroom()) {
+      p.crouching = true;
+      forcedCrouch = true;
+    } else {
+      p.crouching = billWantsCrouch;
+    }
   } else {
-    p.crouching = wantsCrouch;
+    if ((p.crouching || prevSlideTimer > 0) && !wantsCrouch) {
+      if (!hasStandHeadroom()) {
+        p.crouching = true;
+        forcedCrouch = true;
+      } else {
+        p.crouching = false;
+      }
+    } else {
+      p.crouching = wantsCrouch;
+    }
   }
 
-  // Physical hitbox height matching sprite state (exact bottom-center anchor)
-  if (p.morphBall) {
-    p.height = 24;
-  } else if (p.crouching || p.slideTimer > 0) {
-    p.height = Math.max(24, Math.round(meta.baseHeight * 0.65));
-  } else {
-    p.height = p.powerTier > 0 ? meta.tallHeight : meta.baseHeight;
-  }
-  p.width = meta.baseWidth;
+  // Physical hitbox width & height matching SWF hRect state (bottom-center anchor)
+  const dims = getHeroHitboxDimensions(p);
+  p.width = dims.width;
+  p.height = dims.height;
 
   // Vine climbing check
   const nearVine = state.vines.find(
@@ -504,7 +573,11 @@ export function updatePlayerPhysics(
     const isRunning = (p.type === 'mario' || p.type === 'luigi' || p.type === 'ryu' || p.type === 'sophia') && input.run;
     const maxSpd = p.slideTimer > 0 ? 320 : isRunning ? meta.runSpeed : meta.walkSpeed;
     const waterFactor = p.inWater ? 0.68 : 1;
-    const targetVx = p.crouching && p.type !== 'samus' ? 0 : moveDir * maxSpd * waterFactor;
+    const targetVx = forcedCrouch
+      ? moveDir * meta.walkSpeed * 0.6 * waterFactor
+      : p.crouching && p.type !== 'samus'
+        ? 0
+        : moveDir * maxSpd * waterFactor;
 
     const accel = p.onGround ? (p.type === 'luigi' ? 920 : 1250) : 780;
     if (p.slideTimer <= 0) {
@@ -648,14 +721,15 @@ export function updatePlayerPhysics(
         }
       }
 
-      // Check moving platforms (one-way top landing)
+      // Check moving platforms (one-way top landing & carry)
       if (!p.onGround) {
         for (const plat of state.platforms) {
+          const vertSlack = Math.max(4, Math.abs(plat.vy) * dt + 4);
           if (
             p.x + halfW > plat.x &&
             p.x - halfW < plat.x + plat.width &&
-            prevY <= plat.y + 8 &&
-            p.y >= plat.y
+            prevY <= plat.y + 12 &&
+            p.y >= plat.y - vertSlack
           ) {
             p.y = plat.y;
             p.vy = 0;
@@ -671,18 +745,66 @@ export function updatePlayerPhysics(
       }
     } else if (p.vy < 0) {
       const headRow = Math.floor((p.y - p.height) / TILE_SIZE);
-      let hitHead = false;
+      const candidates: number[] = [];
       for (let c = leftCol; c <= rightCol; c++) {
-        // Also reveal invisible blocks even when not solid beforehand
         const tile = state.tiles[headRow]?.[c];
         if (tile && !tile.broken && (isSolidAt(state, c, headRow) || tile.hidden)) {
-          if (!hitHead) {
-            p.y = (headRow + 1) * TILE_SIZE + p.height + 0.01;
-            p.vy = 20;
-            hitHead = true;
+          candidates.push(c);
+        }
+      }
+
+      // AS3 corner rounding nudge (up to CORNER_ROUNDING_AMOUNT px) when grazing outer edge of a single ceiling block
+      if (candidates.length === 1 && p.type !== 'sophia') {
+        const blkCol = candidates[0];
+        const blkLeft = blkCol * TILE_SIZE;
+        const blkRight = blkLeft + TILE_SIZE;
+        const pLeft = p.x - halfW;
+        const pRight = p.x + halfW;
+        const rightCornerOverlap = pRight - blkLeft;
+        const leftCornerOverlap = blkRight - pLeft;
+        const leftNeighbor = state.tiles[headRow]?.[blkCol - 1];
+        const rightNeighbor = state.tiles[headRow]?.[blkCol + 1];
+
+        if (
+          rightCornerOverlap > 0 &&
+          rightCornerOverlap <= CORNER_ROUNDING_AMOUNT &&
+          !isSolidAt(state, blkCol - 1, headRow) &&
+          !leftNeighbor?.hidden
+        ) {
+          p.x = blkLeft - halfW - 0.5;
+          candidates.length = 0;
+        } else if (
+          leftCornerOverlap > 0 &&
+          leftCornerOverlap <= CORNER_ROUNDING_AMOUNT &&
+          !isSolidAt(state, blkCol + 1, headRow) &&
+          !rightNeighbor?.hidden
+        ) {
+          p.x = blkRight + halfW + 0.5;
+          candidates.length = 0;
+        }
+      }
+
+      if (candidates.length > 0) {
+        p.y = (headRow + 1) * TILE_SIZE + p.height + 0.01;
+        p.vy = 20;
+        const canBreak = p.powerTier > 0 || p.type === 'sophia' || p.type === 'simon' || p.type === 'ryu';
+        if (p.type === 'sophia') {
+          for (const c of candidates) {
+            hitBlockFromBelow(state, c, headRow, canBreak);
           }
-          const canBreak = p.powerTier > 0 || p.type === 'sophia' || p.type === 'simon' || p.type === 'ryu';
-          hitBlockFromBelow(state, c, headRow, canBreak);
+        } else {
+          // Single horizontally closest block to player center (matching AS3 single-block headbutt)
+          let bestCol = candidates[0];
+          let bestDist = Math.abs((bestCol * TILE_SIZE + TILE_SIZE / 2) - p.x);
+          for (let i = 1; i < candidates.length; i++) {
+            const c = candidates[i];
+            const dist = Math.abs((c * TILE_SIZE + TILE_SIZE / 2) - p.x);
+            if (dist < bestDist) {
+              bestDist = dist;
+              bestCol = c;
+            }
+          }
+          hitBlockFromBelow(state, bestCol, headRow, canBreak);
         }
       }
     }

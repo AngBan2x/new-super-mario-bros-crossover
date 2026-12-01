@@ -18,6 +18,45 @@ import { InputSnapshot, isJustPressed } from './input';
 import { nextUid } from './levels';
 import { aabbOverlap, damagePlayer, hitBlockFromBelow, isSolidAt } from './physics';
 
+export function findOverlappingSolidTiles(
+  state: GameState,
+  x: number,
+  y: number,
+  width: number,
+  height: number
+): Array<{ col: number; row: number }> {
+  const c0 = Math.floor(x / TILE_SIZE);
+  const c1 = Math.floor((x + Math.max(0.01, width) - 0.01) / TILE_SIZE);
+  const r0 = Math.floor(y / TILE_SIZE);
+  const r1 = Math.floor((y + Math.max(0.01, height) - 0.01) / TILE_SIZE);
+  const hits: Array<{ col: number; row: number }> = [];
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c <= c1; c++) {
+      if (isSolidAt(state, c, r)) {
+        hits.push({ col: c, row: r });
+      }
+    }
+  }
+  return hits;
+}
+
+function hitTilesInMeleeBox(
+  state: GameState,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  canBreakBrick: boolean
+): void {
+  const hits = findOverlappingSolidTiles(state, x, y, width, height);
+  for (const { col, row } of hits) {
+    const tile = state.tiles[row]?.[col];
+    if (tile && (tile.kind === 'brick' || tile.kind === 'qblock')) {
+      hitBlockFromBelow(state, col, row, canBreakBrick);
+    }
+  }
+}
+
 function fireSubWeapon(state: GameState): void {
   const p = state.player;
   const dir = p.facing;
@@ -565,6 +604,7 @@ export function handlePlayerCombat(
           }
         }
       }
+      hitTilesInMeleeBox(state, sx, sy, sw, sh, true);
 
       // Full-HP Sword Beam
       if (p.hp >= p.maxHp && !isUpThrust && !isDownThrust) {
@@ -719,6 +759,7 @@ export function handlePlayerCombat(
           damageEnemy(state, en, p.upgrades.includes('whipLevel3') ? 3 : 2, ['pierce_armor'], p.x);
         }
       }
+      hitTilesInMeleeBox(state, wx, wy, whipRange, 20, true);
       break;
     }
 
@@ -844,6 +885,7 @@ export function handlePlayerCombat(
           damageEnemy(state, en, 3, ['pierce_armor'], p.x);
         }
       }
+      hitTilesInMeleeBox(state, sx, sy, sw, sh, true);
       break;
     }
 
@@ -941,9 +983,7 @@ export function updateProjectiles(state: GameState, dt: number): void {
       continue;
     }
 
-    // Tile Collision
-    const col = Math.floor(pr.x / TILE_SIZE);
-    const row = Math.floor(pr.y / TILE_SIZE);
+    // Full AABB Tile Collision
     const isPassThrough =
       pr.properties.includes('pierce_always') ||
       pr.kind === 'simon_axe' ||
@@ -952,35 +992,41 @@ export function updateProjectiles(state: GameState, dt: number): void {
       pr.kind === 'bowser_fire' ||
       pr.kind === 'enemy_hammer';
 
-    if (!isPassThrough && isSolidAt(state, col, row)) {
-      if (pr.kind === 'mario_fireball' && pr.bounces > 0) {
-        const prevRow = Math.floor((pr.y - pr.vy * dt) / TILE_SIZE);
-        if (prevRow < row && pr.vy > 0) {
-          pr.y = row * TILE_SIZE - 2;
+    if (!isPassThrough) {
+      const boxLeft = pr.x - pr.width / 2;
+      const boxTop = pr.y - pr.height / 2;
+      const tileHits = findOverlappingSolidTiles(state, boxLeft, boxTop, pr.width, pr.height);
+      if (tileHits.length > 0) {
+        const bottomRow = Math.floor((pr.y + pr.height / 2 - 0.01) / TILE_SIZE);
+        const prevBottom = pr.y - pr.vy * dt + pr.height / 2;
+        const hitFloorFromAbove =
+          pr.vy > 0 &&
+          prevBottom <= bottomRow * TILE_SIZE + 6 &&
+          tileHits.some((h) => h.row === bottomRow);
+        const hitNonFloor = tileHits.some((h) => h.row < bottomRow);
+
+        if (pr.kind === 'mario_fireball' && pr.bounces > 0 && hitFloorFromAbove && !hitNonFloor) {
+          pr.y = bottomRow * TILE_SIZE - pr.height / 2 - 0.5;
           pr.vy = -310;
           pr.bounces -= 1;
+        } else if (pr.kind === 'holy_water') {
+          pr.vx = 0;
+          pr.vy = 0;
+          pr.gravityScale = 0;
+          pr.y = tileHits[0].row * TILE_SIZE - pr.height / 2;
+        } else if (pr.kind === 'morph_bomb' || pr.kind === 'link_bomb') {
+          pr.vx = 0;
+          pr.vy = 0;
+          pr.y = tileHits[0].row * TILE_SIZE - pr.height / 2;
         } else {
-          spawnFireballPop(state, pr.x, pr.y);
+          if (pr.properties.includes('explosive')) {
+            triggerBombExplosion(state, pr);
+          } else {
+            spawnFireballPop(state, pr.x, pr.y);
+          }
           state.projectiles.splice(i, 1);
           continue;
         }
-      } else if (pr.kind === 'holy_water') {
-        pr.vx = 0;
-        pr.vy = 0;
-        pr.gravityScale = 0;
-        pr.y = row * TILE_SIZE - 6;
-      } else if (pr.kind === 'morph_bomb' || pr.kind === 'link_bomb') {
-        pr.vx = 0;
-        pr.vy = 0;
-        pr.y = row * TILE_SIZE - 8;
-      } else {
-        if (pr.properties.includes('explosive')) {
-          triggerBombExplosion(state, pr);
-        } else {
-          spawnFireballPop(state, pr.x, pr.y);
-        }
-        state.projectiles.splice(i, 1);
-        continue;
       }
     }
 

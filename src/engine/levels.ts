@@ -132,28 +132,64 @@ export function createHeroEntity(
   };
 }
 
-function makeEnemy(
+export function getEnemyDimensions(kind: EnemyKind): {
+  width: number;
+  height: number;
+  shellHeight?: number;
+} {
+  switch (kind) {
+    case 'goomba':
+      return { width: 28, height: 30 };
+    case 'koopa_green':
+    case 'koopa_red':
+    case 'parakoopa_green':
+    case 'parakoopa_green_horiz':
+    case 'parakoopa_red':
+      return { width: 28, height: 28, shellHeight: 26 };
+    case 'beetle':
+      return { width: 27, height: 32, shellHeight: 26 };
+    case 'spiketop':
+    case 'crab':
+    case 'fly':
+    case 'barrel':
+    case 'icicle':
+      return { width: 27, height: 32 };
+    case 'spiny':
+      return { width: 28, height: 26 };
+    case 'piranha_green':
+    case 'piranha_red':
+    case 'piranha_green_down':
+    case 'piranha_red_down':
+      return { width: 28, height: 38 };
+    case 'cheep_slow':
+    case 'cheep_fast':
+    case 'cheep_flying':
+    case 'fire_enemy':
+    case 'podoboo':
+      return { width: 30, height: 30 };
+    case 'bullet_bill':
+      return { width: 32, height: 28 };
+    case 'lakitu':
+      return { width: 32, height: 32 };
+    case 'blooper':
+      return { width: 30, height: 48 };
+    case 'hammer_bro':
+    case 'hammer_bro_chase':
+      return { width: 20, height: 36 };
+    case 'bowser':
+    case 'bowser_fake':
+      return { width: 29, height: 48 };
+  }
+}
+
+export function makeEnemy(
   kind: EnemyKind,
   x: number,
   y: number,
   mods?: { BowserType?: 'Fireball' | 'FireballHammer' | 'Hammer' }
 ): EnemyEntity {
-  const isTall =
-    kind === 'koopa_green' ||
-    kind === 'koopa_red' ||
-    kind === 'parakoopa_green' ||
-    kind === 'parakoopa_green_horiz' ||
-    kind === 'parakoopa_red' ||
-    kind === 'hammer_bro' ||
-    kind === 'hammer_bro_chase' ||
-    kind === 'piranha_green' ||
-    kind === 'piranha_red' ||
-    kind === 'piranha_green_down' ||
-    kind === 'piranha_red_down' ||
-    kind === 'lakitu';
+  const { width, height } = getEnemyDimensions(kind);
   const isBowser = kind === 'bowser' || kind === 'bowser_fake';
-  const width = isBowser ? 56 : 26;
-  const height = isBowser ? 60 : isTall ? 44 : 28;
 
   const isFlyer =
     kind === 'lakitu' ||
@@ -197,7 +233,7 @@ function makeEnemy(
     fireImmune: kind === 'beetle' || kind === 'spiketop' || kind === 'podoboo' || kind === 'fire_enemy',
     upsideDown: kind.endsWith('_down'),
     bowserType: mods?.BowserType || 'Fireball',
-    scoreValue: isBowser ? 5000 : kind === 'hammer_bro' ? 1000 : kind === 'lakitu' ? 800 : 100,
+    scoreValue: isBowser ? 5000 : kind === 'hammer_bro' || kind === 'hammer_bro_chase' ? 1000 : kind === 'lakitu' ? 800 : 100,
   };
 }
 
