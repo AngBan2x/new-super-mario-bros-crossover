@@ -20,5 +20,5 @@
    - `src/__tests__/rendererSprites.test.ts`: `CustomMovieClip.removeObjsFromFrames` visibility rules for `Ryu`, `Sophia`, `Bill`, `Mario`, `Link`, `Simon`, and `MegaMan`.
 4. **Milestone 5 (Collision, Hitboxes & Combat)**:
    - `src/__tests__/physicsCollision.test.ts`: SWF `hRect` hitbox parity, uncrouch headroom lock, overhead single-block priority + 9px corner rounding, enemy multi-row wall checks, Koopa ledge checks, kicked-shell brick breaking, projectile AABB collisions, and melee brick hits.
-5. **Milestone 6 (Boot Flow & Grouped Menus)**:
-   - `src/__tests__/menusAndFlow.test.ts`: Boot sequence (`boot_logo -> disclaimer -> title -> start_menu`), grouped `OptionsMenu` categories, `NewGameOptionsMenu`, `CharacterSelect`, `PauseMenu`, and `InformativeBlackScreen`.
+5. **Milestone 6 (Boot Flow, Grouped Menus & Cheats)**:
+   - `src/__tests__/menusAndFlow.test.ts` *(7 tests)*: 2×6 `CharacterSelectBox` wrapping (`CHAR_SELECT_GRID_ORDER`), Konami code/action sequence cheat unlocking, `Options` navigation return stack, SFX/BGM mute volume computation, `TitleLevel` camera loop, and gameplay cheat hooks (`infiniteTime`, `invincible`, `alwaysBreakBricks`, `infiniteAmmo`).

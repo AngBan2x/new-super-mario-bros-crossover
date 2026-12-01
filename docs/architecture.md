@@ -44,10 +44,11 @@
 | `src/engine/enemies.ts` | Enemy AI, Koopa shell mechanics, Hammer Bros, Bowser, Bloopers, Cheep Cheeps, Bullet Bill blasters, Lakitu/Cheep spawners, fire bars, and moving platforms. |
 | `src/engine/renderer.ts` | Canvas 2D renderer at native `512×480` with `imageSmoothingEnabled = false`. |
 | `src/utils/audio.ts` | Web Audio API mixer playing extracted SWF sound buffers with oscillator chiptune synthesis fallback and looped BGM per area type. |
-| `src/components/GameCanvas.tsx` | Hosts the `512×480` `<canvas>`, binds keyboard/gamepad inputs, steps simulation + rendering, and dispatches HUD/screen callbacks. |
+| `src/engine/menuState.ts` | Pure state helpers for `ScreenRoute` progression, 2×6 `CharacterSelect` navigation, Konami code/action detection, `Options` return stack, `TitleLevel` camera loop, and `smbc_saved_run_v3` `localStorage` persistence. |
+| `src/components/GameCanvas.tsx` | Hosts the `512×480` `<canvas>`, runs the live `TitleLevel` auto-demo and active 60Hz game loop, binds keyboard/gamepad inputs, and syncs live HUD + `activeCheats`. |
+| `src/components/InGameMenus.tsx` | All in-viewport overlays strictly inside `512×480` (Exploding Rabbit splash, Disclaimer, Title prompt, StartMenu, NewGame options, grouped Options/Skins/Cheats/Buttons, Level Select, 2×6 Character Select, PreLevel black screen, PauseMenu, Level Clear, Game Over). |
 | `src/components/LevelEditor.tsx` | Grid-based stage editor and XML exporter/playtester. |
-| `src/components/GamepadMapper.tsx` | Keyboard and Gamepad API mapping modal. |
-| `src/App.tsx` | Minimal arcade viewport host mounting the authentic `512×480` screen, optional Level Editor modal, and asset-setup instructions when unextracted. |
+| `src/App.tsx` | Minimal single-row arcade top bar (`Game Screen`, `Level Editor`, `Fullscreen`), centered responsive `aspect-[16/15]` stage shell, in-stage Bowser HP bar, and persistent settings/save orchestration. |
 
 ## Stage & Coordinate Conventions
 

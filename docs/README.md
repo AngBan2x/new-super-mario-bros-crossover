@@ -8,10 +8,10 @@ This folder tracks the design, ActionScript 3 parity audits, bug root causes, an
 
 1. **[System Architecture](./architecture.md)** — Module breakdown across the Python SWF extractor, TypeScript asset/palette registry, 60Hz deterministic simulation loop, input/gamepad capture, Web Audio synthesizer/buffer mixer, and 512×480 viewport UI.
 2. **[AS3 Parity Audit](./as3-parity-audit.md)** — Root-cause analysis of sprite extraction defects, MovieClip layer/subClip visibility bugs, hitbox/collision discrepancies, and outer-page UI clutter, along with the target parity plan.
-3. **[Sprites & Hitboxes](./sprites-and-hitboxes.md)** *(added alongside Milestone 4–5 fixes)* — Exact `SkinMask` UV extraction rules, `CustomMovieClip.removeObjsFromFrames` visibility rules, and Flash `hRect` hitbox synchronization.
-4. **[Collision & Physics](./collision-and-physics.md)** *(added alongside Milestone 5 fixes)* — Tile corner rounding, headroom crouch-lock checks, enemy multi-row wall checks, shell physics, and melee/projectile AABB collision.
-5. **[Boot Flow & Menus](./menus-and-boot-flow.md)** *(added alongside Milestone 6 fixes)* — `ExplodingRabbitLogo` boot splash, `DisclaimerMessageBox`, `TitleLevel` auto-demo, `StartMenu`, grouped `OptionsMenu`, `NewGameOptionsMenu`, `CharacterSelect`, and `InformativeBlackScreen`.
-6. **[Testing Strategy](./testing.md)** *(added alongside test milestones)* — Automated `vitest` suite, SWF extractor verification (`--check`), TypeScript strict checks, and manual verification matrix.
+3. **[Sprites & Hitboxes](./sprites-and-hitboxes.md)** — Exact `SkinMask` UV extraction rules, `CustomMovieClip.removeObjsFromFrames` visibility rules, and Flash `hRect` hitbox synchronization.
+4. **[Collision & Physics](./collision-and-physics.md)** — Tile corner rounding, headroom crouch-lock checks, enemy multi-row wall checks, shell physics, and melee/projectile AABB collision.
+5. **[Boot Flow & Menus](./menus-and-boot-flow.md)** — `ExplodingRabbitLogo` boot splash, `DisclaimerMessageBox`, `TitleLevel` auto-demo, `StartMenu`, grouped `OptionsMenu`, `NewGameOptionsMenu`, 2×6 `CharacterSelect`, Konami cheat hooks, and `InformativeBlackScreen`.
+6. **[Testing Strategy](./testing.md)** — Automated `vitest` suite (27 tests across 5 files), SWF extractor verification (`--check`), TypeScript strict checks, and verification matrix.
 
 ## Engineering Rules on `gemini/web-port`
 
