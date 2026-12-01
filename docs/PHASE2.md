@@ -37,10 +37,10 @@
 - [x] 2C.1 Documentar (formato leido; el motor que lo usa sigue pendiente) y portar el formato de filas de paleta (`Palette Key`: base, nueva, extendida, flash, retardo de frame).
 - [x] 2C.2 Motor de reemplazo de paleta (pre-render de texturas) para hojas de tema y mapa. Paletas de personaje/enemigos: pendiente (2C.6 / Fases 3-4). Sin cache por (skin,grupo) todavia: se recalcula al cambiar.
 - [x] 2C.3 Tema y set por nivel y skin: tablas extraidas del AS3 (`tools/extract_themes.py` -> `web/src/data/themeTables.json`), busqueda como `Themes.determineTheme`. Cambio de tema entre areas: pendiente (Fase 3, al haber tuberias).
-- [ ] 2C.4 Fondos `bg_*` / `fg_*` en capas con parallax segun convencion de nombres.
+- [~] 2C.4 Fondos `bg_*` / `fg_*` en capas con parallax segun convencion de nombres. **Diferido a la Fase 3** (cuando haya areas y cambio de tema por area); el cielo sigue siendo un color provisional por nombre de grupo.
 - [x] 2C.5 Skins (hojas `BmdInfo`): seleccion en caliente con N (debug), carga bajo demanda. La hoja Enemy se usara en la Fase 4.
-- [ ] 2C.6 Efectos de paleta: parpadeo de estrella, flash al recoger poder.
-- [ ] 2C.7 Pruebas: todos los niveles resuelven tema/set; comparacion visual de una muestra de mundos.
+- [~] 2C.6 Efectos de paleta: parpadeo de estrella, flash al recoger poder y paletas de personaje/enemigos. **Diferido a la Fase 4** (pickups/enemigos); necesita las entidades que los usan.
+- [x] 2C.7 Pruebas: tablas de tema/set (`tests/palette.ts`), decodificador PNG (`tests/png.ts`), tiempos (`tests/timing.ts`) y revision visual del usuario skin por skin y tema por tema (videos 2G-2I).
 **Criterio de aceptacion:** cualquier nivel de `Smb.xml` muestra el tema correcto; los skins de Mario cambian sin recargar.
 
 ## Orden y dependencias
@@ -52,9 +52,17 @@
 - Los assets no se redistribuyen: las pruebas visuales deben usar los assets locales y omitirse si faltan.
 
 ## Estado al cerrar la Fase 2
+**FASE 2 CERRADA (2026-12-01)**, con los diferidos de abajo. El historial detallado de problemas, causas y soluciones esta en [`PHASE2_LOG.md`](PHASE2_LOG.md); las secciones 2D-2I de este archivo son el diario original (algunas hipotesis allí quedaron superadas: lo vigente es `PHASE2_LOG.md`).
+
+Diferidos (con destino):
+- Fondos `bg_*`/`fg_*` y tema por area -> Fase 3.
+- Paletas de Mario (fuego/estrella), enemigos y efectos de paleta -> Fase 4 (y Fase 7 para personajes).
+- Reapariciones raras (P14), sin reproducir -> se revisa con el HUD debug si vuelve a ocurrir.
+- Checkpoints, bandera, tuberias -> Fase 3.
+
 - 2A y 2B completas (atlas, sprites reales, hitboxes 26x30 / 26x56, crecer 13 frames, dano 18 frames, invulnerabilidad, muerte, pruebas de estados).
 - 2F: velocidad corregida, animaciones con tiempos del original y HUD ajustado (ver abajo).
-- 2C parcial: skins, temas y motor de paletas para hojas de tema y mapa (ver 2E); **pendientes** fondos `bg_*` (2C.4), paletas de personaje y efectos de paleta (2C.6).
+- 2C: skins, temas y motor de paletas para hojas de tema y mapa (ver 2E); diferidos fondos `bg_*` (2C.4), paletas de personaje y efectos de paleta (2C.6).
 - Hallazgos: los niveles traen variantes por dificultad (se filtran, por defecto normal); las hojas PNG estan a 1x y el atlas a 2x (se escalan al cargar); algunos adornos (nubes, colinas) solo existen en el bloque del tema 1, por lo que desaparecen al ciclar temas hasta que existan las tablas por nivel.
 
 ## Correcciones tras la primera prueba (2D)
@@ -96,13 +104,13 @@ Skins 4 y 5 usan una escala de caminar mas lenta (un escalon por tramo). El prim
 
 **Reaparicion.** En 1-1 solo hay un `playerStart`; en pruebas automaticas (400 saltos, ~10 muertes) Mario siempre reaparece en el inicio con la camara en 0. El reporte de reapariciones en otros sitios **no se pudo reproducir**: se agrego el contador/causa de muertes al HUD debug para capturarlo. No hay checkpoints ni bandera/tuberias aun (Fase 3); al pasar el final del nivel Mario cae en x~2836 y muere.
 
-**Barra vertical a la izquierda de Mario.** **Sin resolver.** No aparece en ~2000 capturas (1x y 1.25x, Mario chico/grande); los frames de Mario no tienen pixeles en los bordes ni columnas sueltas (114 frames MarioMc del skin 0). En la captura del usuario la barra es ~34 px a la izquierda de Mario (coincide con el borde izquierdo del marco del sprite, de 68 px). Tecla V (debug) dibuja el marco para ayudar a localizarla.
+**Barra vertical a la izquierda de Mario.** (Superado: corregida en 2H, ver `PHASE2_LOG.md` P12.) Estado entonces: sin resolver. No aparece en ~2000 capturas (1x y 1.25x, Mario chico/grande); los frames de Mario no tienen pixeles en los bordes ni columnas sueltas (114 frames MarioMc del skin 0). En la captura del usuario la barra es ~34 px a la izquierda de Mario (coincide con el borde izquierdo del marco del sprite, de 68 px). Tecla V (debug) dibuja el marco para ayudar a localizarla.
 
 ## Tercera ronda de pruebas (2G)
 - **Parpadeo de bloques/ladrillos/monedas (causa encontrada).** El original anima solo `NUM_ANIM_FRAMES = 4` frames desde el inicial y recorta los vacios del final (`frameIsEmpty`, en `Brick/ItemBlock/Coin.changeMapSkinHandler`). Yo recorria hasta la etiqueta `end`, incluyendo frames vacios o de otra animacion. Ahora `LevelView.animate` usa 4 frames recortados. Arbustos y bandera siguen usando sus etiquetas `<label>`..`<label>End`. Verificado en Chromium: la secuencia de frames de skins 0-4 es ciclica y regular.
 - **Cambio de tecnica de dibujo (hipotesis para la barra).** Ya no se cambia la textura de una imagen viva (`setTexture`): cada frame de animacion y cada (frame, orientacion) de Mario tiene su propia imagen que se muestra/oculta. La barra vertical (columna de 1 px con colores de Mario, de ~150 px de alto, vista en el video a la izquierda de Mario al frenar y girar) tiene pinta de UV obsoletos al cambiar de frame en WebGL; no se reproduce en el Chromium sin GPU de las pruebas, asi que **queda por confirmar en el equipo del usuario**.
 - **Skin 7**: es el skin invisible (sin graficos); no es un error.
-- **Skin 3 (puntos raros en nivel y tuberias)**: sin diagnosticar; pendiente que el usuario indique tema concreto (puede ser un efecto/decoracion de paleta aun no implementado, 2C.6).
+- **Skin 3 (puntos raros en nivel y tuberias)**: (superado: causa en 2I / `PHASE2_LOG.md` P13) entonces sin diagnosticar; pendiente que el usuario indique tema concreto (puede ser un efecto/decoracion de paleta aun no implementado, 2C.6).
 
 ## Cuarta ronda (2H): barra vertical y puntos del skin 3
 - La barra siguio apareciendo tras 2G, asi que el cambio a una imagen por frame no era la causa. Nueva hipotesis (mas solida): **posiciones fraccionarias**. La camara (`cameraX = x - 256`) y Mario (`m.x`) tienen decimales; con muestreo NEAREST el borde del quad cae entre texeles y se lee la columna del frame vecino en la hoja (colores de Mario/otros objetos, tan alta como el frame). Los puntos verdes sueltos del skin 3 aparecen en el video solo con Mario corriendo (vx 270-300, camara en movimiento) y en frames de arbusto/tubo: mismo mecanismo (bordes de frames vecinos), no una paleta incompleta (no se reproducen con la camara quieta).

@@ -9,6 +9,7 @@ Que documento tocar:
 | Decision de arquitectura, stack, pipeline de assets, estado de fases | `docs/ARCHITECTURE.md` |
 | Tareas, hallazgos y riesgos de una fase concreta | `docs/PHASE<N>.md` (marcar `[x]`, `[~]` parcial, `[ ]` pendiente) |
 | Controles, teclas de depuracion, parametros de URL, como ejecutar | `docs/RUNNING.md` |
+| Problemas encontrados, causa y solucion (historial) | `docs/PHASE<N>_LOG.md` |
 | Reglas del proceso | este archivo |
 
 Lista de comprobacion antes de cada commit:
@@ -22,6 +23,9 @@ Lista de comprobacion antes de cada commit:
 - `npm test` y `npx tsc --noEmit` en `web/` deben pasar antes de commitear.
 - Los cambios visuales se verifican con una captura (Chromium/Playwright) y sin errores de consola.
 - Las constantes se portan del AS3 tal cual; si se desvia, queda documentado el porque.
+- No leer pixeles de canvas (`getImageData`/`toDataURL`) para logica: algunos navegadores (Brave) los alteran. Usar `core/png.ts`.
+- Camara y sprites se dibujan en pixeles enteros.
+- Cada bug corregido se registra en el `PHASE<N>_LOG.md`: sintoma, diagnostico, causa, solucion, verificacion, archivos. Los bugs que dependen del navegador se prueban simulando la diferencia (como el `getImageData` alterado).
 
 ## 3. Assets y legalidad
 - Los assets de terceros nunca se versionan (`web/public/assets/`, `original/` estan en `.gitignore`).

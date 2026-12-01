@@ -42,7 +42,7 @@ Hecho: parser de niveles XML (33+52+32 niveles parseados), bucle de paso fijo, f
 Pendiente de fidelidad: hitbox exacto, ancho/alto por apariencia, reglas de colision del original (`LevObj`/`Ground`).
 
 ## Estado de la Fase 2
-2A, 2B, 2D, 2E y 2F (velocidad/animaciones/HUD) completas; 2C parcial (faltan fondos `bg_*` y paletas de Mario). 2E = motor de paletas y tablas de tema por skin/nivel. Detalle y hallazgos en [`PHASE2.md`](PHASE2.md). Reglas del proceso (incluida mantener esta documentacion al dia) en [`DEVELOPMENT.md`](DEVELOPMENT.md); controles y ejecucion en [`RUNNING.md`](RUNNING.md).
+**Cerrada (2026-12-01).** 2A (atlas/tiles), 2B (Mario), 2C (paletas/temas/skins), 2D-2I (rondas de pruebas: velocidad, animaciones, HUD, barra vertical, puntos por lectura de canvas) completas. Diferidos: fondos `bg_*` y tema por area (Fase 3), paletas de personaje/enemigos y efectos de paleta (Fase 4/7). Historial detallado de problemas y soluciones en [`PHASE2_LOG.md`](PHASE2_LOG.md); hallazgos y tareas en [`PHASE2.md`](PHASE2.md). Reglas del proceso en [`DEVELOPMENT.md`](DEVELOPMENT.md); controles y ejecucion en [`RUNNING.md`](RUNNING.md).
 
 ## Fases siguientes (a discutir)
 2. **Graficos** (dividida en 2A atlas y tiles, 2B Mario, 2C paletas/temas/skins; ver [`PHASE2.md`](PHASE2.md)): sprites y tiles reales a partir de los PNG y los clips `MovieClipInfo` del SWF.
