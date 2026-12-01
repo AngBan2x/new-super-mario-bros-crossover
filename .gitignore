@@ -6,3 +6,6 @@ web/public/assets/
 
 # Carpeta local para el .exe/.zip original del juego (no versionar)
 original/
+
+__pycache__/
+*.pyc

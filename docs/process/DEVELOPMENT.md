@@ -6,18 +6,18 @@ Cada cambio que altere comportamiento, formato de datos, controles, herramientas
 Que documento tocar:
 | Cambio | Documento |
 |---|---|
-| Decision de arquitectura, stack, pipeline de assets, estado de fases | `docs/ARCHITECTURE.md` |
-| Tareas, hallazgos y riesgos de una fase concreta | `docs/PHASE<N>.md` (marcar `[x]`, `[~]` parcial, `[ ]` pendiente) |
-| Controles, teclas de depuracion, parametros de URL, como ejecutar | `docs/RUNNING.md` |
-| Problemas encontrados, causa y solucion (historial) | `docs/PHASE<N>_LOG.md` |
+| Decision de arquitectura, stack, pipeline de assets, estado de fases | `docs/architecture/` (`ARCHITECTURE.md`, `I18N.md`...) |
+| Tareas, hallazgos y riesgos de una fase concreta | `docs/phases/phase<N>/PHASE<N>.md` (marcar `[x]`, `[~]` parcial, `[ ]` pendiente) |
+| Controles, teclas de depuracion, parametros de URL, como ejecutar | `docs/guide/RUNNING.md` |
+| Problemas encontrados, causa y solucion (historial) | `docs/phases/phase<N>/PHASE<N>_LOG.md` |
 | Reglas del proceso | este archivo |
 
 Lista de comprobacion antes de cada commit:
 - [ ] Las casillas de la fase reflejan lo realmente hecho (nada se marca hecho si falta algo; lo parcial se dice).
 - [ ] Los hallazgos nuevos sobre el original (constantes, reglas, formatos) estan escritos con su fuente AS3 (`archivo`, clase/metodo).
 - [ ] Las limitaciones conocidas y lo pendiente estan listados, no omitidos.
-- [ ] Controles/teclas/parametros nuevos estan en `docs/RUNNING.md`.
-- [ ] Las decisiones del usuario y su fecha/contexto estan en `docs/ARCHITECTURE.md`.
+- [ ] Controles/teclas/parametros nuevos estan en `docs/guide/RUNNING.md`.
+- [ ] Las decisiones del usuario y su fecha/contexto estan en `docs/architecture/ARCHITECTURE.md`.
 
 ## 2. Pruebas y verificacion
 - `npm test` y `npx tsc --noEmit` en `web/` deben pasar antes de commitear.

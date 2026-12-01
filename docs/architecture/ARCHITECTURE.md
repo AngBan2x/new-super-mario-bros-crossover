@@ -1,7 +1,7 @@
 # Arquitectura del port web
 
 ## Stack
-- **TypeScript (strict) + Phaser 4 + Vite.** Resolución lógica 256x224 con `pixelArt` y escalado FIT.
+- **TypeScript (strict) + Phaser 4 + Vite.** Resolución lógica 512x480 con `pixelArt` y escalado FIT.
 - Sin backend: el juego es 100 % estático (se puede servir desde cualquier CDN). Superficie de ataque mínima.
 - Seguridad: CSP estricta en `index.html`, sin `eval`, sin dependencias en runtime aparte de Phaser.
 
@@ -26,7 +26,7 @@ Parsea el SWF embebido (no ejecuta nada) y produce:
 | `explodingRabbit/cross/games`, `smbc/sound` | `audio/*` |
 
 ## Decisiones tomadas
-0. **Proceso**: la documentacion se actualiza en el mismo commit que el cambio (`DEVELOPMENT.md`).
+0. **Proceso**: la documentacion se actualiza en el mismo commit que el cambio (`../process/DEVELOPMENT.md`).
 1. **Musica**: game-music-emu (libgme) compilado a WASM + AudioWorklet. Los 436 archivos de consola se cargan tal cual.
 2. **Tiempo y fotogramas**: simulacion de paso fijo a 60 Hz (`core/fixedStep.ts`), desacoplada del render.
    - El original es *time-based* (velocidades en px/s, friccion con `pow(f, dt)`), asi que el "game feel" se conserva portando las constantes tal cual.
@@ -38,15 +38,17 @@ Parsea el SWF embebido (no ejecuta nada) y produce:
 4. **Licencias**: los assets de terceros no se redistribuyen; cada usuario los extrae de su copia.
 
 ## Estado de la Fase 1
-Hecho: parser de niveles XML (33+52+32 niveles parseados), bucle de paso fijo, fisica de Mario (caminar/correr/derrapar/salto variable) y colision con tiles, camara, nivel 1-1 con placeholders. `npm test` en `web/` ejecuta las pruebas de humo.
-Pendiente de fidelidad: hitbox exacto, ancho/alto por apariencia, reglas de colision del original (`LevObj`/`Ground`).
+**Cerrada.** Detalle completo en [`PHASE1.md`](../phases/phase1/PHASE1.md). Hecho: parser de niveles XML (33+52+32 niveles parseados), bucle de paso fijo, fisica de Mario (caminar/correr/derrapar/salto variable) y colision con tiles, camara, nivel 1-1 con placeholders. `npm test` en `web/` ejecuta las pruebas de humo.
+Pendiente de fidelidad: reglas de colision del original (`LevObj`/`Ground`) -> Fase 3 (el hitbox exacto por apariencia se resolvio en la Fase 2).
 
 ## Estado de la Fase 2
-**Cerrada (2026-12-01).** 2A (atlas/tiles), 2B (Mario), 2C (paletas/temas/skins), 2D-2I (rondas de pruebas: velocidad, animaciones, HUD, barra vertical, puntos por lectura de canvas) completas. Diferidos: fondos `bg_*` y tema por area (Fase 3), paletas de personaje/enemigos y efectos de paleta (Fase 4/7). Historial detallado de problemas y soluciones en [`PHASE2_LOG.md`](PHASE2_LOG.md); hallazgos y tareas en [`PHASE2.md`](PHASE2.md). Reglas del proceso en [`DEVELOPMENT.md`](DEVELOPMENT.md); controles y ejecucion en [`RUNNING.md`](RUNNING.md).
+**Cerrada (2026-12-01).** 2A (atlas/tiles), 2B (Mario), 2C (paletas/temas/skins), 2D-2I (rondas de pruebas: velocidad, animaciones, HUD, barra vertical, puntos por lectura de canvas) completas. Diferidos: fondos `bg_*` y tema por area (Fase 3), paletas de personaje/enemigos y efectos de paleta (Fase 4/7). Historial detallado de problemas y soluciones en [`PHASE2_LOG.md`](../phases/phase2/PHASE2_LOG.md); hallazgos y tareas en [`PHASE2.md`](../phases/phase2/PHASE2.md). Reglas del proceso en [`DEVELOPMENT.md`](../process/DEVELOPMENT.md); controles y ejecucion en [`RUNNING.md`](../guide/RUNNING.md).
+
+Documentacion de la Fase 1: [`PHASE1.md`](../phases/phase1/PHASE1.md). Propuesta de la Fase 3: [`PHASE3.md`](../phases/phase3/PHASE3.md). Propuesta de traducciones: [`I18N.md`](I18N.md). Indice general: [`../README.md`](../README.md).
 
 ## Fases siguientes (a discutir)
-2. **Graficos** (dividida en 2A atlas y tiles, 2B Mario, 2C paletas/temas/skins; ver [`PHASE2.md`](PHASE2.md)): sprites y tiles reales a partir de los PNG y los clips `MovieClipInfo` del SWF.
-3. **Objetos de nivel**: bloques de item y ladrillos (golpe desde abajo), monedas, tuberias/transporte entre areas, banderas, plataformas moviles, **checkpoints** (campo `LOCKED_CP` del XML; hoy Mario reaparece al inicio).
+2. **Graficos** (cerrada) (dividida en 2A atlas y tiles, 2B Mario, 2C paletas/temas/skins; ver [`PHASE2.md`](../phases/phase2/PHASE2.md)): sprites y tiles reales a partir de los PNG y los clips `MovieClipInfo` del SWF.
+3. **Objetos de nivel** (propuesta en [`PHASE3.md`](../phases/phase3/PHASE3.md)): bloques de item y ladrillos (golpe desde abajo), monedas, tuberias/transporte entre areas, banderas, plataformas moviles, **checkpoints** (campo `LOCKED_CP` del XML; hoy Mario reaparece al inicio).
 4. **Enemigos y pickups**: IA de enemigos, pisotones, hongo/flor/estrella, proyectiles, dano y muerte.
 5. **Audio**: libgme WASM, SFX, musica por nivel y efectos de musica.
 6. **UI y flujo**: titulo, seleccion de personaje, HUD, menus, mundos, game over, guardado.

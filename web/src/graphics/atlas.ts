@@ -13,7 +13,7 @@ export interface AtlasBox { kind: 'hit' | 'hit2' | 'attack'; x: number; y: numbe
 export interface AtlasFrame { label: string | null; layers: AtlasLayer[]; boxes: AtlasBox[] }
 export interface AtlasData { clips: Record<string, { frames: AtlasFrame[] }> }
 
-/** Hoja -> clave de textura. Los ids son los "contenedores" del SWF (ver docs/PHASE2.md). */
+/** Hoja -> clave de textura. Los ids son los "contenedores" del SWF (ver docs/phases/phase2/PHASE2.md). */
 export const SHEET_IDS = { theme: 164, map: 107, mario: 189, enemy: 93 } as const;
 export type SheetName = keyof typeof SHEET_IDS;
 const SHEET_BY_ID = new Map<number, SheetName>(Object.entries(SHEET_IDS).map(([k, v]) => [v, k as SheetName]));

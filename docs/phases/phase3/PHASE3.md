@@ -1,0 +1,98 @@
+# Fase 3: objetos de nivel (PROPUESTA para discutir)
+
+**Estado: propuesta, sin empezar.** Nada de esto esta decidido; las preguntas abiertas estan al final. Fuente de los hallazgos: AS3 en `src/com/smbc` y los 3 XML de niveles (conteos medidos sobre `assets/documents/*.xml`).
+
+## 1. Punto de partida (lo que ya existe)
+- Niveles parseados y dibujados con graficos reales y paletas por skin/tema (Fase 2). Mario completo en fisica y animacion (crecer, dano, muerte).
+- Colision con tiles aproximada: `isSolid` = cualquier `ground*`, `brick` o `itemBlock`. **No hay entidades de nivel**: los bloques, monedas y la bandera son solo imagenes.
+- Mario reaparece siempre en `playerStart`; no hay checkpoints, bandera funcional, tuberias, items ni plataformas.
+
+## 2. Hallazgos del original que condicionan el diseno
+**Inventario de objetos (SMB, 33 niveles; `LostLevels` y `Special` similares).** Mas usados: `groundNormal` 15323, `coin` 8391, `brick` 2934, `itemBlock` 340, `itemBlockInvisible` 174, `movingPlatform` 177, `flagPole` 216, `halfwayPoint` 35, `levelExit` 32, `pipeTransporter*` ~100 (Global Vert/Horz/End, `pipeBonus` 12), `teleporter*` ~76, `springRed` 12, `pullyRope*` ~130, `bowserBridge` 104 y `bowserAxe` 8 (jefes: Fase 4).
+
+**Contenido de bloques (`ContainedItem`, SMB):** Coin 573, Mushroom 190, MultiCoin 66, PoisonMushroom 56, Clock 45, OneUpMushroom 41, HudsonBee 32, Atom 14, Star 10, Vine 7, Wing 1 (`LostLevels` anade Hammer; `Special` ExplodingRabbit). Es decir, **hay muchos mas pickups que "hongo/flor/estrella"**: los tipos especiales pertenecen al mod Crossover.
+
+**Propiedades de celda** usadas en los XML (conteo en SMB): `HideOnDifficulties` 27655 (ya filtrado), `ContainedItem` 1035, `shiftRight` 866, `width`/`type` 177 (plataformas), `Invisible` 174, `number` 144, `charHorz` 95, `pTransDest` 72, `shiftUp` 64, `BadSwimmer` 28, `charVert` 22, `BowserType` 12. **`shiftRight`/`shiftUp` desplazan objetos medio tile**: hoy no se aplican; afecta a como se dibuja y colisiona.
+
+**Bloques (`ground/Brick.as`, `ItemBlock.as`).**
+- Golpe desde abajo: `Brick.hitCharacter(side == "bottom")` solo cuenta si el personaje no estaba en el suelo y su `brickState` lo permite (`MarioBase`: **chico = BRICK_BOUNCER, grande = BRICK_BREAKER**). Los bloques golpeados se encolan (`level.gBounceArr`) y **se elige el mas cercano al centro del personaje** (`yPenAmt` = distancia horizontal), para que un salto bajo dos bloques solo golpee uno.
+- Constantes: `GRAVITY = 1000`, `BOUNCE_PWR = 150`. Ladrillo con moneda multiple: `COIN_BRICK_MAX_COINS = 15`, temporizador de 6000 ms.
+- Items del ladrillo/bloque: `MultiCoin`, `Mushroom`, `PoisonMushroom`, `OneUpMushroom`, `Star`, `Coin`, `Vine` (con destino de tuberia), `ExplodingRabbit`, `Hammer`, `Wing`, `Clock`, `Atom`, `HudsonBee`. Bloques invisibles (`itemBlockInvisible`, propiedad `Invisible`).
+- Los objetos encima de un ladrillo que rebota reciben el golpe (`BOUNCE_HIT_DCT`, `standingOnGround`).
+
+**Checkpoints (`level/Level.as`, `data/LevelData.as`).**
+- Atributos del nivel: `HW_AREA` (area donde esta el punto medio) y `LOCKED_CP` (11 de 33 niveles de SMB = `True`).
+- Objeto `halfwayPoint` (35): al cruzar su x se llama `STAT_MNGR.passHalfwayPoint()` (`passedHw = true`).
+- `shouldStartAtCheckPoint = passedHw && (!lockedCheckpoint || Cheats.extraCheckpoints || dificultad HARD || dificultad EASY)`. Al reiniciar: `reloadLevel` carga el area `HW_AREA`; `startAtHalfwayPoint` coloca al jugador en el punto, desplaza la camara y **destruye los enemigos cercanos** (`HW_ENEMY_REMOVAL_DIST`).
+- Esto explica que la **reaparicion hoy siempre sea en el inicio** (ver `PHASE2_LOG.md` P14): lo implementado es solo `playerStart`.
+- Aparte existen los **teleporters** (`teleporterCheckPoint/Start/End/StartOne`, ~76): mecanismo de niveles laberinto/bucle (se agrupan por numero y se ordenan en `setUpTeleporters`); no son los checkpoints de mitad de nivel.
+
+**Bandera (`pickups/FlagPole.as`).** Puntuacion por altura de contacto: 10 %/20 %/40 %/65 %/90 % del asta; la bandera baja a `FLAG_DROP_SPEED = 220`; el marcador de puntos sube con ella. La bandera se coloca en `nx - TILE` (ya portado).
+
+**Tuberias (`pickups/PipeTransporter.as`).** Tipos `global` (destino de area en `pTransDest`, `0` = misma area), `globalEnd`, `local` (par por `number`), `pitTransferEnd`; eje vertical u horizontal. El destino se resuelve por pares (`globPipeExInt` <-> `pipeInt`). El cambio de area necesita **cargar otra `Area` del mismo nivel con su propio tema/fondo/camara**.
+
+## 3. Propuesta de subfases
+Orden sugerido (cada una deja el juego jugable y con pruebas; las dependencias estan indicadas).
+
+### 3A. Modelo de entidades de nivel (base)
+- [ ] 3A.1 `LevObj`/`Ground` portados: de celda a entidad con posicion, caja de colision y tipo (`ground`, `brick`, `itemBlock`, `pickup`, ...). Reemplaza `isSolid`.
+- [ ] 3A.2 Aplicar `shiftRight`/`shiftUp`, `Invisible`, `width`/`type`, `number` y `pTransDest` al parsear; exponer `HW_AREA` y `LOCKED_CP` en `Level`.
+- [ ] 3A.3 Reglas de colision por tipo (suelo, ladrillo, bloque, tuberia, plataforma...) con pruebas contra 1-1.
+- [ ] 3A.4 Sistema de entidades dinamicas (lista de objetos activos, creacion/destruccion, "on screen / update off screen") con paso fijo.
+**Criterio:** 1-1 se juega igual que hoy pero sobre entidades; `npm test` verde.
+
+### 3B. Bloques y ladrillos
+- [ ] 3B.1 Golpe desde abajo con seleccion del bloque mas cercano; rebote (`GRAVITY 1000`, `BOUNCE_PWR 150`), bloque vacio.
+- [ ] 3B.2 Ladrillo: rompe si Mario es grande (pedazos), rebota si es chico.
+- [ ] 3B.3 Monedas de bloque, `MultiCoin` (15 monedas / 6 s), bloques invisibles.
+- [ ] 3B.4 Animaciones y sprites de bloque golpeado (`hitMoving`/`hitResting`).
+**Criterio:** los bloques de 1-1 se comportan como en el original (verificado con pruebas de simulacion y captura).
+
+### 3C. Monedas, puntuacion y estado de partida
+- [ ] 3C.1 Recoger monedas; estado minimo de partida (monedas, puntos, vidas, tiempo) como equivalente de `StatManager`, en memoria.
+- [ ] 3C.2 Textos de puntos flotantes y HUD basico de depuracion (el HUD final es de la Fase 6).
+- [ ] 3C.3 Temporizador del nivel (`TIME` del XML) y muerte por tiempo.
+
+### 3D. Pickups de Mario
+- [ ] 3D.1 Hongo (crecer), hongo 1UP, flor de fuego (activa `Mario.fire` y la capa de la pluma/capa ya soportada en `marioSprite`).
+- [ ] 3D.2 Movimiento de los pickups (salir del bloque, deslizar, caer).
+- [ ] 3D.3 **A decidir:** estrella (+ efecto de paleta 2C.6), hongo venenoso, reloj, martillo, atomo, abeja Hudson, ala, Exploding Rabbit. Propuesta: entran los que no requieren enemigos/proyectiles; los demas en la Fase 4.
+- [ ] 3D.4 Paletas de Mario (fuego/estrella; diferido de 2C.6) si se decide incluir estrella/fuego aqui.
+
+### 3E. Bandera, salida y fin de nivel
+- [ ] 3E.1 `FlagPole`: contacto, puntos por altura (10/20/40/65/90 %), bajada de bandera, Mario se desliza.
+- [ ] 3E.2 `levelExit`, castillo, conteo de tiempo y paso al siguiente nivel (con seleccion de nivel de depuracion).
+- [ ] 3E.3 Fuegos artificiales (`FireworkLocations`) segun los digitos del tiempo, si se decide.
+
+### 3F. Tuberias y cambio de area
+- [ ] 3F.1 Tuberias globales/locales (entrar con abajo/derecha, `pTransDest`, pares por `number`), `pipeBonus`.
+- [ ] 3F.2 Cambio de `Area` dentro del nivel: camara, entidades y **tema por area** (2C.3 pendiente) y **fondos `bg_*`/`fg_*`** (2C.4 pendiente).
+- [ ] 3F.3 Enredaderas (`Vine`) hacia areas de bonificacion.
+
+### 3G. Checkpoints y reaparicion
+- [ ] 3G.1 `halfwayPoint`, `passedHw`, `HW_AREA`, `LOCKED_CP`, regla `shouldStartAtCheckPoint`, `startAtHalfwayPoint` (camara y eliminar enemigos cercanos).
+- [ ] 3G.2 Ajuste de dificultad (facil/normal/dificil) minimo, ya que afecta a checkpoints y a `HideOnDifficulties`.
+- [ ] 3G.3 `teleporter*` (niveles laberinto/bucle).
+- [ ] 3G.4 Revisar el reporte de reapariciones raras (P14) con todo esto en su sitio.
+
+### 3H. Plataformas y resortes
+- [ ] 3H.1 `movingPlatform` (`type`, `width`), poleas (`pullyRope*`), resortes (`springRed`/`springGreen`).
+- [ ] 3H.2 Canones/Bill Blaster: el suelo ya se dibuja; los proyectiles/spawners se dejan para la Fase 4.
+
+## 4. Fuera de alcance de la Fase 3
+Enemigos, jefes (`bowserBridge`, `bowserAxe`), proyectiles y bolas de fuego (Fase 4); audio (Fase 5); menus, seleccion de personaje y HUD final (Fase 6); otros personajes (Fase 7).
+
+## 5. Dependencias y riesgos
+- 3A es requisito de todo. 3B -> 3D (los items salen de bloques). 3F depende de 3A y desbloquea 2C.3/2C.4. 3G depende de 3F (`HW_AREA` es otra area) y de 3C (estado de partida).
+- Riesgo: mucha logica de `Level.as` (3879 lineas) esta entrelazada; se portara por sistemas con pruebas por cada uno y se documentara la fuente AS3.
+- Riesgo: sin enemigos, algunos niveles no son comprobables de punta a punta; se usara `?debug&col=N` y niveles de prueba.
+- Riesgo: la mezcla de skins y paletas (efectos de estrella/fuego) exige la parte de paletas de personaje diferida.
+
+## 6. Preguntas abiertas para el usuario
+1. **Alcance de pickups:** ¿hongo, 1UP y flor de fuego en la Fase 3 y todo lo demas (estrella, veneno, reloj, martillo, atomo, abeja, ala, conejo) en la Fase 4? ¿O prefieres otros?
+2. **Orden:** ¿checkpoints (3G) antes de tuberias/areas (3F)? Las reapariciones raras que viste apuntan a que el estado de partida y los checkpoints se prioricen; pero `HW_AREA` necesita el cambio de area.
+3. **HUD y estado de partida:** ¿solo depuracion en la Fase 3 y el HUD real en la Fase 6, o un HUD sencillo (monedas, puntos, tiempo, vidas) ya en la 3?
+4. **Fondos `bg_*` y tema por area:** ¿en 3F (propuesto) o como subfase propia antes?
+5. **Dificultad:** ¿selector minimo (debug) en la 3 o esperar a los menus?
+6. **Pruebas:** ¿te sirve que grabe un video corto por subfase, o prefieres probar tu primero?
+7. **Idioma / traducciones:** ver [`I18N.md`](../../architecture/I18N.md) (propuesta de en que fase hacerlo).

@@ -11,31 +11,31 @@
 
 ## Subfase 2A: Atlas y tiles reales en 1-1
 **Objetivo:** 1-1 con graficos reales (paleta por defecto) y base reutilizable por todas las demas fases.
-- [ ] 2A.1 Parser de clips en `tools/` (extiende `extract_swf.py`): leer `DefineSprite`, etiquetas (`FrameLabel`) y `PlaceObject2/3` con matriz.
-- [ ] 2A.2 Emitir `atlas.json`: por clip y etiqueta -> `{sheet?, srcX, srcY, w, h, anchorX, anchorY, hitboxes[]}`.
-- [ ] 2A.3 Determinar que hoja corresponde a cada clip (tema, mapa, enemigo, interfaz, personaje) a partir de `BmdInfo`.
-- [ ] 2A.4 Cargador de atlas en TS (`graphics/atlas.ts`): registrar frames recortados en Phaser desde las hojas PNG.
-- [ ] 2A.5 Port de la eleccion de etiqueta por vecinos (`SimpleGround.as`) a `graphics/groundLabels.ts`, con pruebas.
-- [ ] 2A.6 Render de tiles de 1-1: suelo, bloques, ladrillos, bloques de item, tuberias, monedas.
-- [ ] 2A.7 Render de escenario: nubes, colinas, arbustos, bandera, castillo.
-- [ ] 2A.8 Eleccion del tema de 1-1 (tabla nivel -> `ThemeGroup(theme, set)`) y paleta por defecto.
-- [ ] 2A.9 Pruebas: todas las etiquetas del nivel resuelven a un frame; captura visual de 1-1.
+- [x] 2A.1 Parser de clips (`DefineSprite`, `FrameLabel`, `PlaceObject2/3` con matriz y lista de visualizacion de Flash). **Hecho distinto a lo planeado:** vive en un script propio, `tools/extract_atlas.py` (reutiliza `load_swf`/`tags` de `extract_swf.py`), no dentro de `extract_swf.py`.
+- [x] 2A.2 `atlas.json` por clip y etiqueta. **Formato real:** por frame `layers[{srcX, srcY, w, h, offX, offY}]` y `boxes[{kind, x, y, w, h}]` (kind = HRect/SecondaryHRect/ARect); el "anclaje" es `offX/offY` por capa, no un par `anchorX/anchorY`.
+- [x] 2A.3 Hoja de cada clip: tabla `SHEETS` en `graphics/atlas.ts` (ids de los "contenedores" del SWF -> tema, mapa, Mario, enemigos...), mas el desplazamiento por tema (`themeShift`).
+- [x] 2A.4 Cargador de atlas (`graphics/atlas.ts`): hojas 1x escaladas a 2x en texturas de canvas (`sheet2x:<hoja>`), frames recortados por region; `sprite(clip, indice, capasADescartar)`.
+- [x] 2A.5 Eleccion de etiqueta del suelo por vecinos (`SimpleGround.as`) -> `graphics/groundLabels.ts`, con pruebas en `tests/graphics.ts`.
+- [x] 2A.6 Render de tiles de 1-1: suelo, bloques, ladrillos, bloques de item, tuberias, bill blasters, monedas (`graphics/levelView.ts`).
+- [x] 2A.7 Render de escenario: nubes, colinas, arbustos, bandera, castillo (cualquier etiqueta de `SceneryMc`). Algunos adornos solo existen en el tema 1 o son fondos `bg_*` (ver 2C.4, diferido).
+- [x] 2A.8 Tema de cada nivel y skin: se hizo en la subfase 2E (`tools/extract_themes.py`, `core/themes.ts`) en lugar de una tabla manual.
+- [x] 2A.9 Pruebas: suelo y tuberias de **todos** los niveles resuelven a un frame (`tests/graphics.ts`); capturas visuales con Chromium durante el desarrollo.
 **Criterio de aceptacion:** 1-1 se ve con tiles reales, sin rectangulos de color, y `npm test` valida que no falte ninguna etiqueta.
 
 ## Subfase 2B: Mario (sprites, animacion y hitboxes)
 **Objetivo:** Mario con apariencia y colision fieles al original.
-- [ ] 2B.1 Extraer `MarioMc` al atlas, incluyendo `HRect` por frame y apariencias (`_1` chico, `_2` grande).
-- [ ] 2B.2 Sustituir el hitbox aproximado (24x32) por el de `HRect`; ajustar `HIT_W/HIT_H` por apariencia.
-- [ ] 2B.3 Maquina de animacion: estar, caminar (`walk-1..4`, velocidad segun `vx`), derrapar, saltar, caer, agacharse.
-- [ ] 2B.4 Sprite orientado (`facing`), anclaje en los pies, interpolacion de render entre pasos de simulacion.
-- [ ] 2B.5 Transiciones chico/grande (crecer, encoger) y estado de muerte.
-- [ ] 2B.6 Pruebas: hitbox por frame, secuencia de animacion, sin cambios en la fisica (las pruebas actuales deben seguir pasando).
+- [x] 2B.1 `MarioMc` en el atlas, con `HRect` por frame y apariencias `_1` chico / `_2` grande.
+- [x] 2B.2 Hitbox: 26x30 chico y agachado, 26x56 grande (`DEFAULT_HITBOXES`, tomados del `HRect` de `stand_1`/`stand_2`/`crouch_2`), en vez del 24x32 aproximado.
+- [x] 2B.3 Maquina de animacion: estar, caminar (3 o 4 frames segun el skin, periodo segun |vx|), derrapar, saltar, caer, agacharse (2D, 2F, `marioSprite.ts`).
+- [~] 2B.4 Sprite orientado (`facing`, imagenes por orientacion) y anclaje en los pies: hecho. **Interpolacion de render entre pasos de simulacion: no implementada** (se dibuja el ultimo paso; con topes de fps bajos se nota). Diferida a la Fase 8 (modernizacion).
+- [x] 2B.5 Transiciones chico/grande (crecer 13 frames, dano 18 frames, invulnerabilidad 1.25 s) y muerte (congelado 250 ms, impulso, caida, reaparicion a los 3 s).
+- [x] 2B.6 Pruebas: hitboxes por estado, transiciones, agacharse/salto agachado, muerte y numero de frames de crecer/dano (`tests/mario_states.ts`); las pruebas de fisica de Fase 1 siguen pasando.
 **Criterio de aceptacion:** Mario se ve y se anima como en el original; la fisica y las pruebas existentes no cambian.
 
 ## Subfase 2C: Paletas, temas, skins y fondos
 **Objetivo:** colores correctos por mundo y skin, y fondos en capas.
-- [x] 2C.1 Documentar (formato leido; el motor que lo usa sigue pendiente) y portar el formato de filas de paleta (`Palette Key`: base, nueva, extendida, flash, retardo de frame).
-- [x] 2C.2 Motor de reemplazo de paleta (pre-render de texturas) para hojas de tema y mapa. Paletas de personaje/enemigos: pendiente (2C.6 / Fases 3-4). Sin cache por (skin,grupo) todavia: se recalcula al cambiar.
+- [x] 2C.1 Documentar y portar el formato (`core/paletteSheet.ts`, 2E) de filas de paleta (`Palette Key`: base, nueva, extendida, flash, retardo de frame).
+- [x] 2C.2 Motor de reemplazo de paleta (pre-render de texturas) para hojas de tema y mapa. Paletas de personaje/enemigos: diferidas (2C.6, Fase 4). Sin cache por (skin,grupo): se recalcula al cambiar de tema/skin (aceptable por ahora; optimizar si molesta).
 - [x] 2C.3 Tema y set por nivel y skin: tablas extraidas del AS3 (`tools/extract_themes.py` -> `web/src/data/themeTables.json`), busqueda como `Themes.determineTheme`. Cambio de tema entre areas: pendiente (Fase 3, al haber tuberias).
 - [~] 2C.4 Fondos `bg_*` / `fg_*` en capas con parallax segun convencion de nombres. **Diferido a la Fase 3** (cuando haya areas y cambio de tema por area); el cielo sigue siendo un color provisional por nombre de grupo.
 - [x] 2C.5 Skins (hojas `BmdInfo`): seleccion en caliente con N (debug), carga bajo demanda. La hoja Enemy se usara en la Fase 4.
@@ -83,7 +83,7 @@ Hallazgos (fuente AS3):
 - Bug propio corregido: la textura 2x de una hoja se creaba con el tamano de la primera skin; al cambiar a una hoja de otro tamano se recortaba (explicaba tiles ausentes, p. ej. skin 7). Ahora se recrea al cambiar de tamano.
 Implementacion: `core/paletteSheet.ts`, `core/themes.ts`, `graphics/recolor.ts`, `PlayScene.useSkin/applyGroup`. Pruebas: `tests/palette.ts`.
 Comportamiento: al cambiar de skin (N) se elige el tema que ese juego asigna al nivel; T recorre todos los grupos de tema del juego del skin (el HUD muestra juego, nombre y (tema,set)).
-Pendiente: fondos `bg_*` (el cielo sigue siendo un color provisional segun el nombre del grupo; hills/nubes que en algunos skins son fondos no aparecen), paletas de Mario (fuego/estrella), ciclo real de animacion de bloques `?`, tema por area al cambiar de area. Los resultados de la prueba del usuario por skin/tema deben revisarse otra vez con este motor.
+Pendiente (ver "Estado al cerrar la Fase 2"): fondos `bg_*` (el cielo sigue siendo un color provisional segun el nombre del grupo; hills/nubes que en algunos skins son fondos no aparecen), paletas de Mario (fuego/estrella) y tema por area al cambiar de area (Fase 3). El ciclo real de animacion de bloques `?` se hizo en 2F/2G.
 
 ## Segunda ronda de pruebas (2F): velocidad, animaciones y HUD
 **Velocidad.** Causa: con `fps.limit`, el `delta` de Phaser llega inflado (medido: la simulacion iba hasta 1.8x el tiempo real). Ahora `PlayScene.update` mide el tiempo con `performance.now()`. Verificado en Chromium: sim/real = 1.00 con frameskip ON y OFF (con frameskip OFF y sin tope de rAF baja a 0.70 a proposito: el juego se ralentiza).
