@@ -31,6 +31,7 @@ Parsea el SWF embebido (no ejecuta nada) y produce:
 2. **Tiempo y fotogramas**: simulacion de paso fijo a 60 Hz (`core/fixedStep.ts`), desacoplada del render.
    - El original es *time-based* (velocidades en px/s, friccion con `pow(f, dt)`), asi que el "game feel" se conserva portando las constantes tal cual.
    - El tiempo real se mide con `performance.now()` (el `delta` de Phaser se infla con `fps.limit`). Las animaciones usan `core/animTiming.ts` (periodo = retardo del original redondeado a multiplos de 1000/30 ms).
+   - Dibujo: no se cambia la textura de imagenes vivas; Mario y los objetos animados usan una imagen por frame (se muestra/oculta).
    - FPS maximo seleccionable (15/20/30/45/60, tope 60). **Frameskip ON**: si el render llega tarde se simulan varios pasos y se mantiene la velocidad real. **OFF**: maximo 1 paso por frame (el juego se ralentiza, como en Flash).
 3. **Resolucion**: 512x480 logicos, tiles de 32 px (16 px nativos x2), igual que el original.
 4. **Licencias**: los assets de terceros no se redistribuyen; cada usuario los extrae de su copia.

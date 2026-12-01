@@ -248,9 +248,9 @@ export class PlayScene extends Phaser.Scene {
     // Como en el original, la camara solo avanza hacia la derecha.
     this.cameraX = Math.max(this.cameraX, Math.min(m.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W));
     this.cameras.main.scrollX = Math.max(0, this.cameraX);
-    if (this.debug && this.showBounds) {
+    const b = this.debug && this.showBounds ? this.marioSprite.image?.getBounds() : undefined;
+    if (b) {
       this.outline ??= this.add.graphics().setDepth(15);
-      const b = this.marioSprite.image.getBounds();
       this.outline.clear().lineStyle(1, 0xff00ff, 1).strokeRect(b.x, b.y, b.width, b.height)
         .lineStyle(1, 0x00ffff, 1).lineBetween(this.cameraX, 0, this.cameraX, VIEW_H);
     }

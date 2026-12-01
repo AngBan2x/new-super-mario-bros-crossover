@@ -27,7 +27,11 @@ export function walkFrameTime(vxAbs: number, skin = 0): number {
  * growStart..growEnd y takeDamageStart..takeDamageEnd son secuencias de frames sin etiqueta intermedia.
  */
 export class MarioSprite {
-  readonly image: Phaser.GameObjects.Image;
+  /** Una imagen por (frame, orientacion): no se cambia la textura de una imagen viva (evita barras/parpadeos por UV obsoletos). */
+  private pool = new Map<string, Phaser.GameObjects.Image>();
+  private cur: Phaser.GameObjects.Image | null = null;
+  private readonly scene: Phaser.Scene;
+  get image(): Phaser.GameObjects.Image { return this.cur!; }
   private walkPhase = 0;
   private flicker = 0;
   /** recorrido de las secuencias de crecer y recibir dano, en frames del atlas */
@@ -46,12 +50,11 @@ export class MarioSprite {
   readonly hurtRange: [number, number];
 
   constructor(scene: Phaser.Scene, private atlas: Atlas, private mario: Mario) {
+    this.scene = scene;
     this.growRange = [atlas.indexOf(CLIP, 'growStart'), atlas.indexOf(CLIP, 'growEnd')];
     this.hurtRange = [atlas.indexOf(CLIP, 'takeDamageStart'), atlas.indexOf(CLIP, 'takeDamageEnd')];
     mario.growDuration = (this.growRange[1] - this.growRange[0] + 1) * GROW_FRAME_TIME;
     mario.hurtDuration = (this.hurtRange[1] - this.hurtRange[0] + 1) * HURT_FRAME_TIME;
-    const s = atlas.spriteByLabel(CLIP, 'stand_1')!;
-    this.image = scene.add.image(0, 0, s.tex, s.frame).setOrigin(0).setDepth(10);
     this.setHitboxesFromAtlas();
     this.refresh();
   }
@@ -65,6 +68,9 @@ export class MarioSprite {
     this.hasFall = !empty('fallStart_2');
     this.hasSmallCrouch = !empty('crouch_1');
     this.mario.canCrouchSmall = this.hasSmallCrouch;
+    // Las texturas/frames se recrean al cambiar de skin o de hoja: se descartan las imagenes.
+    for (const im of this.pool.values()) im.destroy();
+    this.pool.clear(); this.cur = null;
   }
 
   /** HRect de cada apariencia (stand_1, stand_2, crouch_2) -> cajas de colision de Mario. */
@@ -117,10 +123,14 @@ export class MarioSprite {
     // La pluma solo aparece con la flor de fuego (y solo en los skins que la dibujan).
     const s = this.atlas.sprite(CLIP, fi, m.fire ? [] : MarioSprite.FEATHER_LAYER);
     if (!s) return;
-    this.image.setTexture(s.tex, s.frame);
-    const left = m.facing === -1 ? m.x - (s.offX + s.w) : m.x + s.offX;
-    this.image.setPosition(left, m.y + s.offY).setFlipX(m.facing === -1);
+    const flip = m.facing === -1, key = `${s.tex}|${s.frame}|${flip ? 1 : 0}`;
+    let img = this.pool.get(key);
+    if (!img) { img = this.scene.add.image(0, 0, s.tex, s.frame).setOrigin(0).setDepth(10).setFlipX(flip); this.pool.set(key, img); }
+    if (this.cur && this.cur !== img) this.cur.setVisible(false);
+    this.cur = img;
+    const left = flip ? m.x - (s.offX + s.w) : m.x + s.offX;
+    img.setPosition(left, m.y + s.offY);
     // Tras recibir dano el personaje parpadea (80 ms) con alpha .65 durante la invulnerabilidad.
-    this.image.setVisible(m.invuln <= 0 || this.flicker < FLICKER).setAlpha(m.invuln > 0 ? 0.65 : 1);
+    img.setVisible(m.invuln <= 0 || this.flicker < FLICKER).setAlpha(m.invuln > 0 ? 0.65 : 1);
   }
 }

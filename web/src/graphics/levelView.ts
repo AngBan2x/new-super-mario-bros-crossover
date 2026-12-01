@@ -9,7 +9,7 @@ import { DEL, cycleFrame, tickAt } from '../core/animTiming.ts';
 const DEPTH = { scenery: 0, bush: 1, ground: 2, block: 3, coin: 4 } as const;
 
 /** Animacion ciclica: frames `first..last` del clip, un frame por tick del timer (delayMs), con retardo extra en el primero. */
-interface Animated { img: Phaser.GameObjects.Image; clip: string; first: number; n: number; delayMs: number; startDelay: number; origin: { x: number; y: number }; tick: number }
+interface Animated { imgs: (Phaser.GameObjects.Image | null)[]; n: number; delayMs: number; startDelay: number; tick: number; shown: number }
 
 /** Ticks extra del primer frame de los items animados (de la hoja de paletas del skin). */
 export interface FrameDelays { itemBlock: number; coin: number; brick: number }
@@ -33,16 +33,36 @@ export class LevelView {
       const tick = tickAt(timeMs, a.delayMs);
       if (tick === a.tick) continue;
       a.tick = tick;
-      const s = this.atlas.sprite(a.clip, a.first + cycleFrame(tick, a.n, a.startDelay));
-      if (s) a.img.setTexture(s.tex, s.frame).setPosition(a.origin.x + s.offX, a.origin.y + s.offY);
+      let f = cycleFrame(tick, a.n, a.startDelay);
+      // Un frame sin graficos mantiene el anterior (no se oculta el objeto).
+      if (!a.imgs[f]) f = a.shown;
+      if (f === a.shown) continue;
+      a.imgs[a.shown]?.setVisible(false);
+      a.imgs[f]!.setVisible(true);
+      a.shown = f;
     }
   }
 
-  /** Registra una animacion de `start` a `end` (etiquetas) si el clip la tiene. */
-  private animate(img: Phaser.GameObjects.Image, clip: string, start: string, end: string, delayMs: number, startDelay: number, ox: number, oy: number): void {
-    const f = this.atlas.indexOf(clip, start), e = this.atlas.indexOf(clip, end);
-    if (f < 0 || e <= f) return;
-    this.anim.push({ img, clip, first: f, n: e - f + 1, delayMs, startDelay, origin: { x: ox, y: oy }, tick: -1 });
+  /**
+   * Registra una animacion ciclica. Como en el original (Brick/ItemBlock/Coin) son NUM_ANIM_FRAMES = 4 frames desde
+   * el inicial, recortando los vacios del final. Cada frame es una imagen propia que se muestra/oculta (no se cambia
+   * la textura de una imagen viva, lo que producia parpadeos).
+   */
+  private animate(first: Phaser.GameObjects.Image, clip: string, start: string, delayMs: number, startDelay: number, ox: number, oy: number, nFrames = 4, endLabel?: string): void {
+    const f = this.atlas.indexOf(clip, start);
+    if (f < 0) return;
+    let n = endLabel ? this.atlas.indexOf(clip, endLabel) - f + 1 : nFrames;
+    if (endLabel && n < 2) return;
+    while (n > 1 && this.atlas.frameIsEmpty(clip, f + n - 1)) n--;
+    if (n < 2) return;
+    const imgs: (Phaser.GameObjects.Image | null)[] = [first];
+    for (let i = 1; i < n; i++) {
+      const s = this.atlas.sprite(clip, f + i);
+      if (!s) { imgs.push(null); continue; }
+      const im = this.scene.add.image(ox + s.offX, oy + s.offY, s.tex, s.frame).setOrigin(0).setDepth(first.depth).setVisible(false);
+      this.objs.push(im); imgs.push(im);
+    }
+    this.anim.push({ imgs, n, delayMs, startDelay, tick: -1, shown: 0 });
   }
 
   private put(s: Sprite, x: number, y: number, depth: number): Phaser.GameObjects.Image {
@@ -108,24 +128,24 @@ export class LevelView {
         s = this.sprite(clip, n === 'brick' ? 'brick' : 'start');
         if (s) {
           const img = this.put(s, x, y, DEPTH.block);
-          if (n === 'itemBlock') this.animate(img, 'ItemBlockMc', 'start', 'end', DEL.SLOWEST, this.delays.itemBlock, x, y);
-          else this.animate(img, 'BrickMc', 'brick', 'brickEnd', DEL.SLOWEST, this.delays.brick, x, y);
+          if (n === 'itemBlock') this.animate(img, 'ItemBlockMc', 'start', DEL.SLOWEST, this.delays.itemBlock, x, y);
+          else this.animate(img, 'BrickMc', 'brick', DEL.SLOWEST, this.delays.brick, x, y);
         }
       } else if (n === 'coin') {
         s = this.sprite('CoinMc', 'start');
         if (s) {
           const img = this.put(s, x + TILE / 2, y + TILE, DEPTH.coin);
-          this.animate(img, 'CoinMc', 'start', 'end', DEL.SLOWEST, this.delays.coin, x + TILE / 2, y + TILE);
+          this.animate(img, 'CoinMc', 'start', DEL.SLOWEST, this.delays.coin, x + TILE / 2, y + TILE);
         }
       } else if (n === 'bushGreen') {
         const bl = this.bushLabel(r, c);
         s = this.sprite('SceneryThemeMc', bl);
-        if (s) { const img = this.put(s, x, y, DEPTH.bush); this.animate(img, 'SceneryThemeMc', bl, bl + 'End', DEL.SUPER_SLOWEST, 0, x, y); }
+        if (s) { const img = this.put(s, x, y, DEPTH.bush); this.animate(img, 'SceneryThemeMc', bl, DEL.SUPER_SLOWEST, 0, x, y, 0, bl + 'End'); }
       } else if (this.atlas.indexOf('SceneryMc', n) >= 0) {
         // La bandera cuelga a la izquierda del asta: FlagPole.rcvFlag() hace flag.x = nx - TILE, con nx = celda + TILE/2.
         const fx = n === 'flag' ? x - TILE / 2 : x;
         s = this.atlas.spriteByLabel('SceneryMc', n);
-        if (s) { const img = this.put(s, fx, y, DEPTH.scenery); if (n === 'flag') this.animate(img, 'SceneryMc', 'flag', 'flagEnd', DEL.SLOWEST, 0, fx, y); }
+        if (s) { const img = this.put(s, fx, y, DEPTH.scenery); if (n === 'flag') this.animate(img, 'SceneryMc', 'flag', DEL.SLOWEST, 0, fx, y, 0, 'flagEnd'); }
       }
     }
   }
