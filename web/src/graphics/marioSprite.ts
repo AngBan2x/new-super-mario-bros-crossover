@@ -129,7 +129,7 @@ export class MarioSprite {
     if (this.cur && this.cur !== img) this.cur.setVisible(false);
     this.cur = img;
     const left = flip ? m.x - (s.offX + s.w) : m.x + s.offX;
-    img.setPosition(left, m.y + s.offY);
+    img.setPosition(Math.round(left), Math.round(m.y + s.offY)); // posicion entera: con coordenadas fraccionarias el muestreo se sale del frame y aparecen columnas del frame vecino
     // Tras recibir dano el personaje parpadea (80 ms) con alpha .65 durante la invulnerabilidad.
     img.setVisible(m.invuln <= 0 || this.flicker < FLICKER).setAlpha(m.invuln > 0 ? 0.65 : 1);
   }

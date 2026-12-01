@@ -28,6 +28,9 @@ export class PlayScene extends Phaser.Scene {
   private start = { x: 0, y: 0 };
   private cameraX = 0;
   private showBounds = false;
+  private showInput = true;
+  private inputGfx?: Phaser.GameObjects.Graphics;
+  private inputLabels: Phaser.GameObjects.Text[] = [];
   private atlas!: Atlas;
   private view!: LevelView;
   private skin = 0;
@@ -84,12 +87,12 @@ export class PlayScene extends Phaser.Scene {
       .setScrollFactor(0).setDepth(20);
 
     const kb = this.input.keyboard!;
-    this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,SHIFT,Z,F,W,DOWN,G,H,K,N,T,OPEN_BRACKET,CLOSED_BRACKET,V') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,SHIFT,Z,F,W,DOWN,G,H,K,N,T,OPEN_BRACKET,CLOSED_BRACKET,V,I') as Record<string, Phaser.Input.Keyboard.Key>;
     this.applySettings();
     this.cameras.main.setBounds(0, 0, this.area.cols * TILE, VIEW_H);
     this.useSkin(0);
     // Depuracion/pruebas automaticas: estado legible desde la consola o Playwright.
-    if (this.debug) Object.defineProperty(window, '__smbc', { configurable: true, get: () => ({ x: this.mario.x, y: this.mario.y, vx: this.mario.vx, world: this.worldTime, sim: this.simTime, atlas: this.atlas, cam: this.cameraX, power: this.mario.power, phase: this.mario.phase }) });
+    if (this.debug) Object.defineProperty(window, '__smbc', { configurable: true, get: () => ({ x: this.mario.x, y: this.mario.y, vx: this.mario.vx, world: this.worldTime, sim: this.simTime, atlas: this.atlas, group: this.group?.name, cam: this.cameraX, power: this.mario.power, phase: this.mario.phase }) });
   }
 
   /** Color de cielo provisional segun el grupo de tema (los fondos reales `bg_*` llegan en 2C.4). */
@@ -177,6 +180,26 @@ export class PlayScene extends Phaser.Scene {
   private lastDeath = '';
   private outline?: Phaser.GameObjects.Graphics;
 
+  /** Pantalla de entradas (debug, tecla I): botones que la simulacion ve ahora mismo, abajo a la izquierda. */
+  private drawInputs(): void {
+    const k = this.keys;
+    const btns: [string, number, number, number, boolean][] = [
+      ['\u2190', 0, 1, 1, k.LEFT!.isDown], ['\u2193', 1, 1, 1, k.DOWN!.isDown], ['\u2192', 2, 1, 1, k.RIGHT!.isDown],
+      ['SALTO', 0, 0, 2, k.SPACE!.isDown || k.UP!.isDown], ['CORRER', 2, 0, 2, k.SHIFT!.isDown || k.Z!.isDown],
+    ];
+    const S = 26, G = 2, X0 = 8, Y0 = VIEW_H - 2 * (S + G) - 8;
+    this.inputGfx ??= this.add.graphics().setScrollFactor(0).setDepth(21);
+    const g = this.inputGfx.clear();
+    if (!this.inputLabels.length) {
+      for (const b of btns) this.inputLabels.push(this.add.text(0, 0, b[0], { fontFamily: 'monospace', fontSize: '10px', color: '#fff' }).setScrollFactor(0).setDepth(22).setOrigin(0.5));
+    }
+    btns.forEach(([label, cx, cy, w, on], i) => {
+      const x = X0 + cx * (S + G), y = Y0 + cy * (S + G), ww = w * S + (w - 1) * G;
+      g.fillStyle(on ? 0x39d353 : 0x101820, on ? 0.95 : 0.7).fillRect(x, y, ww, S).lineStyle(1, 0xffffff, 0.6).strokeRect(x + 0.5, y + 0.5, ww - 1, S - 1);
+      this.inputLabels[i]!.setText(label).setPosition(x + ww / 2, y + S / 2).setVisible(true).setColor(on ? '#000' : '#fff');
+    });
+  }
+
   private respawn(): void {
     this.mario.reset(this.start.x, this.start.y);
     this.cameraX = Math.max(0, Math.min(this.start.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W));
@@ -223,6 +246,7 @@ export class PlayScene extends Phaser.Scene {
       if (JD(k.K!)) this.mario.die();
       if (JD(k.N!)) this.useSkin((this.skin + 1) % Math.min(NUM_SKINS, 16));
       if (JD(k.T!)) this.cycleGroup();
+      if (JD(k.I!)) { this.showInput = !this.showInput; if (!this.showInput) { this.inputGfx?.clear(); this.inputLabels.forEach((t) => t.setVisible(false)); } }
       if (JD(k.V!)) { this.showBounds = !this.showBounds; if (!this.showBounds) this.outline?.clear(); }
     }
     // La pared sigue al borde izquierdo de la camara (que solo avanza hacia la derecha).
@@ -247,13 +271,14 @@ export class PlayScene extends Phaser.Scene {
     this.view.update(this.worldTime);
     // Como en el original, la camara solo avanza hacia la derecha.
     this.cameraX = Math.max(this.cameraX, Math.min(m.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W));
-    this.cameras.main.scrollX = Math.max(0, this.cameraX);
+    this.cameras.main.scrollX = Math.round(Math.max(0, this.cameraX)); // entero: ver marioSprite (frames vecinos en el atlas)
     const b = this.debug && this.showBounds ? this.marioSprite.image?.getBounds() : undefined;
     if (b) {
       this.outline ??= this.add.graphics().setDepth(15);
       this.outline.clear().lineStyle(1, 0xff00ff, 1).strokeRect(b.x, b.y, b.width, b.height)
         .lineStyle(1, 0x00ffff, 1).lineBetween(this.cameraX, 0, this.cameraX, VIEW_H);
     }
+    if (this.debug && this.showInput) this.drawInputs();
     this.hud.setText(
       `fps max ${this.settings.fps} ([ ]) · frameskip ${this.settings.frameskip ? 'ON' : 'OFF'} (F) · pared izq. ${this.settings.leftWall ? 'ON' : 'OFF'} (W)\n` +
       '← → mover · ↓ agacharse · Shift/Z correr · Espacio/↑ saltar' +

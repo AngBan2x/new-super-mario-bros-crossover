@@ -28,6 +28,7 @@ Sin `atlas.json` el juego no arranca. Las tablas de tema (`web/src/data/themeTab
 | G / H / K | crecer / recibir golpe / morir |
 | N | siguiente skin (0..15); elige el tema que su juego asigna al nivel |
 | T | siguiente grupo de tema del juego del skin (HUD: nombre y (tema,set)) |
+| I | muestra/oculta la pantalla de entradas (flechas, SALTO, CORRER) abajo a la izquierda; se enciende al pulsar |
 | V | dibuja el marco del sprite de Mario (magenta) y el borde izquierdo de la camara (cian); util para reportar la barra vertical |
 | `?debug&col=N` | coloca a Mario en la columna N (p. ej. `col=192` junto a la bandera) |
 
