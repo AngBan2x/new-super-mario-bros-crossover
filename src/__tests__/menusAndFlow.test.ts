@@ -1,0 +1,164 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { describe, expect, it } from 'vitest';
+import { CHAR_SELECT_GRID_ORDER, DEFAULT_CHEATS, DEFAULT_SETTINGS } from '../data/catalog';
+import { EMPTY_INPUT } from '../engine/input';
+import { parseLevelDataXml, serializeAreaToXml } from '../engine/levelData';
+import { buildGameStateFromParsedLevel } from '../engine/levels';
+import {
+  advanceKonamiBuffer,
+  advanceTitleCamera,
+  KONAMI_ACTION_SEQUENCE,
+  KONAMI_CODE_SEQUENCE,
+  moveCharSelectGrid,
+  pickRandomCharacter,
+  resolveBackRouteForOptions,
+  resolveEffectiveAudioVolumes,
+  stepCursor,
+  unlockAllCheats,
+} from '../engine/menuState';
+import { damagePlayer, hitBlockFromBelow } from '../engine/physics';
+import { updateGameState } from '../engine/state';
+import { handlePlayerCombat } from '../engine/combat';
+import { CharacterId } from '../types';
+
+function makeTestAreaXml(): string {
+  const rows: string[][] = Array.from({ length: 15 }, () => Array(20).fill('0'));
+  rows[10][3] = 'brick';
+  rows[13][2] = 'playerStart';
+  rows[14] = Array(20).fill('groundNormal');
+  return serializeAreaToXml('1-1', 300, [{ id: 'a', type: 'normal', tokens: rows }]);
+}
+
+function makeCheatedState(
+  cheatOverrides: Partial<typeof DEFAULT_CHEATS>,
+  charId: CharacterId = 'mario'
+) {
+  const map = parseLevelDataXml(makeTestAreaXml());
+  const lv = map.get('1-1')!;
+  return buildGameStateFromParsedLevel({
+    campaignId: 'smb',
+    level: lv,
+    areaId: 'a',
+    charId,
+    settings: {
+      ...DEFAULT_SETTINGS,
+      cheats: { ...DEFAULT_CHEATS, ...cheatOverrides },
+    },
+  });
+}
+
+describe('Boot flow, CharacterSelect 2x6 grid, and Options routing', () => {
+  it('matches the AS3 2x6 CharacterSelectBox portrait layout and wraps navigation on all 4 axes', () => {
+    expect(CHAR_SELECT_GRID_ORDER).toEqual([
+      'mario',
+      'luigi',
+      'link',
+      'samus',
+      'simon',
+      'map_skin',
+      'megaman',
+      'bass',
+      'bill',
+      'ryu',
+      'sophia',
+      'random',
+    ]);
+
+    // Top row wrap left/right
+    expect(moveCharSelectGrid(0, 'left')).toBe(5); // Mario -> Map Skin
+    expect(moveCharSelectGrid(5, 'right')).toBe(0); // Map Skin -> Mario
+    // Vertical switch between row 0 and row 1 preserving column
+    expect(moveCharSelectGrid(3, 'down')).toBe(9); // Samus -> Ryu
+    expect(moveCharSelectGrid(11, 'up')).toBe(5); // Random -> Map Skin
+  });
+
+  it('unlocks all cheats & level select on full Konami code and ignores partial noise', () => {
+    let buf: string[] = [];
+    // Inject junk key first, then full Konami code
+    buf = advanceKonamiBuffer(buf, 'KeyQ', KONAMI_CODE_SEQUENCE).nextBuffer;
+    let matched = false;
+    for (const code of KONAMI_CODE_SEQUENCE) {
+      const res = advanceKonamiBuffer(buf, code, KONAMI_CODE_SEQUENCE);
+      buf = res.nextBuffer;
+      matched = res.matched;
+    }
+    expect(matched).toBe(true);
+    expect(buf).toEqual([]);
+
+    let actBuf: string[] = [];
+    let actMatched = false;
+    for (const act of KONAMI_ACTION_SEQUENCE) {
+      const res = advanceKonamiBuffer(actBuf, act, KONAMI_ACTION_SEQUENCE);
+      actBuf = res.nextBuffer;
+      actMatched = res.matched;
+    }
+    expect(actMatched).toBe(true);
+
+    const unlocked = unlockAllCheats(DEFAULT_CHEATS);
+    expect(unlocked.unlockedAll).toBe(true);
+    expect(unlocked.levelSelectUnlocked).toBe(true);
+  });
+
+  it('returns Options sub-menus cleanly to start_menu, pause_menu, or char_select', () => {
+    expect(resolveBackRouteForOptions('options_sound', 'pause_menu')).toBe('options');
+    expect(resolveBackRouteForOptions('options', 'pause_menu')).toBe('pause_menu');
+    expect(resolveBackRouteForOptions('options', 'start_menu')).toBe('start_menu');
+    expect(resolveBackRouteForOptions('options_map_skin', 'char_select')).toBe('char_select');
+    expect(resolveBackRouteForOptions('options_map_skin', 'start_menu')).toBe('options_skins');
+  });
+
+  it('computes effective SFX & BGM volumes, cursor wrapping, random hero, and TitleLevel camera loop', () => {
+    expect(
+      resolveEffectiveAudioVolumes({ ...DEFAULT_SETTINGS, sfxEnabled: false, bgmEnabled: true, bgmVolume: 0.6 })
+    ).toEqual({ sfx: 0, bgm: 0.6 });
+
+    expect(stepCursor(0, -1, 5)).toBe(4);
+    expect(stepCursor(4, 1, 5)).toBe(0);
+
+    const randHero = pickRandomCharacter('mario');
+    expect(randHero).not.toBe('mario');
+
+    expect(advanceTitleCamera(100, 2000, 1.0, 50)).toBe(150);
+    // Wraps back to 0 when reaching near world end
+    expect(advanceTitleCamera(1460, 2000, 1.0, 50)).toBe(0);
+  });
+});
+
+describe('Cheat modifiers integration', () => {
+  it('freezes level countdown when infiniteTime cheat is enabled', () => {
+    const st = makeCheatedState({ infiniteTime: true });
+    const startTime = st.timeLeft;
+    updateGameState(st, EMPTY_INPUT, EMPTY_INPUT, 0.5, {
+      onChangeArea: () => {},
+      onLevelClear: () => {},
+      onPlayerDeath: () => {},
+    });
+    expect(st.timeLeft).toBe(startTime);
+  });
+
+  it('prevents damage when invincible cheat is active and allows Small Mario to break bricks when alwaysBreakBricks is active', () => {
+    const st = makeCheatedState({ invincible: true, alwaysBreakBricks: true });
+    expect(st.player.powerTier).toBe(0);
+
+    damagePlayer(st, st.player.x + 20);
+    expect(st.player.dead).toBe(false);
+    expect(st.player.invulnTimer).toBe(0);
+
+    const hit = hitBlockFromBelow(st, 3, 10, Boolean(st.activeCheats?.alwaysBreakBricks));
+    expect(hit).toBe(true);
+    expect(st.tiles[10][3].broken).toBe(true);
+  });
+
+  it('preserves weapon ammo when infiniteAmmo cheat is active', () => {
+    const st = makeCheatedState({ infiniteAmmo: true }, 'simon');
+    st.player.subWeapon = 'dagger';
+    const startAmmo = st.player.ammo;
+    handlePlayerCombat(st, { ...EMPTY_INPUT, run: true }, EMPTY_INPUT, 0.016);
+    expect(st.player.ammo).toBe(startAmmo);
+    expect(st.projectiles.length).toBeGreaterThan(0);
+  });
+});
