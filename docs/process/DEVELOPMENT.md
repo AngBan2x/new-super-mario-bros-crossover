@@ -18,6 +18,8 @@ Lista de comprobacion antes de cada commit:
 - [ ] Las limitaciones conocidas y lo pendiente estan listados, no omitidos.
 - [ ] Controles/teclas/parametros nuevos estan en `docs/guide/RUNNING.md`.
 - [ ] Las decisiones del usuario y su fecha/contexto estan en `docs/architecture/ARCHITECTURE.md`.
+- [ ] Comentarios y mensaje de commit nuevos estan en ingles; los textos de jugador usan `t('key')`.
+- [ ] Tras cerrar una fase estable: refrescar el espejo `docs/en/` (cuando exista).
 
 ## 2. Pruebas y verificacion
 - `npm test` y `npx tsc --noEmit` en `web/` deben pasar antes de commitear.
@@ -26,6 +28,12 @@ Lista de comprobacion antes de cada commit:
 - No leer pixeles de canvas (`getImageData`/`toDataURL`) para logica: algunos navegadores (Brave) los alteran. Usar `core/png.ts`.
 - Camara y sprites se dibujan en pixeles enteros.
 - Cada bug corregido se registra en el `PHASE<N>_LOG.md`: sintoma, diagnostico, causa, solucion, verificacion, archivos. Los bugs que dependen del navegador se prueban simulando la diferencia (como el `getImageData` alterado).
+
+## 2b. Idioma (decidido 2026-12-01, ver `docs/architecture/I18N.md`)
+- Comentarios de codigo y mensajes de commit **nuevos en ingles**; lo existente se traduce al tocar cada archivo.
+- La documentacion canonica sigue en espanol; el espejo `docs/en/` se genera al cerrar la Fase 3 y despues al cerrar cada fase.
+- Todo texto de cara al jugador va por `web/src/i18n/` (`t('key')`, ingles por defecto), nunca incrustado. El HUD de depuracion queda fuera.
+- Cada subfase de la Fase 3 en adelante termina con un video corto de comprobacion (grabado por Claude) cuando sea visual.
 
 ## 3. Assets y legalidad
 - Los assets de terceros nunca se versionan (`web/public/assets/`, `original/` estan en `.gitignore`).

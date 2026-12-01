@@ -1,6 +1,9 @@
-# Fase 3: objetos de nivel (PROPUESTA para discutir)
+# Fase 3: objetos de nivel
 
-**Estado: propuesta, sin empezar.** Nada de esto esta decidido; las preguntas abiertas estan al final. Fuente de los hallazgos: AS3 en `src/com/smbc` y los 3 XML de niveles (conteos medidos sobre `assets/documents/*.xml`).
+**Estado: plan acordado (2026-12-01), sin empezar.** Las preguntas abiertas fueron respondidas por el usuario (seccion 6) y el plan de abajo ya las incorpora. Cada subfase termina con un video corto de comprobacion.
+
+**Orden final:** 3A -> 3B -> 3C -> 3D -> 3E -> **3G (checkpoints en la misma area)** -> 3F (tuberias/cambio de area) -> 3I (fondos y tema por area) -> 3H (plataformas/resortes); la parte de `HW_AREA` entre areas distintas de 3G se completa tras 3F.
+ Fuente de los hallazgos: AS3 en `src/com/smbc` y los 3 XML de niveles (conteos medidos sobre `assets/documents/*.xml`).
 
 ## 1. Punto de partida (lo que ya existe)
 - Niveles parseados y dibujados con graficos reales y paletas por skin/tema (Fase 2). Mario completo en fisica y animacion (crecer, dano, muerte).
@@ -50,30 +53,34 @@ Orden sugerido (cada una deja el juego jugable y con pruebas; las dependencias e
 
 ### 3C. Monedas, puntuacion y estado de partida
 - [ ] 3C.1 Recoger monedas; estado minimo de partida (monedas, puntos, vidas, tiempo) como equivalente de `StatManager`, en memoria.
-- [ ] 3C.2 Textos de puntos flotantes y HUD basico de depuracion (el HUD final es de la Fase 6).
+- [ ] 3C.2 Textos de puntos flotantes y **HUD sencillo** (monedas, puntos, tiempo, vidas) con **interruptor para alternar entre HUD sencillo y HUD de depuracion** (el HUD final es de la Fase 6). Textos de jugador via `web/src/i18n/`.
 - [ ] 3C.3 Temporizador del nivel (`TIME` del XML) y muerte por tiempo.
 
 ### 3D. Pickups de Mario
 - [ ] 3D.1 Hongo (crecer), hongo 1UP, flor de fuego (activa `Mario.fire` y la capa de la pluma/capa ya soportada en `marioSprite`).
 - [ ] 3D.2 Movimiento de los pickups (salir del bloque, deslizar, caer).
-- [ ] 3D.3 **A decidir:** estrella (+ efecto de paleta 2C.6), hongo venenoso, reloj, martillo, atomo, abeja Hudson, ala, Exploding Rabbit. Propuesta: entran los que no requieren enemigos/proyectiles; los demas en la Fase 4.
-- [ ] 3D.4 Paletas de Mario (fuego/estrella; diferido de 2C.6) si se decide incluir estrella/fuego aqui.
+- [ ] 3D.3 **Decidido:** estrella, hongo venenoso, reloj, martillo, atomo, abeja Hudson, ala y Exploding Rabbit pasan a la **Fase 4** (junto a enemigos y proyectiles). En la Fase 3 solo hongo, 1UP y flor de fuego.
+- [ ] 3D.4 Paleta de Mario de fuego (diferido de 2C.6); la de estrella queda para la Fase 4.
 
 ### 3E. Bandera, salida y fin de nivel
 - [ ] 3E.1 `FlagPole`: contacto, puntos por altura (10/20/40/65/90 %), bajada de bandera, Mario se desliza.
 - [ ] 3E.2 `levelExit`, castillo, conteo de tiempo y paso al siguiente nivel (con seleccion de nivel de depuracion).
 - [ ] 3E.3 Fuegos artificiales (`FireworkLocations`) segun los digitos del tiempo, si se decide.
 
-### 3F. Tuberias y cambio de area
+### 3F. Tuberias y cambio de area (despues de 3G)
 - [ ] 3F.1 Tuberias globales/locales (entrar con abajo/derecha, `pTransDest`, pares por `number`), `pipeBonus`.
-- [ ] 3F.2 Cambio de `Area` dentro del nivel: camara, entidades y **tema por area** (2C.3 pendiente) y **fondos `bg_*`/`fg_*`** (2C.4 pendiente).
+- [ ] 3F.2 Cambio de `Area` dentro del nivel: camara y entidades (el tema por area y los fondos pasan a 3I).
 - [ ] 3F.3 Enredaderas (`Vine`) hacia areas de bonificacion.
 
-### 3G. Checkpoints y reaparicion
+### 3G. Checkpoints y reaparicion (antes de 3F; primero en la misma area)
 - [ ] 3G.1 `halfwayPoint`, `passedHw`, `HW_AREA`, `LOCKED_CP`, regla `shouldStartAtCheckPoint`, `startAtHalfwayPoint` (camara y eliminar enemigos cercanos).
-- [ ] 3G.2 Ajuste de dificultad (facil/normal/dificil) minimo, ya que afecta a checkpoints y a `HideOnDifficulties`.
+- [ ] 3G.2 **Selector minimo de dificultad** (facil/normal/dificil, debug), ya que afecta a checkpoints y a `HideOnDifficulties`.
 - [ ] 3G.3 `teleporter*` (niveles laberinto/bucle).
 - [ ] 3G.4 Revisar el reporte de reapariciones raras (P14) con todo esto en su sitio.
+
+### 3I. Fondos `bg_*`/`fg_*` y tema por area (subfase propia, tras 3F)
+- [ ] 3I.1 Tema por area (2C.3 pendiente) al cambiar de `Area`.
+- [ ] 3I.2 Fondos `bg_*`/`fg_*` (2C.4 pendiente) con paletas de tema.
 
 ### 3H. Plataformas y resortes
 - [ ] 3H.1 `movingPlatform` (`type`, `width`), poleas (`pullyRope*`), resortes (`springRed`/`springGreen`).
@@ -83,12 +90,15 @@ Orden sugerido (cada una deja el juego jugable y con pruebas; las dependencias e
 Enemigos, jefes (`bowserBridge`, `bowserAxe`), proyectiles y bolas de fuego (Fase 4); audio (Fase 5); menus, seleccion de personaje y HUD final (Fase 6); otros personajes (Fase 7).
 
 ## 5. Dependencias y riesgos
-- 3A es requisito de todo. 3B -> 3D (los items salen de bloques). 3F depende de 3A y desbloquea 2C.3/2C.4. 3G depende de 3F (`HW_AREA` es otra area) y de 3C (estado de partida).
+- 3A es requisito de todo. 3B -> 3D (los items salen de bloques). 3F depende de 3A y desbloquea 2C.3/2C.4. 3G (en la misma area) depende solo de 3C (estado de partida); `HW_AREA` en otra area necesita 3F. 3I depende de 3F.
 - Riesgo: mucha logica de `Level.as` (3879 lineas) esta entrelazada; se portara por sistemas con pruebas por cada uno y se documentara la fuente AS3.
 - Riesgo: sin enemigos, algunos niveles no son comprobables de punta a punta; se usara `?debug&col=N` y niveles de prueba.
 - Riesgo: la mezcla de skins y paletas (efectos de estrella/fuego) exige la parte de paletas de personaje diferida.
 
-## 6. Preguntas abiertas para el usuario
+## 6. Preguntas y respuestas (usuario, 2026-12-01)
+Respuestas: 1 Si (hongo/1UP/flor en la 3, el resto en la 4). 2 Si (3G antes de 3F). 3 Interruptor HUD sencillo <-> depuracion. 4 Subfase propia (3I). 5 Selector minimo. 6 Si (video corto por subfase). 7 Ver `I18N.md` (decidido).
+
+Texto original de las preguntas:
 1. **Alcance de pickups:** ¿hongo, 1UP y flor de fuego en la Fase 3 y todo lo demas (estrella, veneno, reloj, martillo, atomo, abeja, ala, conejo) en la Fase 4? ¿O prefieres otros?
 2. **Orden:** ¿checkpoints (3G) antes de tuberias/areas (3F)? Las reapariciones raras que viste apuntan a que el estado de partida y los checkpoints se prioricen; pero `HW_AREA` necesita el cambio de area.
 3. **HUD y estado de partida:** ¿solo depuracion en la Fase 3 y el HUD real en la Fase 6, o un HUD sencillo (monedas, puntos, tiempo, vidas) ya en la 3?

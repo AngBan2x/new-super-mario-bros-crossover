@@ -36,6 +36,8 @@ Parsea el SWF embebido (no ejecuta nada) y produce:
    - FPS maximo seleccionable (15/20/30/45/60, tope 60). **Frameskip ON**: si el render llega tarde se simulan varios pasos y se mantiene la velocidad real. **OFF**: maximo 1 paso por frame (el juego se ralentiza, como en Flash).
 3. **Resolucion**: 512x480 logicos, tiles de 32 px (16 px nativos x2), igual que el original.
 4. **Licencias**: los assets de terceros no se redistribuyen; cada usuario los extrae de su copia.
+5. **Idiomas** (decidido 2026-12-01, ver [`I18N.md`](I18N.md)): documentacion en espanol como canonica y espejo en ingles `docs/en/` generado al cerrar la Fase 3; textos del juego en un modulo de cadenas (`web/src/i18n/`, `t('key')`, ingles por defecto) desde ya, con selector de idioma en la Fase 6 y espanol como segundo idioma; **comentarios de codigo y mensajes de commit nuevos en ingles**.
+6. **Pantalla (pendiente de implementar)**: hoy el lienzo escala con `Phaser.Scale.FIT` y `pixelArt: true` (sin suavizado, vecino mas cercano). Opciones de visualizacion (suavizado/antialiasing, escalado entero, filtros) estan en el backlog y la Fase 8.
 
 ## Estado de la Fase 1
 **Cerrada.** Detalle completo en [`PHASE1.md`](../phases/phase1/PHASE1.md). Hecho: parser de niveles XML (33+52+32 niveles parseados), bucle de paso fijo, fisica de Mario (caminar/correr/derrapar/salto variable) y colision con tiles, camara, nivel 1-1 con placeholders. `npm test` en `web/` ejecuta las pruebas de humo.
@@ -44,21 +46,23 @@ Pendiente de fidelidad: reglas de colision del original (`LevObj`/`Ground`) -> F
 ## Estado de la Fase 2
 **Cerrada (2026-12-01).** 2A (atlas/tiles), 2B (Mario), 2C (paletas/temas/skins), 2D-2I (rondas de pruebas: velocidad, animaciones, HUD, barra vertical, puntos por lectura de canvas) completas. Diferidos: fondos `bg_*` y tema por area (Fase 3), paletas de personaje/enemigos y efectos de paleta (Fase 4/7). Historial detallado de problemas y soluciones en [`PHASE2_LOG.md`](../phases/phase2/PHASE2_LOG.md); hallazgos y tareas en [`PHASE2.md`](../phases/phase2/PHASE2.md). Reglas del proceso en [`DEVELOPMENT.md`](../process/DEVELOPMENT.md); controles y ejecucion en [`RUNNING.md`](../guide/RUNNING.md).
 
-Documentacion de la Fase 1: [`PHASE1.md`](../phases/phase1/PHASE1.md). Propuesta de la Fase 3: [`PHASE3.md`](../phases/phase3/PHASE3.md). Propuesta de traducciones: [`I18N.md`](I18N.md). Indice general: [`../README.md`](../README.md).
+Documentacion de la Fase 1: [`PHASE1.md`](../phases/phase1/PHASE1.md). Plan de la Fase 3: [`PHASE3.md`](../phases/phase3/PHASE3.md). Decisiones de idiomas: [`I18N.md`](I18N.md). Indice general: [`../README.md`](../README.md).
 
 ## Fases siguientes (a discutir)
-2. **Graficos** (cerrada) (dividida en 2A atlas y tiles, 2B Mario, 2C paletas/temas/skins; ver [`PHASE2.md`](../phases/phase2/PHASE2.md)): sprites y tiles reales a partir de los PNG y los clips `MovieClipInfo` del SWF.
-3. **Objetos de nivel** (propuesta en [`PHASE3.md`](../phases/phase3/PHASE3.md)): bloques de item y ladrillos (golpe desde abajo), monedas, tuberias/transporte entre areas, banderas, plataformas moviles, **checkpoints** (campo `LOCKED_CP` del XML; hoy Mario reaparece al inicio).
+3. **Objetos de nivel** (plan acordado en [`PHASE3.md`](../phases/phase3/PHASE3.md)): bloques de item y ladrillos (golpe desde abajo), monedas, tuberias/transporte entre areas, banderas, plataformas moviles, **checkpoints** (campo `LOCKED_CP` del XML; hoy Mario reaparece al inicio).
 4. **Enemigos y pickups**: IA de enemigos, pisotones, hongo/flor/estrella, proyectiles, dano y muerte.
 5. **Audio**: libgme WASM, SFX, musica por nivel y efectos de musica.
 6. **UI y flujo**: titulo, seleccion de personaje, HUD, menus, mundos, game over, guardado.
 7. **Personajes**: Luigi y luego los ~20 personajes crossover (Mega Man, Simon, Samus, Link, Ryu, Bill, Pit, ...), cada uno con su fisica y armas.
-8. **Modernizacion**: gamepad, pantalla completa, remapeo de teclas, PWA/offline, editor de niveles.
+8. **Modernizacion**: gamepad, pantalla completa, **opciones de imagen (suavizado/antialiasing, escalado entero, filtros)**, remapeo de teclas, PWA/offline, editor de niveles; interpolacion de render (2B.4 diferido).
 
 ## Pared invisible izquierda (hecho)
 Borde izquierdo de la camara como limite para Mario (ON por defecto, como la NES). Solo aplica donde la camara avanza unicamente hacia la derecha. Si algo lo empuja contra la pared y un solido a la vez, es aplastado (`Mario.crushed`, hoy reaparece al inicio). Tecla `W` **temporal**: cuando exista el menu de Pausa, la opcion se movera ahi y se quitara la tecla. Revisar en areas con scroll libre o camara fija (jefes).
 
 ## Backlog (documentado para mas adelante)
+### Opciones de imagen: suavizado / antialiasing (no implementado)
+Idea del usuario (mencionada en la Fase 2, nunca llego a implementarse ni a documentarse; **no es** el diferido 2B.4 de la Fase 8, que es la interpolacion de render). Hoy todo se dibuja sin suavizado (`pixelArt: true`, `roundPixels: true`, hojas x2 sin `imageSmoothing`). Propuesta: ajuste en `settings` con *Nitido* (actual), *Escalado entero* (sin deformar con bordes negros) y *Suavizado* (filtro lineal sobre el lienzo final, no sobre las texturas, para evitar el sangrado entre texels ya corregido en P5). Lugar sugerido: panel de opciones de la Fase 6, con la parte de pantalla completa/escalado en la Fase 8.
+
 ### Launcher / script de inicializacion
 Un unico comando (p. ej. `python3 tools/setup.py` o `npm run setup` + `npm run play`) que deje el proyecto jugable desde cero:
 1. Crear `original/` si no existe y buscar ahi el `.exe` (o un `.zip` que lo contenga, descomprimiendolo).
