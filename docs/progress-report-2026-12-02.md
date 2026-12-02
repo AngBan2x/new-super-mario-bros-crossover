@@ -147,3 +147,21 @@ Esta matriz separa cambios respaldados por código fuente de los defectos que re
 - `npm run build` completó con Vite 6.4.6; bundle JS generado: 434.42 kB (129.62 kB gzip).
 - Estos resultados fueron ejecutados y compartidos por el usuario en Codespaces; no se ejecutaron desde esta sesión.
 - El usuario reporta que el enlace de Codespaces devuelve HTTP 404, por lo que no pudo hacer validación visual/jugable. `package.json` define `npm run dev` como `vite --port=3000 --host=0.0.0.0`; la guía de recuperación es iniciar ese servidor y revisar el forward del puerto 3000 en Codespaces. El 404 del enlace no es un fallo del build.
+
+### Diagnóstico del preview de Codespaces y auditoría de skins (2 de diciembre)
+
+#### Preview / HTTP 404
+- Se revisó package.json: dev inicia Vite en 0.0.0.0:3000.
+- Se revisó vite.config.ts: no configura un base distinto de / ni un proxy de desarrollo que pueda convertir la raíz en 404.
+- Se revisaron index.html y src/main.tsx: existe el documento de entrada y el montaje React se realiza en #root. La aplicación no usa un router de rutas profundas.
+- Con estos datos, si la URL reenviada del puerto 3000 devuelve 404 incluso en /, no hay evidencia de que el 404 lo genere el enrutamiento de React/Vite. La hipótesis prioritaria es URL/forward del puerto o respuesta del proxy de Codespaces; no puede confirmarse sin inspeccionar el dominio y el cuerpo/encabezados de esa respuesta.
+- Se añadió .devcontainer/devcontainer.json con forwardPorts: [3000], etiqueta del puerto, apertura automática al reenviar y visibilidad privada. Commit: 414e5f223b947a8baf6999a28d3734acd73eae48.
+- Para aplicar la configuración en un Codespace ya creado, hay que ejecutar Codespaces: Rebuild Container (o reconstruir el Codespace). Después iniciar npm run dev y abrir el enlace nuevo desde Ports → 3000 → Open in Browser; no reutilizar una URL anterior. La configuración no demuestra por sí sola que el 404 quede resuelto.
+- Diagnóstico mínimo si persiste: comparar la respuesta de la URL raíz del puerto reenviado con la salida local de curl -I http://localhost:3000/. Si local devuelve 200 y el enlace reenviado 404, el fallo está entre el forward/proxy y el navegador, no en el render de la aplicación. Registrar el dominio *.app.github.dev (sin tokens ni datos privados), el path exacto y el texto de la página 404 para aislarlo.
+
+#### Skins / renderizado
+- Se inspeccionaron getSheetUrlForCategory, getStyledSheet, buildCharColorMap, buildMainColorMap, drawClipFrame, el selector y preview de skins, el extractor y las clases AS3 SkinMask, SkinObj, BmdSkinCont y PaletteSheet.
+- La resolución de hojas de personaje usa CHAR_META[charId].bmdPrefix y el número de skin con fallback a skin 000. El extractor indexa imágenes de BmdInfo_* en assets-manifest.json.bmd; los nombres son coherentes en forma, pero los manifiestos/PNGs se generan localmente y están excluidos por .gitignore, así que no es posible comprobar sus claves y dimensiones desde el árbol versionado.
+- La recoloración de personaje depende de que exista una hoja de paleta en assetsManifest.bmd bajo megaMan_palette o ${charId}_palette; la de mapa/enemigo/interfaz depende de palette_NNN. La ausencia de esa clave provoca fallback a la imagen original, no un error visible. Es un punto de verificación concreto para la siguiente ejecución, no una causa confirmada.
+- El extractor empareja una capa de bitmap con el siguiente objeto display-list que tenga bounds para derivar el recorte enmascarado. La referencia AS3 confirma que los skins originales usan máscaras y contenedores; sin los manifiestos generados no se puede validar si ese emparejamiento está identificando el objeto máscara correcto en todos los símbolos.
+- No se hizo un cambio especulativo al algoritmo de skins. Falta contrastar claves reales de assets-manifest.json, dimensiones/UV de las hojas y una captura del preview con una skin distinta de 000. No se declara corregida la carga de skins.
