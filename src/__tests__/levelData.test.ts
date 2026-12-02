@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_SETTINGS } from '../data/catalog';
+import { buildGameStateFromParsedLevel } from '../engine/levels';
 import {
   createBlankCustomLevelXml,
   getStoredCellColumn,
@@ -63,6 +65,35 @@ describe('levelData XML parser & auto-tiler', () => {
       'enemyGoomba@2',
     ]);
     expect(row1[3].mods.HideOnDifficulties).toBe('easy');
+  });
+
+  it('links Pully platforms to adjacent original corner markers', () => {
+    const xml = `
+      <LEVELDATA>
+        <LEVEL ID="1-1" TIME="400" MAIN_AREA="a" HW_AREA="a" LOCKED_CP="False">
+          <AREA ID="a" TYPE="normal">
+            <MAP>
+              playerStart,0,pullyCornerLeft,0,0,0,0,0,pullyCornerRight
+              0,0,0,0,0,0,0,0,0
+              0,0,movingPlatform&&type=Pully,0,0,0,0,0,movingPlatform&&type=Pully
+            </MAP>
+          </AREA>
+        </LEVEL>
+      </LEVELDATA>
+    `;
+    const parsed = parseLevelDataXml(xml).get('1-1');
+    expect(parsed).toBeDefined();
+    const state = buildGameStateFromParsedLevel({
+      campaignId: 'smb',
+      level: parsed!,
+      areaId: 'a',
+      charId: 'mario',
+      settings: DEFAULT_SETTINGS,
+    });
+    expect(state.platforms).toHaveLength(2);
+    expect(state.platforms[0].pulleyPartnerId).toBe(state.platforms[1].id);
+    expect(state.platforms[1].pulleyPartnerId).toBe(state.platforms[0].id);
+    expect(state.platforms[0].pulleyYMid).toBe(64);
   });
 
   it('round-trips custom XML creation through parseLevelDataXml & serializeAreaToXml', () => {
