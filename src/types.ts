@@ -493,6 +493,8 @@ export interface EnemyEntity {
   /** Bowser/SpikeTop/Piranha metadata */
   armored: boolean;
   fireImmune: boolean;
+  /** Original AnimatedObject.behindGround depth flag (e.g. pipe Piranhas). */
+  behindGround?: boolean;
   upsideDown?: boolean;
   bowserType?: 'Fireball' | 'FireballHammer' | 'Hammer';
   scoreValue: number;
