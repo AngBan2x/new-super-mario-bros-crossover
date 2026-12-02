@@ -555,7 +555,10 @@ export function updatePlayerPhysics(
 
   const wantsCrouch = input.down && p.onGround && p.type !== 'sophia';
   let forcedCrouch = false;
-  if (p.type === 'samus' && p.upgrades.includes('morphBall')) {
+  if (p.onGround && p.crouchJump) p.crouchJump = false;
+  if (p.crouchJump && !p.onGround && (p.type === 'mario' || p.type === 'luigi')) {
+    p.crouching = true;
+  } else if (p.type === 'samus' && p.upgrades.includes('morphBall')) {
     if (isJustPressed(input, prevInput, 'down') && p.onGround) {
       p.morphBall = !p.morphBall;
       if (!p.morphBall && !hasStandHeadroom()) {
@@ -709,6 +712,10 @@ export function updatePlayerPhysics(
         p.onPlatform = false;
         const highJumpBonus = p.upgrades.includes('highJump') ? 1.14 : 1;
         const isMarioFamily = p.type === 'mario' || p.type === 'luigi';
+        // MarioBase.jump() deliberately keeps the crouch frame when Down is
+        // held at takeoff; preserve that pose and the corresponding low hitbox
+        // until landing instead of clearing crouch on the next airborne tick.
+        p.crouchJump = isMarioFamily && input.down && p.crouching;
         const isRunJump = isMarioFamily && Math.abs(p.vx) >= (meta.jumpRunThreshold ?? 175);
         const jumpSpeed = isMarioFamily && meta.jumpSpeedNormal !== undefined
           ? (isRunJump ? (meta.jumpSpeedRun ?? meta.jumpSpeedNormal) : meta.jumpSpeedNormal)
