@@ -6,7 +6,6 @@
 import React, { useEffect, useRef } from 'react';
 import { SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE } from '../data/catalog';
 import { assets } from '../engine/assets';
-import { updateCamera } from '../engine/camera';
 import { updateEffects } from '../engine/effects';
 import { updateEnemiesAndHazards } from '../engine/enemies';
 import { captureInput, EMPTY_INPUT, InputSnapshot, isJustPressed } from '../engine/input';
@@ -366,9 +365,6 @@ export default function GameCanvas({
           const activeState = stateRef.current;
           if (activeState?.mode === 'level_clear') {
             updateLevelClearPresentation(activeState, dt);
-          }
-          if (activeState && (activeState.mode === 'playing' || activeState.mode === 'level_clear')) {
-            updateCamera(activeState, Math.min(dt, 0.05));
           }
           prevInputRef.current = currInput;
         }
