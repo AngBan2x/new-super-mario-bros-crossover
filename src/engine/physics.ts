@@ -1124,12 +1124,12 @@ export function updatePlayerPhysics(
         }
         break;
       case 'WaveHorizontal':
-        plat.phase += 1.5 * dt;
         plat.x = plat.baseX + Math.sin(plat.phase) * 60;
+        plat.phase += 1.5 * dt;
         break;
       case 'WaveVertical':
-        plat.phase += dt;
         plat.y = plat.baseY + Math.sin(plat.phase) * 150;
+        plat.phase += dt;
         break;
       case 'PullyFalling':
         plat.vy = Math.min(350, plat.vy + 500 * dt);
