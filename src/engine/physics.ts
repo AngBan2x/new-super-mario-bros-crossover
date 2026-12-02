@@ -1098,8 +1098,11 @@ export function updatePlayerPhysics(
         plat.phase += dt;
         plat.y = plat.baseY + Math.sin(plat.phase) * 150;
         break;
-      case 'Pully':
       case 'PullyFalling':
+        plat.vy = Math.min(350, plat.vy + 500 * dt);
+        plat.y += plat.vy * dt;
+        break;
+      case 'Pully':
       case 'FlagJump':
       default:
         // Pully requires a linked pair and corner/rope anchors. It is kept
