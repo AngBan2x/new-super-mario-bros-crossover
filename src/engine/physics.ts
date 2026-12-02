@@ -682,10 +682,10 @@ export function updatePlayerPhysics(
       p.coyoteTimer = Math.max(0, p.coyoteTimer - dt);
     }
 
-    if (isJustPressed(input, prevInput, 'jump')) {
+    if (!p.goalState && isJustPressed(input, prevInput, 'jump')) {
       p.jumpBufferTimer = 0.11;
     } else {
-      p.jumpBufferTimer = Math.max(0, p.jumpBufferTimer - dt);
+      p.jumpBufferTimer = p.goalState ? 0 : Math.max(0, p.jumpBufferTimer - dt);
     }
 
     // Execute Jump / Wall Jump / Swim
