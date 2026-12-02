@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { CHAR_META, SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE } from '../data/catalog';
+import { CHAR_META, SCREEN_WIDTH, TILE_SIZE } from '../data/catalog';
 import { GameState, HeroEntity, PickupEntity } from '../types';
 import { soundManager } from '../utils/audio';
 import {
