@@ -89,3 +89,8 @@ Para avanzar con música 1:1, hace falta comprobar si el entorno local conserva 
 - Validación pendiente: ejecutar la suite y cargar las tres campañas en navegador con los recursos recién extraídos; no se ha ejecutado código desde esta sesión.
 
 - Se añadió una prueba Vitest que exige el error ante XML mal formado. La prueba está escrita, pero queda pendiente ejecutarla en Codespaces; no reportar el test como aprobado hasta recibir el resultado.
+
+### Revisión estática del flujo de campañas
+- `CampaignId` y `CAMPAIGN_LIST` contienen las tres campañas extraídas y sus rutas XML; `loadCampaignLevels` usa rutas coincidentes para SMB, Lost Levels y Special. El flujo de `App` actualiza el mapa de niveles y conserva la selección si existe en la campaña nueva; si no, selecciona el primer nivel disponible.
+- Se confirmó por lectura estática que las campañas se cargan desde XML extraído, no reconstruidas desde el índice JSON. El manifiesto `campaigns-index.json` se carga en `AssetRegistry`, pero no participa actualmente en la navegación del juego.
+- La validación real de cada campaña sigue pendiente: no hay acceso desde esta sesión a los archivos generados ni a la ejecución del navegador.
