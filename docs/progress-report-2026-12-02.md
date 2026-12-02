@@ -127,7 +127,7 @@ Para avanzar con música 1:1, hace falta comprobar si el entorno local conserva 
 | Disparos y bloques | Parcial | Se agregó interacción genérica con ladrillos/bloques `?`; falta verificar cada arma y sus excepciones originales. |
 | Audio SFX demasiado alto | Abierto | Medir ganancias de `SoundInfo.INFO_DCT` y la curva de volumen del port; requiere escucha comparativa. |
 | Mega Man: Rush, disparos y colisión con paredes | Abierto | El modelo tiene `rush_coil`, pero falta portar los tipos Rush y sus movimientos; revisar colisión por arma con `MegaManProjectile.as`. |
-| Armas iniciales y adquisición de subweapons | Parcial | Se normaliza `UPG_` para pickups comunes y Fire Flower; falta el mapeo completo de `PickupInfo` a upgrades/armas por personaje y verificar qué armas están disponibles al iniciar. |
+| Armas iniciales y adquisición de subweapons | Parcial | Loadouts iniciales corregidos: Link conserva boomerang; los demás empiezan sin subweapon. Se normaliza `UPG_` para pickups comunes y Fire Flower; falta el mapeo completo de `PickupInfo` a upgrades/armas por personaje. |
 | Link: escudo, boomerang, ataques verticales | Parcial | Boomerang ya retorna sin daño. El render tiene un subclip `LinkShield` y etiquetas de ataque vertical; falta comprobar por qué la capa no aparece y validar entradas/animación en runtime. |
 | Simon: hitbox superior y animación de subweapon | Abierto | Revisar `HRect`/`HRect2`, offsets de látigo y separación de estado `throw` del estado `whip`. |
 | Ryu: HUD y fidelidad de ataque/física | Abierto | Revisar el ancho de texto del HUD, valores de movimiento y cuadros de ataque. |
