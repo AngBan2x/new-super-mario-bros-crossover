@@ -464,7 +464,7 @@ function drawTile(
 
   // GroundTheme auto-tiled block
   const variant = tile.variant || 'groundBlock';
-  const drew = assets.drawClipFrame(ctx, 'GroundTheme', variant, cx, botY, {
+  const drew = assets.drawClipFrame(ctx, 'GroundTheme', variant, x, y, {
     ...env,
     themeTileOffset: true,
   });
