@@ -1,0 +1,43 @@
+/**
+ * Minimal game state (Phase 3C): the in-memory equivalent of StatManager.as.
+ * Pure logic, no Phaser: runs in Node tests.
+ */
+export const COIN_SCORE = 200;            // ScoreValue.COIN
+export const BREAK_BRICK_SCORE = 50;      // ScoreValue.BREAK_BRICK
+export const POWER_UP_SCORE = 1000;       // ScoreValue.POWER_UP
+export const COINS_FOR_NEW_LIFE = 100;    // StatManager.NUM_COINS_FOR_NEW_LIFE
+export const SCORE_MAX = 9999999;         // StatManager.SCORE_MAX
+export const LIVES_MAX = 99;              // StatManager.NUM_LIVES_MAX
+export const INITIAL_LIVES = 3;           // GameSettings.initialLivesCount default
+
+export type GameEvent = { type: 'coin' } | { type: 'life' } | { type: 'points'; points: number };
+
+export class GameState {
+  coins = 0;
+  score = 0;
+  lives = INITIAL_LIVES;
+  /** Seconds left on the level clock (the original counts in 1 s ticks of the 400-unit TIME). */
+  time = 0;
+  /** Listener for sounds/UI later (Phases 5/6). */
+  onEvent?: (e: GameEvent) => void;
+
+  addPoints(points: number): void {
+    this.score = Math.min(SCORE_MAX, this.score + points);
+    this.onEvent?.({ type: 'points', points });
+  }
+
+  /** StatManager.addCoin: +1 coin, 100 coins give a life, always +200 points. */
+  addCoin(): void {
+    this.coins++;
+    if (this.coins >= COINS_FOR_NEW_LIFE) { this.addLife(); this.coins = 0; }
+    this.onEvent?.({ type: 'coin' });
+    this.addPoints(COIN_SCORE);
+  }
+
+  addLife(): void {
+    this.lives = Math.min(LIVES_MAX, this.lives + 1);
+    this.onEvent?.({ type: 'life' });
+  }
+
+  loseLife(): void { this.lives = Math.max(0, this.lives - 1); }
+}
