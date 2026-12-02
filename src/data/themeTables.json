@@ -1,0 +1,5728 @@
+{
+  "skins": {
+    "0": {
+      "gameClass": "GameSuperMarioBros",
+      "default": {
+        "normal": {
+          "theme": 1,
+          "set": 1
+        },
+        "intro": {
+          "theme": 1,
+          "set": 1
+        },
+        "platform": {
+          "theme": 1,
+          "set": 1
+        },
+        "cheepCheep": {
+          "theme": 1,
+          "set": 1
+        },
+        "underGround": {
+          "theme": 1,
+          "set": 6
+        },
+        "pipeBonus": {
+          "theme": 1,
+          "set": 6
+        },
+        "coinHeaven": {
+          "theme": 3,
+          "set": 1
+        },
+        "castle": {
+          "theme": 5,
+          "set": 1
+        },
+        "water": {
+          "theme": 4,
+          "set": 1
+        },
+        "3normal": {
+          "theme": 1,
+          "set": 4,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "3platform": {
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "3coinHeaven": {
+          "theme": 3,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "4normal": {
+          "theme": 2,
+          "set": 1
+        },
+        "4platform": {
+          "theme": 2,
+          "set": 2
+        },
+        "5normal": {
+          "theme": 1,
+          "set": 3
+        },
+        "6normal": {
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6coinHeaven": {
+          "theme": 3,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6platform": {
+          "theme": 1,
+          "set": 5,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "7normal": {
+          "theme": 1,
+          "set": 3
+        },
+        "8water": {
+          "theme": 5,
+          "set": 2
+        },
+        "7-2c": {
+          "theme": 1,
+          "set": 1
+        }
+      },
+      "packs": {
+        "special": {
+          "8platform": {
+            "theme": 2,
+            "set": 2
+          },
+          "2-2c": {
+            "theme": 1,
+            "set": 9
+          },
+          "3-1b": {
+            "theme": 4,
+            "set": 2
+          },
+          "6-2e": {
+            "theme": 4,
+            "set": 2
+          },
+          "3-2b": {
+            "theme": 2,
+            "set": 2
+          },
+          "8-3c": {
+            "theme": 2,
+            "set": 2
+          },
+          "4-1b": {
+            "theme": 3,
+            "set": 1
+          },
+          "4-3b": {
+            "theme": 3,
+            "set": 3
+          },
+          "6-2c": {
+            "theme": 1,
+            "set": 7
+          },
+          "8-2b": {
+            "theme": 4,
+            "set": 1
+          },
+          "8-2c": {
+            "theme": 1,
+            "set": 8
+          }
+        },
+        "lostLevels": {
+          "2normal": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "2cheepCheep": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "3normal": {
+            "theme": 1,
+            "set": 3
+          },
+          "3platform": {
+            "theme": 1,
+            "set": 3
+          },
+          "3coinHeaven": {
+            "theme": 3,
+            "set": 1
+          },
+          "4platform": {
+            "theme": 1,
+            "set": 1
+          },
+          "5normal": {
+            "theme": 1,
+            "set": 3
+          },
+          "6normal": {
+            "theme": 1,
+            "set": 1
+          },
+          "7normal": {
+            "theme": 1,
+            "set": 4,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "7platform": {
+            "theme": 1,
+            "set": 5,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "8normal": {
+            "theme": 2,
+            "set": 2
+          },
+          "8platform": {
+            "theme": 6,
+            "set": 1
+          },
+          "9water": {
+            "theme": 7,
+            "set": 1
+          },
+          "9coinHeaven": {
+            "theme": 3,
+            "set": 4
+          },
+          "10normal": {
+            "theme": 2,
+            "set": 2
+          },
+          "10platform": {
+            "theme": 6,
+            "set": 1
+          },
+          "12normal": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12platform": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12cheepCheep": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "13normal": {
+            "theme": 1,
+            "set": 3
+          },
+          "3-2a": {
+            "theme": 1,
+            "set": 1
+          },
+          "3-2c": {
+            "theme": 1,
+            "set": 1
+          },
+          "5-2a": {
+            "theme": 1,
+            "set": 1
+          },
+          "5-2c": {
+            "theme": 1,
+            "set": 1
+          },
+          "5-2d": {
+            "theme": 1,
+            "set": 1
+          },
+          "10-2a": {
+            "theme": 1,
+            "set": 1
+          },
+          "13-4b": {
+            "theme": 1,
+            "set": 1
+          },
+          "8-1a": {
+            "theme": 1,
+            "set": 3
+          },
+          "8-1c": {
+            "theme": 1,
+            "set": 3
+          },
+          "8-1b": {
+            "theme": 4,
+            "set": 1
+          },
+          "8-4b": {
+            "theme": 5,
+            "set": 1
+          },
+          "9-3a": {
+            "theme": 8,
+            "set": 1
+          },
+          "9-4a": {
+            "theme": 7,
+            "set": 2
+          },
+          "10-2c": {
+            "theme": 6,
+            "set": 2
+          },
+          "11-4b": {
+            "theme": 6,
+            "set": 1
+          },
+          "12-3a": {
+            "theme": 1,
+            "set": 5,
+            "musicType": "MT_DARK_EPIC"
+          }
+        }
+      }
+    },
+    "1": {
+      "gameClass": "GameSuperMarioBrosSnes",
+      "default": {
+        "normal": {
+          "theme": 1,
+          "set": 1
+        },
+        "intro": {
+          "theme": 1,
+          "set": 1
+        },
+        "underGround": {
+          "theme": 3,
+          "set": 1
+        },
+        "pipeBonus": {
+          "theme": 3,
+          "set": 2
+        },
+        "coinHeaven": {
+          "theme": 7,
+          "set": 1
+        },
+        "castle": {
+          "theme": 5,
+          "set": 1
+        },
+        "water": {
+          "theme": 4,
+          "set": 1
+        },
+        "platform": {
+          "theme": 1,
+          "set": 2
+        },
+        "cheepCheep": {
+          "theme": 1,
+          "set": 4
+        },
+        "3coinHeaven": {
+          "theme": 7,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "3normal": {
+          "theme": 2,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "4platform": {
+          "theme": 6,
+          "set": 1
+        },
+        "5normal": {
+          "theme": 2,
+          "set": 1
+        },
+        "6coinHeaven": {
+          "theme": 7,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6normal": {
+          "theme": 1,
+          "set": 9,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "7normal": {
+          "theme": 2,
+          "set": 1
+        },
+        "8castle": {
+          "theme": 5,
+          "set": 3
+        },
+        "8water": {
+          "theme": 5,
+          "set": 2
+        },
+        "2-1a": {
+          "theme": 1,
+          "set": 3
+        },
+        "3-3a": {
+          "theme": 1,
+          "set": 8,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6-3a": {
+          "theme": 1,
+          "set": 8,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "4-1a": {
+          "theme": 6,
+          "set": 2
+        },
+        "4-2e": {
+          "theme": 6,
+          "set": 2
+        },
+        "6-2d": {
+          "theme": 7,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "7-2c": {
+          "theme": 1,
+          "set": 1
+        },
+        "8-2a": {
+          "theme": 1,
+          "set": 6
+        },
+        "8-3a": {
+          "theme": 1,
+          "set": 7
+        }
+      },
+      "packs": {
+        "special": {
+          "4normal": {
+            "theme": 6,
+            "set": 2
+          },
+          "4coinHeaven": {
+            "theme": 7,
+            "set": 1
+          },
+          "8platform": {
+            "theme": 6,
+            "set": 1
+          },
+          "2-2c": {
+            "theme": 3,
+            "set": 4
+          },
+          "3-1b": {
+            "theme": 4,
+            "set": 2
+          },
+          "6-2e": {
+            "theme": 4,
+            "set": 2
+          },
+          "3-2b": {
+            "theme": 6,
+            "set": 2
+          },
+          "4-2a": {
+            "theme": 6,
+            "set": 2
+          },
+          "6-2c": {
+            "theme": 3,
+            "set": 3
+          },
+          "6-2d": {
+            "theme": 1,
+            "set": 8,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "8-2b": {
+            "theme": 4,
+            "set": 1
+          },
+          "8-2c": {
+            "theme": 1,
+            "set": 7
+          },
+          "8-3a": {
+            "theme": 1,
+            "set": 6
+          },
+          "8-3c": {
+            "theme": 1,
+            "set": 6
+          }
+        },
+        "lostLevels": {
+          "2normal": {
+            "theme": 1,
+            "set": 9,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "2coinHeaven": {
+            "theme": 7,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "2cheepCheep": {
+            "theme": 1,
+            "set": 8,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "4normal": {
+            "theme": 6,
+            "set": 2
+          },
+          "4platform": {
+            "theme": 1,
+            "set": 2
+          },
+          "6normal": {
+            "theme": 1,
+            "set": 3
+          },
+          "6cheepCheep": {
+            "theme": 1,
+            "set": 4
+          },
+          "7normal": {
+            "theme": 1,
+            "set": 9,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "7platform": {
+            "theme": 1,
+            "set": 8,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "8castle": {
+            "theme": 5,
+            "set": 3
+          },
+          "9water": {
+            "theme": 11,
+            "set": 1
+          },
+          "10normal": {
+            "theme": 8,
+            "set": 4
+          },
+          "12cheepCheep": {
+            "theme": 1,
+            "set": 8,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12platform": {
+            "theme": 1,
+            "set": 8,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "13normal": {
+            "theme": 1,
+            "set": 3
+          },
+          "13castle": {
+            "theme": 5,
+            "set": 3
+          },
+          "3-1a": {
+            "theme": 2,
+            "set": 1
+          },
+          "5-1a": {
+            "theme": 2,
+            "set": 1
+          },
+          "8-1c": {
+            "theme": 2,
+            "set": 1
+          },
+          "3-2c": {
+            "theme": 1,
+            "set": 1
+          },
+          "5-2d": {
+            "theme": 1,
+            "set": 1
+          },
+          "6-2c": {
+            "theme": 1,
+            "set": 1
+          },
+          "3-3a": {
+            "theme": 1,
+            "set": 2
+          },
+          "5-2c": {
+            "theme": 1,
+            "set": 2
+          },
+          "8-1a": {
+            "theme": 1,
+            "set": 3
+          },
+          "8-1b": {
+            "theme": 4,
+            "set": 1
+          },
+          "8-2a": {
+            "theme": 1,
+            "set": 6
+          },
+          "8-2b": {
+            "theme": 8,
+            "set": 1
+          },
+          "8-3a": {
+            "theme": 8,
+            "set": 2
+          },
+          "8-4b": {
+            "theme": 5,
+            "set": 2
+          },
+          "9-3a": {
+            "theme": 9,
+            "set": 1
+          },
+          "9-4a": {
+            "theme": 10,
+            "set": 1
+          },
+          "10-3a": {
+            "theme": 8,
+            "set": 3
+          },
+          "11-1a": {
+            "theme": 1,
+            "set": 5
+          },
+          "11-4b": {
+            "theme": 1,
+            "set": 10
+          },
+          "12-1a": {
+            "theme": 2,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "13-3a": {
+            "theme": 1,
+            "set": 7
+          },
+          "13-4b": {
+            "theme": 1,
+            "set": 5
+          }
+        }
+      }
+    },
+    "2": {
+      "gameClass": "GameSuperMarioLand2",
+      "default": {
+        "normal": {
+          "theme": 1,
+          "set": 1
+        },
+        "intro": {
+          "theme": 1,
+          "set": 1
+        },
+        "platform": {
+          "theme": 1,
+          "set": 1
+        },
+        "cheepCheep": {
+          "theme": 1,
+          "set": 1
+        },
+        "underGround": {
+          "theme": 2,
+          "set": 1
+        },
+        "coinHeaven": {
+          "theme": 12,
+          "set": 1
+        },
+        "pipeBonus": {
+          "theme": 12,
+          "set": 1
+        },
+        "castle": {
+          "theme": 10,
+          "set": 1
+        },
+        "water": {
+          "theme": 4,
+          "set": 1
+        },
+        "1platform": {
+          "theme": 1,
+          "set": 2
+        },
+        "2normal": {
+          "theme": 9,
+          "set": 1
+        },
+        "2intro": {
+          "theme": 9,
+          "set": 1
+        },
+        "2cheepCheep": {
+          "theme": 9,
+          "set": 1
+        },
+        "2platform": {
+          "theme": 9,
+          "set": 1
+        },
+        "3normal": {
+          "theme": 7,
+          "set": 1,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "3intro": {
+          "theme": 7,
+          "set": 1,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "3cheepCheep": {
+          "theme": 7,
+          "set": 1,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "3platform": {
+          "theme": 7,
+          "set": 1,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "4normal": {
+          "theme": 1,
+          "set": 3,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "4intro": {
+          "theme": 1,
+          "set": 3,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "4cheepCheep": {
+          "theme": 1,
+          "set": 3,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "4platform": {
+          "theme": 1,
+          "set": 4,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "5normal": {
+          "theme": 5,
+          "set": 1
+        },
+        "5intro": {
+          "theme": 5,
+          "set": 1
+        },
+        "5cheepCheep": {
+          "theme": 5,
+          "set": 1
+        },
+        "5platform": {
+          "theme": 5,
+          "set": 1
+        },
+        "6normal": {
+          "theme": 11,
+          "set": 1
+        },
+        "6intro": {
+          "theme": 11,
+          "set": 1
+        },
+        "6cheepCheep": {
+          "theme": 11,
+          "set": 1
+        },
+        "6platform": {
+          "theme": 11,
+          "set": 1
+        },
+        "7normal": {
+          "theme": 8,
+          "set": 1
+        },
+        "7intro": {
+          "theme": 8,
+          "set": 1
+        },
+        "7cheepCheep": {
+          "theme": 8,
+          "set": 1
+        },
+        "7platform": {
+          "theme": 8,
+          "set": 1
+        },
+        "8normal": {
+          "theme": 6,
+          "set": 1,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "8platform": {
+          "theme": 6,
+          "set": 1,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "8castle": {
+          "theme": 3,
+          "set": 1
+        },
+        "8water": {
+          "theme": 3,
+          "set": 2
+        }
+      },
+      "packs": {
+        "special": {
+          "8-2b": {
+            "theme": 4,
+            "set": 1
+          }
+        },
+        "lostLevels": {
+          "2normal": {
+            "theme": 1,
+            "set": 3,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "2cheepCheep": {
+            "theme": 1,
+            "set": 4,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "3normal": {
+            "theme": 9,
+            "set": 1
+          },
+          "3intro": {
+            "theme": 9,
+            "set": 1
+          },
+          "3platform": {
+            "theme": 9,
+            "set": 1
+          },
+          "4normal": {
+            "theme": 7,
+            "set": 1,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "4platform": {
+            "theme": 7,
+            "set": 1,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "5normal": {
+            "theme": 5,
+            "set": 1
+          },
+          "5intro": {
+            "theme": 5,
+            "set": 1
+          },
+          "5platform": {
+            "theme": 5,
+            "set": 1
+          },
+          "6normal": {
+            "theme": 11,
+            "set": 1
+          },
+          "6intro": {
+            "theme": 11,
+            "set": 1
+          },
+          "6cheepCheep": {
+            "theme": 11,
+            "set": 1
+          },
+          "7normal": {
+            "theme": 8,
+            "set": 1
+          },
+          "7platform": {
+            "theme": 8,
+            "set": 1
+          },
+          "8normal": {
+            "theme": 6,
+            "set": 1,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "8platform": {
+            "theme": 6,
+            "set": 1,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "9normal": {
+            "theme": 11,
+            "set": 1
+          },
+          "9castle": {
+            "theme": 11,
+            "set": 1
+          },
+          "10normal": {
+            "theme": 8,
+            "set": 1
+          },
+          "10intro": {
+            "theme": 8,
+            "set": 1
+          },
+          "10platform": {
+            "theme": 8,
+            "set": 1
+          },
+          "12normal": {
+            "theme": 7,
+            "set": 1,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12cheepCheep": {
+            "theme": 7,
+            "set": 1,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12platform": {
+            "theme": 7,
+            "set": 1,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "13normal": {
+            "theme": 6,
+            "set": 1,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "13castle": {
+            "theme": 3,
+            "set": 1
+          },
+          "8-1b": {
+            "theme": 4,
+            "set": 1
+          },
+          "8-4b": {
+            "theme": 3,
+            "set": 2
+          }
+        }
+      }
+    },
+    "3": {
+      "gameClass": "GameSuperMarioBros3",
+      "default": {
+        "normal": {
+          "theme": 1,
+          "set": 1
+        },
+        "intro": {
+          "theme": 1,
+          "set": 1
+        },
+        "cheepCheep": {
+          "theme": 1,
+          "set": 1
+        },
+        "platform": {
+          "theme": 10,
+          "set": 1
+        },
+        "underGround": {
+          "theme": 3,
+          "set": 1
+        },
+        "pipeBonus": {
+          "theme": 5,
+          "set": 8
+        },
+        "coinHeaven": {
+          "theme": 7,
+          "set": 1
+        },
+        "castle": {
+          "theme": 5,
+          "set": 3
+        },
+        "water": {
+          "theme": 4,
+          "set": 1
+        },
+        "2normal": {
+          "theme": 5,
+          "set": 1
+        },
+        "2intro": {
+          "theme": 5,
+          "set": 1
+        },
+        "2cheepCheep": {
+          "theme": 5,
+          "set": 1
+        },
+        "2castle": {
+          "theme": 5,
+          "set": 4
+        },
+        "2pipeBonus": {
+          "theme": 5,
+          "set": 2
+        },
+        "3normal": {
+          "theme": 8,
+          "set": 1
+        },
+        "3intro": {
+          "theme": 8,
+          "set": 1
+        },
+        "3platform": {
+          "theme": 8,
+          "set": 2
+        },
+        "3castle": {
+          "theme": 14,
+          "set": 1
+        },
+        "3pipeBonus": {
+          "theme": 15,
+          "set": 1
+        },
+        "4normal": {
+          "theme": 2,
+          "set": 1
+        },
+        "4intro": {
+          "theme": 2,
+          "set": 1
+        },
+        "4platform": {
+          "theme": 2,
+          "set": 1
+        },
+        "4underGround": {
+          "theme": 3,
+          "set": 2
+        },
+        "4castle": {
+          "theme": 13,
+          "set": 1
+        },
+        "4pipeBonus": {
+          "theme": 5,
+          "set": 9
+        },
+        "5normal": {
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "5intro": {
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "5platform": {
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "5castle": {
+          "theme": 5,
+          "set": 7
+        },
+        "5pipeBonus": {
+          "theme": 5,
+          "set": 2
+        },
+        "6normal": {
+          "theme": 6,
+          "set": 1,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6intro": {
+          "theme": 6,
+          "set": 1,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6platform": {
+          "theme": 6,
+          "set": 1,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6cheepCheep": {
+          "theme": 6,
+          "set": 1,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6castle": {
+          "theme": 5,
+          "set": 5
+        },
+        "6pipeBonus": {
+          "theme": 5,
+          "set": 10
+        },
+        "7normal": {
+          "theme": 7,
+          "set": 1
+        },
+        "7intro": {
+          "theme": 7,
+          "set": 1
+        },
+        "7platform": {
+          "theme": 7,
+          "set": 1
+        },
+        "7cheepCheep": {
+          "theme": 7,
+          "set": 1
+        },
+        "7castle": {
+          "theme": 5,
+          "set": 6
+        },
+        "7pipeBonus": {
+          "theme": 5,
+          "set": 2
+        },
+        "8normal": {
+          "theme": 9,
+          "set": 1,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "8castle": {
+          "theme": 11,
+          "set": 1
+        },
+        "8water": {
+          "theme": 11,
+          "set": 2
+        },
+        "8pipeBonus": {
+          "theme": 5,
+          "set": 8
+        },
+        "1-2d": {
+          "theme": 10,
+          "set": 1
+        },
+        "3-2a": {
+          "theme": 10,
+          "set": 3
+        },
+        "8-1a": {
+          "theme": 10,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "8-2b": {
+          "theme": 12,
+          "set": 1,
+          "musicType": "MT_DARK_EPIC"
+        }
+      },
+      "packs": {
+        "special": {
+          "3-2a": {
+            "theme": 8,
+            "set": 1
+          },
+          "3-2b": {
+            "theme": 10,
+            "set": 3
+          },
+          "6-2c": {
+            "theme": 4,
+            "set": 2
+          },
+          "8-2a": {
+            "theme": 10,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "8-2b": {
+            "theme": 4,
+            "set": 3
+          },
+          "8-3b": {
+            "theme": 12,
+            "set": 1,
+            "musicType": "MT_DARK_EPIC"
+          }
+        },
+        "lostLevels": {
+          "2normal": {
+            "theme": 8,
+            "set": 1
+          },
+          "2cheepCheep": {
+            "theme": 10,
+            "set": 3
+          },
+          "2pipeBonus": {
+            "theme": 15,
+            "set": 1
+          },
+          "2castle": {
+            "theme": 14,
+            "set": 1
+          },
+          "3normal": {
+            "theme": 5,
+            "set": 1
+          },
+          "3intro": {
+            "theme": 5,
+            "set": 1
+          },
+          "3platform": {
+            "theme": 5,
+            "set": 1
+          },
+          "3pipeBonus": {
+            "theme": 5,
+            "set": 2
+          },
+          "3castle": {
+            "theme": 5,
+            "set": 4
+          },
+          "4normal": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "4platform": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "4castle": {
+            "theme": 5,
+            "set": 7
+          },
+          "4pipeBonus": {
+            "theme": 5,
+            "set": 2
+          },
+          "5normal": {
+            "theme": 2,
+            "set": 1
+          },
+          "5intro": {
+            "theme": 2,
+            "set": 1
+          },
+          "5platform": {
+            "theme": 2,
+            "set": 1
+          },
+          "5underGround": {
+            "theme": 3,
+            "set": 2
+          },
+          "5pipeBonus": {
+            "theme": 5,
+            "set": 9
+          },
+          "5castle": {
+            "theme": 13,
+            "set": 1
+          },
+          "8platform": {
+            "theme": 7,
+            "set": 1
+          },
+          "9normal": {
+            "theme": 5,
+            "set": 1
+          },
+          "9castle": {
+            "theme": 5,
+            "set": 1
+          },
+          "10platform": {
+            "theme": 1,
+            "set": 1
+          },
+          "11normal": {
+            "theme": 5,
+            "set": 1
+          },
+          "11intro": {
+            "theme": 5,
+            "set": 1
+          },
+          "11platform": {
+            "theme": 5,
+            "set": 1
+          },
+          "11castle": {
+            "theme": 5,
+            "set": 4
+          },
+          "12normal": {
+            "theme": 6,
+            "set": 1,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12platform": {
+            "theme": 6,
+            "set": 1,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12cheepCheep": {
+            "theme": 6,
+            "set": 1,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12pipeBonus": {
+            "theme": 5,
+            "set": 10
+          },
+          "12castle": {
+            "theme": 5,
+            "set": 5
+          },
+          "13normal": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "13castle": {
+            "theme": 11,
+            "set": 1
+          },
+          "13pipeBonus": {
+            "theme": 5,
+            "set": 8
+          },
+          "2-2a": {
+            "theme": 8,
+            "set": 2
+          },
+          "7-1c": {
+            "theme": 1,
+            "set": 1
+          },
+          "8-1b": {
+            "theme": 4,
+            "set": 3
+          },
+          "8-2c": {
+            "theme": 12,
+            "set": 1,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "13-2a": {
+            "theme": 10,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "13-3a": {
+            "theme": 9,
+            "set": 1,
+            "musicType": "MT_DARK_EPIC"
+          }
+        }
+      }
+    },
+    "4": {
+      "gameClass": "GameSuperMarioBros3Snes",
+      "default": {
+        "normal": {
+          "theme": 1,
+          "set": 1
+        },
+        "intro": {
+          "theme": 1,
+          "set": 1
+        },
+        "underGround": {
+          "theme": 3,
+          "set": 1
+        },
+        "platform": {
+          "theme": 10,
+          "set": 1
+        },
+        "castle": {
+          "theme": 13,
+          "set": 1
+        },
+        "coinHeaven": {
+          "theme": 7,
+          "set": 1
+        },
+        "cheepCheep": {
+          "theme": 5,
+          "set": 1
+        },
+        "water": {
+          "theme": 4,
+          "set": 1
+        },
+        "pipeBonus": {
+          "theme": 12,
+          "set": 1
+        },
+        "1-2c": {
+          "theme": 3,
+          "set": 3
+        },
+        "4-2d": {
+          "theme": 3,
+          "set": 3
+        },
+        "4-1b": {
+          "theme": 14,
+          "set": 2
+        },
+        "3-2a": {
+          "theme": 10,
+          "set": 3
+        },
+        "8-2a": {
+          "theme": 9,
+          "set": 1,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "8-3a": {
+          "theme": 9,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "8-4c": {
+          "theme": 11,
+          "set": 3
+        },
+        "2normal": {
+          "theme": 5,
+          "set": 1
+        },
+        "2intro": {
+          "theme": 5,
+          "set": 1
+        },
+        "2pipeBonus": {
+          "theme": 12,
+          "set": 2
+        },
+        "2castle": {
+          "theme": 13,
+          "set": 3
+        },
+        "3normal": {
+          "theme": 8,
+          "set": 1
+        },
+        "3platform": {
+          "theme": 8,
+          "set": 2
+        },
+        "3castle": {
+          "theme": 8,
+          "set": 3
+        },
+        "4normal": {
+          "theme": 2,
+          "set": 1
+        },
+        "4intro": {
+          "theme": 2,
+          "set": 1
+        },
+        "4platform": {
+          "theme": 2,
+          "set": 2
+        },
+        "4underGround": {
+          "theme": 3,
+          "set": 2
+        },
+        "4castle": {
+          "theme": 14,
+          "set": 1
+        },
+        "5normal": {
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "5platform": {
+          "theme": 1,
+          "set": 3
+        },
+        "6normal": {
+          "theme": 6,
+          "set": 1,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6platform": {
+          "theme": 6,
+          "set": 1,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6intro": {
+          "theme": 6,
+          "set": 1,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6cheepCheep": {
+          "theme": 6,
+          "set": 1,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6castle": {
+          "theme": 13,
+          "set": 2
+        },
+        "6pipeBonus": {
+          "theme": 12,
+          "set": 2
+        },
+        "7normal": {
+          "theme": 7,
+          "set": 1
+        },
+        "7intro": {
+          "theme": 7,
+          "set": 1
+        },
+        "7cheepCheep": {
+          "theme": 7,
+          "set": 2
+        },
+        "7platform": {
+          "theme": 7,
+          "set": 2
+        },
+        "7pipeBonus": {
+          "theme": 12,
+          "set": 2
+        },
+        "7castle": {
+          "theme": 13,
+          "set": 2
+        },
+        "8normal": {
+          "theme": 10,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "8castle": {
+          "theme": 11,
+          "set": 1
+        },
+        "8water": {
+          "theme": 11,
+          "set": 2
+        }
+      },
+      "packs": {
+        "special": {
+          "1-2c": {
+            "theme": 3,
+            "set": 3
+          },
+          "4-2d": {
+            "theme": 3,
+            "set": 3
+          },
+          "4-3b": {
+            "theme": 7,
+            "set": 1
+          },
+          "1-2d": {
+            "theme": 10,
+            "set": 1
+          },
+          "3-2a": {
+            "theme": 8,
+            "set": 1
+          },
+          "3-2b": {
+            "theme": 10,
+            "set": 3
+          },
+          "6-2c": {
+            "theme": 6,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "8-1a": {
+            "theme": 10,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "8-2a": {
+            "theme": 10,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "8-2b": {
+            "theme": 4,
+            "set": 1
+          },
+          "8-2c": {
+            "theme": 9,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "8-3b": {
+            "theme": 15,
+            "set": 1
+          },
+          "8-3c": {
+            "theme": 9,
+            "set": 1,
+            "musicType": "MT_DARK_EPIC"
+          }
+        },
+        "lostLevels": {
+          "2normal": {
+            "theme": 8,
+            "set": 1
+          },
+          "2cheepCheep": {
+            "theme": 10,
+            "set": 3
+          },
+          "2castle": {
+            "theme": 8,
+            "set": 3
+          },
+          "3normal": {
+            "theme": 5,
+            "set": 1
+          },
+          "3intro": {
+            "theme": 5,
+            "set": 1
+          },
+          "3platform": {
+            "theme": 5,
+            "set": 1
+          },
+          "3castle": {
+            "theme": 13,
+            "set": 3
+          },
+          "3pipeBonus": {
+            "theme": 12,
+            "set": 2
+          },
+          "4normal": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "4platform": {
+            "theme": 1,
+            "set": 3
+          },
+          "4castle": {
+            "theme": 13,
+            "set": 1
+          },
+          "5normal": {
+            "theme": 2,
+            "set": 1
+          },
+          "5intro": {
+            "theme": 2,
+            "set": 1
+          },
+          "5platform": {
+            "theme": 2,
+            "set": 2
+          },
+          "5underGround": {
+            "theme": 3,
+            "set": 2
+          },
+          "5castle": {
+            "theme": 14,
+            "set": 1
+          },
+          "5pipeBonus": {
+            "theme": 14,
+            "set": 2
+          },
+          "8platform": {
+            "theme": 7,
+            "set": 1
+          },
+          "8water": {
+            "theme": 4,
+            "set": 1
+          },
+          "9normal": {
+            "theme": 5,
+            "set": 1
+          },
+          "9castle": {
+            "theme": 5,
+            "set": 1
+          },
+          "10platform": {
+            "theme": 1,
+            "set": 1
+          },
+          "11normal": {
+            "theme": 5,
+            "set": 1
+          },
+          "11intro": {
+            "theme": 5,
+            "set": 1
+          },
+          "11platform": {
+            "theme": 5,
+            "set": 1
+          },
+          "11castle": {
+            "theme": 13,
+            "set": 3
+          },
+          "12normal": {
+            "theme": 6,
+            "set": 1,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12cheepCheep": {
+            "theme": 6,
+            "set": 1,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12platform": {
+            "theme": 6,
+            "set": 1,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12castle": {
+            "theme": 13,
+            "set": 2
+          },
+          "12pipeBonus": {
+            "theme": 12,
+            "set": 2
+          },
+          "13normal": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "13castle": {
+            "theme": 11,
+            "set": 1
+          },
+          "2-2a": {
+            "theme": 8,
+            "set": 2
+          },
+          "4-1b": {
+            "theme": 4,
+            "set": 1
+          },
+          "7-1c": {
+            "theme": 1,
+            "set": 1
+          },
+          "8-2c": {
+            "theme": 15,
+            "set": 1
+          },
+          "8-4b": {
+            "theme": 11,
+            "set": 2
+          },
+          "13-2a": {
+            "theme": 10,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "13-3a": {
+            "theme": 9,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          }
+        }
+      }
+    },
+    "5": {
+      "gameClass": "GameDemonReturns",
+      "default": {
+        "pipeBonus": {
+          "theme": 2,
+          "set": 5
+        },
+        "coinHeaven": {
+          "theme": 5,
+          "set": 1
+        },
+        "normal": {
+          "theme": 1,
+          "set": 1
+        },
+        "intro": {
+          "theme": 1,
+          "set": 1
+        },
+        "platform": {
+          "theme": 3,
+          "set": 1,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "cheepCheep": {
+          "theme": 3,
+          "set": 1,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "underGround": {
+          "theme": 2,
+          "set": 1
+        },
+        "castle": {
+          "theme": 4,
+          "set": 1
+        },
+        "water": {
+          "theme": 6,
+          "set": 1
+        },
+        "3normal": {
+          "theme": 1,
+          "set": 2
+        },
+        "3intro": {
+          "theme": 1,
+          "set": 2
+        },
+        "3platform": {
+          "theme": 3,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "3cheepCheep": {
+          "theme": 3,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "3underGround": {
+          "theme": 2,
+          "set": 2
+        },
+        "3castle": {
+          "theme": 4,
+          "set": 2
+        },
+        "3water": {
+          "theme": 6,
+          "set": 2
+        },
+        "4normal": {
+          "theme": 1,
+          "set": 2
+        },
+        "4intro": {
+          "theme": 1,
+          "set": 2
+        },
+        "4platform": {
+          "theme": 3,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "4cheepCheep": {
+          "theme": 3,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "4underGround": {
+          "theme": 2,
+          "set": 2
+        },
+        "4castle": {
+          "theme": 4,
+          "set": 2
+        },
+        "4water": {
+          "theme": 6,
+          "set": 2
+        },
+        "5normal": {
+          "theme": 1,
+          "set": 3
+        },
+        "5intro": {
+          "theme": 1,
+          "set": 3
+        },
+        "5platform": {
+          "theme": 3,
+          "set": 3,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "5cheepCheep": {
+          "theme": 3,
+          "set": 3,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "5underGround": {
+          "theme": 2,
+          "set": 3
+        },
+        "5castle": {
+          "theme": 4,
+          "set": 3
+        },
+        "5water": {
+          "theme": 6,
+          "set": 3
+        },
+        "6normal": {
+          "theme": 1,
+          "set": 3
+        },
+        "6intro": {
+          "theme": 1,
+          "set": 3
+        },
+        "6platform": {
+          "theme": 3,
+          "set": 3,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6cheepCheep": {
+          "theme": 3,
+          "set": 3,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6underGround": {
+          "theme": 2,
+          "set": 3
+        },
+        "6castle": {
+          "theme": 4,
+          "set": 3
+        },
+        "6water": {
+          "theme": 6,
+          "set": 3
+        },
+        "7normal": {
+          "theme": 1,
+          "set": 4,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "7intro": {
+          "theme": 1,
+          "set": 4,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "7platform": {
+          "theme": 3,
+          "set": 4,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "7cheepCheep": {
+          "theme": 3,
+          "set": 4,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "7underGround": {
+          "theme": 2,
+          "set": 4
+        },
+        "7castle": {
+          "theme": 4,
+          "set": 4
+        },
+        "7water": {
+          "theme": 6,
+          "set": 4
+        },
+        "8normal": {
+          "theme": 1,
+          "set": 4,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "8intro": {
+          "theme": 1,
+          "set": 4,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "8platform": {
+          "theme": 3,
+          "set": 4,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "8cheepCheep": {
+          "theme": 3,
+          "set": 4,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "8underGround": {
+          "theme": 2,
+          "set": 4
+        },
+        "8castle": {
+          "theme": 4,
+          "set": 4
+        },
+        "8water": {
+          "theme": 4,
+          "set": 5
+        }
+      },
+      "packs": {
+        "special": {
+          "6-2d": {
+            "theme": 2,
+            "set": 3
+          },
+          "8-2b": {
+            "theme": 6,
+            "set": 4
+          }
+        },
+        "lostLevels": {
+          "11normal": {
+            "theme": 1,
+            "set": 2
+          },
+          "11intro": {
+            "theme": 1,
+            "set": 2
+          },
+          "11platform": {
+            "theme": 3,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "11cheepCheep": {
+            "theme": 3,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "11underGround": {
+            "theme": 2,
+            "set": 2
+          },
+          "11castle": {
+            "theme": 4,
+            "set": 2
+          },
+          "11water": {
+            "theme": 6,
+            "set": 2
+          },
+          "12normal": {
+            "theme": 1,
+            "set": 3
+          },
+          "12intro": {
+            "theme": 1,
+            "set": 3
+          },
+          "12platform": {
+            "theme": 3,
+            "set": 3,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12cheepCheep": {
+            "theme": 3,
+            "set": 3,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12underGround": {
+            "theme": 2,
+            "set": 3
+          },
+          "12castle": {
+            "theme": 4,
+            "set": 3
+          },
+          "12water": {
+            "theme": 6,
+            "set": 3
+          },
+          "13normal": {
+            "theme": 1,
+            "set": 4,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "13intro": {
+            "theme": 1,
+            "set": 4,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "13platform": {
+            "theme": 3,
+            "set": 4,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "13cheepCheep": {
+            "theme": 3,
+            "set": 4,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "13underGround": {
+            "theme": 2,
+            "set": 4
+          },
+          "13castle": {
+            "theme": 4,
+            "set": 4
+          },
+          "13water": {
+            "theme": 6,
+            "set": 4
+          },
+          "8-1b": {
+            "theme": 6,
+            "set": 4
+          },
+          "8-2b": {
+            "theme": 5,
+            "set": 1
+          },
+          "8-3a": {
+            "theme": 5,
+            "set": 1
+          },
+          "10-3a": {
+            "theme": 5,
+            "set": 1
+          },
+          "9-3a": {
+            "theme": 1,
+            "set": 3
+          }
+        }
+      }
+    },
+    "6": {
+      "gameClass": "GameBlasterMaster",
+      "default": {
+        "normal": {
+          "theme": 1,
+          "set": 1
+        },
+        "intro": {
+          "theme": 1,
+          "set": 1
+        },
+        "underGround": {
+          "theme": 2,
+          "set": 1
+        },
+        "pipeBonus": {
+          "theme": 2,
+          "set": 1
+        },
+        "coinHeaven": {
+          "theme": 2,
+          "set": 2
+        },
+        "platform": {
+          "theme": 2,
+          "set": 2
+        },
+        "cheepCheep": {
+          "theme": 2,
+          "set": 2
+        },
+        "castle": {
+          "theme": 1,
+          "set": 2
+        },
+        "water": {
+          "theme": 2,
+          "set": 3
+        },
+        "2normal": {
+          "theme": 3,
+          "set": 1
+        },
+        "2intro": {
+          "theme": 3,
+          "set": 1
+        },
+        "2cheepCheep": {
+          "theme": 4,
+          "set": 1
+        },
+        "2pipeBonus": {
+          "theme": 4,
+          "set": 1
+        },
+        "2underGround": {
+          "theme": 4,
+          "set": 1
+        },
+        "2coinHeaven": {
+          "theme": 4,
+          "set": 1
+        },
+        "2platform": {
+          "theme": 4,
+          "set": 1
+        },
+        "2castle": {
+          "theme": 4,
+          "set": 2
+        },
+        "3normal": {
+          "theme": 5,
+          "set": 1
+        },
+        "3intro": {
+          "theme": 5,
+          "set": 1
+        },
+        "3platform": {
+          "theme": 5,
+          "set": 2
+        },
+        "3coinHeaven": {
+          "theme": 5,
+          "set": 2
+        },
+        "3pipeBonus": {
+          "theme": 6,
+          "set": 1
+        },
+        "3underGround": {
+          "theme": 6,
+          "set": 1
+        },
+        "3castle": {
+          "theme": 5,
+          "set": 3
+        },
+        "4normal": {
+          "theme": 7,
+          "set": 1
+        },
+        "4intro": {
+          "theme": 7,
+          "set": 1
+        },
+        "4underGround": {
+          "theme": 7,
+          "set": 2
+        },
+        "4pipeBonus": {
+          "theme": 7,
+          "set": 2
+        },
+        "4platform": {
+          "theme": 8,
+          "set": 1
+        },
+        "4coinHeaven": {
+          "theme": 8,
+          "set": 1
+        },
+        "4castle": {
+          "theme": 8,
+          "set": 2
+        },
+        "5normal": {
+          "theme": 9,
+          "set": 1
+        },
+        "5intro": {
+          "theme": 9,
+          "set": 1
+        },
+        "5pipeBonus": {
+          "theme": 9,
+          "set": 2
+        },
+        "5underGround": {
+          "theme": 9,
+          "set": 2
+        },
+        "5platform": {
+          "theme": 10,
+          "set": 1
+        },
+        "5coinHeaven": {
+          "theme": 10,
+          "set": 1
+        },
+        "5castle": {
+          "theme": 10,
+          "set": 2
+        },
+        "5water": {
+          "theme": 13,
+          "set": 2
+        },
+        "6normal": {
+          "theme": 11,
+          "set": 1
+        },
+        "6intro": {
+          "theme": 11,
+          "set": 1
+        },
+        "6platform": {
+          "theme": 12,
+          "set": 1
+        },
+        "6pipeBonus": {
+          "theme": 12,
+          "set": 1
+        },
+        "6underGround": {
+          "theme": 12,
+          "set": 1
+        },
+        "6castle": {
+          "theme": 12,
+          "set": 2
+        },
+        "6coinHeaven": {
+          "theme": 12,
+          "set": 2
+        },
+        "6water": {
+          "theme": 13,
+          "set": 2
+        },
+        "7normal": {
+          "theme": 13,
+          "set": 1
+        },
+        "7intro": {
+          "theme": 13,
+          "set": 1
+        },
+        "7water": {
+          "theme": 13,
+          "set": 2
+        },
+        "7cheepCheep": {
+          "theme": 13,
+          "set": 3
+        },
+        "7pipeBonus": {
+          "theme": 13,
+          "set": 3
+        },
+        "7underGround": {
+          "theme": 13,
+          "set": 3
+        },
+        "7platform": {
+          "theme": 13,
+          "set": 3
+        },
+        "7castle": {
+          "theme": 13,
+          "set": 4
+        },
+        "8normal": {
+          "theme": 14,
+          "set": 1
+        },
+        "8intro": {
+          "theme": 14,
+          "set": 1
+        },
+        "8platform": {
+          "theme": 14,
+          "set": 1
+        },
+        "8coinHeaven": {
+          "theme": 14,
+          "set": 1
+        },
+        "8pipeBonus": {
+          "theme": 15,
+          "set": 2
+        },
+        "8underGround": {
+          "theme": 15,
+          "set": 2
+        },
+        "8castle": {
+          "theme": 16,
+          "set": 1
+        },
+        "8water": {
+          "theme": 13,
+          "set": 5
+        },
+        "1-2c": {
+          "theme": 2,
+          "set": 2
+        },
+        "2-2c": {
+          "theme": 4,
+          "set": 1
+        },
+        "3-2a": {
+          "theme": 6,
+          "set": 1
+        },
+        "5-2a": {
+          "theme": 9,
+          "set": 2
+        },
+        "6-2a": {
+          "theme": 11,
+          "set": 2
+        },
+        "8-2a": {
+          "theme": 15,
+          "set": 1
+        },
+        "8-3a": {
+          "theme": 15,
+          "set": 2
+        }
+      },
+      "packs": {
+        "special": {
+          "2-2d": {
+            "theme": 4,
+            "set": 1
+          },
+          "3-1b": {
+            "theme": 2,
+            "set": 4
+          },
+          "3-2a": {
+            "theme": 5,
+            "set": 2
+          },
+          "3-2b": {
+            "theme": 6,
+            "set": 1
+          },
+          "4-2c": {
+            "theme": 8,
+            "set": 1
+          },
+          "8-2c": {
+            "theme": 15,
+            "set": 1
+          },
+          "8-3a": {
+            "theme": 15,
+            "set": 1
+          },
+          "8-3c": {
+            "theme": 15,
+            "set": 1
+          },
+          "8-3b": {
+            "theme": 15,
+            "set": 2
+          },
+          "8-2b": {
+            "theme": 13,
+            "set": 5
+          }
+        },
+        "lostLevels": {
+          "1-2d": {
+            "theme": 2,
+            "set": 2
+          },
+          "10-2c": {
+            "theme": 2,
+            "set": 2
+          },
+          "3-2a": {
+            "theme": 5,
+            "set": 1
+          },
+          "11-1a": {
+            "theme": 5,
+            "set": 1
+          },
+          "11-2a": {
+            "theme": 5,
+            "set": 1
+          },
+          "3-2b": {
+            "theme": 2,
+            "set": 4
+          },
+          "11-2b": {
+            "theme": 2,
+            "set": 4
+          },
+          "3-3a": {
+            "theme": 5,
+            "set": 2
+          },
+          "11-1b": {
+            "theme": 5,
+            "set": 2
+          },
+          "11-2c": {
+            "theme": 5,
+            "set": 2
+          },
+          "11-3a": {
+            "theme": 5,
+            "set": 2
+          },
+          "11-4b": {
+            "theme": 5,
+            "set": 2
+          },
+          "11-4a": {
+            "theme": 5,
+            "set": 3
+          },
+          "4-2a": {
+            "theme": 8,
+            "set": 1
+          },
+          "4-1b": {
+            "theme": 13,
+            "set": 2
+          },
+          "9-1b": {
+            "theme": 13,
+            "set": 2
+          },
+          "5-2a": {
+            "theme": 9,
+            "set": 1
+          },
+          "12-1a": {
+            "theme": 9,
+            "set": 1
+          },
+          "12-1b": {
+            "theme": 9,
+            "set": 2
+          },
+          "12-2a": {
+            "theme": 9,
+            "set": 2
+          },
+          "5-2c": {
+            "theme": 10,
+            "set": 1
+          },
+          "12-1c": {
+            "theme": 10,
+            "set": 1
+          },
+          "12-3a": {
+            "theme": 10,
+            "set": 1
+          },
+          "12-4a": {
+            "theme": 10,
+            "set": 2
+          },
+          "6-2a": {
+            "theme": 11,
+            "set": 1
+          },
+          "6-2c": {
+            "theme": 12,
+            "set": 1
+          },
+          "6-3a": {
+            "theme": 12,
+            "set": 1
+          },
+          "13-1a": {
+            "theme": 14,
+            "set": 1
+          },
+          "13-2c": {
+            "theme": 14,
+            "set": 1
+          },
+          "9-3a": {
+            "theme": 15,
+            "set": 1
+          },
+          "13-2a": {
+            "theme": 15,
+            "set": 1
+          },
+          "13-4b": {
+            "theme": 15,
+            "set": 1
+          },
+          "8-2b": {
+            "theme": 15,
+            "set": 2
+          },
+          "8-3a": {
+            "theme": 15,
+            "set": 2
+          },
+          "9-3b": {
+            "theme": 15,
+            "set": 2
+          },
+          "13-1b": {
+            "theme": 15,
+            "set": 2
+          },
+          "13-2b": {
+            "theme": 15,
+            "set": 2
+          },
+          "13-3a": {
+            "theme": 15,
+            "set": 2
+          },
+          "13-4c": {
+            "theme": 15,
+            "set": 2
+          },
+          "9-1a": {
+            "theme": 16,
+            "set": 1
+          },
+          "13-4a": {
+            "theme": 16,
+            "set": 1
+          },
+          "13-4d": {
+            "theme": 16,
+            "set": 1
+          },
+          "9-2a": {
+            "theme": 13,
+            "set": 5
+          },
+          "9-4a": {
+            "theme": 13,
+            "set": 5
+          }
+        }
+      }
+    },
+    "7": {
+      "gameClass": "GameInvisible",
+      "default": {
+        "normal": {
+          "theme": 1,
+          "set": 1
+        },
+        "intro": {
+          "theme": 1,
+          "set": 1
+        },
+        "platform": {
+          "theme": 1,
+          "set": 1
+        },
+        "cheepCheep": {
+          "theme": 1,
+          "set": 1
+        },
+        "coinHeaven": {
+          "theme": 1,
+          "set": 1
+        },
+        "underGround": {
+          "theme": 1,
+          "set": 3
+        },
+        "pipeBonus": {
+          "theme": 1,
+          "set": 3
+        },
+        "castle": {
+          "theme": 1,
+          "set": 3
+        },
+        "water": {
+          "theme": 1,
+          "set": 4
+        },
+        "3normal": {
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "3platform": {
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "3coinHeaven": {
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6normal": {
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6platform": {
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6coinHeaven": {
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        }
+      },
+      "packs": {
+        "special": {
+          "3-1b": {
+            "theme": 1,
+            "set": 5
+          },
+          "6-2c": {
+            "theme": 1,
+            "set": 5
+          },
+          "6-2e": {
+            "theme": 1,
+            "set": 5
+          }
+        },
+        "lostLevels": {
+          "2normal": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "2cheepCheep": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "3normal": {
+            "theme": 1,
+            "set": 1
+          },
+          "3platform": {
+            "theme": 1,
+            "set": 1
+          },
+          "6normal": {
+            "theme": 1,
+            "set": 1
+          },
+          "6cheepCheep": {
+            "theme": 1,
+            "set": 1
+          },
+          "7normal": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "7platform": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "9coinHeaven": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12normal": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12platform": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12cheepCheep": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "9-4a": {
+            "theme": 1,
+            "set": 5
+          }
+        }
+      }
+    },
+    "8": {
+      "gameClass": "GameSuperMarioBrosAtari",
+      "default": {
+        "normal": {
+          "theme": 1,
+          "set": 1
+        },
+        "intro": {
+          "theme": 1,
+          "set": 1
+        },
+        "platform": {
+          "theme": 1,
+          "set": 1
+        },
+        "cheepCheep": {
+          "theme": 1,
+          "set": 1
+        },
+        "underGround": {
+          "theme": 1,
+          "set": 6
+        },
+        "pipeBonus": {
+          "theme": 1,
+          "set": 6
+        },
+        "coinHeaven": {
+          "theme": 3,
+          "set": 1
+        },
+        "castle": {
+          "theme": 5,
+          "set": 1
+        },
+        "water": {
+          "theme": 4,
+          "set": 1
+        },
+        "3normal": {
+          "theme": 1,
+          "set": 4,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "3platform": {
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "3coinHeaven": {
+          "theme": 3,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "4normal": {
+          "theme": 2,
+          "set": 1
+        },
+        "4platform": {
+          "theme": 2,
+          "set": 1
+        },
+        "5normal": {
+          "theme": 1,
+          "set": 3
+        },
+        "6normal": {
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6coinHeaven": {
+          "theme": 3,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6platform": {
+          "theme": 1,
+          "set": 5,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "7normal": {
+          "theme": 1,
+          "set": 3
+        },
+        "8water": {
+          "theme": 5,
+          "set": 2
+        },
+        "7-2c": {
+          "theme": 1,
+          "set": 1
+        }
+      },
+      "packs": {
+        "special": {
+          "2-2c": {
+            "theme": 1,
+            "set": 8
+          },
+          "3-1b": {
+            "theme": 4,
+            "set": 2
+          },
+          "6-2e": {
+            "theme": 4,
+            "set": 2
+          },
+          "3-2b": {
+            "theme": 2,
+            "set": 1
+          },
+          "4-1b": {
+            "theme": 3,
+            "set": 1
+          },
+          "4-3b": {
+            "theme": 3,
+            "set": 3
+          },
+          "6-2c": {
+            "theme": 1,
+            "set": 7
+          },
+          "8-1a": {
+            "theme": 2,
+            "set": 1
+          },
+          "8-2a": {
+            "theme": 2,
+            "set": 1
+          },
+          "8-2b": {
+            "theme": 4,
+            "set": 1
+          }
+        },
+        "lostLevels": {
+          "2normal": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "2cheepCheep": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "3normal": {
+            "theme": 1,
+            "set": 3
+          },
+          "3platform": {
+            "theme": 1,
+            "set": 3
+          },
+          "3coinHeaven": {
+            "theme": 3,
+            "set": 1
+          },
+          "4normal": {
+            "theme": 2,
+            "set": 1
+          },
+          "4platform": {
+            "theme": 2,
+            "set": 1
+          },
+          "5normal": {
+            "theme": 1,
+            "set": 3
+          },
+          "6normal": {
+            "theme": 1,
+            "set": 1
+          },
+          "6intro": {
+            "theme": 1,
+            "set": 1
+          },
+          "6cheepCheep": {
+            "theme": 1,
+            "set": 1
+          },
+          "7normal": {
+            "theme": 1,
+            "set": 4,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "7platform": {
+            "theme": 1,
+            "set": 5,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "8normal": {
+            "theme": 2,
+            "set": 1
+          },
+          "8platform": {
+            "theme": 6,
+            "set": 1
+          },
+          "9water": {
+            "theme": 7,
+            "set": 1
+          },
+          "9coinHeaven": {
+            "theme": 3,
+            "set": 4
+          },
+          "10normal": {
+            "theme": 2,
+            "set": 1
+          },
+          "10platform": {
+            "theme": 2,
+            "set": 1
+          },
+          "12normal": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12platform": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12cheepCheep": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "13normal": {
+            "theme": 1,
+            "set": 3
+          },
+          "3-2a": {
+            "theme": 1,
+            "set": 1
+          },
+          "3-2c": {
+            "theme": 1,
+            "set": 1
+          },
+          "5-2a": {
+            "theme": 1,
+            "set": 1
+          },
+          "5-2c": {
+            "theme": 1,
+            "set": 1
+          },
+          "5-2d": {
+            "theme": 1,
+            "set": 1
+          },
+          "10-2a": {
+            "theme": 1,
+            "set": 1
+          },
+          "13-4b": {
+            "theme": 1,
+            "set": 1
+          },
+          "8-1a": {
+            "theme": 1,
+            "set": 3
+          },
+          "8-1c": {
+            "theme": 1,
+            "set": 3
+          },
+          "8-4b": {
+            "theme": 5,
+            "set": 1
+          },
+          "9-3a": {
+            "theme": 8,
+            "set": 1
+          },
+          "9-4a": {
+            "theme": 7,
+            "set": 2
+          },
+          "10-2c": {
+            "theme": 6,
+            "set": 1
+          },
+          "12-3a": {
+            "theme": 1,
+            "set": 5,
+            "musicType": "MT_DARK_EPIC"
+          }
+        }
+      }
+    },
+    "9": {
+      "gameClass": "GameZeldaAdventureOfLink",
+      "default": {
+        "normal": {
+          "theme": 1,
+          "set": 1
+        },
+        "intro": {
+          "theme": 1,
+          "set": 1
+        },
+        "underGround": {
+          "theme": 2,
+          "set": 1
+        },
+        "platform": {
+          "theme": 2,
+          "set": 4
+        },
+        "cheepCheep": {
+          "theme": 2,
+          "set": 4
+        },
+        "castle": {
+          "theme": 7,
+          "set": 1
+        },
+        "coinHeaven": {
+          "theme": 2,
+          "set": 5
+        },
+        "water": {
+          "theme": 3,
+          "set": 1
+        },
+        "pipeBonus": {
+          "theme": 2,
+          "set": 2
+        },
+        "1-2d": {
+          "theme": 2,
+          "set": 4
+        },
+        "2-2c": {
+          "theme": 2,
+          "set": 4
+        },
+        "4-2c": {
+          "theme": 2,
+          "set": 4
+        },
+        "4-2e": {
+          "theme": 2,
+          "set": 4
+        },
+        "7-2c": {
+          "theme": 2,
+          "set": 4
+        },
+        "2normal": {
+          "theme": 1,
+          "set": 3
+        },
+        "2intro": {
+          "theme": 1,
+          "set": 3
+        },
+        "2castle": {
+          "theme": 8,
+          "set": 1
+        },
+        "3normal": {
+          "theme": 4,
+          "set": 1,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "3platform": {
+          "theme": 4,
+          "set": 1,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "3coinHeaven": {
+          "theme": 2,
+          "set": 6
+        },
+        "3water": {
+          "theme": 3,
+          "set": 2
+        },
+        "3castle": {
+          "theme": 9,
+          "set": 1
+        },
+        "4normal": {
+          "theme": 1,
+          "set": 2
+        },
+        "4intro": {
+          "theme": 1,
+          "set": 2
+        },
+        "4castle": {
+          "theme": 10,
+          "set": 1
+        },
+        "5normal": {
+          "theme": 6,
+          "set": 1
+        },
+        "5castle": {
+          "theme": 11,
+          "set": 1
+        },
+        "6normal": {
+          "theme": 5,
+          "set": 1,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6platform": {
+          "theme": 5,
+          "set": 1,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6coinHeaven": {
+          "theme": 2,
+          "set": 6
+        },
+        "6water": {
+          "theme": 3,
+          "set": 2
+        },
+        "6castle": {
+          "theme": 12,
+          "set": 1
+        },
+        "7normal": {
+          "theme": 6,
+          "set": 2
+        },
+        "7intro": {
+          "theme": 6,
+          "set": 2
+        },
+        "7castle": {
+          "theme": 13,
+          "set": 1
+        },
+        "8normal": {
+          "theme": 2,
+          "set": 3,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "8castle": {
+          "theme": 14,
+          "set": 1
+        },
+        "8water": {
+          "theme": 15,
+          "set": 1
+        }
+      },
+      "packs": {
+        "special": {
+          "4-2a": {
+            "theme": 1,
+            "set": 2
+          },
+          "3-2b": {
+            "theme": 1,
+            "set": 3
+          },
+          "2-2c": {
+            "theme": 2,
+            "set": 1
+          },
+          "1-2d": {
+            "theme": 2,
+            "set": 4
+          },
+          "2-2d": {
+            "theme": 2,
+            "set": 4
+          },
+          "2-4b": {
+            "theme": 2,
+            "set": 4
+          },
+          "4-1b": {
+            "theme": 2,
+            "set": 5
+          },
+          "6-2d": {
+            "theme": 5,
+            "set": 1,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "8-1a": {
+            "theme": 2,
+            "set": 3,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "8-2a": {
+            "theme": 2,
+            "set": 3,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "8-3b": {
+            "theme": 2,
+            "set": 3,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "8-2b": {
+            "theme": 3,
+            "set": 2
+          }
+        },
+        "lostLevels": {
+          "2normal": {
+            "theme": 4,
+            "set": 1,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "2cheepCheep": {
+            "theme": 4,
+            "set": 1,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "2coinHeaven": {
+            "theme": 2,
+            "set": 6
+          },
+          "2castle": {
+            "theme": 8,
+            "set": 1
+          },
+          "3normal": {
+            "theme": 1,
+            "set": 3
+          },
+          "3intro": {
+            "theme": 1,
+            "set": 3
+          },
+          "3water": {
+            "theme": 3,
+            "set": 1
+          },
+          "3coinHeaven": {
+            "theme": 2,
+            "set": 5
+          },
+          "3castle": {
+            "theme": 9,
+            "set": 1
+          },
+          "4normal": {
+            "theme": 6,
+            "set": 1
+          },
+          "4castle": {
+            "theme": 10,
+            "set": 1
+          },
+          "5normal": {
+            "theme": 6,
+            "set": 2
+          },
+          "5intro": {
+            "theme": 6,
+            "set": 2
+          },
+          "5castle": {
+            "theme": 11,
+            "set": 1
+          },
+          "6normal": {
+            "theme": 1,
+            "set": 2
+          },
+          "6intro": {
+            "theme": 1,
+            "set": 2
+          },
+          "6water": {
+            "theme": 3,
+            "set": 1
+          },
+          "6castle": {
+            "theme": 12,
+            "set": 1
+          },
+          "7normal": {
+            "theme": 5,
+            "set": 1,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "7castle": {
+            "theme": 13,
+            "set": 1
+          },
+          "8normal": {
+            "theme": 2,
+            "set": 3,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "8platform": {
+            "theme": 2,
+            "set": 5
+          },
+          "8coinHeaven": {
+            "theme": 2,
+            "set": 5
+          },
+          "8castle": {
+            "theme": 14,
+            "set": 1
+          },
+          "10normal": {
+            "theme": 1,
+            "set": 3
+          },
+          "10intro": {
+            "theme": 1,
+            "set": 3
+          },
+          "10castle": {
+            "theme": 8,
+            "set": 1
+          },
+          "11normal": {
+            "theme": 5,
+            "set": 1,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "11intro": {
+            "theme": 5,
+            "set": 1,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "11platform": {
+            "theme": 5,
+            "set": 1,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "11castle": {
+            "theme": 13,
+            "set": 1
+          },
+          "12normal": {
+            "theme": 6,
+            "set": 2
+          },
+          "12cheepCheep": {
+            "theme": 6,
+            "set": 2
+          },
+          "12platform": {
+            "theme": 6,
+            "set": 2
+          },
+          "12castle": {
+            "theme": 12,
+            "set": 1
+          },
+          "13normal": {
+            "theme": 2,
+            "set": 3,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "13castle": {
+            "theme": 14,
+            "set": 1
+          },
+          "1-2d": {
+            "theme": 2,
+            "set": 4
+          },
+          "3-2c": {
+            "theme": 2,
+            "set": 4
+          },
+          "5-2c": {
+            "theme": 2,
+            "set": 4
+          },
+          "6-2c": {
+            "theme": 2,
+            "set": 4
+          },
+          "10-2c": {
+            "theme": 2,
+            "set": 4
+          },
+          "8-1b": {
+            "theme": 3,
+            "set": 1
+          },
+          "9-3a": {
+            "theme": 1,
+            "set": 2
+          },
+          "11-1b": {
+            "theme": 2,
+            "set": 6
+          },
+          "13-2c": {
+            "theme": 2,
+            "set": 6
+          },
+          "9-4a": {
+            "theme": 3,
+            "set": 2
+          },
+          "B-2b": {
+            "theme": 3,
+            "set": 2
+          }
+        }
+      }
+    },
+    "10": {
+      "gameClass": "GameSuperMarioWorld",
+      "default": {
+        "normal": {
+          "theme": 1,
+          "set": 1
+        },
+        "intro": {
+          "theme": 1,
+          "set": 1
+        },
+        "underGround": {
+          "theme": 2,
+          "set": 1
+        },
+        "platform": {
+          "theme": 1,
+          "set": 2
+        },
+        "castle": {
+          "theme": 5,
+          "set": 1
+        },
+        "coinHeaven": {
+          "theme": 7,
+          "set": 1
+        },
+        "cheepCheep": {
+          "theme": 1,
+          "set": 4
+        },
+        "water": {
+          "theme": 2,
+          "set": 4
+        },
+        "pipeBonus": {
+          "theme": 6,
+          "set": 1
+        },
+        "2normal": {
+          "theme": 1,
+          "set": 3
+        },
+        "2intro": {
+          "theme": 1,
+          "set": 3
+        },
+        "2castle": {
+          "theme": 5,
+          "set": 2
+        },
+        "3normal": {
+          "theme": 2,
+          "set": 5
+        },
+        "3coinHeaven": {
+          "theme": 7,
+          "set": 2
+        },
+        "3platform": {
+          "theme": 1,
+          "set": 5,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "3castle": {
+          "theme": 5,
+          "set": 3
+        },
+        "4normal": {
+          "theme": 8,
+          "set": 1
+        },
+        "4intro": {
+          "theme": 8,
+          "set": 1
+        },
+        "4underGround": {
+          "theme": 2,
+          "set": 3
+        },
+        "4platform": {
+          "theme": 8,
+          "set": 2
+        },
+        "4castle": {
+          "theme": 5,
+          "set": 4
+        },
+        "5normal": {
+          "theme": 3,
+          "set": 1
+        },
+        "5platform": {
+          "theme": 3,
+          "set": 3
+        },
+        "5castle": {
+          "theme": 5,
+          "set": 5
+        },
+        "6normal": {
+          "theme": 1,
+          "set": 6
+        },
+        "6coinHeaven": {
+          "theme": 7,
+          "set": 3
+        },
+        "6platform": {
+          "theme": 1,
+          "set": 8
+        },
+        "6castle": {
+          "theme": 5,
+          "set": 6
+        },
+        "7normal": {
+          "theme": 4,
+          "set": 1,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "7intro": {
+          "theme": 4,
+          "set": 1,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "7pipeBonus": {
+          "theme": 4,
+          "set": 1,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "7water": {
+          "theme": 4,
+          "set": 4,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "7cheepCheep": {
+          "theme": 4,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "7platform": {
+          "theme": 4,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "7castle": {
+          "theme": 4,
+          "set": 3,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "8normal": {
+          "theme": 1,
+          "set": 9,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "8castle": {
+          "theme": 5,
+          "set": 7
+        },
+        "8water": {
+          "theme": 5,
+          "set": 8
+        },
+        "3-2a": {
+          "theme": 2,
+          "set": 2
+        },
+        "5-2a": {
+          "theme": 3,
+          "set": 2
+        },
+        "6-2a": {
+          "theme": 1,
+          "set": 7
+        },
+        "8-2a": {
+          "theme": 1,
+          "set": 10,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "8-3a": {
+          "theme": 1,
+          "set": 11,
+          "musicType": "MT_DARK_EPIC"
+        }
+      },
+      "packs": {
+        "special": {
+          "3-1a": {
+            "theme": 1,
+            "set": 4
+          },
+          "3-1c": {
+            "theme": 2,
+            "set": 5
+          },
+          "3-2a": {
+            "theme": 2,
+            "set": 2
+          },
+          "3-2b": {
+            "theme": 1,
+            "set": 14
+          },
+          "6-2d": {
+            "theme": 1,
+            "set": 7
+          },
+          "8-1a": {
+            "theme": 1,
+            "set": 9,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "8-2a": {
+            "theme": 1,
+            "set": 9,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "8-2b": {
+            "theme": 2,
+            "set": 4
+          },
+          "8-2c": {
+            "theme": 1,
+            "set": 13,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "8-3a": {
+            "theme": 1,
+            "set": 13,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "8-3c": {
+            "theme": 1,
+            "set": 12,
+            "musicType": "MT_DARK_EPIC"
+          }
+        },
+        "lostLevels": {
+          "9water": {
+            "theme": 4,
+            "set": 4,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "10normal": {
+            "theme": 8,
+            "set": 1
+          },
+          "10intro": {
+            "theme": 8,
+            "set": 1
+          },
+          "10coinHeaven": {
+            "theme": 7,
+            "set": 3
+          },
+          "10underGround": {
+            "theme": 2,
+            "set": 3
+          },
+          "10platform": {
+            "theme": 8,
+            "set": 2
+          },
+          "10castle": {
+            "theme": 5,
+            "set": 4
+          },
+          "11normal": {
+            "theme": 3,
+            "set": 1
+          },
+          "11platform": {
+            "theme": 3,
+            "set": 3
+          },
+          "11castle": {
+            "theme": 5,
+            "set": 5
+          },
+          "12normal": {
+            "theme": 1,
+            "set": 6
+          },
+          "12coinHeaven": {
+            "theme": 7,
+            "set": 3
+          },
+          "12cheepCheep": {
+            "theme": 1,
+            "set": 7
+          },
+          "12platform": {
+            "theme": 1,
+            "set": 8
+          },
+          "12castle": {
+            "theme": 5,
+            "set": 6
+          },
+          "13normal": {
+            "theme": 1,
+            "set": 9,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "13coinHeaven": {
+            "theme": 7,
+            "set": 2
+          },
+          "13castle": {
+            "theme": 5,
+            "set": 7
+          },
+          "2-2a": {
+            "theme": 1,
+            "set": 15
+          },
+          "3-1a": {
+            "theme": 2,
+            "set": 5
+          },
+          "3-1c": {
+            "theme": 7,
+            "set": 2
+          },
+          "8-3b": {
+            "theme": 7,
+            "set": 2
+          },
+          "3-2c": {
+            "theme": 1,
+            "set": 5,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "8-2b": {
+            "theme": 1,
+            "set": 5,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "8-3a": {
+            "theme": 1,
+            "set": 5,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "4-1c": {
+            "theme": 7,
+            "set": 3
+          },
+          "5-2b": {
+            "theme": 3,
+            "set": 4
+          },
+          "5-2c": {
+            "theme": 3,
+            "set": 2
+          },
+          "5-2d": {
+            "theme": 3,
+            "set": 2
+          },
+          "6-2a": {
+            "theme": 1,
+            "set": 7
+          },
+          "6-2c": {
+            "theme": 1,
+            "set": 7
+          },
+          "6-3a": {
+            "theme": 1,
+            "set": 8
+          },
+          "8-1b": {
+            "theme": 2,
+            "set": 4
+          },
+          "8-1c": {
+            "theme": 1,
+            "set": 9,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "8-2a": {
+            "theme": 1,
+            "set": 10,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "9-3a": {
+            "theme": 4,
+            "set": 3,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "9-3b": {
+            "theme": 4,
+            "set": 1,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "11-2a": {
+            "theme": 3,
+            "set": 2
+          },
+          "11-2c": {
+            "theme": 3,
+            "set": 2
+          },
+          "11-4b": {
+            "theme": 3,
+            "set": 3
+          },
+          "13-2a": {
+            "theme": 1,
+            "set": 10,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "13-3a": {
+            "theme": 1,
+            "set": 11,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "13-4b": {
+            "theme": 1,
+            "set": 11,
+            "musicType": "MT_DARK_EPIC"
+          }
+        }
+      }
+    },
+    "11": {
+      "gameClass": "GameSuperMarioBrosLostLevels",
+      "default": {
+        "normal": {
+          "theme": 1,
+          "set": 1
+        },
+        "intro": {
+          "theme": 1,
+          "set": 1
+        },
+        "platform": {
+          "theme": 1,
+          "set": 1
+        },
+        "cheepCheep": {
+          "theme": 1,
+          "set": 1
+        },
+        "underGround": {
+          "theme": 1,
+          "set": 7
+        },
+        "pipeBonus": {
+          "theme": 1,
+          "set": 7
+        },
+        "coinHeaven": {
+          "theme": 5,
+          "set": 1
+        },
+        "castle": {
+          "theme": 3,
+          "set": 1
+        },
+        "water": {
+          "theme": 2,
+          "set": 1
+        },
+        "3normal": {
+          "theme": 1,
+          "set": 4,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "3platform": {
+          "theme": 1,
+          "set": 4,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "3coinHeaven": {
+          "theme": 5,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "4normal": {
+          "theme": 4,
+          "set": 2
+        },
+        "4platform": {
+          "theme": 4,
+          "set": 1
+        },
+        "5normal": {
+          "theme": 1,
+          "set": 3
+        },
+        "6normal": {
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6platform": {
+          "theme": 1,
+          "set": 5,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6coinHeaven": {
+          "theme": 5,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "7normal": {
+          "theme": 1,
+          "set": 3
+        },
+        "8normal": {
+          "theme": 1,
+          "set": 1
+        },
+        "8water": {
+          "theme": 3,
+          "set": 2
+        },
+        "7-2c": {
+          "theme": 1,
+          "set": 1
+        }
+      },
+      "packs": {
+        "special": {
+          "8platform": {
+            "theme": 4,
+            "set": 1
+          },
+          "2-2c": {
+            "theme": 1,
+            "set": 8
+          },
+          "3-1b": {
+            "theme": 2,
+            "set": 2
+          },
+          "6-2e": {
+            "theme": 2,
+            "set": 2
+          },
+          "3-2b": {
+            "theme": 4,
+            "set": 1
+          },
+          "8-3c": {
+            "theme": 4,
+            "set": 1
+          },
+          "4-1b": {
+            "theme": 5,
+            "set": 1
+          },
+          "4-3b": {
+            "theme": 5,
+            "set": 4
+          },
+          "6-2c": {
+            "theme": 1,
+            "set": 9
+          },
+          "8-2b": {
+            "theme": 2,
+            "set": 1
+          },
+          "8-2c": {
+            "theme": 1,
+            "set": 6
+          }
+        },
+        "lostLevels": {
+          "2normal": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "2cheepCheep": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "3normal": {
+            "theme": 1,
+            "set": 3
+          },
+          "3platform": {
+            "theme": 1,
+            "set": 3
+          },
+          "3coinHeaven": {
+            "theme": 5,
+            "set": 1
+          },
+          "5normal": {
+            "theme": 1,
+            "set": 3
+          },
+          "5pipeBonus": {
+            "theme": 1,
+            "set": 7
+          },
+          "6normal": {
+            "theme": 1,
+            "set": 1
+          },
+          "7normal": {
+            "theme": 1,
+            "set": 4,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "7platform": {
+            "theme": 1,
+            "set": 5,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "8normal": {
+            "theme": 4,
+            "set": 1
+          },
+          "8platform": {
+            "theme": 4,
+            "set": 1
+          },
+          "9water": {
+            "theme": 6,
+            "set": 1
+          },
+          "9coinHeaven": {
+            "theme": 5,
+            "set": 3,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "10normal": {
+            "theme": 4,
+            "set": 1
+          },
+          "10platform": {
+            "theme": 4,
+            "set": 1
+          },
+          "12normal": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12platform": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12cheepCheep": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "13normal": {
+            "theme": 1,
+            "set": 3
+          },
+          "3-2a": {
+            "theme": 1,
+            "set": 1
+          },
+          "3-2c": {
+            "theme": 1,
+            "set": 1
+          },
+          "4-3a": {
+            "theme": 1,
+            "set": 1
+          },
+          "5-2a": {
+            "theme": 1,
+            "set": 1
+          },
+          "5-2c": {
+            "theme": 1,
+            "set": 1
+          },
+          "5-2d": {
+            "theme": 1,
+            "set": 1
+          },
+          "5-3a": {
+            "theme": 1,
+            "set": 1
+          },
+          "10-2a": {
+            "theme": 1,
+            "set": 1
+          },
+          "13-4b": {
+            "theme": 1,
+            "set": 1
+          },
+          "8-1a": {
+            "theme": 1,
+            "set": 3
+          },
+          "8-1c": {
+            "theme": 1,
+            "set": 3
+          },
+          "8-1b": {
+            "theme": 2,
+            "set": 1
+          },
+          "8-4b": {
+            "theme": 3,
+            "set": 1
+          },
+          "9-3a": {
+            "theme": 7,
+            "set": 1
+          },
+          "9-4a": {
+            "theme": 6,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "10-2c": {
+            "theme": 4,
+            "set": 2
+          },
+          "11-4b": {
+            "theme": 4,
+            "set": 1
+          },
+          "12-3a": {
+            "theme": 1,
+            "set": 5,
+            "musicType": "MT_DARK_EPIC"
+          }
+        }
+      }
+    },
+    "12": {
+      "gameClass": "GameSuperMarioBros2",
+      "default": {
+        "normal": {
+          "theme": 1,
+          "set": 1
+        },
+        "intro": {
+          "theme": 1,
+          "set": 1
+        },
+        "cheepCheep": {
+          "theme": 1,
+          "set": 1
+        },
+        "platform": {
+          "theme": 1,
+          "set": 4
+        },
+        "underGround": {
+          "theme": 2,
+          "set": 1
+        },
+        "water": {
+          "theme": 16,
+          "set": 1
+        },
+        "castle": {
+          "theme": 3,
+          "set": 1
+        },
+        "pipeBonus": {
+          "theme": 14,
+          "set": 1
+        },
+        "coinHeaven": {
+          "theme": 15,
+          "set": 1
+        },
+        "3normal": {
+          "theme": 4,
+          "set": 1
+        },
+        "3platform": {
+          "theme": 5,
+          "set": 1
+        },
+        "3castle": {
+          "theme": 6,
+          "set": 1
+        },
+        "4normal": {
+          "theme": 7,
+          "set": 1
+        },
+        "4intro": {
+          "theme": 7,
+          "set": 1
+        },
+        "4platform": {
+          "theme": 7,
+          "set": 1
+        },
+        "4coinHeaven": {
+          "theme": 7,
+          "set": 1
+        },
+        "4underGround": {
+          "theme": 8,
+          "set": 1
+        },
+        "4castle": {
+          "theme": 9,
+          "set": 1
+        },
+        "5normal": {
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "5intro": {
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "5platform": {
+          "theme": 2,
+          "set": 2
+        },
+        "5castle": {
+          "theme": 10,
+          "set": 1
+        },
+        "5coinHeaven": {
+          "theme": 15,
+          "set": 2
+        },
+        "6normal": {
+          "theme": 4,
+          "set": 1
+        },
+        "6platform": {
+          "theme": 5,
+          "set": 1
+        },
+        "6castle": {
+          "theme": 11,
+          "set": 1
+        },
+        "7normal": {
+          "theme": 1,
+          "set": 3
+        },
+        "7intro": {
+          "theme": 1,
+          "set": 3
+        },
+        "7cheepCheep": {
+          "theme": 1,
+          "set": 3
+        },
+        "7platform": {
+          "theme": 1,
+          "set": 3
+        },
+        "7water": {
+          "theme": 16,
+          "set": 2
+        },
+        "7castle": {
+          "theme": 3,
+          "set": 2
+        },
+        "8normal": {
+          "theme": 12,
+          "set": 1
+        },
+        "8platform": {
+          "theme": 12,
+          "set": 1
+        },
+        "8castle": {
+          "theme": 13,
+          "set": 1
+        },
+        "8water": {
+          "theme": 13,
+          "set": 2
+        }
+      },
+      "packs": {
+        "special": {
+          "4-3b": {
+            "theme": 15,
+            "set": 1
+          },
+          "6-2d": {
+            "theme": 4,
+            "set": 1
+          },
+          "8-2b": {
+            "theme": 16,
+            "set": 1
+          }
+        },
+        "lostLevels": {
+          "2normal": {
+            "theme": 4,
+            "set": 1
+          },
+          "2cheepCheep": {
+            "theme": 4,
+            "set": 1
+          },
+          "2castle": {
+            "theme": 6,
+            "set": 1
+          },
+          "3normal": {
+            "theme": 1,
+            "set": 1
+          },
+          "3platform": {
+            "theme": 1,
+            "set": 4
+          },
+          "3castle": {
+            "theme": 3,
+            "set": 1
+          },
+          "6normal": {
+            "theme": 1,
+            "set": 1
+          },
+          "6cheepCheep": {
+            "theme": 1,
+            "set": 4
+          },
+          "6castle": {
+            "theme": 3,
+            "set": 1
+          },
+          "7normal": {
+            "theme": 4,
+            "set": 1
+          },
+          "7platform": {
+            "theme": 4,
+            "set": 1
+          },
+          "7castle": {
+            "theme": 11,
+            "set": 1
+          },
+          "9normal": {
+            "theme": 1,
+            "set": 3
+          },
+          "9castle": {
+            "theme": 1,
+            "set": 3
+          },
+          "9water": {
+            "theme": 16,
+            "set": 2
+          },
+          "9coinHeaven": {
+            "theme": 15,
+            "set": 3
+          },
+          "10castle": {
+            "theme": 11,
+            "set": 1
+          },
+          "12normal": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12cheepCheep": {
+            "theme": 2,
+            "set": 2
+          },
+          "12platform": {
+            "theme": 2,
+            "set": 2
+          },
+          "12castle": {
+            "theme": 10,
+            "set": 1
+          },
+          "13normal": {
+            "theme": 12,
+            "set": 1
+          },
+          "13castle": {
+            "theme": 13,
+            "set": 1
+          },
+          "8-1b": {
+            "theme": 16,
+            "set": 1
+          },
+          "12-1c": {
+            "theme": 15,
+            "set": 2
+          },
+          "13-4c": {
+            "theme": 13,
+            "set": 1
+          }
+        }
+      }
+    },
+    "13": {
+      "gameClass": "GameSuperMarioBros2Snes",
+      "default": {
+        "normal": {
+          "theme": 1,
+          "set": 1
+        },
+        "intro": {
+          "theme": 1,
+          "set": 1
+        },
+        "platform": {
+          "theme": 1,
+          "set": 2
+        },
+        "cheepCheep": {
+          "theme": 1,
+          "set": 3
+        },
+        "underGround": {
+          "theme": 2,
+          "set": 1
+        },
+        "water": {
+          "theme": 2,
+          "set": 3
+        },
+        "castle": {
+          "theme": 3,
+          "set": 1
+        },
+        "pipeBonus": {
+          "theme": 14,
+          "set": 1
+        },
+        "coinHeaven": {
+          "theme": 15,
+          "set": 1
+        },
+        "3normal": {
+          "theme": 4,
+          "set": 1
+        },
+        "3platform": {
+          "theme": 5,
+          "set": 1
+        },
+        "3castle": {
+          "theme": 6,
+          "set": 1
+        },
+        "3coinHeaven": {
+          "theme": 15,
+          "set": 2
+        },
+        "3pipeBonus": {
+          "theme": 14,
+          "set": 2
+        },
+        "4normal": {
+          "theme": 7,
+          "set": 2
+        },
+        "4intro": {
+          "theme": 7,
+          "set": 2
+        },
+        "4platform": {
+          "theme": 7,
+          "set": 1
+        },
+        "4coinHeaven": {
+          "theme": 7,
+          "set": 1
+        },
+        "4underGround": {
+          "theme": 8,
+          "set": 1
+        },
+        "4castle": {
+          "theme": 9,
+          "set": 1
+        },
+        "4pipeBonus": {
+          "theme": 14,
+          "set": 3
+        },
+        "5normal": {
+          "theme": 1,
+          "set": 4,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "5intro": {
+          "theme": 1,
+          "set": 4,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "5platform": {
+          "theme": 2,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "5castle": {
+          "theme": 10,
+          "set": 1
+        },
+        "5coinHeaven": {
+          "theme": 15,
+          "set": 2
+        },
+        "6normal": {
+          "theme": 4,
+          "set": 1
+        },
+        "6platform": {
+          "theme": 4,
+          "set": 2
+        },
+        "6castle": {
+          "theme": 11,
+          "set": 1
+        },
+        "6pipeBonus": {
+          "theme": 14,
+          "set": 2
+        },
+        "7normal": {
+          "theme": 1,
+          "set": 5
+        },
+        "7intro": {
+          "theme": 1,
+          "set": 5
+        },
+        "7cheepCheep": {
+          "theme": 1,
+          "set": 6
+        },
+        "7water": {
+          "theme": 2,
+          "set": 4
+        },
+        "7castle": {
+          "theme": 3,
+          "set": 2
+        },
+        "7pipeBonus": {
+          "theme": 14,
+          "set": 4
+        },
+        "8normal": {
+          "theme": 12,
+          "set": 1
+        },
+        "8platform": {
+          "theme": 12,
+          "set": 1
+        },
+        "8castle": {
+          "theme": 13,
+          "set": 1
+        },
+        "8water": {
+          "theme": 13,
+          "set": 2
+        },
+        "8pipeBonus": {
+          "theme": 14,
+          "set": 5
+        },
+        "3-2a": {
+          "theme": 4,
+          "set": 2
+        },
+        "6-2a": {
+          "theme": 4,
+          "set": 2
+        }
+      },
+      "packs": {
+        "special": {
+          "4-3b": {
+            "theme": 15,
+            "set": 1
+          },
+          "6-2d": {
+            "theme": 4,
+            "set": 2
+          },
+          "8-2b": {
+            "theme": 2,
+            "set": 3
+          }
+        },
+        "lostLevels": {
+          "2normal": {
+            "theme": 4,
+            "set": 1
+          },
+          "2cheepCheep": {
+            "theme": 4,
+            "set": 2
+          },
+          "2castle": {
+            "theme": 6,
+            "set": 1
+          },
+          "2pipeBonus": {
+            "theme": 14,
+            "set": 2
+          },
+          "2coinHeaven": {
+            "theme": 15,
+            "set": 2
+          },
+          "3normal": {
+            "theme": 1,
+            "set": 1
+          },
+          "3intro": {
+            "theme": 1,
+            "set": 1
+          },
+          "3platform": {
+            "theme": 1,
+            "set": 2
+          },
+          "3castle": {
+            "theme": 3,
+            "set": 1
+          },
+          "3pipeBonus": {
+            "theme": 14,
+            "set": 1
+          },
+          "6normal": {
+            "theme": 1,
+            "set": 1
+          },
+          "6intro": {
+            "theme": 1,
+            "set": 1
+          },
+          "6cheepCheep": {
+            "theme": 1,
+            "set": 3
+          },
+          "6castle": {
+            "theme": 3,
+            "set": 1
+          },
+          "7normal": {
+            "theme": 4,
+            "set": 2
+          },
+          "7platform": {
+            "theme": 4,
+            "set": 1
+          },
+          "7castle": {
+            "theme": 11,
+            "set": 1
+          },
+          "7pipeBonus": {
+            "theme": 14,
+            "set": 2
+          },
+          "9normal": {
+            "theme": 1,
+            "set": 5
+          },
+          "9castle": {
+            "theme": 3,
+            "set": 2
+          },
+          "9water": {
+            "theme": 2,
+            "set": 4
+          },
+          "9coinHeaven": {
+            "theme": 15,
+            "set": 3
+          },
+          "10normal": {
+            "theme": 4,
+            "set": 1
+          },
+          "10intro": {
+            "theme": 4,
+            "set": 1
+          },
+          "10platform": {
+            "theme": 4,
+            "set": 2
+          },
+          "10castle": {
+            "theme": 11,
+            "set": 1
+          },
+          "10pipeBonus": {
+            "theme": 14,
+            "set": 2
+          },
+          "10coinHeaven": {
+            "theme": 15,
+            "set": 2
+          },
+          "12normal": {
+            "theme": 1,
+            "set": 4,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12cheepCheep": {
+            "theme": 2,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12platform": {
+            "theme": 2,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12castle": {
+            "theme": 10,
+            "set": 1
+          },
+          "12coinHeaven": {
+            "theme": 15,
+            "set": 2
+          },
+          "13normal": {
+            "theme": 12,
+            "set": 1
+          },
+          "13pipeBonus": {
+            "theme": 14,
+            "set": 5
+          },
+          "13castle": {
+            "theme": 13,
+            "set": 1
+          },
+          "1-2d": {
+            "theme": 1,
+            "set": 2
+          },
+          "3-2c": {
+            "theme": 1,
+            "set": 2
+          },
+          "11-2c": {
+            "theme": 1,
+            "set": 2
+          },
+          "2-2a": {
+            "theme": 4,
+            "set": 2
+          },
+          "10-2c": {
+            "theme": 4,
+            "set": 2
+          },
+          "5-2d": {
+            "theme": 2,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "7-2a": {
+            "theme": 2,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "6-2c": {
+            "theme": 1,
+            "set": 3
+          },
+          "8-1b": {
+            "theme": 2,
+            "set": 3
+          },
+          "8-1c": {
+            "theme": 2,
+            "set": 1
+          },
+          "13-4c": {
+            "theme": 13,
+            "set": 1
+          }
+        }
+      }
+    },
+    "14": {
+      "gameClass": "GameSuperMarioBrosSpecial",
+      "default": {
+        "normal": {
+          "theme": 1,
+          "set": 1
+        },
+        "intro": {
+          "theme": 1,
+          "set": 1
+        },
+        "platform": {
+          "theme": 1,
+          "set": 1
+        },
+        "cheepCheep": {
+          "theme": 1,
+          "set": 1
+        },
+        "underGround": {
+          "theme": 1,
+          "set": 3
+        },
+        "pipeBonus": {
+          "theme": 1,
+          "set": 3
+        },
+        "coinHeaven": {
+          "theme": 3,
+          "set": 1
+        },
+        "castle": {
+          "theme": 5,
+          "set": 1
+        },
+        "water": {
+          "theme": 4,
+          "set": 1
+        },
+        "3normal": {
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "3platform": {
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "3coinHeaven": {
+          "theme": 3,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "4normal": {
+          "theme": 2,
+          "set": 1
+        },
+        "4platform": {
+          "theme": 2,
+          "set": 1
+        },
+        "6normal": {
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6platform": {
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6coinHeaven": {
+          "theme": 3,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "8water": {
+          "theme": 5,
+          "set": 2
+        }
+      },
+      "packs": {
+        "special": {
+          "8platform": {
+            "theme": 2,
+            "set": 1
+          },
+          "2-2c": {
+            "theme": 1,
+            "set": 6
+          },
+          "3-1b": {
+            "theme": 4,
+            "set": 2
+          },
+          "6-2e": {
+            "theme": 4,
+            "set": 2
+          },
+          "3-2b": {
+            "theme": 2,
+            "set": 1
+          },
+          "4-1b": {
+            "theme": 3,
+            "set": 1
+          },
+          "4-3b": {
+            "theme": 3,
+            "set": 3
+          },
+          "6-2c": {
+            "theme": 1,
+            "set": 4
+          },
+          "8-2b": {
+            "theme": 4,
+            "set": 1
+          },
+          "8-2c": {
+            "theme": 1,
+            "set": 5
+          }
+        },
+        "lostLevels": {
+          "2normal": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "2cheepCheep": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "3normal": {
+            "theme": 1,
+            "set": 1
+          },
+          "3platform": {
+            "theme": 1,
+            "set": 1
+          },
+          "3coinHeaven": {
+            "theme": 3,
+            "set": 1
+          },
+          "4platform": {
+            "theme": 1,
+            "set": 1
+          },
+          "6normal": {
+            "theme": 1,
+            "set": 1
+          },
+          "7normal": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "7platform": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "8normal": {
+            "theme": 2,
+            "set": 1
+          },
+          "8platform": {
+            "theme": 6,
+            "set": 1
+          },
+          "9water": {
+            "theme": 7,
+            "set": 1
+          },
+          "9coinHeaven": {
+            "theme": 3,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "10normal": {
+            "theme": 2,
+            "set": 1
+          },
+          "10platform": {
+            "theme": 6,
+            "set": 1
+          },
+          "12normal": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12platform": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12cheepCheep": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "3-2a": {
+            "theme": 1,
+            "set": 1
+          },
+          "3-2c": {
+            "theme": 1,
+            "set": 1
+          },
+          "5-2a": {
+            "theme": 1,
+            "set": 1
+          },
+          "5-2c": {
+            "theme": 1,
+            "set": 1
+          },
+          "5-2d": {
+            "theme": 1,
+            "set": 1
+          },
+          "10-2a": {
+            "theme": 1,
+            "set": 1
+          },
+          "13-4b": {
+            "theme": 1,
+            "set": 1
+          },
+          "8-1b": {
+            "theme": 4,
+            "set": 1
+          },
+          "8-4b": {
+            "theme": 5,
+            "set": 1
+          },
+          "9-3a": {
+            "theme": 8,
+            "set": 1
+          },
+          "9-4a": {
+            "theme": 7,
+            "set": 2
+          },
+          "10-2c": {
+            "theme": 6,
+            "set": 1
+          },
+          "11-4b": {
+            "theme": 6,
+            "set": 1
+          },
+          "12-3a": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          }
+        }
+      }
+    },
+    "15": {
+      "gameClass": "GameCastlevania",
+      "default": {
+        "normal": {
+          "theme": 1,
+          "set": 1
+        },
+        "intro": {
+          "theme": 1,
+          "set": 1
+        },
+        "platform": {
+          "theme": 1,
+          "set": 1
+        },
+        "water": {
+          "theme": 2,
+          "set": 2
+        },
+        "underGround": {
+          "theme": 4,
+          "set": 1
+        },
+        "pipeBonus": {
+          "theme": 4,
+          "set": 1
+        },
+        "castle": {
+          "theme": 2,
+          "set": 1
+        },
+        "cheepCheep": {
+          "theme": 2,
+          "set": 1
+        },
+        "coinHeaven": {
+          "theme": 3,
+          "set": 1
+        },
+        "2normal": {
+          "theme": 2,
+          "set": 1
+        },
+        "2intro": {
+          "theme": 2,
+          "set": 1
+        },
+        "3normal": {
+          "theme": 2,
+          "set": 3
+        },
+        "3intro": {
+          "theme": 2,
+          "set": 3
+        },
+        "4normal": {
+          "theme": 3,
+          "set": 1
+        },
+        "4intro": {
+          "theme": 3,
+          "set": 1
+        },
+        "4platform": {
+          "theme": 3,
+          "set": 1
+        },
+        "4castle": {
+          "theme": 3,
+          "set": 2
+        },
+        "5normal": {
+          "theme": 5,
+          "set": 1
+        },
+        "5platform": {
+          "theme": 5,
+          "set": 1
+        },
+        "5intro": {
+          "theme": 5,
+          "set": 1
+        },
+        "5castle": {
+          "theme": 5,
+          "set": 3
+        },
+        "6normal": {
+          "theme": 5,
+          "set": 2
+        },
+        "6platform": {
+          "theme": 5,
+          "set": 2
+        },
+        "6intro": {
+          "theme": 5,
+          "set": 2
+        },
+        "6cheepCheep": {
+          "theme": 5,
+          "set": 1
+        },
+        "6coinHeaven": {
+          "theme": 5,
+          "set": 1
+        },
+        "6castle": {
+          "theme": 5,
+          "set": 3
+        },
+        "7normal": {
+          "theme": 6,
+          "set": 1
+        },
+        "7intro": {
+          "theme": 6,
+          "set": 1
+        },
+        "7cheepCheep": {
+          "theme": 6,
+          "set": 1
+        },
+        "7platform": {
+          "theme": 6,
+          "set": 1
+        },
+        "7castle": {
+          "theme": 6,
+          "set": 2
+        },
+        "8normal": {
+          "theme": 7,
+          "set": 1
+        },
+        "8castle": {
+          "theme": 8,
+          "set": 1
+        },
+        "3-3a": {
+          "theme": 2,
+          "set": 4
+        },
+        "3-4a": {
+          "theme": 2,
+          "set": 5
+        }
+      },
+      "packs": {
+        "special": {
+          "2-4b": {
+            "theme": 1,
+            "set": 1
+          },
+          "8-1a": {
+            "theme": 7,
+            "set": 1
+          },
+          "8-2a": {
+            "theme": 7,
+            "set": 1
+          }
+        },
+        "lostLevels": {
+          "11normal": {
+            "theme": 2,
+            "set": 1
+          },
+          "11intro": {
+            "theme": 2,
+            "set": 1
+          },
+          "11platform": {
+            "theme": 2,
+            "set": 1
+          },
+          "12normal": {
+            "theme": 5,
+            "set": 2
+          },
+          "12cheepCheep": {
+            "theme": 5,
+            "set": 1
+          },
+          "12platform": {
+            "theme": 5,
+            "set": 1
+          },
+          "12castle": {
+            "theme": 5,
+            "set": 3
+          },
+          "13castle": {
+            "theme": 8,
+            "set": 1
+          },
+          "8-2b": {
+            "theme": 3,
+            "set": 1
+          },
+          "8-3a": {
+            "theme": 3,
+            "set": 1
+          },
+          "10-3a": {
+            "theme": 3,
+            "set": 1
+          },
+          "9-3a": {
+            "theme": 7,
+            "set": 1
+          },
+          "13-3a": {
+            "theme": 7,
+            "set": 1
+          },
+          "13-4b": {
+            "theme": 7,
+            "set": 1
+          },
+          "13-1a": {
+            "theme": 6,
+            "set": 1
+          },
+          "13-2a": {
+            "theme": 6,
+            "set": 2
+          }
+        }
+      }
+    },
+    "16": {
+      "gameClass": "GameSuperMarioBrosAllNightNippon",
+      "default": {
+        "normal": {
+          "theme": 1,
+          "set": 1
+        },
+        "intro": {
+          "theme": 1,
+          "set": 1
+        },
+        "platform": {
+          "theme": 1,
+          "set": 1
+        },
+        "cheepCheep": {
+          "theme": 1,
+          "set": 1
+        },
+        "underGround": {
+          "theme": 1,
+          "set": 6
+        },
+        "pipeBonus": {
+          "theme": 1,
+          "set": 6
+        },
+        "coinHeaven": {
+          "theme": 3,
+          "set": 1
+        },
+        "castle": {
+          "theme": 5,
+          "set": 1
+        },
+        "water": {
+          "theme": 4,
+          "set": 1
+        },
+        "1normal": {
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "1intro": {
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "1platform": {
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "3normal": {
+          "theme": 1,
+          "set": 4,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "3platform": {
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "3coinHeaven": {
+          "theme": 3,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "4normal": {
+          "theme": 2,
+          "set": 1
+        },
+        "4platform": {
+          "theme": 2,
+          "set": 2
+        },
+        "5normal": {
+          "theme": 1,
+          "set": 3
+        },
+        "6normal": {
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6coinHeaven": {
+          "theme": 3,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "6platform": {
+          "theme": 1,
+          "set": 5,
+          "musicType": "MT_DARK_EPIC"
+        },
+        "7normal": {
+          "theme": 1,
+          "set": 3
+        },
+        "8water": {
+          "theme": 5,
+          "set": 2
+        },
+        "7-2c": {
+          "theme": 1,
+          "set": 1
+        }
+      },
+      "packs": {
+        "special": {
+          "8platform": {
+            "theme": 2,
+            "set": 2
+          },
+          "2-2c": {
+            "theme": 1,
+            "set": 9
+          },
+          "3-1b": {
+            "theme": 4,
+            "set": 2
+          },
+          "6-2e": {
+            "theme": 4,
+            "set": 2
+          },
+          "3-2b": {
+            "theme": 2,
+            "set": 2
+          },
+          "8-3c": {
+            "theme": 2,
+            "set": 2
+          },
+          "4-1b": {
+            "theme": 3,
+            "set": 1
+          },
+          "4-3b": {
+            "theme": 3,
+            "set": 3
+          },
+          "6-2c": {
+            "theme": 1,
+            "set": 7
+          },
+          "8-2b": {
+            "theme": 4,
+            "set": 1
+          },
+          "8-2c": {
+            "theme": 1,
+            "set": 8
+          }
+        },
+        "lostLevels": {
+          "2normal": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "2cheepCheep": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "3normal": {
+            "theme": 1,
+            "set": 3
+          },
+          "3platform": {
+            "theme": 1,
+            "set": 3
+          },
+          "3coinHeaven": {
+            "theme": 3,
+            "set": 1
+          },
+          "4platform": {
+            "theme": 1,
+            "set": 1
+          },
+          "5normal": {
+            "theme": 1,
+            "set": 3
+          },
+          "6normal": {
+            "theme": 1,
+            "set": 1
+          },
+          "7normal": {
+            "theme": 1,
+            "set": 4,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "7platform": {
+            "theme": 1,
+            "set": 5,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "8normal": {
+            "theme": 2,
+            "set": 2
+          },
+          "8platform": {
+            "theme": 6,
+            "set": 1
+          },
+          "9water": {
+            "theme": 7,
+            "set": 1
+          },
+          "9coinHeaven": {
+            "theme": 3,
+            "set": 4
+          },
+          "10normal": {
+            "theme": 2,
+            "set": 2
+          },
+          "10platform": {
+            "theme": 2,
+            "set": 2
+          },
+          "12normal": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12platform": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "12cheepCheep": {
+            "theme": 1,
+            "set": 2,
+            "musicType": "MT_DARK_EPIC"
+          },
+          "13normal": {
+            "theme": 1,
+            "set": 3
+          },
+          "3-2a": {
+            "theme": 1,
+            "set": 1
+          },
+          "3-2c": {
+            "theme": 1,
+            "set": 1
+          },
+          "5-2a": {
+            "theme": 1,
+            "set": 1
+          },
+          "5-2c": {
+            "theme": 1,
+            "set": 1
+          },
+          "5-2d": {
+            "theme": 1,
+            "set": 1
+          },
+          "10-2a": {
+            "theme": 1,
+            "set": 1
+          },
+          "13-4b": {
+            "theme": 1,
+            "set": 1
+          },
+          "8-1a": {
+            "theme": 1,
+            "set": 3
+          },
+          "8-1c": {
+            "theme": 1,
+            "set": 3
+          },
+          "8-1b": {
+            "theme": 4,
+            "set": 1
+          },
+          "8-4b": {
+            "theme": 5,
+            "set": 1
+          },
+          "9-3a": {
+            "theme": 8,
+            "set": 1
+          },
+          "9-4a": {
+            "theme": 7,
+            "set": 2
+          },
+          "10-2c": {
+            "theme": 2,
+            "set": 1
+          },
+          "11-4b": {
+            "theme": 6,
+            "set": 1
+          },
+          "12-3a": {
+            "theme": 1,
+            "set": 5,
+            "musicType": "MT_DARK_EPIC"
+          }
+        }
+      }
+    }
+  }
+}

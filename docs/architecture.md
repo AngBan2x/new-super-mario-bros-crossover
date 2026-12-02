@@ -33,9 +33,11 @@
 
 | Path | Purpose |
 | --- | --- |
-| `scripts/extract_smbc_assets.py` | Offline Python 3 extractor verifying SMBC Flash signatures (`HRect`, `SkinMask`, `BmdInfo_*`), exporting PNG sheets, WAV/MP3 SFX, JSON clip/frame/hitbox manifests, and sanitized campaign XMLs. |
+| `scripts/extract_smbc_assets.py` | Offline Python 3 extractor verifying SMBC Flash signatures (`HRect`, `SkinMask`, `BmdInfo_*`), exporting PNG sheets, Tag 14 WAV/MP3 SFX, Tag 87 console music binaries (`SPC`/`NSF`/`NSFE`/`GBS`/`SAP`/`KSS`), JSON clip/frame/hitbox manifests, and sanitized campaign XMLs. |
+| `scripts/generate_as3_tables.py` | Parses canonical AS3 files (`GraphicsManager.as`, `MapInfo.as`, `EnemyInfo.as`, `InterfaceInfo.as`, `characters/*.as`, `Game*.as`) into `src/data/recolorRects.json` and `src/data/themeTables.json`. |
 | `src/types.ts` | Canonical TypeScript interfaces for levels, tiles, heroes, enemies, projectiles, pickups, settings, and screen states. |
 | `src/data/catalog.ts` | Static game metadata (`512×480` native stage constants, `32px` tile grid, `2×` bitmap scale, 10 hero stats & skins, 17 map skin sets, AS3 theme resolver). |
+| `src/data/recolorRects.json` & `themeTables.json` | Exact AS3 `GraphicsManager` rect-scoped recolor bounds and `Games`/`Game*.as` per-map-skin area palette & music-type overrides. |
 | `src/engine/assets.ts` | Browser asset loader, AS3 palette swapper (`Palette.as` color markers), Game Boy filter, and hierarchical MovieClip drawer. |
 | `src/engine/levelData.ts` | Parses SMB / Lost Levels / Special XML files (`&&` modifiers, `()` stacked cell tokens), computes 8-neighbor auto-tile variants (`SimpleGround.as`), and manages custom level serialization. |
 | `src/engine/levels.ts` | Instantiates playable `GameState` from a `ParsedLevel`, handling difficulty/trait token filtering (`WideCharacter`, `BadSwimmer`, `charHorz`, `charVert`, `HideOnDifficulties`). |

@@ -1,0 +1,2072 @@
+{
+  "themeRects": {
+    "1": [
+      1,
+      7,
+      220,
+      237
+    ],
+    "2": [
+      222,
+      7,
+      220,
+      237
+    ],
+    "3": [
+      443,
+      7,
+      220,
+      237
+    ],
+    "4": [
+      664,
+      7,
+      220,
+      237
+    ],
+    "5": [
+      1,
+      245,
+      220,
+      237
+    ],
+    "6": [
+      222,
+      245,
+      220,
+      237
+    ],
+    "7": [
+      443,
+      245,
+      220,
+      237
+    ],
+    "8": [
+      664,
+      245,
+      220,
+      237
+    ],
+    "9": [
+      1,
+      483,
+      220,
+      237
+    ],
+    "10": [
+      222,
+      483,
+      220,
+      237
+    ],
+    "11": [
+      443,
+      483,
+      220,
+      237
+    ],
+    "12": [
+      664,
+      483,
+      220,
+      237
+    ],
+    "13": [
+      1,
+      721,
+      220,
+      237
+    ],
+    "14": [
+      222,
+      721,
+      220,
+      237
+    ],
+    "15": [
+      443,
+      721,
+      220,
+      237
+    ],
+    "16": [
+      664,
+      721,
+      220,
+      237
+    ]
+  },
+  "map": {
+    "1": {
+      "name": "GroundNormal",
+      "rects": [
+        [
+          1,
+          24,
+          67,
+          67
+        ],
+        [
+          69,
+          7,
+          84,
+          84
+        ]
+      ],
+      "recolor": true
+    },
+    "2": {
+      "name": "BlockNormal",
+      "rects": [
+        [
+          1,
+          92,
+          67,
+          67
+        ],
+        [
+          69,
+          92,
+          84,
+          84
+        ]
+      ],
+      "recolor": true
+    },
+    "3": {
+      "name": "Grass",
+      "rects": [
+        [
+          154,
+          7,
+          67,
+          50
+        ]
+      ],
+      "recolor": true
+    },
+    "4": {
+      "name": "Fence",
+      "rects": [
+        [
+          188,
+          109,
+          16,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "5": {
+      "name": "TreeTall",
+      "rects": [
+        [
+          154,
+          58,
+          16,
+          67
+        ]
+      ],
+      "recolor": true
+    },
+    "6": {
+      "name": "TreeShort",
+      "rects": [
+        [
+          171,
+          75,
+          16,
+          50
+        ]
+      ],
+      "recolor": true
+    },
+    "11": {
+      "name": "Railing",
+      "rects": [
+        [
+          171,
+          58,
+          50,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "10": {
+      "name": "MovingPlatform",
+      "rects": [
+        [
+          1,
+          194,
+          103,
+          33
+        ],
+        [
+          103,
+          194,
+          67,
+          33
+        ],
+        [
+          171,
+          194,
+          33,
+          33
+        ]
+      ],
+      "recolor": true
+    },
+    "7": {
+      "name": "StandardPlatform",
+      "rects": [
+        [
+          154,
+          126,
+          67,
+          50
+        ]
+      ],
+      "recolor": true
+    },
+    "8": {
+      "name": "CoralHorizontal",
+      "rects": [
+        [
+          52,
+          177,
+          67,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "9": {
+      "name": "CoralVertical",
+      "rects": [
+        [
+          120,
+          77,
+          67,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "13": {
+      "name": "BowserBridge",
+      "rects": [
+        [
+          52,
+          160,
+          16,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "14": {
+      "name": "FlagPoleBlock",
+      "rects": [
+        [
+          1,
+          177,
+          16,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "15": {
+      "name": "FireBarBlock",
+      "rects": [
+        [
+          18,
+          177,
+          16,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "12": {
+      "name": "AlternatingBrickSet",
+      "rects": [
+        [
+          1,
+          160,
+          50,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "16": {
+      "name": "ThinGround",
+      "rects": [
+        [
+          120,
+          177,
+          67,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "17": {
+      "name": "SinglePieceGround",
+      "rects": [
+        [
+          35,
+          177,
+          16,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "40": {
+      "name": "Pipe",
+      "rects": [
+        [
+          392,
+          109,
+          67,
+          84
+        ]
+      ],
+      "recolor": true
+    },
+    "41": {
+      "name": "Hill",
+      "rects": [
+        [
+          188,
+          41,
+          50,
+          33
+        ],
+        [
+          171,
+          75,
+          84,
+          50
+        ],
+        [
+          477,
+          143,
+          118,
+          67
+        ]
+      ],
+      "recolor": true
+    },
+    "42": {
+      "name": "Cloud",
+      "rects": [
+        [
+          239,
+          41,
+          84,
+          33
+        ],
+        [
+          256,
+          75,
+          67,
+          33
+        ],
+        [
+          460,
+          194,
+          16,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "43": {
+      "name": "Mushroom",
+      "rects": [
+        [
+          324,
+          7,
+          67,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "45": {
+      "name": "FireFlower",
+      "rects": [
+        [
+          324,
+          58,
+          67,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "44": {
+      "name": "PoisonMushroom",
+      "rects": [
+        [
+          324,
+          24,
+          67,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "46": {
+      "name": "OneUp",
+      "rects": [
+        [
+          324,
+          41,
+          67,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "47": {
+      "name": "Star",
+      "rects": [
+        [
+          324,
+          75,
+          67,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "48": {
+      "name": "YoshiEgg",
+      "rects": [
+        [
+          324,
+          160,
+          16,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "49": {
+      "name": "SpringGreen",
+      "rects": [
+        [
+          477,
+          7,
+          50,
+          33
+        ]
+      ],
+      "recolor": true
+    },
+    "50": {
+      "name": "SpringRed",
+      "rects": [
+        [
+          477,
+          41,
+          50,
+          33
+        ]
+      ],
+      "recolor": true
+    },
+    "51": {
+      "name": "Brick",
+      "rects": [
+        [
+          409,
+          7,
+          67,
+          33
+        ]
+      ],
+      "recolor": true
+    },
+    "52": {
+      "name": "BrickHitResting",
+      "rects": [
+        [
+          392,
+          7,
+          16,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "53": {
+      "name": "BrickHitMoving",
+      "rects": [
+        [
+          392,
+          24,
+          16,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "54": {
+      "name": "ItemBlockHitResting",
+      "rects": [
+        [
+          392,
+          41,
+          16,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "55": {
+      "name": "ItemBlock",
+      "rects": [
+        [
+          409,
+          41,
+          67,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "56": {
+      "name": "Vine",
+      "rects": [
+        [
+          460,
+          58,
+          16,
+          135
+        ]
+      ],
+      "recolor": true
+    },
+    "57": {
+      "name": "Coin",
+      "rects": [
+        [
+          324,
+          92,
+          67,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "58": {
+      "name": "FlyingCoin",
+      "rects": [
+        [
+          324,
+          109,
+          67,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "59": {
+      "name": "RedCoin",
+      "rects": [
+        [
+          324,
+          143,
+          67,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "60": {
+      "name": "BowserAxe",
+      "rects": [
+        [
+          324,
+          126,
+          67,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "61": {
+      "name": "BrickPiece",
+      "rects": [
+        [
+          392,
+          194,
+          33,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "62": {
+      "name": "WaterSwimStage",
+      "rects": [
+        [
+          171,
+          126,
+          135,
+          33
+        ],
+        [
+          307,
+          143,
+          16,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "63": {
+      "name": "WaterRegularStage",
+      "rects": [
+        [
+          171,
+          160,
+          152,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "64": {
+      "name": "Lava",
+      "rects": [
+        [
+          171,
+          177,
+          152,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "65": {
+      "name": "Firework",
+      "rects": [
+        [
+          188,
+          7,
+          135,
+          33
+        ]
+      ],
+      "recolor": true
+    },
+    "66": {
+      "name": "CoinExplosion",
+      "rects": [
+        [
+          409,
+          58,
+          50,
+          16
+        ],
+        [
+          392,
+          75,
+          67,
+          33
+        ]
+      ],
+      "recolor": true
+    },
+    "67": {
+      "name": "BowserBridgeBreak",
+      "rects": [
+        [
+          477,
+          75,
+          50,
+          67
+        ]
+      ],
+      "recolor": true
+    },
+    "68": {
+      "name": "Pully",
+      "rects": [
+        [
+          256,
+          109,
+          67,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "69": {
+      "name": "Canon",
+      "rects": [
+        [
+          528,
+          92,
+          16,
+          50
+        ]
+      ],
+      "recolor": true
+    },
+    "70": {
+      "name": "FlagPole",
+      "rects": [
+        [
+          103,
+          58,
+          16,
+          33
+        ]
+      ],
+      "recolor": true
+    },
+    "71": {
+      "name": "Flag",
+      "rects": [
+        [
+          120,
+          58,
+          50,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "73": {
+      "name": "CastleBig",
+      "rects": [
+        [
+          1,
+          7,
+          101,
+          84
+        ]
+      ],
+      "recolor": true
+    },
+    "74": {
+      "name": "CastleSmall",
+      "rects": [
+        [
+          1,
+          92,
+          169,
+          101
+        ]
+      ],
+      "recolor": true
+    },
+    "75": {
+      "name": "Leaf",
+      "rects": [
+        [
+          341,
+          160,
+          33,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "76": {
+      "name": "AxeObtained",
+      "rects": [
+        [
+          324,
+          143,
+          67,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "77": {
+      "name": "HudsonBee",
+      "rects": [
+        [
+          528,
+          7,
+          67,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "78": {
+      "name": "Hammer",
+      "rects": [
+        [
+          528,
+          24,
+          67,
+          16
+        ],
+        [
+          426,
+          194,
+          33,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "79": {
+      "name": "Wing",
+      "rects": [
+        [
+          528,
+          41,
+          67,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "80": {
+      "name": "Clock",
+      "rects": [
+        [
+          528,
+          58,
+          67,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "81": {
+      "name": "LuckyStar",
+      "rects": [
+        [
+          528,
+          75,
+          67,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "82": {
+      "name": "ExplodingRabbitPowerup",
+      "rects": [
+        [
+          324,
+          194,
+          67,
+          16
+        ]
+      ],
+      "recolor": true
+    },
+    "83": {
+      "name": "BrickWall",
+      "rects": [
+        [
+          103,
+          7,
+          50,
+          33
+        ]
+      ],
+      "recolor": true
+    }
+  },
+  "enemy": {
+    "1": {
+      "name": "Goomba",
+      "rects": [
+        [
+          26,
+          7,
+          74,
+          24
+        ]
+      ],
+      "recolor": true
+    },
+    "2": {
+      "name": "Beetle",
+      "rects": [
+        [
+          26,
+          32,
+          74,
+          49
+        ]
+      ],
+      "recolor": true
+    },
+    "3": {
+      "name": "SpikeTop",
+      "rects": [
+        [
+          126,
+          7,
+          49,
+          24
+        ]
+      ],
+      "recolor": true
+    },
+    "4": {
+      "name": "Spiney",
+      "rects": [
+        [
+          126,
+          32,
+          49,
+          49
+        ]
+      ],
+      "recolor": true
+    },
+    "5": {
+      "name": "KoopaGreen",
+      "rects": [
+        [
+          26,
+          82,
+          99,
+          49
+        ],
+        [
+          1,
+          132,
+          124,
+          24
+        ]
+      ],
+      "recolor": true
+    },
+    "6": {
+      "name": "KoopaRed",
+      "rects": [
+        [
+          151,
+          82,
+          99,
+          49
+        ],
+        [
+          126,
+          132,
+          124,
+          24
+        ]
+      ],
+      "recolor": true
+    },
+    "7": {
+      "name": "PiranhaGreen",
+      "rects": [
+        [
+          251,
+          7,
+          49,
+          49
+        ]
+      ],
+      "recolor": true
+    },
+    "8": {
+      "name": "PiranhaRed",
+      "rects": [
+        [
+          326,
+          7,
+          49,
+          49
+        ]
+      ],
+      "recolor": true
+    },
+    "9": {
+      "name": "Bloopa",
+      "rects": [
+        [
+          376,
+          7,
+          49,
+          49
+        ]
+      ],
+      "recolor": true
+    },
+    "10": {
+      "name": "CheepFast",
+      "rects": [
+        [
+          201,
+          7,
+          49,
+          24
+        ]
+      ],
+      "recolor": true
+    },
+    "11": {
+      "name": "CheepSlow",
+      "rects": [
+        [
+          201,
+          32,
+          49,
+          24
+        ]
+      ],
+      "recolor": true
+    },
+    "12": {
+      "name": "CheepFlying",
+      "rects": [
+        [
+          201,
+          57,
+          49,
+          24
+        ]
+      ],
+      "recolor": true
+    },
+    "13": {
+      "name": "HammerBro",
+      "rects": [
+        [
+          276,
+          57,
+          99,
+          49
+        ]
+      ],
+      "recolor": true
+    },
+    "14": {
+      "name": "Lakitu",
+      "rects": [
+        [
+          451,
+          7,
+          49,
+          49
+        ]
+      ],
+      "recolor": true
+    },
+    "15": {
+      "name": "BulletBill",
+      "rects": [
+        [
+          251,
+          107,
+          99,
+          24
+        ]
+      ],
+      "recolor": true
+    },
+    "16": {
+      "name": "Bowser",
+      "rects": [
+        [
+          51,
+          157,
+          449,
+          49
+        ],
+        [
+          1,
+          207,
+          199,
+          49
+        ]
+      ],
+      "recolor": true
+    },
+    "17": {
+      "name": "Hammer",
+      "rects": [
+        [
+          376,
+          82,
+          24,
+          24
+        ],
+        [
+          401,
+          57,
+          49,
+          49
+        ]
+      ],
+      "recolor": true
+    },
+    "18": {
+      "name": "Podoboo",
+      "rects": [
+        [
+          351,
+          107,
+          74,
+          24
+        ]
+      ],
+      "recolor": true
+    },
+    "19": {
+      "name": "FireBar",
+      "rects": [
+        [
+          451,
+          107,
+          49,
+          49
+        ]
+      ],
+      "recolor": true
+    },
+    "20": {
+      "name": "BowserFireball",
+      "rects": [
+        [
+          201,
+          207,
+          174,
+          24
+        ]
+      ],
+      "recolor": true
+    },
+    "21": {
+      "name": "HammerBowser",
+      "rects": [
+        [
+          1,
+          157,
+          49,
+          49
+        ]
+      ],
+      "recolor": true
+    },
+    "22": {
+      "name": "Crab",
+      "rects": [
+        [
+          1,
+          257,
+          99,
+          24
+        ]
+      ],
+      "recolor": true
+    },
+    "23": {
+      "name": "Fly",
+      "rects": [
+        [
+          101,
+          257,
+          74,
+          24
+        ]
+      ],
+      "recolor": true
+    },
+    "24": {
+      "name": "FireEnemy",
+      "rects": [
+        [
+          176,
+          257,
+          99,
+          24
+        ]
+      ],
+      "recolor": true
+    },
+    "25": {
+      "name": "Barrel",
+      "rects": [
+        [
+          276,
+          257,
+          99,
+          24
+        ]
+      ],
+      "recolor": true
+    },
+    "26": {
+      "name": "Icicle",
+      "rects": [
+        [
+          376,
+          257,
+          99,
+          24
+        ]
+      ],
+      "recolor": true
+    },
+    "27": {
+      "name": "BowserFake",
+      "rects": [
+        [
+          51,
+          282,
+          449,
+          49
+        ]
+      ],
+      "recolor": true
+    },
+    "28": {
+      "name": "HammerBowserFake",
+      "rects": [
+        [
+          1,
+          282,
+          49,
+          49
+        ]
+      ],
+      "recolor": true
+    },
+    "29": {
+      "name": "BowserFakeFireBall",
+      "rects": [
+        [
+          201,
+          232,
+          174,
+          24
+        ]
+      ],
+      "recolor": true
+    }
+  },
+  "interface": {
+    "1": {
+      "name": "CoinSymbol",
+      "rects": [
+        [
+          137,
+          47,
+          39,
+          10
+        ]
+      ],
+      "recolor": true
+    },
+    "2": {
+      "name": "FontCharMenu",
+      "rects": [
+        [
+          1,
+          7,
+          125,
+          62
+        ]
+      ],
+      "recolor": false
+    },
+    "3": {
+      "name": "FontCharHud",
+      "rects": [
+        [
+          127,
+          7,
+          119,
+          39
+        ]
+      ],
+      "recolor": true
+    },
+    "4": {
+      "name": "MushroomSelector",
+      "rects": [
+        [
+          168,
+          59,
+          45,
+          9
+        ]
+      ],
+      "recolor": false
+    },
+    "5": {
+      "name": "FontCharScore",
+      "rects": [
+        [
+          177,
+          47,
+          69,
+          10
+        ]
+      ],
+      "recolor": true
+    },
+    "6": {
+      "name": "CharSelector",
+      "rects": [
+        [
+          16,
+          70,
+          107,
+          26
+        ]
+      ],
+      "recolor": true
+    },
+    "7": {
+      "name": "CharSelectorRevive",
+      "rects": [
+        [
+          16,
+          97,
+          107,
+          26
+        ]
+      ],
+      "recolor": true
+    },
+    "8": {
+      "name": "FontOneUp",
+      "rects": [
+        [
+          127,
+          58,
+          27,
+          11
+        ]
+      ],
+      "recolor": true
+    }
+  },
+  "character": {
+    "bill": {
+      "1": {
+        "name": "IND_CI_Bill",
+        "rects": [
+          [
+            59,
+            7,
+            289,
+            173
+          ]
+        ],
+        "recolor": true
+      }
+    },
+    "link": {
+      "1": {
+        "name": "IND_CI_Link",
+        "rects": [
+          [
+            1,
+            7,
+            23,
+            23
+          ],
+          [
+            25,
+            7,
+            191,
+            71
+          ]
+        ],
+        "recolor": true
+      },
+      "6": {
+        "name": "IND_CI_Portrait",
+        "rects": [
+          [
+            217,
+            7,
+            24,
+            24
+          ]
+        ],
+        "recolor": true
+      },
+      "8": {
+        "name": "IND_CI_LinkEnemyExplosion",
+        "rects": [
+          [
+            1,
+            103,
+            47,
+            23
+          ]
+        ],
+        "recolor": true
+      }
+    },
+    "mario": {
+      "1": {
+        "name": "IND_CI_Mario",
+        "rects": [
+          [
+            36,
+            1,
+            454,
+            230
+          ],
+          [
+            36,
+            232,
+            104,
+            49
+          ],
+          [
+            456,
+            232,
+            34,
+            49
+          ]
+        ],
+        "recolor": true
+      },
+      "6": {
+        "name": "IND_CI_MarioFireBall",
+        "rects": [
+          [
+            176,
+            232,
+            244,
+            24
+          ]
+        ],
+        "recolor": true
+      },
+      "7": {
+        "name": "IND_CI_MarioFireFlowerNormal",
+        "rects": [
+          [
+            176,
+            232,
+            244,
+            24
+          ]
+        ],
+        "recolor": true
+      },
+      "9": {
+        "name": "IND_CI_MarioStar",
+        "rects": [
+          [
+            176,
+            232,
+            244,
+            24
+          ]
+        ],
+        "recolor": true
+      },
+      "4": {
+        "name": "IND_CI_MarioPortrait",
+        "rects": [
+          [
+            6,
+            2,
+            24,
+            24
+          ]
+        ],
+        "recolor": true
+      }
+    },
+    "luigi": {
+      "1": {
+        "name": "IND_CI_Mario",
+        "rects": [
+          [
+            36,
+            1,
+            454,
+            230
+          ],
+          [
+            36,
+            232,
+            104,
+            49
+          ],
+          [
+            456,
+            232,
+            34,
+            49
+          ]
+        ],
+        "recolor": true
+      },
+      "6": {
+        "name": "IND_CI_MarioFireBall",
+        "rects": [
+          [
+            176,
+            232,
+            244,
+            24
+          ]
+        ],
+        "recolor": true
+      },
+      "7": {
+        "name": "IND_CI_MarioFireFlowerNormal",
+        "rects": [
+          [
+            176,
+            232,
+            244,
+            24
+          ]
+        ],
+        "recolor": true
+      },
+      "9": {
+        "name": "IND_CI_MarioStar",
+        "rects": [
+          [
+            176,
+            232,
+            244,
+            24
+          ]
+        ],
+        "recolor": true
+      },
+      "4": {
+        "name": "IND_CI_MarioPortrait",
+        "rects": [
+          [
+            6,
+            2,
+            24,
+            24
+          ]
+        ],
+        "recolor": true
+      }
+    },
+    "megaMan": {
+      "2": {
+        "name": "IND_CI_MegaManFlash",
+        "rects": [
+          [
+            37,
+            7,
+            287,
+            107
+          ],
+          [
+            289,
+            115,
+            35,
+            143
+          ]
+        ],
+        "recolor": true
+      },
+      "4": {
+        "name": "IND_CI_MegaManChargeMegaBuster",
+        "rects": [
+          [
+            37,
+            7,
+            287,
+            107
+          ],
+          [
+            289,
+            115,
+            35,
+            143
+          ]
+        ],
+        "recolor": true
+      },
+      "5": {
+        "name": "IND_CI_MegaManChargeMagmaBazooka",
+        "rects": [
+          [
+            37,
+            7,
+            287,
+            107
+          ],
+          [
+            289,
+            115,
+            35,
+            143
+          ]
+        ],
+        "recolor": true
+      },
+      "6": {
+        "name": "IND_CI_Portrait",
+        "rects": [
+          [
+            6,
+            12,
+            24,
+            24
+          ]
+        ],
+        "recolor": true
+      },
+      "7": {
+        "name": "IND_CI_Energy",
+        "rects": [
+          [
+            37,
+            115,
+            35,
+            35
+          ],
+          [
+            325,
+            7,
+            35,
+            71
+          ],
+          [
+            325,
+            223,
+            35,
+            35
+          ]
+        ],
+        "recolor": true
+      },
+      "1": {
+        "name": "IND_CI_MegaManSuitColors",
+        "rects": [
+          [
+            37,
+            7,
+            287,
+            107
+          ],
+          [
+            289,
+            115,
+            35,
+            143
+          ]
+        ],
+        "recolor": true
+      }
+    },
+    "bass": {
+      "2": {
+        "name": "IND_CI_MegaManFlash",
+        "rects": [
+          [
+            37,
+            7,
+            287,
+            107
+          ],
+          [
+            289,
+            115,
+            35,
+            143
+          ]
+        ],
+        "recolor": true
+      },
+      "4": {
+        "name": "IND_CI_MegaManChargeMegaBuster",
+        "rects": [
+          [
+            37,
+            7,
+            287,
+            107
+          ],
+          [
+            289,
+            115,
+            35,
+            143
+          ]
+        ],
+        "recolor": true
+      },
+      "5": {
+        "name": "IND_CI_MegaManChargeMagmaBazooka",
+        "rects": [
+          [
+            37,
+            7,
+            287,
+            107
+          ],
+          [
+            289,
+            115,
+            35,
+            143
+          ]
+        ],
+        "recolor": true
+      },
+      "6": {
+        "name": "IND_CI_Portrait",
+        "rects": [
+          [
+            6,
+            12,
+            24,
+            24
+          ]
+        ],
+        "recolor": true
+      },
+      "7": {
+        "name": "IND_CI_Energy",
+        "rects": [
+          [
+            37,
+            115,
+            35,
+            35
+          ],
+          [
+            325,
+            7,
+            35,
+            71
+          ],
+          [
+            325,
+            223,
+            35,
+            35
+          ]
+        ],
+        "recolor": true
+      },
+      "1": {
+        "name": "IND_CI_MegaManSuitColors",
+        "rects": [
+          [
+            37,
+            7,
+            287,
+            107
+          ],
+          [
+            73,
+            115,
+            179,
+            35
+          ],
+          [
+            289,
+            115,
+            35,
+            143
+          ]
+        ],
+        "recolor": true
+      }
+    },
+    "ryu": {
+      "1": {
+        "name": "IND_CI_Ryu",
+        "rects": [
+          [
+            1,
+            50,
+            42,
+            171
+          ],
+          [
+            44,
+            7,
+            171,
+            214
+          ],
+          [
+            216,
+            7,
+            85,
+            257
+          ]
+        ],
+        "recolor": true
+      }
+    },
+    "samus": {
+      "1": {
+        "name": "IND_CI_Samus",
+        "rects": [
+          [
+            26,
+            7,
+            374,
+            249
+          ],
+          [
+            1,
+            32,
+            24,
+            224
+          ]
+        ],
+        "recolor": true
+      },
+      "5": {
+        "name": "IND_CI_SamusPortrait",
+        "rects": [
+          [
+            1,
+            7,
+            24,
+            24
+          ]
+        ],
+        "recolor": true
+      },
+      "6": {
+        "name": "IND_CI_SamusVariaSuit",
+        "rects": [
+          [
+            1,
+            282,
+            24,
+            24
+          ]
+        ],
+        "recolor": true
+      },
+      "7": {
+        "name": "IND_CI_SamusLongBeam",
+        "rects": [
+          [
+            26,
+            282,
+            24,
+            24
+          ]
+        ],
+        "recolor": true
+      },
+      "8": {
+        "name": "IND_CI_SamusIceBeam",
+        "rects": [
+          [
+            51,
+            282,
+            24,
+            24
+          ]
+        ],
+        "recolor": true
+      },
+      "9": {
+        "name": "IND_CI_SamusWaveBeam",
+        "rects": [
+          [
+            76,
+            282,
+            24,
+            24
+          ]
+        ],
+        "recolor": true
+      },
+      "10": {
+        "name": "IND_CI_SamusMorphBall",
+        "rects": [
+          [
+            101,
+            282,
+            24,
+            24
+          ]
+        ],
+        "recolor": true
+      },
+      "11": {
+        "name": "IND_CI_SamusBomb",
+        "rects": [
+          [
+            126,
+            282,
+            24,
+            24
+          ]
+        ],
+        "recolor": true
+      },
+      "12": {
+        "name": "IND_CI_SamusMissile",
+        "rects": [
+          [
+            151,
+            282,
+            24,
+            24
+          ]
+        ],
+        "recolor": true
+      },
+      "13": {
+        "name": "IND_CI_SamusMissileExpansion",
+        "rects": [
+          [
+            176,
+            282,
+            24,
+            24
+          ]
+        ],
+        "recolor": true
+      },
+      "14": {
+        "name": "IND_CI_SamusHighJump",
+        "rects": [
+          [
+            201,
+            282,
+            24,
+            24
+          ]
+        ],
+        "recolor": true
+      },
+      "15": {
+        "name": "IND_CI_SamusScrewAttack",
+        "rects": [
+          [
+            226,
+            282,
+            24,
+            24
+          ]
+        ],
+        "recolor": true
+      },
+      "16": {
+        "name": "IND_CI_SamusMissileAmmo",
+        "rects": [
+          [
+            326,
+            282,
+            24,
+            24
+          ]
+        ],
+        "recolor": true
+      }
+    },
+    "simon": {
+      "1": {
+        "name": "IND_CI_Simon",
+        "rects": [
+          [
+            1,
+            7,
+            293,
+            83
+          ]
+        ],
+        "recolor": true
+      },
+      "5": {
+        "name": "IND_CI_SimonWhipMid",
+        "rects": [
+          [
+            43,
+            91,
+            20,
+            62
+          ],
+          [
+            85,
+            112,
+            62,
+            20
+          ]
+        ],
+        "recolor": true
+      },
+      "6": {
+        "name": "IND_CI_SimonWhip",
+        "rects": [
+          [
+            64,
+            91,
+            20,
+            62
+          ],
+          [
+            85,
+            133,
+            62,
+            20
+          ]
+        ],
+        "recolor": true
+      }
+    },
+    "sophia": {
+      "1": {
+        "name": "IND_CI_Sophia",
+        "rects": [
+          [
+            22,
+            7,
+            209,
+            83
+          ],
+          [
+            211,
+            112,
+            20,
+            41
+          ]
+        ],
+        "recolor": true
+      },
+      "8": {
+        "name": "IND_CI_SophiaBullet",
+        "rects": [
+          [
+            22,
+            196,
+            209,
+            20
+          ],
+          [
+            211,
+            7,
+            20,
+            41
+          ]
+        ],
+        "recolor": true
+      }
+    }
+  }
+}

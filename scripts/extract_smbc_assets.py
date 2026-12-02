@@ -25,6 +25,7 @@ XML_SRC_DIR = ROOT / "assets" / "documents"
 OUT_DIR = ROOT / "public" / "assets" / "extracted"
 IMG_DIR = OUT_DIR / "images"
 SFX_DIR = OUT_DIR / "sfx"
+MUSIC_DIR = OUT_DIR / "music"
 CAMP_DIR = OUT_DIR / "campaigns"
 
 BMD_SCALE = 2.0
@@ -576,6 +577,7 @@ def check_extracted_assets() -> bool:
         OUT_DIR / "assets-manifest.json",
         OUT_DIR / "sprites-manifest.json",
         OUT_DIR / "sfx-manifest.json",
+        OUT_DIR / "music-manifest.json",
         OUT_DIR / "campaigns-index.json",
         CAMP_DIR / "levelDataSmb.xml",
         CAMP_DIR / "levelDataLostLevels.xml",
@@ -593,6 +595,7 @@ def check_extracted_assets() -> bool:
         sm = json.loads((OUT_DIR / "sprites-manifest.json").read_text(encoding="utf-8"))
         ci = json.loads((OUT_DIR / "campaigns-index.json").read_text(encoding="utf-8"))
         sfx = json.loads((OUT_DIR / "sfx-manifest.json").read_text(encoding="utf-8"))
+        mus = json.loads((OUT_DIR / "music-manifest.json").read_text(encoding="utf-8"))
     except Exception as exc:
         print(f"Failed to parse extracted JSON manifests: {exc}")
         return False
@@ -601,15 +604,25 @@ def check_extracted_assets() -> bool:
     has_clips = isinstance(sm, dict) and len(sm) >= 100
     has_campaigns = isinstance(ci, list) and len(ci) >= 3
     has_sfx = isinstance(sfx, dict) and len(sfx) >= 1
+    has_music = isinstance(mus, dict) and len(mus) >= 400
     required_direct_clips = ["HammerBro", "Lakitu", "BulletBill", "Bloopa"]
     missing_direct = [name for name in required_direct_clips if name not in sm or not sm[name].get("frames")]
-    if not (has_core_bmd and has_clips and has_campaigns and has_sfx) or missing_direct:
-        print(f"Extracted SMBC manifests failed structural validation. Missing clips: {missing_direct}")
+    if not (has_core_bmd and has_clips and has_campaigns and has_sfx and has_music) or missing_direct:
+        print(
+            f"Extracted SMBC manifests failed structural validation. "
+            f"Missing clips: {missing_direct}, musicCount={len(mus) if isinstance(mus, dict) else 0}"
+        )
         return False
 
     logo_url = am.get("logo", "")
     if not logo_url or not (ROOT / "public" / logo_url.lstrip("/")).exists():
         print("Extracted SMBC assets missing ExplodingRabbitLogo image.")
+        return False
+
+    # Verify at least core music binaries exist on disk
+    sample_track = mus.get("GameSuperMarioBros_NSF") or next(iter(mus.values()), None)
+    if not sample_track or not (ROOT / "public" / sample_track["url"].lstrip("/")).exists():
+        print("Extracted SMBC music binaries missing from public/assets/extracted/music/.")
         return False
 
     full_sheet_leaks = []
@@ -630,7 +643,7 @@ def check_extracted_assets() -> bool:
 
     print(
         f"Verified extracted SMBC assets: {len(sheets_by_cid)} images, "
-        f"{len(sm)} clips, {len(sfx)} sounds, {len(ci)} campaigns."
+        f"{len(sm)} clips, {len(sfx)} sounds, {len(mus)} music tracks, {len(ci)} campaigns."
     )
     return True
 
@@ -671,6 +684,7 @@ def main():
 
     IMG_DIR.mkdir(parents=True, exist_ok=True)
     SFX_DIR.mkdir(parents=True, exist_ok=True)
+    MUSIC_DIR.mkdir(parents=True, exist_ok=True)
     CAMP_DIR.mkdir(parents=True, exist_ok=True)
 
     swf = load_swf_from_source(source_path)
@@ -680,6 +694,7 @@ def main():
     pos += (5 + 4 * nbits + 7) // 8 + 4
 
     tags_by_cid = {}
+    tags87_by_cid = {}
     sym_map = {}
     while pos < len(swf):
         rc = struct.unpack_from("<H", swf, pos)[0]
@@ -694,6 +709,9 @@ def main():
         if t in (2, 14, 22, 32, 36, 39, 83):
             cid = struct.unpack_from("<H", b, 0)[0]
             tags_by_cid[cid] = (t, b)
+        elif t == 87:
+            cid = struct.unpack_from("<H", b, 0)[0]
+            tags87_by_cid[cid] = b[6:]
         elif t == 76:
             num = struct.unpack_from("<H", b, 0)[0]
             p = 2
@@ -1120,6 +1138,55 @@ def main():
 
     (OUT_DIR / "sfx-manifest.json").write_text(json.dumps(sfx_manifest, indent=2), encoding="utf-8")
     print(f"Extracted {sfx_count} SFX audio clips.")
+
+    # 3b. Extract all DefineBinaryData (Tag 87) chiptune music files
+    music_manifest = {}
+    used_music_names = set()
+    music_count = 0
+
+    def detect_music_format(payload: bytes) -> str | None:
+        if len(payload) < 16:
+            return None
+        if payload.startswith(b"SNES-SPC"):
+            return "spc"
+        if payload.startswith(b"NESM\x1a"):
+            return "nsf"
+        if payload.startswith(b"NSFE"):
+            return "nsfe"
+        if payload.startswith(b"GBS"):
+            return "gbs"
+        if payload.startswith(b"SAP"):
+            return "sap"
+        if payload.startswith(b"KSCC") or payload.startswith(b"KSSX"):
+            return "kss"
+        return None
+
+    for cid, payload in sorted(tags87_by_cid.items()):
+        sym = sym_map.get(cid, f"music_{cid}")
+        if sym.startswith("sample.") or payload.startswith(b"<LEVELDA"):
+            continue
+        fmt = detect_music_format(payload)
+        if not fmt:
+            continue
+        short = sym.rsplit(".", 1)[-1] if "." in sym else sym
+        clean = re.sub(r"[^A-Za-z0-9._-]", "_", short)
+        fname = f"{clean}.{fmt}"
+        idx = 2
+        while fname in used_music_names:
+            fname = f"{clean}_{idx}.{fmt}"
+            idx += 1
+        used_music_names.add(fname)
+        (MUSIC_DIR / fname).write_bytes(payload)
+        music_manifest[short] = {
+            "url": f"/assets/extracted/music/{fname}",
+            "format": fmt,
+            "symbol": sym,
+            "bytes": len(payload),
+        }
+        music_count += 1
+
+    (OUT_DIR / "music-manifest.json").write_text(json.dumps(music_manifest, indent=2), encoding="utf-8")
+    print(f"Extracted {music_count} chiptune music binaries (SPC/NSF/NSFE/GBS/SAP/KSS).")
 
     # 4. Copy & sanitize XML campaign files + build campaign index
     campaigns_index = []
