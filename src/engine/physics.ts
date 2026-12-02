@@ -692,19 +692,9 @@ export function updatePlayerPhysics(
     if (p.jumpRise && prevInput.jump && !input.jump) {
       p.jumpReleased = true;
     }
-    if (p.jumpRise && p.jumpTargetY !== undefined) {
-      const reachedFullApex = p.y <= p.jumpTargetY;
-      const reachedCutApex = Boolean(p.jumpReleased && p.jumpMinY !== undefined && p.y <= p.jumpMinY);
-      if (reachedFullApex || reachedCutApex) {
-        p.y = reachedCutApex ? p.jumpMinY! : p.jumpTargetY;
-        // AS3 keeps the current upward velocity when defyGrav ends. A released
-        // jump applies the character's FY friction only after the minimum apex.
-        if (reachedCutApex) {
-          p.vy *= Math.pow(meta.jumpCutFriction ?? 0.000001, dt);
-        }
-        p.jumpRise = false;
-      }
-    }
+    // Apex clamping is resolved after vertical integration below. Checking the
+    // previous position here lets the next movement step overshoot the target,
+    // then snaps the hero downward on the following frame.
 
     // Sophia III Hover Thrusters
     if (p.type === 'sophia' && !p.onGround && input.jump && p.vy > -20 && p.hoverFuel > 0) {
@@ -772,6 +762,19 @@ export function updatePlayerPhysics(
     // Move & Collide Y
     const prevY = p.y;
     p.y += p.vy * dt;
+    if (p.jumpRise && p.jumpTargetY !== undefined) {
+      const reachedFullApex = p.y <= p.jumpTargetY;
+      const reachedCutApex = Boolean(p.jumpReleased && p.jumpMinY !== undefined && p.y <= p.jumpMinY);
+      if (reachedFullApex || reachedCutApex) {
+        p.y = reachedCutApex ? p.jumpMinY! : p.jumpTargetY;
+        // Match MarioBase: defyGrav ends at the predicted position, without
+        // allowing one extra upward integration step after the apex clamp.
+        if (reachedCutApex) {
+          p.vy *= Math.pow(meta.jumpCutFriction ?? 0.000001, dt);
+        }
+        p.jumpRise = false;
+      }
+    }
     p.onGround = false;
     p.onPlatform = false;
 
@@ -854,7 +857,9 @@ export function updatePlayerPhysics(
 
       if (candidates.length > 0) {
         p.y = (headRow + 1) * TILE_SIZE + p.height + 0.01;
-        p.vy = 20;
+        // Character.groundAbove() uses CIELING_DISPLACE = 100 in the original.
+        // A tiny value makes the post-headbutt fall look like reduced gravity.
+        p.vy = 100;
         // A ceiling hit ends Mario-family variable-height jump immediately.
         // Leaving jumpRise active while snapping the hero below the block means
         // jumpTargetY is now unreachable; gravity stays disabled forever.
