@@ -431,6 +431,9 @@ export interface HeroEntity {
     timeBonusRemaining?: number;
     timeBonusAccumulator?: number;
     fireworkDigit?: number;
+    winMusicDelay?: number;
+    winMusicRemaining?: number;
+    waitForWinMusic?: boolean;
     fireworkTargetX?: number;
   };
   /** Link / Simon / Samus / Bill / MegaMan / Sophia state extras. */
