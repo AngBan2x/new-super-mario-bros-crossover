@@ -506,3 +506,12 @@ No se marca el port como terminado: estos puntos siguen siendo brechas funcional
 - Se confirmó que monedas y monedas voladoras usan `behindGround`; las enredaderas también se dibujan detrás del suelo, y el hacha del castillo pertenece a `bottomAo`. El renderer ya separa monedas, enredaderas, hacha y power-ups en pasadas compatibles con esas reglas.
 - Prueba añadida para verificar que Piranha verde/roja reciben `behindGround` y los enemigos terrestres normales no.
 - Commits: `433639517f4fff627524717a78d55e74c6b3da71` (metadato), `2eafbe8724b272117471dfdec770d08d0af25895` (clasificación), `5e4ef4b11135be90850c6f99c40384eac6e07ad1` (renderer) y `a7266f0f90f5a23919f3905f84edd69e1582d65d` (prueba).
+
+
+### Duodécima revisión: presentación visual después de completar el nivel
+
+- Se detectó que el renderer colocaba la bandera del castillo directamente en `endY`, saltándose su subida. El original la inicia en `y` y la eleva a 90 px/s hasta `endY`.
+- Ahora la bandera se dibuja desde su posición actual y la presentación de victoria sigue avanzando después de bloquear el control del jugador: se actualizan los efectos (incluidos fuegos artificiales) y la bandera del castillo durante `level_clear`.
+- Se añadió una prueba que verifica la velocidad de 90 px/s, el límite por frame y que la animación termina exactamente en `endY`.
+- Commits: `30c8c8f7ae340e53441d942cafa75a95b489ce87` (actualización de presentación), `6926d2cc02592e779cf849369805f1e4a51dabec` (bucle), `e0419ad2db6b8b6e2f553f37b3ff34e28a5b95bd` (renderer) y `e25a2181cb0df4f33098874622d39a99fbd91eb6` (prueba).
+- Pendiente: secuenciar las explosiones según los grupos originales de 6/3/1, el retardo normal de 2 s, el retardo de dungeon de 3.5 s y la cola de música de 1 s; esta revisión solo restaura la animación que quedaba congelada al cambiar a `level_clear`.
