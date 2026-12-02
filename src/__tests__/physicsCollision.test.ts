@@ -371,6 +371,33 @@ describe('SWF hRect hitboxes & collision physics', () => {
     updateProjectiles(itemBlockState, 1 / 60);
     expect(itemBlockState.tiles[10][8].used).toBe(true);
 
+    // Link's boomerang turns back on enemy contact without reducing HP.
+    const boomerangState = createTestState('link', 20, 15, 0);
+    const boomerangTarget = makeEnemy('goomba', 8 * TILE_SIZE, 14 * TILE_SIZE);
+    const targetHp = boomerangTarget.hp;
+    boomerangState.enemies.push(boomerangTarget);
+    boomerangState.projectiles.push({
+      id: 'link_boomerang_test',
+      owner: 'player',
+      kind: 'boomerang',
+      x: boomerangTarget.x,
+      y: boomerangTarget.y - boomerangTarget.height / 2,
+      vx: 0,
+      vy: 0,
+      width: 22,
+      height: 22,
+      damage: 1,
+      facing: 1,
+      age: 0,
+      maxAge: 2,
+      bounces: 0,
+      gravityScale: 0,
+      properties: ['pierce_always'],
+    });
+    updateProjectiles(boomerangState, 1 / 60);
+    expect(boomerangTarget.hp).toBe(targetHp);
+    expect(boomerangState.projectiles[0]?.returning).toBe(true);
+
     // Link sword slash breaks brick directly in front
     const linkState = createTestState('link', 20, 15, 0);
     linkState.player.x = 5 * TILE_SIZE;
