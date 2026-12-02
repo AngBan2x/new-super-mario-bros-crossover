@@ -671,6 +671,8 @@ export function buildGameStateFromParsedLevel(params: {
     stopwatchTimer: 0,
     cameraX: 0,
     cameraY: 0,
+    cameraScrollsLeft: true,
+    cameraLeftScrollPosition: SCREEN_WIDTH / 2,
     worldWidth,
     worldHeight,
     rows,
