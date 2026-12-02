@@ -352,6 +352,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     updatePlayerPhysics(bottomState, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
     expect(topSide.platformType).toBe('PullyFalling');
     expect(bottomSide.platformType).toBe('PullyFalling');
+    expect(bottomState.score).toBe(1000);
   });
 
   it('uses the original boss camera and Bowser axe scroll boundaries', () => {
