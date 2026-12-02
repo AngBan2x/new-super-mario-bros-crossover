@@ -5,6 +5,7 @@
 
 import { EffectEntity, GameState } from '../types';
 import { nextUid } from './levels';
+import { soundManager } from '../utils/audio';
 
 export function spawnScoreEffect(
   state: GameState,
@@ -146,9 +147,10 @@ export function spawnFirework(state: GameState, x: number, y: number): void {
     vx: 0,
     vy: 0,
     age: 0,
-    maxAge: 0.65,
+    maxAge: 0.4,
     color: '#FDE047',
   });
+  soundManager.playSound('bulletCannon'); // Original Firework uses SFX_GAME_CANON.
 }
 
 export function updateEffects(state: GameState, dt: number): void {
