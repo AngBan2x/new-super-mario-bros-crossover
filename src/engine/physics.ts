@@ -288,9 +288,42 @@ export function damagePlayer(state: GameState, sourceX?: number, forceKill = fal
       }
     }
     p.invulnTimer = 2.0;
-    p.vy = -220;
-    if (sourceX !== undefined) {
-      p.vx = p.x < sourceX ? -140 : 140;
+
+    // Character.as damage handling is specialized by character. MarioBase
+    // does not apply a physical boost; other originals use distinct impulses.
+    const knockbackDir = sourceX !== undefined
+      ? (p.x < sourceX ? -1 : 1)
+      : (p.facing > 0 ? -1 : 1);
+    switch (p.type) {
+      case 'mario':
+      case 'luigi':
+        break;
+      case 'link':
+        p.vx = knockbackDir * 500;
+        break;
+      case 'samus':
+        p.vx = knockbackDir * 185;
+        if (p.onGround) p.vy = -250;
+        break;
+      case 'simon':
+        p.vx = knockbackDir * 565;
+        p.vy = -300;
+        p.onGround = false;
+        break;
+      case 'ryu':
+        p.vx = knockbackDir * 150;
+        p.vy = -385;
+        p.onGround = false;
+        break;
+      case 'megaman':
+      case 'bass':
+        p.vx = knockbackDir * 80;
+        p.vy = 0;
+        break;
+      default:
+        // Characters without a verified source-specific impulse are not
+        // given the former generic, non-original knockback.
+        break;
     }
     soundManager.playSound('powerdown');
     return;
