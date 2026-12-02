@@ -410,3 +410,10 @@ No se declara paridad 1:1 de ninguno de estos subsistemas hasta comparar los cas
 - Commits: `e74a80480e61e72e8a6a0208988f5d1863ecb79c`, `16bca54a9b8b099acfa0946bdef8712f06a7d115`, `ee89bd2ed54772b0be7f8e9ec3543b26c63fcfd4`, `885e9bdb6f554904a724dc9a34dc8607c6c4ca40`, `165f6500a941b11f25a28aba3f1b2a1dba0c1cc0`, `4f6a82a420fbd6e36ae43b6b1de98fadf4903cd6`, `4dd0a13abf39b234449f69f577befd4fdc9d7571`, `dd1afa61e6eca47edb42d4f7a23263b8e445f6a4` y `ca1abde0b00e8679be3f2a06e11ce4917950c802`.
 - **Validación automatizada del commit `ca1abde`:** 42/42 pruebas, TypeScript y build correctos.
 - **Pendiente:** el offset individual de cámara del jugador (`screenScrollPosOffset`), el desplazamiento forzado de cámara de ciertas transiciones y la sincronización visual de fondos/foreground durante auto-scroll requieren port específico. El modo de cámara estándar, Bowser, hacha y auto-scroll ya tienen cobertura.
+
+
+#### Puntuación al colapsar una polea
+
+- Al pisar el extremo inferior, el par de plataformas ahora concede los 1000 puntos de `ScoreValue.PULLY_FALL` en la posición central del jugador, además de pasar ambas a `PullyFalling`.
+- La regresión verifica tanto la transición de las dos plataformas como la puntuación.
+- Commits: `c1ceecf729734c6e14d901a481642999b65012e6` (física) y `4ad1d052bdbc8d987b122a931f275c06c86b64c5` (prueba).
