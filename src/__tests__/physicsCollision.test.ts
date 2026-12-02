@@ -449,6 +449,20 @@ describe('SWF hRect hitboxes & collision physics', () => {
       if ('expectedX' in item) expect(platform.x).toBeCloseTo(item.expectedX, 5);
     }
 
+    const wrapState = createTestState();
+    const fallingPlatform = {
+      id: 'fall_wrap', x: 100, y: wrapState.worldHeight + 1, width: 96, height: 16,
+      vx: 0, vy: 0, baseX: 100, baseY: wrapState.worldHeight + 1,
+      platformType: 'ConstantFall', phase: 0, falling: false, triggered: false,
+    };
+    const risingPlatform = {
+      ...fallingPlatform, id: 'rise_wrap', y: -9, baseY: -9, platformType: 'ConstantRise',
+    };
+    wrapState.platforms.push(fallingPlatform, risingPlatform);
+    updatePlayerPhysics(wrapState, emptyInput(), emptyInput(), dt, NOOP_CALLBACKS);
+    expect(fallingPlatform.y).toBe(-8);
+    expect(risingPlatform.y).toBe(wrapState.worldHeight);
+
     const carryState = createTestState('mario');
     const moving = {
       id: 'step_constant_right', x: 100, y: 200, width: 96, height: 16,
