@@ -491,6 +491,39 @@ export function updatePlayerPhysics(
       p.facing = 1;
       p.goalState.phase = 'walking';
       p.goalState.timer = 0;
+    } else if (p.goalState.phase === 'celebrating') {
+      p.vx = 0;
+      p.vy = 0;
+      p.onGround = true;
+      p.onPlatform = false;
+      p.crouching = false;
+      if (state.castleFlag && state.castleFlag.y > state.castleFlag.endY) {
+        state.castleFlag.y = Math.max(state.castleFlag.endY, state.castleFlag.y - 90 * dt);
+      }
+
+      const positions = p.goalState.fireworkPositions;
+      if (positions?.length) {
+        p.goalState.fireworkTimer = (p.goalState.fireworkTimer ?? 0) + dt;
+        if (!p.goalState.fireworksFinished && p.goalState.fireworkTimer >= 0.4) {
+          p.goalState.fireworkTimer -= 0.4;
+          const next = positions[p.goalState.fireworkIndex ?? 0];
+          if (next) {
+            spawnFirework(state, next.x, next.y);
+            state.score += 500; // ScoreValue.FIREWORK
+            p.goalState.fireworkIndex = (p.goalState.fireworkIndex ?? 0) + 1;
+          } else {
+            p.goalState.fireworksFinished = true;
+            p.goalState.fireworkTimer = 0;
+          }
+        } else if (p.goalState.fireworksFinished && p.goalState.fireworkTimer >= 1) {
+          p.goalState.phase = 'done';
+          callbacks.onLevelClear();
+        }
+      } else if (p.goalState.timer >= (p.goalState.celebrationDuration ?? 2)) {
+        p.goalState.phase = 'done';
+        callbacks.onLevelClear();
+      }
+      return;
     } else if (p.goalState.phase === 'done' || p.goalState.phase === 'entering') {
       return;
     }
@@ -1268,14 +1301,38 @@ export function updatePlayerPhysics(
       state.flagpole ? state.flagpole.x + TILE_SIZE * 5 : state.worldWidth - TILE_SIZE * 3
     );
     if (p.x >= targetX) {
-      p.goalState.phase = 'done';
+      p.goalState.phase = 'celebrating';
       p.goalState.timer = 0;
       p.vx = 0;
-      const fireworks = state.coins % 10 === 1 || state.coins % 10 === 3 || state.coins % 10 === 6 ? 3 : 1;
-      for (let i = 0; i < fireworks; i++) {
-        spawnFirework(state, targetX + (i - 1) * 56, p.y - 120 - i * 24);
+      p.vy = 0;
+      const lastTimeDigit = Math.ceil(state.timeLeft) % 10;
+      const fireworkCount = state.flagpole && !state.activeCheats?.infiniteTime &&
+        (lastTimeDigit === 1 || lastTimeDigit === 3 || lastTimeDigit === 6)
+        ? lastTimeDigit
+        : 0;
+      if (fireworkCount > 0) {
+        const offsets = [
+          [-TILE_SIZE, -TILE_SIZE * 4],
+          [-TILE_SIZE * 3, -TILE_SIZE],
+          [TILE_SIZE * 3, -TILE_SIZE * 3],
+          [TILE_SIZE * 3, 0],
+          [0, -TILE_SIZE * 3],
+          [-TILE_SIZE * 3, -TILE_SIZE],
+        ];
+        const baseX = state.castleFlag?.x ?? targetX;
+        const baseY = (state.castleFlag?.y ?? p.y - TILE_SIZE * 4) - TILE_SIZE;
+        const levelNum = Number(state.levelId.split('-').at(-1));
+        p.goalState.fireworkPositions = offsets.slice(0, fireworkCount).map(([x, y]) => ({
+          x: baseX + x + (levelNum === 3 ? TILE_SIZE : 0),
+          y: baseY + y,
+        }));
+        p.goalState.fireworkIndex = 1;
+        p.goalState.fireworkTimer = 0;
+        spawnFirework(state, p.goalState.fireworkPositions[0].x, p.goalState.fireworkPositions[0].y);
+        state.score += 500; // ScoreValue.FIREWORK
+      } else {
+        p.goalState.celebrationDuration = state.flagpole || state.axe?.triggered ? 2 : 3.5;
       }
-      callbacks.onLevelClear();
     }
   }
 
