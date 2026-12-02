@@ -12,7 +12,7 @@ import { DEL, cycleFrame, tickAt } from '../core/animTiming.ts';
 const DEPTH = { scenery: 0, bush: 1, ground: 2, block: 3, coin: 4 } as const;
 
 /** Animacion ciclica: frames `first..last` del clip, un frame por tick del timer (delayMs), con retardo extra en el primero. */
-interface Animated { owner?: BlockView; imgs: (Phaser.GameObjects.Image | null)[]; n: number; delayMs: number; startDelay: number; tick: number; shown: number }
+interface Animated { owner?: BlockView; entity?: LevelEntity; imgs: (Phaser.GameObjects.Image | null)[]; n: number; delayMs: number; startDelay: number; tick: number; shown: number }
 
 /** Ticks extra del primer frame de los items animados (de la hoja de paletas del skin). */
 export interface FrameDelays { itemBlock: number; coin: number; brick: number }
@@ -27,6 +27,7 @@ function baseName(n: string): string { return n; }
 export class LevelView {
   private anim: Animated[] = [];
   private blockViews: BlockView[] = [];
+  private coinViews: { e: LevelEntity; imgs: Phaser.GameObjects.Image[]; done: boolean }[] = [];
   private objs: Phaser.GameObjects.Image[] = [];
   /** etiquetas pedidas que no existen en el atlas (para pruebas y depuracion) */
   readonly missing = new Set<string>();
@@ -38,6 +39,7 @@ export class LevelView {
   update(timeMs: number): void {
     for (const a of this.anim) {
       if (a.owner && a.owner.shown !== 'normal') continue;
+      if (a.entity?.removed) continue;
       const tick = tickAt(timeMs, a.delayMs);
       if (tick === a.tick) continue;
       a.tick = tick;
@@ -56,7 +58,7 @@ export class LevelView {
    * el inicial, recortando los vacios del final. Cada frame es una imagen propia que se muestra/oculta (no se cambia
    * la textura de una imagen viva, lo que producia parpadeos).
    */
-  private animate(first: Phaser.GameObjects.Image, clip: string, start: string, delayMs: number, startDelay: number, ox: number, oy: number, nFrames = 4, endLabel?: string, owner?: BlockView): Animated | null {
+  private animate(first: Phaser.GameObjects.Image, clip: string, start: string, delayMs: number, startDelay: number, ox: number, oy: number, nFrames = 4, endLabel?: string, owner?: BlockView, entity?: LevelEntity): Animated | null {
     const f = this.atlas.indexOf(clip, start);
     if (f < 0) return null;
     let n = endLabel ? this.atlas.indexOf(clip, endLabel) - f + 1 : nFrames;
@@ -71,7 +73,7 @@ export class LevelView {
       this.objs.push(im); imgs.push(im);
       owner?.all.push({ img: im, y: s.offY });
     }
-    const a: Animated = { owner, imgs, n, delayMs, startDelay, tick: -1, shown: 0 };
+    const a: Animated = { owner, entity, imgs, n, delayMs, startDelay, tick: -1, shown: 0 };
     this.anim.push(a);
     return a;
   }
@@ -82,7 +84,7 @@ export class LevelView {
     return img;
   }
 
-  destroy(): void { for (const o of this.objs) o.destroy(); this.objs = []; this.anim = []; this.blockViews = []; }
+  destroy(): void { for (const o of this.objs) o.destroy(); this.objs = []; this.anim = []; this.blockViews = []; this.coinViews = []; }
 
   private sameGround(cell: Cell | undefined, base: string): boolean {
     if (!cell) return false;
@@ -144,6 +146,7 @@ export class LevelView {
 
   /** Brings block images in line with the entities (visual state and bounce offset). Call once per frame. */
   syncBlocks(): void {
+    for (const cv of this.coinViews) if (!cv.done && cv.e.removed) { cv.done = true; for (const im of cv.imgs) im.setVisible(false); }
     for (const bv of this.blockViews) {
       const v = visualOf(bv.e);
       if (v !== bv.shown) {
@@ -181,7 +184,9 @@ export class LevelView {
           const cx = x + TILE / 2 + (o.props['shiftRight'] !== undefined ? TILE / 2 : 0);
           const cy = y + TILE - (o.props['shiftUp'] !== undefined ? TILE / 2 : 0);
           const img = this.put(s, cx, cy, DEPTH.coin);
-          this.animate(img, 'CoinMc', 'start', DEL.SLOWEST, this.delays.coin, cx, cy);
+          const e = this.world.coinAt(c, r);
+          const a = this.animate(img, 'CoinMc', 'start', DEL.SLOWEST, this.delays.coin, cx, cy, 4, undefined, undefined, e);
+          if (e) this.coinViews.push({ e, imgs: a ? a.imgs.filter((i): i is Phaser.GameObjects.Image => !!i) : [img], done: false });
         }
       } else if (n === 'bushGreen') {
         const bl = this.bushLabel(r, c);

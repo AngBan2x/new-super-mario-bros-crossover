@@ -53,7 +53,7 @@ Orden sugerido (cada una deja el juego jugable y con pruebas; las dependencias e
 
 ### 3C. Monedas, puntuacion y estado de partida
 - [x] 3C.1 `core/gameState.ts` (equivalente de `StatManager`): monedas (+200 puntos, 100 monedas = vida), puntos (tope 9999999), vidas (3 al inicio, tope 99). Las monedas del nivel (`coin` en el mapa) se recogen en 3C.4 (abajo).
-- [ ] 3C.4 Recoger las monedas sueltas del mapa (`Coin`, 8391 en SMB): contacto con Mario, +1 moneda y +200.
+- [x] 3C.4 Monedas sueltas del mapa: contacto con Mario (`World.collectCoins`), +1 moneda y +200; la moneda desaparece del dibujo.
 - [x] 3C.2 Puntos flotantes (`ScorePop`, digitos de `FontCharScoreMc`) y **HUD sencillo** (monedas, puntos, tiempo, vidas) con **interruptor para alternar entre HUD sencillo y HUD de depuracion** (el HUD final es de la Fase 6). Textos de jugador via `web/src/i18n/`. Hecho: HUD en texto monoespaciado (la fuente bitmap `FontCharHudMc` tiene sus 45 frames sin etiquetar; se mapeara en la Fase 6) y la tecla **U** alterna el bloque de depuracion (`?debug`); el HUD sencillo siempre se ve.
 - [x] 3C.3 Reloj del nivel (`TIME` del XML; 1 unidad = 397 ms, `StatManager.TIME_LEFT_INT`; facil +100) y muerte por tiempo (mensaje `TIME UP`). La muerte cuesta una vida y **reconstruye el nivel** (bloques y monedas vuelven, puntos y monedas se conservan; sin vidas = `GAME OVER` y estado nuevo). `core/game.ts`: `Game.step/onMarioDied/restart`.
 

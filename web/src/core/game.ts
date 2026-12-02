@@ -55,10 +55,19 @@ export class Game {
   step(dt: number, input: Input): void {
     this.mario.step(dt, input);
     processHeadHits(this.world, this.mario.headHits, this.mario.x, this.mario.brickState);
+    this.collect();
     // A growing/shrinking Mario freezes the rest of the world (freezeGame() in the original).
     if (this.mario.freezesWorld) return;
     this.world.update(dt);
     this.tickClock(dt);
+  }
+
+  /** 3C.4: loose coins touched by Mario. */
+  private collect(): void {
+    const m = this.mario;
+    if (!m.alive) return;
+    const n = this.world.collectCoins(m.x - m.hitW / 2, m.y - m.hitH, m.x + m.hitW / 2, m.y);
+    for (let i = 0; i < n; i++) this.state.addCoin();
   }
 
   private tickClock(dt: number): void {

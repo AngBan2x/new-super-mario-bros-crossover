@@ -43,4 +43,14 @@ const run = (g: Game, secs: number) => { for (let i = 0; i < secs / SIM_DT; i++)
   const g = new Game(area, { time: 3 }); g.clockRunning = false; run(g, 3);
   ok(g.state.time === 3, 'a stopped clock does not tick');
 }
+{
+  const ca = [...lv.areas.values()].find((a) => a.cells.some((r) => r.some((c) => c.some((o) => o.name === 'coin'))))!;
+  const g = new Game(ca, { time: 400 });
+  const coins = g.world.coins.length;
+  const c = g.world.coins[0]!;
+  g.mario.reset(c.x + 16, c.y + 32); g.step(SIM_DT, idle);
+  ok(coins > 0 && c.removed && g.state.coins === 1 && g.state.score === 200, `a loose coin is collected on contact (${coins} in 1-1)`);
+  g.mario.reset(c.x + 16, c.y + 32); g.step(SIM_DT, idle);
+  ok(g.state.coins === 1, 'a collected coin is not collected twice');
+}
 console.log(fails ? `\n${fails} FALLOS` : '\nTodo OK'); process.exit(fails ? 1 : 0);

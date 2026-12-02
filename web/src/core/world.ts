@@ -17,6 +17,9 @@ export class World {
   itemSpawner?: (item: string, block: LevelEntity) => void;
   private readonly solidCount: Uint8Array;
   private readonly blocks = new Map<number, LevelEntity>();
+  /** Loose coins of the map (3C.4), for fast overlap checks. */
+  readonly coins: LevelEntity[];
+  private readonly coinCells = new Map<number, LevelEntity>();
 
   constructor(area: Area, state: GameState = new GameState()) {
     this.area = area;
@@ -25,6 +28,20 @@ export class World {
     this.solidCount = new Uint8Array(area.cols * area.rows);
     for (const e of this.entities) if (e.solid) this.solidCount[e.row * area.cols + e.col]!++;
     initBlocks(this);
+    this.coins = this.entities.filter((e) => e.kind === 'coin');
+    for (const e of this.coins) this.coinCells.set(e.row * area.cols + e.col, e);
+  }
+
+  coinAt(col: number, row: number): LevelEntity | undefined { return this.coinCells.get(row * this.area.cols + col); }
+
+  /** Picks up every coin overlapping the box; returns how many (the caller awards them). */
+  collectCoins(x0: number, y0: number, x1: number, y1: number): number {
+    let n = 0;
+    for (const e of this.coins) {
+      if (e.removed || e.x >= x1 || e.x + e.w <= x0 || e.y >= y1 || e.y + e.h <= y0) continue;
+      this.remove(e); n++;
+    }
+    return n;
   }
 
   /** True if the tile blocks movement. Out-of-range cells are the caller's business (walls, pits). */
