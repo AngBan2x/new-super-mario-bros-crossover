@@ -618,7 +618,6 @@ export interface GameState {
   cameraPlayerUncentered?: boolean;
   cameraRightScrollOverride?: number;
   cameraLeftScrollOverride?: number;
-  cameraLeftScrollPosition?: number;
   cameraKeepPlayerOnRight?: boolean;
   cameraAutoScroll?: boolean;
   cameraAutoScrollSpeed?: number;
