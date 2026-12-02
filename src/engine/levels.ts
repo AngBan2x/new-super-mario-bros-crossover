@@ -489,7 +489,7 @@ export function buildGameStateFromParsedLevel(params: {
           vy: 0,
           baseX: platformLeftX,
           baseY: r * TILE_SIZE + shiftY,
-          anchorX: c * TILE_SIZE + shiftX,
+          anchorX: c * TILE_SIZE,
           platformType: (item.mods.type || 'WaveVertical').toLowerCase() === 'pully' ? 'Pully' : item.mods.type || 'WaveVertical',
           phase: 0,
           falling: false,
