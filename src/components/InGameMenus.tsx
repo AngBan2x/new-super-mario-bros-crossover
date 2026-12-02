@@ -113,7 +113,7 @@ export default function InGameMenus({
   assetsStatus,
   campaignMissing,
   logoUrl = '/assets/extracted/images/exploding_rabbit_logo.png',
-  titleLogoUrl = '/assets/extracted/images/embedded_127.png',
+  titleLogoUrl = '/assets/extracted/images/title_logo.png',
   hud,
   bestScore,
   savedRun,
