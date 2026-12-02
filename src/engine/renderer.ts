@@ -163,6 +163,13 @@ export function renderGame(
     drawPickup(ctx, pk, state.elapsedTime, env);
   }
 
+  // AS3 AnimatedObject.behindGround: Piranha plants render behind pipe/ground tiles.
+  for (const en of state.enemies) {
+    if (!en.behindGround) continue;
+    if (en.x < state.cameraX - 80 || en.x > state.cameraX + SCREEN_WIDTH + 80) continue;
+    drawEnemy(ctx, en, state.elapsedTime, env);
+  }
+
   // 6. Tiles (Invisible mode skin 7 hides standard ground/brick until revealed)
   const invisibleSkin = settings.mapSkin === 7;
   for (let r = 0; r < state.rows; r++) {
@@ -190,14 +197,6 @@ export function renderGame(
     }
   }
 
-  // Original AFTER_GROUND_STG_DCT: pickups emerging from blocks are drawn
-  // after solid ground, but before platforms and regular animated actors.
-  for (const pk of state.pickups) {
-    if (pk.kind === 'coin') continue;
-    if (pk.x < state.cameraX - 48 || pk.x > state.cameraX + SCREEN_WIDTH + 48) continue;
-    drawPickup(ctx, pk, state.elapsedTime, env);
-  }
-
   // 7. Springs
   for (const spr of state.springs) {
     const clip = spr.kind === 'red' ? 'SpringRed' : 'SpringGreen';
@@ -220,6 +219,14 @@ export function renderGame(
       ctx.fillStyle = '#78350F';
       ctx.fillRect(plat.x, plat.y + 4, plat.width, 4);
     }
+  }
+
+  // Original Pickup.exitBrickStart() marks emerging pickups bottomAo.
+  // Their layer is after platforms and before ordinary animated actors.
+  for (const pk of state.pickups) {
+    if (pk.kind === 'coin') continue;
+    if (pk.x < state.cameraX - 48 || pk.x > state.cameraX + SCREEN_WIDTH + 48) continue;
+    drawPickup(ctx, pk, state.elapsedTime, env);
   }
 
   // 9. Bowser Axe
@@ -247,8 +254,10 @@ export function renderGame(
     }
   }
 
-  // 12. Enemies
+  // 12. Ordinary AnimatedObjects are drawn above platforms. Pipe Piranhas
+  // retain AnimatedObject.behindGround and are drawn in the pre-ground pass.
   for (const en of state.enemies) {
+    if (en.behindGround) continue;
     if (en.x < state.cameraX - 80 || en.x > state.cameraX + SCREEN_WIDTH + 80) continue;
     drawEnemy(ctx, en, state.elapsedTime, env);
   }
