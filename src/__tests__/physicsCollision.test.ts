@@ -324,6 +324,53 @@ describe('SWF hRect hitboxes & collision physics', () => {
     updateProjectiles(wallState, 1 / 60);
     expect(wallState.projectiles).toHaveLength(0);
 
+    // Player shots should interact with ordinary bricks and item blocks.
+    const projectileBlockState = createTestState('bill', 20, 15, 0);
+    projectileBlockState.tiles[10][8] = makeTile('brick');
+    projectileBlockState.projectiles.push({
+      id: 'bill_block_test',
+      owner: 'player',
+      kind: 'bill_normal',
+      x: 8 * TILE_SIZE - 4,
+      y: 10 * TILE_SIZE + 16,
+      vx: 0,
+      vy: 0,
+      width: 16,
+      height: 16,
+      damage: 1,
+      facing: 1,
+      age: 0,
+      maxAge: 2,
+      bounces: 0,
+      gravityScale: 0,
+      properties: [],
+    });
+    updateProjectiles(projectileBlockState, 1 / 60);
+    expect(projectileBlockState.tiles[10][8].broken).toBe(true);
+
+    const itemBlockState = createTestState('bill', 20, 15, 0);
+    itemBlockState.tiles[10][8] = makeTile('qblock', { item: 'Coin', coinsLeft: 1 });
+    itemBlockState.projectiles.push({
+      id: 'bill_qblock_test',
+      owner: 'player',
+      kind: 'bill_normal',
+      x: 8 * TILE_SIZE - 4,
+      y: 10 * TILE_SIZE + 16,
+      vx: 0,
+      vy: 0,
+      width: 16,
+      height: 16,
+      damage: 1,
+      facing: 1,
+      age: 0,
+      maxAge: 2,
+      bounces: 0,
+      gravityScale: 0,
+      properties: [],
+    });
+    updateProjectiles(itemBlockState, 1 / 60);
+    expect(itemBlockState.tiles[10][8].used).toBe(true);
+
     // Link sword slash breaks brick directly in front
     const linkState = createTestState('link', 20, 15, 0);
     linkState.player.x = 5 * TILE_SIZE;
