@@ -252,3 +252,35 @@ La nueva revisión confirma que los siguientes trabajos requieren cambios de mod
 
 **Orden recomendado:** cámara y movimiento base primero (afectan todos los niveles/personajes), luego colisiones y armas por personaje, después render/skins y audio, y finalmente persistencia/flujo completo. Cada corrección debe tener una prueba de regresión cuando sea determinista y una comprobación visual/sonora documentada cuando dependa de runtime.
 
+### Segunda revisión: rebote de techo, altura variable y defectos adicionales
+
+#### Correcciones de física
+- Se contrastó `Character.groundAbove()`: el original usa `CIELING_DISPLACE = 100` cuando el personaje está en estado de salto. El port usaba `vy = 20`, dejando un impulso inicial de caída artificialmente pequeño después de golpear un bloque. Se cambió a 100 px/s, conservando la desactivación de `jumpRise` y la limpieza de sus objetivos al chocar con el techo.
+- Se encontró otro defecto en el salto variable: el port comprobaba el cruce de `jumpTargetY` / `jumpMinY` antes de integrar el movimiento vertical. Si el personaje cruzaba el umbral durante el siguiente paso, se pasaba del objetivo y en el frame posterior se corregía hacia abajo. Ahora el cruce del ápice se comprueba después de integrar Y y se limita la posición en ese mismo frame, sin un paso extra de movimiento ascendente.
+- Se añadieron dos regresiones: rebote de techo con salto sostenido y liberado (Mario/Luigi), y cruce del ápice mínimo sin corrección descendente de un frame (Mario/Luigi).
+- Commits: `02245f482c0849fa9ec31167e75f7141382346de` (física), `4c962b8a7fece9c5d150d98fd1544fd36e5b0c92` y `b89603cb9b1e088e731b25db01ec8845e80827b8` (pruebas).
+- Validación pendiente en Codespaces: los resultados 31/31 compartidos anteriormente corresponden al estado previo a estas dos regresiones; la suite debe volver a ejecutarse. Se esperan 33 tests si no hay otros cambios concurrentes.
+
+#### Auditoría de nuevos defectos reportados
+| Área | Estado actual | Trabajo necesario |
+|---|---|---|
+| Paletas de sprites y tiles por todos los skins, temas y power-ups | Abierto | Auditar máscaras, índices de paleta, variantes de personaje, tintes de mapa y orden de aplicación de power-ups. No basta validar el skin por defecto; matriz cruzada de personajes × skins × temas × estados. |
+| Profundidad de power-ups y objetos emergentes | Parcial | El renderer ya dibuja monedas detrás del suelo y power-ups emergentes después de tiles, pero antes de plataformas/actores. Comparar cada clase AS3 y flags de profundidad; evitar una regla global que rompa objetos que deban quedar detrás o delante. |
+| Bandera, mástil y salida | Parcial | El deslizamiento del mástil y la bandera de castillo tienen una primera implementación. Falta comparar alturas, frames, temporizadores, puntuación, transición al castillo y diferencias entre salidas por bandera/hacha. |
+| Música y SFX originales | Abierto | La música actual usa melodías sintetizadas de respaldo; no es el audio original. El árbol versionado no contiene los bancos NSF/NSFE, GBS, SPC y VGM/VGZ referenciados por `MusicInfo.as`. Se requiere localizar los bancos originales y completar el mapa de cues/loops/transiciones. |
+| Banner de inicio centrado | Abierto | Revisar el rectángulo visible del bitmap recortado, origen del MovieClip y posición del contenedor; centrar por bounds visibles, no por dimensiones de la hoja fuente. |
+| Knockback al recibir daño | Abierto | `damagePlayer()` aplica impulso horizontal cuando recibe `sourceX`; contrastar clase por personaje y cada fuente de daño. El knockback debe existir solo donde el original lo aplica. |
+| Plataformas flotantes que caen | Abierto | La implementación activa caída mediante coincidencia textual `platformType.includes('fall')`. El original distingue `StepFall`, `Pully` y el estado `PullyFalling`; se debe portar la transición exacta por tipo y contacto, no hacer caer todas las plataformas que contengan esa palabra. |
+| Animaciones | Abierto | Completar etiquetas, frames, temporizadores, prioridades y transiciones por personaje/entidad desde MovieClipInfo; no sustituir animaciones originales por ciclos genéricos cuando haya clip disponible. |
+| Secuencia de fin de nivel | Parcial | Hay secuencia inicial de mástil/castillo y puente/hacha, pero faltan comparación temporal completa, bonus, control del jugador, cámara, audio y transiciones por tipo de salida. |
+
+#### Orden de ejecución actualizado
+1. Validar las dos correcciones de salto y el rebote de techo en Codespaces.
+2. Cerrar física de plataformas y knockback con pruebas por tipo/personaje.
+3. Completar la secuencia de final de nivel (bandera y hacha) y su cámara.
+4. Auditar la profundidad por entidad y corregir los power-ups/objetos que no respeten su capa original.
+5. Completar paletas de sprites/tiles en la matriz de skins, temas y power-ups.
+6. Corregir centrado del banner y completar las animaciones.
+7. Integrar los bancos originales de música/SFX cuando estén disponibles; sin los archivos fuente no es posible reconstruir fielmente el audio desde las melodías de respaldo.
+
+No se declara paridad 1:1 de ninguno de estos subsistemas hasta comparar los casos de prueba con el SWF original.
