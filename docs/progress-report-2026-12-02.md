@@ -24,7 +24,7 @@ Valores verificados en `Mario.as`, `Luigi.as` y `MarioBase.as`:
 | Gravedad / caída máxima | 1500 / 600 | 1400 / 480 |
 
 - El salto alto depende de la velocidad horizontal real, no de que Run esté pulsado.
-- Se portaron las alturas de salto variable de `MarioBase`: Mario 38/84/112 px y Luigi 30/128/136 px (mínimo/normal/carrera), con velocidad vertical sostenida hasta la altura elegida y corte al soltar salto.
+- Se portaron las alturas de salto variable de `MarioBase`: Mario 38/84/112 px y Luigi 30/128/136 px (mínimo/normal/carrera), manteniendo el impulso vertical al salir del estado `defyGrav` y aplicando la fricción vertical original al cortar el salto.
 - Se conserva la desaceleración al soltar Run en lugar de truncar inmediatamente la velocidad.
 - Pendiente: agua, resortes, crouch/skid y los otros ocho personajes. Los valores confirmados no implican todavía física 1:1 completa.
 
