@@ -1,5 +1,6 @@
 import { TILE } from '../core/tiles.ts';
 import { World } from '../core/world.ts';
+import type { BrickState } from '../core/blocks.ts';
 import type { Area } from '../core/levelParser.ts';
 
 /**
@@ -87,6 +88,10 @@ export class Mario {
   /** true mientras una transicion congela el resto del mundo (como freezeGame() del original) */
   get freezesWorld(): boolean { return this.phase === 'growing' || this.phase === 'shrinking'; }
   get alive(): boolean { return this.phase !== 'dying'; }
+  /** How Mario treats bricks: small bounces them, big breaks them (MarioBase brickState). */
+  get brickState(): BrickState { return this.phase === 'dying' ? 'none' : this.power === 'big' ? 'breaker' : 'bouncer'; }
+  /** Tiles bumped with the head in the last step (cleared at the start of each step). */
+  readonly headHits: { col: number; row: number }[] = [];
 
   private currentHit(): HitSize {
     if (this.power === 'small') return this.hitboxes.small;
@@ -148,6 +153,7 @@ export class Mario {
   }
 
   step(dt: number, inp: Input): void {
+    this.headHits.length = 0;
     if (this.stepPhase(dt)) return;
     if (this.invuln > 0) this.invuln = Math.max(0, this.invuln - dt);
     this.updateCrouch(inp);
@@ -266,10 +272,27 @@ export class Mario {
   private moveY(dt: number): void {
     let ny = this.y + this.vy * dt;
     this.onGround = false;
+    const hw = this.hitW, hh = this.hitH;
+    const c0 = Math.floor((this.x - hw / 2) / TILE), c1 = Math.floor((this.x + hw / 2 - 1e-6) / TILE);
     if (this.overlaps(this.x, ny)) {
       if (this.vy > 0) { ny = Math.floor(ny / TILE) * TILE; this.onGround = true; }
-      else { ny = (Math.floor((ny - this.hitH) / TILE) + 1) * TILE + this.hitH; this.endRise(); }
+      else {
+        const row = Math.floor((ny - hh) / TILE);
+        for (let c = c0; c <= c1; c++) if (this.world.solidAt(c, row)) this.headHits.push({ col: c, row });
+        ny = (row + 1) * TILE + hh; this.endRise();
+      }
       this.vy = 0;
+    } else if (this.vy < 0) {
+      // Invisible blocks: they do not collide from the side or above, but stop Mario when his head rises into them.
+      const row = Math.floor((ny - hh) / TILE);
+      if (this.y - hh >= (row + 1) * TILE - 1e-6) {
+        let hit = false;
+        for (let c = c0; c <= c1; c++) if (this.world.hiddenBlockAt(c, row)) { hit = true; break; }
+        if (hit) {
+          for (let c = c0; c <= c1; c++) if (this.world.solidAt(c, row) || this.world.hiddenBlockAt(c, row)) this.headHits.push({ col: c, row });
+          ny = (row + 1) * TILE + hh; this.endRise(); this.vy = 0;
+        }
+      }
     }
     this.y = ny;
   }

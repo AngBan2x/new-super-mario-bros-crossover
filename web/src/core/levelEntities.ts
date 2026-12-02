@@ -4,6 +4,7 @@
  */
 import type { Area, LevObject } from './levelParser.ts';
 import { TILE } from './tiles.ts';
+import type { BlockState } from './blocks.ts';
 
 export type EntityKind =
   | 'ground' | 'brick' | 'itemBlock' | 'coin' | 'flagPole' | 'halfwayPoint' | 'levelExit'
@@ -30,6 +31,8 @@ export interface LevelEntity {
   contained?: string;
   number?: number;
   pTransDest?: string;
+  /** Brick / item block state (Phase 3B), set by initBlocks. */
+  block?: BlockState;
   /** Optional per-step hook (dynamic entities). */
   update?(dt: number): void;
 }

@@ -45,9 +45,9 @@ Orden sugerido (cada una deja el juego jugable y con pruebas; las dependencias e
 **Criterio:** 1-1 se juega igual que hoy pero sobre entidades; `npm test` verde. **Cumplido (2026-12-01):** `npm test` y `tsc` verdes, captura sin errores de consola. Pendiente: video de comprobacion para el usuario.
 
 ### 3B. Bloques y ladrillos
-- [ ] 3B.1 Golpe desde abajo con seleccion del bloque mas cercano; rebote (`GRAVITY 1000`, `BOUNCE_PWR 150`), bloque vacio.
-- [ ] 3B.2 Ladrillo: rompe si Mario es grande (pedazos), rebota si es chico.
-- [ ] 3B.3 Monedas de bloque, `MultiCoin` (15 monedas / 6 s), bloques invisibles.
+- [x] 3B.1 (logica) Golpe desde abajo: `Mario.headHits` registra los tiles golpeados con la cabeza y `processHeadHits` (`core/blocks.ts`) elige el bloque mas cercano al centro de Mario; rebote con `GRAVITY 1000`/`BOUNCE_PWR 150` (en pasos de 1/60 s el pico es ~12.5 px); bloque gastado. Desviacion: no se exige `!lastOnGround` (se golpea siempre que Mario sube contra el bloque). `core/game.ts` (`Game`) agrupa mundo, Mario y estado y congela el mundo durante crecer/encoger.
+- [x] 3B.2 (logica) Ladrillo vacio: grande lo rompe (4 `BrickPiece`, +50 puntos, deja de ser solido), chico lo rebota. `[~]` el grafico de los pedazos no esta en el atlas (clip `BrickPiece` sin extraer); se usara un cuarto del sprite del ladrillo.
+- [x] 3B.3 (logica) `FlyingCoin` (+1 moneda y +200 al golpear; explosion y `ScorePop` 200), `MultiCoin` (15 monedas o 6 s: el golpe posterior al plazo es el ultimo), `itemBlock` sin item o con `MultiCoin` = una moneda, bloques invisibles (solo reaccionan desde abajo; luego son solidos). Los demas items salen al terminar el rebote via `World.itemSpawner` (3D).
 - [ ] 3B.4 Animaciones y sprites de bloque golpeado (`hitMoving`/`hitResting`).
 **Criterio:** los bloques de 1-1 se comportan como en el original (verificado con pruebas de simulacion y captura).
 

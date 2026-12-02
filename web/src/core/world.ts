@@ -1,20 +1,30 @@
 /**
- * World = the entities of one area plus a solid-tile index (Phase 3A).
+ * World = the entities of one area plus a solid-tile index, dynamic actors and the game state (Phases 3A-3C).
  * Replaces the old `isSolid(cell)` check; Mario asks the world instead of the raw grid.
  */
 import type { Area } from './levelParser.ts';
 import { buildEntities, type EntityKind, type LevelEntity } from './levelEntities.ts';
+import { GameState } from './gameState.ts';
+import { initBlocks, updateBlock } from './blocks.ts';
+import type { Actor } from './actors.ts';
 
 export class World {
   readonly area: Area;
   readonly entities: LevelEntity[];
+  readonly actors: Actor[] = [];
+  readonly state: GameState;
+  /** Called when a block releases a non-coin item (Phase 3D plugs the pickups in here). */
+  itemSpawner?: (item: string, block: LevelEntity) => void;
   private readonly solidCount: Uint8Array;
+  private readonly blocks = new Map<number, LevelEntity>();
 
-  constructor(area: Area) {
+  constructor(area: Area, state: GameState = new GameState()) {
     this.area = area;
+    this.state = state;
     this.entities = buildEntities(area);
     this.solidCount = new Uint8Array(area.cols * area.rows);
     for (const e of this.entities) if (e.solid) this.solidCount[e.row * area.cols + e.col]!++;
+    initBlocks(this);
   }
 
   /** True if the tile blocks movement. Out-of-range cells are the caller's business (walls, pits). */
@@ -23,15 +33,34 @@ export class World {
     return this.solidCount[row * this.area.cols + col]! > 0;
   }
 
-  add(e: LevelEntity): void {
-    this.entities.push(e);
-    if (e.solid) this.setSolid(e, 1);
+  indexBlock(e: LevelEntity): void { this.blocks.set(e.row * this.area.cols + e.col, e); }
+
+  /** Brick or item block in a cell (even spent or still invisible), if it still exists. */
+  blockAt(col: number, row: number): LevelEntity | undefined {
+    if (col < 0 || row < 0 || col >= this.area.cols || row >= this.area.rows) return undefined;
+    const e = this.blocks.get(row * this.area.cols + col);
+    return e && !e.removed ? e : undefined;
   }
 
-  remove(e: LevelEntity): void {
+  /** An invisible block that has not been revealed yet (it collides only when hit from below). */
+  hiddenBlockAt(col: number, row: number): LevelEntity | undefined {
+    const e = this.blockAt(col, row);
+    return e && e.block && !e.block.revealed ? e : undefined;
+  }
+
+  spawnItem(item: string, block: LevelEntity): void { this.itemSpawner?.(item, block); }
+
+  add(e: LevelEntity | Actor): void {
+    if ('kind' in e) {
+      this.entities.push(e);
+      if (e.solid) this.setSolid(e, 1);
+    } else this.actors.push(e);
+  }
+
+  remove(e: LevelEntity | Actor): void {
     if (e.removed) return;
     e.removed = true;
-    if (e.solid) this.setSolid(e, -1);
+    if ('kind' in e && e.solid) this.setSolid(e, -1);
   }
 
   /** Changes whether an entity blocks (e.g. an emptied invisible block becoming solid). */
@@ -48,10 +77,24 @@ export class World {
 
   byKind(kind: EntityKind): LevelEntity[] { return this.entities.filter((e) => !e.removed && e.kind === kind); }
 
-  /** Fixed-step update of dynamic entities and removal of the dead ones. */
+  /** Fixed-step update of dynamic entities and actors, and purge of the dead ones. */
   update(dt: number): void {
-    let dead = false;
-    for (const e of this.entities) { if (e.removed) dead = true; else e.update?.(dt); }
-    if (dead) { for (let i = this.entities.length - 1; i >= 0; i--) if (this.entities[i]!.removed) this.entities.splice(i, 1); }
+    let deadE = false;
+    for (const e of this.entities) {
+      if (e.removed) { deadE = true; continue; }
+      if (e.block) updateBlock(this, e, dt);
+      e.update?.(dt);
+    }
+    // Actors may add new actors while updating: iterate by index so new ones start next step.
+    const n = this.actors.length;
+    for (let i = 0; i < n; i++) { const a = this.actors[i]!; if (!a.removed) a.update(dt, this); }
+    if (deadE) this.purge(this.entities);
+    if (this.actors.some((a) => a.removed)) this.purge(this.actors);
+  }
+
+  private purge<T extends { removed: boolean }>(list: T[]): void {
+    let j = 0;
+    for (let i = 0; i < list.length; i++) if (!list[i]!.removed) list[j++] = list[i]!;
+    list.length = j;
   }
 }
