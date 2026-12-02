@@ -42,26 +42,9 @@ export function nextUid(prefix = 'ent'): string {
 }
 
 export function getHeroDefaultSubWeapon(charId: CharacterId): SubWeaponId {
-  switch (charId) {
-    case 'mario':
-    case 'luigi':
-      return 'none';
-    case 'link':
-      return 'boomerang';
-    case 'megaman':
-    case 'bass':
-      return 'metal_blade';
-    case 'samus':
-      return 'missile';
-    case 'simon':
-      return 'dagger';
-    case 'bill':
-      return 'none';
-    case 'ryu':
-      return 'shuriken';
-    case 'sophia':
-      return 'sophia_missile';
-  }
+  // Link's original starting subweapon is the boomerang. Other heroes begin
+  // with their native primary attack and acquire subweapons through pickups.
+  return charId === 'link' ? 'boomerang' : 'none';
 }
 
 export function createHeroEntity(
