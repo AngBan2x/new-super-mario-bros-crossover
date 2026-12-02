@@ -383,3 +383,10 @@ No se declara paridad 1:1 de ninguno de estos subsistemas hasta comparar los cas
 
 - Se añadió una prueba de integración que parsea un fragmento de XML con dos plataformas y sus esquinas originales, construye el estado de nivel y comprueba los enlaces recíprocos y el punto medio calculado.
 - Commit: `e9d843ad6f6a81d4fbdcac23a67fd2d6fd1ae577`.
+
+
+#### Dependencias Bun desincronizadas
+
+- La siguiente ejecución de CI confirmó que `bun.lock` no refleja `jsdom`, que sí aparece en `package.json`; además, Bun advierte que `vite` está duplicado entre dependencias y dependencias de desarrollo.
+- Para no bloquear las verificaciones, CI ejecuta ahora `bun install` sin modo frozen y después corre tests, type-check y build. **Deuda de mantenimiento:** sincronizar y commitear `bun.lock` con la configuración declarada, y eliminar la entrada duplicada de Vite en `package.json`.
+- Commit: `bcd463659388ea3543b71cdc41c9e3a6ddd09233`.
