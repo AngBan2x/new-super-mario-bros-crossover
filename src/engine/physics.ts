@@ -1296,10 +1296,20 @@ export function updatePlayerPhysics(
       state.cameraX += playerScreenX - leftScrollPos;
     }
 
+    if (state.cameraAutoScroll) {
+      const amount = (state.cameraAutoScrollSpeed ?? 100) * dt;
+      state.cameraX = Math.floor(state.cameraX + amount);
+      p.x = Math.ceil(p.x + amount);
+    }
+
     const maxCameraX = state.axe
       ? state.axe.x + TILE_SIZE / 2 + 8 - SCREEN_WIDTH
       : state.worldWidth - SCREEN_WIDTH;
     state.cameraX = Math.max(0, Math.min(Math.max(0, maxCameraX), state.cameraX));
+    if (state.cameraAutoScroll && state.cameraX >= Math.max(0, maxCameraX)) {
+      state.cameraAutoScroll = false;
+      state.cameraDisabled = true;
+    }
   }
   // The original level scrolls horizontally; vertical positioning comes
   // from the level layout, not a smoothed follow camera.
