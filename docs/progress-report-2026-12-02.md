@@ -390,3 +390,10 @@ No se declara paridad 1:1 de ninguno de estos subsistemas hasta comparar los cas
 - La siguiente ejecución de CI confirmó que `bun.lock` no refleja `jsdom`, que sí aparece en `package.json`; además, Bun advierte que `vite` está duplicado entre dependencias y dependencias de desarrollo.
 - Para no bloquear las verificaciones, CI ejecuta ahora `bun install` sin modo frozen y después corre tests, type-check y build. **Deuda de mantenimiento:** sincronizar y commitear `bun.lock` con la configuración declarada, y eliminar la entrada duplicada de Vite en `package.json`.
 - Commit: `bcd463659388ea3543b71cdc41c9e3a6ddd09233`.
+
+
+#### Puntuación exacta al tocar el mástil
+
+- `FlagPole.touchPlayer()` compara el centro vertical del jugador con cinco umbrales calculados desde el alto completo de la hitbox del mástil: 10%, 35%, 60%, 80% y 100% de altura medida desde abajo. Se corrigió el port para usar el centro del jugador y los límites exactos 0.9 / 0.65 / 0.4 / 0.2.
+- Se exportó el cálculo puro `findGoalBonus` y se añadieron pruebas para cada umbral y el nivel inferior.
+- Commits: `d2b7e94c22ec8fae5668d6bbbdc46e7c9f03e683` (física) y `2e3568ae3fb1eb75c1055d168ef242810e93b60d` (prueba).
