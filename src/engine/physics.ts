@@ -1172,6 +1172,7 @@ export function updatePlayerPhysics(
         const other = active === plat ? partner : plat;
 
         if (active.charOnPlatform && active.pulleyLoc === 'bottom') {
+          spawnScoreEffect(state, p.x, p.y - p.height / 2, 1000);
           active.platformType = 'PullyFalling';
           other.platformType = 'PullyFalling';
           active.vy = 0;
