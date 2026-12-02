@@ -673,7 +673,6 @@ export function buildGameStateFromParsedLevel(params: {
     cameraX: 0,
     cameraY: 0,
     cameraScrollsLeft: true,
-    cameraLeftScrollPosition: SCREEN_WIDTH / 2,
     worldWidth,
     worldHeight,
     rows,
