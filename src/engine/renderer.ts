@@ -88,7 +88,7 @@ export function renderGame(
       'CastleFlag',
       Math.floor(state.elapsedTime * 2) % 2,
       state.castleFlag.x,
-      state.castleFlag.endY,
+      state.castleFlag.y,
       env
     );
   }
