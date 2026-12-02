@@ -769,7 +769,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
     const tier = p.powerTier >= 1 ? 2 : 1;
     let label = `stand_${tier}`;
     if (p.dead) label = 'die_1';
-    else if (p.climbingVine) label = `climbStart_${tier}`;
+    else if (p.climbingVine || p.goalState?.phase === 'sliding' || p.goalState?.phase === 'flag_delay') label = `climbStart_${tier}`;
     else if (p.crouching) label = `crouch_${tier}`;
     else if (!p.onGround) label = p.inWater ? `paddleFastStart_${tier}` : p.vy < 0 ? `jumpStart_${tier}` : `fallStart_${tier}`;
     else if (walking) {
