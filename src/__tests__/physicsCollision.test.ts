@@ -174,6 +174,25 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(cleared).toBe(1);
   });
 
+  it('waits for the character win-song duration plus the original 1s tail', () => {
+    const state = createTestState('mario');
+    state.player.goalState = {
+      phase: 'done',
+      timer: 0,
+      flagY: 0,
+      winMusicDelay: 0.25,
+      waitForWinMusic: true,
+    };
+    let cleared = 0;
+    const callbacks = { ...NOOP_CALLBACKS, onLevelClear: () => { cleared++; } };
+    for (let frame = 0; frame < 5; frame++) updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.05, callbacks);
+    expect(state.player.goalState?.winMusicRemaining).toBeCloseTo(6.4, 5);
+    for (let frame = 0; frame < 127; frame++) updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.05, callbacks);
+    expect(cleared).toBe(0);
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.05, callbacks);
+    expect(cleared).toBe(1);
+  });
+
   it('uses the original 2s no-firework and 3.5s dungeon clear delays', () => {
     const normal = createTestState();
     normal.timeLeft = 2;
