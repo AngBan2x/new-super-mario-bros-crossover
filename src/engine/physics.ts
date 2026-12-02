@@ -399,7 +399,7 @@ function beginGoalCelebration(state: GameState, p: HeroEntity, targetX: number, 
     spawnFirework(state, first.x, first.y);
     state.score += 500; // ScoreValue.FIREWORK
   } else {
-    p.goalState.celebrationDuration = state.flagpole || state.axe?.triggered ? 2 : 3.5;
+    p.goalState.celebrationDuration = state.flagpole ? 2 : 3.5;
   }
 }
 
