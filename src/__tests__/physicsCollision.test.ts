@@ -140,6 +140,12 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(state.player.x).toBe(150);
   });
 
+  it('preserves the original behind-ground layer for pipe Piranhas', () => {
+    expect(makeEnemy('piranha_green', 100, 100).behindGround).toBe(true);
+    expect(makeEnemy('piranha_red', 100, 100).behindGround).toBe(true);
+    expect(makeEnemy('goomba', 100, 100).behindGround).toBe(false);
+  });
+
   it('starts with only the original default subweapon loadout', () => {
     expect(createHeroEntity('link', 0, 0, 0).subWeapon).toBe('boomerang');
     for (const character of ['megaman', 'bass', 'samus', 'simon', 'ryu', 'sophia'] as const) {
