@@ -347,11 +347,11 @@ export function damagePlayer(state: GameState, sourceX?: number, forceKill = fal
   soundManager.playSound('die');
 }
 
-function findGoalBonus(flagHeightRatio: number): number {
-  if (flagHeightRatio > 0.85) return 5000;
-  if (flagHeightRatio > 0.65) return 2000;
-  if (flagHeightRatio > 0.45) return 800;
-  if (flagHeightRatio > 0.25) return 400;
+export function findGoalBonus(flagHeightRatio: number): number {
+  if (flagHeightRatio >= 0.9) return 5000;
+  if (flagHeightRatio >= 0.65) return 2000;
+  if (flagHeightRatio >= 0.4) return 800;
+  if (flagHeightRatio >= 0.2) return 400;
   return 100;
 }
 
@@ -1076,7 +1076,11 @@ export function updatePlayerPhysics(
   if (state.flagpole && !state.flagpole.triggered) {
     if (Math.abs(p.x - state.flagpole.x) < 18 && p.y >= state.flagpole.topY) {
       state.flagpole.triggered = true;
-      const ratio = 1 - Math.max(0, Math.min(1, (p.y - state.flagpole.topY) / Math.max(1, state.flagpole.bottomY - state.flagpole.topY)));
+      const playerMidY = p.y - p.height / 2;
+      const ratio = Math.max(
+        0,
+        Math.min(1, (state.flagpole.bottomY - playerMidY) / Math.max(1, state.flagpole.bottomY - state.flagpole.topY))
+      );
       const bonus = findGoalBonus(ratio);
       spawnScoreEffect(state, state.flagpole.x, p.y - 32, bonus);
       soundManager.stopBgm();
