@@ -417,3 +417,27 @@ No se declara paridad 1:1 de ninguno de estos subsistemas hasta comparar los cas
 - Al pisar el extremo inferior, el par de plataformas ahora concede los 1000 puntos de `ScoreValue.PULLY_FALL` en la posición central del jugador, además de pasar ambas a `PullyFalling`.
 - La regresión verifica tanto la transición de las dos plataformas como la puntuación.
 - Commits: `c1ceecf729734c6e14d901a481642999b65012e6` (física) y `4ad1d052bdbc8d987b122a931f275c06c86b64c5` (prueba).
+
+
+### Estado consolidado tras la séptima revisión
+
+**Implementado y verificado en CI**
+- Rebote de techo y liberación variable del salto (confirmado visualmente por el usuario).
+- Movimiento de plataformas constante, activado, oscilatorio y poleas emparejadas; incluye caída de polea y puntuación.
+- Impulsos físicos de daño diferenciados por personaje y duración de invulnerabilidad por familia.
+- Mástil: pausa de 300 ms y cálculo de puntuación por altura.
+- Cámara normal, scroll clásico sin desplazamiento a la izquierda, modo Bowser, recuperación del jugador descentrado, límite del hacha, salida manteniendo al jugador a la derecha y auto-scroll.
+- CI con Bun: `bun install`, `bun run test`, `bun run lint`, `bun run build`.
+
+**Última validación de código:** commit `4ad1d052bdbc8d987b122a931f275c06c86b64c5`, 42 pruebas aprobadas en 5 archivos; type-check y build aprobados. La documentación y los commits posteriores no cambian código.
+
+**Siguiente trabajo pendiente, por orden**
+1. Completar la secuencia de victoria: temporizadores normales/dungeon/fireworks, subida de bandera del castillo, música de victoria y sincronización entre fin de música y fin de nivel.
+2. Completar cuerda y extremos visuales de las poleas (`PullyRope` / `PullyRopeEnd`).
+3. Completar estados de daño por personaje: bloqueo de control, animaciones, freeze timers, recuperación y transiciones.
+4. Auditar paletas cruzadas por personaje, skin, power-up y tema; corregir profundidad de objetos solo donde el original demuestre una capa distinta.
+5. Completar clips, frames y transiciones de animación restantes por personaje/enemigo.
+6. Integrar bancos de música/SFX originales cuando estén disponibles; los formatos/bancos originales no están en el árbol versionado actual, por lo que no se pueden recuperar desde el repositorio actual.
+7. Completar los casos especiales de cámara pendientes: `screenScrollPosOffset`, desplazamiento forzado y sincronización de fondos/foreground durante transiciones.
+
+No se marca el port como terminado: estos puntos siguen siendo brechas funcionales/visuales frente al AS3 original.
