@@ -694,7 +694,11 @@ export function updatePlayerPhysics(
       const reachedCutApex = Boolean(p.jumpReleased && p.jumpMinY !== undefined && p.y <= p.jumpMinY);
       if (reachedFullApex || reachedCutApex) {
         p.y = reachedCutApex ? p.jumpMinY! : p.jumpTargetY;
-        p.vy = 0;
+        // AS3 keeps the current upward velocity when defyGrav ends. A released
+        // jump applies the character's FY friction only after the minimum apex.
+        if (reachedCutApex) {
+          p.vy *= Math.pow(meta.jumpCutFriction ?? 0.000001, dt);
+        }
         p.jumpRise = false;
       }
     }
