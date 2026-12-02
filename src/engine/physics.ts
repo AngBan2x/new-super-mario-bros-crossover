@@ -830,7 +830,7 @@ export function updatePlayerPhysics(
           p.width,
           p.height,
           spr.x - spr.width / 2,
-          spr.y - spr.height,
+          spr.y - spr.height - 32,
           spr.width,
           spr.height
         ) &&
