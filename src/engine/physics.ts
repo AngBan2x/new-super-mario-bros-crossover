@@ -1121,12 +1121,12 @@ export function updatePlayerPhysics(
       case 'ConstantFall':
         plat.vy = 110;
         plat.y += plat.vy * dt;
-        if (plat.y > state.worldHeight) plat.y = -plat.height;
+        if (plat.y > state.worldHeight) plat.y = -plat.height / 2;
         break;
       case 'ConstantRise':
         plat.vy = -110;
         plat.y += plat.vy * dt;
-        if (plat.y < -plat.height) plat.y = state.worldHeight;
+        if (plat.y < -plat.height / 2) plat.y = state.worldHeight;
         break;
       case 'StepFall':
         if (plat.triggered) {
