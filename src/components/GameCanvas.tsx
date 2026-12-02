@@ -14,7 +14,7 @@ import { buildGameStateFromParsedLevel } from '../engine/levels';
 import { advanceTitleCamera, resolveEffectiveAudioVolumes } from '../engine/menuState';
 import { updatePlayerPhysics } from '../engine/physics';
 import { renderGame } from '../engine/renderer';
-import { updateGameState } from '../engine/state';
+import { updateGameState, updateLevelClearPresentation } from '../engine/state';
 import {
   ActionMappings,
   CampaignId,
@@ -354,8 +354,6 @@ export default function GameCanvas({
                   soundManager.setBgm(respawnState.areaType, false);
                 },
               });
-              const cameraState = stateRef.current;
-              if (cameraState) updateCamera(cameraState, Math.min(dt, 0.05));
             }
           } else if (st.mode === 'paused') {
             if (isJustPressed(currInput, prevInput, 'start')) {
@@ -365,6 +363,13 @@ export default function GameCanvas({
             }
           }
 
+          const activeState = stateRef.current;
+          if (activeState?.mode === 'level_clear') {
+            updateLevelClearPresentation(activeState, dt);
+          }
+          if (activeState && (activeState.mode === 'playing' || activeState.mode === 'level_clear')) {
+            updateCamera(activeState, Math.min(dt, 0.05));
+          }
           prevInputRef.current = currInput;
         }
 
