@@ -615,7 +615,7 @@ export function buildGameStateFromParsedLevel(params: {
   const hasBigCastle = scenery.some((sc) => sc.token === 'castleBig');
   if (castleDoor && hasGoalFlag && !hasBigCastle) {
     castleFlag = {
-      x: castleDoor.x - TILE_SIZE,
+      x: castleDoor.x - TILE_SIZE * 1.5,
       y: castleDoor.y - TILE_SIZE * 4,
       endY: castleDoor.y - TILE_SIZE * 4.85,
     };
