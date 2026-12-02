@@ -223,3 +223,10 @@ La inspección posterior del constructor de `Scenery` precisa el hallazgo anteri
 
 Por tanto, **no hace falta añadir flags de Scenery al XML** para resolver esta parte: la clasificación actual por token sí está respaldada por el código original. La brecha real de profundidad está en las entidades de Ground/AnimatedObject: el port todavía no representa de forma general `Ground.afterGround`, `AnimatedObject.behindGround`, `afterGround` y `bottomAo`. La corrección debe concentrarse en esas clases y no reescribir la clasificación de scenery que ya coincide. Esta precisión sustituye la recomendación anterior de preservar flags por instancia para Scenery.
 
+#### Corrección aplicada: bloques que rebotan pasan a la capa AFTER_GROUND
+- La clase AS3 `Brick.startBounce()` establece `afterGround = true` y `Brick.updateGround()` lo devuelve a `false` cuando termina el rebote. `ItemBlock` hereda este comportamiento.
+- El renderer Canvas dibujaba el bloque desplazado dentro del mismo recorrido de suelo, por lo que su profundidad dependía del orden de iteración de la cuadrícula y no del grupo original `AFTER_GROUND_STG_DCT`.
+- Ahora los tiles con `bumpOffset < 0` se omiten del pase normal y se dibujan en un segundo pase después de todo el suelo, antes de pickups emergentes y plataformas. Se conserva el mismo `drawTile` y su desplazamiento vertical.
+- Commit: `5fea9b2fa7064105646cf68ab35214210fbced06`.
+- Validación pendiente en Codespaces: `npm test`, `npm run lint`, `npm run build`; comprobar visualmente un ladrillo y un bloque `?` al golpearlos, especialmente cuando hay suelo/tiles contiguos que antes podían tapar el bloque en movimiento.
+
