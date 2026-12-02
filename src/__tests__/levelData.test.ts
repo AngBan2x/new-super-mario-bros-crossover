@@ -21,6 +21,12 @@ describe('levelData XML parser & auto-tiler', () => {
     );
   });
 
+  it('rejects malformed XML instead of silently returning an empty campaign', () => {
+    expect(() => parseLevelDataXml('<LEVELDATA><LEVEL ID="1-1"></LEVELDATA>')).toThrow(
+      /Invalid SMBC level XML/
+    );
+  });
+
   it('parses stacked cell tokens () and && modifiers into Grid rows', () => {
     const xml = `
       <LEVELDATA>
