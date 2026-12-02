@@ -616,7 +616,7 @@ export function updatePlayerPhysics(
         else callbacks.onLevelClear();
       }
       return;
-    } else if (p.goalState.phase === 'done' || p.goalState.phase === 'entering') {
+    } else if (p.goalState.phase === 'entering') {
       return;
     }
     // The walking phase deliberately falls through to normal character
