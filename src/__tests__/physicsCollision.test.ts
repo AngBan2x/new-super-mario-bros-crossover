@@ -366,7 +366,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     const axeState = createTestState('mario');
     axeState.worldWidth = 1200;
     axeState.player.x = 1000;
-    axeState.axe = { x: 800, y: 400, width: 32, height: 32, triggered: false };
+    axeState.axe = { x: 800, y: 400, triggered: false };
     updatePlayerPhysics(axeState, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
     expect(axeState.cameraX).toBe(312);
   });
