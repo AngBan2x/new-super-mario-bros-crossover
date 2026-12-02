@@ -503,7 +503,7 @@ export function updatePlayerPhysics(
     p.goalState.timer += dt;
     if (p.goalState.winMusicDelay !== undefined) {
       p.goalState.winMusicDelay = Math.max(0, p.goalState.winMusicDelay - dt);
-      if (p.goalState.winMusicDelay === 0) {
+      if (p.goalState.winMusicDelay <= 1e-6) {
         p.goalState.winMusicDelay = undefined;
         p.goalState.winMusicRemaining = (WIN_SONG_DURATIONS_MS[p.type] ?? 5400) / 1000 + 1;
       }
