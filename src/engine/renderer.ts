@@ -150,7 +150,7 @@ export function renderGame(
   for (const plat of state.platforms) {
     const wTiles = Math.max(2, Math.round(plat.width / TILE_SIZE));
     const frameLabel = wTiles >= 6 ? 'normal-6' : wTiles === 4 ? 'normal-4' : wTiles === 2 ? 'normal-2' : 'normal-3';
-    const drew = assets.drawClipFrame(ctx, 'Platform', frameLabel, plat.x + plat.width / 2, plat.y + 8, env);
+    const drew = assets.drawClipFrame(ctx, 'Platform', frameLabel, plat.x + plat.width / 2, plat.y + 4, env);
     if (!drew) {
       ctx.fillStyle = '#F59E0B';
       ctx.fillRect(plat.x, plat.y, plat.width, plat.height);
