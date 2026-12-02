@@ -377,3 +377,9 @@ No se declara paridad 1:1 de ninguno de estos subsistemas hasta comparar los cas
 - La primera ejecución falló en `Set up Node.js` antes de instalar dependencias porque el repositorio no tiene `package-lock.json`: usa `bun.lock`.
 - Se sustituyó la configuración npm por `oven-sh/setup-bun`, `bun install --frozen-lockfile` y los scripts `bun run test/lint/build`.
 - Commits: `248e74273e84014b4e49cdb8e97aeab940e5925a` (workflow inicial) y `2e32320ce9997f8f2f08d5201bbbd968055b2a1f` (corrección Bun).
+
+
+#### Prueba de integración del emparejamiento de poleas
+
+- Se añadió una prueba de integración que parsea un fragmento de XML con dos plataformas y sus esquinas originales, construye el estado de nivel y comprueba los enlaces recíprocos y el punto medio calculado.
+- Commit: `e9d843ad6f6a81d4fbdcac23a67fd2d6fd1ae577`.
