@@ -1021,6 +1021,17 @@ export function updateProjectiles(state: GameState, dt: number): void {
           pr.vy = 0;
           pr.y = tileHits[0].row * TILE_SIZE - pr.height / 2;
         } else {
+          // Player projectiles hit bricks and item blocks in the original game.
+          // Mario fireballs are the explicit exception (Projectile.doesntHitBricks).
+          if (pr.owner === 'player' && pr.kind !== 'mario_fireball') {
+            for (const hit of tileHits) {
+              const tile = state.tiles[hit.row]?.[hit.col];
+              if (tile?.kind === 'brick' || tile?.kind === 'qblock') {
+                hitBlockFromBelow(state, hit.col, hit.row, pr.damage > 0);
+                break;
+              }
+            }
+          }
           if (pr.properties.includes('explosive')) {
             triggerBombExplosion(state, pr);
           } else {
