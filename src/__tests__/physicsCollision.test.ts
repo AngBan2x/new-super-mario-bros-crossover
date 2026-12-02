@@ -294,6 +294,16 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(forcedState.cameraX).toBe(60);
     expect(forcedState.cameraScrollsLeft).toBe(false);
     expect(forcedState.cameraForceShiftToPlayer).toBe(false);
+
+    const axeClampState = createTestState('mario', 32);
+    axeClampState.axe = { x: 700, y: 100, triggered: false };
+    axeClampState.player.x = 1200;
+    updateCamera(axeClampState, 1 / 60);
+    expect(axeClampState.cameraX).toBe(212);
+    axeClampState.axe.triggered = true;
+    axeClampState.cameraX = 0;
+    updateCamera(axeClampState, 1 / 60);
+    expect(axeClampState.cameraX).toBe(512);
   });
 
   it('preserves the original behind-ground layer for pipe Piranhas', () => {
