@@ -855,6 +855,13 @@ export function updatePlayerPhysics(
       if (candidates.length > 0) {
         p.y = (headRow + 1) * TILE_SIZE + p.height + 0.01;
         p.vy = 20;
+        // A ceiling hit ends Mario-family variable-height jump immediately.
+        // Leaving jumpRise active while snapping the hero below the block means
+        // jumpTargetY is now unreachable; gravity stays disabled forever.
+        p.jumpRise = false;
+        p.jumpTargetY = undefined;
+        p.jumpMinY = undefined;
+        p.jumpReleased = false;
         const canBreak =
           p.powerTier > 0 ||
           p.type === 'sophia' ||
