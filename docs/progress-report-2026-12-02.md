@@ -526,3 +526,10 @@ No se marca el port como terminado: estos puntos siguen siendo brechas funcional
 
 
 - Ajustes finales de temporización: `30b5de27c0ee4db0d794f62cc823c8be09f3e361` y `d75f484b916ed479114ac8300f025a4585fd6c03` (tolerancia temporal), `921343918cc74f088446565211e8c8851cec5475` (3.5 s para salida por hacha), `50f2a20529d3cbd39b3467888c017f1773ca311d` y `b07af0e35271cd4b0ad1d296f872fd5963106fd8` (regresiones), `1cfcb52c7aed50b8a183af2f14ad4e69fbd3f074` (cola musical) y `5dcf05ef5b4120f57094acfc674651e87a9fdaa6` / `0ac74400314010d6dd206680c59a0877ace2f21c` (tipos, pausa y sonido de puntos).
+
+
+### Verificación automatizada de esta tanda
+
+- GitHub Actions para `0ac74400314010d6dd206680c59a0877ace2f21c`: **51/51 pruebas aprobadas**, TypeScript sin errores y build de producción correcto.
+- La verificación incluye transporte horizontal/vertical de plataformas, umbrales de cámara y modos de Bowser/salida, profundidad de Pirañas, subida de bandera, conversión de tiempo, secuencia 1/3/6 de fuegos artificiales, retardos de dungeon y temporizadores musicales por personaje.
+- La melodía auténtica de victoria sigue pendiente de recuperar los bancos de música originales; el reloj de finalización ya respeta sus duraciones AS3.
