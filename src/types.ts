@@ -602,6 +602,13 @@ export interface GameState {
   stopwatchTimer: number;
   cameraX: number;
   cameraY: number;
+  cameraDisabled?: boolean;
+  cameraScrollsLeft?: boolean;
+  cameraForceScrollLeft?: boolean;
+  cameraPlayerUncentered?: boolean;
+  cameraRightScrollOverride?: number;
+  cameraLeftScrollOverride?: number;
+  cameraKeepPlayerOnRight?: boolean;
   worldWidth: number;
   worldHeight: number;
   rows: number;
