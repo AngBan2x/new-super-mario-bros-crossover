@@ -609,6 +609,8 @@ export interface GameState {
   cameraRightScrollOverride?: number;
   cameraLeftScrollOverride?: number;
   cameraKeepPlayerOnRight?: boolean;
+  cameraAutoScroll?: boolean;
+  cameraAutoScrollSpeed?: number;
   worldWidth: number;
   worldHeight: number;
   rows: number;
