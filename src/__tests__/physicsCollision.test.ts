@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHAR_META, DEFAULT_SETTINGS, TILE_SIZE } from '../data/catalog';
 import { handlePlayerCombat, updateProjectiles } from '../engine/combat';
+import { updateCamera } from '../engine/camera';
 import { updateEnemiesAndHazards } from '../engine/enemies';
 import { InputSnapshot } from '../engine/input';
 import { createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
@@ -105,6 +106,40 @@ const NOOP_CALLBACKS = {
 };
 
 describe('SWF hRect hitboxes & collision physics', () => {
+  it('follows the player at the original center threshold and clamps to world bounds', () => {
+    const state = createTestState('mario', 32);
+    state.player.x = 300;
+    updateCamera(state, 1 / 60);
+    expect(state.cameraX).toBe(44);
+    expect(state.player.x - state.cameraX).toBe(256);
+
+    state.player.x = 240;
+    updateCamera(state, 1 / 60);
+    expect(state.cameraX).toBe(0);
+
+    state.player.x = 1200;
+    updateCamera(state, 1 / 60);
+    expect(state.cameraX).toBe(state.worldWidth - 512);
+  });
+
+  it('keeps the original right-only edge and supports 100px/s auto-scroll', () => {
+    const state = createTestState('mario', 32);
+    state.cameraScrollsLeft = false;
+    state.player.x = 250;
+    updateCamera(state, 1 / 60);
+    expect(state.cameraX).toBe(0);
+    state.player.x = 300;
+    updateCamera(state, 1 / 60);
+    expect(state.cameraX).toBe(60);
+
+    state.cameraAutoScroll = true;
+    state.cameraX = 0;
+    state.player.x = 100;
+    updateCamera(state, 0.5);
+    expect(state.cameraX).toBe(50);
+    expect(state.player.x).toBe(150);
+  });
+
   it('starts with only the original default subweapon loadout', () => {
     expect(createHeroEntity('link', 0, 0, 0).subWeapon).toBe('boomerang');
     for (const character of ['megaman', 'bass', 'samus', 'simon', 'ryu', 'sophia'] as const) {
