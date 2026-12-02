@@ -356,6 +356,41 @@ export function findGoalBonus(flagHeightRatio: number): number {
   return 100;
 }
 
+function beginGoalCelebration(state: GameState, p: HeroEntity, targetX: number, fireworkDigit: number): void {
+  if (!p.goalState) return;
+  p.goalState.phase = 'celebrating';
+  p.goalState.timer = 0;
+  const fireworkCount = state.flagpole && !state.activeCheats?.infiniteTime &&
+    (fireworkDigit === 1 || fireworkDigit === 3 || fireworkDigit === 6)
+    ? fireworkDigit
+    : 0;
+  if (fireworkCount > 0) {
+    const offsets = [
+      [-TILE_SIZE, -TILE_SIZE * 4],
+      [-TILE_SIZE * 3, -TILE_SIZE],
+      [TILE_SIZE * 3, -TILE_SIZE * 3],
+      [TILE_SIZE * 3, 0],
+      [0, -TILE_SIZE * 3],
+      [-TILE_SIZE * 3, -TILE_SIZE],
+    ];
+    const baseX = state.castleFlag?.x ?? targetX;
+    const baseY = (state.castleFlag?.y ?? p.y - TILE_SIZE * 4) - TILE_SIZE;
+    const levelNum = Number(state.levelId.split('-').pop());
+    p.goalState.fireworkPositions = offsets.slice(0, fireworkCount).map(([x, y]) => ({
+      x: baseX + x + (levelNum === 3 ? TILE_SIZE : 0),
+      y: baseY + y,
+    }));
+    p.goalState.fireworkIndex = 1;
+    p.goalState.fireworkTimer = 0;
+    p.goalState.fireworksFinished = false;
+    const first = p.goalState.fireworkPositions[0];
+    spawnFirework(state, first.x, first.y);
+    state.score += 500; // ScoreValue.FIREWORK
+  } else {
+    p.goalState.celebrationDuration = state.flagpole || state.axe?.triggered ? 2 : 3.5;
+  }
+}
+
 export function updatePlayerPhysics(
   state: GameState,
   input: InputSnapshot,
@@ -491,6 +526,31 @@ export function updatePlayerPhysics(
       p.facing = 1;
       p.goalState.phase = 'walking';
       p.goalState.timer = 0;
+    } else if (p.goalState.phase === 'time_bonus') {
+      p.vx = 0;
+      p.vy = 0;
+      p.onGround = true;
+      p.onPlatform = false;
+      p.crouching = false;
+      let accumulator = (p.goalState.timeBonusAccumulator ?? 0) + dt;
+      let remaining = p.goalState.timeBonusRemaining ?? 0;
+      while (accumulator >= 0.01 && remaining > 0) {
+        accumulator -= 0.01;
+        remaining--;
+        state.timeLeft = remaining;
+        state.score += 50; // StatManager.TIME_PT_VAL / ScoreValue.TIME_REMAINING
+      }
+      p.goalState.timeBonusAccumulator = accumulator;
+      p.goalState.timeBonusRemaining = remaining;
+      if (remaining <= 0) {
+        beginGoalCelebration(
+          state,
+          p,
+          p.goalState.fireworkTargetX ?? (state.worldWidth - TILE_SIZE * 3),
+          p.goalState.fireworkDigit ?? 0
+        );
+      }
+      return;
     } else if (p.goalState.phase === 'celebrating') {
       p.vx = 0;
       p.vy = 0;
@@ -1301,37 +1361,17 @@ export function updatePlayerPhysics(
       state.flagpole ? state.flagpole.x + TILE_SIZE * 5 : state.worldWidth - TILE_SIZE * 3
     );
     if (p.x >= targetX) {
-      p.goalState.phase = 'celebrating';
-      p.goalState.timer = 0;
       p.vx = 0;
       p.vy = 0;
       const lastTimeDigit = Math.ceil(state.timeLeft) % 10;
-      const fireworkCount = state.flagpole && !state.activeCheats?.infiniteTime &&
-        (lastTimeDigit === 1 || lastTimeDigit === 3 || lastTimeDigit === 6)
-        ? lastTimeDigit
-        : 0;
-      if (fireworkCount > 0) {
-        const offsets = [
-          [-TILE_SIZE, -TILE_SIZE * 4],
-          [-TILE_SIZE * 3, -TILE_SIZE],
-          [TILE_SIZE * 3, -TILE_SIZE * 3],
-          [TILE_SIZE * 3, 0],
-          [0, -TILE_SIZE * 3],
-          [-TILE_SIZE * 3, -TILE_SIZE],
-        ];
-        const baseX = state.castleFlag?.x ?? targetX;
-        const baseY = (state.castleFlag?.y ?? p.y - TILE_SIZE * 4) - TILE_SIZE;
-        const levelNum = Number(state.levelId.split('-').at(-1));
-        p.goalState.fireworkPositions = offsets.slice(0, fireworkCount).map(([x, y]) => ({
-          x: baseX + x + (levelNum === 3 ? TILE_SIZE : 0),
-          y: baseY + y,
-        }));
-        p.goalState.fireworkIndex = 1;
-        p.goalState.fireworkTimer = 0;
-        spawnFirework(state, p.goalState.fireworkPositions[0].x, p.goalState.fireworkPositions[0].y);
-        state.score += 500; // ScoreValue.FIREWORK
+      if (state.flagpole && !state.activeCheats?.infiniteTime) {
+        p.goalState.phase = 'time_bonus';
+        p.goalState.timeBonusRemaining = Math.ceil(state.timeLeft);
+        p.goalState.timeBonusAccumulator = 0;
+        p.goalState.fireworkDigit = lastTimeDigit;
+        p.goalState.fireworkTargetX = targetX;
       } else {
-        p.goalState.celebrationDuration = state.flagpole || state.axe?.triggered ? 2 : 3.5;
+        beginGoalCelebration(state, p, targetX, 0);
       }
     }
   }
