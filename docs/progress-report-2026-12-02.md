@@ -284,3 +284,11 @@ La nueva revisión confirma que los siguientes trabajos requieren cambios de mod
 7. Integrar los bancos originales de música/SFX cuando estén disponibles; sin los archivos fuente no es posible reconstruir fielmente el audio desde las melodías de respaldo.
 
 No se declara paridad 1:1 de ninguno de estos subsistemas hasta comparar los casos de prueba con el SWF original.
+
+#### Seguimiento: corrección del salto intermedio (liberación tardía)
+- El defecto persistente estaba en el caso distinto al salto corto: el jugador soltaba el botón **después de haber superado ya la altura mínima**. El port marcaba `jumpReleased`, pero en el mismo frame entraba en `reachedCutApex` y forzaba `p.y = jumpMinY`. Como esa altura quedaba por debajo de la posición actual (coordenada Y positiva hacia abajo), Mario/Luigi recibían un pequeño desplazamiento descendente y conservaban una velocidad vertical ascendente.
+- El original separa ambos casos en `MarioBase.relJmpBtn()`: si `ny <= jumpEndMin` al soltar, activa `frictionY` y desactiva `jumpRise` inmediatamente; no vuelve a asignar la posición a `jumpEndMin`. Solo el caso de liberar antes de alcanzar la altura mínima se limita al cruzar ese umbral.
+- Se corrigió esa distinción: al liberar después del umbral se desactiva el ascenso variable sin modificar Y; al liberar antes, se conserva el límite al cruzar la altura mínima. También se aplica la fricción vertical de liberación continuamente mientras la velocidad siga siendo ascendente, como el estado `frictionY` del original.
+- Se añadió una regresión para Mario y Luigi que suelta el salto después de cruzar la altura mínima y comprueba que Y continúa ascendiendo sin snap a la altura mínima.
+- Commits: `dcac094a70cca8ee7f90ba3efa92c9c2ee8091fd` (física) y `68bbbd024f385597ec25d3a6e2796f2fb37325a7` (prueba).
+- Validación pendiente en Codespaces. La suite debería sumar un test respecto al total anterior.
