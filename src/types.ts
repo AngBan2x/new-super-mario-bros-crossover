@@ -116,6 +116,14 @@ export interface CharacterMeta {
   runSpeed: number;
   jumpPower: number;
   gravity: number;
+  /** Original character movement constants (stage pixels / second). */
+  acceleration?: number;
+  runAcceleration?: number;
+  groundFriction?: number;
+  skidFriction?: number;
+  crouchFriction?: number;
+  runJumpPower?: number;
+  maxFallSpeed?: number;
 }
 
 export interface MapSkinSetDef {
