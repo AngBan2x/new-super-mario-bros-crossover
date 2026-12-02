@@ -863,7 +863,10 @@ export function updatePlayerPhysics(
             p.onGround = true;
             p.onPlatform = true;
             p.x += plat.vx * dt;
-            if (plat.platformType === 'StepFall' || plat.platformType === 'StepConstantRight') {
+            if (plat.platformType === 'StepFall') {
+              plat.triggered = true;
+            } else if (plat.platformType === 'StepConstantRight') {
+              if (!plat.triggered) p.x += 120 * dt;
               plat.triggered = true;
             } else if (plat.platformType === 'Pully') {
               plat.charOnPlatform = true;
