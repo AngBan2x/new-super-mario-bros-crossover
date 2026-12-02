@@ -342,3 +342,10 @@ No se declara paridad 1:1 de ninguno de estos subsistemas hasta comparar los cas
 - Se añadieron pruebas para el movimiento opuesto y la liberación de ambas plataformas.
 - Commits: `c65f35123a96585c608a4ef8f296bb944471e927` (modelo), `6089e6f42418eaf7e1e61a974f33ed2b99e00c56` (emparejamiento), `2c60cfa624e48167b48092e657cdde76fe8e78f6` (física) y `ceb65a0b4e61eaac51a04dad2c1161469bb04ea1` (prueba).
 - **Pendiente de validación visual:** la cuerda dinámica debe compararse con los clips `PullyRope` y `PullyRopeEnd` del SWF; el movimiento y el emparejamiento ya están representados, pero no se declara paridad visual completa.
+
+
+#### Duración de invulnerabilidad al recibir daño
+
+- `Character.noDamageTmrDur` usa 1250 ms por defecto y `MarioBase` lo amplía a 2500 ms. Se eliminó el valor genérico de 2000 ms del port y se aplican esos dos valores por familia.
+- La regresión de daño ahora verifica también la duración por personaje.
+- Commits: `54408e908029404d46c96eea4f05df1373200557` (código) y `e8952cdb60b9f4bb343199cf2879ca79fae084a2` (prueba).
