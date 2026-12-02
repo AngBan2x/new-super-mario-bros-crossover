@@ -138,3 +138,12 @@ Esta matriz separa cambios respaldados por código fuente de los defectos que re
 - Quinto defecto corregido: el constructor daba armas secundarias iniciales a Mega Man, Bass, Samus, Simon, Ryu y Sophia. La referencia de Simon/Ryu solo asigna subweapon cuando hay upgrade activo; Samus oculta la munición de misiles si no tiene el upgrade. Se conserva el boomerang inicial de Link, confirmado por `Link.updSubWeapons()`. Ahora los otros personajes empiezan con su ataque primario nativo y `subWeapon: none`; se añadió una prueba para los loadouts iniciales.
 - Commits: `dc394e65a8601235c0851727009a4d6422e735ac` (loadouts); `fee8a2ce4c990b54fb1b884bb3544e72dc11ee2d` (prueba).
 - Falta verificar que los pickups específicos desbloqueen correctamente cada arma/upgrade y que el HUD refleje el inventario original.
+
+
+### Verificación recibida tras la ronda de correcciones
+
+- El usuario ejecutó nuevamente `npm test`: 5 archivos, 31 pruebas aprobadas (incluye regresiones de salto desde borde, interacción de proyectiles con bloques, boomerang de Link, normalización de pickups `UPG_` y loadouts iniciales).
+- `npm run lint` (`tsc --noEmit`) terminó sin errores.
+- `npm run build` completó con Vite 6.4.6; bundle JS generado: 434.42 kB (129.62 kB gzip).
+- Estos resultados fueron ejecutados y compartidos por el usuario en Codespaces; no se ejecutaron desde esta sesión.
+- El usuario reporta que el enlace de Codespaces devuelve HTTP 404, por lo que no pudo hacer validación visual/jugable. `package.json` define `npm run dev` como `vite --port=3000 --host=0.0.0.0`; la guía de recuperación es iniciar ese servidor y revisar el forward del puerto 3000 en Codespaces. El 404 del enlace no es un fallo del build.
