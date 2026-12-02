@@ -316,14 +316,21 @@ describe('SWF hRect hitboxes & collision physics', () => {
 
   it('uses the original motion constants and activation rules for moving platforms', () => {
     const dt = 1 / 60;
-    const cases = [
+    const cases: Array<{
+      type: string;
+      x?: number;
+      y?: number;
+      expectedX?: number;
+      expectedY?: number;
+      triggered?: boolean;
+    }> = [
       { type: 'ConstantFall', y: 200, expectedY: 200 + 110 * dt },
       { type: 'ConstantRise', y: 200, expectedY: 200 - 110 * dt },
       { type: 'StepFall', y: 200, expectedY: 200, triggered: false },
       { type: 'StepFall', y: 200, expectedY: 200 + 225 * dt, triggered: true },
       { type: 'StepConstantRight', x: 100, expectedX: 100, triggered: false },
       { type: 'StepConstantRight', x: 100, expectedX: 100 + 120 * dt, triggered: true },
-    ] as const;
+    ];
 
     for (const item of cases) {
       const state = createTestState();
