@@ -57,6 +57,18 @@ export function isSolidTileKind(kind: string, includeHidden = false, revealed = 
 }
 
 export const CORNER_ROUNDING_AMOUNT = 9;
+const WIN_SONG_DURATIONS_MS: Record<HeroEntity['type'], number> = {
+  mario: 5400,
+  luigi: 5400,
+  link: 4200,
+  megaman: 5480,
+  bass: 5480,
+  samus: 4250,
+  simon: 4080,
+  bill: 3730,
+  ryu: 4000,
+  sophia: 3000,
+};
 
 export function isSolidAt(state: GameState, col: number, row: number): boolean {
   if (col < 0 || col >= state.cols) return true;
@@ -489,6 +501,22 @@ export function updatePlayerPhysics(
   // Goal / Flagpole / Castle sequence
   if (p.goalState) {
     p.goalState.timer += dt;
+    if (p.goalState.winMusicDelay !== undefined) {
+      p.goalState.winMusicDelay = Math.max(0, p.goalState.winMusicDelay - dt);
+      if (p.goalState.winMusicDelay === 0) {
+        p.goalState.winMusicDelay = undefined;
+        p.goalState.winMusicRemaining = (WIN_SONG_DURATIONS_MS[p.type] ?? 5400) / 1000 + 1;
+      }
+    } else if (p.goalState.winMusicRemaining !== undefined && p.goalState.winMusicRemaining > 0) {
+      p.goalState.winMusicRemaining = Math.max(0, p.goalState.winMusicRemaining - dt);
+    }
+    if (p.goalState.phase === 'done') {
+      if (p.goalState.waitForWinMusic && (p.goalState.winMusicRemaining ?? 0) <= 0) {
+        p.goalState.waitForWinMusic = false;
+        callbacks.onLevelClear();
+      }
+      return;
+    }
     if (p.goalState.phase === 'sliding' && state.flagpole) {
       // AS3 FlagPole.hBot is GLOB_STG_BOT (the 480px stage bottom),
       // and flagStopLoc = hBot - TILE_SIZE * 1.25.
@@ -518,6 +546,7 @@ export function updatePlayerPhysics(
       p.vy = 0;
       p.goalState.phase = 'walking';
       p.goalState.timer = 0;
+      p.goalState.winMusicDelay = 0.25; // Character.MUSIC_DEL_TMR_DUR
     } else if (p.goalState.phase === 'bridge_break') {
       if (state.bridgeCollapse || p.goalState.timer <= 0.7) return;
       p.vx = 0;
@@ -577,11 +606,13 @@ export function updatePlayerPhysics(
           }
         } else if (p.goalState.fireworksFinished && p.goalState.fireworkTimer >= 1) {
           p.goalState.phase = 'done';
-          callbacks.onLevelClear();
+          if ((p.goalState.winMusicRemaining ?? 0) > 0) p.goalState.waitForWinMusic = true;
+          else callbacks.onLevelClear();
         }
       } else if (p.goalState.timer >= (p.goalState.celebrationDuration ?? 2)) {
         p.goalState.phase = 'done';
-        callbacks.onLevelClear();
+        if ((p.goalState.winMusicRemaining ?? 0) > 0) p.goalState.waitForWinMusic = true;
+        else callbacks.onLevelClear();
       }
       return;
     } else if (p.goalState.phase === 'done' || p.goalState.phase === 'entering') {
