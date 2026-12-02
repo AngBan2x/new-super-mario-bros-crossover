@@ -411,11 +411,12 @@ export function updatePlayerPhysics(
   if (p.goalState) {
     p.goalState.timer += dt;
     if (p.goalState.phase === 'sliding' && state.flagpole) {
-      const slideSpeed = 240;
-      p.x = state.flagpole.x - 10;
+      const slideSpeed = 220;
+      p.x = state.flagpole.x;
       p.y = Math.min(state.flagpole.bottomY, p.y + slideSpeed * dt);
-      state.flagpole.flagY = Math.min(state.flagpole.bottomY - 24, state.flagpole.flagY + slideSpeed * dt);
-      if (p.y >= state.flagpole.bottomY - 2) {
+      state.flagpole.flagY = Math.min(state.flagpole.bottomY - 40, state.flagpole.flagY + slideSpeed * dt);
+      if (p.y >= state.flagpole.bottomY - 40) {
+        p.x += 6; // AS3 MarioBase.FLAG_POLE_X_OFS after the flag finishes dropping.
         p.goalState.phase = 'walking';
         p.goalState.timer = 0;
         p.facing = 1;
