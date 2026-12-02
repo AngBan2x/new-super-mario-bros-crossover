@@ -12,7 +12,8 @@ This folder tracks the design, ActionScript 3 parity audits, bug root causes, an
 4. **[Collision & Physics](./collision-and-physics.md)** — Tile corner rounding, headroom crouch-lock checks, enemy multi-row wall checks, shell physics, and melee/projectile AABB collision.
 5. **[Boot Flow & Menus](./menus-and-boot-flow.md)** — `ExplodingRabbitLogo` boot splash, `DisclaimerMessageBox`, `TitleLevel` auto-demo, `StartMenu`, grouped `OptionsMenu`, `NewGameOptionsMenu`, 2×6 `CharacterSelect`, Konami cheat hooks, and `InformativeBlackScreen`.
 6. **[Testing Strategy](./testing.md)** — Automated `vitest` suite (27 tests across 5 files), SWF extractor verification (`--check`), TypeScript strict checks, and verification matrix.
-7. **[Progress Report — 2026-12-01](./progress-report-2026-12-01.md)** — Confirmed extraction and validation results, current rendering/camera investigations, known blockers, and next steps.
+7. **[Progress Report — 2026-12-01](./progress-report-2026-12-01.md)** — Initial extraction and validation baseline.
+8. **[Progress Report — 2026-12-02](./progress-report-2026-12-02.md)** — Camera, movement, depth, Bass, audio, and title banner changes.
 
 ## Engineering Rules on `gpt/web-port`
 
