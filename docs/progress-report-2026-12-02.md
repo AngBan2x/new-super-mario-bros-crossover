@@ -33,7 +33,7 @@ Valores verificados en `Mario.as`, `Luigi.as` y `MarioBase.as`:
 - Se separaron grupos de decoración de fondo, normales, frontales y superiores.
 - Las monedas se dibujan detrás del suelo; los power-ups emergentes se dibujan después del suelo y antes de plataformas/actores, siguiendo `AFTER_GROUND_STG_DCT` en `Level.setIndexOfStgObjs()`.
 - La secuencia de mástil usa velocidad de bajada de 220 px/s y parada a 1.25 tiles del fondo, con desplazamiento horizontal de 6 px al terminar, según `FlagPole.as` y `MarioBase.as`.
-- El destino de salida (`levelExit`) se centra en la celda, en lugar de quedar en su borde izquierdo.
+- El destino de salida (`levelExit`) conserva el anclaje original en el borde izquierdo de la celda; se contrastó con `Level.as`, donde `objectToSpawn.x = currentX`.
 - Se agregó la bandera del castillo con coordenadas relativas al `levelExit` y altura final `currentY - 4.85 tiles`, según `Level.as`; se omite en salidas de castillo grande y se dibuja tras completar el nivel.
 - Se ocultan castillos decorativos en áreas `castle`; verificar visualmente que coincida con los calabozos y no oculte castillos de salida.
 - Pendiente: portar por entidad las propiedades AS3 `behindGround`, `afterGround`, `bottomAo`, `bottomLayer`, `topLayer` e `inFrontOfEverything`.
