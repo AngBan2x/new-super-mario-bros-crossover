@@ -397,3 +397,16 @@ No se declara paridad 1:1 de ninguno de estos subsistemas hasta comparar los cas
 - `FlagPole.touchPlayer()` compara el centro vertical del jugador con cinco umbrales calculados desde el alto completo de la hitbox del mástil: 10%, 35%, 60%, 80% y 100% de altura medida desde abajo. Se corrigió el port para usar el centro del jugador y los límites exactos 0.9 / 0.65 / 0.4 / 0.2.
 - Se exportó el cálculo puro `findGoalBonus` y se añadieron pruebas para cada umbral y el nivel inferior.
 - Commits: `d2b7e94c22ec8fae5668d6bbbdc46e7c9f03e683` (física) y `2e3568ae3fb1eb75c1055d168ef242810e93b60d` (prueba).
+
+
+### Séptima revisión: estados especiales de cámara
+
+- Se amplió `GameState` para representar los estados de cámara del original: scroll deshabilitado, scroll hacia la izquierda, overrides de umbrales, recuperación de jugador descentrado, seguimiento a la derecha y auto-scroll.
+- Se portó el modo Bowser: umbrales de 504 px y 51.2 px, desplazamiento de 150 px/s y recuperación gradual al umbral normal de 256 px.
+- En niveles con hacha, el límite derecho de cámara ahora se calcula desde el hacha (`x + TILE_SIZE/2 + 8 - SCREEN_WIDTH`), en vez de permitir scroll hasta el final del mapa.
+- Tras romper el puente, la salida activa el modo `keepPlayerOnRight`, que reduce el umbral derecho a 150 px/s hasta volver al umbral de 256 px.
+- Se añadió auto-scroll de 100 px/s con redondeo `floor(cameraX)` / `ceil(player.x)`; al alcanzar el límite del nivel se desactiva el auto-scroll y se bloquea el scroll posterior.
+- Se añadieron regresiones para Bowser, límite del hacha, scroll clásico sin desplazamiento a la izquierda, recuperación del jugador descentrado y auto-scroll.
+- Commits: `e74a80480e61e72e8a6a0208988f5d1863ecb79c`, `16bca54a9b8b099acfa0946bdef8712f06a7d115`, `ee89bd2ed54772b0be7f8e9ec3543b26c63fcfd4`, `885e9bdb6f554904a724dc9a34dc8607c6c4ca40`, `165f6500a941b11f25a28aba3f1b2a1dba0c1cc0`, `4f6a82a420fbd6e36ae43b6b1de98fadf4903cd6`, `4dd0a13abf39b234449f69f577befd4fdc9d7571`, `dd1afa61e6eca47edb42d4f7a23263b8e445f6a4` y `ca1abde0b00e8679be3f2a06e11ce4917950c802`.
+- **Validación automatizada del commit `ca1abde`:** 42/42 pruebas, TypeScript y build correctos.
+- **Pendiente:** el offset individual de cámara del jugador (`screenScrollPosOffset`), el desplazamiento forzado de cámara de ciertas transiciones y la sincronización visual de fondos/foreground durante auto-scroll requieren port específico. El modo de cámara estándar, Bowser, hacha y auto-scroll ya tienen cobertura.
