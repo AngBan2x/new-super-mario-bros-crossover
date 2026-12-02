@@ -454,7 +454,9 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(p.x).toBeGreaterThan(initialX + 6);
     expect(p.facing).toBe(1);
 
-    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.3, NOOP_CALLBACKS);
+    for (let frame = 0; frame < 30; frame++) {
+      updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    }
     expect(p.y).toBe(448);
     expect(p.onGround).toBe(true);
     expect(p.vx).toBeGreaterThan(0);
