@@ -167,3 +167,35 @@ Esta matriz separa cambios respaldados por código fuente de los defectos que re
 - No se hizo un cambio especulativo al algoritmo de skins. Falta contrastar claves reales de assets-manifest.json, dimensiones/UV de las hojas y una captura del preview con una skin distinta de 000. No se declara corregida la carga de skins.
 - Contraste adicional con BmdInfo.as: los nombres de paletas AS3 son exactamente palette_000…palette_016 y, para personajes, bass_palette, bill_palette, link_palette, luigi_palette, mario_palette, megaMan_palette, ryu_palette, samus_palette, simon_palette y sophia_palette. Las claves que busca el renderer coinciden con estos nombres (incluida la excepción megaMan_palette). Esto descarta un error de nomenclatura en el código fuente; queda comprobar que el extractor las haya incluido realmente en el manifiesto generado.
 - La vista previa PixelSpritePreview sí pasa skinNum a drawClipFrame y al entorno de render; el jugador también entrega p.skinNum al renderer. La selección de skin no se pierde en esos dos puntos de integración revisados.
+
+### Investigación adicional: contrato real de cámara y movimiento (durante Full Rebuild)
+
+#### Cámara — contraste ampliado con `Level.scrollScreen()`
+La implementación actual de `updatePlayerPhysics` reproduce el caso normal más común, pero no toda la máquina de estados original. La lectura completa de `src/com/smbc/level/Level.as` confirma:
+
+- La posición de referencia es la coordenada global del jugador (`player.localToGlobal(ZERO_PT).x`), más `screenScrollPosOffset` si está definido; no simplemente la coordenada local del jugador.
+- El umbral predeterminado es el centro (256 px) en ambos lados. Si el scroll clásico está activo, el umbral derecho cambia a 240 px y se desactiva el scroll hacia la izquierda. `changeScreenScrollsLeftSetting()` aplica `screenScrollsLeft = !Cheats.classicScreenScroll`.
+- `leftScrollPosOvRd` y `rightScrollPosOvRd` permiten overrides; `disableScreenScroll` congela el movimiento de cámara.
+- `playerUncentered` introduce una recuperación gradual del margen izquierdo; no equivale a recentrar inmediatamente.
+- Durante Bowser en pantalla, los márgenes cambian y el juego puede desplazar la cámara a velocidad constante. `keepPlayerOnRight` usa otro margen, ligado al ancho del jugador y al estado de salida.
+- El auto-scroll no es seguimiento del jugador: cada tick resta `SCROLL_SPEED_AUTO * dt` al desplazamiento del nivel y suma el mismo avance a la coordenada del jugador; redondea nivel y jugador en sentidos opuestos. Al llegar al límite derecho se detiene y deshabilita el scroll normal.
+- `forceShiftScreenToFollowPlayer` puede activar scroll hacia la izquierda temporalmente y luego restaurar el modo original.
+
+**Brecha confirmada:** el port actual fija siempre `cameraY = 0` y modela solo el margen central bidireccional con límites. No contiene estado equivalente para el modo clásico, overrides, bloqueo, auto-scroll, Bowser/axe, `keepPlayerOnRight`, `playerUncentered` ni `screenScrollPosOffset`. No se debe declarar la cámara 1:1 hasta portar estos estados y sus transiciones. La próxima implementación debe modelar esos estados explícitamente en `GameState`, en vez de añadir más condiciones ad hoc al final de `updatePlayerPhysics`.
+
+#### Mario / Luigi — contraste de la integración horizontal
+La función original `MarioBase.movePlayer()` confirma el orden de integración que debe conservar el port:
+
+1. Aplicar aceleración `ax * dt` mientras se mantiene una dirección válida.
+2. Si el jugador está en suelo y la velocidad va contra la dirección pulsada, aplicar `fxSkid ^ dt`.
+3. Si está en estado skid, aplicar `fxSkid ^ dt`; agachado (o atacando en reposo) usa `FX_RUN_CROUCH ^ dt`; sin dirección en suelo usa `fxWalk ^ dt`.
+4. Limitar velocidad a `vxMax`; sin botón de ataque, si supera `vxMaxDef` y se sigue pulsando dirección, aplicar `FX_RUN_TO_WALK ^ dt` (0.02).
+
+Los valores estáticos de Mario y Luigi ya coinciden con el port: Mario `AX_DEFAULT/AX_RUN=350`, `FX_WALK=.075`, `FX_SKID=.03`, `FX_RUN_CROUCH=.05`, gravedad 1500, salto 400/420 y alturas 38/84/112; Luigi `AX_DEFAULT/AX_RUN=200/285`, `FX_WALK=.2`, `FX_SKID=.33`, `FX_RUN_CROUCH=.15`, gravedad 1400, salto 370/430 y alturas 30/128/136. La lógica actual reproduce varios de estos coeficientes mediante potencias de `dt`, pero todavía no modela el estado original `ST_SKID` ni su transición/animación; la igualdad de constantes no basta para afirmar movimiento 1:1.
+
+**Siguiente paso técnico:** antes de cambiar aceleración o fricción, separar la simulación horizontal de la resolución de colisiones y portar las transiciones de estado originales (`ST_STAND`, `ST_WALK`, `ST_CROUCH`, `ST_SKID`) con pruebas de velocidad y estado. Evitar “corregir lo resbaladizo” aumentando fricción sin verificar el orden de `movePlayer()` y `checkState()`.
+
+#### Verificación
+- Investigación estática de fuentes AS3 y TypeScript; no se ejecutó el juego original ni el port en navegador desde esta sesión.
+- No se modificó la física ni la cámara durante esta auditoría: faltan estados originales en el modelo y una corrección parcial podría empeorar la fidelidad.
+
