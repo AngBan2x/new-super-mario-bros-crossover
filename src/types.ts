@@ -406,7 +406,7 @@ export interface HeroEntity {
   };
   /** Flagpole slide & castle walk state. */
   goalState?: {
-    phase: 'sliding' | 'walking' | 'entering' | 'bridge_break' | 'done';
+    phase: 'sliding' | 'flag_delay' | 'walking' | 'entering' | 'bridge_break' | 'done';
     timer: number;
     flagY: number;
   };
