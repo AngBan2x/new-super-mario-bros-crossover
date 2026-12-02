@@ -134,3 +134,7 @@ Para avanzar con música 1:1, hace falta comprobar si el entorno local conserva 
 | Persistencia de power-ups entre niveles | Pendiente de reproducción | La transición `handleContinueNext` y `GameCanvas` pasan `powerTier`, `subWeapon`, `unlockedWeapons` y `upgrades` al construir el siguiente nivel cuando se conserva personaje/campaña. La persistencia de guardado/carga y el comportamiento real aún no están verificados. |
 
 Esta matriz separa cambios respaldados por código fuente de los defectos que requieren comparar ejecución/capturas. No implica cierre de las áreas abiertas.
+
+- Quinto defecto corregido: el constructor daba armas secundarias iniciales a Mega Man, Bass, Samus, Simon, Ryu y Sophia. La referencia de Simon/Ryu solo asigna subweapon cuando hay upgrade activo; Samus oculta la munición de misiles si no tiene el upgrade. Se conserva el boomerang inicial de Link, confirmado por `Link.updSubWeapons()`. Ahora los otros personajes empiezan con su ataque primario nativo y `subWeapon: none`; se añadió una prueba para los loadouts iniciales.
+- Commits: `dc394e65a8601235c0851727009a4d6422e735ac` (loadouts); `fee8a2ce4c990b54fb1b884bb3544e72dc11ee2d` (prueba).
+- Falta verificar que los pickups específicos desbloqueen correctamente cada arma/upgrade y que el HUD refleje el inventario original.
