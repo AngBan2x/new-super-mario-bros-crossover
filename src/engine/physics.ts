@@ -653,7 +653,13 @@ export function updatePlayerPhysics(
         p.onGround = false;
         p.onPlatform = false;
         const highJumpBonus = p.upgrades.includes('highJump') ? 1.14 : 1;
-        p.vy = -(input.run && !p.inWater ? (meta.runJumpPower ?? meta.jumpPower) : meta.jumpPower) * highJumpBonus;
+        const isMarioFamily = p.type === 'mario' || p.type === 'luigi';
+        const jumpSpeed = isMarioFamily && meta.jumpSpeedNormal !== undefined
+          ? (Math.abs(p.vx) >= (meta.jumpRunThreshold ?? 175)
+              ? (meta.jumpSpeedRun ?? meta.jumpSpeedNormal)
+              : meta.jumpSpeedNormal)
+          : meta.jumpPower;
+        p.vy = -jumpSpeed * highJumpBonus;
         if (p.type === 'samus' && moveDir !== 0 && !p.morphBall) {
           p.jumpSpinTimer = 0.6;
         }
