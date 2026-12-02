@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
 import type { Actor } from '../core/actors.ts';
 import { FlyingCoin, CoinExplosion, ScorePop, BrickPiece } from '../core/actors.ts';
+import { Pickup } from '../core/pickups.ts';
 import type { World } from '../core/world.ts';
 import { Atlas } from './atlas.ts';
 import { DEL, timerPeriod } from '../core/animTiming.ts';
 
 /** Depths: above blocks (3) and Mario, except coins that are still inside their block (behind the ground). */
-const DEPTH = { behindGround: 1.9, effect: 12 } as const;
+const DEPTH = { behindGround: 1.9, pickup: 5, effect: 12 } as const;
 
 interface View { show(a: Actor): void; destroy(): void }
 
@@ -34,6 +35,7 @@ export class ActorsView {
   private create(a: Actor): View | null {
     if (a instanceof FlyingCoin) return this.frames(a, 'FlyingCoinMc', 0, 5, DEL.FAST);
     if (a instanceof CoinExplosion) return this.frames(a, 'CoinExplosionMc', 0, 8, 0);
+    if (a instanceof Pickup) return a.kind === 'fireFlower' ? this.frames(a, 'FireFlowerMc', 0, 5, DEL.FAST) : this.frames(a, 'MushroomMc', a.kind === 'oneUp' ? 10 : 0, 5, DEL.SLOW);
     if (a instanceof ScorePop) return this.score(a);
     if (a instanceof BrickPiece) return this.piece(a);
     return null;
@@ -59,7 +61,7 @@ export class ActorsView {
         const im = imgs[f]; if (!im) return;
         const hidden = act instanceof FlyingCoin && act.hidden;
         im.setVisible(!hidden).setPosition(Math.round(act.x + offs[f]![0]), Math.round(act.y + offs[f]![1]))
-          .setDepth(act instanceof FlyingCoin && act.behindGround ? DEPTH.behindGround : DEPTH.effect);
+          .setDepth(act instanceof FlyingCoin && act.behindGround || act instanceof Pickup && act.inBox ? DEPTH.behindGround : act instanceof Pickup ? DEPTH.pickup : DEPTH.effect);
       },
       destroy: () => { for (const i of imgs) i?.destroy(); },
     };
@@ -67,6 +69,11 @@ export class ActorsView {
 
   /** Score text with FontCharScoreMc digits (frame i = digit i), centred on the actor. */
   private score(a: ScorePop): View {
+    if (a.kind === '1up') {
+      const s = this.atlas.sprite('OneUpMc', 0);
+      const im = s ? this.scene.add.image(0, 0, s.tex, s.frame).setOrigin(0).setDepth(DEPTH.effect + 1) : null;
+      return { show: (act) => { if (im) im.setPosition(Math.round(act.x - im.width / 2), Math.round(act.y - im.height / 2)); }, destroy: () => im?.destroy() };
+    }
     const digits = String(a.points).split('');
     const imgs = digits.map((d) => {
       const s = this.atlas.sprite('FontCharScoreMc', Number(d));

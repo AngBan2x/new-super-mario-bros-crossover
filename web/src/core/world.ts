@@ -7,6 +7,7 @@ import { buildEntities, type EntityKind, type LevelEntity } from './levelEntitie
 import { GameState } from './gameState.ts';
 import { initBlocks, updateBlock } from './blocks.ts';
 import type { Actor } from './actors.ts';
+import { Pickup } from './pickups.ts';
 
 export class World {
   readonly area: Area;
@@ -67,8 +68,11 @@ export class World {
 
   spawnItem(item: string, block: LevelEntity): void { this.itemSpawner?.(item, block); }
 
+  /** Block.hitObjectsAbove: things standing on a bounced/broken block react (pickups hop). */
+  hitObjectsAbove(block: LevelEntity): void { for (const a of this.actors) if (a instanceof Pickup && !a.removed) a.onBlockHit(block); }
+
   add(e: LevelEntity | Actor): void {
-    if ('kind' in e) {
+    if ('col' in e) {
       this.entities.push(e);
       if (e.solid) this.setSolid(e, 1);
     } else this.actors.push(e);
@@ -77,7 +81,7 @@ export class World {
   remove(e: LevelEntity | Actor): void {
     if (e.removed) return;
     e.removed = true;
-    if ('kind' in e && e.solid) this.setSolid(e, -1);
+    if ('col' in e && e.solid) this.setSolid(e, -1);
   }
 
   /** Changes whether an entity blocks (e.g. an emptied invisible block becoming solid). */

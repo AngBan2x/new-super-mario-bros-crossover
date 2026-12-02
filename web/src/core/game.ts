@@ -7,6 +7,7 @@ import { World } from './world.ts';
 import { GameState, INITIAL_LIVES } from './gameState.ts';
 import { Mario, type Input } from '../entities/mario.ts';
 import { processHeadHits } from './blocks.ts';
+import { Pickup, pickupKindFor, PICKUP_W, PICKUP_H } from './pickups.ts';
 
 /** StatManager.TIME_LEFT_INT: one time unit lasts 397 ms. */
 export const TIME_UNIT_MS = 397;
@@ -48,6 +49,7 @@ export class Game {
     this.state.time = this.levelTime;
     this.world = new World(area, this.state);
     this.mario = new Mario(area, this.world);
+    this.hookWorld();
     const ps = this.world.byKind('playerStart')[0];
     this.start = opts.start ?? (ps ? { x: ps.x + 16, y: ps.y + 32 } : { x: 48, y: 0 });
   }
@@ -68,6 +70,22 @@ export class Game {
     if (!m.alive) return;
     const n = this.world.collectCoins(m.x - m.hitW / 2, m.y - m.hitH, m.x + m.hitW / 2, m.y);
     for (let i = 0; i < n; i++) this.state.addCoin();
+    if (m.phase !== 'normal') return;
+    for (const a of this.world.actors) {
+      if (!(a instanceof Pickup) || a.removed || a.inBox) continue;
+      if (Math.abs(a.x - m.x) < (PICKUP_W + m.hitW) / 2 && a.y > m.y - m.hitH && a.y - PICKUP_H < m.y) {
+        a.collect(this.world);
+        if (a.kind !== 'oneUp') m.collect(a.kind);
+      }
+    }
+  }
+
+  private hookWorld(): void {
+    this.world.itemSpawner = (item, block) => {
+      const kind = pickupKindFor(item, this.mario.power === 'big');
+      if (kind) this.world.add(new Pickup(kind, block));
+      // Star, clock, poison mushroom, Hudson bee, atom, vine, wing: Phase 4 (the block still counts as hit).
+    };
   }
 
   private tickClock(dt: number): void {
@@ -100,6 +118,7 @@ export class Game {
   restart(): void {
     this.world = new World(this.area, this.state);
     this.mario.attach(this.world);
+    this.hookWorld();
     this.mario.reset(this.start.x, this.start.y);
     this.state.time = this.levelTime;
     this.timeAcc = 0; this.timeUp = false; this.clockRunning = true;

@@ -67,7 +67,10 @@ export function visualOf(e: LevelEntity): BlockVisual {
   return 'normal';
 }
 
-function startBounce(b: BlockState): void { b.bouncing = true; b.offY = 0; b.vy = -BOUNCE_PWR; }
+function startBounce(world: World, e: LevelEntity): void {
+  const b = e.block!; b.bouncing = true; b.offY = 0; b.vy = -BOUNCE_PWR;
+  world.hitObjectsAbove(e);
+}
 
 function spawnCoin(world: World, e: LevelEntity): void {
   world.add(new FlyingCoin(e.x, e.y));
@@ -79,8 +82,8 @@ export function bounce(world: World, e: LevelEntity): void {
   const b = e.block;
   if (!b || e.removed || b.spent) return;
   if (!b.revealed) { b.revealed = true; world.setEntitySolid(e, true); }
-  if (!b.item) { startBounce(b); return; }
-  startBounce(b);
+  if (!b.item) { startBounce(world, e); return; }
+  startBounce(world, e);
   if (b.item === IT_MULTI_COIN) {
     spawnCoin(world, e);
     b.coinCount++;
@@ -102,6 +105,7 @@ export function breakBrick(world: World, e: LevelEntity): void {
   if (!b || e.removed || b.spent) return;
   if (b.item) { bounce(world, e); return; }
   world.remove(e);
+  world.hitObjectsAbove(e);
   for (const c of ['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const) world.add(new BrickPiece(c, e.x, e.y));
   world.state.addPoints(BREAK_BRICK_SCORE);
 }

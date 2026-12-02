@@ -18,7 +18,7 @@ export interface Actor {
 
 let nextActorId = 1;
 
-abstract class Base implements Actor {
+export abstract class ActorBase implements Actor {
   readonly id = nextActorId++;
   abstract readonly type: string;
   x = 0; y = 0; vx = 0; vy = 0; age = 0; removed = false;
@@ -35,7 +35,7 @@ const SCORE_POP_OFFSET = 8;
 const FLYING_COIN_SCORE = 200;
 const SCORE_POP_DELAY = 0.3;
 
-export class FlyingCoin extends Base {
+export class FlyingCoin extends ActorBase {
   readonly type = 'flyingCoin';
   /** Drawn behind the ground until it clears the block it came out of. */
   behindGround = true;
@@ -80,7 +80,7 @@ export class FlyingCoin extends Base {
 
 // ---- CoinExplosion ----
 export const COIN_EXPLOSION_FRAMES = 8; // CoinExplosionMc: frames start..end, destroyed on reaching "end"
-export class CoinExplosion extends Base {
+export class CoinExplosion extends ActorBase {
   readonly type = 'coinExplosion';
   private readonly period = timerPeriod(DEL.MODERATE) / 1000;
   constructor(x: number, y: number) { super(); this.x = x; this.y = y; }
@@ -93,8 +93,10 @@ export const SCORE_POP_RISE_SPEED = 125;
 export const SCORE_POP_RISE_SPEED_SLOW = 58;
 export const SCORE_POP_RISE_DIST = 80;
 export const SCORE_POP_RISE_DIST_SLOW = 42;
-export class ScorePop extends Base {
+export class ScorePop extends ActorBase {
   readonly type = 'scorePop';
+  /** '1up' shows the 1UP graphic instead of digits. */
+  kind: 'points' | '1up' = 'points';
   readonly points: number;
   private readonly endY: number;
   constructor(points: number, x: number, y: number, slow = false) {
@@ -112,7 +114,7 @@ export type PieceCorner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-rig
 export const BRICK_PIECE_GRAVITY = 1600;
 export const BRICK_PIECE_VY_MAX = 700;
 const PIECE_VX = 100, PIECE_VY_TOP = 600, PIECE_VY_BOT = 300;
-export class BrickPiece extends Base {
+export class BrickPiece extends ActorBase {
   readonly type = 'brickPiece';
   readonly corner: PieceCorner;
   constructor(corner: PieceCorner, bx: number, by: number) {

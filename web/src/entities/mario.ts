@@ -76,8 +76,9 @@ export class Mario {
   private forcedCrouch = false;
   /** El skin tiene frame de agacharse pequeno (crouch_1 con graficos); si no, chico no puede agacharse. */
   canCrouchSmall = false;
-  /** Poder de flor de fuego (la pluma de algunos skins solo se muestra con el). Se activa en la Fase 3. */
+  /** Poder de flor de fuego (la pluma de algunos skins solo se muestra con el). Los proyectiles son de la Fase 4. */
   fire = false;
+  private fireAfterGrow = false;
 
   private readonly area: Area;
   private world: World;
@@ -106,6 +107,13 @@ export class Mario {
     this.phase = 'growing'; this.phaseTime = 0;
   }
 
+  /** Hongo o flor de fuego recogidos (3D): el hongo agranda; la flor agranda y da el poder de fuego. */
+  collect(kind: 'mushroom' | 'fireFlower'): void {
+    if (this.phase !== 'normal') return;
+    if (this.power === 'small') { this.fireAfterGrow = kind === 'fireFlower'; this.grow(); }
+    else if (kind === 'fireFlower') this.fire = true;
+  }
+
   /** Recibe un golpe: grande -> chico (con animacion e invulnerabilidad); chico -> muere. */
   hit(): void {
     if (this.phase !== 'normal' || this.invuln > 0) return;
@@ -123,7 +131,7 @@ export class Mario {
 
   /** Vuelve al estado inicial (reaparicion). */
   reset(x: number, y: number): void {
-    Object.assign(this, { x, y, vx: 0, vy: 0, power: 'small', phase: 'normal', phaseTime: 0, invuln: 0, crouching: false,
+    Object.assign(this, { x, y, vx: 0, vy: 0, power: 'small', fire: false, fireAfterGrow: false, phase: 'normal', phaseTime: 0, invuln: 0, crouching: false,
       skidding: false, needsRespawn: false, forcedCrouch: false, onGround: false });
     this.jumpRise = false; this.frictionY = false; this.releasedJump = true; this.jumpHeld = false; this.vxMax = MAX_WALK;
   }
@@ -131,11 +139,11 @@ export class Mario {
   private stepPhase(dt: number): boolean {
     this.phaseTime += dt;
     if (this.phase === 'growing') {
-      if (this.phaseTime >= this.growDuration) { this.phase = 'normal'; this.power = 'big'; this.settleHitbox(); }
+      if (this.phaseTime >= this.growDuration) { this.phase = 'normal'; this.power = 'big'; this.fire = this.fireAfterGrow; this.fireAfterGrow = false; this.settleHitbox(); }
       return true;
     }
     if (this.phase === 'shrinking') {
-      if (this.phaseTime >= this.hurtDuration) { this.phase = 'normal'; this.power = 'small'; this.invuln = INVULN_TIME; }
+      if (this.phaseTime >= this.hurtDuration) { this.phase = 'normal'; this.power = 'small'; this.fire = false; this.invuln = INVULN_TIME; }
       return true;
     }
     if (this.phase === 'dying') {

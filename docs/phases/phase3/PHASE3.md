@@ -58,10 +58,10 @@ Orden sugerido (cada una deja el juego jugable y con pruebas; las dependencias e
 - [x] 3C.3 Reloj del nivel (`TIME` del XML; 1 unidad = 397 ms, `StatManager.TIME_LEFT_INT`; facil +100) y muerte por tiempo (mensaje `TIME UP`). La muerte cuesta una vida y **reconstruye el nivel** (bloques y monedas vuelven, puntos y monedas se conservan; sin vidas = `GAME OVER` y estado nuevo). `core/game.ts`: `Game.step/onMarioDied/restart`.
 
 ### 3D. Pickups de Mario
-- [ ] 3D.1 Hongo (crecer), hongo 1UP, flor de fuego (activa `Mario.fire` y la capa de la pluma/capa ya soportada en `marioSprite`).
-- [ ] 3D.2 Movimiento de los pickups (salir del bloque, deslizar, caer).
+- [x] 3D.1 `core/pickups.ts`: hongo (crece, +1000), 1UP (+1 vida, pop-up "1UP" con `OneUpMc`) y flor de fuego (+1000; activa `Mario.fire`, que se pierde al recibir un golpe; si Mario es chico crece y obtiene fuego). `ContainedItem=Mushroom` da hongo a Mario chico y flor a Mario grande (`generateNextUpgrade`). Los proyectiles de fuego son de la Fase 4.
+- [x] 3D.2 Salen del bloque a 40 px/s por detras del suelo; el hongo camina a 120 px/s, invierte en paredes, cae (gravedad 5000, vy max 340) y salta (vy -350) si se golpea el bloque donde esta (`World.hitObjectsAbove`). La flor no se mueve. Caja de colision 26x28 supuesta (no extraida del original).
 - [ ] 3D.3 **Decidido:** estrella, hongo venenoso, reloj, martillo, atomo, abeja Hudson, ala y Exploding Rabbit pasan a la **Fase 4** (junto a enemigos y proyectiles). En la Fase 3 solo hongo, 1UP y flor de fuego.
-- [ ] 3D.4 Paleta de Mario de fuego (diferido de 2C.6); la de estrella queda para la Fase 4.
+- [~] 3D.4 Paleta de Mario de fuego (diferido de 2C.6): sigue pendiente con las paletas de Mario (Fase 4/7); hoy solo cambia la capa de pluma de los skins que la tienen.
 
 ### 3E. Bandera, salida y fin de nivel
 - [ ] 3E.1 `FlagPole`: contacto, puntos por altura (10/20/40/65/90 %), bajada de bandera, Mario se desliza.
