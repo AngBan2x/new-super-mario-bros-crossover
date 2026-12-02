@@ -12,9 +12,10 @@ This folder tracks the design, ActionScript 3 parity audits, bug root causes, an
 4. **[Collision & Physics](./collision-and-physics.md)** — Tile corner rounding, headroom crouch-lock checks, enemy multi-row wall checks, shell physics, and melee/projectile AABB collision.
 5. **[Boot Flow & Menus](./menus-and-boot-flow.md)** — `ExplodingRabbitLogo` boot splash, `DisclaimerMessageBox`, `TitleLevel` auto-demo, `StartMenu`, grouped `OptionsMenu`, `NewGameOptionsMenu`, 2×6 `CharacterSelect`, Konami cheat hooks, and `InformativeBlackScreen`.
 6. **[Testing Strategy](./testing.md)** — Automated `vitest` suite (27 tests across 5 files), SWF extractor verification (`--check`), TypeScript strict checks, and verification matrix.
+7. **[Progress Report — 2026-12-01](./progress-report-2026-12-01.md)** — Confirmed extraction and validation results, current rendering/camera investigations, known blockers, and next steps.
 
-## Engineering Rules on `gemini/web-port`
+## Engineering Rules on `gpt/web-port`
 
 - **Copyright & Repository Hygiene**: Never commit extracted PNGs, WAV/MP3s, XMLs under `public/assets/extracted/`, Flash binaries (`.exe`, `.swf`, `.zip`), or user secrets. Every contributor runs `npm run extract -- <path-to-smbc-swf-or-exe>` locally.
 - **Original AS3 Reference Read-Only**: Files under `src/com/`, `assets/`, and `Info Files/` serve strictly as canonical behavior references and are never altered.
-- **Atomic Commits & Continuous Testing**: Every logical milestone is backed by automated unit tests, `npm run lint`, and `npm run build` before committing cleanly to `gemini/web-port`.
+- **Atomic Commits & Continuous Testing**: Every logical milestone is backed by automated unit tests, `npm run lint`, and `npm run build` before committing cleanly to `gpt/web-port`.
