@@ -533,3 +533,6 @@ No se marca el port como terminado: estos puntos siguen siendo brechas funcional
 - GitHub Actions para `0ac74400314010d6dd206680c59a0877ace2f21c`: **51/51 pruebas aprobadas**, TypeScript sin errores y build de producción correcto.
 - La verificación incluye transporte horizontal/vertical de plataformas, umbrales de cámara y modos de Bowser/salida, profundidad de Pirañas, subida de bandera, conversión de tiempo, secuencia 1/3/6 de fuegos artificiales, retardos de dungeon y temporizadores musicales por personaje.
 - La melodía auténtica de victoria sigue pendiente de recuperar los bancos de música originales; el reloj de finalización ya respeta sus duraciones AS3.
+
+
+- Commits de fidelidad de fuegos artificiales: `c1c827d68c26fd8d882b619e69a6a8f00f4e827c` (duración y sonido de cañón). CI posterior: 51/51 pruebas, TypeScript y build aprobados.
