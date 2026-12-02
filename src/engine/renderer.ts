@@ -201,6 +201,11 @@ export function renderGame(
     drawPlayer(ctx, p, state.elapsedTime, env);
   }
 
+  // Temporary coordinate diagnostics: enable with #debug-anchors in the URL.
+  if (window.location.hash.includes('debug-anchors')) {
+    drawEntityAnchorDiagnostics(ctx, p, state.enemies);
+  }
+
   // 14. Projectiles
   for (const pr of state.projectiles) {
     drawProjectile(ctx, pr, state.elapsedTime, env);
@@ -643,6 +648,46 @@ function drawEnemy(ctx: CanvasRenderingContext2D, en: EnemyEntity, elapsed: numb
   }
 
   drawFrozenOverlay(ctx, en);
+}
+
+function drawEntityAnchorDiagnostics(
+  ctx: CanvasRenderingContext2D,
+  player: HeroEntity,
+  enemies: EnemyEntity[]
+): void {
+  ctx.save();
+  ctx.lineWidth = 1;
+  ctx.font = '10px monospace';
+  ctx.textAlign = 'left';
+
+  const drawAnchor = (
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    color: string,
+    label: string
+  ) => {
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    // Expected bottom-center collision box.
+    ctx.strokeRect(Math.round(x - width / 2) + 0.5, Math.round(y - height) + 0.5, width, height);
+    // Crosshair marks the exact world-space origin passed to drawClipFrame().
+    ctx.beginPath();
+    ctx.moveTo(x - 6, y);
+    ctx.lineTo(x + 6, y);
+    ctx.moveTo(x, y - 6);
+    ctx.lineTo(x, y + 6);
+    ctx.stroke();
+    ctx.fillText(label, x + 8, y - height - 3);
+  };
+
+  drawAnchor(player.x, player.y, player.width, player.height, '#00FFFF', 'PLAYER');
+  for (const enemy of enemies) {
+    if (enemy.x < player.x - SCREEN_WIDTH || enemy.x > player.x + SCREEN_WIDTH) continue;
+    drawAnchor(enemy.x, enemy.y, enemy.width, enemy.height, '#FF40FF', enemy.kind);
+  }
+  ctx.restore();
 }
 
 function drawFrozenOverlay(ctx: CanvasRenderingContext2D, en: EnemyEntity): void {
