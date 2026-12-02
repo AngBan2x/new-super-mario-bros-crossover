@@ -625,7 +625,7 @@ export interface GameState {
     y: number;
   } | null;
   /** Castle flag, raised after clearing a flagpole level (AS3 Level/CastleFlag). */
-  castleFlag: {
+  castleFlag?: {
     x: number;
     y: number;
     endY: number;
