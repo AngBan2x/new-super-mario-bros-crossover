@@ -154,10 +154,14 @@ describe('SWF hRect hitboxes & collision physics', () => {
   it('matches Bowser framing and keeps the player at the right edge during exits', () => {
     const exitState = createTestState('mario', 32);
     exitState.cameraKeepPlayerOnRight = true;
+    exitState.player.goalState = { phase: 'entering', timer: 0, flagY: 0 };
+    exitState.player.vx = 0;
     exitState.player.x = 1000;
     updateCamera(exitState, 1 / 60);
-    expect(exitState.cameraX).toBe(1000 - (512 - exitState.player.width / 2 - 8));
-    expect(exitState.player.x - exitState.cameraX).toBe(512 - exitState.player.width / 2 - 8);
+    expect(exitState.cameraX).toBe(0);
+    expect(exitState.cameraRightScrollOverride).toBeCloseTo(1000.5, 5);
+    updateCamera(exitState, 1 / 60);
+    expect(exitState.cameraX).toBeCloseTo(2, 5);
 
     const bossState = createTestState('mario', 32);
     bossState.player.x = 100;
