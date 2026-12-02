@@ -174,6 +174,37 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(cleared).toBe(1);
   });
 
+  it('uses the original 2s no-firework and 3.5s dungeon clear delays', () => {
+    const normal = createTestState();
+    normal.timeLeft = 2;
+    normal.flagpole = { x: 100, topY: 0, bottomY: 480, flagY: 200, triggered: true };
+    normal.player.x = 300;
+    normal.player.goalState = { phase: 'walking', timer: 0, flagY: 200 };
+    let normalCleared = 0;
+    const normalCallbacks = { ...NOOP_CALLBACKS, onLevelClear: () => { normalCleared++; } };
+    updatePlayerPhysics(normal, emptyInput(), emptyInput(), 1 / 60, normalCallbacks);
+    updatePlayerPhysics(normal, emptyInput(), emptyInput(), 0.011, normalCallbacks);
+    updatePlayerPhysics(normal, emptyInput(), emptyInput(), 0.011, normalCallbacks);
+    expect(normal.player.goalState?.phase).toBe('celebrating');
+    expect(normal.effects.filter((effect) => effect.kind === 'firework')).toHaveLength(0);
+    for (let frame = 0; frame < 39; frame++) updatePlayerPhysics(normal, emptyInput(), emptyInput(), 0.05, normalCallbacks);
+    expect(normalCleared).toBe(0);
+    updatePlayerPhysics(normal, emptyInput(), emptyInput(), 0.05, normalCallbacks);
+    expect(normalCleared).toBe(1);
+
+    const dungeon = createTestState();
+    dungeon.player.x = dungeon.worldWidth - TILE_SIZE * 3 + 1;
+    dungeon.player.goalState = { phase: 'walking', timer: 0, flagY: 0 };
+    let dungeonCleared = 0;
+    const dungeonCallbacks = { ...NOOP_CALLBACKS, onLevelClear: () => { dungeonCleared++; } };
+    updatePlayerPhysics(dungeon, emptyInput(), emptyInput(), 1 / 60, dungeonCallbacks);
+    expect(dungeon.player.goalState?.celebrationDuration).toBe(3.5);
+    for (let frame = 0; frame < 69; frame++) updatePlayerPhysics(dungeon, emptyInput(), emptyInput(), 0.05, dungeonCallbacks);
+    expect(dungeonCleared).toBe(0);
+    updatePlayerPhysics(dungeon, emptyInput(), emptyInput(), 0.05, dungeonCallbacks);
+    expect(dungeonCleared).toBe(1);
+  });
+
   it('raises the castle flag at the original 90px/s after gameplay ends', () => {
     const state = createTestState();
     state.mode = 'level_clear';
