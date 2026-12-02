@@ -48,6 +48,9 @@ Pendiente de fidelidad: reglas de colision del original (`LevObj`/`Ground`) -> F
 
 Documentacion de la Fase 1: [`PHASE1.md`](../phases/phase1/PHASE1.md). Plan de la Fase 3: [`PHASE3.md`](../phases/phase3/PHASE3.md). Decisiones de idiomas: [`I18N.md`](I18N.md). Indice general: [`../README.md`](../README.md).
 
+## Estado de la Fase 3
+**En curso.** 3A (modelo de entidades: `core/levelEntities.ts`, `core/world.ts`) hecha; siguiente 3B (bloques y ladrillos). Detalle en [`PHASE3.md`](../phases/phase3/PHASE3.md).
+
 ## Fases siguientes (a discutir)
 3. **Objetos de nivel** (plan acordado en [`PHASE3.md`](../phases/phase3/PHASE3.md)): bloques de item y ladrillos (golpe desde abajo), monedas, tuberias/transporte entre areas, banderas, plataformas moviles, **checkpoints** (campo `LOCKED_CP` del XML; hoy Mario reaparece al inicio).
 4. **Enemigos y pickups**: IA de enemigos, pisotones, hongo/flor/estrella, proyectiles, dano y muerte.

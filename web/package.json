@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node tests/smoke.ts && node tests/graphics.ts && node tests/mario_states.ts && node tests/palette.ts && node tests/timing.ts && node tests/png.ts"
+    "test": "node tests/smoke.ts && node tests/graphics.ts && node tests/mario_states.ts && node tests/palette.ts && node tests/timing.ts && node tests/png.ts && node tests/entities.ts"
   },
   "dependencies": {
     "phaser": "4.2.1"

@@ -3,7 +3,7 @@
 export interface LevObject { name: string; props: Record<string, string> }
 export type Cell = LevObject[];
 export interface Area { id: string; type: string; cols: number; rows: number; cells: Cell[][] }
-export interface Level { id: string; time: number; mainArea: string; areas: Map<string, Area> }
+export interface Level { id: string; time: number; mainArea: string; hwArea: string; lockedCp: boolean; areas: Map<string, Area> }
 
 const EMPTY: Cell = [];
 
@@ -51,7 +51,7 @@ export function parseLevel(xml: string, levelId: string, opts: ParseOptions = {}
     const { cells, cols } = parseMap(m[3]!, difficulty);
     areas.set(m[1]!, { id: m[1]!, type: m[2]!, cols, rows: cells.length, cells });
   }
-  return { id: levelId, time: Number(attr('TIME')), mainArea: attr('MAIN_AREA'), areas };
+  return { id: levelId, time: Number(attr('TIME')), mainArea: attr('MAIN_AREA'), hwArea: attr('HW_AREA') || attr('MAIN_AREA'), lockedCp: attr('LOCKED_CP') === 'True', areas };
 }
 
 export function levelIds(xml: string): string[] {

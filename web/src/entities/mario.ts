@@ -1,4 +1,5 @@
-import { isSolid, TILE } from '../core/tiles.ts';
+import { TILE } from '../core/tiles.ts';
+import { World } from '../core/world.ts';
 import type { Area } from '../core/levelParser.ts';
 
 /**
@@ -78,7 +79,8 @@ export class Mario {
   fire = false;
 
   private readonly area: Area;
-  constructor(area: Area) { this.area = area; }
+  private readonly world: World;
+  constructor(area: Area, world: World = new World(area)) { this.area = area; this.world = world; }
 
   get hitW(): number { return this.currentHit().w; }
   get hitH(): number { return this.currentHit().h; }
@@ -232,7 +234,7 @@ export class Mario {
     if (col < 0 || col >= this.area.cols) return col < 0; // pared invisible a la izquierda
     if (row < 0) return false;
     if (row >= this.area.rows) return false;
-    return isSolid(this.area.cells[row]![col]!);
+    return this.world.solidAt(col, row);
   }
 
   private overlaps(x: number, y: number): boolean {

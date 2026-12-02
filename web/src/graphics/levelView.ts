@@ -134,8 +134,11 @@ export class LevelView {
       } else if (n === 'coin') {
         s = this.sprite('CoinMc', 'start');
         if (s) {
-          const img = this.put(s, x + TILE / 2, y + TILE, DEPTH.coin);
-          this.animate(img, 'CoinMc', 'start', DEL.SLOWEST, this.delays.coin, x + TILE / 2, y + TILE);
+          // shiftRight/shiftUp move pickups half a tile (Level.as).
+          const cx = x + TILE / 2 + (o.props['shiftRight'] !== undefined ? TILE / 2 : 0);
+          const cy = y + TILE - (o.props['shiftUp'] !== undefined ? TILE / 2 : 0);
+          const img = this.put(s, cx, cy, DEPTH.coin);
+          this.animate(img, 'CoinMc', 'start', DEL.SLOWEST, this.delays.coin, cx, cy);
         }
       } else if (n === 'bushGreen') {
         const bl = this.bushLabel(r, c);

@@ -38,11 +38,11 @@
 Orden sugerido (cada una deja el juego jugable y con pruebas; las dependencias estan indicadas).
 
 ### 3A. Modelo de entidades de nivel (base)
-- [ ] 3A.1 `LevObj`/`Ground` portados: de celda a entidad con posicion, caja de colision y tipo (`ground`, `brick`, `itemBlock`, `pickup`, ...). Reemplaza `isSolid`.
-- [ ] 3A.2 Aplicar `shiftRight`/`shiftUp`, `Invisible`, `width`/`type`, `number` y `pTransDest` al parsear; exponer `HW_AREA` y `LOCKED_CP` en `Level`.
-- [ ] 3A.3 Reglas de colision por tipo (suelo, ladrillo, bloque, tuberia, plataforma...) con pruebas contra 1-1.
-- [ ] 3A.4 Sistema de entidades dinamicas (lista de objetos activos, creacion/destruccion, "on screen / update off screen") con paso fijo.
-**Criterio:** 1-1 se juega igual que hoy pero sobre entidades; `npm test` verde.
+- [x] 3A.1 Celda -> entidad (`web/src/core/levelEntities.ts`: `LevelEntity` con tipo, posicion en px, caja 32x32, `solid`, `invisible`). `World` (`core/world.ts`) mantiene un indice de tiles solidos y Mario consulta `world.solidAt`. `isSolid(cell)` queda solo como referencia en pruebas.
+- [x] 3A.2 `Level.hwArea`/`lockedCp` expuestos; entidades llevan `contained` (ContainedItem), `number`, `pTransDest`, `invisible`; `shiftRight`/`shiftUp` (medio tile, solo objetos no-suelo, como `Level.as`) se aplican a la posicion de la entidad, al `playerStart` y al dibujo de monedas. `[~]` `width`/`type` de plataformas se leen en `props` pero se interpretan en 3H.
+- [~] 3A.3 La colision conserva la regla de Fase 1 (`ground*`, `brick`, `itemBlock` solidos; `itemBlockInvisible` no). `tests/entities.ts` comprueba que `World.solidAt` coincide con la regla antigua en las 123075 celdas de todos los niveles de SMB. Reglas especificas por tipo (tuberias, plataformas, golpe desde abajo) llegan con 3B/3F/3H.
+- [x] 3A.4 `World.add/remove/update/setEntitySolid`: lista dinamica con hook `update(dt)` por paso fijo (llamado desde `PlayScene`) y purga de eliminados. `[~]` el criterio "on screen / off screen" se anade cuando haya entidades que lo necesiten (enemigos, Fase 4).
+**Criterio:** 1-1 se juega igual que hoy pero sobre entidades; `npm test` verde. **Cumplido (2026-12-01):** `npm test` y `tsc` verdes, captura sin errores de consola. Pendiente: video de comprobacion para el usuario.
 
 ### 3B. Bloques y ladrillos
 - [ ] 3B.1 Golpe desde abajo con seleccion del bloque mas cercano; rebote (`GRAVITY 1000`, `BOUNCE_PWR 150`), bloque vacio.

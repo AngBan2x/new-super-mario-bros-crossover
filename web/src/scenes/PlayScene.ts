@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { parseLevel, type Area } from '../core/levelParser.ts';
+import { World } from '../core/world.ts';
 import { TILE } from '../core/tiles.ts';
 import { FixedStep } from '../core/fixedStep.ts';
 import { FPS_OPTIONS, loadSettings, saveSettings } from '../core/settings.ts';
@@ -18,6 +19,7 @@ export const VIEW_W = 512, VIEW_H = 480;
 /** Fase 1: nivel 1-1 con rectangulos de color como placeholder (los sprites llegan en la Fase 2). */
 export class PlayScene extends Phaser.Scene {
   private area!: Area;
+  private world!: World;
   private mario!: Mario;
   private marioSprite!: MarioSprite;
   private worldTime = 0;
@@ -83,10 +85,10 @@ export class PlayScene extends Phaser.Scene {
       { theme: 'src:theme0', map: 'src:map0', mario: 'src:mario0', enemy: 'src:enemy' });
     this.view = new LevelView(this, this.atlas, this.area);
 
-    this.mario = new Mario(this.area);
-    this.area.cells.forEach((row, r) => row.forEach((cell, c) => {
-      if (cell.some((o) => o.name === 'playerStart')) this.start = { x: c * TILE + TILE / 2, y: (r + 1) * TILE };
-    }));
+    this.world = new World(this.area);
+    this.mario = new Mario(this.area, this.world);
+    const ps = this.world.byKind('playerStart')[0];
+    if (ps) this.start = { x: ps.x + TILE / 2, y: ps.y + TILE };
     // Depuracion: ?debug&col=190 coloca a Mario (y la camara) en esa columna para probar zonas lejanas del nivel.
     const col = this.debug ? Number(new URLSearchParams(location.search).get('col')) : 0;
     if (col > 0) this.start.x = col * TILE + TILE / 2;
@@ -263,6 +265,7 @@ export class PlayScene extends Phaser.Scene {
     this.loop.advance(delta, (dt) => {
       this.simTime += dt;
       this.mario.step(dt, inp);
+      this.world.update(dt);
       if (this.mario.crushed) this.mario.die();
       else if (this.mario.alive && this.mario.y > (this.area.rows + 2) * TILE) this.mario.die(true);
       if (this.mario.needsRespawn) {
