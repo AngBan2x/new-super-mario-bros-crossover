@@ -6,7 +6,7 @@ Se contrastó el port con ActionScript 3 original. El SWF y el EXE solo se inspe
 ## Cambios implementados
 
 ### Cámara
-- Se reemplazó el seguimiento interpolado por scroll horizontal con umbral central de 256 px en el viewport 512 px, sin easing, y límites de nivel.
+- Se reemplazó el seguimiento interpolado por scroll horizontal de umbral fijo a 240 px (el valor original `DEFAULT_RIGHT_SCROLL_POS_NO_LEFT_SCROLL`), sin easing, con límites de nivel y sin seguimiento hacia la izquierda en modo normal. El scroll a izquierda, forzado, auto-scroll y las fases de Bowser siguen pendientes.
 - Referencia: `Level.scrollScreen()`, `SCROLL_EDGE_DIST`, `DEFAULT_LEFT_SCROLL_POS` y `DEFAULT_RIGHT_SCROLL_POS` en `src/com/smbc/level/Level.as`.
 - Pendiente: auto-scroll, scroll forzado, Bowser/axe, keepPlayerOnRight, overrides y jugador descentrado.
 
@@ -30,8 +30,9 @@ Valores verificados en `Mario.as`, `Luigi.as` y `MarioBase.as`:
 ### Renderizado y profundidad
 - Se corrigió la inversión artificial de dirección de los enemigos.
 - Se separaron grupos de decoración de fondo, normales, frontales y superiores.
-- Las monedas se dibujan detrás del suelo; los power-ups emergentes se dibujan delante de los bloques, conforme a la separación de capas observada en `Level.setIndexOfStgObjs()`.
-- El mástil usa el clip `FlagPole` si está disponible; se ajustaron los anchors de decoraciones y meta.
+- Las monedas se dibujan detrás del suelo; los power-ups emergentes se dibujan después del suelo y antes de plataformas/actores, siguiendo `AFTER_GROUND_STG_DCT` en `Level.setIndexOfStgObjs()`.
+- La secuencia de mástil usa velocidad de bajada de 220 px/s y parada a 1.25 tiles del fondo, con desplazamiento horizontal de 6 px al terminar, según `FlagPole.as` y `MarioBase.as`.
+- El destino de salida (`levelExit`) se centra en la celda, en lugar de quedar en su borde izquierdo.
 - Se ocultan castillos decorativos en áreas `castle`; verificar visualmente que coincida con los calabozos y no oculte castillos de salida.
 - Pendiente: portar por entidad las propiedades AS3 `behindGround`, `afterGround`, `bottomAo`, `bottomLayer`, `topLayer` e `inFrontOfEverything`.
 
