@@ -1,0 +1,11 @@
+{
+  "name": "New Super Mario Bros. Crossover",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": {
+      "label": "SMBC Vite preview",
+      "onAutoForward": "openBrowser",
+      "visibility": "private"
+    }
+  }
+}
