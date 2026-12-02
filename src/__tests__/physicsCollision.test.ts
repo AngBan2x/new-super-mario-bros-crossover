@@ -191,6 +191,17 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(cleared).toBe(0);
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.05, callbacks);
     expect(cleared).toBe(1);
+
+    const sophia = createTestState('sophia');
+    sophia.player.goalState = {
+      phase: 'done',
+      timer: 0,
+      flagY: 0,
+      winMusicDelay: 0.25,
+      waitForWinMusic: true,
+    };
+    for (let frame = 0; frame < 5; frame++) updatePlayerPhysics(sophia, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+    expect(sophia.player.goalState?.winMusicRemaining).toBeCloseTo(4, 5);
   });
 
   it('uses the original 2s no-firework and 3.5s dungeon clear delays', () => {
