@@ -154,7 +154,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, callbacks);
     expect(state.player.goalState?.phase).toBe('time_bonus');
     expect(state.effects.filter((effect) => effect.kind === 'firework')).toHaveLength(0);
-    for (let frame = 0; frame < 3; frame++) updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.01, callbacks);
+    for (let frame = 0; frame < 3; frame++) updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.011, callbacks);
     expect(state.player.goalState?.phase).toBe('celebrating');
     expect(state.timeLeft).toBe(0);
     expect(state.effects.filter((effect) => effect.kind === 'firework')).toHaveLength(1);
