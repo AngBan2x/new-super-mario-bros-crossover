@@ -420,9 +420,14 @@ export interface HeroEntity {
   };
   /** Flagpole slide & castle walk state. */
   goalState?: {
-    phase: 'sliding' | 'flag_delay' | 'walking' | 'entering' | 'bridge_break' | 'done';
+    phase: 'sliding' | 'flag_delay' | 'walking' | 'entering' | 'bridge_break' | 'celebrating' | 'done';
     timer: number;
     flagY: number;
+    fireworkPositions?: Array<{ x: number; y: number }>;
+    fireworkIndex?: number;
+    fireworkTimer?: number;
+    fireworksFinished?: boolean;
+    celebrationDuration?: number;
   };
   /** Link / Simon / Samus / Bill / MegaMan / Sophia state extras. */
   shieldActive?: boolean;
