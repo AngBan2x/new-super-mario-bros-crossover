@@ -545,3 +545,32 @@ No se marca el port como terminado: estos puntos siguen siendo brechas funcional
 
 
 - La inspección de todas las clases `Ground` confirmó que `Brick.startBounce()` es el caso dinámico de `afterGround`: el ladrillo pasa delante del suelo mientras rebota y vuelve a su pasada normal al aterrizar. El renderer ya reproduce esa transición con `bumpOffset`; queda documentada junto a los grupos `behindGround` y `bottomAo`.
+
+
+## Estado consolidado vigente (prevalece sobre notas históricas anteriores)
+
+Las entradas anteriores registran la investigación en orden cronológico; cuando una nota antigua dice «pendiente» y esta sección la marca como implementada, prevalece este estado consolidado.
+
+### Implementado y cubierto por pruebas
+
+- **Movimiento del jugador:** salto y crouch-jump Mario/Luigi, colisiones y transporte sobre plataformas móviles.
+- **Plataformas:** pivote central original, emparejamiento de poleas, movimientos opuestos, activación de `StepFall`, persistencia de `StepConstantRight`, ondas y carry vertical/horizontal.
+- **Cámara:** lógica original extraída a `engine/camera.ts`, llamada una sola vez desde física; seguimiento centrado, scroll solo a derecha, Bowser, salida de hacha, auto-scroll y límites.
+- **Profundidad:** scenery por grupos originales; `Piranha` y `FlyingCoin` detrás del suelo; ladrillos rebotando en `afterGround`; power-ups emergentes y hacha en `bottomAo`; proyectiles y efectos animados antes del jugador; scenery superior por encima de todo.
+- **Fin de nivel:** bajada del mástil, pausa y orientación, conversión de tiempo a 50 puntos por segundo, fuegos artificiales 1/3/6 con posiciones/ritmo/puntuación/sonido, tiempos de salida y temporizadores de música por personaje.
+- **Daño:** impulsos físicos específicos portados para los personajes que tienen constantes explícitas verificadas en AS3; el ciclo completo de daño todavía no está terminado.
+
+### Pendiente real
+
+1. **Cámara:** `screenScrollPosOffset` y algunos casos de desplazamiento forzado/transición aún necesitan port y pruebas por nivel.
+2. **Plataformas:** cuerda de poleas `PullyRope/PullyRopeEnd` y casos `FlagJump` necesitan contraste visual y de comportamiento en sus niveles originales.
+3. **Personajes y armas:** Rush/Coil de Mega Man; escudo y ataques verticales de Link; tabla completa de `PickupInfo` y upgrades; excepciones de armas por personaje.
+4. **Animaciones/daño:** orientación, frames, invulnerabilidad y recuperación de daño por personaje; clips y transiciones de enemigos aún incompletos.
+5. **Skins:** validar extracción de máscaras/UV/paletas con los manifiestos generados y una matriz de personajes × skins × temas.
+6. **Audio:** localizar `assets/audio/seq/` y `SmbcSounds.swf`; los archivos no están en el árbol versionado. La temporización de victoria ya está portada, pero no la música auténtica.
+7. **Persistencia/campañas:** validar guardar/cargar y las tres campañas completas en navegador.
+
+### Verificación
+
+- CI en los commits de código `0ac74400314010d6dd206680c59a0877ace2f21c` y `300e2ea2409da772d047f8ff8afa179307a6a882`: **51/51 tests**, TypeScript y build de producción correctos.
+- Esta verificación automatizada no sustituye la comprobación visual/sonora en Codespaces. Las tres correcciones de salto, mástil y pose que el usuario probó quedaron confirmadas; las últimas correcciones de cámara, capas y victoria todavía requieren su comprobación en el navegador.
