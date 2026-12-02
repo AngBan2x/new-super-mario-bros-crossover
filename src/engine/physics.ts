@@ -990,9 +990,16 @@ export function updatePlayerPhysics(
     }
   }
 
-  // Smooth Camera Tracking
-  const targetCamX = Math.max(0, Math.min(state.worldWidth - SCREEN_WIDTH, p.x - SCREEN_WIDTH * 0.4));
-  state.cameraX += (targetCamX - state.cameraX) * Math.min(1, dt * 10);
-  const targetCamY = Math.max(0, Math.min(state.worldHeight - SCREEN_HEIGHT, p.y - SCREEN_HEIGHT * 0.65));
-  state.cameraY += (targetCamY - state.cameraY) * Math.min(1, dt * 8);
+  // Original SMBC camera: hard scroll thresholds, no easing.
+  // The AS3 Level keeps the player at the screen midpoint once they cross
+  // the threshold, while clamping the camera to the map's horizontal bounds.
+  const maxCameraX = Math.max(0, state.worldWidth - SCREEN_WIDTH);
+  const playerScreenX = p.x - state.cameraX;
+  const scrollThreshold = SCREEN_WIDTH / 2;
+  if (playerScreenX > scrollThreshold || (playerScreenX < scrollThreshold && state.cameraX > 0)) {
+    state.cameraX = Math.max(0, Math.min(maxCameraX, p.x - scrollThreshold));
+  }
+  // The original Level.scrollScreen() scrolls horizontally; vertical world
+  // positioning is handled by the level layout, not a smoothed follow camera.
+  state.cameraY = 0;
 }
