@@ -199,3 +199,19 @@ Los valores estáticos de Mario y Luigi ya coinciden con el port: Mario `AX_DEFA
 - Investigación estática de fuentes AS3 y TypeScript; no se ejecutó el juego original ni el port en navegador desde esta sesión.
 - No se modificó la física ni la cámara durante esta auditoría: faltan estados originales en el modelo y una corrección parcial podría empeorar la fidelidad.
 
+### Investigación adicional: orden de capas original vs Canvas
+
+La inspección de `Level.sortStgObjIntoDcts()` y `Level.setIndexOfStgObjs()` permite fijar el orden de profundidad real. El original no decide todas las capas por nombre de token: cada objeto usa flags de instancia y se clasifica en colecciones:
+
+- Scenery: `bottomLayer` (fondo), normal, `topLayer` (frontal) o `inFrontOfEverything` (encima de todo).
+- AnimatedObject: `behindGround` (con una colección específica para monedas), `afterGround`, `bottomAo` o actor normal.
+- Ground: suelo normal o `afterGround`; plataformas en una colección independiente.
+
+El orden final AS3 es: scenery de fondo → scenery normal → bandera de nivel → scenery frontal → monedas → objetos detrás del suelo → suelo → objetos después del suelo → plataformas → texto de tiempo → actores inferiores → actores normales → gráfico del jugador → scenery `inFrontOfEverything`.
+
+El Canvas actual ya separa cuatro grupos de scenery y distingue monedas, suelo, pickups emergentes, plataformas, enemigos, jugador y scenery superior. Sin embargo, varias decisiones siguen siendo heurísticas por token (`bush`, `cloud`, `railing`, etc.), y las entidades no transportan los flags AS3 por instancia. Esto explica por qué una clasificación global puede fallar en un nivel donde un token concreto fue configurado con una capa excepcional.
+
+**Siguiente corrección estructural:** preservar en los datos extraídos/parseados los flags de profundidad de cada instancia y crear una única función de clasificación que reproduzca las colecciones AS3. No inferir `topLayer` o `bottomLayer` únicamente a partir del token. Mantener la secuencia de render explícita y cubierta por pruebas que verifiquen el orden de cada clase.
+
+**Estado:** auditoría estática completada; no se alteró el renderizador en esta pasada porque el modelo de datos aún no representa todos los flags originales. La implementación debe comenzar en el parser/transcoder de niveles y terminar en el renderer, no como otro parche local de orden de dibujo.
+
