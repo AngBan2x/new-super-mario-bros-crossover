@@ -230,3 +230,12 @@ Por tanto, **no hace falta añadir flags de Scenery al XML** para resolver esta 
 - Commit: `5fea9b2fa7064105646cf68ab35214210fbced06`.
 - Validación pendiente en Codespaces: `npm test`, `npm run lint`, `npm run build`; comprobar visualmente un ladrillo y un bloque `?` al golpearlos, especialmente cuando hay suelo/tiles contiguos que antes podían tapar el bloque en movimiento.
 
+
+### Corrección: restaurar gravedad tras golpear bloques desde abajo con salto sostenido
+
+- **Causa reproducible por inspección:** la colisión superior reposicionaba al jugador debajo del bloque y fijaba `vy = 20`, pero dejaba activo `jumpRise`. La integración de gravedad omite la gravedad mientras `jumpRise` es verdadero; al quedar el jugador debajo de la altura objetivo, esa condición podía permanecer activa indefinidamente.
+- **Referencia original:** `MarioBase.groundAbove()` llama a `setJumpRise(false)`. Esta transición desactiva `defyGrav` y permite que `gravityPull()` vuelva a actuar. El port ahora limpia `jumpRise`, `jumpTargetY` y `jumpMinY` al resolver un choque de cabeza, conservando el pequeño impulso de separación de la colisión.
+- **Regresión añadida:** mantiene Jump pulsado durante el impacto de Mario y Luigi contra un bloque `?`; comprueba que el bloque se activa, que termina `jumpRise` y que la velocidad vertical aumenta por gravedad en el siguiente frame.
+- Commits: `5b2d56fba792f73c7b74cfe6d9ee1025ad6731e2` (corrección), `2f9d89e9a40bfb2f72c9b7e0f3ea60c30d1cf6ca` (prueba).
+- **Validación pendiente:** el resultado 31/31 compartido por el usuario corresponde a la suite anterior a esta nueva regresión. Ejecutar `npm test`, `npm run lint` y `npm run build` después de sincronizar; esperar 32 tests si no hay otras pruebas añadidas.
+
