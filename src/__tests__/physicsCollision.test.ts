@@ -314,6 +314,33 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(cornerState.tiles[10][6].bumpOffset ?? 0).toBe(0);
   });
 
+  it('waits the original 300ms after the flagpole slide before walking', () => {
+    const state = createTestState('mario');
+    const p = state.player;
+    const initialX = p.x;
+    p.y = 359;
+    state.flagpole = {
+      x: initialX,
+      topY: 200,
+      bottomY: 400,
+      flagY: 300,
+      triggered: true,
+    };
+    p.goalState = { phase: 'sliding', timer: 0, flagY: 300 };
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(p.goalState.phase).toBe('flag_delay');
+    expect(p.x).toBe(initialX + 6);
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.15, NOOP_CALLBACKS);
+    expect(p.goalState.phase).toBe('flag_delay');
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.15, NOOP_CALLBACKS);
+    expect(p.goalState.phase).toBe('walking');
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(p.vx).toBe(CHAR_META.mario.walkSpeed);
+  });
+
   it('applies character-specific damage impulses instead of a generic knockback', () => {
     const cases = [
       { character: 'mario', vx: 0, vy: 0 },
