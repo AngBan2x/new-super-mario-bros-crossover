@@ -491,10 +491,10 @@ No se marca el port como terminado: estos puntos siguen siendo brechas funcional
 ### Décima revisión: cámara horizontal integrada al bucle de juego
 
 - Se comprobó que el renderizador ya desplazaba el mundo mediante `cameraX`, pero el bucle normal de juego nunca actualizaba esa coordenada. La cámara solo avanzaba en la demostración del título: los niveles jugables permanecían con cámara fija.
-- Se añadió `updateCamera()` y se conecta después de cada paso de simulación, manteniendo el mundo en coordenadas globales y desplazando únicamente la vista.
+- La primera extracción duplicó temporalmente el cálculo que ya existía al final de `updatePlayerPhysics()`. Se corrigió: la lógica original se centralizó en `src/engine/camera.ts` y `physics.ts` la invoca exactamente una vez por frame; `GameCanvas` no vuelve a actualizarla. El mundo sigue en coordenadas globales y solo se desplaza la vista.
 - Se implementa el umbral original centrado (256 px), el modo de scroll solo a la derecha (240 px), límites del mundo, overrides de bordes, scroll forzado, auto-scroll a 100 px/s, encuadre de Bowser a 150 px/s y encuadre del jugador a la derecha durante la salida.
 - Se agregaron pruebas para seguimiento centrado, límites del mundo, modo de solo avance y auto-scroll.
-- Commits: `5a4f066b933adbe4e98a9c143d9cbc6f0bebec43` (cámara), `bc3ed7d8725ded84dd33551c8f2abda954a86016` (bucle), `8be2f1bd6656a2b95f578d2e4b2f82c96bcc5ab1` y `05ce530d5aa47269f11edac91e5d9b6ccd571601` (estado y defaults), `3916319052a726b2108b10e882f152b0c23e4f25` (scroll forzado persistente) y `faa7696e8fb61050f8c8affc880d73460f6ae5d7` (pruebas).
+- Commits iniciales y correcciones: `5a4f066b933adbe4e98a9c143d9cbc6f0bebec43`, `bc3ed7d8725ded84dd33551c8f2abda954a86016`, `516ff8f48952697afcb4f7b698093bdcb0cffce2` (extracción fiel), `4bdcbe23577b11decb2e4c1eaed625c8c72d8349` (único punto de actualización), `0d5e262c081646c0c508e2c7a3f530a0d1c7b4f8` (eliminación del doble update), `39b89d95c74ca388915aaf0701fcd61a47640898` y `f975f8a8f756e154c62d2e530332481864711153`.
 - La cámara vertical permanece fija, como en `Level.scrollScreen()`; sincronización de parallax y capas se realiza ya en el renderer a partir de `cameraX`.
 
 
