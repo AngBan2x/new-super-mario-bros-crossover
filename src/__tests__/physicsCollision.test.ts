@@ -144,6 +144,33 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(state.player.jumpsRemaining).toBe(0);
   });
 
+  it('restores normal gravity immediately after headbutting a block while jump is held', () => {
+    for (const character of ['mario', 'luigi'] as const) {
+      const state = createTestState(character, 20, 15, 0);
+      state.tiles[10][5] = makeTile('qblock', { item: 'Coin', coinsLeft: 1 });
+      const p = state.player;
+      p.x = 5 * TILE_SIZE + TILE_SIZE / 2;
+      p.y = 11 * TILE_SIZE + p.height - 2;
+      p.vy = -220;
+      p.onGround = false;
+      p.jumpRise = true;
+      p.jumpTargetY = p.y - 100;
+      p.jumpMinY = p.y - 38;
+      p.jumpReleased = false;
+
+      // Contact the block while the jump button remains held.
+      updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput({ jump: true }), 1 / 60, NOOP_CALLBACKS);
+      expect(state.tiles[10][5].used).toBe(true);
+      expect(p.jumpRise).toBe(false);
+      expect(p.jumpTargetY).toBeUndefined();
+      expect(p.jumpMinY).toBeUndefined();
+
+      const reboundVelocity = p.vy;
+      updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput({ jump: true }), 1 / 60, NOOP_CALLBACKS);
+      expect(p.vy).toBeGreaterThan(reboundVelocity);
+    }
+  });
+
   it('matches SWF hRect dimensions across heroes and enemies', () => {
     expect(CHAR_META.mario).toMatchObject({ baseWidth: 26, baseHeight: 30, tallHeight: 56 });
     expect(CHAR_META.link).toMatchObject({ baseWidth: 27, baseHeight: 30 });
