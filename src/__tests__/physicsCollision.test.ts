@@ -185,6 +185,26 @@ describe('SWF hRect hitboxes & collision physics', () => {
     }
   });
 
+  it('does not snap Mario or Luigi downward when jump is released after minimum height', () => {
+    for (const character of ['mario', 'luigi'] as const) {
+      const state = createTestState(character);
+      const p = state.player;
+      p.onGround = false;
+      p.y = 375;
+      p.vy = -300;
+      p.jumpRise = true;
+      p.jumpTargetY = 300;
+      p.jumpMinY = 380;
+
+      updatePlayerPhysics(state, emptyInput({ jump: false }), emptyInput({ jump: true }), 1 / 60, NOOP_CALLBACKS);
+
+      expect(p.jumpRise).toBe(false);
+      expect(p.y).toBeLessThan(375);
+      expect(p.y).not.toBe(380);
+      expect(p.vy).toBeLessThan(0);
+    }
+  });
+
   it('restores normal gravity immediately after headbutting a block while jump is held', () => {
     for (const character of ['mario', 'luigi'] as const) {
       const state = createTestState(character, 20, 15, 0);
