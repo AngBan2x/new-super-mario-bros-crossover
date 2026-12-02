@@ -108,3 +108,7 @@ Para avanzar con música 1:1, hace falta comprobar si el entorno local conserva 
 - Segundo defecto corregido: la colisión de proyectiles de jugador ahora activa bloques `?` y puede romper ladrillos; se conserva la excepción original de las bolas de fuego de Mario, que declaran `doesntHitBricks`. Se añadieron regresiones para un ladrillo y un bloque de ítem. Los proyectiles con colisión de paso total siguen respetando su regla de atravesar sólidos.
 - Commits: `7237fd348794dbfcc008caa369d0eeff0f48cd73` (interacción de proyectiles); `6766fa6dfba841e8176237a737bcfff31820b7d8` (pruebas).
 - Fuente de referencia inspeccionada: `src/com/smbc/projectiles/Projectile.as` registra `HT_BRICK` para proyectiles de jugador; `MarioFireBall.as` configura explícitamente `doesntHitBricks`. Esto sustenta la interacción genérica y la excepción de Mario.
+
+- Tercer defecto corregido: el boomerang normal y mágico de Link ya no resta HP al enemigo; al contactar, inicia el retorno hacia Link. La referencia `LinkBoomerang.as` aplica el estado de detener y su `confirmedHit()` está vacío, mientras `hitEnemy()` invierte el rumbo. Se añadió prueba de regresión para HP intacto y retorno.
+- Commits: `6f986d7e339d15835834d43f81d1da0cef1d82d7` (comportamiento); `a45efe5e58ecbbe1de6d8594220b3daae6ccc5d3` (prueba).
+- La prueba, junto con las nuevas pruebas de salto y bloques, sigue pendiente de ejecución en Codespaces.
