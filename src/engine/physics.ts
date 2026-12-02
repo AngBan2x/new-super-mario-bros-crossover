@@ -466,6 +466,7 @@ export function updatePlayerPhysics(
       // The web model's pole anchor is three tiles above hBot.
       const flagStopY = floorTopY - TILE_SIZE * 1.25;
       p.x = state.flagpole.x;
+      p.facing = 1; // Character.slideDownFlagPole() resets scaleX to its right-facing baseline.
       p.y = Math.min(flagStopY, p.y + 220 * dt);
       state.flagpole.flagY = Math.min(flagStopY, state.flagpole.flagY + 220 * dt);
       if (p.y >= flagStopY) {
