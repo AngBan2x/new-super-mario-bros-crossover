@@ -1063,7 +1063,12 @@ export function updateProjectiles(state: GameState, dt: number): void {
         ) {
           if (!pr.hitIds) pr.hitIds = [];
           pr.hitIds.push(en.id);
-          damageEnemy(state, en, pr.damage, pr.properties, pr.x);
+          if (pr.kind === 'boomerang' || pr.kind === 'magic_boomerang') {
+            // Link's original boomerang stuns/turns back; it does not damage enemies.
+            pr.returning = true;
+          } else {
+            damageEnemy(state, en, pr.damage, pr.properties, pr.x);
+          }
           if (!pr.properties.includes('pierce_always') && !state.activeCheats?.allWeaponsPierce && pr.kind !== 'holy_water') {
             if (pr.properties.includes('explosive')) {
               triggerBombExplosion(state, pr);
