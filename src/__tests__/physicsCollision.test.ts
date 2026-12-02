@@ -354,6 +354,23 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(bottomSide.platformType).toBe('PullyFalling');
   });
 
+  it('uses the original boss camera and Bowser axe scroll boundaries', () => {
+    const bossState = createTestState('mario');
+    bossState.player.x = 400;
+    bossState.cameraX = 0;
+    bossState.enemies.push(makeEnemy('bowser', 480, 300));
+    updatePlayerPhysics(bossState, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(bossState.cameraPlayerUncentered).toBe(true);
+    expect(bossState.cameraX).toBeCloseTo(150 / 60, 5);
+
+    const axeState = createTestState('mario');
+    axeState.worldWidth = 1200;
+    axeState.player.x = 1000;
+    axeState.axe = { x: 800, y: 400, width: 32, height: 32, triggered: false };
+    updatePlayerPhysics(axeState, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(axeState.cameraX).toBe(312);
+  });
+
   it('awards the original flagpole height scores at exact height thresholds', () => {
     expect(findGoalBonus(0.9)).toBe(5000);
     expect(findGoalBonus(0.65)).toBe(2000);
