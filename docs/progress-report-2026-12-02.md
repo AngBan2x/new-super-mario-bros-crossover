@@ -87,3 +87,5 @@ Para avanzar con música 1:1, hace falta comprobar si el entorno local conserva 
 - `loadCampaignLevels` rechaza manifiestos XML que parsean a cero niveles antes de almacenarlos en caché. Esto evita que una respuesta vacía/HTML fallback parezca una carga exitosa.
 - Commit: `5b5c082c93034b0abee81d35bac6124973a51c34`.
 - Validación pendiente: ejecutar la suite y cargar las tres campañas en navegador con los recursos recién extraídos; no se ha ejecutado código desde esta sesión.
+
+- Se añadió una prueba Vitest que exige el error ante XML mal formado. La prueba está escrita, pero queda pendiente ejecutarla en Codespaces; no reportar el test como aprobado hasta recibir el resultado.
