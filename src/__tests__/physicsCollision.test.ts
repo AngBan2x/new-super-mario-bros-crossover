@@ -314,6 +314,56 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(cornerState.tiles[10][6].bumpOffset ?? 0).toBe(0);
   });
 
+  it('uses the original motion constants and activation rules for moving platforms', () => {
+    const dt = 1 / 60;
+    const cases = [
+      { type: 'ConstantFall', y: 200, expectedY: 200 + 110 * dt },
+      { type: 'ConstantRise', y: 200, expectedY: 200 - 110 * dt },
+      { type: 'StepFall', y: 200, expectedY: 200, triggered: false },
+      { type: 'StepFall', y: 200, expectedY: 200 + 225 * dt, triggered: true },
+      { type: 'StepConstantRight', x: 100, expectedX: 100, triggered: false },
+      { type: 'StepConstantRight', x: 100, expectedX: 100 + 120 * dt, triggered: true },
+    ] as const;
+
+    for (const item of cases) {
+      const state = createTestState();
+      const platform = {
+        id: 'platform_motion',
+        x: item.x ?? 100,
+        y: item.y ?? 200,
+        width: 96,
+        height: 16,
+        vx: 0,
+        vy: 0,
+        baseX: item.x ?? 100,
+        baseY: item.y ?? 200,
+        platformType: item.type,
+        phase: 0,
+        falling: false,
+        triggered: item.triggered ?? false,
+      };
+      state.platforms.push(platform);
+      updatePlayerPhysics(state, emptyInput(), emptyInput(), dt, NOOP_CALLBACKS);
+
+      if ('expectedY' in item) expect(platform.y).toBeCloseTo(item.expectedY, 5);
+      if ('expectedX' in item) expect(platform.x).toBeCloseTo(item.expectedX, 5);
+    }
+
+    const waveState = createTestState();
+    const horizontal = {
+      id: 'wave_horizontal', x: 100, y: 200, width: 96, height: 16,
+      vx: 0, vy: 0, baseX: 100, baseY: 200, platformType: 'WaveHorizontal',
+      phase: 0, falling: false, triggered: false,
+    };
+    const vertical = {
+      ...horizontal, id: 'wave_vertical', platformType: 'WaveVertical',
+    };
+    waveState.platforms.push(horizontal, vertical);
+    updatePlayerPhysics(waveState, emptyInput(), emptyInput(), dt, NOOP_CALLBACKS);
+    expect(horizontal.x).toBeCloseTo(100 + Math.sin(1.5 * dt) * 60, 5);
+    expect(vertical.y).toBeCloseTo(200 + Math.sin(dt) * 150, 5);
+  });
+
   it('keeps player grounded on downward moving platforms without stutter', () => {
     const state = createTestState('mario', 20, 15, 0);
     state.platforms.push({
