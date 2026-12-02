@@ -144,6 +144,47 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(state.player.jumpsRemaining).toBe(0);
   });
 
+  it('uses the original ceiling displacement and applies gravity after a held-jump headbutt', () => {
+    for (const character of ['mario', 'luigi'] as const) {
+      const state = createTestState(character, 20, 15, 0);
+      state.tiles[10][5] = makeTile('qblock', { item: 'Coin', coinsLeft: 1 });
+      const p = state.player;
+      p.x = 5 * TILE_SIZE + TILE_SIZE / 2;
+      p.y = 11 * TILE_SIZE + p.height - 2;
+      p.vy = -220;
+      p.onGround = false;
+      p.jumpRise = true;
+      p.jumpTargetY = p.y - 100;
+      p.jumpMinY = p.y - 38;
+
+      updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput({ jump: true }), 1 / 60, NOOP_CALLBACKS);
+      expect(p.vy).toBe(100);
+      expect(p.jumpRise).toBe(false);
+
+      const beforeRelease = p.vy;
+      updatePlayerPhysics(state, emptyInput({ jump: false }), emptyInput({ jump: true }), 1 / 60, NOOP_CALLBACKS);
+      expect(p.vy).toBeGreaterThan(beforeRelease);
+      expect(p.vy).toBeCloseTo(100 + CHAR_META[character].gravity / 60, 5);
+    }
+  });
+
+  it('clamps variable-height jump at the crossed apex without a one-frame downward snap', () => {
+    for (const character of ['mario', 'luigi'] as const) {
+      const state = createTestState(character);
+      const p = state.player;
+      p.onGround = false;
+      p.y = 400;
+      p.vy = -300;
+      p.jumpRise = true;
+      p.jumpTargetY = 300;
+      p.jumpMinY = 380;
+
+      updatePlayerPhysics(state, emptyInput({ jump: false }), emptyInput({ jump: true }), 1 / 60, NOOP_CALLBACKS);
+      expect(p.y).toBe(380);
+      expect(p.jumpRise).toBe(false);
+    }
+  });
+
   it('restores normal gravity immediately after headbutting a block while jump is held', () => {
     for (const character of ['mario', 'luigi'] as const) {
       const state = createTestState(character, 20, 15, 0);
