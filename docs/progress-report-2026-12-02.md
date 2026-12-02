@@ -370,3 +370,10 @@ No se declara paridad 1:1 de ninguno de estos subsistemas hasta comparar los cas
 - El repositorio no tenía un workflow de CI. Se añadió `.github/workflows/ci.yml` para ejecutar `npm ci`, `npm test`, `npm run lint` y `npm run build` en cada push a `gpt/web-port` y en pull requests.
 - Commit: `248e74273e84014b4e49cdb8e97aeab940e5925a`.
 - El workflow acaba de incorporarse; todavía no hay resultados de ejecución que permitan declarar los cambios validados.
+
+
+#### Corrección de CI para el lockfile real
+
+- La primera ejecución falló en `Set up Node.js` antes de instalar dependencias porque el repositorio no tiene `package-lock.json`: usa `bun.lock`.
+- Se sustituyó la configuración npm por `oven-sh/setup-bun`, `bun install --frozen-lockfile` y los scripts `bun run test/lint/build`.
+- Commits: `248e74273e84014b4e49cdb8e97aeab940e5925a` (workflow inicial) y `2e32320ce9997f8f2f08d5201bbbd968055b2a1f` (corrección Bun).
