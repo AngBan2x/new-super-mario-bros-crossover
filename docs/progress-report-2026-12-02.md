@@ -492,7 +492,7 @@ No se marca el port como terminado: estos puntos siguen siendo brechas funcional
 
 - Se comprobó que el renderizador ya desplazaba el mundo mediante `cameraX`, pero el bucle normal de juego nunca actualizaba esa coordenada. La cámara solo avanzaba en la demostración del título: los niveles jugables permanecían con cámara fija.
 - La primera extracción duplicó temporalmente el cálculo que ya existía al final de `updatePlayerPhysics()`. Se corrigió: la lógica original se centralizó en `src/engine/camera.ts` y `physics.ts` la invoca exactamente una vez por frame; `GameCanvas` no vuelve a actualizarla. El mundo sigue en coordenadas globales y solo se desplaza la vista.
-- Se implementa el umbral original centrado (256 px), el modo de scroll solo a la derecha (240 px), límites del mundo, overrides de bordes, scroll forzado, auto-scroll a 100 px/s, encuadre de Bowser a 150 px/s y encuadre del jugador a la derecha durante la salida.
+- Se implementan el umbral centrado (256 px), scroll solo a la derecha (240 px), límites, overrides, scroll forzado, auto-scroll a 100 px/s, encuadre de Bowser a 150 px/s y salida por hacha manteniendo al jugador a la derecha. También se portan el offset individual `screenScrollPosOffset`, los bordes persistentes durante el recentrado tras Bowser y la pasada recursiva de `forceShiftScreenToFollowPlayer`. El borde de salida usa `GLOB_STG_RHT = SCREEN_WIDTH = 512`, no el ancho total del mapa.
 - Se agregaron pruebas para seguimiento centrado, límites del mundo, modo de solo avance y auto-scroll.
 - Commits iniciales y correcciones: `5a4f066b933adbe4e98a9c143d9cbc6f0bebec43`, `bc3ed7d8725ded84dd33551c8f2abda954a86016`, `516ff8f48952697afcb4f7b698093bdcb0cffce2` (extracción fiel), `4bdcbe23577b11decb2e4c1eaed625c8c72d8349` (único punto de actualización), `0d5e262c081646c0c508e2c7a3f530a0d1c7b4f8` (eliminación del doble update), `39b89d95c74ca388915aaf0701fcd61a47640898` y `f975f8a8f756e154c62d2e530332481864711153`.
 - La cámara vertical permanece fija, como en `Level.scrollScreen()`; sincronización de parallax y capas se realiza ya en el renderer a partir de `cameraX`.
@@ -562,7 +562,7 @@ Las entradas anteriores registran la investigación en orden cronológico; cuand
 
 ### Pendiente real
 
-1. **Cámara:** `screenScrollPosOffset` y algunos casos de desplazamiento forzado/transición aún necesitan port y pruebas por nivel.
+1. **Cámara:** falta portar el ciclo propio de Sophia que crea y amortigua `screenScrollPosOffset` durante las transiciones de pared; la cámara ya consume el offset. También falta conectar cada llamada original a `forceShiftScreenToFollowPlayer` con su acción equivalente en el port.
 2. **Plataformas:** cuerda de poleas `PullyRope/PullyRopeEnd` y casos `FlagJump` necesitan contraste visual y de comportamiento en sus niveles originales.
 3. **Personajes y armas:** Rush/Coil de Mega Man; escudo y ataques verticales de Link; tabla completa de `PickupInfo` y upgrades; excepciones de armas por personaje.
 4. **Animaciones/daño:** orientación, frames, invulnerabilidad y recuperación de daño por personaje; clips y transiciones de enemigos aún incompletos.
@@ -574,3 +574,6 @@ Las entradas anteriores registran la investigación en orden cronológico; cuand
 
 - CI en los commits de código `0ac74400314010d6dd206680c59a0877ace2f21c` y `300e2ea2409da772d047f8ff8afa179307a6a882`: **51/51 tests**, TypeScript y build de producción correctos.
 - Esta verificación automatizada no sustituye la comprobación visual/sonora en Codespaces. Las tres correcciones de salto, mástil y pose que el usuario probó quedaron confirmadas; las últimas correcciones de cámara, capas y victoria todavía requieren su comprobación en el navegador.
+
+
+- Refinamiento de cámara: `08a3146696912a1e69943d6521a60bee18283102` (estado), `4975ef0e41d2a3c1b0cd657b4d4453eeeae0ab54` (offsets persistentes y shift forzado), `a0282df5cca7122b0557ac7a2faab5f002683228` (pruebas), `37ef542b3e7c11c745b57bc86bb5f98e1d805d78`, `8c852607a2d6873d2d1168fc0d89eeb4400354de` y `7722f8662a76f6be2a32b8382ea9ddfe4e86220f` (regresión y activación por hacha).
