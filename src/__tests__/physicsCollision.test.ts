@@ -105,6 +105,27 @@ const NOOP_CALLBACKS = {
 };
 
 describe('SWF hRect hitboxes & collision physics', () => {
+  it('does not allow a fresh jump after walking off a solid tile', () => {
+    const state = createTestState('mario', 20, 15, 0);
+    const floorRow = state.rows - 1;
+    const playerCol = 5;
+    state.tiles[floorRow][playerCol] = makeTile('empty');
+    state.player.x = playerCol * TILE_SIZE + TILE_SIZE / 2;
+    state.player.onGround = true;
+    state.player.vx = 0;
+
+    // First frame: leave the edge without pressing jump.
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(state.player.onGround).toBe(false);
+    expect(state.player.jumpsRemaining).toBe(0);
+
+    // A jump press while falling must not be treated as a coyote jump.
+    const fallingVelocity = state.player.vy;
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(state.player.vy).toBeGreaterThanOrEqual(fallingVelocity);
+    expect(state.player.jumpsRemaining).toBe(0);
+  });
+
   it('matches SWF hRect dimensions across heroes and enemies', () => {
     expect(CHAR_META.mario).toMatchObject({ baseWidth: 26, baseHeight: 30, tallHeight: 56 });
     expect(CHAR_META.link).toMatchObject({ baseWidth: 27, baseHeight: 30 });
