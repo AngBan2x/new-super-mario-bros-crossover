@@ -105,6 +105,13 @@ const NOOP_CALLBACKS = {
 };
 
 describe('SWF hRect hitboxes & collision physics', () => {
+  it('starts with only the original default subweapon loadout', () => {
+    expect(createHeroEntity('link', 0, 0, 0).subWeapon).toBe('boomerang');
+    for (const character of ['megaman', 'bass', 'samus', 'simon', 'ryu', 'sophia'] as const) {
+      expect(createHeroEntity(character, 0, 0, 0).subWeapon).toBe('none');
+    }
+  });
+
   it('normalizes original UPG_ pickup identifiers from level XML', () => {
     const mario = createTestState('mario').player;
     const link = createTestState('link').player;
