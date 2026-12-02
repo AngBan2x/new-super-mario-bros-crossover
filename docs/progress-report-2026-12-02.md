@@ -363,3 +363,10 @@ No se declara paridad 1:1 de ninguno de estos subsistemas hasta comparar los cas
 - Se ajustó el reinicio de `ConstantRise/Fall` al ancla de medio alto del clip (`GLOB_STG_TOP - hHeight`), no a la altura completa de la plataforma.
 - Se añadieron pruebas para ambos extremos del recorrido.
 - Commits: `760e7bbac17a8d43685bbf03ec111a480ed8c58c` (física) y `51c218375e97558736a01fd25944f3d65b1dcb13` (prueba).
+
+
+### Verificación automatizada
+
+- El repositorio no tenía un workflow de CI. Se añadió `.github/workflows/ci.yml` para ejecutar `npm ci`, `npm test`, `npm run lint` y `npm run build` en cada push a `gpt/web-port` y en pull requests.
+- Commit: `248e74273e84014b4e49cdb8e97aeab940e5925a`.
+- El workflow acaba de incorporarse; todavía no hay resultados de ejecución que permitan declarar los cambios validados.
