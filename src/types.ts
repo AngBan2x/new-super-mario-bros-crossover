@@ -428,6 +428,10 @@ export interface HeroEntity {
     fireworkTimer?: number;
     fireworksFinished?: boolean;
     celebrationDuration?: number;
+    timeBonusRemaining?: number;
+    timeBonusAccumulator?: number;
+    fireworkDigit?: number;
+    fireworkTargetX?: number;
   };
   /** Link / Simon / Samus / Bill / MegaMan / Sophia state extras. */
   shieldActive?: boolean;
