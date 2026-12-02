@@ -314,6 +314,46 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(cornerState.tiles[10][6].bumpOffset ?? 0).toBe(0);
   });
 
+  it('moves paired Pully platforms in opposite directions and releases both at the bottom', () => {
+    const state = createTestState('mario');
+    const upper = {
+      id: 'pulley_upper', x: 120, y: 200, width: 96, height: 16,
+      vx: 0, vy: 0, baseX: 120, baseY: 200, platformType: 'Pully',
+      phase: 0, falling: false, triggered: false, pulleyPartnerId: 'pulley_lower',
+      pulleyYMin: 100, pulleyYMid: 250, pulleyYMax: 400, pulleyLoc: 'mid' as const,
+    };
+    const lower = {
+      ...upper, id: 'pulley_lower', x: 320, y: 300, baseX: 320, baseY: 300,
+      pulleyPartnerId: 'pulley_upper',
+    };
+    state.platforms.push(upper, lower);
+    state.player.x = 150;
+    state.player.y = 198;
+    state.player.vy = 120;
+    state.player.onGround = false;
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(state.player.onPlatform).toBe(true);
+    expect(upper.y).toBeGreaterThan(200);
+    expect(lower.y).toBeLessThan(300);
+    expect(upper.vy).toBeGreaterThan(0);
+    expect(lower.vy).toBeLessThan(0);
+
+    const bottomState = createTestState('mario');
+    const topSide = { ...upper, y: 200, vy: 0, pulleyLoc: 'top' as const };
+    const bottomSide = {
+      ...lower, y: 300, vy: 0, pulleyLoc: 'bottom' as const,
+    };
+    bottomState.platforms.push(topSide, bottomSide);
+    bottomState.player.x = 350;
+    bottomState.player.y = 298;
+    bottomState.player.vy = 120;
+    bottomState.player.onGround = false;
+    updatePlayerPhysics(bottomState, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(topSide.platformType).toBe('PullyFalling');
+    expect(bottomSide.platformType).toBe('PullyFalling');
+  });
+
   it('waits the original 300ms after the flagpole slide before walking', () => {
     const state = createTestState('mario');
     const p = state.player;
