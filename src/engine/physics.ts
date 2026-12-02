@@ -1293,7 +1293,7 @@ export function updatePlayerPhysics(
     }
 
     const maxCameraX = state.axe
-      ? state.axe.x + state.axe.width / 2 + 8 - SCREEN_WIDTH
+      ? state.axe.x + TILE_SIZE / 2 + 8 - SCREEN_WIDTH
       : state.worldWidth - SCREEN_WIDTH;
     state.cameraX = Math.max(0, Math.min(Math.max(0, maxCameraX), state.cameraX));
   }
