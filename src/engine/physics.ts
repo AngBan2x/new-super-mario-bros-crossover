@@ -755,6 +755,28 @@ export function updatePlayerPhysics(
       p.hoverFuel = Math.max(0, p.hoverFuel - 48 * dt);
     }
 
+    // Carry the hero by the exact displacement of the platform that supported
+    // them on the previous frame. Platform updates run after player collision,
+    // so velocity-only carry loses motion and lets the hero drift off the sprite.
+    if (p.onPlatform && p.standingPlatformId) {
+      const support = state.platforms.find((platform) => platform.id === p.standingPlatformId);
+      if (support) {
+        p.x += support.x - (p.standingPlatformX ?? support.x);
+        p.y += support.y - (p.standingPlatformY ?? support.y);
+        p.standingPlatformX = support.x;
+        p.standingPlatformY = support.y;
+      } else {
+        p.standingPlatformId = undefined;
+        p.standingPlatformX = undefined;
+        p.standingPlatformY = undefined;
+        p.onPlatform = false;
+      }
+    } else if (!p.onPlatform && p.standingPlatformId) {
+      p.standingPlatformId = undefined;
+      p.standingPlatformX = undefined;
+      p.standingPlatformY = undefined;
+    }
+
     // Gravity
     const grav = p.inWater ? meta.gravity * 0.34 : p.wallClinging ? 140 : meta.gravity;
     if (!p.jumpRise) {
@@ -863,11 +885,12 @@ export function updatePlayerPhysics(
             p.vy = 0;
             p.onGround = true;
             p.onPlatform = true;
-            p.x += plat.vx * dt;
+            p.standingPlatformId = plat.id;
+            p.standingPlatformX = plat.x;
+            p.standingPlatformY = plat.y;
             if (plat.platformType === 'StepFall') {
               plat.triggered = true;
             } else if (plat.platformType === 'StepConstantRight') {
-              if (!plat.triggered) p.x += 120 * dt;
               plat.triggered = true;
             } else if (plat.platformType === 'Pully') {
               plat.charOnPlatform = true;
@@ -876,7 +899,15 @@ export function updatePlayerPhysics(
           }
         }
       }
+      if (!p.onPlatform) {
+        p.standingPlatformId = undefined;
+        p.standingPlatformX = undefined;
+        p.standingPlatformY = undefined;
+      }
     } else if (p.vy < 0) {
+      p.standingPlatformId = undefined;
+      p.standingPlatformX = undefined;
+      p.standingPlatformY = undefined;
       const headRow = Math.floor((p.y - p.height) / TILE_SIZE);
       const candidates: number[] = [];
       for (let c = leftCol; c <= rightCol; c++) {
