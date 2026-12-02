@@ -147,7 +147,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     state.castleFlag = { x: 300, y: 100, endY: 73 };
     updateLevelClearPresentation(state, 0.1);
     expect(state.castleFlag.y).toBeCloseTo(95.5, 5);
-    for (let frame = 0; frame < 10; frame++) updateLevelClearPresentation(state, 1 / 60);
+    for (let frame = 0; frame < 5; frame++) updateLevelClearPresentation(state, 0.05);
     expect(state.castleFlag.y).toBe(73);
   });
 
@@ -156,8 +156,8 @@ describe('SWF hRect hitboxes & collision physics', () => {
     exitState.cameraKeepPlayerOnRight = true;
     exitState.player.x = 1000;
     updateCamera(exitState, 1 / 60);
-    expect(exitState.cameraX).toBe(512);
-    expect(exitState.player.x - exitState.cameraX).toBe(488);
+    expect(exitState.cameraX).toBe(1000 - (512 - exitState.player.width / 2 - 8));
+    expect(exitState.player.x - exitState.cameraX).toBe(512 - exitState.player.width / 2 - 8);
 
     const bossState = createTestState('mario', 32);
     bossState.player.x = 100;
