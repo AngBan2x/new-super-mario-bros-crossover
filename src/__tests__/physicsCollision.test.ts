@@ -329,13 +329,13 @@ describe('SWF hRect hitboxes & collision physics', () => {
     p.goalState = { phase: 'sliding', timer: 0, flagY: 300 };
 
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
-    expect(p.goalState.phase).toBe('flag_delay');
+    expect(p.goalState?.phase).toBe('flag_delay');
     expect(p.x).toBe(initialX + 6);
 
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.15, NOOP_CALLBACKS);
-    expect(p.goalState.phase).toBe('flag_delay');
+    expect(p.goalState?.phase).toBe('flag_delay');
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.15, NOOP_CALLBACKS);
-    expect(p.goalState.phase).toBe('walking');
+    expect(p.goalState?.phase).toBe('walking');
 
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
     expect(p.vx).toBe(CHAR_META.mario.walkSpeed);
