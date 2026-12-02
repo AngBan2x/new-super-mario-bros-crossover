@@ -143,7 +143,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
 
   it('uses remaining-time digits for sequential 1/3/6 fireworks and delays level clear', () => {
     const state = createTestState();
-    state.timeLeft = 123;
+    state.timeLeft = 3;
     state.flagpole = { x: 100, topY: 0, bottomY: 480, flagY: 200, triggered: true };
     state.castleFlag = { x: 220, y: 120, endY: 92 };
     state.player.x = 300;
@@ -152,10 +152,14 @@ describe('SWF hRect hitboxes & collision physics', () => {
     const callbacks = { ...NOOP_CALLBACKS, onLevelClear: () => { cleared++; } };
 
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, callbacks);
+    expect(state.player.goalState?.phase).toBe('time_bonus');
+    expect(state.effects.filter((effect) => effect.kind === 'firework')).toHaveLength(0);
+    for (let frame = 0; frame < 3; frame++) updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.01, callbacks);
     expect(state.player.goalState?.phase).toBe('celebrating');
+    expect(state.timeLeft).toBe(0);
     expect(state.effects.filter((effect) => effect.kind === 'firework')).toHaveLength(1);
     expect(state.effects.find((effect) => effect.kind === 'firework')?.x).toBe(188);
-    expect(state.score).toBe(500);
+    expect(state.score).toBe(650);
 
     for (let frame = 0; frame < 25; frame++) updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, callbacks);
     expect(state.effects.filter((effect) => effect.kind === 'firework')).toHaveLength(2);
