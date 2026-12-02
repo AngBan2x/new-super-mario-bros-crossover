@@ -737,6 +737,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
     drew = assets.drawClipFrame(ctx, 'MegaMan', label, p.x, p.y, {
       ...env,
       facing: p.facing,
+      hiddenSubClips: p.type === 'bass' ? ['MegaManHead', 'head'] : undefined,
       overrideSubClipFrames: {
         MegaManArm: armLabel,
         MegaManHead: 'openClosed_1',
