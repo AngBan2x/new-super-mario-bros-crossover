@@ -460,13 +460,19 @@ export function updatePlayerPhysics(
       state.flagpole.flagY = Math.min(state.flagpole.bottomY - 40, state.flagpole.flagY + slideSpeed * dt);
       if (p.y >= state.flagpole.bottomY - 40) {
         p.x += 6; // AS3 MarioBase.FLAG_POLE_X_OFS after the flag finishes dropping.
-        p.goalState.phase = 'walking';
+        p.goalState.phase = 'flag_delay';
         p.goalState.timer = 0;
         p.facing = 1;
-        soundManager.playSound('stageClear');
+      }
+    } else if (p.goalState.phase === 'flag_delay') {
+      // MarioBase.stopFlagPoleSlide() waits FLAG_DELAY_TMR_DUR = 300 ms
+      // before releasing controls and starting the walk to the castle.
+      if (p.goalState.timer >= 0.3) {
+        p.goalState.phase = 'walking';
+        p.goalState.timer = 0;
       }
     } else if (p.goalState.phase === 'walking') {
-      p.vx = 135;
+      p.vx = meta.walkSpeed;
       p.x += p.vx * dt;
       p.animTimer += dt;
       p.walkFrame = Math.floor(p.animTimer * 10) % 4;
