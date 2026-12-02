@@ -542,3 +542,6 @@ No se marca el port como terminado: estos puntos siguen siendo brechas funcional
 
 
 - Se corrigió también el orden de los objetos animados: proyectiles, piezas de ladrillo y fuegos artificiales se dibujan antes del gráfico del jugador, como en `Level.setIndexOfStgObjs()`; `FlyingCoin` se mueve a la pasada `behindGround` junto a las monedas y antes de las tiles. La capa `inFrontOfEverything` permanece por encima del jugador. Commit: `300e2ea2409da772d047f8ff8afa179307a6a882`.
+
+
+- La inspección de todas las clases `Ground` confirmó que `Brick.startBounce()` es el caso dinámico de `afterGround`: el ladrillo pasa delante del suelo mientras rebota y vuelve a su pasada normal al aterrizar. El renderer ya reproduce esa transición con `bumpOffset`; queda documentada junto a los grupos `behindGround` y `bottomAo`.
