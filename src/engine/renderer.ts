@@ -143,6 +143,13 @@ export function renderGame(
   }
   drawSceneryGroup(sceneryFront);
 
+  // Original depth order: coins are behind ground, unlike emerging power-ups.
+  for (const pk of state.pickups) {
+    if (pk.kind !== 'coin') continue;
+    if (pk.x < state.cameraX - 48 || pk.x > state.cameraX + SCREEN_WIDTH + 48) continue;
+    drawPickup(ctx, pk, state.elapsedTime, env);
+  }
+
   // 6. Tiles (Invisible mode skin 7 hides standard ground/brick until revealed)
   const invisibleSkin = settings.mapSkin === 7;
   for (let r = 0; r < state.rows; r++) {
@@ -189,8 +196,9 @@ export function renderGame(
     }
   }
 
-  // 10. Pickups & Coins
+  // 10. Emerging power-ups and other pickups stay in front of solid blocks.
   for (const pk of state.pickups) {
+    if (pk.kind === 'coin') continue;
     if (pk.x < state.cameraX - 48 || pk.x > state.cameraX + SCREEN_WIDTH + 48) continue;
     drawPickup(ctx, pk, state.elapsedTime, env);
   }
