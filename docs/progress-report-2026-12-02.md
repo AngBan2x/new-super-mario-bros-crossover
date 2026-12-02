@@ -315,3 +315,11 @@ No se declara paridad 1:1 de ninguno de estos subsistemas hasta comparar los cas
 - Commits: `d241dd5dd837388e1f63c789a55bff7227b192c3` (implementación) y `744e188ddec8221fac2c793e2e267d3b01ccdf7e` (pruebas).
 - **Pendiente:** portar los temporizadores, control bloqueado, orientación, animación, invulnerabilidad y recuperación de cada personaje. La implementación actual solo cubre el impulso físico medible; no declara terminada la secuencia de daño completa.
 - **Validación pendiente en Codespaces:** ejecutar suite, lint y build después de sincronizar.
+
+
+#### Ajuste de orden temporal y cobertura adicional
+
+- `Platform.updateGround()` evalúa primero la posición de la onda con el ángulo actual y después incrementa el ángulo. Se corrigió el orden del port para que el primer frame permanezca en el centro y no se adelante un frame.
+- La auditoría de daño se extendió a Bill y Sophia: Bill no recibe impulso físico en `takeDamageStart`; Sophia aplica 1000 px/s si estaba quieta sobre el suelo y 50 px/s si ya se movía, siempre que no esté en una transición de pared.
+- Commits: `4ea2f273fa98c31a26db71469e97bfc4ecb3e70c` (orden de ondas), `a4a3ce96cdb4e7db2f402701c239354e00df938d` (regresión de fase), `752ef9394ab4256835965765b75fda9d1cc3cfc0` (Sophia/Bill) y `e6a7edb0a7276323ef7660595ef3dfa9d3beb513` (pruebas).
+- Aún faltan los estados temporizados y animaciones de daño; el port actual corrige los impulsos físicos conocidos, no el ciclo visual completo.
