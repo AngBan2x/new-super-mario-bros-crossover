@@ -213,6 +213,7 @@ export function makeEnemy(
     shootTimer: 1.4 + Math.random(),
     jumpTimer: 1.5 + Math.random(),
     armored: kind === 'beetle' || kind === 'spiketop' || kind === 'spiny',
+    behindGround: kind.startsWith('piranha'),
     fireImmune: kind === 'beetle' || kind === 'spiketop' || kind === 'podoboo' || kind === 'fire_enemy',
     upsideDown: kind.endsWith('_down'),
     bowserType: mods?.BowserType || 'Fireball',
