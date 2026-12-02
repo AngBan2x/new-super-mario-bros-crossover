@@ -420,7 +420,7 @@ export interface HeroEntity {
   };
   /** Flagpole slide & castle walk state. */
   goalState?: {
-    phase: 'sliding' | 'flag_delay' | 'walking' | 'entering' | 'bridge_break' | 'celebrating' | 'done';
+    phase: 'sliding' | 'flag_delay' | 'walking' | 'entering' | 'bridge_break' | 'time_bonus' | 'celebrating' | 'done';
     timer: number;
     flagY: number;
     fireworkPositions?: Array<{ x: number; y: number }>;
