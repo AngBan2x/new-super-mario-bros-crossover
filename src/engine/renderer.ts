@@ -80,6 +80,19 @@ export function renderGame(
   ctx.save();
   ctx.translate(-Math.round(state.cameraX), -Math.round(state.cameraY));
 
+  // The original CastleFlag is inserted near the back of the level and
+  // raised after a standard flagpole clear; dungeons/big-castle exits omit it.
+  if (state.castleFlag && (state.mode === 'level_clear' || state.mode === 'victory')) {
+    assets.drawClipFrame(
+      ctx,
+      'CastleFlag',
+      Math.floor(state.elapsedTime * 2) % 2,
+      state.castleFlag.x,
+      state.castleFlag.endY,
+      env
+    );
+  }
+
   const minCol = Math.max(0, Math.floor(state.cameraX / TILE_SIZE) - 2);
   const maxCol = Math.min(state.cols - 1, Math.ceil((state.cameraX + SCREEN_WIDTH) / TILE_SIZE) + 2);
 
