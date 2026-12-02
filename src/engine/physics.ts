@@ -691,6 +691,11 @@ export function updatePlayerPhysics(
     // height; gravity remains disabled until the selected apex/minimum is met.
     if (p.jumpRise && prevInput.jump && !input.jump) {
       p.jumpReleased = true;
+      // AS3 relJmpBtn(): if the minimum height has already been crossed,
+      // stop variable-height lift immediately without snapping back down.
+      if (p.jumpMinY !== undefined && p.y <= p.jumpMinY) {
+        p.jumpRise = false;
+      }
     }
     // Apex clamping is resolved after vertical integration below. Checking the
     // previous position here lets the next movement step overshoot the target,
@@ -769,11 +774,13 @@ export function updatePlayerPhysics(
         p.y = reachedCutApex ? p.jumpMinY! : p.jumpTargetY;
         // Match MarioBase: defyGrav ends at the predicted position, without
         // allowing one extra upward integration step after the apex clamp.
-        if (reachedCutApex) {
-          p.vy *= Math.pow(meta.jumpCutFriction ?? 0.000001, dt);
-        }
         p.jumpRise = false;
       }
+    }
+    // MarioBase keeps frictionY active while the released jump is still rising.
+    // Apply it continuously; applying it only once creates a velocity mismatch.
+    if (p.jumpReleased && !p.jumpRise && p.vy < 0) {
+      p.vy *= Math.pow(meta.jumpCutFriction ?? 0.000001, dt);
     }
     p.onGround = false;
     p.onPlatform = false;
