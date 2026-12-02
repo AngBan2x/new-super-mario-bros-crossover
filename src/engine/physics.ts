@@ -1051,15 +1051,14 @@ export function updatePlayerPhysics(
     }
   }
 
-  // Original Level.scrollScreen(): normal play scrolls right at a fixed
-  // screen-space threshold. It does not ease and does not track the player
-  // left again unless a special left-scroll mode is active (not yet modeled).
-  // The original no-left-scroll threshold is 240px in the 512px stage.
+  // Original Level.scrollScreen(): with the default non-classic setting,
+  // scroll in either direction once the player crosses the 256px midpoint.
+  // No easing; camera position is clamped to the level's horizontal bounds.
   const maxCameraX = Math.max(0, state.worldWidth - SCREEN_WIDTH);
   const playerScreenX = p.x - state.cameraX;
-  const rightScrollThreshold = 240;
-  if (playerScreenX > rightScrollThreshold) {
-    state.cameraX = Math.max(0, Math.min(maxCameraX, p.x - rightScrollThreshold));
+  const scrollThreshold = SCREEN_WIDTH / 2;
+  if (playerScreenX > scrollThreshold || (playerScreenX < scrollThreshold && state.cameraX > 0)) {
+    state.cameraX = Math.max(0, Math.min(maxCameraX, p.x - scrollThreshold));
   }
   // The original level scrolls horizontally; vertical positioning comes
   // from the level layout, not a smoothed follow camera.
