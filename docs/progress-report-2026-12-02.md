@@ -530,7 +530,7 @@ No se marca el port como terminado: estos puntos siguen siendo brechas funcional
 
 ### Verificación automatizada de esta tanda
 
-- GitHub Actions para `0ac74400314010d6dd206680c59a0877ace2f21c`: **51/51 pruebas aprobadas**, TypeScript sin errores y build de producción correcto.
+- GitHub Actions para `0ac74400314010d6dd206680c59a0877ace2f21c`: **52/52 pruebas aprobadas**, TypeScript sin errores y build de producción correcto.
 - La verificación incluye transporte horizontal/vertical de plataformas, umbrales de cámara y modos de Bowser/salida, profundidad de Pirañas, subida de bandera, conversión de tiempo, secuencia 1/3/6 de fuegos artificiales, retardos de dungeon y temporizadores musicales por personaje.
 - La melodía auténtica de victoria sigue pendiente de recuperar los bancos de música originales; el reloj de finalización ya respeta sus duraciones AS3.
 
@@ -572,7 +572,7 @@ Las entradas anteriores registran la investigación en orden cronológico; cuand
 
 ### Verificación
 
-- CI en los commits de código `0ac74400314010d6dd206680c59a0877ace2f21c` y `300e2ea2409da772d047f8ff8afa179307a6a882`: **51/51 tests**, TypeScript y build de producción correctos.
+- CI en los commits de código `0ac74400314010d6dd206680c59a0877ace2f21c`, `300e2ea2409da772d047f8ff8afa179307a6a882` y `7722f8662a76f6be2a32b8382ea9ddfe4e86220f`: **52/52 tests**, TypeScript y build de producción correctos.
 - Esta verificación automatizada no sustituye la comprobación visual/sonora en Codespaces. Las tres correcciones de salto, mástil y pose que el usuario probó quedaron confirmadas; las últimas correcciones de cámara, capas y victoria todavía requieren su comprobación en el navegador.
 
 
