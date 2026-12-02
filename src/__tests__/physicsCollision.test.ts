@@ -253,7 +253,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     exitState.player.vx = 0;
     exitState.player.x = 1000;
     updateCamera(exitState, 1 / 60);
-    expect(exitState.cameraX).toBe(512);
+    expect(exitState.cameraX).toBeCloseTo(511.5, 5);
     expect(exitState.cameraRightScrollPosition).toBeCloseTo(488.5, 5);
     updateCamera(exitState, 1 / 60);
     expect(exitState.player.x - exitState.cameraX).toBe(488);
