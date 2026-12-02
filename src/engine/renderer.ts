@@ -83,11 +83,33 @@ export function renderGame(
   const minCol = Math.max(0, Math.floor(state.cameraX / TILE_SIZE) - 2);
   const maxCol = Math.min(state.cols - 1, Math.ceil((state.cameraX + SCREEN_WIDTH) / TILE_SIZE) + 2);
 
-  // 3. Scenery (hills, bushes, clouds, castles, railings, fences, warp text)
+  // 3. Original SMBC scenery depth groups.
+  const sceneryBack: SceneryItem[] = [];
+  const sceneryNormal: SceneryItem[] = [];
+  const sceneryFront: SceneryItem[] = [];
+  const sceneryTop: SceneryItem[] = [];
   for (const sc of state.scenery) {
-    if (sc.x < state.cameraX - 160 || sc.x > state.cameraX + SCREEN_WIDTH + 160) continue;
-    drawSceneryItem(ctx, sc, state, env);
+    const token = sc.token.split('&&')[0];
+    const layerableTop = (settings.mapSkin === 1 || settings.mapSkin === 13) &&
+      (token.startsWith('wavesDay') || token === 'wavesLava' || token === 'colorRed');
+    if (layerableTop) sceneryTop.push(sc);
+    else if (token === 'railing' || token === 'castleSmall' || token === 'castleBig') sceneryFront.push(sc);
+    else if (
+      token === 'wavesNight' || token === 'colorLightBlue' || token.startsWith('wavesDay') ||
+      token === 'wavesLava' || token === 'colorRed' || token.startsWith('cloud') ||
+      token.startsWith('hill') || token.startsWith('bush') || token === 'fence' ||
+      token.startsWith('tree')
+    ) sceneryBack.push(sc);
+    else sceneryNormal.push(sc);
   }
+  const drawSceneryGroup = (items: SceneryItem[]) => {
+    for (const sc of items) {
+      if (sc.x < state.cameraX - 160 || sc.x > state.cameraX + SCREEN_WIDTH + 160) continue;
+      drawSceneryItem(ctx, sc, state, env);
+    }
+  };
+  drawSceneryGroup(sceneryBack);
+  drawSceneryGroup(sceneryNormal);
 
   // 4. Vines
   for (const vine of state.vines) {
@@ -101,27 +123,25 @@ export function renderGame(
     }
   }
 
-  // 5. Flagpole
+  // 5. Flagpole: original AS3 uses a bottom-center pole anchor and a flag one tile left.
   if (state.flagpole) {
     const fp = state.flagpole;
-    const h = fp.bottomY - fp.topY;
-    ctx.fillStyle = '#22C55E';
-    ctx.fillRect(fp.x - 2, fp.topY + 8, 4, h - 8);
-    ctx.fillStyle = '#FACC15';
-    ctx.beginPath();
-    ctx.arc(fp.x, fp.topY + 6, 7, 0, Math.PI * 2);
-    ctx.fill();
-    // Flag
-    const drewFlag = assets.drawClipFrame(ctx, 'Scenery', 'flag', fp.x - 16, fp.flagY + 24, env);
-    if (!drewFlag) {
-      ctx.fillStyle = '#EF4444';
+    const drewPole = assets.drawClipFrame(ctx, 'FlagPole', 0, fp.x, fp.bottomY, env);
+    if (!drewPole) {
+      ctx.fillStyle = '#22C55E';
+      ctx.fillRect(fp.x - 2, fp.topY, 4, fp.bottomY - fp.topY);
+      ctx.fillStyle = '#FACC15';
       ctx.beginPath();
-      ctx.moveTo(fp.x - 2, fp.flagY);
-      ctx.lineTo(fp.x - 28, fp.flagY + 12);
-      ctx.lineTo(fp.x - 2, fp.flagY + 24);
+      ctx.arc(fp.x, fp.topY, 7, 0, Math.PI * 2);
       ctx.fill();
     }
+    const drewFlag = assets.drawClipFrame(ctx, 'Scenery', 'flag', fp.x - TILE_SIZE, fp.flagY, env);
+    if (!drewFlag) {
+      ctx.fillStyle = '#EF4444';
+      ctx.fillRect(fp.x - TILE_SIZE, fp.flagY, 24, 14);
+    }
   }
+  drawSceneryGroup(sceneryFront);
 
   // 6. Tiles (Invisible mode skin 7 hides standard ground/brick until revealed)
   const invisibleSkin = settings.mapSkin === 7;
@@ -273,6 +293,9 @@ export function renderGame(
     }
   }
 
+  // Original Scenery.inFrontOfEverything overlays are drawn above actors.
+  drawSceneryGroup(sceneryTop);
+
   ctx.restore();
 
   // 16. Game Boy tint / CRT Scanline overlay
@@ -296,6 +319,7 @@ function drawSceneryItem(
   env: DrawEnv
 ): void {
   const t = sc.token;
+  if (state.areaType === 'castle' && (t === 'castleSmall' || t === 'castleBig')) return;
   if (t.startsWith('sceneryText_')) {
     const drewText = assets.drawClipFrame(ctx, 'Scenery', t, sc.x, sc.y, env);
     if (drewText) return;
@@ -366,15 +390,15 @@ function drawSceneryItem(
     ctx.fill();
   } else if (t.includes('bush')) {
     ctx.fillStyle = '#4ADE80';
-    ctx.fillRect(sc.x - 16, sc.y - 20, 32, 20);
+    ctx.fillRect(sc.x, sc.y + 12, 32, 20);
   } else if (t.includes('cloud')) {
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(sc.x - 24, sc.y - 24, 48, 22);
+    ctx.fillRect(sc.x - 8, sc.y + 8, 48, 22);
   } else if (t.includes('castle')) {
     ctx.fillStyle = '#B45309';
-    ctx.fillRect(sc.x - 48, sc.y - 96, 96, 96);
+    ctx.fillRect(sc.x - 32, sc.y - 64, 96, 96);
     ctx.fillStyle = '#111827';
-    ctx.fillRect(sc.x - 12, sc.y - 36, 24, 36);
+    ctx.fillRect(sc.x + 4, sc.y - 4, 24, 36);
   }
 }
 
