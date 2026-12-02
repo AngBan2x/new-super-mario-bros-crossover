@@ -783,6 +783,15 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
       facing: p.facing,
       hasFeather: p.upgrades.includes('capeFeather'),
     });
+    // MarioBase checks fallStart_2 per skin. When it is absent, the original
+    // keeps the jump pose instead of switching to a nonexistent frame.
+    if (!drew && label === `fallStart_${tier}`) {
+      drew = assets.drawClipFrame(ctx, 'Mario', `jumpStart_${tier}`, p.x, p.y, {
+        ...env,
+        facing: p.facing,
+        hasFeather: p.upgrades.includes('capeFeather'),
+      });
+    }
   } else if (p.type === 'megaman' || p.type === 'bass') {
     let label = 'stand';
     if (p.slideTimer > 0) label = 'slide';
