@@ -6,7 +6,7 @@ Se contrastó el port con ActionScript 3 original. El SWF y el EXE solo se inspe
 ## Cambios implementados
 
 ### Cámara
-- Se reemplazó el seguimiento interpolado por scroll horizontal de umbral fijo a 240 px (el valor original `DEFAULT_RIGHT_SCROLL_POS_NO_LEFT_SCROLL`), sin easing, con límites de nivel y sin seguimiento hacia la izquierda en modo normal. El scroll a izquierda, forzado, auto-scroll y las fases de Bowser siguen pendientes.
+- Se reemplazó el seguimiento interpolado por scroll horizontal bidireccional al umbral central de 256 px, que corresponde al modo original predeterminado (`screenScrollsLeft = !Cheats.classicScreenScroll`; el cheat clásico está desactivado por defecto). Sin easing y con límites del nivel. Auto-scroll, scroll forzado, Bowser/axe, overrides y jugador descentrado siguen pendientes.
 - Referencia: `Level.scrollScreen()`, `SCROLL_EDGE_DIST`, `DEFAULT_LEFT_SCROLL_POS` y `DEFAULT_RIGHT_SCROLL_POS` en `src/com/smbc/level/Level.as`.
 - Pendiente: auto-scroll, scroll forzado, Bowser/axe, keepPlayerOnRight, overrides y jugador descentrado.
 
@@ -23,9 +23,10 @@ Valores verificados en `Mario.as`, `Luigi.as` y `MarioBase.as`:
 | Umbral salto de carrera | 175 | 175 |
 | Gravedad / caída máxima | 1500 / 600 | 1400 / 480 |
 
-- El salto alto ahora depende de la velocidad horizontal real, no de que Run esté pulsado.
+- El salto alto depende de la velocidad horizontal real, no de que Run esté pulsado.
+- Se portaron las alturas de salto variable de `MarioBase`: Mario 38/84/112 px y Luigi 30/128/136 px (mínimo/normal/carrera), con velocidad vertical sostenida hasta la altura elegida y corte al soltar salto.
 - Se conserva la desaceleración al soltar Run en lugar de truncar inmediatamente la velocidad.
-- Pendiente: reproducir la altura variable de salto por distancia/estado, agua, resortes, crouch/skid y los otros ocho personajes. Los valores confirmados no implican todavía física 1:1 completa.
+- Pendiente: agua, resortes, crouch/skid y los otros ocho personajes. Los valores confirmados no implican todavía física 1:1 completa.
 
 ### Renderizado y profundidad
 - Se corrigió la inversión artificial de dirección de los enemigos.
@@ -33,6 +34,7 @@ Valores verificados en `Mario.as`, `Luigi.as` y `MarioBase.as`:
 - Las monedas se dibujan detrás del suelo; los power-ups emergentes se dibujan después del suelo y antes de plataformas/actores, siguiendo `AFTER_GROUND_STG_DCT` en `Level.setIndexOfStgObjs()`.
 - La secuencia de mástil usa velocidad de bajada de 220 px/s y parada a 1.25 tiles del fondo, con desplazamiento horizontal de 6 px al terminar, según `FlagPole.as` y `MarioBase.as`.
 - El destino de salida (`levelExit`) se centra en la celda, en lugar de quedar en su borde izquierdo.
+- Se agregó la bandera del castillo con coordenadas relativas al `levelExit` y altura final `currentY - 4.85 tiles`, según `Level.as`; se omite en salidas de castillo grande y se dibuja tras completar el nivel.
 - Se ocultan castillos decorativos en áreas `castle`; verificar visualmente que coincida con los calabozos y no oculte castillos de salida.
 - Pendiente: portar por entidad las propiedades AS3 `behindGround`, `afterGround`, `bottomAo`, `bottomLayer`, `topLayer` e `inFrontOfEverything`.
 
@@ -62,9 +64,9 @@ No se afirma que estos cambios estén probados en ejecución. En Codespaces:
 7. Escuchar efectos a 100 % y 50 % de volumen SFX.
 
 ## Próxima investigación
-- Completar el scroll especial y el algoritmo de salto variable original.
+- Completar los estados especiales de scroll; el seguimiento bidireccional por umbral predeterminado ya está portado.
 - Portar el orden de dibujo por flags AS3 reales, no solo por tokens.
-- Auditar coordenadas de bandera/castillo y el estado de final de nivel.
+- Completar la animación temporal de la bandera del castillo y auditar coordenadas de castillo/estado de final de nivel.
 - Identificar el banco de música original y completar el mapa de cues.
 - Verificar todas las correcciones con build, pruebas y ejecución en navegador.
 
