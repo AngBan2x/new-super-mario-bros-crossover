@@ -47,6 +47,7 @@ export interface AssetsManifest {
   spritesheetsByCid: Record<string, { url: string; width: number; height: number; sym: string }>;
   gbPalette?: string;
   logo?: string;
+  titleLogo?: string;
   allImages?: Record<string, string>;
 }
 
