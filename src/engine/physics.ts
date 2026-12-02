@@ -579,10 +579,36 @@ export function updatePlayerPhysics(
         ? 0
         : moveDir * maxSpd * waterFactor;
 
-    const accel = p.onGround ? (p.type === 'luigi' ? 920 : 1250) : 780;
     if (p.slideTimer <= 0) {
-      if (p.vx < targetVx) p.vx = Math.min(targetVx, p.vx + accel * dt);
-      else if (p.vx > targetVx) p.vx = Math.max(targetVx, p.vx - accel * dt);
+      if (meta.acceleration !== undefined) {
+        // Mario/Luigi use the original AS3 acceleration and exponential friction.
+        const accelerating = moveDir !== 0 && !p.crouching;
+        if (accelerating) {
+          const accel = input.run && !p.inWater
+            ? (meta.runAcceleration ?? meta.acceleration)
+            : meta.acceleration;
+          p.vx += moveDir * accel * dt;
+          if (p.onGround && p.vx * moveDir < 0) {
+            p.vx *= Math.pow(meta.skidFriction ?? 0.03, dt);
+          }
+        } else if (p.onGround) {
+          const friction = p.crouching
+            ? (meta.crouchFriction ?? meta.groundFriction ?? 0.075)
+            : (meta.groundFriction ?? 0.075);
+          p.vx *= Math.pow(friction, dt);
+          if (Math.abs(p.vx) < 40) p.vx = 0;
+        }
+
+        const maxSpeed = input.run && !p.inWater && !p.crouching ? meta.runSpeed : meta.walkSpeed;
+        p.vx = Math.max(-maxSpeed, Math.min(maxSpeed, p.vx));
+        if (!input.run && Math.abs(p.vx) > meta.walkSpeed && moveDir !== 0) {
+          p.vx *= Math.pow(0.02, dt);
+        }
+      } else {
+        const accel = p.onGround ? (p.type === 'luigi' ? 920 : 1250) : 780;
+        if (p.vx < targetVx) p.vx = Math.min(targetVx, p.vx + accel * dt);
+        else if (p.vx > targetVx) p.vx = Math.max(targetVx, p.vx - accel * dt);
+      }
     }
 
     // Coyote time & Jump buffer
@@ -627,7 +653,7 @@ export function updatePlayerPhysics(
         p.onGround = false;
         p.onPlatform = false;
         const highJumpBonus = p.upgrades.includes('highJump') ? 1.14 : 1;
-        p.vy = -meta.jumpPower * highJumpBonus;
+        p.vy = -(input.run && !p.inWater ? (meta.runJumpPower ?? meta.jumpPower) : meta.jumpPower) * highJumpBonus;
         if (p.type === 'samus' && moveDir !== 0 && !p.morphBall) {
           p.jumpSpinTimer = 0.6;
         }
@@ -649,7 +675,7 @@ export function updatePlayerPhysics(
 
     // Gravity
     const grav = p.inWater ? meta.gravity * 0.34 : p.wallClinging ? 140 : meta.gravity;
-    p.vy = Math.min(p.inWater ? 260 : 720, p.vy + grav * dt);
+    p.vy = Math.min(p.inWater ? 260 : (meta.maxFallSpeed ?? 720), p.vy + grav * dt);
 
     // Move & Collide X
     const prevX = p.x;
