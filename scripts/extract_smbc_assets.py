@@ -104,6 +104,13 @@ class BitReader:
         return {"a": sx, "b": r0, "c": r1, "d": sy, "tx": tx, "ty": ty}
 
 
+def crop_rgba(rgba: bytes, source_width: int, source_height: int, x: int, y: int, width: int, height: int) -> bytes:
+    if x < 0 or y < 0 or x + width > source_width or y + height > source_height:
+        raise ValueError("Requested sprite crop is outside the source bitmap")
+    stride = source_width * 4
+    return b"".join(rgba[(y + row) * stride + x * 4:(y + row) * stride + (x + width) * 4] for row in range(height))
+
+
 def encode_png_rgba(width: int, height: int, rgba_rows: bytes) -> bytes:
     """Encode packed RGBA bytes (width * height * 4) into a valid PNG."""
     stride = width * 4
@@ -757,6 +764,7 @@ def main():
         "spritesheetsByCid": {},
         "gbPalette": "",
         "logo": "",
+        "titleLogo": "",
         "allImages": {},
     }
     used_filenames = set()
@@ -819,6 +827,12 @@ def main():
                 fname = make_unique_filename(f"embedded_{cid}")
 
         (IMG_DIR / fname).write_bytes(png_bytes)
+        # TitleBmp is a cropped region of bitmap CID 127, not the whole atlas.
+        if cid == 127 and w >= 451 and h >= 132:
+            title_logo = encode_png_rgba(204, 125, crop_rgba(rgba, w, h, 247, 7, 204, 125))
+            title_logo_name = make_unique_filename("title_logo")
+            (IMG_DIR / title_logo_name).write_bytes(title_logo)
+            assets_manifest["titleLogo"] = f"/assets/extracted/images/{title_logo_name}"
         url = f"/assets/extracted/images/{fname}"
         assets_manifest["spritesheetsByCid"][str(cid)] = {"url": url, "width": w, "height": h, "sym": sym}
         if sym:
