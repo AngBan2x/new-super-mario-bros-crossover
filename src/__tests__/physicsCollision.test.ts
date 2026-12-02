@@ -429,7 +429,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     const state = createTestState('mario');
     const p = state.player;
     const initialX = p.x;
-    p.y = 408;
+    p.y = 440;
     p.vy = 0;
     state.flagpole = {
       x: initialX,
@@ -444,7 +444,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
     expect(p.goalState?.phase).toBe('flag_delay');
     expect(p.x).toBe(initialX);
-    expect(p.y).toBe(408);
+    expect(p.y).toBe(440);
     expect(p.facing).toBe(-1);
 
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.15, NOOP_CALLBACKS);
