@@ -323,3 +323,12 @@ No se declara paridad 1:1 de ninguno de estos subsistemas hasta comparar los cas
 - La auditoría de daño se extendió a Bill y Sophia: Bill no recibe impulso físico en `takeDamageStart`; Sophia aplica 1000 px/s si estaba quieta sobre el suelo y 50 px/s si ya se movía, siempre que no esté en una transición de pared.
 - Commits: `4ea2f273fa98c31a26db71469e97bfc4ecb3e70c` (orden de ondas), `a4a3ce96cdb4e7db2f402701c239354e00df938d` (regresión de fase), `752ef9394ab4256835965765b75fda9d1cc3cfc0` (Sophia/Bill) y `e6a7edb0a7276323ef7660595ef3dfa9d3beb513` (pruebas).
 - Aún faltan los estados temporizados y animaciones de daño; el port actual corrige los impulsos físicos conocidos, no el ciclo visual completo.
+
+
+### Quinta revisión: temporización de la salida por mástil
+
+- `FlagPole.as` confirma una velocidad de bajada de 220 px/s, que ya coincidía con el port. `MarioBase.stopFlagPoleSlide()` añade un temporizador de 300 ms antes de liberar el control y caminar hacia la salida; el port omitía esa pausa.
+- Se añadió el estado explícito `flag_delay`, se conserva el desplazamiento horizontal original de 6 px y la caminata utiliza la velocidad base del personaje en lugar de una velocidad fija compartida.
+- Se añadió una regresión que comprueba el cambio de fase, el desplazamiento y la espera completa de 300 ms.
+- Commits: `440fddf86cdbde53fb64868ea7eb0fde5e6992c1` (estado), `06499af957386c826285c3c0853ea9675a0fdfd9` (física) y `aa7bdb67a318494730c29f7255ac624bdf19b60b` (prueba).
+- **Pendiente:** la secuencia completa de victoria todavía requiere portar el retraso de 250 ms antes de la música de victoria, duración por personaje, bonus de tiempo, espera de fin de canción, desplazamiento especial de cámara y entrada al castillo. La secuencia de hacha/puente también necesita la sincronización y cámara originales.
