@@ -441,3 +441,39 @@ No se declara paridad 1:1 de ninguno de estos subsistemas hasta comparar los cas
 7. Completar los casos especiales de cámara pendientes: `screenScrollPosOffset`, desplazamiento forzado y sincronización de fondos/foreground durante transiciones.
 
 No se marca el port como terminado: estos puntos siguen siendo brechas funcionales/visuales frente al AS3 original.
+
+
+### Octava revisión: plataformas, salto agachado y secuencias de salida
+
+#### Plataformas desplazadas
+
+- Se contrastó `Level.as`: el original coloca cada `Platform` en `currentX + TILE_SIZE/2`, porque el MovieClip usa un pivote centrado. El port almacenaba esa coordenada como si fuera el borde izquierdo; el renderer sumaba otra mitad del ancho, desplazando tanto el dibujo como la colisión hacia la derecha.
+- Ahora se convierte el pivote original a borde izquierdo (`anchorX - width/2`) y se conserva `anchorX` para enlazar poleas con sus marcadores XML originales.
+- La prueba de integración de poleas verifica las coordenadas de las dos plataformas de tres tiles: bordes izquierdos en 32 y 224 px, anclas originales en 64 y 256 px.
+- Commits: `ef695d4579aa7e0114f9a0d0029ef6a9ac8d67fd` (modelo), `21beec27d7157bfd4f44271d1cfd7ddc6adb90ce` (conversión de coordenadas) y `725de8ee6745b7e4c983f0c65c952f904ed51eab` (regresión).
+
+#### Activación de plataformas: fidelidad al AS3
+
+- Se revisó `Platform.as` completo. `StepFall` es la plataforma que se desmorona al pisarla. `StepConstantRight` (plataforma nube) también queda activada permanentemente en el original: `setCharOnPlat()` pone `active = true` y `updateGround()` continúa moviéndola; no existe una desactivación al abandonar la plataforma. Las plataformas `WaveHorizontal` y `WaveVertical` oscilan continuamente sin activación del jugador.
+- Por fidelidad 1:1 no se alteró esa semántica original. El port solo establece `triggered` al aterrizar en `StepFall` y `StepConstantRight`; no convierte los demás tipos en plataformas activadas con latch.
+- Si la observación de persistencia corresponde a un tipo XML distinto de `StepConstantRight`, hay que identificar ese token concreto antes de cambiarlo, para no introducir un comportamiento contrario al original.
+
+#### Crouch jump de Mario y Luigi
+
+- `MarioBase.jump()` permite saltar mientras `dwnBtn` está presionado y conserva el frame de crouch. El port ahora conserva también el estado visual y la hitbox baja durante todo el salto, hasta aterrizar.
+- Añadida prueba para Mario y Luigi: ambos deben despegar, permanecer en pose agachada en el aire y conservar la hitbox de 30 px.
+- Commits: `c02b70095e4b1defff61d2b4bf60a19a2a84f8b9` (estado), `56f6c6de2cf3860c6397d441e6d9cf6ac0d9242e` (física) y `3b670a59020823f31694dda4a8fc57026c3c243b` (prueba).
+
+#### Mástil, gravedad y animaciones de salida
+
+- Se comparó `Character.slideDownFlagPole()`, `Character.stopFlagPoleSlide()`, `Character.flagDelayTmrLsr()`, `MarioBase.slideDownFlagPole()`, `MarioBase.stopFlagPoleSlide()`, `MarioBase.flagDelayTmrLsr()` y `FlagPole.updateStats()`.
+- La bajada usa 220 px/s, el anclaje horizontal del centro del mástil, la pose `climbStart`, el alto global del escenario (`GLOB_STG_BOT`) menos 1.25 tiles y el retardo original de 300 ms. El desplazamiento X de 6 px y el giro a la derecha ocurren al terminar ese retardo, no al iniciar la bajada.
+- Al terminar el retardo se restaura la física normal: gravedad, aterrizaje en el suelo y aceleración/movimiento normal del personaje. Se eliminó el paseo artificial a velocidad constante y el bloqueo de Y que mantenía al jugador flotando.
+- La secuencia tras romper el puente también vuelve al movimiento y gravedad normales en lugar de desplazarse con velocidad fija y sin colisiones.
+- Para skins que no tienen `fallStart`, el renderer intenta el frame `jumpStart`, como el original, en vez de mostrar un rectángulo o una pose inexistente.
+- Se añadió la pose `climbStart` durante el deslizamiento y la espera en el mástil.
+- Commits principales: `34dbe30aa2e9a028f2eccffb40de102782912292`, `ee0d6e6077d0e7eb607c0904ec7ad6d0bf871844`, `da4a50617a61bc5b9970383f46b49112dde70ce5`, `91084b59c768fa1f6b519042bee1a0402a4f0a8b` y `9a5b1abf6f003fa33c07ae297161baa634930604`.
+- Prueba de regresión: verifica la bajada, el retardo de 300 ms, el offset de 6 px al terminar el retardo, el cambio de orientación, la caída y el aterrizaje, además de la caminata acelerada.
+- Commit de prueba final: `b862c1eea62a2c95e4a6c66b9856ffec33cc2be9`.
+
+**Validación CI del estado consolidado `b862c1e`:** 43/43 pruebas aprobadas en 5 archivos, TypeScript y build correctos.
