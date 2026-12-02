@@ -287,7 +287,7 @@ export function damagePlayer(state: GameState, sourceX?: number, forceKill = fal
         p.height = CHAR_META[p.type].baseHeight;
       }
     }
-    p.invulnTimer = 2.0;
+    p.invulnTimer = p.type === 'mario' || p.type === 'luigi' ? 2.5 : 1.25;
 
     // Character.as damage handling is specialized by character. MarioBase
     // does not apply a physical boost; other originals use distinct impulses.
