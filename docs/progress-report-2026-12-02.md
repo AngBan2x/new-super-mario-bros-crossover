@@ -304,3 +304,14 @@ No se declara paridad 1:1 de ninguno de estos subsistemas hasta comparar los cas
 - Commits: `e7648a6666567c5f82802d1f2d8f0b81d46c8577` (movimientos), `abd70c0fba693110d35f76a8e448c29eefaf1a99` (fase inicial), `fc50bc9a2a278261b90142d8080cc9d1c48039a6` (caída de polea), `ccf259b442f1903c6025dcb2be2dbb8f38b70c8c` y `d6cf1058624ba92170d70218eb34acc4cd932688` (pruebas).
 - **Pendiente explícito:** `Pully` necesita emparejar las dos plataformas mediante `pullyCornerLeft/Right`, crear/actualizar la cuerda y transferir movimiento entre ambas; `FlagJump` requiere confirmar los niveles que lo usan y su semántica. No se simulan con una onda falsa.
 - **Validación pendiente en Codespaces:** ejecutar `npm test`, `npm run lint` y `npm run build`; después comprobar al menos un ejemplo de cada tipo en los niveles originales que lo contienen.
+
+
+### Cuarta revisión: respuesta física al recibir daño
+
+- Se revisaron `Character.takeDamage()` y los overrides de `MarioBase`, Link, Samus, MegaManBase, Simon y Ryu. El port anterior aplicaba a todos `vy=-220` y un impulso horizontal de 140 px/s, lo que no coincide con el original.
+- Mario/Luigi (`MarioBase.takeDamageStart`) no reciben ese impulso físico genérico; su respuesta original es de estado/animación y congelación breve. Se eliminaron los dos impulsos para ambos.
+- Se portaron los impulsos explícitos encontrados en el código fuente: Link 500 px/s horizontal; Samus 185 px/s y salto de daño de 250 px/s solo si estaba en el suelo; Simon 565 px/s horizontal y 300 px/s vertical; Ryu 150 px/s horizontal y 385 px/s vertical; MegaMan/Bass 80 px/s horizontal y velocidad vertical cero (las variantes Proto Man/Fire Man con impulso extendido siguen pendientes de identificar por skin).
+- Se añadieron pruebas de regresión por personaje y dirección de origen.
+- Commits: `d241dd5dd837388e1f63c789a55bff7227b192c3` (implementación) y `744e188ddec8221fac2c793e2e267d3b01ccdf7e` (pruebas).
+- **Pendiente:** portar los temporizadores, control bloqueado, orientación, animación, invulnerabilidad y recuperación de cada personaje. La implementación actual solo cubre el impulso físico medible; no declara terminada la secuencia de daño completa.
+- **Validación pendiente en Codespaces:** ejecutar suite, lint y build después de sincronizar.
