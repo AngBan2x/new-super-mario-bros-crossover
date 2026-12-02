@@ -55,13 +55,21 @@ Valores verificados en `Mario.as`, `Luigi.as` y `MarioBase.as`:
 
 ## Verificación pendiente
 No se afirma que estos cambios estén probados en ejecución. En Codespaces:
-1. `python3 scripts/extract_smbc_assets.py /ruta/al/original.swf`
+1. `python3 scripts/extract_smbc_assets.py ./original/smbc-original-extracted.swf`
 2. `python3 scripts/extract_smbc_assets.py --check`
 3. `npm test`, `npm run lint`, `npm run build`
 4. Probar cámara al inicio, al cruzar el centro, borde derecho y áreas especiales.
 5. Probar Mario/Luigi: aceleración, caminar, Run, soltar Run, derrape y saltos con velocidad horizontal menor/mayor a 175.
 6. Comprobar monedas, power-ups, enemigos, Bass, bandera, castillo y banner.
 7. Escuchar efectos a 100 % y 50 % de volumen SFX.
+
+### Resultado recibido de Codespaces
+- `npm test`: 5 archivos y 27 tests aprobados.
+- `npm run lint`: `tsc --noEmit` terminó sin errores.
+- `npm run build`: Vite produjo el bundle de producción correctamente.
+- La búsqueda local reportó `./original/smbc-original-extracted.swf`, sin archivos listados en `assets/audio/seq/` ni banco de sonidos separado.
+- El intento de extracción falló porque se ejecutó literalmente el marcador `/ruta/al/original.swf`; no llegó a procesar el SWF. Comando correcto: `python3 scripts/extract_smbc_assets.py ./original/smbc-original-extracted.swf`.
+- Estos resultados fueron proporcionados por el usuario; no se ejecutaron desde esta sesión. El build/test/lint sí están confirmados en el entorno local del usuario, pero la extracción y `--check` siguen pendientes.
 
 ## Próxima investigación
 - Completar los estados especiales de scroll; el seguimiento bidireccional por umbral predeterminado ya está portado.
