@@ -383,16 +383,16 @@ describe('SWF hRect hitboxes & collision physics', () => {
 
   it('applies character-specific damage impulses instead of a generic knockback', () => {
     const cases = [
-      { character: 'mario', vx: 0, vy: 0 },
-      { character: 'luigi', vx: 0, vy: 0 },
-      { character: 'link', vx: -500, vy: 0 },
-      { character: 'samus', vx: -185, vy: -250 },
-      { character: 'simon', vx: -565, vy: -300 },
-      { character: 'ryu', vx: -150, vy: -385 },
-      { character: 'megaman', vx: -80, vy: 0 },
-      { character: 'bass', vx: -80, vy: 0 },
-      { character: 'sophia', vx: -1000, vy: 0 },
-      { character: 'bill', vx: 0, vy: 0 },
+      { character: 'mario', vx: 0, vy: 0, invuln: 2.5 },
+      { character: 'luigi', vx: 0, vy: 0, invuln: 2.5 },
+      { character: 'link', vx: -500, vy: 0, invuln: 1.25 },
+      { character: 'samus', vx: -185, vy: -250, invuln: 1.25 },
+      { character: 'simon', vx: -565, vy: -300, invuln: 1.25 },
+      { character: 'ryu', vx: -150, vy: -385, invuln: 1.25 },
+      { character: 'megaman', vx: -80, vy: 0, invuln: 1.25 },
+      { character: 'bass', vx: -80, vy: 0, invuln: 1.25 },
+      { character: 'sophia', vx: -1000, vy: 0, invuln: 1.25 },
+      { character: 'bill', vx: 0, vy: 0, invuln: 1.25 },
     ] as const;
 
     for (const item of cases) {
@@ -403,6 +403,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
       damagePlayer(state, state.player.x + 100);
       expect(state.player.vx).toBe(item.vx);
       expect(state.player.vy).toBe(item.vy);
+      expect(state.player.invulnTimer).toBe(item.invuln);
     }
   });
 
