@@ -511,7 +511,7 @@ export function updatePlayerPhysics(
       p.goalState.winMusicRemaining = Math.max(0, p.goalState.winMusicRemaining - dt);
     }
     if (p.goalState.phase === 'done') {
-      if (p.goalState.waitForWinMusic && (p.goalState.winMusicRemaining ?? 0) <= 0) {
+      if (p.goalState.waitForWinMusic && p.goalState.winMusicDelay === undefined && (p.goalState.winMusicRemaining ?? 0) <= 0) {
         p.goalState.waitForWinMusic = false;
         callbacks.onLevelClear();
       }
@@ -606,7 +606,7 @@ export function updatePlayerPhysics(
           }
         } else if (p.goalState.fireworksFinished && p.goalState.fireworkTimer >= 1) {
           p.goalState.phase = 'done';
-          if ((p.goalState.winMusicRemaining ?? 0) > 0) p.goalState.waitForWinMusic = true;
+          if ((p.goalState.winMusicRemaining ?? 0) > 0 || p.goalState.winMusicDelay !== undefined) p.goalState.waitForWinMusic = true;
           else callbacks.onLevelClear();
         }
       } else if (p.goalState.timer >= (p.goalState.celebrationDuration ?? 2)) {
