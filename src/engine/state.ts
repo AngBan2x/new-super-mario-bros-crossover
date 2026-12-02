@@ -59,6 +59,14 @@ export function updateGameState(
   }
 
   updatePlayerPhysics(state, input, prevInput, stepDt, callbacks);
+  if (
+    state.player.goalState?.phase === 'time_bonus' ||
+    state.player.goalState?.phase === 'celebrating'
+  ) {
+    updateEffects(state, stepDt);
+    return;
+  }
+  if (state.mode !== 'playing') return;
   handlePlayerCombat(state, input, prevInput, stepDt);
   updateProjectiles(state, stepDt);
   collectPickups(state, stepDt);
