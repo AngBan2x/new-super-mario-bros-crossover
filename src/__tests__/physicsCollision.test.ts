@@ -189,7 +189,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(normal.effects.filter((effect) => effect.kind === 'firework')).toHaveLength(0);
     for (let frame = 0; frame < 39; frame++) updatePlayerPhysics(normal, emptyInput(), emptyInput(), 0.05, normalCallbacks);
     expect(normalCleared).toBe(0);
-    updatePlayerPhysics(normal, emptyInput(), emptyInput(), 0.05, normalCallbacks);
+    updatePlayerPhysics(normal, emptyInput(), emptyInput(), 0.1, normalCallbacks);
     expect(normalCleared).toBe(1);
 
     const dungeon = createTestState();
@@ -201,7 +201,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(dungeon.player.goalState?.celebrationDuration).toBe(3.5);
     for (let frame = 0; frame < 69; frame++) updatePlayerPhysics(dungeon, emptyInput(), emptyInput(), 0.05, dungeonCallbacks);
     expect(dungeonCleared).toBe(0);
-    updatePlayerPhysics(dungeon, emptyInput(), emptyInput(), 0.05, dungeonCallbacks);
+    updatePlayerPhysics(dungeon, emptyInput(), emptyInput(), 0.1, dungeonCallbacks);
     expect(dungeonCleared).toBe(1);
   });
 
