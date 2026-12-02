@@ -560,20 +560,27 @@ export function buildGameStateFromParsedLevel(params: {
 
   // Rebuild the paired Pully geometry from the same ordered corner markers
   // used by Level.pullyCornerVec / Platform.getPartnerStep1() in the AS3 game.
-  const pulleyPlatforms = platforms.filter((platform) => platform.platformType === 'Pully');
-  const pulleyCorners = scenery.filter(
-    (item) => item.token === 'pullyCornerLeft' || item.token === 'pullyCornerRight'
+  const pulleyPlatforms = platforms.filter(
+    (platform) => platform.platformType.toLowerCase() === 'pully'
   );
+  const pulleyCorners = scenery.filter((item) => {
+    const token = item.token.toLowerCase();
+    return token.includes('pullycornerleft') || token.includes('pullycornerright');
+  });
   for (const platform of pulleyPlatforms) {
-    const cornerIndex = pulleyCorners.findIndex((corner) => corner.x === platform.x);
+    const platformCol = Math.round(platform.baseX / TILE_SIZE);
+    const cornerIndex = pulleyCorners.findIndex((corner) => corner.col === platformCol);
     if (cornerIndex < 0) continue;
     const corner = pulleyCorners[cornerIndex];
-    const partnerCorner = corner.token === 'pullyCornerLeft'
+    const isLeftCorner = corner.token.toLowerCase().includes('left');
+    const partnerCorner = isLeftCorner
       ? pulleyCorners[cornerIndex + 1]
       : pulleyCorners[cornerIndex - 1];
     if (!partnerCorner) continue;
     const partner = pulleyPlatforms.find(
-      (candidate) => candidate.id !== platform.id && candidate.x === partnerCorner.x
+      (candidate) =>
+        candidate.id !== platform.id &&
+        Math.round(candidate.baseX / TILE_SIZE) === partnerCorner.col
     );
     if (!partner) continue;
 
