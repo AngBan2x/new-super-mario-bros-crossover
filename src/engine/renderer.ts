@@ -321,7 +321,7 @@ export function renderGame(
       ctx.stroke();
     } else if (ef.kind === 'firework') {
       // Firework.as advances its SWF clip every AnimationTimers.DEL_VERY_SLOW (115ms).
-      const frame = Math.min(4, Math.floor(ef.age / 0.115) + 1);
+      const frame = Math.min(3, Math.floor(ef.age / 0.115));
       const drew = assets.drawClipFrame(ctx, 'Firework', frame, ef.x, ef.y, env);
       if (!drew) {
         const r = 6 + (ef.age / ef.maxAge) * 38;
