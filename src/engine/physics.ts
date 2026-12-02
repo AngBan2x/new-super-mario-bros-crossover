@@ -454,53 +454,54 @@ export function updatePlayerPhysics(
   if (p.goalState) {
     p.goalState.timer += dt;
     if (p.goalState.phase === 'sliding' && state.flagpole) {
-      const slideSpeed = 220;
+      const floorCol = Math.max(0, Math.min(state.cols - 1, Math.floor(state.flagpole.x / TILE_SIZE)));
+      let floorTopY = state.worldHeight - TILE_SIZE;
+      for (let row = 0; row < state.rows; row++) {
+        if (isSolidAt(state, floorCol, row)) {
+          floorTopY = row * TILE_SIZE;
+          break;
+        }
+      }
+      // AS3 FlagPole.flagStopLoc = hBot - TILE_SIZE * 1.25.
+      // The web model's pole anchor is three tiles above hBot.
+      const flagStopY = floorTopY - TILE_SIZE * 1.25;
       p.x = state.flagpole.x;
-      p.y = Math.min(state.flagpole.bottomY, p.y + slideSpeed * dt);
-      state.flagpole.flagY = Math.min(state.flagpole.bottomY - 40, state.flagpole.flagY + slideSpeed * dt);
-      if (p.y >= state.flagpole.bottomY - 40) {
-        p.x += 6; // AS3 MarioBase.FLAG_POLE_X_OFS after the flag finishes dropping.
+      p.y = Math.min(flagStopY, p.y + 220 * dt);
+      state.flagpole.flagY = Math.min(flagStopY, state.flagpole.flagY + 220 * dt);
+      if (p.y >= flagStopY) {
+        p.vx = 0;
+        p.vy = 0;
+        p.onGround = false;
+        p.crouching = false;
+        p.facing = -1; // MarioBase.stopFlagPoleSlide() flips the initial right-facing pose.
         p.goalState.phase = 'flag_delay';
         p.goalState.timer = 0;
-        p.facing = 1;
       }
-    } else if (p.goalState.phase === 'flag_delay') {
-      // MarioBase.stopFlagPoleSlide() waits FLAG_DELAY_TMR_DUR = 300 ms
-      // before releasing controls and starting the walk to the castle.
-      if (p.goalState.timer >= 0.3) {
-        p.goalState.phase = 'walking';
-        p.goalState.timer = 0;
-      }
-    } else if (p.goalState.phase === 'walking') {
-      p.vx = meta.walkSpeed;
-      p.x += p.vx * dt;
-      p.animTimer += dt;
-      p.walkFrame = Math.floor(p.animTimer * 10) % 4;
-      const targetX = state.castleDoor?.x ?? (state.flagpole ? state.flagpole.x + TILE_SIZE * 5 : p.x + 120);
-      if (p.x >= targetX) {
-        p.goalState.phase = 'done';
-        p.goalState.timer = 0;
-        p.vx = 0;
-        const fireworks = state.coins % 10 === 1 || state.coins % 10 === 3 || state.coins % 10 === 6 ? 3 : 1;
-        for (let i = 0; i < fireworks; i++) {
-          spawnFirework(state, targetX + (i - 1) * 56, p.y - 120 - i * 24);
-        }
-        callbacks.onLevelClear();
-      }
-    } else if (p.goalState.phase === 'bridge_break') {
-      if (!state.bridgeCollapse && p.goalState.timer > 0.7) {
-        p.vx = 140;
-        p.x += p.vx * dt;
-        p.animTimer += dt;
-        p.walkFrame = Math.floor(p.animTimer * 10) % 4;
-        const targetX = state.castleDoor?.x ?? state.worldWidth - TILE_SIZE * 3;
-        if (p.x >= targetX || p.goalState.timer > 3.2) {
-          p.goalState.phase = 'done';
-          callbacks.onLevelClear();
-        }
-      }
+      return;
     }
-    return;
+
+    if (p.goalState.phase === 'flag_delay') {
+      // Character.flagDelayTmrLsr() restores gravity and presses Right after 300ms.
+      if (p.goalState.timer < 0.3) return;
+      p.x += 6; // MarioBase.FLAG_POLE_X_OFS is applied when the timer expires.
+      p.facing = 1;
+      p.onGround = false;
+      p.vy = 0;
+      p.goalState.phase = 'walking';
+      p.goalState.timer = 0;
+    } else if (p.goalState.phase === 'bridge_break') {
+      if (state.bridgeCollapse || p.goalState.timer <= 0.7) return;
+      p.vx = 0;
+      p.vy = 0;
+      p.onGround = false;
+      p.facing = 1;
+      p.goalState.phase = 'walking';
+      p.goalState.timer = 0;
+    } else if (p.goalState.phase === 'done' || p.goalState.phase === 'entering') {
+      return;
+    }
+    // The walking phase deliberately falls through to normal character
+    // movement, gravity, landing and per-character animation below.
   }
 
   // Decrement timers
@@ -521,7 +522,7 @@ export function updatePlayerPhysics(
   p.inWater = state.areaType === 'water' || Boolean(state.activeCheats?.waterMode);
 
   // Facing & Aiming
-  const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  const moveDir = p.goalState?.phase === 'walking' ? 1 : (input.right ? 1 : 0) - (input.left ? 1 : 0);
   if (moveDir !== 0 && !p.wallClinging) {
     p.facing = moveDir as 1 | -1;
   }
@@ -553,7 +554,7 @@ export function updatePlayerPhysics(
   const hasStandHeadroom = () => canOccupyBox(state, p.x, p.y, meta.baseWidth, standingHeight);
   const prevSlideTimer = p.slideTimer;
 
-  const wantsCrouch = input.down && p.onGround && p.type !== 'sophia';
+  const wantsCrouch = !p.goalState && input.down && p.onGround && p.type !== 'sophia';
   let forcedCrouch = false;
   if (p.onGround && p.crouchJump) p.crouchJump = false;
   if (p.crouchJump && !p.onGround && (p.type === 'mario' || p.type === 'luigi')) {
@@ -611,7 +612,7 @@ export function updatePlayerPhysics(
   if (p.climbingVine) {
     p.vy = (input.down ? 1 : input.up ? -1 : 0) * 140;
     p.y += p.vy * dt;
-    if (isJustPressed(input, prevInput, 'jump')) {
+    if (!p.goalState && isJustPressed(input, prevInput, 'jump')) {
       p.climbingVine = false;
       p.vy = -meta.jumpPower * 0.85;
     }
@@ -623,7 +624,7 @@ export function updatePlayerPhysics(
     }
 
     // Horizontal Movement
-    const isRunning = (p.type === 'mario' || p.type === 'luigi' || p.type === 'ryu' || p.type === 'sophia') && input.run;
+    const isRunning = !p.goalState && (p.type === 'mario' || p.type === 'luigi' || p.type === 'ryu' || p.type === 'sophia') && input.run;
     const maxSpd = p.slideTimer > 0 ? 320 : isRunning ? meta.runSpeed : meta.walkSpeed;
     const waterFactor = p.inWater ? 0.68 : 1;
     const targetVx = forcedCrouch
@@ -1238,6 +1239,22 @@ export function updatePlayerPhysics(
     }
     if (plat.platformType !== 'StepFall' && plat.platformType !== 'ConstantFall' && plat.platformType !== 'ConstantRise') {
       plat.vy = (plat.y - prevPy) / Math.max(0.001, dt);
+    }
+  }
+
+  if (p.goalState?.phase === 'walking') {
+    const targetX = state.castleDoor?.x ?? (
+      state.flagpole ? state.flagpole.x + TILE_SIZE * 5 : state.worldWidth - TILE_SIZE * 3
+    );
+    if (p.x >= targetX) {
+      p.goalState.phase = 'done';
+      p.goalState.timer = 0;
+      p.vx = 0;
+      const fireworks = state.coins % 10 === 1 || state.coins % 10 === 3 || state.coins % 10 === 6 ? 3 : 1;
+      for (let i = 0; i < fireworks; i++) {
+        spawnFirework(state, targetX + (i - 1) * 56, p.y - 120 - i * 24);
+      }
+      callbacks.onLevelClear();
     }
   }
 
