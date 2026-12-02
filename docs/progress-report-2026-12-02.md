@@ -112,3 +112,7 @@ Para avanzar con música 1:1, hace falta comprobar si el entorno local conserva 
 - Tercer defecto corregido: el boomerang normal y mágico de Link ya no resta HP al enemigo; al contactar, inicia el retorno hacia Link. La referencia `LinkBoomerang.as` aplica el estado de detener y su `confirmedHit()` está vacío, mientras `hitEnemy()` invierte el rumbo. Se añadió prueba de regresión para HP intacto y retorno.
 - Commits: `6f986d7e339d15835834d43f81d1da0cef1d82d7` (comportamiento); `a45efe5e58ecbbe1de6d8594220b3daae6ccc5d3` (prueba).
 - La prueba, junto con las nuevas pruebas de salto y bloques, sigue pendiente de ejecución en Codespaces.
+
+- Cuarto defecto corregido: el parser de power-ups no normalizaba el prefijo original `UPG_` usado por los XML de campaña. Por eso un `UPG_fireFlower` explícito no llegaba al caso `fireFlower` de la aplicación del pickup. Ahora se normaliza ese prefijo antes de resolver nombres compatibles, incluyendo Mushroom, Fire Flower, 1-Up y otros ítems existentes; se añadieron pruebas para las variantes XML y la conversión de Fire Flower a Mushroom para Mario/Luigi pequeños.
+- Commits: `7d1c65abfeb121ba52412295c9afa3d2d85c5303` (normalización); `d90aa490c0b528e88111ce1ddd99ee4c4c4278ee` (pruebas).
+- Los pickups de armas específicas por personaje siguen en auditoría: no se considera resuelta la adquisición completa de subweapons solo por este ajuste.
