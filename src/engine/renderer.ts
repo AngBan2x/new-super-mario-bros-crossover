@@ -171,6 +171,21 @@ export function renderGame(
       if (!tile || tile.kind === 'empty' || tile.broken) continue;
       if (tile.hidden && !tile.revealed) continue;
       if (invisibleSkin && (tile.kind === 'ground' || tile.kind === 'brick')) continue;
+      // AS3 Brick.startBounce() moves a bouncing brick/item block into
+      // AFTER_GROUND_STG_DCT until it lands. Defer it to the matching pass.
+      if ((tile.bumpOffset ?? 0) < 0) continue;
+      drawTile(ctx, tile, c, r, state.elapsedTime, env);
+    }
+  }
+
+  // AS3 AFTER_GROUND_STG_DCT contains both bouncing Ground objects and
+  // emerging animated pickups. Draw bumping bricks/blocks after normal ground.
+  for (let r = 0; r < state.rows; r++) {
+    for (let c = minCol; c <= maxCol; c++) {
+      const tile = state.tiles[r][c];
+      if (!tile || tile.kind === 'empty' || tile.broken || (tile.bumpOffset ?? 0) >= 0) continue;
+      if (tile.hidden && !tile.revealed) continue;
+      if (invisibleSkin && (tile.kind === 'ground' || tile.kind === 'brick')) continue;
       drawTile(ctx, tile, c, r, state.elapsedTime, env);
     }
   }
