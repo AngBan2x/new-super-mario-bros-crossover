@@ -122,7 +122,9 @@ export interface CharacterMeta {
   groundFriction?: number;
   skidFriction?: number;
   crouchFriction?: number;
-  runJumpPower?: number;
+  jumpSpeedNormal?: number;
+  jumpSpeedRun?: number;
+  jumpRunThreshold?: number;
   maxFallSpeed?: number;
 }
 
