@@ -129,6 +129,7 @@ export interface CharacterMeta {
   jumpHeightMin?: number;
   jumpHeightNormal?: number;
   jumpHeightRun?: number;
+  jumpCutFriction?: number;
 }
 
 export interface MapSkinSetDef {
