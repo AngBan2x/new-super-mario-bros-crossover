@@ -239,3 +239,16 @@ Por tanto, **no hace falta añadir flags de Scenery al XML** para resolver esta 
 - Commits: `5b2d56fba792f73c7b74cfe6d9ee1025ad6731e2` (corrección), `2f9d89e9a40bfb2f72c9b7e0f3ea60c30d1cf6ca` (prueba).
 - **Validación pendiente:** el resultado 31/31 compartido por el usuario corresponde a la suite anterior a esta nueva regresión. Ejecutar `npm test`, `npm run lint` y `npm run build` después de sincronizar; esperar 32 tests si no hay otras pruebas añadidas.
 
+
+### Priorización técnica de los pendientes (revisión del árbol actual)
+
+La nueva revisión confirma que los siguientes trabajos requieren cambios de modelo/estado, no parches visuales aislados:
+
+1. **Cámara 1:1 (siguiente bloque de implementación):** `GameState` solo conserva `cameraX/cameraY`; no representa `disableScreenScroll`, modo clásico, overrides de márgenes, `playerUncentered`, `keepPlayerOnRight`, Bowser/axe, auto-scroll ni `screenScrollPosOffset`. La fuente AS3 concentra las reglas en `Level.scrollScreen()` (incluye límites especiales y el avance del jugador durante auto-scroll). Portar primero el estado explícito y después la transición por frame; añadir pruebas para modo normal, clásico, bloqueo, override, auto-scroll y Bowser/axe antes de ajustar el renderer.
+2. **Movimiento de personajes:** terminar la máquina de estados de Mario/Luigi (`ST_SKID`, crouch y agua/resortes) y después separar implementaciones específicas de Sophia III, Samus y Ryu. No compartir coeficientes de MarioBase con personajes que sobrescriben la gravedad o el control.
+3. **Interacción/armas:** cerrar la matriz de colisión por proyectil (incluyendo excepciones `doesntHitBricks` y passthrough), luego completar el mapeo de pickups/armas por personaje. Link shield/ataques verticales, Rush de Mega Man, Simon whip/subweapon y disparos de Bass/Samus requieren revisar estado de animación, hitbox y origen del subclip juntos.
+4. **Renderizado:** verificar banner, Bass, skins y paletas usando los manifiestos generados en Codespaces. No es correcto inventar recortes/offsets sin comparar UV, bounds y captura real. La clasificación estática de Scenery ya coincide; la brecha de profundidad que queda es generalizar flags de Ground/AnimatedObject.
+5. **Audio y progreso entre niveles:** auditar curva de ganancia SFX contra `SoundInfo.INFO_DCT`; comprobar en runtime continuidad de inventario y guardado/carga. La música original sigue bloqueada por la ausencia de bancos NSF/NSFE/GBS/SPC/VGM versionados.
+
+**Orden recomendado:** cámara y movimiento base primero (afectan todos los niveles/personajes), luego colisiones y armas por personaje, después render/skins y audio, y finalmente persistencia/flujo completo. Cada corrección debe tener una prueba de regresión cuando sea determinista y una comprobación visual/sonora documentada cuando dependa de runtime.
+
