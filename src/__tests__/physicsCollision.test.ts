@@ -557,7 +557,25 @@ describe('SWF hRect hitboxes & collision physics', () => {
     carryState.player.onGround = false;
     updatePlayerPhysics(carryState, emptyInput(), emptyInput(), dt, NOOP_CALLBACKS);
     expect(moving.x).toBeCloseTo(100 + 120 * dt, 5);
+    expect(carryState.player.x).toBeCloseTo(150, 5);
+    updatePlayerPhysics(carryState, emptyInput(), emptyInput(), dt, NOOP_CALLBACKS);
     expect(carryState.player.x).toBeCloseTo(150 + 120 * dt, 5);
+
+    const fallingState = createTestState('mario', 20, 15, 0);
+    const falling = {
+      id: 'step_fall_carry', x: 100, y: 200, width: 96, height: 16,
+      vx: 0, vy: 0, baseX: 100, baseY: 200, platformType: 'StepFall',
+      phase: 0, falling: false, triggered: false,
+    };
+    fallingState.platforms.push(falling);
+    fallingState.player.x = 150;
+    fallingState.player.y = 198;
+    fallingState.player.vy = 120;
+    updatePlayerPhysics(fallingState, emptyInput(), emptyInput(), dt, NOOP_CALLBACKS);
+    expect(fallingState.player.onPlatform).toBe(true);
+    expect(falling.y).toBeCloseTo(200 + 225 * dt, 5);
+    updatePlayerPhysics(fallingState, emptyInput(), emptyInput(), dt, NOOP_CALLBACKS);
+    expect(fallingState.player.y).toBeCloseTo(falling.y, 5);
 
     const waveState = createTestState();
     const horizontal = {
