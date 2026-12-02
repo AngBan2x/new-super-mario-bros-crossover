@@ -103,3 +103,8 @@ Para avanzar con música 1:1, hace falta comprobar si el entorno local conserva 
 - Primer defecto corregido: al caminar fuera de una plataforma, el motor conservaba una carga de salto y un temporizador de coyote, permitiendo saltar desde el aire. Ahora se consume la carga de salto normal al abandonar el suelo; los personajes con salto aéreo explícito conservan solo sus cargas adicionales. Se añadió una prueba de regresión que simula abandonar el borde y pulsar salto durante la caída.
 - Commits: `a11d2a55c1a5c8544d082225b450a7981ab7a09d` (física); `cf161fda7afcb12bddb0b6091d51afd365da753e` (prueba).
 - La prueba nueva no está ejecutada aún. La remediación sigue en curso; no se declara paridad 1:1 ni cierre de los demás defectos.
+
+
+- Segundo defecto corregido: la colisión de proyectiles de jugador ahora activa bloques `?` y puede romper ladrillos; se conserva la excepción original de las bolas de fuego de Mario, que declaran `doesntHitBricks`. Se añadieron regresiones para un ladrillo y un bloque de ítem. Los proyectiles con colisión de paso total siguen respetando su regla de atravesar sólidos.
+- Commits: `7237fd348794dbfcc008caa369d0eeff0f48cd73` (interacción de proyectiles); `6766fa6dfba841e8176237a737bcfff31820b7d8` (pruebas).
+- Fuente de referencia inspeccionada: `src/com/smbc/projectiles/Projectile.as` registra `HT_BRICK` para proyectiles de jugador; `MarioFireBall.as` configura explícitamente `doesntHitBricks`. Esto sustenta la interacción genérica y la excepción de Mario.
