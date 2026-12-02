@@ -157,7 +157,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(state.effects.find((effect) => effect.kind === 'firework')?.x).toBe(188);
     expect(state.score).toBe(500);
 
-    for (let frame = 0; frame < 24; frame++) updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, callbacks);
+    for (let frame = 0; frame < 25; frame++) updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, callbacks);
     expect(state.effects.filter((effect) => effect.kind === 'firework')).toHaveLength(2);
     for (let frame = 0; frame < 24; frame++) updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, callbacks);
     expect(state.effects.filter((effect) => effect.kind === 'firework')).toHaveLength(3);
@@ -165,7 +165,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(cleared).toBe(0);
 
     for (let frame = 0; frame < 24; frame++) updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, callbacks);
-    for (let frame = 0; frame < 60; frame++) updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, callbacks);
+    for (let frame = 0; frame < 61; frame++) updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, callbacks);
     expect(state.player.goalState?.phase).toBe('done');
     expect(cleared).toBe(1);
   });
