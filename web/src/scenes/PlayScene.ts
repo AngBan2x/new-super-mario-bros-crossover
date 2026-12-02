@@ -3,6 +3,7 @@ import { parseLevel, type Area } from '../core/levelParser.ts';
 import { Game } from '../core/game.ts';
 import type { World } from '../core/world.ts';
 import { ActorsView } from '../graphics/actorsView.ts';
+import { t } from '../i18n/index.ts';
 import { TILE } from '../core/tiles.ts';
 import { FixedStep } from '../core/fixedStep.ts';
 import { FPS_OPTIONS, loadSettings, saveSettings } from '../core/settings.ts';
@@ -87,24 +88,26 @@ export class PlayScene extends Phaser.Scene {
     this.levelFullId = `1-1${this.area.id}`;
     this.atlas = new Atlas(this, this.cache.json.get('atlas') as AtlasData,
       { theme: 'src:theme0', map: 'src:map0', mario: 'src:mario0', enemy: 'src:enemy' });
-    this.play = new Game(this.area);
+    this.play = new Game(this.area, { time: level.time });
     this.world = this.play.world;
     this.mario = this.play.mario;
     this.view = new LevelView(this, this.atlas, this.area, this.world);
     this.actorsView = new ActorsView(this, this.atlas);
-    const ps = this.world.byKind('playerStart')[0];
-    if (ps) this.start = { x: ps.x + TILE / 2, y: ps.y + TILE };
+    this.start = { ...this.play.start };
     // Depuracion: ?debug&col=190 coloca a Mario (y la camara) en esa columna para probar zonas lejanas del nivel.
     const col = this.debug ? Number(new URLSearchParams(location.search).get('col')) : 0;
     if (col > 0) this.start.x = col * TILE + TILE / 2;
+    this.play.start = { ...this.start };
+    this.mario.reset(this.start.x, this.start.y);
     this.respawn();
     this.marioSprite = new MarioSprite(this, this.atlas, this.mario);
 
-    this.hud = this.add.text(8, 8, '', { fontFamily: 'monospace', fontSize: '12px', color: '#fff', backgroundColor: '#000a', wordWrap: { width: VIEW_W - 16, useAdvancedWrap: true } })
+    this.createHud();
+    this.hud = this.add.text(8, 44, '', { fontFamily: 'monospace', fontSize: '12px', color: '#fff', backgroundColor: '#000a', wordWrap: { width: VIEW_W - 16, useAdvancedWrap: true } })
       .setScrollFactor(0).setDepth(20);
 
     const kb = this.input.keyboard!;
-    this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,SHIFT,Z,F,W,DOWN,G,H,K,N,T,OPEN_BRACKET,CLOSED_BRACKET,V,I') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,SHIFT,Z,F,W,DOWN,G,H,K,N,T,OPEN_BRACKET,CLOSED_BRACKET,V,I,U') as Record<string, Phaser.Input.Keyboard.Key>;
     this.applySettings();
     this.cameras.main.setBounds(0, 0, this.area.cols * TILE, VIEW_H);
     this.useSkin(0);
@@ -216,8 +219,36 @@ export class PlayScene extends Phaser.Scene {
     });
   }
 
+  private simpleHud: Phaser.GameObjects.Text[] = [];
+  private bannerTxt?: Phaser.GameObjects.Text;
+  private bannerUntil = 0;
+  /** Debug block (controls, state) is shown or hidden with U; the simple HUD is always visible. */
+  private showDebugHud = this.debug;
+
+  private createHud(): void {
+    const st = { fontFamily: 'monospace', fontSize: '14px', fontStyle: 'bold', color: '#fff', stroke: '#000', strokeThickness: 3, align: 'center' };
+    const xs = [64, 192, 336, 448];
+    this.simpleHud = xs.map((x) => this.add.text(x, 6, '', st).setOrigin(0.5, 0).setScrollFactor(0).setDepth(25));
+  }
+
+  private updateHud(): void {
+    const s = this.play.state;
+    const [a, b, c, d] = this.simpleHud as [Phaser.GameObjects.Text, Phaser.GameObjects.Text, Phaser.GameObjects.Text, Phaser.GameObjects.Text];
+    a.setText(`${t('hud.mario')}\n${String(s.score).padStart(6, '0')}`);
+    b.setText(`${t('hud.coins')}\nx${String(s.coins).padStart(2, '0')}  ${t('hud.lives')} ${s.lives}`);
+    c.setText(`${t('hud.world')}\n${this.levelFullId.slice(0, 3)}`);
+    d.setText(`${t('hud.time')}\n${s.time}`);
+    if (this.bannerTxt && performance.now() > this.bannerUntil) { this.bannerTxt.destroy(); this.bannerTxt = undefined; }
+  }
+
+  private banner(text: string): void {
+    this.bannerTxt?.destroy();
+    this.bannerTxt = this.add.text(VIEW_W / 2, VIEW_H / 2 - 40, text, { fontFamily: 'monospace', fontSize: '28px', fontStyle: 'bold', color: '#fff', stroke: '#000', strokeThickness: 5 })
+      .setOrigin(0.5).setScrollFactor(0).setDepth(30);
+    this.bannerUntil = performance.now() + 2500;
+  }
+
   private respawn(): void {
-    this.mario.reset(this.start.x, this.start.y);
     this.cameraX = Math.max(0, Math.min(this.start.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W));
   }
 
@@ -263,6 +294,7 @@ export class PlayScene extends Phaser.Scene {
       if (JD(k.N!)) this.useSkin((this.skin + 1) % Math.min(NUM_SKINS, 16));
       if (JD(k.T!)) this.cycleGroup();
       if (JD(k.I!)) { this.showInput = !this.showInput; if (!this.showInput) { this.inputGfx?.clear(); this.inputLabels.forEach((t) => t.setVisible(false)); } }
+      if (JD(k.U!)) this.showDebugHud = !this.showDebugHud;
       if (JD(k.V!)) { this.showBounds = !this.showBounds; if (!this.showBounds) this.outline?.clear(); }
     }
     // La pared sigue al borde izquierdo de la camara (que solo avanza hacia la derecha).
@@ -276,7 +308,12 @@ export class PlayScene extends Phaser.Scene {
         this.deaths++;
         this.lastDeath = `x ${this.mario.x.toFixed(0)} y ${this.mario.y.toFixed(0)} cam ${this.cameraX.toFixed(0)} -> inicio (${this.start.x}, ${this.start.y})`;
         if (this.debug) console.info(`[smbc] muerte #${this.deaths}: ${this.lastDeath}`);
+        const cause = this.play.timeUp ? 'game.timeUp' : null;
+        const out = this.play.onMarioDied();
+        this.world = this.play.world;
+        this.rebuildView();
         this.respawn();
+        if (out === 'gameOver') this.banner(t('game.gameOver')); else if (cause) this.banner(t(cause));
       }
       this.marioSprite.update(dt);
     });
@@ -297,11 +334,12 @@ export class PlayScene extends Phaser.Scene {
         .lineStyle(1, 0x00ffff, 1).lineBetween(this.cameraX, 0, this.cameraX, VIEW_H);
     }
     if (this.debug && this.showInput) this.drawInputs();
-    this.hud.setText(
+    this.updateHud();
+    this.hud.setVisible(this.showDebugHud || !this.debug).setText(
       `fps max ${this.settings.fps} ([ ]) · frameskip ${this.settings.frameskip ? 'ON' : 'OFF'} (F) · pared izq. ${this.settings.leftWall ? 'ON' : 'OFF'} (W)\n` +
       '← → mover · ↓ agacharse · Shift/Z correr · Espacio/↑ saltar' +
       (this.debug
-        ? `\nDEBUG: G crecer · H golpe · K morir · N skin · T tema · V marco\n${m.power} ${m.phase} · vx ${m.vx.toFixed(0)}\n` +
+        ? `\nDEBUG: G crecer · H golpe · K morir · N skin · T tema · V marco · U HUD\n${m.power} ${m.phase} · vx ${m.vx.toFixed(0)}\n` +
           `x ${m.x.toFixed(0)} · camara ${this.cameraX.toFixed(0)} · muertes ${this.deaths}${this.lastDeath ? ' (' + this.lastDeath + ')' : ''}\n` +
           `skin ${this.skin} (${gameOfSkin(this.skin).replace('Game', '')})\ntema ${this.group.name} (${this.group.theme},${this.group.set})`
         : ''),

@@ -80,8 +80,10 @@ export class Mario {
   fire = false;
 
   private readonly area: Area;
-  private readonly world: World;
+  private world: World;
   constructor(area: Area, world: World = new World(area)) { this.area = area; this.world = world; }
+  /** Swaps the world (the level is rebuilt after a death, as the original reloads it). */
+  attach(world: World): void { this.world = world; }
 
   get hitW(): number { return this.currentHit().w; }
   get hitH(): number { return this.currentHit().h; }
