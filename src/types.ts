@@ -373,6 +373,10 @@ export interface HeroEntity {
   wallClinging: boolean;
   wallSide: -1 | 0 | 1;
   onPlatform: boolean;
+  /** Platform currently supporting the hero, used to apply exact frame-to-frame platform displacement. */
+  standingPlatformId?: string;
+  standingPlatformX?: number;
+  standingPlatformY?: number;
   jumpsRemaining: number;
   maxJumps: number;
   powerTier: 0 | 1 | 2; // 0=base/small, 1=super/mushroom, 2=fire/varia/powered
