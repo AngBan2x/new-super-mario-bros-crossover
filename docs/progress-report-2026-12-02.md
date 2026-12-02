@@ -116,3 +116,21 @@ Para avanzar con música 1:1, hace falta comprobar si el entorno local conserva 
 - Cuarto defecto corregido: el parser de power-ups no normalizaba el prefijo original `UPG_` usado por los XML de campaña. Por eso un `UPG_fireFlower` explícito no llegaba al caso `fireFlower` de la aplicación del pickup. Ahora se normaliza ese prefijo antes de resolver nombres compatibles, incluyendo Mushroom, Fire Flower, 1-Up y otros ítems existentes; se añadieron pruebas para las variantes XML y la conversión de Fire Flower a Mushroom para Mario/Luigi pequeños.
 - Commits: `7d1c65abfeb121ba52412295c9afa3d2d85c5303` (normalización); `d90aa490c0b528e88111ce1ddd99ee4c4c4278ee` (pruebas).
 - Los pickups de armas específicas por personaje siguen en auditoría: no se considera resuelta la adquisición completa de subweapons solo por este ajuste.
+
+
+### Matriz de defectos pendientes tras la primera ronda
+
+| Área reportada | Estado | Evidencia / siguiente inspección |
+|---|---|---|
+| Banner de inicio, Bass, skins, paletas/temas y proyectiles desalineados | Abierto | Comparar recortes/transformaciones extraídos, etiquetas de frame y origen de dibujo contra SWF; assets generados no están disponibles en esta sesión para inspección visual. |
+| Física Mario/Luigi, Sophia III, Samus y Ryu; agacharse y ataques especiales | Abierto | Contrastar constantes, transiciones y colisiones por personaje con sus clases AS3; los cambios recientes solo corrigen el salto desde bordes. |
+| Disparos y bloques | Parcial | Se agregó interacción genérica con ladrillos/bloques `?`; falta verificar cada arma y sus excepciones originales. |
+| Audio SFX demasiado alto | Abierto | Medir ganancias de `SoundInfo.INFO_DCT` y la curva de volumen del port; requiere escucha comparativa. |
+| Mega Man: Rush, disparos y colisión con paredes | Abierto | El modelo tiene `rush_coil`, pero falta portar los tipos Rush y sus movimientos; revisar colisión por arma con `MegaManProjectile.as`. |
+| Armas iniciales y adquisición de subweapons | Parcial | Se normaliza `UPG_` para pickups comunes y Fire Flower; falta el mapeo completo de `PickupInfo` a upgrades/armas por personaje y verificar qué armas están disponibles al iniciar. |
+| Link: escudo, boomerang, ataques verticales | Parcial | Boomerang ya retorna sin daño. El render tiene un subclip `LinkShield` y etiquetas de ataque vertical; falta comprobar por qué la capa no aparece y validar entradas/animación en runtime. |
+| Simon: hitbox superior y animación de subweapon | Abierto | Revisar `HRect`/`HRect2`, offsets de látigo y separación de estado `throw` del estado `whip`. |
+| Ryu: HUD y fidelidad de ataque/física | Abierto | Revisar el ancho de texto del HUD, valores de movimiento y cuadros de ataque. |
+| Persistencia de power-ups entre niveles | Pendiente de reproducción | La transición `handleContinueNext` y `GameCanvas` pasan `powerTier`, `subWeapon`, `unlockedWeapons` y `upgrades` al construir el siguiente nivel cuando se conserva personaje/campaña. La persistencia de guardado/carga y el comportamiento real aún no están verificados. |
+
+Esta matriz separa cambios respaldados por código fuente de los defectos que requieren comparar ejecución/capturas. No implica cierre de las áreas abiertas.
