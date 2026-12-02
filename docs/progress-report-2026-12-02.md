@@ -94,3 +94,12 @@ Para avanzar con música 1:1, hace falta comprobar si el entorno local conserva 
 - `CampaignId` y `CAMPAIGN_LIST` contienen las tres campañas extraídas y sus rutas XML; `loadCampaignLevels` usa rutas coincidentes para SMB, Lost Levels y Special. El flujo de `App` actualiza el mapa de niveles y conserva la selección si existe en la campaña nueva; si no, selecciona el primer nivel disponible.
 - Se confirmó por lectura estática que las campañas se cargan desde XML extraído, no reconstruidas desde el índice JSON. El manifiesto `campaigns-index.json` se carga en `AssetRegistry`, pero no participa actualmente en la navegación del juego.
 - La validación real de cada campaña sigue pendiente: no hay acceso desde esta sesión a los archivos generados ni a la ejecución del navegador.
+
+
+### Auditoría de defectos reportados — inicio de remediación
+
+- El usuario confirmó que SMB, Lost Levels y Special cargan y funcionan. También reportó que `npm test` pasó con 28/28 pruebas, `npm run lint` pasó y `npm run build` completó. Esos resultados son reportados por el usuario; no se ejecutaron desde esta sesión.
+- Se creó una matriz de trabajo por dominios: renderizado y extracción (banner, Bass, skins, paletas/temas, proyectiles); física y colisiones (Mario/Luigi, Sophia III, Samus, Simon, Ryu, salto desde bordes, destrucción/activación de bloques); armas/power-ups (Link, Mega Man/Rush, armas iniciales y progreso entre niveles); audio (ganancias SFX).
+- Primer defecto corregido: al caminar fuera de una plataforma, el motor conservaba una carga de salto y un temporizador de coyote, permitiendo saltar desde el aire. Ahora se consume la carga de salto normal al abandonar el suelo; los personajes con salto aéreo explícito conservan solo sus cargas adicionales. Se añadió una prueba de regresión que simula abandonar el borde y pulsar salto durante la caída.
+- Commits: `a11d2a55c1a5c8544d082225b450a7981ab7a09d` (física); `cf161fda7afcb12bddb0b6091d51afd365da753e` (prueba).
+- La prueba nueva no está ejecutada aún. La remediación sigue en curso; no se declara paridad 1:1 ni cierre de los demás defectos.
