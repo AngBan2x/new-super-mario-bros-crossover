@@ -4,7 +4,7 @@ import { handlePlayerCombat, updateProjectiles } from '../engine/combat';
 import { updateEnemiesAndHazards } from '../engine/enemies';
 import { InputSnapshot } from '../engine/input';
 import { createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
-import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
+import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
 import { CharacterId, GameState, TileData, TileKind } from '../types';
 
 function emptyInput(overrides: Partial<InputSnapshot> = {}): InputSnapshot {
@@ -352,6 +352,14 @@ describe('SWF hRect hitboxes & collision physics', () => {
     updatePlayerPhysics(bottomState, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
     expect(topSide.platformType).toBe('PullyFalling');
     expect(bottomSide.platformType).toBe('PullyFalling');
+  });
+
+  it('awards the original flagpole height scores at exact height thresholds', () => {
+    expect(findGoalBonus(0.9)).toBe(5000);
+    expect(findGoalBonus(0.65)).toBe(2000);
+    expect(findGoalBonus(0.4)).toBe(800);
+    expect(findGoalBonus(0.2)).toBe(400);
+    expect(findGoalBonus(0.199)).toBe(100);
   });
 
   it('waits the original 300ms after the flagpole slide before walking', () => {
