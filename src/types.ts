@@ -312,6 +312,12 @@ export interface MovingPlatform {
   falling: boolean;
   triggered: boolean;
   pulleyLink?: boolean;
+  pulleyPartnerId?: string;
+  pulleyYMin?: number;
+  pulleyYMid?: number;
+  pulleyYMax?: number;
+  pulleyLoc?: 'top' | 'mid' | 'bottom';
+  charOnPlatform?: boolean;
 }
 
 export interface SpringEntity {
