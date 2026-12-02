@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
-import { parseLevel, type Area } from '../core/levelParser.ts';
+import { parseLevel, levelIds, type Area } from '../core/levelParser.ts';
 import { Game } from '../core/game.ts';
+import type { GameState } from '../core/gameState.ts';
 import type { World } from '../core/world.ts';
 import { ActorsView } from '../graphics/actorsView.ts';
 import { t } from '../i18n/index.ts';
@@ -45,6 +46,9 @@ export class PlayScene extends Phaser.Scene {
   private group: ThemeGroup = { name: '?', theme: 1, set: 1 };
   private groupIdx = 0;
   private levelFullId = '1-1a';
+  private levelId = '1-1';
+  private carry?: { state: GameState; power: 'small' | 'big'; fire: boolean };
+  private completeHandled = false;
   private pal = new Map<number, PaletteSheet>();
   /** PNG decodificados sin canvas (clave `src:...`). Ver core/png.ts. */
   private raws = new Map<string, RawImage>();
@@ -58,6 +62,14 @@ export class PlayScene extends Phaser.Scene {
   private loadingSkin = false;
 
   constructor() { super('play'); }
+
+  /** Scene data: `{ level, carry }` when moving on to the next level; `?debug&level=2-1` picks a level for testing. */
+  init(data?: { level?: string; carry?: { state: GameState; power: 'small' | 'big'; fire: boolean } }): void {
+    const q = this.debug ? new URLSearchParams(location.search).get('level') : null;
+    this.levelId = data?.level ?? q ?? '1-1';
+    this.carry = data?.carry;
+    this.completeHandled = false;
+  }
 
   preload(): void {
     this.load.text('lvl', 'assets/level/Smb.xml');
@@ -83,12 +95,12 @@ export class PlayScene extends Phaser.Scene {
   }
 
   create(): void {
-    const level = parseLevel(this.cache.text.get('lvl') as string, '1-1');
+    const level = parseLevel(this.cache.text.get('lvl') as string, this.levelId);
     this.area = level.areas.get(level.mainArea)!;
-    this.levelFullId = `1-1${this.area.id}`;
+    this.levelFullId = `${this.levelId}${this.area.id}`;
     this.atlas = new Atlas(this, this.cache.json.get('atlas') as AtlasData,
       { theme: 'src:theme0', map: 'src:map0', mario: 'src:mario0', enemy: 'src:enemy' });
-    this.play = new Game(this.area, { time: level.time });
+    this.play = new Game(this.area, { time: level.time, state: this.carry?.state });
     this.world = this.play.world;
     this.mario = this.play.mario;
     this.view = new LevelView(this, this.atlas, this.area, this.world);
@@ -99,6 +111,7 @@ export class PlayScene extends Phaser.Scene {
     if (col > 0) this.start.x = col * TILE + TILE / 2;
     this.play.start = { ...this.start };
     this.mario.reset(this.start.x, this.start.y);
+    if (this.carry) { this.mario.power = this.carry.power; this.mario.fire = this.carry.fire; }
     this.respawn();
     this.marioSprite = new MarioSprite(this, this.atlas, this.mario);
 
@@ -110,7 +123,7 @@ export class PlayScene extends Phaser.Scene {
     this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,SHIFT,Z,F,W,DOWN,G,H,K,N,T,OPEN_BRACKET,CLOSED_BRACKET,V,I,U') as Record<string, Phaser.Input.Keyboard.Key>;
     this.applySettings();
     this.cameras.main.setBounds(0, 0, this.area.cols * TILE, VIEW_H);
-    this.useSkin(0);
+    this.useSkin(this.skin);
     // Depuracion/pruebas automaticas: estado legible desde la consola o Playwright.
     if (this.debug) Object.defineProperty(window, '__smbc', { configurable: true, get: () => ({ x: this.mario.x, y: this.mario.y, vx: this.mario.vx, world: this.worldTime, sim: this.simTime, atlas: this.atlas, group: this.group?.name, cam: this.cameraX, power: this.mario.power, phase: this.mario.phase, w: this.world, state: this.play.state }) });
   }
@@ -241,6 +254,16 @@ export class PlayScene extends Phaser.Scene {
     if (this.bannerTxt && performance.now() > this.bannerUntil) { this.bannerTxt.destroy(); this.bannerTxt = undefined; }
   }
 
+  /** End of level: banner, then the next level of the list (or stay at the last one). */
+  private onLevelComplete(): void {
+    this.completeHandled = true;
+    this.banner(t('game.levelClear'));
+    const ids = levelIds(this.cache.text.get('lvl') as string);
+    const next = ids[ids.indexOf(this.levelId) + 1];
+    if (!next) return;
+    this.time.delayedCall(2500, () => this.scene.restart({ level: next, carry: { state: this.play.state, power: this.mario.power, fire: this.mario.fire } }));
+  }
+
   private banner(text: string): void {
     this.bannerTxt?.destroy();
     this.bannerTxt = this.add.text(VIEW_W / 2, VIEW_H / 2 - 40, text, { fontFamily: 'monospace', fontSize: '28px', fontStyle: 'bold', color: '#fff', stroke: '#000', strokeThickness: 5 })
@@ -317,12 +340,13 @@ export class PlayScene extends Phaser.Scene {
       }
       this.marioSprite.update(dt);
     });
+    if (this.play.stage === 'complete' && !this.completeHandled) this.onLevelComplete();
 
     const m = this.mario;
     // Una transicion (crecer/encoger) congela el mundo: las animaciones de nivel se detienen.
     if (!m.freezesWorld) this.worldTime += delta;
     this.view.update(this.worldTime);
-    this.view.syncBlocks();
+    this.view.syncBlocks(this.worldTime);
     this.actorsView.sync(this.world);
     // Como en el original, la camara solo avanza hacia la derecha.
     this.cameraX = Math.max(this.cameraX, Math.min(m.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W));

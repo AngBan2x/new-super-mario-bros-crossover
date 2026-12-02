@@ -8,12 +8,16 @@ import { GameState } from './gameState.ts';
 import { initBlocks, updateBlock } from './blocks.ts';
 import type { Actor } from './actors.ts';
 import { Pickup } from './pickups.ts';
+import { buildFlag, type CastleFlag, type FlagPole } from './flag.ts';
 
 export class World {
   readonly area: Area;
   readonly entities: LevelEntity[];
   readonly actors: Actor[] = [];
   readonly state: GameState;
+  /** Flag pole and castle flag (null when the area has none). */
+  readonly pole: FlagPole | null;
+  readonly castle: CastleFlag | null;
   /** Called when a block releases a non-coin item (Phase 3D plugs the pickups in here). */
   itemSpawner?: (item: string, block: LevelEntity) => void;
   private readonly solidCount: Uint8Array;
@@ -29,6 +33,8 @@ export class World {
     this.solidCount = new Uint8Array(area.cols * area.rows);
     for (const e of this.entities) if (e.solid) this.solidCount[e.row * area.cols + e.col]!++;
     initBlocks(this);
+    const f = buildFlag(this);
+    this.pole = f.pole; this.castle = f.castle;
     this.coins = this.entities.filter((e) => e.kind === 'coin');
     for (const e of this.coins) this.coinCells.set(e.row * area.cols + e.col, e);
   }

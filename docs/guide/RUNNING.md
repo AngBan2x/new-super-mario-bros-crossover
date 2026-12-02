@@ -31,7 +31,7 @@ Sin `atlas.json` el juego no arranca. Las tablas de tema (`web/src/data/themeTab
 | I | muestra/oculta la pantalla de entradas (flechas, SALTO, CORRER) abajo a la izquierda; se enciende al pulsar |
 | U | alterna entre HUD sencillo y HUD de depuracion (con `?debug`); el HUD sencillo (puntos, monedas, vidas, mundo, tiempo) siempre se ve |
 | V | dibuja el marco del sprite de Mario (magenta) y el borde izquierdo de la camara (cian); util para reportar la barra vertical |
-| `?debug&col=N` | coloca a Mario en la columna N (p. ej. `col=192` junto a la bandera) |
+| `?debug&col=N` (columna inicial) y `?debug&level=2-1` (nivel) | coloca a Mario en la columna N (p. ej. `col=192` junto a la bandera) |
 
 El HUD de depuracion muestra x de Mario, camara, numero de muertes y la causa de la ultima (tambien en la consola como `[smbc] muerte #N`). En consola, `window.__smbc` expone `{x, y, vx, world, sim, cam, power, phase, atlas}`.
 

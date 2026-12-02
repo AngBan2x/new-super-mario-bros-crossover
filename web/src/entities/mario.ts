@@ -41,7 +41,7 @@ export const INVULN_TIME = 1.25;      // noDamageTmrDur
 export const GROW_FRAME_TIME = 0.05;  // ANIM_MIN_FAST_TMR (50 ms) por frame de growStart..growEnd
 export const HURT_FRAME_TIME = 0.075; // ANIM_MODERATE_TMR (75 ms) por frame de takeDamageStart..End
 export type Power = 'small' | 'big';
-export type Phase = 'normal' | 'growing' | 'shrinking' | 'dying';
+export type Phase = 'normal' | 'growing' | 'shrinking' | 'dying' | 'flagSlide';
 
 export class Mario {
   x = 0; y = 0; vx = 0; vy = 0;
@@ -79,6 +79,8 @@ export class Mario {
   /** Poder de flor de fuego (la pluma de algunos skins solo se muestra con el). Los proyectiles son de la Fase 4. */
   fire = false;
   private fireAfterGrow = false;
+  /** False once Mario has entered the castle (end of level). */
+  visible = true;
 
   private readonly area: Area;
   private world: World;
@@ -114,6 +116,17 @@ export class Mario {
     else if (kind === 'fireFlower') this.fire = true;
   }
 
+  /** Flag pole (3E): Mario hangs on the pole at `x` and slides down at `speed`; input is ignored. */
+  startFlagSlide(x: number, speed: number): void {
+    if (this.phase === 'dying') return;
+    this.phase = 'flagSlide'; this.phaseTime = 0; this.x = x; this.vx = 0; this.vy = speed; this.facing = 1;
+    this.crouching = false; this.forcedCrouch = false; this.skidding = false; this.jumpRise = false; this.invuln = 0;
+  }
+  /** Releases Mario from the pole: gravity applies again. */
+  endFlagSlide(): void { if (this.phase === 'flagSlide') { this.phase = 'normal'; this.vy = 0; } }
+  /** Stops the slide in place (the pole's flag reached the bottom before Mario did). */
+  holdOnPole(): void { if (this.phase === 'flagSlide') this.vy = 0; }
+
   /** Recibe un golpe: grande -> chico (con animacion e invulnerabilidad); chico -> muere. */
   hit(): void {
     if (this.phase !== 'normal' || this.invuln > 0) return;
@@ -131,7 +144,7 @@ export class Mario {
 
   /** Vuelve al estado inicial (reaparicion). */
   reset(x: number, y: number): void {
-    Object.assign(this, { x, y, vx: 0, vy: 0, power: 'small', fire: false, fireAfterGrow: false, phase: 'normal', phaseTime: 0, invuln: 0, crouching: false,
+    Object.assign(this, { x, y, vx: 0, vy: 0, power: 'small', fire: false, visible: true, fireAfterGrow: false, phase: 'normal', phaseTime: 0, invuln: 0, crouching: false,
       skidding: false, needsRespawn: false, forcedCrouch: false, onGround: false });
     this.jumpRise = false; this.frictionY = false; this.releasedJump = true; this.jumpHeld = false; this.vxMax = MAX_WALK;
   }
@@ -144,6 +157,12 @@ export class Mario {
     }
     if (this.phase === 'shrinking') {
       if (this.phaseTime >= this.hurtDuration) { this.phase = 'normal'; this.power = 'small'; this.fire = false; this.invuln = INVULN_TIME; }
+      return true;
+    }
+    if (this.phase === 'flagSlide') {
+      const ny = this.y + this.vy * dt;
+      if (this.vy > 0 && this.overlaps(this.x, ny)) { this.y = Math.floor(ny / TILE) * TILE; this.vy = 0; this.onGround = true; }
+      else this.y = ny;
       return true;
     }
     if (this.phase === 'dying') {

@@ -64,9 +64,9 @@ Orden sugerido (cada una deja el juego jugable y con pruebas; las dependencias e
 - [~] 3D.4 Paleta de Mario de fuego (diferido de 2C.6): sigue pendiente con las paletas de Mario (Fase 4/7); hoy solo cambia la capa de pluma de los skins que la tienen.
 
 ### 3E. Bandera, salida y fin de nivel
-- [ ] 3E.1 `FlagPole`: contacto, puntos por altura (10/20/40/65/90 %), bajada de bandera, Mario se desliza.
-- [ ] 3E.2 `levelExit`, castillo, conteo de tiempo y paso al siguiente nivel (con seleccion de nivel de depuracion).
-- [ ] 3E.3 Fuegos artificiales (`FireworkLocations`) segun los digitos del tiempo, si se decide.
+- [x] 3E.1 `core/flag.ts` (`FlagPole`): contacto con la caja del mastil (12 px de ancho, 9.3 tiles de alto sobre el bloque base), puntos por altura (100/400/800/2000/5000), bandera baja a 220 px/s hasta 1.25 tiles sobre la base, el texto de puntos sube en espejo y Mario se desliza (`Mario.phase = 'flagSlide'`, frame `climbStart`). Reloj detenido. Tras 300 ms Mario se suelta y camina solo hacia la derecha.
+- [x] 3E.2 Maquina de estados `Game.stage` (`play -> flag -> walk -> timeScore -> castle -> complete`): Mario entra por `levelExit` y desaparece; el tiempo restante se convierte en puntos (50 por unidad, 1 unidad por frame de 33 ms); sube la bandera del castillo (90 px/s) y a los 2 s el nivel termina. La escena muestra `COURSE CLEAR` y pasa al siguiente nivel de la lista conservando puntos, monedas, vidas y poder. `?debug&level=2-1` elige nivel. Si Mario no llega a la puerta en 20 s, se completa igual.
+- [~] 3E.3 Fuegos artificiales: **diferidos** (decorativos; requieren sus sprites y `FireworkLocations`). Los niveles de castillo (hacha/Bowser) son de la Fase 4.
 
 ### 3F. Tuberias y cambio de area (despues de 3G)
 - [ ] 3F.1 Tuberias globales/locales (entrar con abajo/derecha, `pTransDest`, pares por `number`), `pipeBonus`.

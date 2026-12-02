@@ -97,6 +97,8 @@ export class ScorePop extends ActorBase {
   readonly type = 'scorePop';
   /** '1up' shows the 1UP graphic instead of digits. */
   kind: 'points' | '1up' = 'points';
+  /** Follows the flag pole's flag (mirrored) instead of rising. */
+  tracksFlag = false;
   readonly points: number;
   private readonly endY: number;
   constructor(points: number, x: number, y: number, slow = false) {
@@ -106,7 +108,10 @@ export class ScorePop extends ActorBase {
     this.vy = -(slow ? SCORE_POP_RISE_SPEED_SLOW : SCORE_POP_RISE_SPEED);
     this.endY = y - (slow ? SCORE_POP_RISE_DIST_SLOW : SCORE_POP_RISE_DIST);
   }
-  protected step(dt: number): void { this.y += this.vy * dt; if (this.y < this.endY) this.removed = true; }
+  protected step(dt: number, world: World): void {
+    if (this.tracksFlag) { if (world.pole) this.y = world.pole.scoreTextY(); return; }
+    this.y += this.vy * dt; if (this.y < this.endY) this.removed = true;
+  }
 }
 
 // ---- BrickPiece ----

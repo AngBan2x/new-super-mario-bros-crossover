@@ -6,7 +6,7 @@ import { visualOf, type BlockVisual } from '../core/blocks.ts';
 import { TILE } from '../core/tiles.ts';
 import { Atlas, type Sprite } from './atlas.ts';
 import { groundLabel, type Neighbors } from './groundLabels.ts';
-import { DEL, cycleFrame, tickAt } from '../core/animTiming.ts';
+import { DEL, cycleFrame, tickAt, timerPeriod } from '../core/animTiming.ts';
 
 /** Dibuja un area con los graficos reales. Los objetos sin grafico propio (enemigos, inicio, etc.) no se dibujan. */
 const DEPTH = { scenery: 0, bush: 1, ground: 2, block: 3, coin: 4 } as const;
@@ -27,6 +27,8 @@ function baseName(n: string): string { return n; }
 export class LevelView {
   private anim: Animated[] = [];
   private blockViews: BlockView[] = [];
+  private flagViews: { imgs: Phaser.GameObjects.Image[]; baseY: number[] } | null = null;
+  private castleImgs: (Phaser.GameObjects.Image | null)[] = [];
   private coinViews: { e: LevelEntity; imgs: Phaser.GameObjects.Image[]; done: boolean }[] = [];
   private objs: Phaser.GameObjects.Image[] = [];
   /** etiquetas pedidas que no existen en el atlas (para pruebas y depuracion) */
@@ -84,7 +86,7 @@ export class LevelView {
     return img;
   }
 
-  destroy(): void { for (const o of this.objs) o.destroy(); this.objs = []; this.anim = []; this.blockViews = []; this.coinViews = []; }
+  destroy(): void { for (const o of this.objs) o.destroy(); this.objs = []; this.anim = []; this.blockViews = []; this.coinViews = []; this.flagViews = null; this.castleImgs = []; }
 
   private sameGround(cell: Cell | undefined, base: string): boolean {
     if (!cell) return false;
@@ -145,7 +147,10 @@ export class LevelView {
   }
 
   /** Brings block images in line with the entities (visual state and bounce offset). Call once per frame. */
-  syncBlocks(): void {
+  syncBlocks(timeMs = 0): void {
+    const pole = this.world.pole;
+    if (pole && this.flagViews) { const dy = Math.round(pole.flagY - pole.flagStartY); this.flagViews.imgs.forEach((im, i) => { im.y = this.flagViews!.baseY[i]! + dy; }); }
+    this.syncCastleFlag(timeMs);
     for (const cv of this.coinViews) if (!cv.done && cv.e.removed) { cv.done = true; for (const im of cv.imgs) im.setVisible(false); }
     for (const bv of this.blockViews) {
       const v = visualOf(bv.e);
@@ -159,6 +164,25 @@ export class LevelView {
       const off = bv.e.block ? Math.round(bv.e.block.offY) : 0;
       for (const o of bv.all) o.img.y = bv.baseY + o.y + off;
     }
+  }
+
+  /** CastleFlagMc appears when it starts to rise at the castle door (Level.raiseFlag) and waves while it goes up. */
+  private syncCastleFlag(timeMs: number): void {
+    const cf = this.world.castle;
+    if (!cf || (!cf.raising && cf.y >= cf.startY)) return;
+    if (!this.castleImgs.length) {
+      for (let i = 0; i < 5; i++) {
+        const s = this.atlas.sprite('CastleFlagMc', i);
+        this.castleImgs.push(s ? this.put(s, cf.x, cf.y, DEPTH.bush).setVisible(false) : null);
+      }
+    }
+    const n = this.castleImgs.filter(Boolean).length;
+    const f = Math.floor(timeMs / timerPeriod(DEL.MODERATE)) % Math.max(1, n);
+    this.castleImgs.forEach((im, i) => {
+      if (!im) return;
+      const s = this.atlas.sprite('CastleFlagMc', i)!;
+      im.setVisible(i === f).setPosition(Math.round(cf.x + s.offX), Math.round(cf.y + s.offY));
+    });
   }
 
   private drawCell(r: number, c: number, cell: Cell): void {
@@ -196,7 +220,7 @@ export class LevelView {
         // La bandera cuelga a la izquierda del asta: FlagPole.rcvFlag() hace flag.x = nx - TILE, con nx = celda + TILE/2.
         const fx = n === 'flag' ? x - TILE / 2 : x;
         s = this.atlas.spriteByLabel('SceneryMc', n);
-        if (s) { const img = this.put(s, fx, y, DEPTH.scenery); if (n === 'flag') this.animate(img, 'SceneryMc', 'flag', DEL.SLOWEST, 0, fx, y, 0, 'flagEnd'); }
+        if (s) { const img = this.put(s, fx, y, DEPTH.scenery); if (n === 'flag') { const a = this.animate(img, 'SceneryMc', 'flag', DEL.SLOWEST, 0, fx, y, 0, 'flagEnd'); const imgs = (a ? a.imgs : [img]).filter((i): i is Phaser.GameObjects.Image => !!i); this.flagViews = { imgs, baseY: imgs.map((i) => i.y) }; } }
       }
     }
   }

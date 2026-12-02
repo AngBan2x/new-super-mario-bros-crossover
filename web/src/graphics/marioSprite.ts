@@ -91,6 +91,7 @@ export class MarioSprite {
     const m = this.mario, a = this.atlas, suf = m.power === 'big' ? '_2' : '_1';
     const by = (l: string) => { const i = a.indexOf(CLIP, l); return i >= 0 ? i : a.indexOf(CLIP, `stand${suf}`); };
     if (m.phase === 'dying') return by('die_1');
+    if (m.phase === 'flagSlide') return by(`climbStart${suf}`);
     if (m.phase === 'growing') {
       const [s, e] = this.growRange;
       return Math.min(e, s + Math.floor(m.phaseTime / GROW_FRAME_TIME));
@@ -131,6 +132,6 @@ export class MarioSprite {
     const left = flip ? m.x - (s.offX + s.w) : m.x + s.offX;
     img.setPosition(Math.round(left), Math.round(m.y + s.offY)); // posicion entera: con coordenadas fraccionarias el muestreo se sale del frame y aparecen columnas del frame vecino
     // Tras recibir dano el personaje parpadea (80 ms) con alpha .65 durante la invulnerabilidad.
-    img.setVisible(m.invuln <= 0 || this.flicker < FLICKER).setAlpha(m.invuln > 0 ? 0.65 : 1);
+    img.setVisible(m.visible && (m.invuln <= 0 || this.flicker < FLICKER)).setAlpha(m.invuln > 0 ? 0.65 : 1);
   }
 }

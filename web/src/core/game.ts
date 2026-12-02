@@ -8,6 +8,10 @@ import { GameState, INITIAL_LIVES } from './gameState.ts';
 import { Mario, type Input } from '../entities/mario.ts';
 import { processHeadHits } from './blocks.ts';
 import { Pickup, pickupKindFor, PICKUP_W, PICKUP_H } from './pickups.ts';
+import { ScorePop } from './actors.ts';
+import { FLAG_DROP_SPEED, FLAG_DELAY, WIN_END_DELAY, TIME_SCORE_VALUE } from './flag.ts';
+import { timerPeriod } from './animTiming.ts';
+import { TILE } from './tiles.ts';
 
 /** StatManager.TIME_LEFT_INT: one time unit lasts 397 ms. */
 export const TIME_UNIT_MS = 397;
@@ -25,6 +29,11 @@ export interface GameOptions {
   start?: { x: number; y: number };
 }
 
+/** End-of-level sequence: play -> flag (slide) -> walk (to the castle) -> timeScore -> castle (flag up) -> complete. */
+export type Stage = 'play' | 'flag' | 'walk' | 'timeScore' | 'castle' | 'complete';
+/** If Mario never reaches the castle door (blocked), the level is completed after this many seconds of walking. */
+const WALK_TIMEOUT = 20;
+
 export type DeathOutcome = 'respawn' | 'gameOver';
 
 export class Game {
@@ -40,6 +49,10 @@ export class Game {
   clockRunning = true;
   private readonly levelTime: number;
   private timeAcc = 0;
+  stage: Stage = 'play';
+  private stageTime = 0;
+  private scoreTimer = 0;
+  private holdTime = 0;
 
   constructor(area: Area, opts: GameOptions = {}) {
     this.area = area;
@@ -55,9 +68,12 @@ export class Game {
   }
 
   step(dt: number, input: Input): void {
+    if (this.stage !== 'play') input = this.sequenceInput();
     this.mario.step(dt, input);
     processHeadHits(this.world, this.mario.headHits, this.mario.x, this.mario.brickState);
     this.collect();
+    this.checkFlag();
+    this.stepSequence(dt);
     // A growing/shrinking Mario freezes the rest of the world (freezeGame() in the original).
     if (this.mario.freezesWorld) return;
     this.world.update(dt);
@@ -86,6 +102,55 @@ export class Game {
       if (kind) this.world.add(new Pickup(kind, block));
       // Star, clock, poison mushroom, Hudson bee, atom, vine, wing: Phase 4 (the block still counts as hit).
     };
+  }
+
+  /** Touching the pole starts the end-of-level sequence (FlagPole.touchPlayer). */
+  private checkFlag(): void {
+    const m = this.mario, pole = this.world.pole;
+    if (!pole || this.stage !== 'play' || m.phase !== 'normal') return;
+    if (!pole.touches(m.x - m.hitW / 2, m.y - m.hitH, m.x + m.hitW / 2, m.y)) return;
+    this.stage = 'flag'; this.stageTime = 0; this.holdTime = 0;
+    this.clockRunning = false;
+    const points = pole.pointsAt(m.y - m.hitH / 2);
+    this.state.addPoints(points);
+    pole.activate();
+    const pop = new ScorePop(points, pole.x + 6, pole.scoreTextY(), true); pop.tracksFlag = true; this.world.add(pop);
+    m.startFlagSlide(pole.x - 6, FLAG_DROP_SPEED);
+  }
+
+  /** Input while the sequence runs: Mario ignores the player and walks right once he lets go of the pole. */
+  private sequenceInput(): Input {
+    return { left: false, right: this.stage === 'walk', run: false, jump: false };
+  }
+
+  private stepSequence(dt: number): void {
+    const pole = this.world.pole, m = this.mario;
+    if (this.stage === 'play') return;
+    this.stageTime += dt;
+    pole?.step(dt);
+    this.world.castle?.step(dt);
+    if (this.stage === 'flag') {
+      if (!pole || pole.done) {
+        m.holdOnPole();
+        this.holdTime += dt;
+        if (this.holdTime >= FLAG_DELAY) { m.endFlagSlide(); this.stage = 'walk'; this.stageTime = 0; }
+      }
+    } else if (this.stage === 'walk') {
+      const exit = this.world.byKind('levelExit')[0];
+      const inDoor = exit ? m.x >= exit.x + TILE / 2 : false;
+      if (inDoor || this.stageTime > WALK_TIMEOUT) { m.visible = false; this.stage = 'timeScore'; this.stageTime = 0; this.scoreTimer = 0; }
+    } else if (this.stage === 'timeScore') {
+      // StatManager.timeScoreConverterTmr: a CustomTimer of 10 ms, i.e. one frame (33 ms) per time unit.
+      this.scoreTimer += dt;
+      const period = timerPeriod(10) / 1000;
+      while (this.scoreTimer >= period && this.state.time > 0) { this.scoreTimer -= period; this.state.time--; this.state.addPoints(TIME_SCORE_VALUE); }
+      if (this.state.time <= 0) {
+        this.stage = 'castle'; this.stageTime = 0;
+        if (this.world.castle) this.world.castle.raising = true;
+      }
+    } else if (this.stage === 'castle') {
+      if (!this.world.castle?.raising && this.stageTime >= WIN_END_DELAY) { this.stage = 'complete'; this.stageTime = 0; }
+    }
   }
 
   private tickClock(dt: number): void {
@@ -121,6 +186,6 @@ export class Game {
     this.hookWorld();
     this.mario.reset(this.start.x, this.start.y);
     this.state.time = this.levelTime;
-    this.timeAcc = 0; this.timeUp = false; this.clockRunning = true;
+    this.timeAcc = 0; this.timeUp = false; this.clockRunning = true; this.stage = 'play'; this.stageTime = 0;
   }
 }
