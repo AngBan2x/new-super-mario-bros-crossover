@@ -1234,8 +1234,9 @@ export function updatePlayerPhysics(
   }
 
   // After an axe bridge breaks, the exit sequence keeps Mario on the right.
-  if (state.axe?.triggered && p.goalState?.phase === 'walking') {
+  if (state.axe?.triggered && p.goalState?.phase === 'walking' && !state.cameraKeepPlayerOnRight) {
     state.cameraKeepPlayerOnRight = true;
+    state.cameraRightScrollOverride = state.worldWidth - p.width / 2 - 8;
   }
 
   // Port of Level.scrollScreen(): fixed thresholds, no easing, and explicit
@@ -1255,13 +1256,16 @@ export function updatePlayerPhysics(
     if (state.cameraKeepPlayerOnRight) {
       leftScrollPos = SCREEN_WIDTH / 2;
       if (p.goalState?.phase === 'entering' && p.vx === 0) {
-        rightScrollPos -= 150 * dt;
+        rightScrollPos = (state.cameraRightScrollOverride ?? state.worldWidth - p.width / 2 - 8) - 150 * dt;
+        state.cameraRightScrollOverride = rightScrollPos;
         if (rightScrollPos < leftScrollPos) {
           rightScrollPos = SCREEN_WIDTH / 2;
           state.cameraKeepPlayerOnRight = false;
+          state.cameraRightScrollOverride = undefined;
         }
       } else {
         rightScrollPos = state.worldWidth - p.width / 2 - 8;
+        state.cameraRightScrollOverride = rightScrollPos;
       }
     } else if (bossOnScreen && scrollsLeft) {
       rightScrollPos = SCREEN_WIDTH - 8;
