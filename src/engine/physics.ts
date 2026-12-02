@@ -1398,6 +1398,7 @@ export function updatePlayerPhysics(
       const lastTimeDigit = Math.ceil(state.timeLeft) % 10;
       if (state.flagpole && !state.activeCheats?.infiniteTime) {
         p.goalState.phase = 'time_bonus';
+        soundManager.playSound('points');
         p.goalState.timeBonusRemaining = Math.ceil(state.timeLeft);
         p.goalState.timeBonusAccumulator = 0;
         p.goalState.fireworkDigit = lastTimeDigit;
