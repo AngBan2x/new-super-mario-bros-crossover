@@ -454,17 +454,9 @@ export function updatePlayerPhysics(
   if (p.goalState) {
     p.goalState.timer += dt;
     if (p.goalState.phase === 'sliding' && state.flagpole) {
-      const floorCol = Math.max(0, Math.min(state.cols - 1, Math.floor(state.flagpole.x / TILE_SIZE)));
-      let floorTopY = state.worldHeight - TILE_SIZE;
-      for (let row = 0; row < state.rows; row++) {
-        if (isSolidAt(state, floorCol, row)) {
-          floorTopY = row * TILE_SIZE;
-          break;
-        }
-      }
-      // AS3 FlagPole.flagStopLoc = hBot - TILE_SIZE * 1.25.
-      // The web model's pole anchor is three tiles above hBot.
-      const flagStopY = floorTopY - TILE_SIZE * 1.25;
+      // AS3 FlagPole.hBot is GLOB_STG_BOT (the 480px stage bottom),
+      // and flagStopLoc = hBot - TILE_SIZE * 1.25.
+      const flagStopY = state.worldHeight - TILE_SIZE * 1.25;
       p.x = state.flagpole.x;
       p.facing = 1; // Character.slideDownFlagPole() resets scaleX to its right-facing baseline.
       p.y = Math.min(flagStopY, p.y + 220 * dt);
