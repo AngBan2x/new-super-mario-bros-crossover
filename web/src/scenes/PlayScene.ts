@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { parseLevel, type Area } from '../core/levelParser.ts';
-import { World } from '../core/world.ts';
+import { Game } from '../core/game.ts';
+import type { World } from '../core/world.ts';
+import { ActorsView } from '../graphics/actorsView.ts';
 import { TILE } from '../core/tiles.ts';
 import { FixedStep } from '../core/fixedStep.ts';
 import { FPS_OPTIONS, loadSettings, saveSettings } from '../core/settings.ts';
@@ -19,8 +21,10 @@ export const VIEW_W = 512, VIEW_H = 480;
 /** Fase 1: nivel 1-1 con rectangulos de color como placeholder (los sprites llegan en la Fase 2). */
 export class PlayScene extends Phaser.Scene {
   private area!: Area;
+  private play!: Game;
   private world!: World;
   private mario!: Mario;
+  private actorsView!: ActorsView;
   private marioSprite!: MarioSprite;
   private worldTime = 0;
   private debug = import.meta.env.DEV || new URLSearchParams(location.search).has('debug');
@@ -83,10 +87,11 @@ export class PlayScene extends Phaser.Scene {
     this.levelFullId = `1-1${this.area.id}`;
     this.atlas = new Atlas(this, this.cache.json.get('atlas') as AtlasData,
       { theme: 'src:theme0', map: 'src:map0', mario: 'src:mario0', enemy: 'src:enemy' });
-    this.view = new LevelView(this, this.atlas, this.area);
-
-    this.world = new World(this.area);
-    this.mario = new Mario(this.area, this.world);
+    this.play = new Game(this.area);
+    this.world = this.play.world;
+    this.mario = this.play.mario;
+    this.view = new LevelView(this, this.atlas, this.area, this.world);
+    this.actorsView = new ActorsView(this, this.atlas);
     const ps = this.world.byKind('playerStart')[0];
     if (ps) this.start = { x: ps.x + TILE / 2, y: ps.y + TILE };
     // Depuracion: ?debug&col=190 coloca a Mario (y la camara) en esa columna para probar zonas lejanas del nivel.
@@ -104,7 +109,7 @@ export class PlayScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, this.area.cols * TILE, VIEW_H);
     this.useSkin(0);
     // Depuracion/pruebas automaticas: estado legible desde la consola o Playwright.
-    if (this.debug) Object.defineProperty(window, '__smbc', { configurable: true, get: () => ({ x: this.mario.x, y: this.mario.y, vx: this.mario.vx, world: this.worldTime, sim: this.simTime, atlas: this.atlas, group: this.group?.name, cam: this.cameraX, power: this.mario.power, phase: this.mario.phase }) });
+    if (this.debug) Object.defineProperty(window, '__smbc', { configurable: true, get: () => ({ x: this.mario.x, y: this.mario.y, vx: this.mario.vx, world: this.worldTime, sim: this.simTime, atlas: this.atlas, group: this.group?.name, cam: this.cameraX, power: this.mario.power, phase: this.mario.phase, w: this.world, state: this.play.state }) });
   }
 
   /** Color de cielo provisional segun el grupo de tema (los fondos reales `bg_*` llegan en 2C.4). */
@@ -181,7 +186,7 @@ export class PlayScene extends Phaser.Scene {
     this.view.destroy();
     const pal = this.paletteOf(this.skin);
     // ItemBlock=55, Coin=57, Brick=51 (MapInfo.as): ticks extra del primer frame segun la hoja de paletas del skin.
-    this.view = new LevelView(this, this.atlas, this.area, { itemBlock: frameDelay(pal, 55), coin: frameDelay(pal, 57), brick: frameDelay(pal, 51) });
+    this.view = new LevelView(this, this.atlas, this.area, this.world, { itemBlock: frameDelay(pal, 55), coin: frameDelay(pal, 57), brick: frameDelay(pal, 51) });
     this.marioSprite.skin = this.skin;
     this.marioSprite.refresh();
   }
@@ -264,8 +269,7 @@ export class PlayScene extends Phaser.Scene {
     this.mario.wallX = this.settings.leftWall ? this.cameraX : null;
     this.loop.advance(delta, (dt) => {
       this.simTime += dt;
-      this.mario.step(dt, inp);
-      this.world.update(dt);
+      this.play.step(dt, inp);
       if (this.mario.crushed) this.mario.die();
       else if (this.mario.alive && this.mario.y > (this.area.rows + 2) * TILE) this.mario.die(true);
       if (this.mario.needsRespawn) {
@@ -281,6 +285,8 @@ export class PlayScene extends Phaser.Scene {
     // Una transicion (crecer/encoger) congela el mundo: las animaciones de nivel se detienen.
     if (!m.freezesWorld) this.worldTime += delta;
     this.view.update(this.worldTime);
+    this.view.syncBlocks();
+    this.actorsView.sync(this.world);
     // Como en el original, la camara solo avanza hacia la derecha.
     this.cameraX = Math.max(this.cameraX, Math.min(m.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W));
     this.cameras.main.scrollX = Math.round(Math.max(0, this.cameraX)); // entero: ver marioSprite (frames vecinos en el atlas)

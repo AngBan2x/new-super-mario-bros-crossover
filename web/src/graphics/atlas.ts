@@ -25,6 +25,8 @@ export class Atlas {
   private scene: Phaser.Scene;
   private labelIdx = new Map<string, Map<string, number>>();
   private cache = new Map<string, Sprite | null>();
+  /** Top-left of each single-layer frame on its 2x sheet (to cut sub-frames). */
+  private regions = new Map<string, { tex: string; x: number; y: number }>();
   /** desplazamiento (px a 2x) por hoja, p. ej. para elegir otro bloque de tema */
   private shift: Partial<Record<SheetName, { dx: number; dy: number }>> = {};
   /** Pixeles 1x de cada hoja decodificados sin canvas (la lectura de canvas puede estar alterada por el navegador). */
@@ -119,6 +121,16 @@ export class Atlas {
     return true;
   }
 
+  /** Cuts a rectangle (relative to the sprite, 2x px) out of a single-layer sprite, e.g. one quarter of a brick. */
+  sub(sp: Sprite, sx: number, sy: number, w: number, h: number): Sprite | null {
+    const reg = this.regions.get(sp.frame);
+    if (!reg) return null;
+    const fk = `${sp.frame}#${sx},${sy},${w},${h}`;
+    const t = this.scene.textures.get(reg.tex);
+    if (!t.has(fk)) t.add(fk, 0, reg.x + sx, reg.y + sy, w, h);
+    return { tex: reg.tex, frame: fk, offX: sp.offX + sx, offY: sp.offY + sy, w, h };
+  }
+
   spriteByLabel(clip: string, label: string): Sprite | null {
     const i = this.indexOf(clip, label);
     return i < 0 ? null : this.sprite(clip, i);
@@ -136,6 +148,7 @@ export class Atlas {
     const r = this.region(l); const t = this.scene.textures.get(r.tex);
     const fk = `${key}@${r.x},${r.y}`;
     if (!t.has(fk)) t.add(fk, 0, r.x, r.y, r.w, r.h);
+    this.regions.set(fk, { tex: r.tex, x: r.x, y: r.y });
     return { tex: r.tex, frame: fk, offX: l.offX, offY: l.offY, w: r.w, h: r.h };
   }
 

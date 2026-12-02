@@ -1,5 +1,8 @@
 import Phaser from 'phaser';
 import type { Area, Cell } from '../core/levelParser.ts';
+import type { World } from '../core/world.ts';
+import type { LevelEntity } from '../core/levelEntities.ts';
+import { visualOf, type BlockVisual } from '../core/blocks.ts';
 import { TILE } from '../core/tiles.ts';
 import { Atlas, type Sprite } from './atlas.ts';
 import { groundLabel, type Neighbors } from './groundLabels.ts';
@@ -9,27 +12,32 @@ import { DEL, cycleFrame, tickAt } from '../core/animTiming.ts';
 const DEPTH = { scenery: 0, bush: 1, ground: 2, block: 3, coin: 4 } as const;
 
 /** Animacion ciclica: frames `first..last` del clip, un frame por tick del timer (delayMs), con retardo extra en el primero. */
-interface Animated { imgs: (Phaser.GameObjects.Image | null)[]; n: number; delayMs: number; startDelay: number; tick: number; shown: number }
+interface Animated { owner?: BlockView; imgs: (Phaser.GameObjects.Image | null)[]; n: number; delayMs: number; startDelay: number; tick: number; shown: number }
 
 /** Ticks extra del primer frame de los items animados (de la hoja de paletas del skin). */
 export interface FrameDelays { itemBlock: number; coin: number; brick: number }
 
-const BLOCK_NAMES = new Set(['brick', 'itemBlock']);
+const BLOCK_NAMES = new Set(['brick', 'itemBlock', 'itemBlockInvisible']);
+
+/** Images of a brick/item block: animated frames (normal state) plus the hit sprites. Shown/hidden according to `visualOf`. */
+interface BlockView { e: LevelEntity; baseY: number; normal: Phaser.GameObjects.Image[]; hit: Partial<Record<BlockVisual, Phaser.GameObjects.Image>>; all: { img: Phaser.GameObjects.Image; y: number }[]; shown: BlockVisual | null; animOf: Animated | null }
 
 function baseName(n: string): string { return n; }
 
 export class LevelView {
   private anim: Animated[] = [];
+  private blockViews: BlockView[] = [];
   private objs: Phaser.GameObjects.Image[] = [];
   /** etiquetas pedidas que no existen en el atlas (para pruebas y depuracion) */
   readonly missing = new Set<string>();
 
-  constructor(private scene: Phaser.Scene, private atlas: Atlas, private area: Area, private delays: FrameDelays = { itemBlock: 0, coin: 0, brick: 0 }) {
+  constructor(private scene: Phaser.Scene, private atlas: Atlas, private area: Area, private world: World, private delays: FrameDelays = { itemBlock: 0, coin: 0, brick: 0 }) {
     for (let r = 0; r < area.rows; r++) for (let c = 0; c < area.cols; c++) this.drawCell(r, c, area.cells[r]![c]!);
   }
 
   update(timeMs: number): void {
     for (const a of this.anim) {
+      if (a.owner && a.owner.shown !== 'normal') continue;
       const tick = tickAt(timeMs, a.delayMs);
       if (tick === a.tick) continue;
       a.tick = tick;
@@ -48,21 +56,24 @@ export class LevelView {
    * el inicial, recortando los vacios del final. Cada frame es una imagen propia que se muestra/oculta (no se cambia
    * la textura de una imagen viva, lo que producia parpadeos).
    */
-  private animate(first: Phaser.GameObjects.Image, clip: string, start: string, delayMs: number, startDelay: number, ox: number, oy: number, nFrames = 4, endLabel?: string): void {
+  private animate(first: Phaser.GameObjects.Image, clip: string, start: string, delayMs: number, startDelay: number, ox: number, oy: number, nFrames = 4, endLabel?: string, owner?: BlockView): Animated | null {
     const f = this.atlas.indexOf(clip, start);
-    if (f < 0) return;
+    if (f < 0) return null;
     let n = endLabel ? this.atlas.indexOf(clip, endLabel) - f + 1 : nFrames;
-    if (endLabel && n < 2) return;
+    if (endLabel && n < 2) return null;
     while (n > 1 && this.atlas.frameIsEmpty(clip, f + n - 1)) n--;
-    if (n < 2) return;
+    if (n < 2) return null;
     const imgs: (Phaser.GameObjects.Image | null)[] = [first];
     for (let i = 1; i < n; i++) {
       const s = this.atlas.sprite(clip, f + i);
       if (!s) { imgs.push(null); continue; }
       const im = this.scene.add.image(ox + s.offX, oy + s.offY, s.tex, s.frame).setOrigin(0).setDepth(first.depth).setVisible(false);
       this.objs.push(im); imgs.push(im);
+      owner?.all.push({ img: im, y: s.offY });
     }
-    this.anim.push({ imgs, n, delayMs, startDelay, tick: -1, shown: 0 });
+    const a: Animated = { owner, imgs, n, delayMs, startDelay, tick: -1, shown: 0 };
+    this.anim.push(a);
+    return a;
   }
 
   private put(s: Sprite, x: number, y: number, depth: number): Phaser.GameObjects.Image {
@@ -71,7 +82,7 @@ export class LevelView {
     return img;
   }
 
-  destroy(): void { for (const o of this.objs) o.destroy(); this.objs = []; this.anim = []; }
+  destroy(): void { for (const o of this.objs) o.destroy(); this.objs = []; this.anim = []; this.blockViews = []; }
 
   private sameGround(cell: Cell | undefined, base: string): boolean {
     if (!cell) return false;
@@ -109,6 +120,44 @@ export class LevelView {
     return s;
   }
 
+  /** Block (brick / item block / invisible block): normal animation plus hit sprites; state comes from the entity. */
+  private drawBlock(n: string, x: number, y: number, r: number, c: number): void {
+    const e = this.world.blockAt(c, r);
+    const isBrick = n === 'brick';
+    const clip = isBrick ? 'BrickMc' : 'ItemBlockMc';
+    const s = this.sprite(clip, isBrick ? 'brick' : 'start');
+    if (!s) return;
+    const img = this.put(s, x, y, DEPTH.block);
+    if (!e) { if (!isBrick) this.animate(img, clip, 'start', DEL.SLOWEST, this.delays.itemBlock, x, y); return; }
+    const bv: BlockView = { e, baseY: y, normal: [img], hit: {}, all: [{ img, y: s.offY }], shown: null, animOf: null };
+    bv.animOf = isBrick ? this.animate(img, clip, 'brick', DEL.SLOWEST, this.delays.brick, x, y, 4, undefined, bv)
+      : this.animate(img, clip, 'start', DEL.SLOWEST, this.delays.itemBlock, x, y, 4, undefined, bv);
+    if (bv.animOf) bv.normal = bv.animOf.imgs.filter((i): i is Phaser.GameObjects.Image => !!i);
+    for (const label of ['hitMoving', 'hitResting', 'hitRestingInvisible'] as const) {
+      const hs = this.sprite(clip, label);
+      if (!hs) continue;
+      const him = this.put(hs, x, y, DEPTH.block).setVisible(false);
+      bv.hit[label] = him; bv.all.push({ img: him, y: hs.offY });
+    }
+    this.blockViews.push(bv);
+  }
+
+  /** Brings block images in line with the entities (visual state and bounce offset). Call once per frame. */
+  syncBlocks(): void {
+    for (const bv of this.blockViews) {
+      const v = visualOf(bv.e);
+      if (v !== bv.shown) {
+        bv.shown = v;
+        for (const im of bv.normal) im.setVisible(false);
+        for (const im of Object.values(bv.hit)) im?.setVisible(false);
+        if (v === 'normal') { const a = bv.animOf; (a ? a.imgs[a.shown] ?? bv.normal[0] : bv.normal[0])?.setVisible(true); }
+        else if (v !== 'hidden') (bv.hit[v] ?? bv.hit.hitResting ?? bv.hit.hitMoving)?.setVisible(true);
+      }
+      const off = bv.e.block ? Math.round(bv.e.block.offY) : 0;
+      for (const o of bv.all) o.img.y = bv.baseY + o.y + off;
+    }
+  }
+
   private drawCell(r: number, c: number, cell: Cell): void {
     const x = c * TILE, y = r * TILE;
     for (const o of cell) {
@@ -124,13 +173,7 @@ export class LevelView {
         s = this.atlas.spriteByLabel('SimpleGroundMc', n);
         if (s) this.put(s, x, y, DEPTH.ground); else this.missing.add(`SimpleGroundMc:${n}`);
       } else if (BLOCK_NAMES.has(n)) {
-        const clip = n === 'brick' ? 'BrickMc' : 'ItemBlockMc';
-        s = this.sprite(clip, n === 'brick' ? 'brick' : 'start');
-        if (s) {
-          const img = this.put(s, x, y, DEPTH.block);
-          if (n === 'itemBlock') this.animate(img, 'ItemBlockMc', 'start', DEL.SLOWEST, this.delays.itemBlock, x, y);
-          else this.animate(img, 'BrickMc', 'brick', DEL.SLOWEST, this.delays.brick, x, y);
-        }
+        this.drawBlock(n, x, y, r, c);
       } else if (n === 'coin') {
         s = this.sprite('CoinMc', 'start');
         if (s) {
