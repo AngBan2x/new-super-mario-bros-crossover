@@ -223,6 +223,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(normalCleared).toBe(1);
 
     const dungeon = createTestState();
+    dungeon.axe = { x: 400, y: 400, triggered: true };
     dungeon.player.x = dungeon.worldWidth - TILE_SIZE * 3 + 1;
     dungeon.player.goalState = { phase: 'walking', timer: 0, flagY: 0 };
     let dungeonCleared = 0;
@@ -617,6 +618,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(p.goalState?.phase).toBe('flag_delay');
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.15, NOOP_CALLBACKS);
     expect(p.goalState?.phase).toBe('walking');
+    expect(p.goalState?.winMusicDelay).toBe(0.25);
     expect(p.x).toBeGreaterThan(initialX + 6);
     expect(p.facing).toBe(1);
 
