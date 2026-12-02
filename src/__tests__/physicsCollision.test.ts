@@ -429,7 +429,8 @@ describe('SWF hRect hitboxes & collision physics', () => {
     const state = createTestState('mario');
     const p = state.player;
     const initialX = p.x;
-    p.y = 359;
+    p.y = 408;
+    p.vy = 0;
     state.flagpole = {
       x: initialX,
       topY: 200,
@@ -437,19 +438,26 @@ describe('SWF hRect hitboxes & collision physics', () => {
       flagY: 300,
       triggered: true,
     };
+    state.castleDoor = { x: initialX + 200, y: 0 };
     p.goalState = { phase: 'sliding', timer: 0, flagY: 300 };
 
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
     expect(p.goalState?.phase).toBe('flag_delay');
-    expect(p.x).toBe(initialX + 6);
+    expect(p.x).toBe(initialX);
+    expect(p.y).toBe(408);
+    expect(p.facing).toBe(-1);
 
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.15, NOOP_CALLBACKS);
     expect(p.goalState?.phase).toBe('flag_delay');
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.15, NOOP_CALLBACKS);
     expect(p.goalState?.phase).toBe('walking');
+    expect(p.x).toBe(initialX + 6);
+    expect(p.facing).toBe(1);
 
-    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
-    expect(p.vx).toBe(CHAR_META.mario.walkSpeed);
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.3, NOOP_CALLBACKS);
+    expect(p.y).toBe(448);
+    expect(p.onGround).toBe(true);
+    expect(p.vx).toBeGreaterThan(0);
   });
 
   it('applies character-specific damage impulses instead of a generic knockback', () => {
