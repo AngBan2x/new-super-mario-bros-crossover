@@ -132,7 +132,9 @@ export const CHAR_META: Record<CharacterId, CharacterMeta> = {
     groundFriction: 0.075,
     skidFriction: 0.03,
     crouchFriction: 0.05,
-    runJumpPower: 700,
+    jumpSpeedNormal: 400,
+    jumpSpeedRun: 420,
+    jumpRunThreshold: 175,
     maxFallSpeed: 600,
     defaultSkins: [
       { skinNum: 0, name: 'SMB1 Classic', sourceGame: 'Super Mario Bros.', consoleTag: 'NES' },
@@ -177,7 +179,9 @@ export const CHAR_META: Record<CharacterId, CharacterMeta> = {
     groundFriction: 0.2,
     skidFriction: 0.33,
     crouchFriction: 0.15,
-    runJumpPower: 700,
+    jumpSpeedNormal: 370,
+    jumpSpeedRun: 430,
+    jumpRunThreshold: 175,
     maxFallSpeed: 480,
     defaultSkins: [
       { skinNum: 0, name: 'SMB1 / Lost Levels', sourceGame: 'SMB: The Lost Levels', consoleTag: 'FDS' },
