@@ -140,6 +140,22 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(state.player.x).toBe(150);
   });
 
+  it('matches Bowser framing and keeps the player at the right edge during exits', () => {
+    const exitState = createTestState('mario', 32);
+    exitState.cameraKeepPlayerOnRight = true;
+    exitState.player.x = 1000;
+    updateCamera(exitState, 1 / 60);
+    expect(exitState.cameraX).toBe(512);
+    expect(exitState.player.x - exitState.cameraX).toBe(488);
+
+    const bossState = createTestState('mario', 32);
+    bossState.player.x = 100;
+    bossState.enemies.push(makeEnemy('bowser', 350, 100));
+    updateCamera(bossState, 1 / 60);
+    expect(bossState.cameraX).toBeCloseTo(150 / 60, 5);
+    expect(bossState.cameraPlayerUncentered).toBe(true);
+  });
+
   it('preserves the original behind-ground layer for pipe Piranhas', () => {
     expect(makeEnemy('piranha_green', 100, 100).behindGround).toBe(true);
     expect(makeEnemy('piranha_red', 100, 100).behindGround).toBe(true);
