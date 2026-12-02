@@ -3,6 +3,7 @@ import { CHAR_META, DEFAULT_SETTINGS, TILE_SIZE } from '../data/catalog';
 import { handlePlayerCombat, updateProjectiles } from '../engine/combat';
 import { updateCamera } from '../engine/camera';
 import { updateEnemiesAndHazards } from '../engine/enemies';
+import { updateLevelClearPresentation } from '../engine/state';
 import { InputSnapshot } from '../engine/input';
 import { createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
 import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
@@ -138,6 +139,16 @@ describe('SWF hRect hitboxes & collision physics', () => {
     updateCamera(state, 0.5);
     expect(state.cameraX).toBe(50);
     expect(state.player.x).toBe(150);
+  });
+
+  it('raises the castle flag at the original 90px/s after gameplay ends', () => {
+    const state = createTestState();
+    state.mode = 'level_clear';
+    state.castleFlag = { x: 300, y: 100, endY: 73 };
+    updateLevelClearPresentation(state, 0.1);
+    expect(state.castleFlag.y).toBeCloseTo(95.5, 5);
+    for (let frame = 0; frame < 10; frame++) updateLevelClearPresentation(state, 1 / 60);
+    expect(state.castleFlag.y).toBe(73);
   });
 
   it('matches Bowser framing and keeps the player at the right edge during exits', () => {
