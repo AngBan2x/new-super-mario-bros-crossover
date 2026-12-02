@@ -332,3 +332,13 @@ No se declara paridad 1:1 de ninguno de estos subsistemas hasta comparar los cas
 - Se añadió una regresión que comprueba el cambio de fase, el desplazamiento y la espera completa de 300 ms.
 - Commits: `440fddf86cdbde53fb64868ea7eb0fde5e6992c1` (estado), `06499af957386c826285c3c0853ea9675a0fdfd9` (física) y `aa7bdb67a318494730c29f7255ac624bdf19b60b` (prueba).
 - **Pendiente:** la secuencia completa de victoria todavía requiere portar el retraso de 250 ms antes de la música de victoria, duración por personaje, bonus de tiempo, espera de fin de canción, desplazamiento especial de cámara y entrada al castillo. La secuencia de hacha/puente también necesita la sincronización y cámara originales.
+
+
+### Sexta revisión: plataformas de polea emparejadas
+
+- Se replicó el emparejamiento de `Platform.getPartnerStep1/2()`: cada plataforma `Pully` busca su esquina `pullyCornerLeft/Right`, selecciona la esquina adyacente en el orden original y enlaza la plataforma compañera.
+- El modelo conserva los límites verticales, el punto medio, el lado actual y la ocupación del jugador. Al pisar una de las plataformas, se aplica aceleración de 200 px/s² con límite de 275 px/s; la otra se mueve en sentido contrario. Al dejar de pisarlas, se aplica la fricción original `0.0006` y la velocidad se detiene por debajo de 20 px/s.
+- Al cargar el extremo inferior, ambas plataformas pasan a `PullyFalling` y usan la aceleración/límite de caída ya portados.
+- Se añadieron pruebas para el movimiento opuesto y la liberación de ambas plataformas.
+- Commits: `c65f35123a96585c608a4ef8f296bb944471e927` (modelo), `6089e6f42418eaf7e1e61a974f33ed2b99e00c56` (emparejamiento), `2c60cfa624e48167b48092e657cdde76fe8e78f6` (física) y `ceb65a0b4e61eaac51a04dad2c1161469bb04ea1` (prueba).
+- **Pendiente de validación visual:** la cuerda dinámica debe compararse con los clips `PullyRope` y `PullyRopeEnd` del SWF; el movimiento y el emparejamiento ya están representados, pero no se declara paridad visual completa.
