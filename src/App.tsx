@@ -354,8 +354,8 @@ export default function App() {
 
   const logoUrl = assets.assetsManifest?.logo || '/assets/extracted/images/exploding_rabbit_logo.png';
   const titleLogoUrl =
-    assets.assetsManifest?.spritesheetsByCid?.['127']?.url ||
-    '/assets/extracted/images/embedded_127.png';
+    assets.assetsManifest?.titleLogo ||
+    '/assets/extracted/images/title_logo.png';
 
   return (
     <div className="min-h-screen bg-[#0B0D12] text-[#F4F6FA] flex flex-col font-sans selection:bg-[#D94814]">
