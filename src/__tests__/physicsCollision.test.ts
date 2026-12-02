@@ -253,10 +253,11 @@ describe('SWF hRect hitboxes & collision physics', () => {
     exitState.player.vx = 0;
     exitState.player.x = 1000;
     updateCamera(exitState, 1 / 60);
-    expect(exitState.cameraX).toBe(0);
-    expect(exitState.cameraRightScrollOverride).toBeCloseTo(1000.5, 5);
+    expect(exitState.cameraX).toBe(512);
+    expect(exitState.cameraRightScrollPosition).toBeCloseTo(488.5, 5);
     updateCamera(exitState, 1 / 60);
-    expect(exitState.cameraX).toBeCloseTo(2, 5);
+    expect(exitState.player.x - exitState.cameraX).toBe(488);
+    expect(exitState.cameraRightScrollPosition).toBeCloseTo(486, 5);
 
     const bossState = createTestState('mario', 32);
     bossState.player.x = 100;
@@ -264,6 +265,35 @@ describe('SWF hRect hitboxes & collision physics', () => {
     updateCamera(bossState, 1 / 60);
     expect(bossState.cameraX).toBeCloseTo(150 / 60, 5);
     expect(bossState.cameraPlayerUncentered).toBe(true);
+  });
+
+  it('honors per-player camera offsets, persistent Bowser recentering and forced shifts', () => {
+    const offsetState = createTestState('mario', 32);
+    offsetState.player.x = 300;
+    offsetState.player.screenScrollPosOffset = 20;
+    updateCamera(offsetState, 1 / 60);
+    expect(offsetState.cameraX).toBe(64);
+
+    const recenterState = createTestState('mario', 32);
+    recenterState.cameraPlayerUncentered = true;
+    recenterState.cameraLeftScrollPosition = 51.2;
+    recenterState.cameraX = 100;
+    recenterState.player.x = 150;
+    updateCamera(recenterState, 0.1);
+    expect(recenterState.cameraLeftScrollPosition).toBeCloseTo(66.2, 5);
+    expect(recenterState.cameraX).toBeCloseTo(83.8, 5);
+    updateCamera(recenterState, 0.1);
+    expect(recenterState.cameraLeftScrollPosition).toBeCloseTo(81.2, 5);
+    expect(recenterState.cameraX).toBeCloseTo(68.8, 5);
+
+    const forcedState = createTestState('mario', 32);
+    forcedState.cameraScrollsLeft = false;
+    forcedState.cameraForceShiftToPlayer = true;
+    forcedState.player.x = 300;
+    updateCamera(forcedState, 1 / 60);
+    expect(forcedState.cameraX).toBe(60);
+    expect(forcedState.cameraScrollsLeft).toBe(false);
+    expect(forcedState.cameraForceShiftToPlayer).toBe(false);
   });
 
   it('preserves the original behind-ground layer for pipe Piranhas', () => {
