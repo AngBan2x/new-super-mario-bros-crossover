@@ -814,7 +814,7 @@ export function updatePlayerPhysics(
             p.onGround = true;
             p.onPlatform = true;
             p.x += plat.vx * dt;
-            if (plat.platformType.toLowerCase().includes('fall')) {
+            if (plat.platformType === 'StepFall' || plat.platformType === 'StepConstantRight') {
               plat.triggered = true;
             }
             break;
@@ -1058,28 +1058,58 @@ export function updatePlayerPhysics(
     }
   }
 
-  // Update Moving Platforms
+  // Platform.as defines distinct motion rules per platform type. Keep unknown
+  // types stationary rather than silently turning them into vertical waves.
   for (const plat of state.platforms) {
-    plat.phase += dt * 1.4;
     const prevPx = plat.x;
     const prevPy = plat.y;
-    const pt = plat.platformType.toLowerCase();
-    if (pt.includes('fall') && plat.triggered) {
-      plat.vy += 680 * dt;
-      plat.y += plat.vy * dt;
-    } else if (pt.includes('up')) {
-      plat.y -= 75 * dt;
-      if (plat.y < -32) plat.y = state.worldHeight + 16;
-    } else if (pt.includes('down')) {
-      plat.y += 75 * dt;
-      if (plat.y > state.worldHeight + 16) plat.y = -32;
-    } else if (pt.includes('horz') || pt.includes('horiz')) {
-      plat.x = plat.baseX + Math.sin(plat.phase) * 96;
-    } else {
-      plat.y = plat.baseY + Math.sin(plat.phase) * 72;
+    switch (plat.platformType) {
+      case 'ConstantFall':
+        plat.vy = 110;
+        plat.y += plat.vy * dt;
+        if (plat.y > state.worldHeight) plat.y = -plat.height;
+        break;
+      case 'ConstantRise':
+        plat.vy = -110;
+        plat.y += plat.vy * dt;
+        if (plat.y < -plat.height) plat.y = state.worldHeight;
+        break;
+      case 'StepFall':
+        if (plat.triggered) {
+          plat.vy = 225;
+          plat.y += plat.vy * dt;
+        } else {
+          plat.vy = 0;
+        }
+        break;
+      case 'StepConstantRight':
+        if (plat.triggered) {
+          plat.vx = 120;
+          plat.x += plat.vx * dt;
+        } else {
+          plat.vx = 0;
+        }
+        break;
+      case 'WaveHorizontal':
+        plat.phase += 1.5 * dt;
+        plat.x = plat.baseX + Math.sin(plat.phase) * 60;
+        break;
+      case 'WaveVertical':
+        plat.phase += dt;
+        plat.y = plat.baseY + Math.sin(plat.phase) * 150;
+        break;
+      case 'Pully':
+      case 'PullyFalling':
+      case 'FlagJump':
+      default:
+        // Pully requires a linked pair and corner/rope anchors. It is kept
+        // stationary until that relationship is represented in the level model.
+        break;
     }
-    plat.vx = (plat.x - prevPx) / Math.max(0.001, dt);
-    if (!pt.includes('fall')) {
+    if (plat.platformType !== 'StepConstantRight') {
+      plat.vx = (plat.x - prevPx) / Math.max(0.001, dt);
+    }
+    if (plat.platformType !== 'StepFall' && plat.platformType !== 'ConstantFall' && plat.platformType !== 'ConstantRise') {
       plat.vy = (plat.y - prevPy) / Math.max(0.001, dt);
     }
   }
