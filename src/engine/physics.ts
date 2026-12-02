@@ -599,9 +599,14 @@ export function updatePlayerPhysics(
           if (Math.abs(p.vx) < 40) p.vx = 0;
         }
 
-        const maxSpeed = input.run && !p.inWater && !p.crouching ? meta.runSpeed : meta.walkSpeed;
+        const runSpeedAllowed = input.run && !p.inWater && !p.crouching;
+        // Preserve run velocity briefly after releasing Run; AS3 decelerates it
+        // with FX_RUN_TO_WALK instead of clamping it instantly to walk speed.
+        const maxSpeed = runSpeedAllowed || (Math.abs(p.vx) > meta.walkSpeed && moveDir !== 0)
+          ? meta.runSpeed
+          : meta.walkSpeed;
         p.vx = Math.max(-maxSpeed, Math.min(maxSpeed, p.vx));
-        if (!input.run && Math.abs(p.vx) > meta.walkSpeed && moveDir !== 0) {
+        if (!runSpeedAllowed && Math.abs(p.vx) > meta.walkSpeed && moveDir !== 0) {
           p.vx *= Math.pow(0.02, dt);
         }
       } else {
