@@ -341,6 +341,7 @@ export function buildGameStateFromParsedLevel(params: {
   let flagpole: GameState['flagpole'] = null;
   let axe: GameState['axe'] = null;
   let castleDoor: GameState['castleDoor'] = null;
+  let castleFlag: GameState['castleFlag'] = null;
   let checkpoint: GameState['checkpoint'] = null;
 
   const difficulty: Difficulty = settings.difficulty;
@@ -414,7 +415,7 @@ export function buildGameStateFromParsedLevel(params: {
         axe = { x: centerX, y: bottomY, triggered: false };
       } else if (t === 'levelExit' || t === 'castleSmall' || t === 'castleBig' || t === 'peach' || t === 'toad') {
         if (t === 'levelExit' || t === 'peach' || t === 'toad') {
-          castleDoor = { x: centerX, y: SCREEN_HEIGHT };
+          castleDoor = { x: centerX, y: r * TILE_SIZE + shiftY };
         }
         if (t !== 'levelExit') {
           scenery.push({ token: t, col: c, row: r, x: c * TILE_SIZE + shiftX, y: r * TILE_SIZE + shiftY, mods: item.mods });
@@ -608,6 +609,18 @@ export function buildGameStateFromParsedLevel(params: {
   player.inWater = areaType === 'water' || Boolean(settings.cheats?.waterMode);
   if (exitPipeState) player.pipeState = exitPipeState;
 
+  // Original Level creates CastleFlag only for a flagpole/flag exit and
+  // positions it relative to the levelExit tile (not the castle sprite).
+  const hasGoalFlag = Boolean(flagpole) || scenery.some((sc) => sc.token.toLowerCase().includes('flag') && !sc.token.toLowerCase().includes('flagpole'));
+  const hasBigCastle = scenery.some((sc) => sc.token === 'castleBig');
+  if (castleDoor && hasGoalFlag && !hasBigCastle) {
+    castleFlag = {
+      x: castleDoor.x - TILE_SIZE * 1.5,
+      y: castleDoor.y - TILE_SIZE * 4,
+      endY: castleDoor.y - TILE_SIZE * 4.85,
+    };
+  }
+
   const worldWidth = cols * TILE_SIZE;
   const worldHeight = Math.max(SCREEN_HEIGHT, rows * TILE_SIZE);
 
@@ -643,6 +656,7 @@ export function buildGameStateFromParsedLevel(params: {
     flagpole,
     axe,
     castleDoor,
+    castleFlag,
     checkpoint,
     playerStart,
     player,
