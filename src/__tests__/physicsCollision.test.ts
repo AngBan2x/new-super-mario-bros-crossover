@@ -4,7 +4,7 @@ import { handlePlayerCombat, updateProjectiles } from '../engine/combat';
 import { updateEnemiesAndHazards } from '../engine/enemies';
 import { InputSnapshot } from '../engine/input';
 import { createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
-import { CORNER_ROUNDING_AMOUNT, canOccupyBox, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
+import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
 import { CharacterId, GameState, TileData, TileKind } from '../types';
 
 function emptyInput(overrides: Partial<InputSnapshot> = {}): InputSnapshot {
@@ -312,6 +312,29 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(cornerState.player.x + cornerState.player.width / 2).toBeLessThanOrEqual(6 * TILE_SIZE);
     expect(cornerState.player.vy).toBeLessThan(0);
     expect(cornerState.tiles[10][6].bumpOffset ?? 0).toBe(0);
+  });
+
+  it('applies character-specific damage impulses instead of a generic knockback', () => {
+    const cases = [
+      { character: 'mario', vx: 0, vy: 0 },
+      { character: 'luigi', vx: 0, vy: 0 },
+      { character: 'link', vx: -500, vy: 0 },
+      { character: 'samus', vx: -185, vy: -250 },
+      { character: 'simon', vx: -565, vy: -300 },
+      { character: 'ryu', vx: -150, vy: -385 },
+      { character: 'megaman', vx: -80, vy: 0 },
+      { character: 'bass', vx: -80, vy: 0 },
+    ] as const;
+
+    for (const item of cases) {
+      const state = createTestState(item.character, 20, 15, 1);
+      state.player.onGround = true;
+      state.player.vx = 0;
+      state.player.vy = 0;
+      damagePlayer(state, state.player.x + 100);
+      expect(state.player.vx).toBe(item.vx);
+      expect(state.player.vy).toBe(item.vy);
+    }
   });
 
   it('uses the original motion constants and activation rules for moving platforms', () => {
