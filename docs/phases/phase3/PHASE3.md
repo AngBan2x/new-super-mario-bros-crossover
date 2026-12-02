@@ -74,8 +74,8 @@ Orden sugerido (cada una deja el juego jugable y con pruebas; las dependencias e
 - [ ] 3F.3 Enredaderas (`Vine`) hacia areas de bonificacion.
 
 ### 3G. Checkpoints y reaparicion (antes de 3F; primero en la misma area)
-- [ ] 3G.1 `halfwayPoint`, `passedHw`, `HW_AREA`, `LOCKED_CP`, regla `shouldStartAtCheckPoint`, `startAtHalfwayPoint` (camara y eliminar enemigos cercanos).
-- [ ] 3G.2 **Selector minimo de dificultad** (facil/normal/dificil, debug), ya que afecta a checkpoints y a `HideOnDifficulties`.
+- [x] 3G.1 `halfwayPoint` (x del objeto, y = base de su casilla), `Game.passedHw` (se activa al cruzar x; sobrevive a las muertes; game over lo borra), regla `shouldStartAtCheckpoint = passedHw && (!LOCKED_CP || cheat || facil || dificil)`, reaparicion en el punto medio con la camara centrada alli (`Game.spawnPoint`). Pendiente de Fase 4: `destroyNearbyEnemies` (6 casillas) cuando existan enemigos; y `HW_AREA` distinta de la principal llega con 3F (cambio de area). Probado en `tests/checkpoint.ts`.
+- [x] 3G.2 **Selector minimo de dificultad**: tecla `D` cicla facil/normal/dificil, se guarda en `smbc.settings` y recarga el nivel (la dificultad decide objetos `HideOnDifficulties`, +100 de tiempo en facil y el checkpoint bloqueado). El tipo `Difficulty` se unifico en `levelParser.ts`. El menu real llega en la Fase 6.
 - [ ] 3G.3 `teleporter*` (niveles laberinto/bucle).
 - [ ] 3G.4 Revisar el reporte de reapariciones raras (P14) con todo esto en su sitio.
 

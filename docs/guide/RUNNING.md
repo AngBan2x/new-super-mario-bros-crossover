@@ -30,6 +30,7 @@ Sin `atlas.json` el juego no arranca. Las tablas de tema (`web/src/data/themeTab
 | T | siguiente grupo de tema del juego del skin (HUD: nombre y (tema,set)) |
 | I | muestra/oculta la pantalla de entradas (flechas, SALTO, CORRER) abajo a la izquierda; se enciende al pulsar |
 | U | alterna entre HUD sencillo y HUD de depuracion (con `?debug`); el HUD sencillo (puntos, monedas, vidas, mundo, tiempo) siempre se ve |
+| D | cicla la dificultad (facil/normal/dificil) y recarga el nivel; se guarda entre sesiones. Afecta al tiempo (+100 en facil), a los objetos `HideOnDifficulties` y a si el punto medio cuenta en niveles con `LOCKED_CP` |
 | V | dibuja el marco del sprite de Mario (magenta) y el borde izquierdo de la camara (cian); util para reportar la barra vertical |
 | `?debug&col=N` (columna inicial) y `?debug&level=2-1` (nivel) | coloca a Mario en la columna N (p. ej. `col=192` junto a la bandera) |
 

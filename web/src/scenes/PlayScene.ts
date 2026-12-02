@@ -7,7 +7,7 @@ import { ActorsView } from '../graphics/actorsView.ts';
 import { t } from '../i18n/index.ts';
 import { TILE } from '../core/tiles.ts';
 import { FixedStep } from '../core/fixedStep.ts';
-import { FPS_OPTIONS, loadSettings, saveSettings } from '../core/settings.ts';
+import { FPS_OPTIONS, DIFFICULTIES, loadSettings, saveSettings } from '../core/settings.ts';
 import { Mario, type Input } from '../entities/mario.ts';
 import { MarioSprite } from '../graphics/marioSprite.ts';
 import { Atlas, type AtlasData } from '../graphics/atlas.ts';
@@ -95,12 +95,12 @@ export class PlayScene extends Phaser.Scene {
   }
 
   create(): void {
-    const level = parseLevel(this.cache.text.get('lvl') as string, this.levelId);
+    const level = parseLevel(this.cache.text.get('lvl') as string, this.levelId, { difficulty: this.settings.difficulty });
     this.area = level.areas.get(level.mainArea)!;
     this.levelFullId = `${this.levelId}${this.area.id}`;
     this.atlas = new Atlas(this, this.cache.json.get('atlas') as AtlasData,
       { theme: 'src:theme0', map: 'src:map0', mario: 'src:mario0', enemy: 'src:enemy' });
-    this.play = new Game(this.area, { time: level.time, state: this.carry?.state });
+    this.play = new Game(this.area, { time: level.time, state: this.carry?.state, difficulty: this.settings.difficulty, lockedCp: level.lockedCp });
     this.world = this.play.world;
     this.mario = this.play.mario;
     this.view = new LevelView(this, this.atlas, this.area, this.world);
@@ -120,7 +120,7 @@ export class PlayScene extends Phaser.Scene {
       .setScrollFactor(0).setDepth(20);
 
     const kb = this.input.keyboard!;
-    this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,SHIFT,Z,F,W,DOWN,G,H,K,N,T,OPEN_BRACKET,CLOSED_BRACKET,V,I,U') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,SHIFT,Z,F,W,DOWN,G,H,K,N,T,OPEN_BRACKET,CLOSED_BRACKET,V,I,U,D') as Record<string, Phaser.Input.Keyboard.Key>;
     this.applySettings();
     this.cameras.main.setBounds(0, 0, this.area.cols * TILE, VIEW_H);
     this.useSkin(this.skin);
@@ -272,7 +272,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private respawn(): void {
-    this.cameraX = Math.max(0, Math.min(this.start.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W));
+    this.cameraX = Math.max(0, Math.min(this.play.spawnPoint.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W));
   }
 
   private applySettings(): void {
@@ -291,6 +291,13 @@ export class PlayScene extends Phaser.Scene {
     if (JD(this.keys.OPEN_BRACKET!) && i > 0) { this.settings.fps = FPS_OPTIONS[i - 1]!; changed = true; }
     if (JD(this.keys.CLOSED_BRACKET!) && i < FPS_OPTIONS.length - 1) { this.settings.fps = FPS_OPTIONS[i + 1]!; changed = true; }
     if (changed) this.applySettings();
+    // Minimal difficulty selector (the real menu comes in Phase 6): changing it reloads the level, since
+    // difficulty decides which objects exist and the clock bonus.
+    if (JD(this.keys.D!)) {
+      this.settings.difficulty = DIFFICULTIES[(DIFFICULTIES.indexOf(this.settings.difficulty) + 1) % DIFFICULTIES.length]!;
+      saveSettings(this.settings);
+      this.scene.restart({ level: this.levelId });
+    }
   }
 
   /** Instante (performance.now) del ultimo update, para medir el tiempo real transcurrido. */
@@ -360,7 +367,7 @@ export class PlayScene extends Phaser.Scene {
     if (this.debug && this.showInput) this.drawInputs();
     this.updateHud();
     this.hud.setVisible(this.showDebugHud || !this.debug).setText(
-      `fps max ${this.settings.fps} ([ ]) · frameskip ${this.settings.frameskip ? 'ON' : 'OFF'} (F) · pared izq. ${this.settings.leftWall ? 'ON' : 'OFF'} (W)\n` +
+      `${t('hud.difficulty')} ${t(`diff.${this.settings.difficulty}`)} (D) · fps max ${this.settings.fps} ([ ]) · frameskip ${this.settings.frameskip ? 'ON' : 'OFF'} (F) · pared izq. ${this.settings.leftWall ? 'ON' : 'OFF'} (W)\n` +
       '← → mover · ↓ agacharse · Shift/Z correr · Espacio/↑ saltar' +
       (this.debug
         ? `\nDEBUG: G crecer · H golpe · K morir · N skin · T tema · V marco · U HUD\n${m.power} ${m.phase} · vx ${m.vx.toFixed(0)}\n` +

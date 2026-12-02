@@ -2,7 +2,7 @@
  * Game = one play session of an area: world + Mario + state, advanced one fixed step at a time.
  * The scene only feeds input and draws; tests drive this class directly (no Phaser).
  */
-import type { Area } from './levelParser.ts';
+import type { Area, Difficulty } from './levelParser.ts';
 import { World } from './world.ts';
 import { GameState, INITIAL_LIVES } from './gameState.ts';
 import { Mario, type Input } from '../entities/mario.ts';
@@ -16,7 +16,7 @@ import { TILE } from './tiles.ts';
 /** StatManager.TIME_LEFT_INT: one time unit lasts 397 ms. */
 export const TIME_UNIT_MS = 397;
 
-export type Difficulty = 'easy' | 'normal' | 'hard';
+export type { Difficulty };
 /** StatManager: easy gives +100 time units. (VERY_EASY, +200, is not offered.) */
 export const EXTRA_TIME: Record<Difficulty, number> = { easy: 100, normal: 0, hard: 0 };
 
@@ -27,6 +27,10 @@ export interface GameOptions {
   difficulty?: Difficulty;
   /** Starting position (feet centre), usually the playerStart. */
   start?: { x: number; y: number };
+  /** Level LOCKED_CP attribute: the halfway point only counts on easy/hard (or with `extraCheckpoints`). */
+  lockedCp?: boolean;
+  /** Cheats.extraCheckpoints: the halfway point always counts. */
+  extraCheckpoints?: boolean;
 }
 
 /** End-of-level sequence: play -> flag (slide) -> walk (to the castle) -> timeScore -> castle (flag up) -> complete. */
@@ -47,6 +51,10 @@ export class Game {
   timeUp = false;
   /** The clock stops when the flag is touched (Phase 3E). */
   clockRunning = true;
+  /** StatManager.passedHw: Mario has crossed the halfway point; kept across deaths, cleared by game over. */
+  passedHw = false;
+  private readonly lockedCp: boolean;
+  private readonly extraCheckpoints: boolean;
   private readonly levelTime: number;
   private timeAcc = 0;
   stage: Stage = 'play';
@@ -58,6 +66,8 @@ export class Game {
     this.area = area;
     this.state = opts.state ?? new GameState();
     this.difficulty = opts.difficulty ?? 'normal';
+    this.lockedCp = opts.lockedCp ?? false;
+    this.extraCheckpoints = opts.extraCheckpoints ?? false;
     this.levelTime = (opts.time ?? 400) + EXTRA_TIME[this.difficulty];
     this.state.time = this.levelTime;
     this.world = new World(area, this.state);
@@ -70,6 +80,7 @@ export class Game {
   step(dt: number, input: Input): void {
     if (this.stage !== 'play') input = this.sequenceInput();
     this.mario.step(dt, input);
+    this.checkHalfway();
     processHeadHits(this.world, this.mario.headHits, this.mario.x, this.mario.brickState);
     this.collect();
     this.checkFlag();
@@ -78,6 +89,28 @@ export class Game {
     if (this.mario.freezesWorld) return;
     this.world.update(dt);
     this.tickClock(dt);
+  }
+
+  /** Level.shouldStartAtCheckPoint: easy/hard (or the cheat) ignore LOCKED_CP; on normal a locked level restarts from the beginning. */
+  get shouldStartAtCheckpoint(): boolean {
+    return this.passedHw && (!this.lockedCp || this.extraCheckpoints || this.difficulty === 'hard' || this.difficulty === 'easy');
+  }
+
+  /** Halfway point (feet position): x = the object's x, y = the bottom of its tile (Level.as hwPnt). */
+  get halfwayPoint(): { x: number; y: number } | null {
+    const h = this.world.byKind('halfwayPoint')[0];
+    return h ? { x: h.x, y: (h.row + 1) * TILE } : null;
+  }
+
+  /** Where Mario (re)appears: the halfway point if it counts, else the start. */
+  get spawnPoint(): { x: number; y: number } {
+    return (this.shouldStartAtCheckpoint && this.halfwayPoint) || this.start;
+  }
+
+  private checkHalfway(): void {
+    if (this.passedHw || this.stage !== 'play' || !this.mario.alive) return;
+    const h = this.halfwayPoint;
+    if (h && this.mario.x >= h.x) this.passedHw = true;
   }
 
   /** 3C.4: loose coins touched by Mario. */
@@ -172,6 +205,7 @@ export class Game {
     this.state.loseLife();
     if (this.state.lives <= 0) {
       Object.assign(this.state, { coins: 0, score: 0, lives: INITIAL_LIVES });
+      this.passedHw = false;
       this.restart();
       return 'gameOver';
     }
@@ -184,7 +218,9 @@ export class Game {
     this.world = new World(this.area, this.state);
     this.mario.attach(this.world);
     this.hookWorld();
-    this.mario.reset(this.start.x, this.start.y);
+    const sp = this.spawnPoint;
+    this.mario.reset(sp.x, sp.y);
+    // Phase 4: Level.destroyNearbyEnemies removes enemies within 6 tiles of the halfway spawn.
     this.state.time = this.levelTime;
     this.timeAcc = 0; this.timeUp = false; this.clockRunning = true; this.stage = 'play'; this.stageTime = 0;
   }
