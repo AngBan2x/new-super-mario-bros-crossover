@@ -368,6 +368,8 @@ export interface HeroEntity {
   crouching: boolean;
   /** Mario/Luigi keep their crouch pose and low hitbox during a crouch jump. */
   crouchJump?: boolean;
+  /** Original Character.screenScrollPosOffset, applied only to camera threshold checks. */
+  screenScrollPosOffset?: number;
   morphBall: boolean;
   climbingVine: boolean;
   wallClinging: boolean;
@@ -630,6 +632,9 @@ export interface GameState {
   cameraPlayerUncentered?: boolean;
   cameraRightScrollOverride?: number;
   cameraLeftScrollOverride?: number;
+  cameraLeftScrollPosition?: number;
+  cameraRightScrollPosition?: number;
+  cameraForceShiftToPlayer?: boolean;
   cameraKeepPlayerOnRight?: boolean;
   cameraAutoScroll?: boolean;
   cameraAutoScrollSpeed?: number;
