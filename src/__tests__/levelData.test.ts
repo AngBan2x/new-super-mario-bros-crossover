@@ -92,6 +92,9 @@ describe('levelData XML parser & auto-tiler', () => {
     });
     expect(state.platforms).toHaveLength(2);
     expect(state.platforms.map((platform) => platform.platformType)).toEqual(['Pully', 'Pully']);
+    // AS3 places the 3-tile clip around its center pivot at cell center.
+    expect(state.platforms.map((platform) => platform.x)).toEqual([32, 224]);
+    expect(state.platforms.map((platform) => platform.anchorX)).toEqual([64, 256]);
     expect(state.scenery.filter((item) => item.token.toLowerCase().includes('pullycorner')).map((item) => [item.token, item.col])).toEqual([
       ['pullyCornerLeft', 2],
       ['pullyCornerRight', 8],
