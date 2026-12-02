@@ -683,6 +683,30 @@ function drawEntityAnchorDiagnostics(
   };
 
   drawAnchor(player.x, player.y, player.width, player.height, '#00FFFF', 'PLAYER');
+
+  // Horizontal collision diagnostics: show the exact AABB edges and tile columns.
+  const leftEdge = player.x - player.width / 2;
+  const rightEdge = player.x + player.width / 2;
+  const leftCol = Math.floor(leftEdge / TILE_SIZE);
+  const rightCol = Math.floor(rightEdge / TILE_SIZE);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#22D3EE';
+  ctx.beginPath();
+  ctx.moveTo(leftEdge, player.y - player.height);
+  ctx.lineTo(leftEdge, player.y);
+  ctx.stroke();
+  ctx.strokeStyle = '#F97316';
+  ctx.beginPath();
+  ctx.moveTo(rightEdge, player.y - player.height);
+  ctx.lineTo(rightEdge, player.y);
+  ctx.stroke();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '10px monospace';
+  ctx.fillText(
+    `x=${player.x.toFixed(1)} L=${leftEdge.toFixed(1)}(c${leftCol}) R=${rightEdge.toFixed(1)}(c${rightCol})`,
+    player.x + player.width / 2 + 8,
+    player.y - player.height - 14
+  );
   for (const enemy of enemies) {
     if (enemy.x < player.x - SCREEN_WIDTH || enemy.x > player.x + SCREEN_WIDTH) continue;
     drawAnchor(enemy.x, enemy.y, enemy.width, enemy.height, '#FF40FF', enemy.kind);
