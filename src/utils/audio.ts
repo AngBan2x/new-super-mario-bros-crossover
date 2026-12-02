@@ -69,11 +69,22 @@ export type SoundCue =
   | 'freeze';
 
 const EXTRACTED_BUFFER_MAP: Partial<Record<SoundCue, string>> = {
+  jump: 'MarioJumpSmallSnd',
+  bigJump: 'MarioJumpBigSnd',
   linkJump: 'LinkJumpSnd',
   boomerang: 'LinkBoomerangSnd',
   cursor: 'GameCharacterSelectCursorSnd',
   points: 'GamePointsSnd',
   bridgeBreak: 'GameBridgeBreakSnd',
+  brickBreak: 'GameBrickBreakSnd',
+  coin: 'GameCoinSnd',
+  powerupAppear: 'GameItemAppearSnd',
+  powerup: 'GamePowerUpSnd',
+  pipe: 'GamePipeSnd',
+  flagpole: 'GameFlagPoleSnd',
+  stomp: 'GameStompSnd',
+  vine: 'GameVineSnd',
+  fireball: 'MarioFireballSnd',
   billShot: 'BillNormalShotSnd',
   billMachine: 'BillMachineGunSnd',
   screwCrusher: 'MegaManScrewCrusherSnd',
@@ -81,6 +92,27 @@ const EXTRACTED_BUFFER_MAP: Partial<Record<SoundCue, string>> = {
   samusShot: 'SamusLongBeamSnd',
   samusIce: 'SamusIceBeamSnd',
   samusStep: 'SamusStepSnd',
+};
+
+// Per-sound levels from the original SoundInfo.INFO_DCT, expressed in dB.
+const EXTRACTED_SOUND_DB: Partial<Record<SoundCue, number>> = {
+  jump: -13,
+  bigJump: 0,
+  cursor: 10,
+  points: -14,
+  brickBreak: -10,
+  coin: -15,
+  powerupAppear: 5,
+  powerup: -8,
+  pipe: -4,
+  flagpole: -5,
+  stomp: -4,
+  billShot: -12,
+  billMachine: -12,
+  screwCrusher: -10,
+  waterShield: -10,
+  samusIce: 0,
+  bridgeBreak: 0,
 };
 
 class SoundManager {
@@ -160,7 +192,7 @@ class SoundManager {
         const src = ctx.createBufferSource();
         src.buffer = buf;
         const g = ctx.createGain();
-        g.gain.value = this.sfxVolume * 0.75;
+        g.gain.value = this.sfxVolume * Math.pow(10, (EXTRACTED_SOUND_DB[cue] ?? 0) / 20);
         src.connect(g);
         g.connect(ctx.destination);
         src.start();
