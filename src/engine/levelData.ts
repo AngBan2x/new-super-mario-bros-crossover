@@ -107,6 +107,10 @@ export function parseLevelDataXml(xmlText: string): Map<string, ParsedLevel> {
   const sanitized = sanitizeSmbcXml(xmlText);
   const parser = new DOMParser();
   const doc = parser.parseFromString(sanitized, 'text/xml');
+  const parseError = doc.getElementsByTagName('parsererror')[0];
+  if (parseError) {
+    throw new Error(`Invalid SMBC level XML: ${parseError.textContent?.trim() || 'XML parser error'}`);
+  }
   const map = new Map<string, ParsedLevel>();
 
   const levelEls = doc.getElementsByTagName('LEVEL');
@@ -197,6 +201,9 @@ export async function loadCampaignLevels(campaignId: CampaignId): Promise<Map<st
     throw new Error(`Campaign XML missing (received HTML fallback): ${urlMap[campaignId]}`);
   }
   const parsed = parseLevelDataXml(text);
+  if (parsed.size === 0) {
+    throw new Error(`Campaign XML contains no levels: ${urlMap[campaignId]}`);
+  }
   xmlCache.set(campaignId, parsed);
   return parsed;
 }
