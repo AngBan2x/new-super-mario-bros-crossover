@@ -51,7 +51,7 @@ Valores verificados en `Mario.as`, `Luigi.as` y `MarioBase.as`:
 ### Banner TitleBmp
 - El extractor recorta el UV `[247, 7, 204, 125]` del bitmap CID 127 y publica el recurso como `titleLogo`.
 - App y menús usan la imagen recortada, no la hoja completa.
-- Los recursos/manifiestos son locales y no versionados: hay que volver a ejecutar el extractor para generar `title_logo.png` y actualizar `assets-manifest.json`.
+- Los recursos/manifiestos son locales y no versionados: la extracción completada en Codespaces genera `title_logo.png` y actualiza `assets-manifest.json`.
 
 ## Verificación pendiente
 No se afirma que estos cambios estén probados en ejecución. En Codespaces:
@@ -68,10 +68,11 @@ No se afirma que estos cambios estén probados en ejecución. En Codespaces:
 - `npm run lint`: `tsc --noEmit` terminó sin errores.
 - `npm run build`: Vite produjo el bundle de producción correctamente.
 - La búsqueda local reportó `./original/smbc-original-extracted.swf`, sin archivos listados en `assets/audio/seq/` ni banco de sonidos separado.
-- El intento de extracción falló porque se ejecutó literalmente el marcador `/ruta/al/original.swf`; no llegó a procesar el SWF. Comando correcto: `python3 scripts/extract_smbc_assets.py ./original/smbc-original-extracted.swf`.
-- Estos resultados fueron proporcionados por el usuario; no se ejecutaron desde esta sesión. El build/test/lint sí están confirmados en el entorno local del usuario, pero la extracción y `--check` siguen pendientes.
+- El primer intento de extracción usó el marcador `/ruta/al/original.swf` y falló; se corrigió usando `./original/smbc-original-extracted.swf` y la extracción terminó correctamente.
+- La extracción y la verificación `--check` se completaron en Codespaces según la salida compartida por el usuario: 573 PNG, 267 hojas BmdInfo, 289 fondos, 189 manifiestos de MovieClip, 12 clips SFX y campañas `smb` (33 niveles/62 áreas), `lostLevels` (52/110) y `special` (32/74). El extractor validó el payload SWF auténtico y reportó los recursos extraídos verificados. No se ejecutó desde esta sesión.
 
 ## Próxima investigación
+- Auditar la cobertura de datos de campaña y que el juego pueda cargar/seleccionar áreas de las tres campañas extraídas; la extracción exitosa no valida todavía la navegación ni el gameplay de cada nivel.
 - Completar los estados especiales de scroll; el seguimiento bidireccional por umbral predeterminado ya está portado.
 - Portar el orden de dibujo por flags AS3 reales, no solo por tokens.
 - Completar la animación temporal de la bandera del castillo y auditar coordenadas de castillo/estado de final de nivel.
