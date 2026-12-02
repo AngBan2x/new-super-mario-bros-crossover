@@ -322,6 +322,7 @@ export function updatePlayerPhysics(
 ): void {
   const p = state.player;
   const meta = CHAR_META[p.type];
+  const wasGrounded = p.onGround || p.onPlatform;
 
   // Update block bump animations & bridge collapse
   for (let r = 0; r < state.rows; r++) {
@@ -648,8 +649,8 @@ export function updatePlayerPhysics(
         p.vx = -p.wallSide * 240;
         p.facing = (-p.wallSide) as 1 | -1;
         soundManager.playSound('jump');
-      } else if (p.coyoteTimer > 0 || p.jumpsRemaining > 0) {
-        if (p.coyoteTimer <= 0) {
+      } else if (p.onGround || p.onPlatform || p.jumpsRemaining > 0) {
+        if (!p.onGround && !p.onPlatform) {
           p.jumpsRemaining = Math.max(0, p.jumpsRemaining - 1);
         } else {
           p.jumpsRemaining = Math.max(0, p.maxJumps - 1);
@@ -906,6 +907,13 @@ export function updatePlayerPhysics(
         spr.compressTimer = 0.25;
         soundManager.playSound('spring');
       }
+    }
+
+    // Walking off a ledge does not grant a fresh jump. Keep only explicit
+    // extra-air-jump charges (e.g. character abilities/powerups).
+    if (wasGrounded && !p.onGround && !p.onPlatform && p.vy >= 0) {
+      p.jumpsRemaining = Math.max(0, p.maxJumps - 1);
+      p.coyoteTimer = 0;
     }
 
     // Walk animation step
