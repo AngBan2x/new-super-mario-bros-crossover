@@ -508,7 +508,8 @@ export function updatePlayerPhysics(
         p.goalState.winMusicRemaining = (WIN_SONG_DURATIONS_MS[p.type] ?? 5400) / 1000 + 1;
       }
     } else if (p.goalState.winMusicRemaining !== undefined && p.goalState.winMusicRemaining > 0) {
-      p.goalState.winMusicRemaining = Math.max(0, p.goalState.winMusicRemaining - dt);
+      const remainingMusic = p.goalState.winMusicRemaining - dt;
+      p.goalState.winMusicRemaining = remainingMusic <= 1e-6 ? 0 : remainingMusic;
     }
     if (p.goalState.phase === 'done') {
       if (p.goalState.waitForWinMusic && p.goalState.winMusicDelay === undefined && (p.goalState.winMusicRemaining ?? 0) <= 0) {
