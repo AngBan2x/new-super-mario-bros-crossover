@@ -399,7 +399,7 @@ export function buildGameStateFromParsedLevel(params: {
             x: c * TILE_SIZE + TILE_SIZE / 2,
             topY: r * TILE_SIZE,
             bottomY: (rows - 3) * TILE_SIZE,
-            flagY: r * TILE_SIZE + 12,
+            flagY: r * TILE_SIZE + 16,
             triggered: false,
           };
         } else {
@@ -414,10 +414,10 @@ export function buildGameStateFromParsedLevel(params: {
         axe = { x: centerX, y: bottomY, triggered: false };
       } else if (t === 'levelExit' || t === 'castleSmall' || t === 'castleBig' || t === 'peach' || t === 'toad') {
         if (t === 'levelExit' || t === 'peach' || t === 'toad') {
-          castleDoor = { x: centerX, y: bottomY };
+          castleDoor = { x: c * TILE_SIZE + shiftX, y: SCREEN_HEIGHT };
         }
         if (t !== 'levelExit') {
-          scenery.push({ token: t, col: c, row: r, x: centerX, y: bottomY, mods: item.mods });
+          scenery.push({ token: t, col: c, row: r, x: c * TILE_SIZE + shiftX, y: r * TILE_SIZE + shiftY, mods: item.mods });
         }
       } else if (t === 'pipeTransporterGlobalVert' || t === 'pipeTransporterGlobalVertEnd') {
         pipeWarps.push({
@@ -565,7 +565,7 @@ export function buildGameStateFromParsedLevel(params: {
         t !== 'vineStart' &&
         t !== 'levelExit'
       ) {
-        scenery.push({ token: t, col: c, row: r, x: centerX, y: bottomY, mods: item.mods });
+        scenery.push({ token: t, col: c, row: r, x: c * TILE_SIZE + shiftX, y: r * TILE_SIZE + shiftY, mods: item.mods });
       }
     }
   }
