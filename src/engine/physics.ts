@@ -755,28 +755,6 @@ export function updatePlayerPhysics(
       p.hoverFuel = Math.max(0, p.hoverFuel - 48 * dt);
     }
 
-    // Carry the hero by the exact displacement of the platform that supported
-    // them on the previous frame. Platform updates run after player collision,
-    // so velocity-only carry loses motion and lets the hero drift off the sprite.
-    if (p.onPlatform && p.standingPlatformId) {
-      const support = state.platforms.find((platform) => platform.id === p.standingPlatformId);
-      if (support) {
-        p.x += support.x - (p.standingPlatformX ?? support.x);
-        p.y += support.y - (p.standingPlatformY ?? support.y);
-        p.standingPlatformX = support.x;
-        p.standingPlatformY = support.y;
-      } else {
-        p.standingPlatformId = undefined;
-        p.standingPlatformX = undefined;
-        p.standingPlatformY = undefined;
-        p.onPlatform = false;
-      }
-    } else if (!p.onPlatform && p.standingPlatformId) {
-      p.standingPlatformId = undefined;
-      p.standingPlatformX = undefined;
-      p.standingPlatformY = undefined;
-    }
-
     // Gravity
     const grav = p.inWater ? meta.gravity * 0.34 : p.wallClinging ? 140 : meta.gravity;
     if (!p.jumpRise) {
@@ -1263,6 +1241,24 @@ export function updatePlayerPhysics(
     }
     if (plat.platformType !== 'StepFall' && plat.platformType !== 'ConstantFall' && plat.platformType !== 'ConstantRise') {
       plat.vy = (plat.y - prevPy) / Math.max(0.001, dt);
+    }
+  }
+
+  // Platforms update after player collision in this port. Apply their exact
+  // post-collision displacement now so the hero ends each frame on the visible
+  // platform, matching the original Level loop's updateGround-before-collision order.
+  if (p.onPlatform && p.standingPlatformId) {
+    const support = state.platforms.find((platform) => platform.id === p.standingPlatformId);
+    if (support) {
+      p.x += support.x - (p.standingPlatformX ?? support.x);
+      p.y += support.y - (p.standingPlatformY ?? support.y);
+      p.standingPlatformX = support.x;
+      p.standingPlatformY = support.y;
+    } else {
+      p.onPlatform = false;
+      p.standingPlatformId = undefined;
+      p.standingPlatformX = undefined;
+      p.standingPlatformY = undefined;
     }
   }
 
