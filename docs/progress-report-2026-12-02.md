@@ -536,3 +536,6 @@ No se marca el port como terminado: estos puntos siguen siendo brechas funcional
 
 
 - Commits de fidelidad de fuegos artificiales: `c1c827d68c26fd8d882b619e69a6a8f00f4e827c` (duración y sonido de cañón). CI posterior: 51/51 pruebas, TypeScript y build aprobados.
+
+
+- El renderer intenta ahora dibujar el símbolo SWF original `Firework`, avanzando sus frames cada 115 ms como `AnimationTimers.DEL_VERY_SLOW`; conserva la explosión geométrica como fallback si el clip no está presente en el manifiesto extraído. Commits: `3998e000f19340e85d52c5d43a4dbf24e2e5d81c` y `d72347427d568adfd4c66aec2e3f1dc6ea804283`.
