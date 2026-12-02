@@ -324,6 +324,8 @@ describe('SWF hRect hitboxes & collision physics', () => {
       { character: 'ryu', vx: -150, vy: -385 },
       { character: 'megaman', vx: -80, vy: 0 },
       { character: 'bass', vx: -80, vy: 0 },
+      { character: 'sophia', vx: -1000, vy: 0 },
+      { character: 'bill', vx: 0, vy: 0 },
     ] as const;
 
     for (const item of cases) {
