@@ -356,3 +356,10 @@ No se declara paridad 1:1 de ninguno de estos subsistemas hasta comparar los cas
 - `Platform.setCharOnPlat()` mueve `StepConstantRight` en el mismo frame en que se activa. El port ahora desplaza también al jugador en ese primer frame, sin esperar al siguiente ciclo de colisión.
 - Se añadió una regresión que comprueba que plataforma y jugador avanzan juntos desde la activación.
 - Commits: `522e3d9a7b209f76c196961fe877acac7fdd5f2a` (física) y `406847e982ef02d8ccd208c77b6b03aa3282bc62` (prueba).
+
+
+#### Límites de reinicio de plataformas constantes
+
+- Se ajustó el reinicio de `ConstantRise/Fall` al ancla de medio alto del clip (`GLOB_STG_TOP - hHeight`), no a la altura completa de la plataforma.
+- Se añadieron pruebas para ambos extremos del recorrido.
+- Commits: `760e7bbac17a8d43685bbf03ec111a480ed8c58c` (física) y `51c218375e97558736a01fd25944f3d65b1dcb13` (prueba).
