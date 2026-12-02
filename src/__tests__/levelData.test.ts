@@ -91,6 +91,11 @@ describe('levelData XML parser & auto-tiler', () => {
       settings: DEFAULT_SETTINGS,
     });
     expect(state.platforms).toHaveLength(2);
+    expect(state.platforms.map((platform) => platform.platformType)).toEqual(['Pully', 'Pully']);
+    expect(state.scenery.filter((item) => item.token.toLowerCase().includes('pullycorner')).map((item) => [item.token, item.col])).toEqual([
+      ['pullyCornerLeft', 2],
+      ['pullyCornerRight', 8],
+    ]);
     expect(state.platforms[0].pulleyPartnerId).toBe(state.platforms[1].id);
     expect(state.platforms[1].pulleyPartnerId).toBe(state.platforms[0].id);
     expect(state.platforms[0].pulleyYMid).toBe(64);
