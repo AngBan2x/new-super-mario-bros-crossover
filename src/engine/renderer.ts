@@ -403,7 +403,7 @@ function drawTile(
   }
 
   if (tile.used) {
-    const drew = assets.drawClipFrame(ctx, 'ItemBlock', 'hitResting', cx, botY, env);
+    const drew = assets.drawClipFrame(ctx, 'ItemBlock', 'hitResting', x, y, env);
     if (drew) return;
     ctx.fillStyle = '#78350F';
     ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
@@ -414,7 +414,7 @@ function drawTile(
 
   if (tile.kind === 'qblock') {
     const frame = Math.floor(elapsed * 5) % 3;
-    const drew = assets.drawClipFrame(ctx, 'ItemBlock', frame, cx, botY, env);
+    const drew = assets.drawClipFrame(ctx, 'ItemBlock', frame, x, y, env);
     if (drew) return;
     ctx.fillStyle = '#F59E0B';
     ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
@@ -429,7 +429,7 @@ function drawTile(
   }
 
   if (tile.kind === 'brick') {
-    const drew = assets.drawClipFrame(ctx, 'Brick', 0, cx, botY, env);
+    const drew = assets.drawClipFrame(ctx, 'Brick', 0, x, y, env);
     if (drew) return;
     ctx.fillStyle = '#B45309';
     ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
@@ -439,7 +439,7 @@ function drawTile(
   }
 
   if (tile.kind === 'bridge') {
-    const drew = assets.drawClipFrame(ctx, 'BowserBridge', 'normal', cx, botY, env);
+    const drew = assets.drawClipFrame(ctx, 'BowserBridge', 'normal', x, y, env);
     if (drew) return;
     ctx.fillStyle = '#92400E';
     ctx.fillRect(x, y, TILE_SIZE, 14);
@@ -447,13 +447,13 @@ function drawTile(
   }
 
   if (tile.token === 'groundBillBlasterTop') {
-    const drewCanon = assets.drawClipFrame(ctx, 'Canon', 0, cx, botY, env);
+    const drewCanon = assets.drawClipFrame(ctx, 'Canon', 0, x, y, env);
     if (drewCanon) return;
   }
 
   if (tile.kind.startsWith('pipe') || tile.kind === 'blaster') {
     const simpleLabel = tile.variant || tile.token;
-    const drew = assets.drawClipFrame(ctx, 'SimpleGround', simpleLabel, cx, botY, env);
+    const drew = assets.drawClipFrame(ctx, 'SimpleGround', simpleLabel, x, y, env);
     if (drew) return;
     ctx.fillStyle = tile.kind === 'blaster' ? '#334155' : '#16A34A';
     ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
