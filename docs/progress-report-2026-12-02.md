@@ -477,3 +477,12 @@ No se marca el port como terminado: estos puntos siguen siendo brechas funcional
 - Commit de prueba final: `b862c1eea62a2c95e4a6c66b9856ffec33cc2be9`.
 
 **Validación CI del estado consolidado `b862c1e`:** 43/43 pruebas aprobadas en 5 archivos, TypeScript y build correctos.
+
+
+### Novena revisión: transporte continuo sobre plataformas móviles
+
+- Se detectó una brecha en el orden temporal del motor web: la colisión del jugador se resuelve antes de actualizar el movimiento de las plataformas. El código anterior solo aplicaba una fracción de velocidad al aterrizar; en los frames siguientes no conservaba la posición relativa del jugador respecto a la plataforma.
+- Ahora el jugador registra qué plataforma lo sostiene y la posición de esa plataforma en el último frame. Antes de integrar su movimiento, aplica el desplazamiento real `Δx/Δy` de la plataforma, no una velocidad aproximada. Esto cubre plataformas horizontales, verticales, StepFall, nubes StepConstantRight y poleas.
+- El vínculo se elimina al saltar, abandonar el soporte, aterrizar en suelo sólido o perderse la plataforma; por tanto, no se arrastra al jugador después de dejar el borde.
+- Las pruebas verifican el transporte continuo de StepConstantRight y StepFall a través de varios frames.
+- Commits: `0685eeaf65dc2b38f32375241d1bcce33a08cebf` (estado de soporte), `9f359631619a37fe75b67ef855e39a555079cf91` (física) y `2172f1527d559eb7056a310de1e550e01e54f459` (regresión).
