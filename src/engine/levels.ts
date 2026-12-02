@@ -415,7 +415,7 @@ export function buildGameStateFromParsedLevel(params: {
         axe = { x: centerX, y: bottomY, triggered: false };
       } else if (t === 'levelExit' || t === 'castleSmall' || t === 'castleBig' || t === 'peach' || t === 'toad') {
         if (t === 'levelExit' || t === 'peach' || t === 'toad') {
-          castleDoor = { x: centerX, y: r * TILE_SIZE + shiftY };
+          castleDoor = { x: c * TILE_SIZE + shiftX, y: r * TILE_SIZE + shiftY };
         }
         if (t !== 'levelExit') {
           scenery.push({ token: t, col: c, row: r, x: c * TILE_SIZE + shiftX, y: r * TILE_SIZE + shiftY, mods: item.mods });
@@ -615,7 +615,7 @@ export function buildGameStateFromParsedLevel(params: {
   const hasBigCastle = scenery.some((sc) => sc.token === 'castleBig');
   if (castleDoor && hasGoalFlag && !hasBigCastle) {
     castleFlag = {
-      x: castleDoor.x - TILE_SIZE * 1.5,
+      x: castleDoor.x - TILE_SIZE,
       y: castleDoor.y - TILE_SIZE * 4,
       endY: castleDoor.y - TILE_SIZE * 4.85,
     };
