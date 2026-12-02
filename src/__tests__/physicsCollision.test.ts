@@ -390,6 +390,9 @@ describe('SWF hRect hitboxes & collision physics', () => {
     };
     waveState.platforms.push(horizontal, vertical);
     updatePlayerPhysics(waveState, emptyInput(), emptyInput(), dt, NOOP_CALLBACKS);
+    expect(horizontal.x).toBeCloseTo(100, 5);
+    expect(vertical.y).toBeCloseTo(200, 5);
+    updatePlayerPhysics(waveState, emptyInput(), emptyInput(), dt, NOOP_CALLBACKS);
     expect(horizontal.x).toBeCloseTo(100 + Math.sin(1.5 * dt) * 60, 5);
     expect(vertical.y).toBeCloseTo(200 + Math.sin(dt) * 150, 5);
   });
