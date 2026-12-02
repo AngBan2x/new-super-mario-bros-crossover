@@ -80,3 +80,10 @@ No se afirma que estos cambios estén probados en ejecución. En Codespaces:
 - Verificar todas las correcciones con build, pruebas y ejecución en navegador.
 
 Para avanzar con música 1:1, hace falta comprobar si el entorno local conserva `assets/audio/seq/` y el banco `SmbcSounds.swf` (referenciado por `SoundInfo.as`); no aparecen en el árbol versionado. Si existen, comparte el listado de nombres/rutas o adjunta esos recursos localmente; no es necesario subirlos al repositorio. Para una discrepancia visual que persista tras regenerar los recursos, bastará una captura y el nivel/área correspondiente.
+
+
+### Validación estricta de campañas
+- `parseLevelDataXml` ahora detecta errores reportados por `DOMParser` y lanza un error descriptivo, en lugar de interpretar XML mal formado como una campaña vacía.
+- `loadCampaignLevels` rechaza manifiestos XML que parsean a cero niveles antes de almacenarlos en caché. Esto evita que una respuesta vacía/HTML fallback parezca una carga exitosa.
+- Commit: `5b5c082c93034b0abee81d35bac6124973a51c34`.
+- Validación pendiente: ejecutar la suite y cargar las tres campañas en navegador con los recursos recién extraídos; no se ha ejecutado código desde esta sesión.
