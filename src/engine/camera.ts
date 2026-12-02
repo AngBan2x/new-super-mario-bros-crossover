@@ -76,5 +76,4 @@ export function updateCamera(state: GameState, dt: number): void {
   }
 
   state.cameraX = Math.max(0, Math.min(maxCameraX, cameraX));
-  if (state.cameraForceScrollLeft) state.cameraForceScrollLeft = false;
 }
