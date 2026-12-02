@@ -61,7 +61,8 @@ export function updateGameState(
   updatePlayerPhysics(state, input, prevInput, stepDt, callbacks);
   if (
     state.player.goalState?.phase === 'time_bonus' ||
-    state.player.goalState?.phase === 'celebrating'
+    state.player.goalState?.phase === 'celebrating' ||
+    (state.player.goalState?.phase === 'done' && state.player.goalState.waitForWinMusic === true)
   ) {
     updateEffects(state, stepDt);
     return;
