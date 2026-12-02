@@ -1,0 +1,70 @@
+# Informe de progreso — 2 de diciembre de 2026
+
+## Alcance
+Se contrastó el port con ActionScript 3 original. El SWF y el EXE solo se inspeccionaron estáticamente; no se ejecutaron.
+
+## Cambios implementados
+
+### Cámara
+- Se reemplazó el seguimiento interpolado por scroll horizontal con umbral central de 256 px en el viewport 512 px, sin easing, y límites de nivel.
+- Referencia: `Level.scrollScreen()`, `SCROLL_EDGE_DIST`, `DEFAULT_LEFT_SCROLL_POS` y `DEFAULT_RIGHT_SCROLL_POS` en `src/com/smbc/level/Level.as`.
+- Pendiente: auto-scroll, scroll forzado, Bowser/axe, keepPlayerOnRight, overrides y jugador descentrado.
+
+### Movimiento de Mario y Luigi
+Valores verificados en `Mario.as`, `Luigi.as` y `MarioBase.as`:
+
+| Parámetro | Mario | Luigi |
+|---|---:|---:|
+| Aceleración normal / correr | 350 / 350 | 200 / 285 |
+| Fricción caminar / derrape | 0.075 / 0.03 | 0.2 / 0.33 |
+| Fricción correr/agachado | 0.05 | 0.15 |
+| Velocidad caminar / correr | 175 / 300 | 175 / 300 |
+| Velocidad salto normal / correr | 400 / 420 | 370 / 430 |
+| Umbral salto de carrera | 175 | 175 |
+| Gravedad / caída máxima | 1500 / 600 | 1400 / 480 |
+
+- El salto alto ahora depende de la velocidad horizontal real, no de que Run esté pulsado.
+- Se conserva la desaceleración al soltar Run en lugar de truncar inmediatamente la velocidad.
+- Pendiente: reproducir la altura variable de salto por distancia/estado, agua, resortes, crouch/skid y los otros ocho personajes. Los valores confirmados no implican todavía física 1:1 completa.
+
+### Renderizado y profundidad
+- Se corrigió la inversión artificial de dirección de los enemigos.
+- Se separaron grupos de decoración de fondo, normales, frontales y superiores.
+- Las monedas se dibujan detrás del suelo; los power-ups emergentes se dibujan delante de los bloques, conforme a la separación de capas observada en `Level.setIndexOfStgObjs()`.
+- El mástil usa el clip `FlagPole` si está disponible; se ajustaron los anchors de decoraciones y meta.
+- Se ocultan castillos decorativos en áreas `castle`; verificar visualmente que coincida con los calabozos y no oculte castillos de salida.
+- Pendiente: portar por entidad las propiedades AS3 `behindGround`, `afterGround`, `bottomAo`, `bottomLayer`, `topLayer` e `inFrontOfEverything`.
+
+### Bass
+- Se oculta el subclip de cabeza de Mega Man para Bass, según la configuración de `MegaManBase.as`.
+- Pendiente: comprobar todas las poses y capas.
+
+### Audio
+- Se ampliaron los mappings hacia sonidos extraídos originales para saltos, monedas, power-ups, tuberías, mástil, pisotón, ladrillos, enredaderas y varios personajes.
+- Se añadieron ganancias en dB donde están documentadas en `SoundInfo.INFO_DCT`.
+- Cues sin recurso/mapping siguen usando síntesis de respaldo.
+- Pendiente: cobertura completa de efectos, loops, música por área/personaje/consola, hurry-up y transiciones. No se ha confirmado aún el banco musical original.
+
+### Banner TitleBmp
+- El extractor recorta el UV `[247, 7, 204, 125]` del bitmap CID 127 y publica el recurso como `titleLogo`.
+- App y menús usan la imagen recortada, no la hoja completa.
+- Los recursos/manifiestos son locales y no versionados: hay que volver a ejecutar el extractor para generar `title_logo.png` y actualizar `assets-manifest.json`.
+
+## Verificación pendiente
+No se afirma que estos cambios estén probados en ejecución. En Codespaces:
+1. `python3 scripts/extract_smbc_assets.py /ruta/al/original.swf`
+2. `python3 scripts/extract_smbc_assets.py --check`
+3. `npm test`, `npm run lint`, `npm run build`
+4. Probar cámara al inicio, al cruzar el centro, borde derecho y áreas especiales.
+5. Probar Mario/Luigi: aceleración, caminar, Run, soltar Run, derrape y saltos con velocidad horizontal menor/mayor a 175.
+6. Comprobar monedas, power-ups, enemigos, Bass, bandera, castillo y banner.
+7. Escuchar efectos a 100 % y 50 % de volumen SFX.
+
+## Próxima investigación
+- Completar el scroll especial y el algoritmo de salto variable original.
+- Portar el orden de dibujo por flags AS3 reales, no solo por tokens.
+- Auditar coordenadas de bandera/castillo y el estado de final de nivel.
+- Identificar el banco de música original y completar el mapa de cues.
+- Verificar todas las correcciones con build, pruebas y ejecución en navegador.
+
+No se requiere una decisión del usuario para continuar la auditoría. Para una discrepancia visual que persista tras regenerar los recursos, bastará una captura y el nivel/área correspondiente.
