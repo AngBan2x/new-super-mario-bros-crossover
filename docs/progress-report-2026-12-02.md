@@ -215,3 +215,11 @@ El Canvas actual ya separa cuatro grupos de scenery y distingue monedas, suelo, 
 
 **Estado:** auditoría estática completada; no se alteró el renderizador en esta pasada porque el modelo de datos aún no representa todos los flags originales. La implementación debe comenzar en el parser/transcoder de niveles y terminar en el renderer, no como otro parche local de orden de dibujo.
 
+#### Corrección de la auditoría de capas tras inspeccionar `Scenery.as`
+La inspección posterior del constructor de `Scenery` precisa el hallazgo anterior: las capas de scenery no son arbitrarias por instancia. AS3 deriva `topLayer` y `bottomLayer` a partir de dos diccionarios estáticos (`FRONT_LAYER_DCT` y `BACK_LAYER_DCT`) usando el token ya separado de sus modificadores. El renderer Canvas actual reproduce las listas estáticas observadas:
+- Front: `railing`, `castleSmall`, `castleBig`.
+- Back: waves, colores de agua/lava, clouds, hills, bushes, fence y las variantes `tree*`.
+- El comportamiento dinámico de `inFrontOfEverything` se aplica a objetos `layerable` (wavesDay, wavesLava, colorRed) con map skins 1 y 13; la condición del Canvas coincide con esos índices.
+
+Por tanto, **no hace falta añadir flags de Scenery al XML** para resolver esta parte: la clasificación actual por token sí está respaldada por el código original. La brecha real de profundidad está en las entidades de Ground/AnimatedObject: el port todavía no representa de forma general `Ground.afterGround`, `AnimatedObject.behindGround`, `afterGround` y `bottomAo`. La corrección debe concentrarse en esas clases y no reescribir la clasificación de scenery que ya coincide. Esta precisión sustituye la recomendación anterior de preservar flags por instancia para Scenery.
+
