@@ -307,6 +307,8 @@ export interface MovingPlatform {
   vy: number;
   baseX: number;
   baseY: number;
+  /** Original XML cell anchor; platform.x/baseX are the rendered left edge. */
+  anchorX?: number;
   platformType: string;
   phase: number;
   falling: boolean;
