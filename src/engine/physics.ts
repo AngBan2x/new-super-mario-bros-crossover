@@ -665,6 +665,7 @@ export function updatePlayerPhysics(
           ? (isRunJump ? (meta.jumpSpeedRun ?? meta.jumpSpeedNormal) : meta.jumpSpeedNormal)
           : meta.jumpPower;
         p.vy = -jumpSpeed * highJumpBonus;
+        p.jumpReleased = false;
         if (isMarioFamily && meta.jumpHeightNormal !== undefined) {
           p.jumpRise = true;
           p.jumpTargetY = p.y - (isRunJump
