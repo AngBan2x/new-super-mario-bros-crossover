@@ -349,3 +349,10 @@ No se declara paridad 1:1 de ninguno de estos subsistemas hasta comparar los cas
 - `Character.noDamageTmrDur` usa 1250 ms por defecto y `MarioBase` lo amplía a 2500 ms. Se eliminó el valor genérico de 2000 ms del port y se aplican esos dos valores por familia.
 - La regresión de daño ahora verifica también la duración por personaje.
 - Commits: `54408e908029404d46c96eea4f05df1373200557` (código) y `e8952cdb60b9f4bb343199cf2879ca79fae084a2` (prueba).
+
+
+#### Sincronización inicial de plataformas activadas
+
+- `Platform.setCharOnPlat()` mueve `StepConstantRight` en el mismo frame en que se activa. El port ahora desplaza también al jugador en ese primer frame, sin esperar al siguiente ciclo de colisión.
+- Se añadió una regresión que comprueba que plataforma y jugador avanzan juntos desde la activación.
+- Commits: `522e3d9a7b209f76c196961fe877acac7fdd5f2a` (física) y `406847e982ef02d8ccd208c77b6b03aa3282bc62` (prueba).
