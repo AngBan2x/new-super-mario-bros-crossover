@@ -1027,16 +1027,17 @@ export function updatePlayerPhysics(
     }
   }
 
-  // Original SMBC camera: hard scroll thresholds, no easing.
-  // The AS3 Level keeps the player at the screen midpoint once they cross
-  // the threshold, while clamping the camera to the map's horizontal bounds.
+  // Original Level.scrollScreen(): normal play scrolls right at a fixed
+  // screen-space threshold. It does not ease and does not track the player
+  // left again unless a special left-scroll mode is active (not yet modeled).
+  // The original no-left-scroll threshold is 240px in the 512px stage.
   const maxCameraX = Math.max(0, state.worldWidth - SCREEN_WIDTH);
   const playerScreenX = p.x - state.cameraX;
-  const scrollThreshold = SCREEN_WIDTH / 2;
-  if (playerScreenX > scrollThreshold || (playerScreenX < scrollThreshold && state.cameraX > 0)) {
-    state.cameraX = Math.max(0, Math.min(maxCameraX, p.x - scrollThreshold));
+  const rightScrollThreshold = 240;
+  if (playerScreenX > rightScrollThreshold) {
+    state.cameraX = Math.max(0, Math.min(maxCameraX, p.x - rightScrollThreshold));
   }
-  // The original Level.scrollScreen() scrolls horizontally; vertical world
-  // positioning is handled by the level layout, not a smoothed follow camera.
+  // The original level scrolls horizontally; vertical positioning comes
+  // from the level layout, not a smoothed follow camera.
   state.cameraY = 0;
 }
