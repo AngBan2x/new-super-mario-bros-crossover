@@ -486,3 +486,13 @@ No se marca el port como terminado: estos puntos siguen siendo brechas funcional
 - El vínculo se elimina al saltar, abandonar el soporte, aterrizar en suelo sólido o perderse la plataforma; por tanto, no se arrastra al jugador después de dejar el borde.
 - Las pruebas verifican el transporte continuo de StepConstantRight y StepFall a través de varios frames.
 - Commits: `0685eeaf65dc2b38f32375241d1bcce33a08cebf` (estado de soporte), `9f359631619a37fe75b67ef855e39a555079cf91` (física) y `2172f1527d559eb7056a310de1e550e01e54f459` (regresión).
+
+
+### Décima revisión: cámara horizontal integrada al bucle de juego
+
+- Se comprobó que el renderizador ya desplazaba el mundo mediante `cameraX`, pero el bucle normal de juego nunca actualizaba esa coordenada. La cámara solo avanzaba en la demostración del título: los niveles jugables permanecían con cámara fija.
+- Se añadió `updateCamera()` y se conecta después de cada paso de simulación, manteniendo el mundo en coordenadas globales y desplazando únicamente la vista.
+- Se implementa el umbral original centrado (256 px), el modo de scroll solo a la derecha (240 px), límites del mundo, overrides de bordes, scroll forzado, auto-scroll a 100 px/s, encuadre de Bowser a 150 px/s y encuadre del jugador a la derecha durante la salida.
+- Se agregaron pruebas para seguimiento centrado, límites del mundo, modo de solo avance y auto-scroll.
+- Commits: `5a4f066b933adbe4e98a9c143d9cbc6f0bebec43` (cámara), `bc3ed7d8725ded84dd33551c8f2abda954a86016` (bucle), `8be2f1bd6656a2b95f578d2e4b2f82c96bcc5ab1` y `05ce530d5aa47269f11edac91e5d9b6ccd571601` (estado y defaults), `3916319052a726b2108b10e882f152b0c23e4f25` (scroll forzado persistente) y `faa7696e8fb61050f8c8affc880d73460f6ae5d7` (pruebas).
+- La cámara vertical permanece fija, como en `Level.scrollScreen()`; sincronización de parallax y capas se realiza ya en el renderer a partir de `cameraX`.
