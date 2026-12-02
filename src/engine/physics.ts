@@ -659,12 +659,22 @@ export function updatePlayerPhysics(
         p.onPlatform = false;
         const highJumpBonus = p.upgrades.includes('highJump') ? 1.14 : 1;
         const isMarioFamily = p.type === 'mario' || p.type === 'luigi';
+        const isRunJump = isMarioFamily && Math.abs(p.vx) >= (meta.jumpRunThreshold ?? 175);
         const jumpSpeed = isMarioFamily && meta.jumpSpeedNormal !== undefined
-          ? (Math.abs(p.vx) >= (meta.jumpRunThreshold ?? 175)
-              ? (meta.jumpSpeedRun ?? meta.jumpSpeedNormal)
-              : meta.jumpSpeedNormal)
+          ? (isRunJump ? (meta.jumpSpeedRun ?? meta.jumpSpeedNormal) : meta.jumpSpeedNormal)
           : meta.jumpPower;
         p.vy = -jumpSpeed * highJumpBonus;
+        if (isMarioFamily && meta.jumpHeightNormal !== undefined) {
+          p.jumpRise = true;
+          p.jumpTargetY = p.y - (isRunJump
+            ? (meta.jumpHeightRun ?? meta.jumpHeightNormal)
+            : meta.jumpHeightNormal) * highJumpBonus;
+          p.jumpMinY = p.y - (meta.jumpHeightMin ?? 38) * highJumpBonus;
+        } else {
+          p.jumpRise = false;
+          p.jumpTargetY = undefined;
+          p.jumpMinY = undefined;
+        }
         if (p.type === 'samus' && moveDir !== 0 && !p.morphBall) {
           p.jumpSpinTimer = 0.6;
         }
@@ -672,9 +682,19 @@ export function updatePlayerPhysics(
       }
     }
 
-    // Variable jump height cut
-    if (!input.jump && p.vy < -180 && !p.inWater) {
-      p.vy += meta.gravity * 1.45 * dt;
+    // AS3 MarioBase: releasing jump only shortens the rise to its minimum
+    // height; gravity remains disabled until the selected apex/minimum is met.
+    if (p.jumpRise && prevInput.jump && !input.jump) {
+      p.jumpReleased = true;
+    }
+    if (p.jumpRise && p.jumpTargetY !== undefined) {
+      const reachedFullApex = p.y <= p.jumpTargetY;
+      const reachedCutApex = Boolean(p.jumpReleased && p.jumpMinY !== undefined && p.y <= p.jumpMinY);
+      if (reachedFullApex || reachedCutApex) {
+        p.y = reachedCutApex ? p.jumpMinY! : p.jumpTargetY;
+        p.vy = 0;
+        p.jumpRise = false;
+      }
     }
 
     // Sophia III Hover Thrusters
@@ -686,7 +706,9 @@ export function updatePlayerPhysics(
 
     // Gravity
     const grav = p.inWater ? meta.gravity * 0.34 : p.wallClinging ? 140 : meta.gravity;
-    p.vy = Math.min(p.inWater ? 260 : (meta.maxFallSpeed ?? 720), p.vy + grav * dt);
+    if (!p.jumpRise) {
+      p.vy = Math.min(p.inWater ? 260 : (meta.maxFallSpeed ?? 720), p.vy + grav * dt);
+    }
 
     // Move & Collide X
     const prevX = p.x;
