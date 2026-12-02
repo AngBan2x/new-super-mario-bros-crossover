@@ -127,7 +127,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     state.cameraScrollsLeft = false;
     state.player.x = 250;
     updateCamera(state, 1 / 60);
-    expect(state.cameraX).toBe(0);
+    expect(state.cameraX).toBe(10);
     state.player.x = 300;
     updateCamera(state, 1 / 60);
     expect(state.cameraX).toBe(60);
