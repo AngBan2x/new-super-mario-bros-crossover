@@ -163,6 +163,16 @@ export function renderGame(
     drawPickup(ctx, pk, state.elapsedTime, env);
   }
 
+  // FlyingCoin inherits behindGround in AS3, so coin collection animation stays behind ground.
+  for (const ef of state.effects) {
+    if (ef.kind !== 'coin_pop') continue;
+    const drew = assets.drawClipFrame(ctx, 'FlyingCoin', Math.floor(ef.age * 16) % 5, ef.x, ef.y, env);
+    if (!drew) {
+      ctx.fillStyle = '#FACC15';
+      ctx.fillRect(ef.x - 5, ef.y - 12, 10, 14);
+    }
+  }
+
   // AS3 AnimatedObject.behindGround: Piranha plants render behind pipe/ground tiles.
   for (const en of state.enemies) {
     if (!en.behindGround) continue;
@@ -262,16 +272,6 @@ export function renderGame(
     drawEnemy(ctx, en, state.elapsedTime, env);
   }
 
-  // 13. Player (unless flickering out of invuln frames)
-  if (!(p.invulnTimer > 0 && Math.floor(p.invulnTimer * 18) % 2 === 0)) {
-    drawPlayer(ctx, p, state.elapsedTime, env);
-  }
-
-  // Temporary coordinate diagnostics: enable with #debug-anchors in the URL.
-  if (window.location.hash.includes('debug-anchors')) {
-    drawEntityAnchorDiagnostics(ctx, p, state.enemies);
-  }
-
   // 14. Projectiles
   for (const pr of state.projectiles) {
     drawProjectile(ctx, pr, state.elapsedTime, env);
@@ -279,6 +279,7 @@ export function renderGame(
 
   // 15. Particle & Score Effects
   for (const ef of state.effects) {
+    if (ef.kind === 'coin_pop') continue;
     if (ef.kind === 'text' && ef.text) {
       ctx.font = 'bold 12px monospace';
       ctx.textAlign = 'center';
@@ -305,12 +306,6 @@ export function renderGame(
         ctx.rotate(ef.age * 12);
         ctx.fillRect(-6, -6, 12, 12);
         ctx.restore();
-      }
-    } else if (ef.kind === 'coin_pop') {
-      const drew = assets.drawClipFrame(ctx, 'FlyingCoin', Math.floor(ef.age * 16) % 5, ef.x, ef.y, env);
-      if (!drew) {
-        ctx.fillStyle = '#FACC15';
-        ctx.fillRect(ef.x - 5, ef.y - 12, 10, 14);
       }
     } else if (ef.kind === 'explosion') {
       const r = 10 + (ef.age / ef.maxAge) * 24;
@@ -342,6 +337,16 @@ export function renderGame(
       ctx.arc(ef.x, ef.y, 18, sgn > 0 ? -0.9 : Math.PI - 0.9, sgn > 0 ? 0.9 : Math.PI + 0.9);
       ctx.stroke();
     }
+  }
+
+  // 13. Player (unless flickering out of invuln frames)
+  if (!(p.invulnTimer > 0 && Math.floor(p.invulnTimer * 18) % 2 === 0)) {
+    drawPlayer(ctx, p, state.elapsedTime, env);
+  }
+
+  // Temporary coordinate diagnostics: enable with #debug-anchors in the URL.
+  if (window.location.hash.includes('debug-anchors')) {
+    drawEntityAnchorDiagnostics(ctx, p, state.enemies);
   }
 
   // Original Scenery.inFrontOfEverything overlays are drawn above actors.
