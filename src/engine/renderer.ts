@@ -320,11 +320,16 @@ export function renderGame(
       ctx.arc(ef.x, ef.y, r, 0, Math.PI * 2);
       ctx.stroke();
     } else if (ef.kind === 'firework') {
-      const r = 6 + (ef.age / ef.maxAge) * 38;
-      for (let k = 0; k < 8; k++) {
-        const a = (Math.PI * 2 * k) / 8;
-        ctx.fillStyle = k % 2 === 0 ? '#FDE047' : '#F43F5E';
-        ctx.fillRect(ef.x + Math.cos(a) * r - 2, ef.y + Math.sin(a) * r - 2, 5, 5);
+      // Firework.as advances its SWF clip every AnimationTimers.DEL_VERY_SLOW (115ms).
+      const frame = Math.min(4, Math.floor(ef.age / 0.115) + 1);
+      const drew = assets.drawClipFrame(ctx, 'Firework', frame, ef.x, ef.y, env);
+      if (!drew) {
+        const r = 6 + (ef.age / ef.maxAge) * 38;
+        for (let k = 0; k < 8; k++) {
+          const a = (Math.PI * 2 * k) / 8;
+          ctx.fillStyle = k % 2 === 0 ? '#FDE047' : '#F43F5E';
+          ctx.fillRect(ef.x + Math.cos(a) * r - 2, ef.y + Math.sin(a) * r - 2, 5, 5);
+        }
       }
     } else if (ef.kind === 'spark' || ef.kind === 'fireball_pop' || ef.kind === 'star_burst') {
       ctx.fillStyle = ef.color || '#FDBA74';
