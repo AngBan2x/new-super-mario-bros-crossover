@@ -126,6 +126,9 @@ export interface CharacterMeta {
   jumpSpeedRun?: number;
   jumpRunThreshold?: number;
   maxFallSpeed?: number;
+  jumpHeightMin?: number;
+  jumpHeightNormal?: number;
+  jumpHeightRun?: number;
 }
 
 export interface MapSkinSetDef {
@@ -385,6 +388,11 @@ export interface HeroEntity {
   animTimer: number;
   walkFrame: number;
   jumpSpinTimer: number;
+  /** Original Mario-family fixed apex target and variable-jump state. */
+  jumpRise?: boolean;
+  jumpTargetY?: number;
+  jumpMinY?: number;
+  jumpReleased?: boolean;
   dead: boolean;
   deathTimer: number;
   /** Pipe transition animation state. */
