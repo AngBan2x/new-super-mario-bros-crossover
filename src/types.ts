@@ -366,6 +366,8 @@ export interface HeroEntity {
   onGround: boolean;
   inWater: boolean;
   crouching: boolean;
+  /** Mario/Luigi keep their crouch pose and low hitbox during a crouch jump. */
+  crouchJump?: boolean;
   morphBall: boolean;
   climbingVine: boolean;
   wallClinging: boolean;
