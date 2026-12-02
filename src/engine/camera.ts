@@ -39,7 +39,7 @@ export function updateCamera(state: GameState, dt: number): void {
   }
 
   // The axe transition starts the original keepPlayerOnRight mode.
-  if (state.axe?.triggered && p.goalState?.phase === 'walking' && !state.cameraKeepPlayerOnRight) {
+  if (state.axe?.triggered && !state.cameraKeepPlayerOnRight) {
     state.cameraKeepPlayerOnRight = true;
     state.cameraRightScrollPosition = SCREEN_WIDTH - p.width / 2 - BOWSER_SCROLL_OFFSET;
   }
