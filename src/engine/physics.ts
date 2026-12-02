@@ -320,6 +320,13 @@ export function damagePlayer(state: GameState, sourceX?: number, forceKill = fal
         p.vx = knockbackDir * 80;
         p.vy = 0;
         break;
+      case 'sophia':
+        if (p.onGround) p.vx = knockbackDir * (p.vx === 0 ? 1000 : 50);
+        break;
+      case 'bill':
+        // Bill's source damage response freezes the character; it has no
+        // physical knockback impulse.
+        break;
       default:
         // Characters without a verified source-specific impulse are not
         // given the former generic, non-original knockback.
