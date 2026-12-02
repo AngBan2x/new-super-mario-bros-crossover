@@ -496,3 +496,13 @@ No se marca el port como terminado: estos puntos siguen siendo brechas funcional
 - Se agregaron pruebas para seguimiento centrado, límites del mundo, modo de solo avance y auto-scroll.
 - Commits: `5a4f066b933adbe4e98a9c143d9cbc6f0bebec43` (cámara), `bc3ed7d8725ded84dd33551c8f2abda954a86016` (bucle), `8be2f1bd6656a2b95f578d2e4b2f82c96bcc5ab1` y `05ce530d5aa47269f11edac91e5d9b6ccd571601` (estado y defaults), `3916319052a726b2108b10e882f152b0c23e4f25` (scroll forzado persistente) y `faa7696e8fb61050f8c8affc880d73460f6ae5d7` (pruebas).
 - La cámara vertical permanece fija, como en `Level.scrollScreen()`; sincronización de parallax y capas se realiza ya en el renderer a partir de `cameraX`.
+
+
+### Undécima revisión: profundidad real de objetos
+
+- Se comparó `Level.setIndexOfStgObjs()` con las propiedades de `AnimatedObject` y `Scenery`, no solo con el nombre visual de cada sprite.
+- `PiranhaGreen.setStats()` marca la planta con `behindGround = true`; el renderer ahora la dibuja antes de las tiles, detrás de la tubería/suelo. La propiedad se conserva en el modelo para que el mismo tratamiento sirva a las variantes roja, verde y descendentes.
+- `Pickup.exitBrickStart()` marca power-ups emergentes con `bottomAo = true` y `behindGround = true`; al terminar de salir del bloque elimina `behindGround`. Por eso los power-ups se dibujan después de plataformas, en la pasada equivalente a `AO_BOTTOM_STG_DCT`, no junto a las monedas detrás del suelo.
+- Se confirmó que monedas y monedas voladoras usan `behindGround`; las enredaderas también se dibujan detrás del suelo, y el hacha del castillo pertenece a `bottomAo`. El renderer ya separa monedas, enredaderas, hacha y power-ups en pasadas compatibles con esas reglas.
+- Prueba añadida para verificar que Piranha verde/roja reciben `behindGround` y los enemigos terrestres normales no.
+- Commits: `433639517f4fff627524717a78d55e74c6b3da71` (metadato), `2eafbe8724b272117471dfdec770d08d0af25895` (clasificación), `5e4ef4b11135be90850c6f99c40384eac6e07ad1` (renderer) y `a7266f0f90f5a23919f3905f84edd69e1582d65d` (prueba).
