@@ -830,6 +830,9 @@ export function updatePlayerPhysics(
     }
     p.onGround = false;
     p.onPlatform = false;
+    for (const platform of state.platforms) {
+      if (platform.platformType === 'Pully') platform.charOnPlatform = false;
+    }
 
     const leftCol = Math.floor((p.x - halfW + 2) / TILE_SIZE);
     const rightCol = Math.floor((p.x + halfW - 2) / TILE_SIZE);
@@ -862,6 +865,8 @@ export function updatePlayerPhysics(
             p.x += plat.vx * dt;
             if (plat.platformType === 'StepFall' || plat.platformType === 'StepConstantRight') {
               plat.triggered = true;
+            } else if (plat.platformType === 'Pully') {
+              plat.charOnPlatform = true;
             }
             break;
           }
@@ -1148,11 +1153,69 @@ export function updatePlayerPhysics(
         plat.vy = Math.min(350, plat.vy + 500 * dt);
         plat.y += plat.vy * dt;
         break;
-      case 'Pully':
+      case 'Pully': {
+        const partner = state.platforms.find((candidate) => candidate.id === plat.pulleyPartnerId);
+        if (!partner || plat.id > partner.id) break;
+
+        const active = plat.charOnPlatform
+          ? plat
+          : partner.charOnPlatform
+            ? partner
+            : Math.abs(plat.vy) >= Math.abs(partner.vy) ? plat : partner;
+        const other = active === plat ? partner : plat;
+
+        if (active.charOnPlatform && active.pulleyLoc === 'bottom') {
+          active.platformType = 'PullyFalling';
+          other.platformType = 'PullyFalling';
+          active.vy = 0;
+          other.vy = 0;
+          active.charOnPlatform = false;
+          other.charOnPlatform = false;
+          break;
+        }
+
+        if (active.charOnPlatform) {
+          active.vy = Math.max(-275, Math.min(275, active.vy + 200 * dt));
+        } else if (!other.charOnPlatform && active.vy !== 0) {
+          active.vy *= Math.pow(0.0006, dt);
+          active.vy = Math.max(-275, Math.min(275, active.vy));
+          if (Math.abs(active.vy) < 20) active.vy = 0;
+        }
+
+        if (active.vy !== 0) {
+          active.y += active.vy * dt;
+          other.y = 2 * (active.pulleyYMid ?? active.baseY) - active.y;
+          other.vy = -active.vy;
+
+          if (
+            active.y <= (active.pulleyYMin ?? active.baseY) ||
+            other.y >= (other.pulleyYMax ?? other.baseY)
+          ) {
+            active.y = active.pulleyYMin ?? active.baseY;
+            other.y = other.pulleyYMax ?? other.baseY;
+            active.vy = 0;
+            other.vy = 0;
+            active.pulleyLoc = 'top';
+            other.pulleyLoc = 'bottom';
+          } else if (
+            active.y >= (active.pulleyYMax ?? active.baseY) ||
+            other.y <= (other.pulleyYMin ?? other.baseY)
+          ) {
+            active.y = active.pulleyYMax ?? active.baseY;
+            other.y = other.pulleyYMin ?? other.baseY;
+            active.vy = 0;
+            other.vy = 0;
+            active.pulleyLoc = 'bottom';
+            other.pulleyLoc = 'top';
+          } else {
+            active.pulleyLoc = 'mid';
+            other.pulleyLoc = 'mid';
+          }
+        }
+        break;
+      }
       case 'FlagJump':
       default:
-        // Pully requires a linked pair and corner/rope anchors. It is kept
-        // stationary until that relationship is represented in the level model.
         break;
     }
     if (plat.platformType !== 'StepConstantRight') {
