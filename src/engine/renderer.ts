@@ -162,6 +162,14 @@ export function renderGame(
     }
   }
 
+  // Original AFTER_GROUND_STG_DCT: pickups emerging from blocks are drawn
+  // after solid ground, but before platforms and regular animated actors.
+  for (const pk of state.pickups) {
+    if (pk.kind === 'coin') continue;
+    if (pk.x < state.cameraX - 48 || pk.x > state.cameraX + SCREEN_WIDTH + 48) continue;
+    drawPickup(ctx, pk, state.elapsedTime, env);
+  }
+
   // 7. Springs
   for (const spr of state.springs) {
     const clip = spr.kind === 'red' ? 'SpringRed' : 'SpringGreen';
@@ -194,13 +202,6 @@ export function renderGame(
       ctx.fillStyle = '#FACC15';
       ctx.fillRect(state.axe.x - 10, state.axe.y - 28, 20, 20);
     }
-  }
-
-  // 10. Emerging power-ups and other pickups stay in front of solid blocks.
-  for (const pk of state.pickups) {
-    if (pk.kind === 'coin') continue;
-    if (pk.x < state.cameraX - 48 || pk.x > state.cameraX + SCREEN_WIDTH + 48) continue;
-    drawPickup(ctx, pk, state.elapsedTime, env);
   }
 
   // 11. FireBars
