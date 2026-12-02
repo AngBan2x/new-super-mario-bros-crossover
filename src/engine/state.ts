@@ -13,6 +13,16 @@ import { damagePlayer, PhysicsCallbacks, updatePlayerPhysics } from './physics';
 
 export interface SimulationCallbacks extends PhysicsCallbacks {}
 
+/** Advances visual-only victory presentation after gameplay input is locked. */
+export function updateLevelClearPresentation(state: GameState, dt: number): void {
+  if (state.mode !== 'level_clear') return;
+  const stepDt = Math.min(dt, 0.05);
+  updateEffects(state, stepDt);
+  if (state.castleFlag && state.castleFlag.y > state.castleFlag.endY) {
+    state.castleFlag.y = Math.max(state.castleFlag.endY, state.castleFlag.y - 90 * stepDt);
+  }
+}
+
 export function updateGameState(
   state: GameState,
   input: InputSnapshot,
