@@ -292,3 +292,15 @@ No se declara paridad 1:1 de ninguno de estos subsistemas hasta comparar los cas
 - Se añadió una regresión para Mario y Luigi que suelta el salto después de cruzar la altura mínima y comprueba que Y continúa ascendiendo sin snap a la altura mínima.
 - Commits: `dcac094a70cca8ee7f90ba3efa92c9c2ee8091fd` (física) y `68bbbd024f385597ec25d3a6e2796f2fb37325a7` (prueba).
 - Validación pendiente en Codespaces. La suite debería sumar un test respecto al total anterior.
+
+
+### Tercera revisión: port de movimiento de plataformas
+
+- Se contrastó `Platform.as` con los tipos realmente presentes en los tres XML de campañas. Los datos contienen `StepFall`, `ConstantRise`, `ConstantFall`, `WaveHorizontal`, `WaveVertical`, `StepConstantRight` y `Pully`; no son variantes intercambiables de una misma oscilación.
+- Se sustituyó el movimiento genérico por reglas explícitas: `ConstantRise/Fall` a 110 px/s con reinicio en los límites del nivel; `StepFall` solo cae tras contacto y lo hace a 225 px/s; `StepConstantRight` se activa al pisarla y avanza a 120 px/s; las ondas usan amplitudes y velocidades originales (horizontal 60 px / 1.5 rad/s, vertical 150 px / 1 rad/s).
+- `PullyFalling` usa aceleración de 500 px/s² y límite de 350 px/s, según `Platform.as`. La fase inicial de las ondas ahora comienza en cero, igual que `waveAngle` en AS3.
+- La activación por contacto ya no usa una búsqueda parcial de la palabra `fall`: solo `StepFall` y `StepConstantRight` responden al aterrizaje.
+- Se añadieron regresiones para constantes, activación y ondas.
+- Commits: `e7648a6666567c5f82802d1f2d8f0b81d46c8577` (movimientos), `abd70c0fba693110d35f76a8e448c29eefaf1a99` (fase inicial), `fc50bc9a2a278261b90142d8080cc9d1c48039a6` (caída de polea), `ccf259b442f1903c6025dcb2be2dbb8f38b70c8c` y `d6cf1058624ba92170d70218eb34acc4cd932688` (pruebas).
+- **Pendiente explícito:** `Pully` necesita emparejar las dos plataformas mediante `pullyCornerLeft/Right`, crear/actualizar la cuerda y transferir movimiento entre ambas; `FlagJump` requiere confirmar los niveles que lo usan y su semántica. No se simulan con una onda falsa.
+- **Validación pendiente en Codespaces:** ejecutar `npm test`, `npm run lint` y `npm run build`; después comprobar al menos un ejemplo de cada tipo en los niveles originales que lo contienen.
