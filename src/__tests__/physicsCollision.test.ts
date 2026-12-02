@@ -248,7 +248,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
 
   it('matches Bowser framing and keeps the player at the right edge during exits', () => {
     const exitState = createTestState('mario', 32);
-    exitState.cameraKeepPlayerOnRight = true;
+    exitState.axe = { x: 1000, y: 100, triggered: true };
     exitState.player.goalState = { phase: 'entering', timer: 0, flagY: 0 };
     exitState.player.vx = 0;
     exitState.player.x = 1000;
