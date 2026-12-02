@@ -539,3 +539,6 @@ No se marca el port como terminado: estos puntos siguen siendo brechas funcional
 
 
 - El renderer intenta ahora dibujar el símbolo SWF original `Firework`, avanzando sus frames cada 115 ms como `AnimationTimers.DEL_VERY_SLOW`; conserva la explosión geométrica como fallback si el clip no está presente en el manifiesto extraído. Commits: `3998e000f19340e85d52c5d43a4dbf24e2e5d81c` y `d72347427d568adfd4c66aec2e3f1dc6ea804283`.
+
+
+- Se corrigió también el orden de los objetos animados: proyectiles, piezas de ladrillo y fuegos artificiales se dibujan antes del gráfico del jugador, como en `Level.setIndexOfStgObjs()`; `FlyingCoin` se mueve a la pasada `behindGround` junto a las monedas y antes de las tiles. La capa `inFrontOfEverything` permanece por encima del jugador. Commit: `300e2ea2409da772d047f8ff8afa179307a6a882`.
