@@ -43,7 +43,7 @@ Valores verificados en `Mario.as`, `Luigi.as` y `MarioBase.as`:
 - Se ampliaron los mappings hacia sonidos extraídos originales para saltos, monedas, power-ups, tuberías, mástil, pisotón, ladrillos, enredaderas y varios personajes.
 - Se añadieron ganancias en dB donde están documentadas en `SoundInfo.INFO_DCT`.
 - Cues sin recurso/mapping siguen usando síntesis de respaldo.
-- Pendiente: cobertura completa de efectos, loops, música por área/personaje/consola, hurry-up y transiciones. No se ha confirmado aún el banco musical original.
+- Pendiente: cobertura completa de efectos y loops. La inspección de `MusicInfo.as` confirmó que la música original depende de bancos externos NSF/NSFE, GBS, SPC y VGM/VGZ referenciados desde `assets/audio/seq/`; esos archivos no están presentes en el árbol versionado actual. También falta portar las playlists por área/personaje/consola, hurry-up y transiciones.
 
 ### Banner TitleBmp
 - El extractor recorta el UV `[247, 7, 204, 125]` del bitmap CID 127 y publica el recurso como `titleLogo`.
@@ -67,4 +67,4 @@ No se afirma que estos cambios estén probados en ejecución. En Codespaces:
 - Identificar el banco de música original y completar el mapa de cues.
 - Verificar todas las correcciones con build, pruebas y ejecución en navegador.
 
-No se requiere una decisión del usuario para continuar la auditoría. Para una discrepancia visual que persista tras regenerar los recursos, bastará una captura y el nivel/área correspondiente.
+Para avanzar con música 1:1, hace falta comprobar si el entorno local conserva `assets/audio/seq/` y el banco `SmbcSounds.swf` (referenciado por `SoundInfo.as`); no aparecen en el árbol versionado. Si existen, comparte el listado de nombres/rutas o adjunta esos recursos localmente; no es necesario subirlos al repositorio. Para una discrepancia visual que persista tras regenerar los recursos, bastará una captura y el nivel/área correspondiente.
