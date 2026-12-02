@@ -369,6 +369,21 @@ describe('SWF hRect hitboxes & collision physics', () => {
     axeState.axe = { x: 800, y: 400, triggered: false };
     updatePlayerPhysics(axeState, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
     expect(axeState.cameraX).toBe(312);
+
+    const classicState = createTestState('mario');
+    classicState.worldWidth = 1200;
+    classicState.cameraX = 300;
+    classicState.cameraScrollsLeft = false;
+    classicState.player.x = 100;
+    updatePlayerPhysics(classicState, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(classicState.cameraX).toBe(300);
+
+    const recoveryState = createTestState('mario');
+    recoveryState.cameraPlayerUncentered = true;
+    recoveryState.player.x = 300;
+    updatePlayerPhysics(recoveryState, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(recoveryState.cameraPlayerUncentered).toBe(false);
+    expect(recoveryState.cameraX).toBe(44);
   });
 
   it('awards the original flagpole height scores at exact height thresholds', () => {
