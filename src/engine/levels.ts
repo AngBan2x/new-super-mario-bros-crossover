@@ -474,16 +474,22 @@ export function buildGameStateFromParsedLevel(params: {
         spawners.push({ kind: sk, x: c * TILE_SIZE, y: r * TILE_SIZE });
       } else if (t === 'movingPlatform') {
         const wTiles = item.mods.width || 3;
+        // AS3 Level places Platform at currentX + TILE_SIZE/2 (its center
+        // pivot). Store the equivalent left edge for web collision/rendering.
+        const platformWidth = wTiles * TILE_SIZE;
+        const platformAnchorX = c * TILE_SIZE + TILE_SIZE / 2 + shiftX;
+        const platformLeftX = platformAnchorX - platformWidth / 2;
         platforms.push({
           id: nextUid('plat'),
-          x: c * TILE_SIZE,
+          x: platformLeftX,
           y: r * TILE_SIZE + shiftY,
-          width: wTiles * TILE_SIZE,
+          width: platformWidth,
           height: 16,
           vx: 0,
           vy: 0,
-          baseX: c * TILE_SIZE,
+          baseX: platformLeftX,
           baseY: r * TILE_SIZE + shiftY,
+          anchorX: c * TILE_SIZE + shiftX,
           platformType: (item.mods.type || 'WaveVertical').toLowerCase() === 'pully' ? 'Pully' : item.mods.type || 'WaveVertical',
           phase: 0,
           falling: false,
@@ -568,7 +574,7 @@ export function buildGameStateFromParsedLevel(params: {
     return token.includes('pullycornerleft') || token.includes('pullycornerright');
   });
   for (const platform of pulleyPlatforms) {
-    const platformCol = Math.round(platform.baseX / TILE_SIZE);
+    const platformCol = Math.round((platform.anchorX ?? platform.baseX) / TILE_SIZE);
     const cornerIndex = pulleyCorners.findIndex((corner) => corner.col === platformCol);
     if (cornerIndex < 0) continue;
     const corner = pulleyCorners[cornerIndex];
@@ -580,7 +586,7 @@ export function buildGameStateFromParsedLevel(params: {
     const partner = pulleyPlatforms.find(
       (candidate) =>
         candidate.id !== platform.id &&
-        Math.round(candidate.baseX / TILE_SIZE) === partnerCorner.col
+        Math.round((candidate.anchorX ?? candidate.baseX) / TILE_SIZE) === partnerCorner.col
     );
     if (!partner) continue;
 
