@@ -558,6 +558,37 @@ export function buildGameStateFromParsedLevel(params: {
     }
   }
 
+  // Rebuild the paired Pully geometry from the same ordered corner markers
+  // used by Level.pullyCornerVec / Platform.getPartnerStep1() in the AS3 game.
+  const pulleyPlatforms = platforms.filter((platform) => platform.platformType === 'Pully');
+  const pulleyCorners = scenery.filter(
+    (item) => item.token === 'pullyCornerLeft' || item.token === 'pullyCornerRight'
+  );
+  for (const platform of pulleyPlatforms) {
+    const cornerIndex = pulleyCorners.findIndex((corner) => corner.x === platform.x);
+    if (cornerIndex < 0) continue;
+    const corner = pulleyCorners[cornerIndex];
+    const partnerCorner = corner.token === 'pullyCornerLeft'
+      ? pulleyCorners[cornerIndex + 1]
+      : pulleyCorners[cornerIndex - 1];
+    if (!partnerCorner) continue;
+    const partner = pulleyPlatforms.find(
+      (candidate) => candidate.id !== platform.id && candidate.x === partnerCorner.x
+    );
+    if (!partner) continue;
+
+    const ownMin = corner.y + TILE_SIZE;
+    const partnerMin = partnerCorner.y + TILE_SIZE;
+    const ownRange = platform.y - ownMin;
+    const partnerRange = partner.y - partnerMin;
+    const ownMax = ownMin + ownRange + partnerRange;
+    platform.pulleyPartnerId = partner.id;
+    platform.pulleyYMin = ownMin;
+    platform.pulleyYMax = ownMax;
+    platform.pulleyYMid = (ownMin + ownMax) / 2;
+    platform.pulleyLoc = 'mid';
+  }
+
   // Compute 8-neighbor SimpleGround auto-tile variants
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
