@@ -4,7 +4,7 @@ import { handlePlayerCombat, updateProjectiles } from '../engine/combat';
 import { updateEnemiesAndHazards } from '../engine/enemies';
 import { InputSnapshot } from '../engine/input';
 import { createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
-import { CORNER_ROUNDING_AMOUNT, canOccupyBox, updatePlayerPhysics } from '../engine/physics';
+import { CORNER_ROUNDING_AMOUNT, canOccupyBox, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
 import { CharacterId, GameState, TileData, TileKind } from '../types';
 
 function emptyInput(overrides: Partial<InputSnapshot> = {}): InputSnapshot {
@@ -105,6 +105,17 @@ const NOOP_CALLBACKS = {
 };
 
 describe('SWF hRect hitboxes & collision physics', () => {
+  it('normalizes original UPG_ pickup identifiers from level XML', () => {
+    const mario = createTestState('mario').player;
+    const link = createTestState('link').player;
+    expect(resolveBlockPickupKind('UPG_mushroom', mario)).toBe('mushroom');
+    expect(resolveBlockPickupKind('UPG_fireFlower', mario)).toBe('mushroom');
+    mario.powerTier = 1;
+    expect(resolveBlockPickupKind('UPG_fireFlower', mario)).toBe('fireFlower');
+    expect(resolveBlockPickupKind('UPG_fireFlower', link)).toBe('fireFlower');
+    expect(resolveBlockPickupKind('UPG_oneUpMushroom', mario)).toBe('oneUp');
+  });
+
   it('does not allow a fresh jump after walking off a solid tile', () => {
     const state = createTestState('mario', 20, 15, 0);
     const floorRow = state.rows - 1;
