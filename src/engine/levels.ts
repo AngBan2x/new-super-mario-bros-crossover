@@ -342,6 +342,7 @@ export function buildGameStateFromParsedLevel(params: {
   let axe: GameState['axe'] = null;
   let castleDoor: GameState['castleDoor'] = null;
   let castleFlag: GameState['castleFlag'] = null;
+  let levelExitAnchor: { x: number; y: number } | null = null;
   let checkpoint: GameState['checkpoint'] = null;
 
   const difficulty: Difficulty = settings.difficulty;
@@ -416,6 +417,9 @@ export function buildGameStateFromParsedLevel(params: {
       } else if (t === 'levelExit' || t === 'castleSmall' || t === 'castleBig' || t === 'peach' || t === 'toad') {
         if (t === 'levelExit' || t === 'peach' || t === 'toad') {
           castleDoor = { x: c * TILE_SIZE + shiftX, y: r * TILE_SIZE + shiftY };
+        }
+        if (t === 'levelExit') {
+          levelExitAnchor = { x: c * TILE_SIZE + shiftX, y: r * TILE_SIZE + shiftY };
         }
         if (t !== 'levelExit') {
           scenery.push({ token: t, col: c, row: r, x: c * TILE_SIZE + shiftX, y: r * TILE_SIZE + shiftY, mods: item.mods });
@@ -613,11 +617,11 @@ export function buildGameStateFromParsedLevel(params: {
   // positions it relative to the levelExit tile (not the castle sprite).
   const hasGoalFlag = Boolean(flagpole) || scenery.some((sc) => sc.token.toLowerCase().includes('flag') && !sc.token.toLowerCase().includes('flagpole'));
   const hasBigCastle = scenery.some((sc) => sc.token === 'castleBig');
-  if (castleDoor && hasGoalFlag && !hasBigCastle) {
+  if (levelExitAnchor && hasGoalFlag && !hasBigCastle) {
     castleFlag = {
-      x: castleDoor.x - TILE_SIZE * 1.5,
-      y: castleDoor.y - TILE_SIZE * 4,
-      endY: castleDoor.y - TILE_SIZE * 4.85,
+      x: levelExitAnchor.x - TILE_SIZE * 1.5,
+      y: levelExitAnchor.y - TILE_SIZE * 4,
+      endY: levelExitAnchor.y - TILE_SIZE * 4.85,
     };
   }
 
