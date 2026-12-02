@@ -118,25 +118,27 @@ export function canOccupyBox(
 /** Determine exact pickup kind to spawn when hitting a block based on hero state + AS3 PickupInfo. */
 export function resolveBlockPickupKind(itemName: string, player: HeroEntity): string {
   const lower = itemName.toLowerCase();
-  if (lower === 'coin' || lower === 'multicoin') return 'coin';
-  if (lower === 'star') return 'star';
-  if (lower === 'oneupmushroom' || lower === '1up') return 'oneUp';
-  if (lower === 'poisonmushroom') return 'poisonMushroom';
-  if (lower === 'vine') return 'vine';
-  if (lower === 'hammer') return 'hammer';
-  if (lower === 'clock') return 'clock';
-  if (lower === 'wing') return 'wing';
-  if (lower === 'hudsonbee') return 'hudsonBee';
-  if (lower === 'atom') return 'atom';
-  if (lower === 'explodingrabbit') return 'explodingRabbit';
+  // Level XML stores pickup identifiers with their original UPG_ prefix.
+  const normalized = lower.startsWith('upg_') ? lower.slice(4) : lower;
+  if (normalized === 'coin' || normalized === 'multicoin') return 'coin';
+  if (normalized === 'star') return 'star';
+  if (normalized === 'oneupmushroom' || lower === '1up') return 'oneUp';
+  if (normalized === 'poisonmushroom') return 'poisonMushroom';
+  if (normalized === 'vine') return 'vine';
+  if (normalized === 'hammer') return 'hammer';
+  if (normalized === 'clock') return 'clock';
+  if (normalized === 'wing') return 'wing';
+  if (normalized === 'hudsonbee') return 'hudsonBee';
+  if (normalized === 'atom') return 'atom';
+  if (normalized === 'explodingrabbit') return 'explodingRabbit';
 
-  if (lower === 'mushroom') {
+  if (normalized === 'mushroom') {
     if (player.type === 'mario' || player.type === 'luigi') {
       return player.powerTier === 0 ? 'mushroom' : 'fireFlower';
     }
     return 'mushroom';
   }
-  if (lower === 'fireflower') {
+  if (normalized === 'fireflower') {
     if (player.type === 'mario' || player.type === 'luigi') {
       return player.powerTier === 0 ? 'mushroom' : 'fireFlower';
     }
