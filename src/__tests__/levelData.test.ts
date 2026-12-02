@@ -73,9 +73,9 @@ describe('levelData XML parser & auto-tiler', () => {
         <LEVEL ID="1-1" TIME="400" MAIN_AREA="a" HW_AREA="a" LOCKED_CP="False">
           <AREA ID="a" TYPE="normal">
             <MAP>
-              playerStart,0,pullyCornerLeft,0,0,0,0,0,pullyCornerRight
-              0,0,0,0,0,0,0,0,0
-              0,0,movingPlatform&&type=Pully,0,0,0,0,0,movingPlatform&&type=Pully
+              playerStart,0,pullyCornerLeft,0,0,0,0,0,pullyCornerRight],
+              0,0,0,0,0,0,0,0,0],
+              0,0,movingPlatform&&type=Pully,0,0,0,0,0,movingPlatform&&type=Pully]
             </MAP>
           </AREA>
         </LEVEL>
