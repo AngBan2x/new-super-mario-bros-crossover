@@ -123,6 +123,27 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(resolveBlockPickupKind('UPG_oneUpMushroom', mario)).toBe('oneUp');
   });
 
+  it('supports the original crouch jump for Mario and Luigi', () => {
+    for (const character of ['mario', 'luigi'] as const) {
+      const state = createTestState(character);
+      const p = state.player;
+      const crouchInput = emptyInput({ down: true, jump: true });
+      updatePlayerPhysics(state, crouchInput, emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+      expect(p.vy).toBeLessThan(0);
+      expect(p.onGround).toBe(false);
+      expect(p.crouchJump).toBe(true);
+      expect(p.crouching).toBe(true);
+      expect(p.height).toBe(30);
+
+      // The crouch pose/hitbox remains active while the jump is airborne.
+      updatePlayerPhysics(state, crouchInput, crouchInput, 1 / 60, NOOP_CALLBACKS);
+      expect(p.vy).toBeLessThan(0);
+      expect(p.crouching).toBe(true);
+      expect(p.height).toBe(30);
+    }
+  });
+
   it('does not allow a fresh jump after walking off a solid tile', () => {
     const state = createTestState('mario', 20, 15, 0);
     const floorRow = state.rows - 1;
