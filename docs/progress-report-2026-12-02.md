@@ -572,8 +572,8 @@ Las entradas anteriores registran la investigación en orden cronológico; cuand
 
 ### Verificación
 
-- CI en los commits de código `0ac74400314010d6dd206680c59a0877ace2f21c`, `300e2ea2409da772d047f8ff8afa179307a6a882` y `7722f8662a76f6be2a32b8382ea9ddfe4e86220f`: **52/52 tests**, TypeScript y build de producción correctos.
+- CI en los commits de código `0ac74400314010d6dd206680c59a0877ace2f21c`, `300e2ea2409da772d047f8ff8afa179307a6a882`, `7722f8662a76f6be2a32b8382ea9ddfe4e86220f` y `80763a17a712d8d7f9b001c9e7c09a1f13ca7dbc`: **52/52 tests**, TypeScript y build de producción correctos.
 - Esta verificación automatizada no sustituye la comprobación visual/sonora en Codespaces. Las tres correcciones de salto, mástil y pose que el usuario probó quedaron confirmadas; las últimas correcciones de cámara, capas y victoria todavía requieren su comprobación en el navegador.
 
 
-- Refinamiento de cámara: `08a3146696912a1e69943d6521a60bee18283102` (estado), `4975ef0e41d2a3c1b0cd657b4d4453eeeae0ab54` (offsets persistentes y shift forzado), `a0282df5cca7122b0557ac7a2faab5f002683228` (pruebas), `37ef542b3e7c11c745b57bc86bb5f98e1d805d78`, `8c852607a2d6873d2d1168fc0d89eeb4400354de` y `7722f8662a76f6be2a32b8382ea9ddfe4e86220f` (regresión y activación por hacha).
+- Refinamiento de cámara: `08a3146696912a1e69943d6521a60bee18283102` (estado), `4975ef0e41d2a3c1b0cd657b4d4453eeeae0ab54` (offsets persistentes y shift forzado), `a0282df5cca7122b0557ac7a2faab5f002683228` (pruebas), `37ef542b3e7c11c745b57bc86bb5f98e1d805d78`, `8c852607a2d6873d2d1168fc0d89eeb4400354de`, `7722f8662a76f6be2a32b8382ea9ddfe4e86220f`, `e9b2d80e434c71174ce0d49f36bf4bba3a79395d` y `80763a17a712d8d7f9b001c9e7c09a1f13ca7dbc` (regresión, activación por hacha y liberación del límite de cámara al recogerla).
