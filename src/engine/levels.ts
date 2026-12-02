@@ -485,7 +485,7 @@ export function buildGameStateFromParsedLevel(params: {
           baseX: c * TILE_SIZE,
           baseY: r * TILE_SIZE + shiftY,
           platformType: item.mods.type || 'WaveVertical',
-          phase: (c % 5) * 0.6,
+          phase: 0,
           falling: false,
           triggered: false,
         });
