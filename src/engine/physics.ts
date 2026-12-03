@@ -1104,6 +1104,9 @@ export function updatePlayerPhysics(
     : (directionalInput.right ? 1 : 0) - (directionalInput.left ? 1 : 0);
   if (moveDir !== 0 && !p.wallClinging) {
     p.facing = moveDir as 1 | -1;
+    // Sophia keeps a local facing scale separate from facing/revScaleX.
+    // Keep it synchronized just as Sophia.movePlayer() updates sophiaScaleX.
+    if (p.type === 'sophia') p.sophiaScaleX = moveDir as 1 | -1;
   }
 
   // Bill 8-way aim (allows diagonal downwards when walking!) & Samus/Sophia upward aim

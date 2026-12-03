@@ -7,7 +7,7 @@ import { updateLevelClearPresentation } from '../engine/state';
 import { InputSnapshot } from '../engine/input';
 import { createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
 import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, getHeroCollisionBounds, getSophiaVisibleGridGround, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
-import { setSophiaGeometry, startSophiaWallTransition } from '../engine/sophia';
+import { getSophiaRenderTransform, setSophiaGeometry, startSophiaWallTransition } from '../engine/sophia';
 import { assets } from '../engine/assets';
 import { CharacterId, GameState, TileData, TileKind } from '../types';
 
@@ -1319,6 +1319,21 @@ describe('SWF hRect hitboxes & collision physics', () => {
   });
 });
 
+
+describe('Sophia facing synchronization', () => {
+  it('updates the local render scale when movement reverses after surface state initialization', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    setSophiaGeometry(player, 'floor', 'floor', -1, false);
+    player.facing = -1;
+
+    updatePlayerPhysics(state, emptyInput({ right: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.facing).toBe(1);
+    expect(player.sophiaScaleX).toBe(1);
+    expect(getSophiaRenderTransform(player).facing).toBe(1);
+  });
+});
 
 describe('Sophia moving-platform support', () => {
   it('keeps platforms moving and carries the transition target during a wall transfer', () => {

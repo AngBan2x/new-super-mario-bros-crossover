@@ -317,3 +317,8 @@ Se conectó `groundAbove()` al contacto ascendente con la cara inferior de plata
 ## Temporizador de transición: recuperación de ticks atrasados (3 de diciembre)
 
 El acumulador de `BASE_VERT_TMR` procesa ahora todos los intervalos completos de 25 ms que hayan transcurrido en una actualización. Si el navegador entrega un frame tardío (por ejemplo, 50 ms), se avanzan dos eventos del temporizador en lugar de perder uno y alargar la transición. La finalización sigue ocurriendo en el evento posterior al fotograma final del label, como en `baseVertTmrHandler()`. Se añadió una prueba de regresión para el caso de 50 ms.
+
+
+## Escala de orientación y dirección local (3 de diciembre)
+
+La escala local de Sophia (`sophiaScaleX`) se mantiene sincronizada con la dirección de movimiento local en cada actualización, igual que `Sophia.movePlayer()` en AS3. Esto es independiente de `revScaleX`, que sigue representando la inversión visual asociada a la orientación de pared/techo. La sincronización evita que, después de una transición, el sprite y el cañón sigan usando una dirección anterior mientras `facing` ya cambió. Una prueba de integración cubre la inversión de dirección tras inicializar la geometría de superficie.
