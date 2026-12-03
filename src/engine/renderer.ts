@@ -582,7 +582,10 @@ function drawPickup(ctx: CanvasRenderingContext2D, pk: PickupEntity, elapsed: nu
     (pk.kind.startsWith('UPG_') || pk.kind.startsWith('REG_'))
   ) {
     const label = pk.kind.slice(4);
-    const drew = assets.drawClipFrame(ctx, 'SophiaPickup', label, pk.x, drawY, env);
+    const drew = assets.drawClipFrame(ctx, 'SophiaPickup', label, pk.x, drawY, {
+      ...env,
+      alpha: pk.fadeAt !== undefined && pk.age >= pk.fadeAt ? 0.65 : 1,
+    });
     if (!drew) {
       ctx.fillStyle = pk.kind.includes('Missile') || pk.kind.includes('missile') ? '#38BDF8' : '#A855F7';
       ctx.fillRect(pk.x - 10, drawY - 10, 20, 20);
