@@ -1908,6 +1908,10 @@ export function updatePlayerPhysics(
         const steps = Math.floor(elapsed / delay);
         if (steps > 0) p.walkFrame = (p.walkFrame + steps) % 4;
         p.sophiaWheelTimer = elapsed - steps * delay;
+      } else {
+        // SophiaWheel.stopAnim() returns both wheel clips to their start pose.
+        p.sophiaWheelTimer = 0;
+        p.walkFrame = 0;
       }
     } else if (p.onGround && Math.abs(p.vx) > 15) {
       p.animTimer += dt * (Math.abs(p.vx) / 140);
