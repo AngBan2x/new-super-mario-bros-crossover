@@ -235,7 +235,7 @@ describe('Sophia surface upgrade requirements', () => {
 
 
 describe('Sophia vertical wall grid probes', () => {
-  const hitbox = { left: 81, top: 169, right: 112, bottom: 207 };
+  const hitbox = { left: 96, top: 169, right: 128, bottom: 207 };
 
   it('reproduces the normal and inverted probes on the left wall while moving up', () => {
     expect(getSophiaVerticalWallProbePlan('left-wall', 100, 190, hitbox, -185, -1, false)).toEqual({

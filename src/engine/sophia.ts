@@ -266,10 +266,9 @@ export function getSophiaVerticalWallProbePlan(
     x: floorToSophiaGrid(onLeftWall ? x - tileSize : x, tileSize),
     y: floorToSophiaGrid(y, tileSize),
   };
-  const invertedX = floorToSophiaGrid(
-    onLeftWall ? hitbox.left - tileSize : hitbox.right,
-    tileSize
-  );
+  // GroundNestedColumnDictionary.getGroundAt() uses exact X keys;
+  // unlike Y, these HRect edge coordinates must not be rounded to the grid.
+  const invertedX = onLeftWall ? hitbox.left - tileSize : hitbox.right;
   const invertedY = floorToSophiaGrid(y + 8 * direction, tileSize);
   const invertedDiagonal = { x: invertedX, y: invertedY };
 

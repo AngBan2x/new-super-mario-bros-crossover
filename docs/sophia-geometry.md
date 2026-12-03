@@ -198,3 +198,8 @@ La dirección se determina primero por `vy`; solo con velocidad cero y `checkZer
 El helper devuelve coordenadas candidatas, no una decisión de adhesión. El original decide qué consulta hacer después según visibilidad, botones, soporte actual, distancia y estado de transición. Esa evaluación queda deliberadamente fuera para no convertir una coordenada cercana en una adhesión automática. Las pruebas cubren ambas paredes, ambas direcciones y el caso de velocidad cero.
 
 **Alcance:** es la primera extracción de la secuencia de probes de pared vertical; no está conectada al runtime y no implementa todavía las ramas de suelo/techo, callbacks de soporte ni transición.
+
+
+### Precisión de coordenadas X/Y de los probes
+
+La inspección de `GroundNestedColumnDictionary.getGroundAt()` confirma que las columnas se consultan con la clave X exacta del diccionario (`COL_DCTS[_x]`); no se redondea X. Por otro lado, `checkWallsForClimb()` llama a `getNearestGrid(value, -1)` explícitamente para Y en los probes normales e invertidos. El helper conserva ahora esta asimetría: los bordes HRect usados como X se mantienen exactos y solo las coordenadas Y / probes derivados de `getCurrentGrid()` se alinean a 32 px. Los fixtures usan bordes alineados como los de los bloques originales.
