@@ -908,6 +908,10 @@ describe('SWF hRect hitboxes & collision physics', () => {
     player.vy = 185;
     // The rotated HRect is [x, x + 31] by [y - 19, y + 19].
     // A block below and in front of the wall path stops its lower edge at y=9*32.
+    state.tiles[7][5] = makeTile('ground');
+    state.tiles[9][6] = makeTile('ground');
+    state.tiles[10][6] = makeTile('ground');
+    state.tiles[8][5] = makeTile('ground');
     state.tiles[9][6] = makeTile('ground');
 
     updatePlayerPhysics(state, emptyInput({ down: true }), emptyInput(), 0.1, NOOP_CALLBACKS);
@@ -935,6 +939,23 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(player.y).toBeCloseTo(9 * TILE_SIZE + 19, 5);
     expect(player.vy).toBe(0);
     expect(player.onGround).toBe(false);
+  });
+
+  it('detaches Sophia when all three wall-support probes are empty', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    setSophiaGeometry(player, 'left-wall', 'left-wall');
+    player.x = 6 * TILE_SIZE;
+    player.y = 8 * TILE_SIZE;
+    player.onGround = false;
+    player.vx = 0;
+    player.vy = 0;
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(player.sophiaOrientation).toBe('floor');
+    expect(player.sophiaSupport).toBe('floor');
+    expect(player.x).toBeCloseTo(6 * TILE_SIZE + 19, 5);
+    expect(player.y).toBeCloseTo(8 * TILE_SIZE + 15.5, 5);
+    expect(player.onGround).toBe(true);
   });
 
   it('keeps player grounded on downward moving platforms without stutter', () => {

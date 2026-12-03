@@ -258,3 +258,10 @@ El resultado declara la acción y los ajustes necesarios; no cambia la entidad n
 El renderer usa el índice de frame real del clip `Sophia` durante la transición y vuelve al label `main` al completarse. Los labels se obtienen del manifiesto cargado (`wallTransStart/End` y `wallTransInvStart/End`), no de números de frame inventados.
 
 **Límite actual:** el ciclo de `checkWallsForClimb` ya puede iniciar y completar transferencias desde la física. Los callbacks de contacto `groundOnSide/groundAbove/groundBelow` siguen como evaluadores puros; falta conectarlos al orden de colisión y completar la adhesión/desprendimiento inmediato, los contactos de plataforma por todas las caras y el daño/proyectiles con hitbox orientado.
+
+
+## Desprendimiento por pérdida de soporte (3 de diciembre)
+
+Se conectó al ciclo físico el escaneo de soporte que Sophia ejecuta al final de cada actualización en estado `ST_CLIMB`. Se consultan tres puntos del borde de apoyo (extremos y centro) para pared izquierda, pared derecha o techo; solo si los tres carecen de un tile visible se ejecuta el desprendimiento. Esto evita soltar a Sophia por un hueco puntual cuando todavía queda soporte en otra parte de su HRect.
+
+`detachSophiaFromSurface()` replica la conversión del punto de registro del original: en paredes laterales aplica ±19 px en X y +15.5 px en Y; en techo desplaza +31 px en Y y restaura la escala horizontal invertida. Mantiene la velocidad vertical existente, limpia el estado de plataforma, vuelve a la orientación de suelo y registra el desplazamiento de cámara. El soporte adherido a plataformas por caras laterales o techo sigue pendiente.

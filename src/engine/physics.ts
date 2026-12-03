@@ -16,7 +16,7 @@ import {
   spawnStarBurst,
 } from './effects';
 import { InputSnapshot, isJustPressed } from './input';
-import { attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, evaluateSophiaGroundContact, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaVerticalWallClimb, getSophiaGeometry, getSophiaWorldHitbox, mapSophiaDirectionalInput, startSophiaWallTransition, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
+import { detachSophiaFromSurface, attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, evaluateSophiaGroundContact, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaVerticalWallClimb, getSophiaGeometry, getSophiaWorldHitbox, mapSophiaDirectionalInput, startSophiaWallTransition, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
 import { nextUid } from './levels';
 
 export interface PhysicsCallbacks {
@@ -134,6 +134,21 @@ function resolveSophiaSideContact(state: GameState, player: HeroEntity): boolean
   return false;
 }
 
+/** Match Sophia.checkState()'s three-point support scan before detaching. */
+function hasSophiaAttachedGridSupport(state: GameState, player: HeroEntity): boolean {
+  const orientation = getSophiaGeometry(player).orientation;
+  const bounds = getSophiaWorldHitbox(player);
+  const grid = (value: number) => Math.floor(value / TILE_SIZE) * TILE_SIZE;
+  const points = orientation === 'left-wall'
+    ? [bounds.bottom, player.y, bounds.top].map(y => ({ x: grid(bounds.left - TILE_SIZE), y: grid(y) }))
+    : orientation === 'right-wall'
+      ? [bounds.bottom, player.y, bounds.top].map(y => ({ x: grid(bounds.right), y: grid(y) }))
+      : orientation === 'ceiling'
+        ? [bounds.left, player.x, bounds.right].map(x => ({ x: grid(x), y: grid(bounds.top - TILE_SIZE) }))
+        : [];
+  return points.some(point => getSophiaVisibleGridGround(state, point) !== null);
+}
+
 /** Run Sophia.checkWallsForClimb() after surface movement and collision resolution. */
 function evaluateSophiaSurfaceMovement(state: GameState, player: HeroEntity, input: InputSnapshot): void {
   if (
@@ -143,6 +158,14 @@ function evaluateSophiaSurfaceMovement(state: GameState, player: HeroEntity, inp
 
   const geometry = getSophiaGeometry(player);
   if (geometry.support === 'none') return;
+  if (
+    geometry.orientation !== 'floor' &&
+    !player.onPlatform &&
+    !hasSophiaAttachedGridSupport(state, player)
+  ) {
+    detachSophiaFromSurface(player);
+    return;
+  }
   if (geometry.orientation === 'floor' && !player.onGround && !player.onPlatform) return;
 
   const hitbox = getSophiaWorldHitbox(player);

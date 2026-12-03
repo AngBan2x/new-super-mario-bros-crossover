@@ -1215,6 +1215,36 @@ export function getSophiaWorldHitbox(
   );
 }
 
+/** Port Sophia.detachFromWall() back to the floor-oriented registration point. */
+export function detachSophiaFromSurface(player: HeroEntity): void {
+  const geometry = getSophiaGeometry(player);
+  if (geometry.orientation === 'floor') return;
+
+  const nxStart = player.x;
+  let scaleX = geometry.scaleX;
+  if (geometry.vertical) {
+    player.x += geometry.orientation === 'left-wall'
+      ? SOPHIA_MAIN_HITBOX_LOCAL.right
+      : SOPHIA_MAIN_HITBOX_LOCAL.left;
+    player.y += (SOPHIA_MAIN_HITBOX_LOCAL.bottom - SOPHIA_MAIN_HITBOX_LOCAL.top) / 2;
+  } else {
+    player.y -= SOPHIA_MAIN_HITBOX_LOCAL.top;
+    if (geometry.reverseScaleX) {
+      scaleX = scaleX === 1 ? -1 : 1;
+      player.facing = scaleX;
+    }
+  }
+
+  setSophiaGeometry(player, 'floor', 'floor', scaleX, false);
+  player.onGround = true;
+  player.onPlatform = false;
+  player.standingPlatformId = undefined;
+  player.standingPlatformX = undefined;
+  player.standingPlatformY = undefined;
+  player.jumpRise = false;
+  recordSophiaSurfaceReposition(player, nxStart, player.x, false);
+}
+
 /**
  * Transform the original HRect-local bounds around the object's registration
  * point. The caller supplies the extracted local bounds; this deliberately

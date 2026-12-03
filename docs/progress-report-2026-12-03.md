@@ -57,3 +57,12 @@
 - Commit de código: `3619534ecb221dfdb9e7620b01855369abe2a02a`.
 - GitHub Actions CI #215: **130 pruebas aprobadas**, TypeScript y build completados correctamente.
 - **Pendiente:** conectar los callbacks de contacto reales y completar la adhesión/desprendimiento inmediato, colisiones de plataformas por todas las caras, y daño/proyectiles con HRect orientado. La integración actual cubre el ciclo temporizado de transferencia que se origina en `checkWallsForClimb`.
+
+
+## Pérdida de soporte de Sophia
+
+- Se conectó el escaneo de tres puntos de soporte del original para paredes laterales y techo.
+- El desprendimiento ocurre solo cuando los tres probes están vacíos; se conserva la adhesión si queda soporte en cualquiera de ellos.
+- Se portaron los offsets de registro, la restauración de escala, el estado de suelo y el desplazamiento de cámara.
+- Se añadieron pruebas unitarias de desprendimiento y una prueba de integración física.
+- El soporte adherido a plataformas por caras laterales/techo sigue pendiente.

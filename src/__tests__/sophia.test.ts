@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
-import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaGroundContact, getSophiaRenderTransform, startSophiaWallTransition, attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
+import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaGroundContact, getSophiaRenderTransform, startSophiaWallTransition, attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, detachSophiaFromSurface, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
 
 
 describe('Sophia surface camera offset events', () => {
@@ -248,6 +248,33 @@ describe('Sophia render transform', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
     setSophiaGeometry(player, orientation, orientation, facing, scaleX === -1);
     expect(getSophiaRenderTransform(player)).toEqual({ facing, scaleX, rotationDeg });
+  });
+});
+
+describe('Sophia surface detachment', () => {
+  it('restores the floor registration point after leaving a left wall', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    setSophiaGeometry(player, 'left-wall', 'left-wall');
+    detachSophiaFromSurface(player);
+    expect(player.x).toBe(119);
+    expect(player.y).toBe(115.5);
+    expect(getSophiaGeometry(player)).toMatchObject({
+      orientation: 'floor', support: 'floor', vertical: false, reverseScaleX: false, scaleX: 1,
+    });
+    expect(player.onGround).toBe(true);
+    expect(player.jumpRise).toBe(false);
+    expect(player.screenScrollPosOffset).toBe(-19);
+  });
+
+  it('restores horizontal facing when detaching from the ceiling', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    setSophiaGeometry(player, 'ceiling', 'ceiling', 1, true);
+    detachSophiaFromSurface(player);
+    expect(player.y).toBe(131);
+    expect(player.facing).toBe(-1);
+    expect(getSophiaGeometry(player)).toMatchObject({
+      orientation: 'floor', support: 'floor', reverseScaleX: false, scaleX: -1,
+    });
   });
 });
 
