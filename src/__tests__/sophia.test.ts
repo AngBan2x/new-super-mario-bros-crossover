@@ -454,7 +454,7 @@ describe('Sophia vertical wall climb evaluation', () => {
       velocityY: -185,
       scaleX: -1,
       checkZeroVelocity: false,
-      input: { up: true, down: false, left: false, right: false },
+      input: { up: true, down: false, left: true, right: false },
       getVisibleGround: () => null,
       ...overrides,
     });
@@ -481,9 +481,9 @@ describe('Sophia vertical wall climb evaluation', () => {
       point.x === 100 && point.y === 160
         ? { left: 96, top: 160, right: 128, bottom: 192 }
         : null;
-    expect(evaluate({ centerY: 200, input: { up: true, down: false, left: false, right: false }, getVisibleGround: getGround }))
+    expect(evaluate({ centerY: 200, input: { up: true, down: false, left: true, right: false }, getVisibleGround: getGround }))
       .toMatchObject({ transition: 'ceiling', path: 'normal' });
-    expect(evaluate({ input: { up: true, down: true, left: false, right: false }, getVisibleGround: getGround }))
+    expect(evaluate({ input: { up: true, down: true, left: true, right: true }, getVisibleGround: getGround }))
       .toMatchObject({ transition: null, snapY: 216 });
     expect(evaluate({ disallowWallTransition: true, getVisibleGround: getGround }))
       .toMatchObject({ transition: null, snapY: 216 });

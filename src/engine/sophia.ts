@@ -490,6 +490,7 @@ export interface SophiaVerticalClimbEvaluation {
   stopVerticalVelocity: boolean;
   falseSupportRect: SophiaSurfaceRect | null;
   path: 'normal' | 'inverted' | 'blocked' | 'none';
+  transitionGround?: SophiaSurfaceRect;
 }
 
 export interface SophiaVerticalClimbEvaluationOptions {
@@ -532,7 +533,7 @@ export function evaluateSophiaVerticalWallClimb(
 
   const movingUp = plan.direction < 0;
   const allowTransition = !disallowWallTransition && (
-    movingUp ? input.up && !input.down : input.down && !input.up
+    movingUp ? input.left && !input.right : input.right && !input.left
   );
   const visible = (point: SophiaGridPoint) => getVisibleGround(point);
   const centerOf = (rect: SophiaSurfaceRect) => (rect.top + rect.bottom) / 2;
@@ -561,14 +562,15 @@ export function evaluateSophiaVerticalWallClimb(
         };
         if (allowTransition) {
           const requested = movingUp
-            ? input.up && !input.down
-            : input.down && !input.up;
+            ? input.left && !input.right
+            : input.right && !input.left;
           if (requested) {
             return {
               transition: movingUp ? 'ceiling' : 'floor',
               snapY: null,
               stopVerticalVelocity: true,
               falseSupportRect,
+              transitionGround: falseSupportRect,
               path: 'normal',
             };
           }
@@ -619,7 +621,7 @@ export function evaluateSophiaVerticalWallClimb(
         return {
           transition: movingUp ? 'ceiling' : 'floor',
           snapY: null, stopVerticalVelocity: true,
-          falseSupportRect, path: 'normal',
+          falseSupportRect, transitionGround: support ?? falseSupportRect, path: 'normal',
         };
       }
     }
@@ -653,7 +655,7 @@ export function evaluateSophiaVerticalWallClimb(
     return {
       transition: movingUp ? 'floor' : 'ceiling',
       snapY: null, stopVerticalVelocity: true,
-      falseSupportRect, path: 'inverted',
+      falseSupportRect, transitionGround: support, path: 'inverted',
     };
   }
 
@@ -822,6 +824,7 @@ export interface SophiaHorizontalClimbEvaluation {
   stopHorizontalVelocity: boolean;
   falseSupportRect: SophiaSurfaceRect | null;
   path: 'normal' | 'inverted' | 'platform' | 'blocked' | 'none';
+  transitionGround?: SophiaSurfaceRect;
 }
 
 export interface SophiaHorizontalClimbEvaluationOptions {
@@ -834,7 +837,7 @@ export interface SophiaHorizontalClimbEvaluationOptions {
   checkZeroVelocity: boolean;
   input: Pick<SophiaDirectionalInput, 'up' | 'down' | 'left' | 'right'>;
   getVisibleGround: (point: SophiaGridPoint) => SophiaSurfaceRect | null;
-  platform?: { left: number; width: number };
+  platform?: { left: number; width: number; top?: number; bottom?: number };
   disallowWallTransition?: boolean;
   tileSize?: number;
 }
@@ -868,7 +871,11 @@ export function evaluateSophiaHorizontalSurfaceClimb(
     if (edge?.target === 'left-wall' || edge?.target === 'right-wall') {
       return {
         transition: edge.target, snapX: null, stopHorizontalVelocity: true,
-        falseSupportRect: null, path: 'platform',
+        falseSupportRect: null,
+        transitionGround: platform.top !== undefined && platform.bottom !== undefined
+          ? { left: platform.left, top: platform.top, right: platform.left + platform.width, bottom: platform.bottom }
+          : undefined,
+        path: 'platform',
       };
     }
     if (edge?.snapX !== null && edge?.snapX !== undefined) {
@@ -911,7 +918,7 @@ export function evaluateSophiaHorizontalSurfaceClimb(
           return {
             transition: direction > 0 ? 'right-wall' : 'left-wall',
             snapX: null, stopHorizontalVelocity: true,
-            falseSupportRect, path: 'normal',
+            falseSupportRect, transitionGround: falseSupportRect, path: 'normal',
           };
         }
         return {
@@ -940,7 +947,7 @@ export function evaluateSophiaHorizontalSurfaceClimb(
       return {
         transition: direction > 0 ? 'right-wall' : 'left-wall',
         snapX: null, stopHorizontalVelocity: true,
-        falseSupportRect, path: 'normal',
+        falseSupportRect, transitionGround: support ?? falseSupportRect, path: 'normal',
       };
     }
 
@@ -987,7 +994,7 @@ export function evaluateSophiaHorizontalSurfaceClimb(
     return {
       transition: direction > 0 ? 'left-wall' : 'right-wall',
       snapX: null, stopHorizontalVelocity: true,
-      falseSupportRect, path: 'inverted',
+      falseSupportRect, transitionGround: support, path: 'inverted',
     };
   }
 
