@@ -51,3 +51,20 @@ La física TS resuelve el desplazamiento horizontal y vertical en dos pasadas co
 
 No se debe reemplazar esta secuencia por una regla de “tile adyacente = adherir”: el original comprueba dirección, velocidad, soporte exterior, distancia, huecos, mejoras y estado de transición.
 
+## Geometría física original: HRect y anclaje
+
+La inspección de `HRect.as`, `AnimatedObject.setHitPoints()` y `Sophia.as` confirma cómo se orienta la colisión:
+
+- `Sophia` conserva `hRectMainWidth` y `hRectMainHeight` como dimensiones base de la hitbox, tomadas de `hRect.width/height` al inicializar.
+- `HRect.getHitPoints(nx, ny, scaleX)` calcula primero el rectángulo transformado con `getBounds(level)`. Después normaliza sus dimensiones: con rotación 0°/180° conserva ancho y alto; con rotación 90°/270° los intercambia. Los límites y el centro se derivan de ese rectángulo transformado.
+- `AnimatedObject.setHitPoints()` delega en `hRect.getHitPoints` y copia sus límites a `hTop/hBot/hLft/hRht`. La colisión original, por tanto, usa el rectángulo transformado y no una AABB horizontal fija.
+- La coordenada `nx/ny` es el punto de registro del objeto, no el centro de una AABB genérica. El origen del rectángulo se obtiene de la transformación del `HRect` dentro del símbolo; no debe suponerse que basta con intercambiar `width/height` manteniendo el mismo borde inferior.
+- Al desprenderse de una pared, `detachFromWall()` corrige `nx` en ±`hRectMainWidth/2` y `ny` en +`hRectMainHeight/2`; desde techo también corrige `ny` en +`hRectMainHeight`. Luego vuelve a orientación de suelo y recalcula hitpoints. Estos desplazamientos son parte del contrato de anclaje, no ajustes visuales.
+
+`Ground.setColPoints()` define el bloque sólido como un rectángulo de 32×32 px. Las plataformas mantienen su propio `HRect` y orientación/movimiento; Sophia conserva `attachedToPlatform` y coordina el desplazamiento de la plataforma al desprenderse.
+
+### Consecuencia para el port
+
+La primera pieza de implementación no debe limitarse a cambiar `p.width` y `p.height`: necesitamos una función de geometría orientada que devuelva los cuatro límites físicos a partir de la posición de registro y la orientación, y que pueda calcularse tanto para la posición anterior como para la nueva. El origen/offset local debe obtenerse de los datos reales del `HRect` del recurso original. Con esos límites se podrán resolver contactos por cara y mantener aislada la ruta de colisión de los demás personajes.
+
+Hasta extraer/verificar ese offset local, no se debe aplicar un intercambio de dimensiones en producción: podría alinear el tamaño pero desplazar la hitbox respecto al sprite, reintroduciendo precisamente los problemas de colisión que ya se corrigieron.
