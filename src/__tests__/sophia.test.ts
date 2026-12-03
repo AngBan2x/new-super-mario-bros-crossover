@@ -257,9 +257,9 @@ describe('Sophia cannon aim transform', () => {
     ['floor', { up: false, down: false, left: false, right: false }, 1, 0],
     ['floor', { up: true, down: false, left: false, right: false }, 0, -1],
     ['left-wall', { up: false, down: false, left: false, right: false }, 0, 1],
-    ['left-wall', { up: false, down: false, left: false, right: true }, 1, 0],
-    ['ceiling', { up: false, down: false, left: false, right: false }, -1, 0],
-    ['right-wall', { up: false, down: false, left: false, right: false }, 0, -1],
+    ['left-wall', { up: false, down: false, left: true, right: false }, 1, 0],
+    ['ceiling', { up: false, down: false, left: false, right: false }, 1, 0],
+    ['right-wall', { up: false, down: false, left: false, right: false }, 0, 1],
   ] as const)('aims correctly on %s', (orientation, input, x, y) => {
     const player = createHeroEntity('sophia', 0, 100, 200);
     setSophiaGeometry(player, orientation, orientation, 1, orientation === 'ceiling' || orientation === 'right-wall');

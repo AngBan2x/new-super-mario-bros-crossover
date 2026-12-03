@@ -144,8 +144,8 @@ export function getSophiaCannonAim(
   }
 
   return {
-    x: x as -1 | 0 | 1,
-    y: y as -1 | 0 | 1,
+    x: (x === 0 ? 0 : x) as -1 | 0 | 1,
+    y: (y === 0 ? 0 : y) as -1 | 0 | 1,
     originX: (hitbox.left + hitbox.right) / 2,
     originY: (hitbox.top + hitbox.bottom) / 2,
     facing: localFacing < 0 ? -1 : 1,
