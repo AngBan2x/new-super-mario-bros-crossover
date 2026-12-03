@@ -226,6 +226,22 @@ describe('Sophia wall transition state machine', () => {
     expect(player.sophiaWallTransition).toBeUndefined();
   });
 
+  it('catches up every elapsed 25ms timer event after a delayed simulation frame', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.upgrades.push('UPG_wallClimb');
+    setSophiaGeometry(player, 'floor', 'floor');
+    startSophiaWallTransition(
+      player, 'left-wall', { left: 100, top: 100, right: 132, bottom: 132 }, false, 1, 8
+    );
+
+    updateSophiaWallTransitionOffset(player, 0.05);
+
+    expect(player.sophiaWallTransitionFrameIndex).toBe(2);
+    expect(player.sophiaWallTransitionFramesRemaining).toBe(5);
+    expect(player.sophiaWallTransitionElapsed).toBeCloseTo(0);
+    expect(player.sophiaWallTransitionActive).toBe(true);
+  });
+
   it('requires the correct SWF frame range and upgrade gates before mutating the player', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
     setSophiaGeometry(player, 'floor', 'floor');

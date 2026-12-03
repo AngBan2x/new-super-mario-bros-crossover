@@ -307,3 +307,7 @@ Las plataformas móviles ahora continúan actualizándose durante la transición
 ## Adhesión al techo desde la cara inferior de plataformas (3 de diciembre)
 
 Se conectó `groundAbove()` al contacto ascendente con la cara inferior de plataformas móviles. Se exige solapamiento horizontal y cruce real del borde inferior durante movimiento ascendente; el evaluador mantiene las mismas condiciones de upgrades, velocidad, down y hover que para tiles. Si se permite la adhesión, Sophia se coloca en el borde inferior de la plataforma y conserva su ID/posición como soporte persistente. Si no se permite, se resuelve el golpe inferior sin atravesar la plataforma. También se eliminó un bloque duplicado de evaluación de contacto con tiles.
+
+## Temporizador de transición: recuperación de ticks atrasados (3 de diciembre)
+
+El acumulador de `BASE_VERT_TMR` procesa ahora todos los intervalos completos de 25 ms que hayan transcurrido en una actualización. Si el navegador entrega un frame tardío (por ejemplo, 50 ms), se avanzan dos eventos del temporizador en lugar de perder uno y alargar la transición. La finalización sigue ocurriendo en el evento posterior al fotograma final del label, como en `baseVertTmrHandler()`. Se añadió una prueba de regresión para el caso de 50 ms.

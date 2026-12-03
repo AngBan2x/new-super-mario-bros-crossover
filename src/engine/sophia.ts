@@ -250,26 +250,26 @@ export function beginSophiaWallTransitionOffset(
   return { frameCount, scrollIncrement };
 }
 
-/** Advances the original BASE_VERT_TMR at 25ms, firing at most once per simulation update. */
+/** Advances every elapsed 25ms BASE_VERT_TMR event, including after a delayed simulation frame. */
 export function updateSophiaWallTransitionOffset(player: HeroEntity, dt: number): void {
   if (!player.sophiaWallTransitionActive) return;
 
   player.sophiaWallTransitionElapsed = (player.sophiaWallTransitionElapsed ?? 0) + dt;
-  if (player.sophiaWallTransitionElapsed < 0.025) return;
-
-  player.sophiaWallTransitionElapsed -= 0.025;
-  const framesRemaining = player.sophiaWallTransitionFramesRemaining ?? 0;
-  if (framesRemaining > 0) {
-    if (player.screenScrollPosOffset !== undefined) {
-      player.screenScrollPosOffset += player.sophiaWallTransitionScrollIncrement ?? 0;
+  while (player.sophiaWallTransitionActive && player.sophiaWallTransitionElapsed >= 0.025) {
+    player.sophiaWallTransitionElapsed -= 0.025;
+    const framesRemaining = player.sophiaWallTransitionFramesRemaining ?? 0;
+    if (framesRemaining > 0) {
+      if (player.screenScrollPosOffset !== undefined) {
+        player.screenScrollPosOffset += player.sophiaWallTransitionScrollIncrement ?? 0;
+      }
+      player.sophiaWallTransitionFramesRemaining = framesRemaining - 1;
+      if (player.sophiaWallTransition) {
+        player.sophiaWallTransition.frameIndex += 1;
+        player.sophiaWallTransitionFrameIndex = player.sophiaWallTransition.frameIndex;
+      }
+    } else {
+      finishSophiaWallTransitionOffset(player);
     }
-    player.sophiaWallTransitionFramesRemaining = framesRemaining - 1;
-    if (player.sophiaWallTransition) {
-      player.sophiaWallTransition.frameIndex += 1;
-      player.sophiaWallTransitionFrameIndex = player.sophiaWallTransition.frameIndex;
-    }
-  } else {
-    finishSophiaWallTransitionOffset(player);
   }
 }
 
