@@ -377,5 +377,5 @@
 
 - Se implementó el equivalente a MOVE_PARTS_TMR: cada 50 ms el chasis sube 4 px y las ruedas se desplazan 2 px hacia dentro; tras tres pasos alcanza el label `up`. Al soltar arriba, la transición se reproduce en sentido inverso.
 - La animación usa progreso persistente en HeroEntity y offsets de subclips, no una selección instantánea de pose.
-- Pruebas cubren los tres escalones (1/3, 2/3 y 3/3). CI del commit e1c552a: tests y TypeScript aprobados; build pendiente al documentar.
+- Pruebas cubren los tres escalones (1/3, 2/3 y 3/3). CI run 47228404914 del commit e1c552a: tests, TypeScript y build aprobados. CI run 47228492179 de documentación: aprobada.
 - Pendiente validación visual del clip terminal y rebote de aterrizaje.
