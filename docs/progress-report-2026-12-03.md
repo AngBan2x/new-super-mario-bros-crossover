@@ -255,3 +255,13 @@
 - Las tres secuencias avanzan con `ANIM_FAST_TMR` a 30 fps; su terminación depende de alcanzar la etiqueta final correspondiente.
 - El port todavía usa la explosión genérica. No se inventan duraciones ni frames: los números exactos se obtienen del `sprites-manifest.json` generado desde el SWF, que no está versionado en el repositorio.
 - Próximo paso: conectar los tres tipos al clip extraído, respetar etiquetas/frames y sincronizar los drops con el final de la muerte del enemigo.
+
+
+## Port funcional de SophiaExplosion
+
+- Añadido el efecto tipado bullet/enemy/player y lectura dinámica de las etiquetas reales del clip extraído; avance a 30 fps y fotograma terminal visible.
+- Conectados impactos de Sophia, expiración de misiles, muerte de enemigos y muerte normal de Sophia a sus secuencias específicas y SFX extraídos.
+- Los enemigos eliminados por Sophia se retiran inmediatamente y dejan la animación enemy en su centro, no la animación física de muerte genérica.
+- Los disparos regulares ignoran ladrillos intactos y generan SophiaExplosion al chocar con otro terreno.
+- Añadidas pruebas de rangos de etiquetas, fallback sin manifiesto, muerte de enemigo, muerte de Sophia y expiración del clip.
+- Pendiente explícito: portar `RandomDropGenerator` y enlazar su segunda comprobación al final de `enemyDieEnd`; el port todavía no tiene el sistema de drops original.

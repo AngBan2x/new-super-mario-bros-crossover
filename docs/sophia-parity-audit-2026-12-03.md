@@ -233,3 +233,27 @@ El extractor `scripts/extract_smbc_assets.py` genera `sprites-manifest.json` y e
 La revisión adicional de `Enemy.die()` aclara que hay dos comprobaciones distintas y no deben confundirse: primero, `Enemy.die()` ejecuta la comprobación de drop general con el personaje actual antes de crear el efecto; después, `SophiaExplosion.destroy()` ejecuta otra comprobación específica con `Sophia.CHAR_NAME_CAPS` cuando termina la animación `enemyDieEnd`. Por tanto, el port debe conservar la comprobación general existente y añadir la comprobación específica de Sophia al final del clip, sin reemplazar una por otra ni duplicar accidentalmente la primera.
 
 Además, la ruta de muerte normal de Sophia crea `SophiaExplosion(this)` y oculta el vehículo; la ruta `initiatePitDeath()` observada reproduce el sonido de muerte directamente y no crea ese clip en el fragmento inspeccionado. La implementación deberá mantener esa distinción.
+
+
+## Port funcional de SophiaExplosion
+
+El runtime ya modela las tres variantes del clip con `EffectEntity.kind = 'sophia_explosion'` y resuelve los fotogramas inicial/final desde las etiquetas del `SophiaExplosion` extraído:
+
+- `bulletExplodeStart → bulletExplodeEnd`
+- `enemyDieStart → enemyDieEnd`
+- `playerDieStart → playerDieEnd`
+
+Los índices del manifiesto son 1-based y se convierten a índices 0-based para el renderer. La secuencia avanza a 30 fps, conserva el fotograma terminal durante un tick y usa el efecto circular genérico únicamente como fallback cuando faltan el clip o las etiquetas. No se codifican duraciones ni números de frame arbitrarios.
+
+### Rutas conectadas
+
+- Los disparos normales de Sophia generan la variante bullet al chocar con terreno distinto de ladrillos; los ladrillos intactos se ignoran como en `SophiaBullet.hitGround()`.
+- Triple missiles generan la variante bullet al expirar; los homing missiles generan la misma variante al completar sus dos segundos sin objetivo.
+- El impacto de un disparo normal genera el efecto bullet. Los misiles generan el efecto bullet al chocar con enemigos blindados no perforables.
+- Cuando una SophiaBullet mata a un enemigo, se genera la variante enemy en el centro de su hitbox y el enemigo se retira inmediatamente, en lugar de reproducir el lanzamiento físico genérico de muerte.
+- La muerte normal de Sophia genera la variante player y oculta el sprite del vehículo. La ruta de muerte forzada (incluida la de pozo/lava del port) conserva el sonido sin inventar la animación normal.
+- Se conectaron los SFX extraídos `SophiaBulletExplodeSnd`, `SophiaKillEnemySnd`, `SophiaDieSnd` y `SophiaHitEnemySnd` con fallback sintetizado.
+
+### Límite pendiente: drops
+
+El original conserva dos comprobaciones independientes al matar enemigos: la general de `Enemy.die()` al inicio y la comprobación adicional de Sophia desde `SophiaExplosion.destroy()` al alcanzar `enemyDieEnd`. El port actual aún no tiene una implementación equivalente completa de `RandomDropGenerator`; por eso esta entrega no finge que los drops ya estén sincronizados con el final de la animación. La siguiente tarea es portar el generador/las tablas de drops y disparar su comprobación específica al terminar el efecto enemy, evitando duplicar la comprobación general.
