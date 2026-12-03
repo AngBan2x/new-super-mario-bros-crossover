@@ -1588,8 +1588,8 @@ describe('Sophia secondary missile behavior', () => {
   it('selects the nearest visible eligible enemy for a homing missile', () => {
     const state = createTestState('sophia');
     state.player.subWeapon = 'homing_missile';
-    const far = makeEnemy('goomba', 300, 420);
-    const near = makeEnemy('goomba', 190, 420);
+    const far = makeEnemy('goomba', 400, 420);
+    const near = makeEnemy('goomba', 250, 420);
     state.enemies.push(far, near);
 
     handlePlayerCombat(state, emptyInput({ run: true }), emptyInput(), 1 / 60);
