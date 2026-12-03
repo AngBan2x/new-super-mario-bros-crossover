@@ -212,6 +212,10 @@ export function updateEffects(state: GameState, dt: number): void {
       if (ef.kind === 'coin_pop') {
         spawnScoreEffect(state, ef.x, ef.y, 200);
       }
+      if (ef.pendingPickup) {
+        state.pickups.push(ef.pendingPickup);
+        soundManager.playSound('powerupAppear');
+      }
       state.effects.splice(i, 1);
       continue;
     }
