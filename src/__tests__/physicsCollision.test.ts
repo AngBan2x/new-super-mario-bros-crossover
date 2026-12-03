@@ -242,7 +242,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(player.vy).toBe(0);
   });
 
-  it('attaches Sophia to a moving platform side and retains its support through a wall-to-ceiling turn', () => {
+  it('attaches Sophia to a moving platform side and retains its support through a wall-to-floor turn', () => {
     const state = createTestState('sophia', 20, 15);
     const player = state.player;
     player.x = 100;
@@ -271,7 +271,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
         standingPlatformId: 'platform-test',
         x: 136,
       });
-      updatePlayerPhysics(state, emptyInput({ up: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      updatePlayerPhysics(state, emptyInput({ down: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
       expect(player.sophiaWallTransitionActive).toBe(true);
       expect(player.sophiaWallTransition?.platformId).toBe('platform-test');
     } finally {
