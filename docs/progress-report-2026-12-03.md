@@ -97,3 +97,13 @@
 - Si recibe daño durante una transferencia, se cancela el timer y se descarta el destino pendiente.
 - En suelo conserva el impulso horizontal específico ya portado; no se añade un knockback genérico.
 - Se añadieron pruebas para daño en pared y durante transición.
+
+
+## Interacciones y cañón orientados
+
+- Se centralizó `getHeroCollisionBounds()`: Sophia usa su HRect rotada y los demás personajes conservan exactamente su AABB.
+- La HRect orientada ya se usa para contacto con enemigos/firebars, proyectiles recibidos, recogida de objetos, teletransportadores y colisiones con resortes. El stomp solo se permite cuando Sophia está orientada al suelo.
+- `getSophiaCannonAim()` transforma el eje local del cañón mediante el remapeo de controles, rotación de superficie y `revScaleX`. El proyectil sale del centro de la HRect y cambia sus dimensiones cuando viaja verticalmente.
+- CI #235 falló inicialmente por expectativas de dirección del cañón y valores `-0`; se corrigieron las expectativas con la transformación real y se normalizó cero en el vector.
+- Commit de código: `f7ce00700261797afd88d23715f69e99c3828422`.
+- GitHub Actions CI #237: **149 pruebas aprobadas**, TypeScript y build completados correctamente.

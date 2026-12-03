@@ -275,3 +275,10 @@ Se centralizó `getHeroCollisionBounds()`: Sophia devuelve el HRect SWF transfor
 ## Daño durante adhesión y transición de Sophia (3 de diciembre)
 
 Se portó el inicio de daño de `Sophia.takeDamageStart()`: si Sophia está adherida a una pared/techo o en una transición temporizada, primero cancela la transferencia y la desprende; solo en suelo aplica el impulso horizontal de daño original. La cancelación limpia el estado del timer y el frame pendiente para impedir que una transición completada tarde vuelva a imponer la orientación anterior. Se añadieron pruebas de daño en pared y durante transición.
+
+
+## Hitbox en interacciones y armamento
+
+`getHeroCollisionBounds()` devuelve el HRect rotado de Sophia para enemigos, firebars, proyectiles recibidos, recogida de objetos, teletransportadores y otros contactos; para los demás personajes conserva el AABB histórico. El stomp se restringe a la orientación de suelo para no interpretar el movimiento tangencial de pared/techo como caída.
+
+El disparo del cañón usa el eje local de Sophia, lo remapea con los controles de la orientación actual y aplica rotación más `revScaleX`. El proyectil se genera desde el centro de la HRect orientada, con velocidad y dimensiones ajustadas al eje resultante.
