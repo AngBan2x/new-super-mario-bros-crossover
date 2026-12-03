@@ -219,3 +219,10 @@ Al igual que el helper vertical, esto solo genera coordenadas candidatas. No sus
 Se añadió `getSophiaVisibleGridGround()` para resolver un candidato de grilla usando la misma semántica de `GroundNestedColumnDictionary.getGroundAt(x,y)`: X e Y deben coincidir exactamente con una clave de baldosa, sin redondeo. El helper devuelve solo tiles sólidos visibles; los bloques ocultos sin revelar, rotos, fluidos y coordenadas fuera del área no son soporte para `checkWallsForClimb()`.
 
 Las plataformas no se consultan aquí porque el original las almacena en una colección off-grid separada y `checkWallsForClimb()` tiene ramas explícitas para `onPlatform` / `attachedToPlatform`. Se mantiene esa separación para no confundir una baldosa con una plataforma móvil. Las pruebas verifican coincidencia exacta, visibilidad y descarte de candidatos no válidos.
+
+
+## Ramas de plataformas móviles en checkWallsForClimb()
+
+Se añadieron dos cálculos puros para conservar la ruta especial de plataformas del original. `planSophiaPlatformEdgeAction()` traduce el probe adelantado de 8 px y el borde de la plataforma: desde suelo, mantener abajo solicita la transición a la pared correspondiente; desde techo, el botón horizontal hacia el borde solicita el giro y, si no se solicita, Sophia se detiene en el borde con el offset original de 8 px. En el port, `MovingPlatform.x` es el borde izquierdo, por lo que el cálculo AS3 `platform.x ± platform.width/2` se expresa como `left` o `left + width`.
+
+`getSophiaWallPlatformTransition()` traduce la rama vertical: izquierda exclusiva solicita techo y derecha exclusiva solicita suelo. No se mezclan estos soportes off-grid con `getSophiaVisibleGridGround()`; tampoco se inicia aquí una transición ni se altera la velocidad de una plataforma. Las pruebas cubren ambos extremos, ambas orientaciones y entradas exclusivas.

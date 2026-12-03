@@ -389,6 +389,55 @@ export function getSophiaHorizontalSurfaceProbePlan(
   };
 }
 
+
+export interface SophiaPlatformEdgeAction {
+  target: SophiaOrientation | null;
+  /** Ceiling-only stop position when no corner transition was requested. */
+  snapX: number | null;
+}
+
+/**
+ * Port the onPlatform edge branch of Sophia.checkWallsForClimb().
+ * MovingPlatform.x in this port is its left edge; AS3's gtp uses the
+ * platform center plus/minus half-width, which resolves to the same edge.
+ */
+export function planSophiaPlatformEdgeAction(
+  orientation: 'floor' | 'ceiling',
+  playerX: number,
+  platformLeft: number,
+  platformWidth: number,
+  direction: -1 | 1,
+  input: Pick<SophiaDirectionalInput, 'down' | 'left' | 'right'>,
+  tileSize = 32
+): SophiaPlatformEdgeAction | null {
+  const edge = direction > 0 ? platformLeft + platformWidth : platformLeft;
+  const stepProbe = playerX + 8 * direction;
+  const reached = direction > 0 ? stepProbe >= edge : stepProbe <= edge;
+  if (!reached) return null;
+
+  if (orientation === 'floor') {
+    return {
+      target: input.down ? (direction > 0 ? 'left-wall' : 'right-wall') : null,
+      snapX: null,
+    };
+  }
+
+  const turnRequested = direction > 0 ? input.right : input.left;
+  return {
+    target: turnRequested ? (direction > 0 ? 'left-wall' : 'right-wall') : null,
+    snapX: turnRequested ? null : edge - (8 * direction),
+  };
+}
+
+/** Original vertical-platform branch: left-only turns to ceiling; right-only to floor. */
+export function getSophiaWallPlatformTransition(
+  input: Pick<SophiaDirectionalInput, 'left' | 'right'>
+): 'ceiling' | 'floor' | null {
+  if (input.left && !input.right) return 'ceiling';
+  if (input.right && !input.left) return 'floor';
+  return null;
+}
+
 export interface SophiaSurfaceRect {
   left: number;
   top: number;

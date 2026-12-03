@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
-import { getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
+import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
 
 
 describe('Sophia surface camera offset events', () => {
@@ -331,5 +331,42 @@ describe('Sophia floor and ceiling grid probes', () => {
       'ceiling', 100, 192, 0, -1, true,
       { up: false, down: false, left: true, right: false }
     )?.direction).toBe(-1);
+  });
+});
+
+
+describe('Sophia moving-platform edge transitions', () => {
+  it('turns from floor to the correct wall only when down is held at the platform edge', () => {
+    expect(planSophiaPlatformEdgeAction(
+      'floor', 120, 64, 64, 1, { down: true, left: false, right: true }
+    )).toEqual({ target: 'left-wall', snapX: null });
+    expect(planSophiaPlatformEdgeAction(
+      'floor', 68, 64, 64, -1, { down: true, left: true, right: false }
+    )).toEqual({ target: 'right-wall', snapX: null });
+    expect(planSophiaPlatformEdgeAction(
+      'floor', 100, 64, 64, 1, { down: false, left: false, right: true }
+    )).toBeNull();
+  });
+
+  it('turns from ceiling with the matching horizontal button or snaps at the edge', () => {
+    expect(planSophiaPlatformEdgeAction(
+      'ceiling', 120, 64, 64, 1, { down: false, left: false, right: true }
+    )).toEqual({ target: 'left-wall', snapX: null });
+    expect(planSophiaPlatformEdgeAction(
+      'ceiling', 120, 64, 64, 1, { down: false, left: false, right: false }
+    )).toEqual({ target: null, snapX: 120 });
+    expect(planSophiaPlatformEdgeAction(
+      'ceiling', 68, 64, 64, -1, { down: false, left: true, right: false }
+    )).toEqual({ target: 'right-wall', snapX: null });
+    expect(planSophiaPlatformEdgeAction(
+      'ceiling', 68, 64, 64, -1, { down: false, left: false, right: false }
+    )).toEqual({ target: null, snapX: 72 });
+  });
+
+  it('requires exclusive left/right input for a wall-attached platform turn', () => {
+    expect(getSophiaWallPlatformTransition({ left: true, right: false })).toBe('ceiling');
+    expect(getSophiaWallPlatformTransition({ left: false, right: true })).toBe('floor');
+    expect(getSophiaWallPlatformTransition({ left: true, right: true })).toBeNull();
+    expect(getSophiaWallPlatformTransition({ left: false, right: false })).toBeNull();
   });
 });
