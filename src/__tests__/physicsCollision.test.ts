@@ -1652,3 +1652,22 @@ describe('Sophia primary shot upgrades', () => {
     expect(state.projectiles[0].properties).toEqual([]);
   });
 });
+
+
+describe('Sophia special weapon state restrictions', () => {
+  it('does not launch secondary missiles during wall transitions or vine climbing', () => {
+    const state = createTestState('sophia');
+    state.player.subWeapon = 'sophia_missile';
+    state.player.sophiaWallTransitionActive = true;
+    handlePlayerCombat(state, emptyInput({ run: true }), emptyInput(), 1 / 60);
+    expect(state.projectiles).toHaveLength(0);
+    expect(state.player.ammo).toBe(10);
+
+    state.player.sophiaWallTransitionActive = false;
+    state.player.climbingVine = true;
+    state.player.attackCooldown = 0;
+    handlePlayerCombat(state, emptyInput({ run: true }), emptyInput(), 1 / 60);
+    expect(state.projectiles).toHaveLength(0);
+    expect(state.player.ammo).toBe(10);
+  });
+});

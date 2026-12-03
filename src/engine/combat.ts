@@ -489,6 +489,7 @@ export function handlePlayerCombat(
 
   if (
     usesRunAsSub &&
+    !(p.type === 'sophia' && (p.sophiaWallTransitionActive || p.climbingVine)) &&
     p.attackCooldown <= 0 &&
     (pressedRun || (pressedAttack && input.up && p.type === 'simon')) &&
     p.subWeapon !== 'none'
