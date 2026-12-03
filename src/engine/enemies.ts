@@ -11,6 +11,51 @@ import { getEnemyDimensions, nextUid } from './levels';
 import { aabbOverlap, getHeroCollisionBounds, damagePlayer, hitBlockFromBelow, isSolidAt } from './physics';
 import { getSophiaGeometry } from './sophia';
 
+/**
+ * Port of Sophia.updDrops() + RandomDropGenerator.checkDropItem().
+ * Sophia enemies drop missile ammo at the original 25% rate; classic mode
+ * restricts the drop to the missile upgrade currently enabled for the player.
+ * The roll parameter keeps the probability boundary deterministic in tests.
+ */
+export function spawnSophiaAmmoDrop(
+  state: GameState,
+  enemy: EnemyEntity,
+  roll = Math.random()
+): boolean {
+  const player = state.player;
+  if (player.type !== 'sophia' || roll >= 0.25) return false;
+
+  let kind: string;
+  if (state.settingsSnapshot?.classicUpgrades) {
+    // Sophia.as.updDrops() prefers standard missiles when both are unlocked.
+    if (player.unlockedWeapons.includes('sophia_missile')) kind = 'REG_missileAmmo';
+    else if (player.unlockedWeapons.includes('homing_missile')) kind = 'REG_homingMissileAmmo';
+    else return false;
+  } else {
+    kind = roll < 0.125 ? 'REG_missileAmmo' : 'REG_homingMissileAmmo';
+  }
+
+  const y = enemy.y - enemy.height / 2;
+  state.pickups.push({
+    id: nextUid('pk'),
+    kind,
+    x: enemy.x,
+    y,
+    vx: 0,
+    vy: 0,
+    width: 22,
+    height: 22,
+    emergeTimer: 0.36,
+    emergeStartY: y + TILE_SIZE,
+    bounces: false,
+    gravityScale: 0,
+    age: 0,
+    collected: false,
+  });
+  soundManager.playSound('powerupAppear');
+  return true;
+}
+
 export function damageEnemy(
   state: GameState,
   enemy: EnemyEntity,
@@ -44,6 +89,7 @@ export function damageEnemy(
   soundManager.playSound(source === 'sophia' ? 'sophiaHitEnemy' : 'enemyHit');
 
   if (enemy.hp <= 0) {
+    if (state.player.type === 'sophia') spawnSophiaAmmoDrop(state, enemy);
     enemy.state = 'dead';
     enemy.stateTimer = 0.75;
     enemy.gravityAffected = true;
