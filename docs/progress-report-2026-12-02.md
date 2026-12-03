@@ -563,7 +563,7 @@ Las entradas anteriores registran la investigación en orden cronológico; cuand
 
 ### Pendiente real
 
-1. **Cámara:** `updateCamera()` ya está conectada al final de cada paso de simulación, después de actualizar enemigos y efectos. Falta portar el ciclo propio de Sophia que crea y amortigua `screenScrollPosOffset` durante aterrizajes, reposicionamientos y transiciones de pared. También falta conectar cada llamada original a `forceShiftScreenToFollowPlayer` con su acción equivalente en el port.
+1. **Cámara:** `updateCamera()` ya está conectada al final de cada paso de simulación, después de actualizar enemigos y efectos. Falta portar el ciclo propio de Sophia que crea y amortigua `screenScrollPosOffset` durante adhesiones/recolocaciones en superficies, desprendimientos y transiciones de pared; no se genera por aterrizajes ordinarios. También falta conectar cada llamada original a `forceShiftScreenToFollowPlayer` con su acción equivalente en el port.
 2. **Plataformas:** cuerda de poleas `PullyRope/PullyRopeEnd` y casos `FlagJump` necesitan contraste visual y de comportamiento en sus niveles originales.
 3. **Personajes y armas:** Rush/Coil de Mega Man; escudo y ataques verticales de Link; tabla completa de `PickupInfo` y upgrades; excepciones de armas por personaje.
 4. **Animaciones/daño:** orientación, frames, invulnerabilidad y recuperación de daño por personaje; clips y transiciones de enemigos aún incompletos.
@@ -586,3 +586,15 @@ Las entradas anteriores registran la investigación en orden cronológico; cuand
 - Se añade una regresión que comprueba ambos extremos mediante `updatePlayerPhysics()`.
 - Alcance: estos límites corresponden a `worldWidth`. La representación de límites locales (`locStgLft`) requiere una auditoría independiente antes de portarla.
 - Referencia original: `Level.hitTest()` y `Character.groundOnSide()` en ActionScript 3.
+
+
+### Investigación de Sophia: adhesión a superficies y offset de cámara
+
+- Se contrastaron \`Sophia.as\` y el motor de colisiones actual. El offset **no** nace de aterrizajes ordinarios: \`activateAttachToWall()\` lo genera al recolocar a Sophia sobre una superficie; \`wallTransStart()\` lo acumula al iniciar una transición; \`detachFromWall()\` lo genera al desprenderse. La ruta especial de desprendimiento asigna finalmente \`screenScrollPosOffset = scrollDist\`, reemplazando cualquier acumulado previo.
+- El suavizado AS3 de \`checkState()\` es exacto: mientras no esté en \`ST_WALL_TRANS\`, calcula \`screenScrollPosOffset -= scrollDist * 5 * dt\`, multiplica por \`Math.pow(0.01, dt)\`, copia el resultado a \`scrollDist\` y elimina el offset cuando su valor absoluto es menor que \`0.5\`. No conviene portar este easing aislado mientras no existan los eventos de adhesión/desprendimiento que lo alimentan.
+- La transición de pared no es una interpolación genérica: usa 8 frames normales o 9 invertidos. \`wallTransStart()\` calcula el destino de posición, velocidad, rotación y orientación; \`baseVertTmrHandler()\` avanza un frame por ciclo, suma \`ssxInt\` al offset y llama a \`wallTransEnd()\` al alcanzar el frame final. \`attachToWall()\` limpia el offset y el incremento al terminar.
+- Constantes AS3 confirmadas: \`CLIMB_OFS = 24\`, \`CLIMB_INVERTED_OFS = 8\`, \`MIN_NORMAL_CLIMB_DIST = 20\`, \`MAX_INVERTED_CLIMB_DIST = 30\`, \`NUM_WALL_TRANS_FRAMES = 8\`, \`NUM_WALL_TRANS_INV_FRAMES = 9\`, \`SCROLL_EASE_SPEED = 5\`, \`SCROLL_FRICTION = 0.01\` y \`SCROLL_MIN_DIST = 0.5\`.
+- La adhesión también depende de callbacks del \`HitTester\`: \`groundOnSide()\` puede transferir Sophia a una pared opuesta; \`groundAbove()\` puede adherirla al techo. Ambos evitan actuar durante \`ST_CLIMB\`/\`ST_WALL_TRANS\` y aplican condiciones de velocidad, hover, agua, rotación y soporte.
+- Brecha del port confirmada: \`HeroEntity\` solo tiene \`wallClinging\`/\`wallSide\`, usados por Ryu; no modela orientación/rotación ni estado de transición Sophia. \`updatePlayerPhysics()\` resuelve colisión lateral con tiles y solo habilita el cling de Ryu; la colisión de techo también es genérica. No hay callbacks equivalentes a \`groundOnSide()\`/\`groundAbove()\` para Sophia ni una consulta de soporte equivalente a \`Level.getGroundAt()\`.
+- Decisión de implementación: no reutilizar \`wallClinging\` ni agregar un offset artificial. La siguiente etapa debe introducir un estado específico de Sophia y una capa de consultas de superficie que reproduzca los callbacks AS3; después se portan adhesión/desprendimiento y, por último, la transición de 8/9 frames y su offset. Los tests deben cubrir cada transición y garantizar que los demás personajes no cambien.
+- No se modificó física en esta revisión: implementar solo el offset o simular adhesión con las colisiones actuales daría una falsa apariencia de paridad 1:1.
