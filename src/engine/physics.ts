@@ -16,7 +16,7 @@ import {
   spawnStarBurst,
 } from './effects';
 import { InputSnapshot, isJustPressed } from './input';
-import { cancelSophiaWallTransition, detachSophiaFromCeiling, detachSophiaFromSurface, attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, evaluateSophiaGroundContact, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaVerticalWallClimb, getSophiaGeometry, getSophiaWorldHitbox, mapSophiaDirectionalInput, startSophiaWallTransition, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
+import { cancelSophiaWallTransition, detachSophiaFromCeiling, detachSophiaFromSurface, attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, evaluateSophiaGroundContact, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaVerticalWallClimb, getSophiaGeometry, getSophiaWorldHitbox, getSophiaWallPlatformTransition, mapSophiaDirectionalInput, startSophiaWallTransition, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
 import { nextUid } from './levels';
 
 export interface PhysicsCallbacks {
@@ -223,7 +223,30 @@ function evaluateSophiaSurfaceMovement(state: GameState, player: HeroEntity, inp
   let evaluation:
     | ReturnType<typeof evaluateSophiaVerticalWallClimb>
     | ReturnType<typeof evaluateSophiaHorizontalSurfaceClimb>;
+  let transitionPlatform: { id: string; x: number; y: number } | undefined;
   if (geometry.vertical) {
+    const platform = player.onPlatform && player.standingPlatformId
+      ? state.platforms.find(candidate => candidate.id === player.standingPlatformId)
+      : undefined;
+    if (platform) {
+      transitionPlatform = { id: platform.id, x: platform.x, y: platform.y };
+      const target = getSophiaWallPlatformTransition(localInput);
+      const clip = assets.getClip('Sophia');
+      const startFrame = clip?.labels?.wallTransStart;
+      const endFrame = clip?.labels?.wallTransEnd;
+      if (target && startFrame !== undefined && endFrame !== undefined) {
+        startSophiaWallTransition(
+          player,
+          target,
+          { left: platform.x, top: platform.y, right: platform.x + platform.width, bottom: platform.y + platform.height },
+          false,
+          startFrame,
+          endFrame,
+          transitionPlatform
+        );
+        return;
+      }
+    }
     evaluation = evaluateSophiaVerticalWallClimb({
       orientation: geometry.orientation as 'left-wall' | 'right-wall',
       x: player.x,
@@ -239,6 +262,7 @@ function evaluateSophiaSurfaceMovement(state: GameState, player: HeroEntity, inp
     const platform = player.onPlatform && player.standingPlatformId
       ? state.platforms.find(candidate => candidate.id === player.standingPlatformId)
       : undefined;
+    if (platform) transitionPlatform = { id: platform.id, x: platform.x, y: platform.y };
     evaluation = evaluateSophiaHorizontalSurfaceClimb({
       orientation: geometry.orientation as 'floor' | 'ceiling',
       x: player.x,
@@ -273,7 +297,8 @@ function evaluateSophiaSurfaceMovement(state: GameState, player: HeroEntity, inp
         evaluation.transitionGround,
         inverted,
         startFrame,
-        endFrame
+        endFrame,
+        transitionPlatform
       );
     }
     return;

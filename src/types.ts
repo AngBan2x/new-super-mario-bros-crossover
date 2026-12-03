@@ -381,6 +381,9 @@ export interface HeroEntity {
     vy: number;
     reverseScaleX: boolean;
     frameIndex: number;
+    platformId?: string;
+    platformX?: number;
+    platformY?: number;
   };
   sophiaWallTransitionFrameIndex?: number;
   /** True only while Sophia's timed wall-to-wall animation is running. */

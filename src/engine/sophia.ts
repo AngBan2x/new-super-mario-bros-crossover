@@ -289,10 +289,10 @@ export function finishSophiaWallTransitionOffset(player: HeroEntity): void {
       target.reverseScaleX
     );
     player.onGround = true;
-    player.onPlatform = false;
-    player.standingPlatformId = undefined;
-    player.standingPlatformX = undefined;
-    player.standingPlatformY = undefined;
+    player.onPlatform = Boolean(target.platformId);
+    player.standingPlatformId = target.platformId;
+    player.standingPlatformX = target.platformX;
+    player.standingPlatformY = target.platformY;
     player.sophiaWallTransition = undefined;
     player.sophiaWallTransitionFrameIndex = undefined;
   }
@@ -1151,12 +1151,18 @@ export function startSophiaWallTransition(
   ground: SophiaSurfaceRect,
   inverted: boolean,
   startFrameNumber: number,
-  endFrameNumber: number
+  endFrameNumber: number,
+  platform?: { id: string; x: number; y: number }
 ): SophiaWallTransitionPlan | null {
   if (!canSophiaTransitionToSurface(player, target)) return null;
   const from = getSophiaGeometry(player).orientation;
-  const plan = planSophiaWallTransition(from, target, ground, inverted);
-  if (!plan) return null;
+  const basePlan = planSophiaWallTransition(from, target, ground, inverted);
+  if (!basePlan) return null;
+  const plan = platform && target === 'left-wall'
+    ? { ...basePlan, x: ground.right - 8 }
+    : platform && target === 'right-wall'
+      ? { ...basePlan, x: ground.left + 8 }
+      : basePlan;
   if (
     !Number.isInteger(startFrameNumber) || !Number.isInteger(endFrameNumber) ||
     endFrameNumber - startFrameNumber !== plan.frameCount - 1
@@ -1177,7 +1183,10 @@ export function startSophiaWallTransition(
   player.vx = 0;
   player.vy = 0;
   player.onGround = true;
-  player.onPlatform = false;
+  player.onPlatform = Boolean(platform);
+  player.standingPlatformId = platform?.id;
+  player.standingPlatformX = platform?.x;
+  player.standingPlatformY = platform?.y;
   player.sophiaWallTransitionFrameIndex = startFrameNumber - 1;
   player.sophiaWallTransition = {
     orientation: plan.orientation,
@@ -1187,6 +1196,9 @@ export function startSophiaWallTransition(
     vy: plan.vy,
     reverseScaleX: plan.reverseScaleX,
     frameIndex: startFrameNumber - 1,
+    platformId: platform?.id,
+    platformX: platform?.x,
+    platformY: platform?.y,
   };
   return plan;
 }
@@ -1222,7 +1234,8 @@ export function detachSophiaFromCeiling(player: HeroEntity): boolean {
 export function attachSophiaToSurfaceImmediately(
   player: HeroEntity,
   target: 'left-wall' | 'right-wall' | 'ceiling',
-  ground: SophiaSurfaceRect
+  ground: SophiaSurfaceRect,
+  platform?: { id: string; x: number; y: number }
 ): boolean {
   if (!canSophiaTransitionToSurface(player, target)) return false;
   const current = getSophiaGeometry(player);
@@ -1238,7 +1251,9 @@ export function attachSophiaToSurfaceImmediately(
       (target === 'left-wall' && current.orientation !== 'right-wall') ||
       (target === 'right-wall' && current.orientation !== 'left-wall')
     ) return false;
-    player.x = target === 'left-wall' ? ground.right : ground.left;
+    player.x = target === 'left-wall'
+      ? ground.right - (platform ? 8 : 0)
+      : ground.left + (platform ? 8 : 0);
     player.vx = 0;
   }
 
@@ -1250,10 +1265,10 @@ export function attachSophiaToSurfaceImmediately(
     target === 'right-wall' || target === 'ceiling'
   );
   player.onGround = true;
-  player.onPlatform = false;
-  player.standingPlatformId = undefined;
-  player.standingPlatformX = undefined;
-  player.standingPlatformY = undefined;
+  player.onPlatform = Boolean(platform);
+  player.standingPlatformId = platform?.id;
+  player.standingPlatformX = platform?.x;
+  player.standingPlatformY = platform?.y;
   player.jumpRise = false;
   player.jumpTargetY = undefined;
   player.jumpMinY = undefined;
