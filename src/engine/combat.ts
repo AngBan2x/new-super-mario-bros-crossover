@@ -1531,6 +1531,10 @@ export function collectPickups(state: GameState, dt: number): void {
       continue;
     }
     pk.age += dt;
+    if (pk.expiresAt !== undefined && pk.age >= pk.expiresAt) {
+      state.pickups.splice(i, 1);
+      continue;
+    }
 
     if (pk.emergeTimer > 0) {
       pk.emergeTimer = Math.max(0, pk.emergeTimer - dt);
