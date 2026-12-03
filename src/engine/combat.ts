@@ -1266,6 +1266,34 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
     }
+    case 'UPG_crusher':
+    case 'UPG_hyper': {
+      if (p.type === 'sophia') addUpgrade(p, kind === 'UPG_crusher' ? 'crusher' : 'hyper');
+      soundManager.playSound('powerup');
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+      break;
+    }
+    case 'UPG_missile':
+    case 'UPG_homingMissile': {
+      if (p.type === 'sophia') {
+        const weapon = kind === 'UPG_missile' ? 'sophia_missile' : 'homing_missile';
+        p.subWeapon = weapon;
+        unlockWeapon(p, weapon);
+      }
+      soundManager.playSound('powerup');
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+      break;
+    }
+    case 'REG_missileAmmo':
+    case 'REG_homingMissileAmmo': {
+      if (p.type === 'sophia') {
+        const amount = kind === 'REG_missileAmmo' ? 6 : 2;
+        p.ammo = Math.min(p.maxAmmo, p.ammo + amount);
+      }
+      soundManager.playSound('powerup');
+      spawnScoreEffect(state, p.x, p.y - p.height, 200);
+      break;
+    }
     case 'hammer': {
       addUpgrade(p, 'hammer');
       p.powerTier = 2;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHAR_META, DEFAULT_SETTINGS, TILE_SIZE } from '../data/catalog';
-import { handlePlayerCombat, updateProjectiles } from '../engine/combat';
+import { applyPickupToHero, handlePlayerCombat, updateProjectiles } from '../engine/combat';
 import { updateCamera } from '../engine/camera';
 import { updateEnemiesAndHazards } from '../engine/enemies';
 import { updateLevelClearPresentation } from '../engine/state';
@@ -1543,5 +1543,28 @@ describe('Sophia oriented jump integration', () => {
     expect(player.y).toBe(366);
     expect(player.jumpRise).toBe(false);
     expect(getSophiaGeometry(player).orientation).toBe('floor');
+  });
+});
+
+
+describe('Sophia upgrade pickup mapping', () => {
+  it('activates Crusher from the original UPG_crusher pickup key', () => {
+    const state = createTestState('sophia');
+    applyPickupToHero(state, 'UPG_crusher');
+    expect(state.player.upgrades).toContain('crusher');
+
+    handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+    expect(state.projectiles).toHaveLength(1);
+    expect(state.projectiles[0].properties).toContain('pierce_armor');
+  });
+
+  it('maps the original Sophia missile and homing-missile upgrades to selectable weapons', () => {
+    const state = createTestState('sophia');
+    applyPickupToHero(state, 'UPG_missile');
+    expect(state.player.subWeapon).toBe('sophia_missile');
+    expect(state.player.unlockedWeapons).toContain('sophia_missile');
+    applyPickupToHero(state, 'UPG_homingMissile');
+    expect(state.player.subWeapon).toBe('homing_missile');
+    expect(state.player.unlockedWeapons).toContain('homing_missile');
   });
 });
