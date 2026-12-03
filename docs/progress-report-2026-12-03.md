@@ -317,3 +317,14 @@
 - La adhesión requiere recoger UPG_wallClimb; el techo requiere también UPG_ceilingClimb. La prueba de navegador debe desbloquear ambas antes de evaluar escalada. Falta validar en navegador las transiciones reales.
 - La secuencia de asta se ajustó para el anclaje/facing específico de Sophia; fireworks, bonus de tiempo, música y entrada al castillo siguen necesitando comparación audiovisual completa.
 - La pose de ruedas ahora se reinicia al detenerse; aún falta comparar los ciclos y offsets de caminar/girar/saltar en navegador con el SWF.
+
+
+## Ciclo de vida de los drops de munición Sophia
+
+- En los enemigos derrotados por Sophia, la creación del pickup se difiere hasta que SophiaExplosion alcanza el frame terminal de enemyDieEnd, en vez de mostrar la munición al instante.
+- Si el clip original no está disponible y se usa el fallback de explosión genérica, el drop sigue siendo recuperable.
+- Se portó el ciclo de desaparición de Pickup.appearFromObject(): alpha 0.65 tras 4 s y destrucción tras 7 s.
+- La selección de la tabla de drops usa powerupMode (GameSettings.classicMode), no el toggle independiente Classic Upgrades: moderno = ambas municiones 50/50; clásico = munición del arma desbloqueada, o ningún drop si no hay arma.
+- Pruebas deterministas: probabilidad 25%, selección independiente 50/50, modo clásico/moderno, deferencia hasta enemyDieEnd y expiración 4+3 s.
+- Commits: 3c6f624, 7f36d31, 1456880, d46b0c2, 37dc9e8, 99ab2a2.
+- CI de la última revisión de código: pendiente al registrar esta actualización.
