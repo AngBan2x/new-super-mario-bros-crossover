@@ -235,3 +235,10 @@
 - El cañón usa `sophiaScaleX` directamente, como `SophiaBullet.setDir()`; `reverseScaleX` solo afecta el flip de renderizado de la base.
 - Se corrigieron offsets y dirección de disparo en techo y pared derecha.
 - CI run `47186863551`: **185 pruebas aprobadas**, TypeScript y build correctos.
+
+
+## Animación de misiles Sophia
+
+- El renderer alterna `missileFlameStart` / `missile` a 30 fps para misiles activos.
+- Homing Missile detenido conserva el frame `missile`, como el `stopAnim` del original.
+- CI run `47187184019`: **185 pruebas aprobadas**, TypeScript y build correctos.

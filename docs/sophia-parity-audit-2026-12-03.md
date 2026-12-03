@@ -187,3 +187,14 @@ La comparación de las cuatro ramas de `SophiaBullet.setDir()` con `getSophiaCan
 - Los offsets y direcciones ahora siguen la variable de orientación local que consume AS3 en las cuatro superficies.
 
 **CI:** run `47186863551`, job `verify`, success; **185 pruebas aprobadas**, `tsc --noEmit` y `vite build` correctos.
+
+
+## Corrección visual — animación de llama de los misiles (3 de diciembre)
+
+`SophiaBullet.animate()` alterna `missileFlameStart` y `missile` usando `AnimationTimers.ANIM_FAST_TMR` (30 fps). Si el homing queda inactivo, `stopAnim = true` y permanece en el frame `missile`.
+
+- El renderer ya no fija permanentemente el frame `missile`.
+- Los misiles activos alternan los dos labels a 30 fps usando la edad simulada del proyectil.
+- Los homing inactivos mantienen el frame estático, en línea con `deactivateMissile()`.
+
+**CI:** run `47187184019`, job `verify`, success; **185 pruebas aprobadas**, `tsc --noEmit` y `vite build` correctos. La sincronización exacta de fase con el SWF sigue pendiente de inspección visual.
