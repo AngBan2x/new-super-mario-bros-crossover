@@ -1681,7 +1681,7 @@ describe('Sophia secondary missile behavior', () => {
     const frozen = makeEnemy('goomba', 220, 420);
     frozen.state = 'frozen';
     frozen.frozenTimer = 3;
-    const shell = makeEnemy('koopa', 320, 420);
+    const shell = makeEnemy('goomba', 320, 420);
     shell.state = 'shell';
     state.enemies.push(frozen, shell);
 
