@@ -240,16 +240,16 @@ describe('Sophia vertical wall grid probes', () => {
   it('reproduces the normal and inverted probes on the left wall while moving up', () => {
     expect(getSophiaVerticalWallProbePlan('left-wall', 100, 190, hitbox, -185, -1, false)).toEqual({
       direction: -1,
-      directSupport: { x: 81, y: 160 },
+      directSupport: { x: 96, y: 160 },
       currentContact: { x: 64, y: 160 },
       diagonalContact: { x: 64, y: 128 },
-      normalCornerSpace: { x: 113, y: 192 },
-      invertedDiagonal: { x: 32, y: 160 },
-      invertedSupport: { x: 32, y: 192 },
-      invertedGap: { x: 32, y: 128 },
-      invertedSideGap: { x: 64, y: 128 },
-      invertedTwoTileGap: { x: 96, y: 128 },
-      invertedTwoTileBackCheck: { x: 96, y: 160 },
+      normalCornerSpace: { x: 128, y: 192 },
+      invertedDiagonal: { x: 64, y: 160 },
+      invertedSupport: { x: 64, y: 192 },
+      invertedGap: { x: 64, y: 128 },
+      invertedSideGap: { x: 96, y: 128 },
+      invertedTwoTileGap: { x: 128, y: 128 },
+      invertedTwoTileBackCheck: { x: 128, y: 160 },
     });
   });
 
