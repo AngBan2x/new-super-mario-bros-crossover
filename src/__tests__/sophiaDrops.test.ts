@@ -5,11 +5,11 @@ import { collectPickups } from '../engine/combat';
 import { updateEffects } from '../engine/effects';
 import type { GameState } from '../types';
 
-function makeState(classicUpgrades = false): GameState {
+function makeState(powerupMode: 'modern' | 'classic' = 'modern'): GameState {
   return {
     player: createHeroEntity('sophia', 0, 100, 100),
     pickups: [],
-    settingsSnapshot: { classicUpgrades },
+    settingsSnapshot: { powerupMode },
   } as unknown as GameState;
 }
 
@@ -36,8 +36,8 @@ describe('Sophia enemy ammo drops', () => {
     ]);
   });
 
-  it('only drops the enabled missile family in classic-upgrade mode', () => {
-    const state = makeState(true);
+  it('only drops the enabled missile family in classic powerup mode', () => {
+    const state = makeState('classic');
     const enemy = makeEnemy('goomba', 160, 100);
 
     expect(spawnSophiaAmmoDrop(state, enemy, 0.1)).toBe(false);
