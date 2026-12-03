@@ -1189,7 +1189,7 @@ export function updateProjectiles(state: GameState, dt: number): void {
                 state.activeCheats?.allWeaponsPierce ? ['pierce_armor'] : [],
                 pr.x
               );
-              if (en.state === 'dead') spawnExplosion(state, en.x, en.y - en.height / 2);
+              if (en.hp <= 0) spawnExplosion(state, en.x, en.y - en.height / 2);
             }
             consumed = true;
             break;
