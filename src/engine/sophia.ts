@@ -1128,6 +1128,25 @@ export function startSophiaWallTransition(
 }
 
 
+
+/** Detach from the ceiling when groundBelow() reports a blocking tile. */
+export function detachSophiaFromCeiling(player: HeroEntity): boolean {
+  const geometry = getSophiaGeometry(player);
+  if (geometry.orientation !== 'ceiling') return false;
+  player.y += SOPHIA_MAIN_HITBOX_LOCAL.height;
+  setSophiaGeometry(player, 'floor', 'none', geometry.scaleX, false);
+  player.vy = 0;
+  player.onGround = false;
+  player.onPlatform = false;
+  player.standingPlatformId = undefined;
+  player.standingPlatformX = undefined;
+  player.standingPlatformY = undefined;
+  player.jumpRise = false;
+  player.jumpTargetY = undefined;
+  player.jumpMinY = undefined;
+  return true;
+}
+
 /** Immediate activateAttachToWall() path used by groundOnSide()/groundAbove(). */
 export function attachSophiaToSurfaceImmediately(
   player: HeroEntity,
