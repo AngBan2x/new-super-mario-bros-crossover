@@ -493,15 +493,19 @@ export function evaluateSophiaVerticalWallClimb(
   const centerOf = (rect: SophiaSurfaceRect) => (rect.top + rect.bottom) / 2;
   let falseSupportRect: SophiaSurfaceRect | null = null;
 
+  const falseSupportProbe = {
+    x: plan.directSupport.x + (orientation === 'left-wall' ? tileSize : -tileSize),
+    y: plan.directSupport.y,
+  };
   // The current HRect contact and its diagonal are checked before the normal
   // support column. This avoids treating a narrow gap as a climbable corner.
   const current = visible(plan.currentContact);
   if (!current && !visible(plan.diagonalContact)) {
-    const falseSupportProbe = {\n      x: plan.directSupport.x + (orientation === 'left-wall' ? tileSize : -tileSize),\n      y: plan.directSupport.y,\n    };\n    const side = visible(falseSupportProbe);
+    const side = visible(falseSupportProbe);
     if (side) {
       const back = visible({
         x: plan.normalCornerSpace.x,
-        y: plan.normalCornerSpace.y - tileSize * plan.direction,
+        y: plan.normalCornerSpace.y,
       });
       if (!back) {
         falseSupportRect = {
