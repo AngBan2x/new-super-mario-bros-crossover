@@ -585,11 +585,17 @@ export function damagePlayer(state: GameState, sourceX?: number, forceKill = fal
   if (!forceKill && (p.invulnTimer > 0 || p.starTimer > 0 || state.activeCheats?.invincible)) return;
 
   if (!forceKill && (p.powerTier > 0 || p.hp > 1)) {
+    const previousPowerTier = p.powerTier;
     if (p.hp > 1) {
       p.hp -= 1;
     }
     if (p.powerTier > 0) {
       p.powerTier = (p.powerTier - 1) as 0 | 1 | 2;
+      if (p.type === 'sophia' && state.settingsSnapshot.classicUpgrades && previousPowerTier === 2) {
+        p.upgrades = p.upgrades.filter(upgrade =>
+          upgrade !== 'crusher' && upgrade !== 'UPG_wallClimb' && upgrade !== 'UPG_ceilingClimb'
+        );
+      }
       if (p.powerTier === 0 && (p.type === 'mario' || p.type === 'luigi')) {
         p.height = CHAR_META[p.type].baseHeight;
       }

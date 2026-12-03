@@ -1297,6 +1297,7 @@ export function applyPickupToHero(state: GameState, kind: string): void {
         addUpgrade(p, 'jumpSlash');
       } else if (p.type === 'sophia') {
         addUpgrade(p, 'hyper');
+        if (state.settingsSnapshot.classicUpgrades) addUpgrade(p, 'UPG_hover');
       }
       soundManager.playSound('powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
@@ -1344,9 +1345,17 @@ export function applyPickupToHero(state: GameState, kind: string): void {
         unlockWeapon(p, 'fire_wheel');
         unlockWeapon(p, 'windmill_shuriken');
       } else if (p.type === 'sophia') {
-        p.subWeapon = 'homing_missile';
-        unlockWeapon(p, 'homing_missile');
-        addUpgrade(p, 'hyper');
+        if (state.settingsSnapshot.classicUpgrades) {
+          addUpgrade(p, 'crusher');
+          addUpgrade(p, 'UPG_wallClimb');
+          addUpgrade(p, 'UPG_ceilingClimb');
+          unlockWeapon(p, 'sophia_missile');
+          if (p.subWeapon === 'none' || p.subWeapon === 'sophia_missile') p.subWeapon = 'sophia_missile';
+        } else {
+          p.subWeapon = 'homing_missile';
+          unlockWeapon(p, 'homing_missile');
+          addUpgrade(p, 'hyper');
+        }
       }
       soundManager.playSound('powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);

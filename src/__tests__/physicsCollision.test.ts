@@ -1695,3 +1695,33 @@ describe('Sophia dedicated missile ammunition', () => {
     expect(state.player.sophiaHomingMissileAmmo).toBe(20);
   });
 });
+
+
+describe('Sophia classic power-up mapping', () => {
+  it('maps Mushroom and Fire Flower to the original classic upgrade sets', () => {
+    const state = createTestState('sophia');
+    applyPickupToHero(state, 'mushroom');
+    expect(state.player.upgrades).toContain('hyper');
+    expect(state.player.upgrades).toContain('UPG_hover');
+
+    applyPickupToHero(state, 'fireFlower');
+    expect(state.player.upgrades).toContain('crusher');
+    expect(state.player.upgrades).toContain('UPG_wallClimb');
+    expect(state.player.upgrades).toContain('UPG_ceilingClimb');
+    expect(state.player.subWeapon).toBe('sophia_missile');
+    expect(state.player.unlockedWeapons).toContain('sophia_missile');
+  });
+
+  it('removes only Fire Flower upgrades on damage while preserving permanent missile weapons', () => {
+    const state = createTestState('sophia');
+    applyPickupToHero(state, 'fireFlower');
+    applyPickupToHero(state, 'UPG_homingMissile');
+    damagePlayer(state);
+
+    expect(state.player.upgrades).not.toContain('crusher');
+    expect(state.player.upgrades).not.toContain('UPG_wallClimb');
+    expect(state.player.upgrades).not.toContain('UPG_ceilingClimb');
+    expect(state.player.unlockedWeapons).toContain('sophia_missile');
+    expect(state.player.unlockedWeapons).toContain('homing_missile');
+  });
+});
