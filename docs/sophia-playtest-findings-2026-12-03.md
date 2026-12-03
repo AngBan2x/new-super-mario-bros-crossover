@@ -100,10 +100,9 @@ El port actual ya reproduce parte del ciclo de ruedas, la selección `up/horz`, 
 
 ### Siguiente trabajo de paridad visual
 
-1. Completar la transición progresiva de apuntado arriba/abajo mediante el estado equivalente a `MOVE_PARTS_TMR` (50 ms por paso).
-2. Validar visualmente el cambio de dirección mediante los labels originales de `SophiaBase` y `BASE_TURN_TMR` (60 ms por paso), y ajustar el frame terminal si el clip extraído lo requiere.
-3. Añadir el rebote de aterrizaje y pruebas deterministas de los estados/transiciones de pose.
-4. Comparar visualmente el ciclo contra el SWF original; los clips extraídos deben ser la fuente de verdad para offsets y frames.
+1. Validar visualmente la transición progresiva de apuntado arriba/abajo (`MOVE_PARTS_TMR`, 50 ms por paso) y el giro de dirección (`BASE_TURN_TMR`, 60 ms por paso); ajustar el frame terminal si el clip extraído lo requiere.
+2. Añadir el rebote de aterrizaje y pruebas deterministas de los estados/transiciones de pose.
+3. Comparar visualmente el ciclo contra el SWF original; los clips extraídos deben ser la fuente de verdad para offsets y frames.
 
 No declarar la animación 1:1 hasta completar esos pasos y hacer validación visual en navegador.
 
@@ -116,3 +115,5 @@ No declarar la animación 1:1 hasta completar esos pasos y hacer validación vis
 - La CI del commit de pruebas `25568dd` aprobó tests, TypeScript y build. Los commits posteriores de refinamiento también deben pasar CI.
 
 - Se incorporó el temporizador de giro y la selección de los labels `turnStart`/`turn-2` al cambiar de dirección; prueba unitaria para ambos pasos. CI de este último cambio pendiente.
+
+- Implementada la transición progresiva de apuntado arriba/abajo en tres pasos de 50 ms y su reversión, con offsets de chasis y ruedas interpolados en pasos discretos. Pruebas deterministas cubren los tres estados. CI del commit de corrección de expectativas en curso.
