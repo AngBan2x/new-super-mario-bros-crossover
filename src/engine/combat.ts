@@ -18,7 +18,7 @@ import { damageEnemy } from './enemies';
 import { InputSnapshot, isJustPressed } from './input';
 import { nextUid } from './levels';
 import { aabbOverlap, getHeroCollisionBounds, damagePlayer, hitBlockFromBelow, isSolidAt } from './physics';
-import { getSophiaCannonAim } from './sophia';
+import { getSophiaCannonAim, getSophiaTripleMissileRotation } from './sophia';
 
 function isSophiaHomingTargetEligible(state: GameState, enemy: GameState['enemies'][number]): boolean {
   // SophiaBullet.getEnemyToTrack() accepts every on-screen Enemy unless stopHit
@@ -92,6 +92,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       if (!state.activeCheats?.infiniteAmmo) p.sophiaMissileAmmo = (p.sophiaMissileAmmo ?? 0) - 3;
       const axis = aim.x !== 0 ? 'x' : 'y';
       const direction = (axis === 'x' ? aim.x : aim.y) as -1 | 1;
+      const launchRotation = getSophiaTripleMissileRotation(p, aim);
       for (const spread of [-1, 0, 1]) {
         state.projectiles.push({
           id: nextUid('prj'), owner: 'player', kind: 'sophia_missile',
@@ -104,7 +105,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
           age: 0, maxAge: 2.8, bounces: 0, gravityScale: 0,
           properties: [],
           missileAxis: axis, missileDirection: direction,
-          rotationDeg: Math.atan2(axis === 'y' ? direction : 0, axis === 'x' ? direction : 0) * 180 / Math.PI,
+          ...(launchRotation === undefined ? {} : { rotationDeg: launchRotation }),
         });
       }
     } else {
@@ -1032,10 +1033,6 @@ export function updateProjectiles(state: GameState, dt: number): void {
       } else {
         pr.vy = Math.max(-425, Math.min(425, pr.vy + direction * 700 * dt));
         pr.vx *= Math.pow(0.6, dt);
-      }
-      // Triple missiles bank diagonally; keep the sprite aligned to its actual trajectory.
-      if (Math.hypot(pr.vx, pr.vy) > 1) {
-        pr.rotationDeg = Math.atan2(pr.vy, pr.vx) * 180 / Math.PI;
       }
       pr.x += pr.vx * dt;
       pr.y += pr.vy * dt;
