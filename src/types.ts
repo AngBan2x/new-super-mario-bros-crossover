@@ -395,6 +395,10 @@ export interface HeroEntity {
   slideTimer: number;
   hoverFuel: number;
   maxHoverFuel: number;
+  sophiaHovering: boolean;
+  sophiaJumpReleased: boolean;
+  sophiaHoverDrainTimer: number;
+  sophiaHoverRechargeTimer: number;
   /** Generic weapon/ammo resource (hearts, missiles, energy, ninjitsu). */
   ammo: number;
   maxAmmo: number;

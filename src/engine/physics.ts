@@ -794,9 +794,6 @@ export function updatePlayerPhysics(
       p.coyoteTimer = 0.09;
       p.jumpsRemaining = p.maxJumps;
       p.stompCombo = 0;
-      if (p.type === 'sophia') {
-        p.hoverFuel = Math.min(p.maxHoverFuel, p.hoverFuel + 120 * dt);
-      }
     } else {
       p.coyoteTimer = Math.max(0, p.coyoteTimer - dt);
     }
@@ -841,6 +838,7 @@ export function updatePlayerPhysics(
           ? (isRunJump ? (meta.jumpSpeedRun ?? meta.jumpSpeedNormal) : meta.jumpSpeedNormal)
           : meta.jumpPower;
         p.vy = -jumpSpeed * highJumpBonus;
+        if (p.type === 'sophia') p.sophiaJumpReleased = false;
         p.jumpReleased = false;
         if (isMarioFamily && meta.jumpHeightNormal !== undefined) {
           p.jumpRise = true;
@@ -874,11 +872,67 @@ export function updatePlayerPhysics(
     // previous position here lets the next movement step overshoot the target,
     // then snaps the hero downward on the following frame.
 
-    // Sophia III Hover Thrusters
-    if (p.type === 'sophia' && !p.onGround && input.jump && p.vy > -20 && p.hoverFuel > 0) {
-      p.vy -= 1420 * dt;
-      p.vy = Math.max(-140, p.vy);
-      p.hoverFuel = Math.max(0, p.hoverFuel - 48 * dt);
+    // Sophia's original hover is a second jump-button press after takeoff,
+    // gated by UPG_hover. Its ammo changes on discrete 300ms/2000ms timers.
+    if (p.type === 'sophia') {
+      const starPowered = p.starTimer > 0;
+      const infiniteAmmo = Boolean(state.activeCheats?.infiniteAmmo);
+      const springActive = state.springs.some((spring) =>
+        spring.compressTimer > 0 &&
+        Math.abs(p.x - spring.x) < (p.width + spring.width) / 2 &&
+        p.y <= spring.y &&
+        p.y > spring.y - spring.height - 8
+      );
+
+      if (p.onGround) {
+        p.sophiaHovering = false;
+        p.sophiaJumpReleased = true;
+      } else if (prevInput.jump && !input.jump) {
+        if (!p.sophiaJumpReleased) {
+          p.sophiaJumpReleased = true;
+        } else if (p.sophiaHovering) {
+          p.sophiaHovering = false;
+        }
+      }
+
+      if (
+        isJustPressed(input, prevInput, 'jump') &&
+        !p.onGround &&
+        p.sophiaJumpReleased &&
+        p.upgrades.includes('UPG_hover') &&
+        !p.inWater &&
+        !springActive &&
+        (p.hoverFuel > 0 || starPowered || infiniteAmmo)
+      ) {
+        p.sophiaHovering = true;
+      }
+
+      if (p.sophiaHovering && (p.inWater || (p.hoverFuel <= 0 && !starPowered && !infiniteAmmo))) {
+        p.sophiaHovering = false;
+      }
+
+      if (p.sophiaHovering) {
+        p.sophiaHoverDrainTimer = Math.max(0, p.sophiaHoverDrainTimer - dt);
+        while (p.sophiaHoverDrainTimer <= 0) {
+          if (!starPowered && !infiniteAmmo) p.hoverFuel = Math.max(0, p.hoverFuel - 1);
+          p.sophiaHoverDrainTimer += 0.3;
+          if (p.hoverFuel <= 0 && !starPowered && !infiniteAmmo) {
+            p.sophiaHovering = false;
+            break;
+          }
+        }
+        if (p.sophiaHovering) {
+          p.vy = Math.max(-100, p.vy - 2400 * dt);
+        }
+      } else if (p.hoverFuel < p.maxHoverFuel) {
+        p.sophiaHoverRechargeTimer = Math.max(0, p.sophiaHoverRechargeTimer - dt);
+        while (p.sophiaHoverRechargeTimer <= 0 && p.hoverFuel < p.maxHoverFuel) {
+          p.hoverFuel += 1;
+          p.sophiaHoverRechargeTimer += 2;
+        }
+      } else {
+        p.sophiaHoverRechargeTimer = 2;
+      }
     }
 
     // Gravity

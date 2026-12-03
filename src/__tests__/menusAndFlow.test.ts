@@ -129,6 +129,53 @@ describe('Boot flow, CharacterSelect 2x6 grid, and Options routing', () => {
 });
 
 
+
+describe('Sophia hover thrusters', () => {
+  const callbacks = {
+    onChangeArea: () => {},
+    onLevelClear: () => {},
+    onPlayerDeath: () => {},
+  };
+
+  it('requires UPG_hover and a second jump press after takeoff', () => {
+    const st = makeCheatedState({}, 'sophia');
+    st.player.onGround = true;
+    st.player.jumpsRemaining = 1;
+    const jumpInput = { ...EMPTY_INPUT, jump: true };
+
+    updateGameState(st, jumpInput, EMPTY_INPUT, 1 / 60, callbacks);
+    expect(st.player.sophiaJumpReleased).toBe(false);
+    expect(st.player.sophiaHovering).toBe(false);
+
+    updateGameState(st, EMPTY_INPUT, jumpInput, 1 / 60, callbacks);
+    expect(st.player.sophiaJumpReleased).toBe(true);
+
+    updateGameState(st, jumpInput, EMPTY_INPUT, 1 / 60, callbacks);
+    expect(st.player.sophiaHovering).toBe(false);
+  });
+
+  it('activates with UPG_hover and consumes one unit every 300ms', () => {
+    const st = makeCheatedState({}, 'sophia');
+    st.player.onGround = true;
+    st.player.jumpsRemaining = 1;
+    st.player.upgrades.push('UPG_hover');
+    const jumpInput = { ...EMPTY_INPUT, jump: true };
+
+    updateGameState(st, jumpInput, EMPTY_INPUT, 1 / 60, callbacks);
+    updateGameState(st, EMPTY_INPUT, jumpInput, 1 / 60, callbacks);
+    updateGameState(st, jumpInput, EMPTY_INPUT, 1 / 60, callbacks);
+    expect(st.player.sophiaHovering).toBe(true);
+
+    for (let frame = 0; frame < 20; frame++) {
+      updateGameState(st, jumpInput, jumpInput, 1 / 60, callbacks);
+    }
+    expect(st.player.hoverFuel).toBe(7);
+
+    updateGameState(st, EMPTY_INPUT, jumpInput, 1 / 60, callbacks);
+    expect(st.player.sophiaHovering).toBe(false);
+  });
+});
+
 describe('Sophia surface upgrade pickups', () => {
   it('stores the original wall, ceiling, and hover upgrade identifiers', () => {
     const st = makeCheatedState({}, 'sophia');
