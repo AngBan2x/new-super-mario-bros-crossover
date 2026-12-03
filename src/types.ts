@@ -370,6 +370,10 @@ export interface HeroEntity {
   crouchJump?: boolean;
   /** Original Character.screenScrollPosOffset, applied only to camera threshold checks. */
   screenScrollPosOffset?: number;
+  /** Original Sophia.scrollDist, used to ease camera offset between surface changes. */
+  screenScrollDist?: number;
+  /** True only while Sophia's timed wall-to-wall animation is running. */
+  sophiaWallTransitionActive?: boolean;
   morphBall: boolean;
   climbingVine: boolean;
   wallClinging: boolean;

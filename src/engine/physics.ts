@@ -15,6 +15,7 @@ import {
   spawnStarBurst,
 } from './effects';
 import { InputSnapshot, isJustPressed } from './input';
+import { updateSophiaCameraOffset } from './sophia';
 import { nextUid } from './levels';
 
 export interface PhysicsCallbacks {
@@ -622,6 +623,8 @@ export function updatePlayerPhysics(
     // The walking phase deliberately falls through to normal character
     // movement, gravity, landing and per-character animation below.
   }
+
+  updateSophiaCameraOffset(p, dt);
 
   // Decrement timers
   if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
