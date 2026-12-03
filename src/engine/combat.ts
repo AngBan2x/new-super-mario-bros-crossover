@@ -16,7 +16,7 @@ import {
 import { damageEnemy } from './enemies';
 import { InputSnapshot, isJustPressed } from './input';
 import { nextUid } from './levels';
-import { aabbOverlap, damagePlayer, hitBlockFromBelow, isSolidAt } from './physics';
+import { aabbOverlap, getHeroCollisionBounds, damagePlayer, hitBlockFromBelow, isSolidAt } from './physics';
 
 export function findOverlappingSolidTiles(
   state: GameState,
@@ -1093,10 +1093,10 @@ export function updateProjectiles(state: GameState, dt: number): void {
           pr.y - pr.height / 2,
           pr.width,
           pr.height,
-          p.x - p.width / 2,
-          p.y - p.height,
-          p.width,
-          p.height
+          getHeroCollisionBounds(p).left,
+          getHeroCollisionBounds(p).top,
+          getHeroCollisionBounds(p).right - getHeroCollisionBounds(p).left,
+          getHeroCollisionBounds(p).bottom - getHeroCollisionBounds(p).top
         )
       ) {
         const isProtoMan = p.type === 'megaman' && CHAR_META.megaman.defaultSkins.find((s) => s.skinNum === p.skinNum)?.isProtoMan;
@@ -1358,10 +1358,10 @@ export function collectPickups(state: GameState, dt: number): void {
       !p.dead &&
       pk.emergeTimer <= 0.12 &&
       aabbOverlap(
-        p.x - p.width / 2,
-        p.y - p.height,
-        p.width,
-        p.height,
+        getHeroCollisionBounds(p).left,
+        getHeroCollisionBounds(p).top,
+        getHeroCollisionBounds(p).right - getHeroCollisionBounds(p).left,
+        getHeroCollisionBounds(p).bottom - getHeroCollisionBounds(p).top,
         pk.x - pk.width / 2,
         pk.y - pk.height,
         pk.width,

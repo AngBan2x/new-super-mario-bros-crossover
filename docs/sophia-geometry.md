@@ -265,3 +265,8 @@ El renderer usa el índice de frame real del clip `Sophia` durante la transició
 Se conectó al ciclo físico el escaneo de soporte que Sophia ejecuta al final de cada actualización en estado `ST_CLIMB`. Se consultan tres puntos del borde de apoyo (extremos y centro) para pared izquierda, pared derecha o techo; solo si los tres carecen de un tile visible se ejecuta el desprendimiento. Esto evita soltar a Sophia por un hueco puntual cuando todavía queda soporte en otra parte de su HRect.
 
 `detachSophiaFromSurface()` replica la conversión del punto de registro del original: en paredes laterales aplica ±19 px en X y +15.5 px en Y; en techo desplaza +31 px en Y y restaura la escala horizontal invertida. Mantiene la velocidad vertical existente, limpia el estado de plataforma, vuelve a la orientación de suelo y registra el desplazamiento de cámara. El soporte adherido a plataformas por caras laterales o techo sigue pendiente.
+
+
+## Hitbox orientado en contactos de daño y recogida (3 de diciembre)
+
+Se centralizó `getHeroCollisionBounds()`: Sophia devuelve el HRect SWF transformado por orientación y los demás personajes conservan su AABB original. La resolución física, el contacto jugador-enemigo, las barras de fuego, los proyectiles enemigos y la recogida de objetos ya consultan estos límites. Las hitboxes de los ataques del jugador y el daño de proyectiles propios a enemigos no cambian; el alcance aquí es la forma de recibir impactos y recoger objetos mientras Sophia está orientada.

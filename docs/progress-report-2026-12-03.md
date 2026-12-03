@@ -81,3 +81,11 @@
 - Commit funcional: `9b0c8649a74a557f43629d2bdb89a0ff518c33eb`.
 - GitHub Actions CI #229: **140 pruebas aprobadas**, TypeScript y build completados correctamente.
 - **Pendiente:** soporte de plataformas por todas las caras, validación visual, daño/proyectiles con hitbox orientado y comparación final de transiciones/cámara contra el SWF original.
+
+
+## Colisiones con HRect orientado
+
+- Se centralizó la consulta de límites mundiales del jugador: Sophia usa su HRect orientado y el resto conserva el AABB anterior.
+- Se migraron los contactos jugador-enemigo, firebars, proyectiles enemigos y recogida de objetos a los límites compartidos.
+- Se añadió una prueba que verifica orientación de Sophia y compatibilidad de los demás personajes.
+- Pendiente: ampliar el HRect orientado a las interacciones restantes que dependan de la hitbox original y validar visualmente las cuatro orientaciones.

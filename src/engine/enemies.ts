@@ -8,7 +8,7 @@ import { EnemyEntity, GameState, StatusPropertyTag } from '../types';
 import { soundManager } from '../utils/audio';
 import { spawnExplosion, spawnScoreEffect, spawnStarBurst } from './effects';
 import { getEnemyDimensions, nextUid } from './levels';
-import { aabbOverlap, damagePlayer, hitBlockFromBelow, isSolidAt } from './physics';
+import { aabbOverlap, getHeroCollisionBounds, damagePlayer, hitBlockFromBelow, isSolidAt } from './physics';
 
 export function damageEnemy(
   state: GameState,
@@ -72,7 +72,8 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
         const dist = idx * 14;
         const bx = fb.x + Math.cos(fb.angle) * dist;
         const by = fb.y + Math.sin(fb.angle) * dist;
-        if (aabbOverlap(p.x - p.width / 2, p.y - p.height, p.width, p.height, bx - 6, by - 6, 12, 12)) {
+        const bounds = getHeroCollisionBounds(p);
+        if (aabbOverlap(bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top, bx - 6, by - 6, 12, 12)) {
           damagePlayer(state, fb.x);
           break;
         }
@@ -352,12 +353,13 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
 
     // Player vs Enemy Collision
     if (!p.dead && !p.goalState && !p.pipeState) {
+      const bounds = getHeroCollisionBounds(p);
       if (
         aabbOverlap(
-          p.x - p.width / 2,
-          p.y - p.height,
-          p.width,
-          p.height,
+          bounds.left,
+          bounds.top,
+          bounds.right - bounds.left,
+          bounds.bottom - bounds.top,
           en.x - en.width / 2,
           en.y - en.height,
           en.width,

@@ -6,7 +6,7 @@ import { updateEnemiesAndHazards } from '../engine/enemies';
 import { updateLevelClearPresentation } from '../engine/state';
 import { InputSnapshot } from '../engine/input';
 import { createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
-import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, getSophiaVisibleGridGround, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
+import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, getHeroCollisionBounds, getSophiaVisibleGridGround, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
 import { setSophiaGeometry } from '../engine/sophia';
 import { assets } from '../engine/assets';
 import { CharacterId, GameState, TileData, TileKind } from '../types';
@@ -1219,6 +1219,28 @@ describe('SWF hRect hitboxes & collision physics', () => {
   });
 });
 
+
+describe('Hero collision bounds', () => {
+  it('uses the oriented SWF HRect for Sophia and the standard AABB for other heroes', () => {
+    const sophia = createTestState('sophia').player;
+    sophia.x = 100;
+    sophia.y = 100;
+    setSophiaGeometry(sophia, 'ceiling', 'ceiling');
+    expect(getHeroCollisionBounds(sophia)).toEqual({
+      left: 81, top: 100, right: 119, bottom: 131,
+    });
+
+    const mario = createTestState('mario').player;
+    mario.x = 100;
+    mario.y = 100;
+    expect(getHeroCollisionBounds(mario)).toEqual({
+      left: 100 - mario.width / 2,
+      top: 100 - mario.height,
+      right: 100 + mario.width / 2,
+      bottom: 100,
+    });
+  });
+});
 
 describe('Sophia exact grid support lookup', () => {
   it('returns only visible solid tiles at exact Ground dictionary coordinates', () => {

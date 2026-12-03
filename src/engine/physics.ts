@@ -88,6 +88,20 @@ export function getSophiaVisibleGridGround(
   return state.tiles[row][col];
 }
 
+/** Collision bounds shared by combat, hazards and the physics solver. */
+export function getHeroCollisionBounds(player: HeroEntity): {
+  left: number; top: number; right: number; bottom: number;
+} {
+  return player.type === 'sophia'
+    ? getSophiaWorldHitbox(player)
+    : {
+        left: player.x - player.width / 2,
+        top: player.y - player.height,
+        right: player.x + player.width / 2,
+        bottom: player.y,
+      };
+}
+
 
 
 /** Port Sophia.groundOnSide() for the opposite face of a wall-attached tile. */
@@ -1184,9 +1198,7 @@ export function updatePlayerPhysics(
     const prevX = p.x;
     p.x += p.vx * dt;
     const halfW = p.width / 2;
-    const getCollisionBounds = () => p.type === 'sophia'
-      ? getSophiaWorldHitbox(p)
-      : { left: p.x - halfW, top: p.y - p.height, right: p.x + halfW, bottom: p.y };
+    const getCollisionBounds = () => getHeroCollisionBounds(p);
     const xBounds = getCollisionBounds();
     const topRow = Math.floor((xBounds.top + 3) / TILE_SIZE);
     const botRow = Math.floor((xBounds.bottom - 3) / TILE_SIZE);
