@@ -1610,6 +1610,18 @@ describe('Sophia oriented jump integration', () => {
     expect(player.vy).toBeCloseTo(1050 / 60, 5);
   });
 
+  it('keeps Sophia gravity disabled underwater and caps passive descent at 250', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.inWater = true;
+    player.onGround = false;
+    player.vy = 300;
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.vy).toBe(250);
+  });
+
   it('applies Sophia’s strong post-jump friction after release, but gentle friction while held', () => {
     const heldState = createTestState('sophia');
     const releasedState = createTestState('sophia');
