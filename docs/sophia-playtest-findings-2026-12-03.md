@@ -1,0 +1,36 @@
+# Informe de pruebas de Sophia — 3 de diciembre de 2026
+
+## Reproducción externa
+
+Prueba manual del port en navegador, reportada por el usuario:
+
+1. El estado de power-up no progresa como se espera y aparecen hongos repetidamente.
+2. La secuencia de finalización del nivel no coincide con el original.
+3. El ángulo/dirección de los proyectiles no coincide con la orientación y el modo de disparo.
+4. No se consiguió adhesión a paredes ni techo.
+5. Los disparos normales salen desalineados respecto al cañón.
+6. No se pudieron probar los misiles porque no se consiguieron.
+7. La animación de desplazamiento/ruedas de Sophia requiere revisión visual.
+
+## Hallazgos confirmados en el código y en las fuentes AS3
+
+- El hongo no es la mejora de escalada: para Sophia otorga Hyper; en modo clásico también Hover. La fuente AS3 declara por separado los upgrades Wall Climb, Ceiling Climb, Crusher y Missile.
+- En modo clásico, la Flor de Fuego otorga Crusher, Wall Climb, Ceiling Climb y el arma secundaria configurada (Triple Missile o Homing Missile). En modo moderno, la rama actual otorga Homing Missile y Hyper, no Wall/Ceiling Climb.
+- La adhesión exige los upgrades `UPG_wallClimb`; la adhesión al techo exige además `UPG_ceilingClimb`. Por tanto, no basta con mantener una dirección contra la pared si Sophia no ha obtenido los upgrades.
+- El AS3 original define offsets de salida del disparo normal: horizontal (+/-12 px X, 25 px Y), y disparo hacia arriba (8 px X, 50 px Y), además de una velocidad de 450 px/s. La implementación web centraliza aim/origen en `getSophiaCannonAim()`; debe contrastarse contra el punto de registro real de la base/cañón en las cuatro orientaciones.
+- El AS3 original define tres posiciones de Triple Missile (top/mid/bottom), velocidad angular de 120 px/s y orientación según el eje del disparo. La implementación web necesita validar también el orden/posición visual de los tres proyectiles, no solo sus velocidades.
+- El sistema de drops de Sophia sigue incompleto en el port: falta generación, renderizado, sonido y ciclo de vida de `SophiaPickup`. La recogida de munición ya está implementada, pero no basta para probar el ciclo completo de drops.
+- La secuencia de final de nivel tiene fases separadas (deslizamiento por asta, retraso, caminar, bonus de tiempo y celebración); requiere comparación fase a fase con `Level.as` y `FlagPole.as`, no un ajuste aislado de duración.
+- La pose de ruedas ya tiene temporización variable portada, pero la animación completa todavía requiere comparación visual con los clips extraídos, especialmente el ciclo de caminar y los cambios de pose al girar/saltar.
+
+## Plan de corrección y aceptación
+
+1. **P1 — Drops y power-ups de Sophia:** completar selección de drops desde `RandomDropGenerator.as`, crear los pickups específicos con su tipo original, animación, colisión, sonido y lifecycle. Verificar que hongo, Flor de Fuego, upgrades y munición sean entidades distintas y que repetir una recogida no sustituya el estado por el icono genérico de hongo.
+2. **P1 — Cañón y proyectiles:** comparar origen, vector, rotación, hitbox y offsets del disparo normal y Triple/Homing Missile contra `SophiaBullet.as` en suelo, pared izquierda, techo y pared derecha. Añadir fixtures de las cuatro orientaciones y pruebas de origen/ángulo.
+3. **P1 — Escalada:** verificar en una partida con Wall Climb y Ceiling Climb realmente desbloqueados; probar adhesión desde suelo, transferencia pared-suelo, cambio de pared, adhesión al techo y desprendimiento. No aceptar solo pruebas de los evaluadores puros.
+4. **P1 — Final de nivel:** comparar con `Level.as`, `FlagPole.as` y el personaje base; validar secuencia, posición final, movimiento, música, fireworks, bonus de tiempo y transición al siguiente nivel.
+5. **P2 — Animación de caminar:** comparar labels y tiempos del clip original de SophiaBase/SophiaWheel/SophiaFrontWheel/SophiaBackWheel; verificar rueda delantera/trasera, offsets, facing y velocidad tangencial en las cuatro orientaciones.
+
+## Criterio de cierre
+
+No declarar paridad 1:1 hasta que cada caso anterior tenga prueba automatizada cuando corresponda y validación visual en navegador contra el SWF original. Los resultados de CI por sí solos no prueban la alineación visual ni la secuencia audiovisual.
