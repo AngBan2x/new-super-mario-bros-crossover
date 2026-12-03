@@ -702,7 +702,7 @@ export function evaluateSophiaGroundContact(
   });
 
   if (kind === 'side') {
-    if (attachedPlatformContact) return result('platform-support', { snapY: groundBottom });
+    if (attachedPlatformContact) return result('platform-support');
     if (state === 'climb' || state === 'wall-transition') return result('ignore');
     if (onGround || engagedHover || (underWater && !jumpRise)) return result('base');
     if (orientation === 'left-wall' && side === 'right') {
@@ -721,7 +721,7 @@ export function evaluateSophiaGroundContact(
   }
 
   if (kind === 'above') {
-    if (attachedPlatformContact) return result('platform-support');
+    if (attachedPlatformContact) return result('platform-support', { snapY: groundBottom });
     if (
       state === 'climb' || state === 'wall-transition' || stuckInWall ||
       lastStuckInWall || (!groundVisible && !brickStateActive)
