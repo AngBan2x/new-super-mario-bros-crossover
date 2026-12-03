@@ -1221,7 +1221,8 @@ export function updatePlayerPhysics(
       const groundedOnSurface = p.onGround || p.onPlatform || sophiaGeometry?.support !== 'none';
       if (movementAxis === 'y') {
         p.vy = updateSophiaTangentialVelocity(p.vy, directionalInput, groundedOnSurface, dt, maxSophiaSpeed);
-        p.vx = 0;
+        // A wall jump uses vx as its normal impulse until jumpEnd detaches Sophia.
+        if (!(p.jumpRise && p.sophiaJumpTargetX !== undefined)) p.vx = 0;
       } else {
         p.vx = updateSophiaTangentialVelocity(p.vx, directionalInput, groundedOnSurface, dt, maxSophiaSpeed);
       }
@@ -1512,7 +1513,9 @@ export function updatePlayerPhysics(
       p.type === 'sophia' && p.jumpRise && p.sophiaJumpTargetX !== undefined &&
       (getSophiaGeometry(p).orientation === 'left-wall' || getSophiaGeometry(p).orientation === 'right-wall')
     ) {
-      const reached = p.vx > 0 ? p.x >= p.sophiaJumpTargetX : p.x <= p.sophiaJumpTargetX;
+      const reached = p.sophiaJumpTargetX > prevX
+        ? p.x >= p.sophiaJumpTargetX
+        : p.x <= p.sophiaJumpTargetX;
       if (reached) {
         p.x = p.sophiaJumpTargetX;
         detachSophiaFromSurface(p, { onGround: false, preserveJump: true });
