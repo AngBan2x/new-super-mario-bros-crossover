@@ -9,6 +9,7 @@ describe('Sophia base and wheel render pose', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
     player.onGround = false;
     player.jumpRise = true;
+    player.vy = -400;
     expect(getSophiaRenderPose(player, 0)).toMatchObject({
       frontWheelFrame: 'start',
       backWheelFrame: 'start',
@@ -18,11 +19,10 @@ describe('Sophia base and wheel render pose', () => {
     });
 
     player.jumpRise = false;
+    player.vy = -100;
+    expect(getSophiaRenderPose(player, 0)).toMatchObject({ wheelOffsetY: 8, baseOffsetY: 0 });
     player.vy = 20;
-    expect(getSophiaRenderPose(player, 0)).toMatchObject({
-      wheelOffsetY: 0,
-      baseOffsetY: 2,
-    });
+    expect(getSophiaRenderPose(player, 0)).toMatchObject({ wheelOffsetY: 0, baseOffsetY: 2 });
   });
 
   it('uses the original up-facing base offset', () => {
@@ -38,6 +38,17 @@ describe('Sophia base and wheel render pose', () => {
     expect(getSophiaRenderPose(player, 0).frontWheelFrame).toBe('hoverBigFlame');
     expect(getSophiaRenderPose(player, 0.025).backWheelFrame).toBe('hoverSmallFlame');
     expect(getSophiaRenderPose(player, 0.05).frontWheelFrame).toBe('hoverBigFlame');
+  });
+
+  it('resets Sophia to the water pose during classic underwater jumps', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.inWater = true;
+    player.onGround = false;
+    player.jumpRise = true;
+    player.aimY = -1;
+    expect(getSophiaRenderPose(player, 0, true)).toMatchObject({
+      baseFrame: 'horz', frontWheelFrame: 'start', backWheelFrame: 'water-1', wheelOffsetY: 0,
+    });
   });
 
   it('uses the two water wheel frames at the original speed-dependent interval', () => {

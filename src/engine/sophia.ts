@@ -15,10 +15,17 @@ export interface SophiaRenderPose {
 }
 
 /** Reproduce Sophia.as wheel labels and local offsets for the base and wheels. */
-export function getSophiaRenderPose(player: HeroEntity, elapsedTime: number): SophiaRenderPose {
+export function getSophiaRenderPose(
+  player: HeroEntity,
+  elapsedTime: number,
+  classicMode = false
+): SophiaRenderPose {
   const walking = player.onGround && Math.abs(player.vx) > 10;
   const wheelCycle = ['start', 'roll-1', 'roll-3', 'roll-4'] as const;
-  const baseFrame = player.aimY < 0 ? 'up' : 'horz';
+  // Sophia.checkState() resets the base and wheels to their water poses in
+  // classic mode or after the fixed jump segment ends.
+  const waterBaseReset = player.inWater && (classicMode || !player.jumpRise);
+  const baseFrame = waterBaseReset ? 'horz' : player.aimY < 0 ? 'up' : 'horz';
 
   if (player.sophiaHovering) {
     const flame = Math.floor(elapsedTime / 0.025) % 2 === 0
@@ -34,7 +41,7 @@ export function getSophiaRenderPose(player: HeroEntity, elapsedTime: number): So
     };
   }
 
-  if (player.inWater && !player.onGround && !player.jumpRise) {
+  if (waterBaseReset && !player.onGround) {
     const interval = Math.abs(player.vx) <= 130 ? 0.06 : 0.03;
     const waterFrame = Math.floor(elapsedTime / interval) % 2 + 1;
     return {
@@ -42,21 +49,27 @@ export function getSophiaRenderPose(player: HeroEntity, elapsedTime: number): So
       frontWheelFrame: 'start',
       backWheelFrame: `water-${waterFrame}`,
       syncBackWheelFrame: false,
-      baseOffsetY: baseFrame === 'up' ? -12 : player.vy >= 0 ? 2 : 0,
+      baseOffsetY: 0,
       wheelOffsetY: 0,
     };
   }
 
   const wheelFrame = walking ? wheelCycle[player.walkFrame % wheelCycle.length] : 'start';
+  const baseOffsetY = waterBaseReset
+    ? 0
+    : baseFrame === 'up'
+      ? -12
+      : !player.onGround && player.vy >= 0 ? 2 : 0;
   return {
     baseFrame,
     frontWheelFrame: wheelFrame,
     backWheelFrame: wheelFrame,
     // SophiaWheel.checkFrame() positions the back wheel one frame behind the front.
     syncBackWheelFrame: true,
-    baseOffsetY: baseFrame === 'up' ? -12 : !player.onGround && player.vy >= 0 ? 2 : 0,
-    // moveWheelsDown() changes both wheel y values from -8 to 0 while jumping.
-    wheelOffsetY: player.jumpRise ? 8 : 0,
+    baseOffsetY,
+    // moveWheelsDown() keeps the wheels low until vertical velocity becomes nonnegative.
+    wheelOffsetY: !waterBaseReset && !player.sophiaHovering &&
+      (player.jumpRise || (!player.onGround && player.vy < 0)) ? 8 : 0,
   };
 }
 

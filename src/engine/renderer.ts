@@ -985,7 +985,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
       swordExtension: p.upgrades.includes('swordExtension'),
     });
   } else if (p.type === 'sophia') {
-    const pose = getSophiaRenderPose(p, state.elapsedTime);
+    const pose = getSophiaRenderPose(p, state.elapsedTime, state.settingsSnapshot?.powerupMode === 'classic');
     const transform = getSophiaRenderTransform(p);
     let backWheelFrame: string | number = pose.backWheelFrame;
     if (pose.syncBackWheelFrame) {
