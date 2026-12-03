@@ -211,3 +211,12 @@
 - Al perder el objetivo se limpia `targetEnemyId`, entra en inactividad y vuelve a estar sujeto al descarte fuera de pantalla, en línea con `deactivateMissile()`.
 - Se añadió una prueba con el proyectil fuera del viewport, pero dentro de los límites físicos del nivel, y con objetivo visible.
 - CI run `47184155764`: **178 pruebas aprobadas**, `tsc --noEmit` y `vite build` correctos.
+
+
+## Paridad de misiles Sophia — objetivos y colisiones
+
+- Homing Missile ahora puede seguir enemigos congelados y caparazones, como el original, y cambia de objetivo cuando el actual deja de ser válido.
+- Homing Missile atraviesa ladrillos, suelo y plataformas. Triple Missile atraviesa suelo/plataformas, pero daña bloques Brick sin detenerse.
+- El impacto perforante contra un enemigo ya no provoca una explosión de radio ni daño colateral. Los enemigos blindados consumen y hacen explotar el misil cuando no está activo el cheat de perforación global.
+- Se añadieron pruebas de selección/retarget, colisiones con terreno y daño de enemigos.
+- CI run `47186228263`: **183 pruebas aprobadas**, `tsc --noEmit` y `vite build` correctos.

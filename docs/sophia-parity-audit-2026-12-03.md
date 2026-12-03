@@ -152,3 +152,15 @@ La revisión de `SophiaBullet.setShotType()` y `deactivateMissile()` confirmó q
 - La prueba coloca el misil fuera del viewport, pero dentro de los límites físicos del escenario, con un objetivo visible válido. Así aísla la regla de `destroyOffScreen` sin confundirla con los sólidos invisibles fuera del mapa.
 
 **Commits:** corrección `361c053f6f2fbf9a2b5df6372b4a222a57ffcef1`; fixture de regresión `8f44da42c7247f1a8dd2350319fd4ba0689e9989`. **CI:** run `47184155764`, job `verify`, success; 178 pruebas aprobadas, `tsc --noEmit` y `vite build` correctos.
+
+
+## Correcciones — adquisición y colisión de misiles (3 de diciembre)
+
+Se cotejaron `Sophia.pressSpcBtn()`, `SophiaBullet.getEnemyToTrack()`, el constructor de `Projectile`, `SophiaBullet.setShotType()`, `SophiaBullet.hitGround()`, `Brick.hitProj()` y `Brick.confirmedHitProj()`:
+
+- **Objetivos homing:** AS3 filtra `Enemy` por `stopHit` y `onScreen`, no por una etiqueta equivalente a `state === 'active'`. El original solo pone `stopHit = true` al morir el enemigo. Por eso enemigos congelados y caparazones siguen siendo candidatos; el port ahora los admite y retargetea cuando el actual deja de ser válido. Se conserva el filtro de enemigos blindados salvo con el cheat correspondiente.
+- **Terreno:** `Projectile` registra `HT_BRICK` por defecto. `SophiaBullet` añade colisiones con suelo no ladrillo/plataformas solo cuando `!missile`; Homing Missile además elimina `HT_BRICK`. Por tanto ambos misiles pasan a través del suelo/plataformas; Homing atraviesa también ladrillos, mientras Triple Missile impacta bloques `Brick` y los daña sin detenerse. El port separa estas rutas y deja de hacer explotar el misil contra superficies sólidas genéricas.
+- **Impacto con enemigos:** `Projectile.confirmedHit()` consume el misil tras el impacto perforante normal. `SophiaBullet.attackObjPiercing()` no crea una explosión de área; la explosión de enemigo se origina en `Enemy.die()` cuando el daño viene de `SophiaBullet`. Los enemigos blindados no seleccionables provocan la explosión no perforante del misil, salvo con `allWeaponsPierce`. El port ya no usa `triggerBombExplosion()` ni daña enemigos cercanos por radio al tocar un enemigo.
+- Se añadieron regresiones para objetivos congelados/caparazones, paso por terreno, daño de ladrillos, impacto sin daño colateral y explosión contra blindados.
+
+**CI final:** run `47186228263`, job `verify`, success; **183 pruebas**, `tsc --noEmit` y `vite build` correctos. Los commits funcionales de esta tanda incluyen `ce9909e`, `ed5e935`, `71b1107` y el ajuste de tipado `5f0ab7b`; la prueba de objetivos usa el fixture corregido en `341be2f`.
