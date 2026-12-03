@@ -395,7 +395,7 @@ describe('Sophia vertical wall climb evaluation', () => {
 
   it('uses visible direct support to stop and align Sophia on the wall', () => {
     const result = evaluate({
-      getVisibleGround: point => point.x === 96 && point.y === 160
+      getVisibleGround: point => point.x === 100 && point.y === 160
         ? { left: 96, top: 160, right: 128, bottom: 192 }
         : null,
     });
@@ -419,12 +419,12 @@ describe('Sophia vertical wall climb evaluation', () => {
 
   it('applies the inverted 30px distance threshold and opposite transition direction', () => {
     const getGround = (point: { x: number; y: number }) =>
-      point.x === 64 && point.y === 192
+      point.x === 68 && point.y === 192
         ? { left: 64, top: 192, right: 96, bottom: 224 }
         : null;
     expect(evaluate({ centerY: 200, getVisibleGround: getGround }))
       .toMatchObject({ transition: 'floor', path: 'inverted' });
-    expect(evaluate({ centerY: 230, getVisibleGround: getGround }))
+    expect(evaluate({ centerY: 240, getVisibleGround: getGround }))
       .toMatchObject({ transition: null, snapY: 200, path: 'inverted' });
   });
 });
