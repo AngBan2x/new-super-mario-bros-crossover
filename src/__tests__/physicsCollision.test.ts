@@ -845,6 +845,26 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(player.onGround).toBe(false);
   });
 
+
+  it('resolves upward tangential contact on Sophia right walls with the mirrored HRect', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    setSophiaGeometry(player, 'right-wall', 'right-wall');
+    player.x = 6 * TILE_SIZE;
+    player.y = 9 * TILE_SIZE + 27;
+    player.onGround = false;
+    player.vx = 0;
+    player.vy = -185;
+    // Right-wall orientation mirrors the HRect to [x - 31, x].
+    state.tiles[8][5] = makeTile('ground');
+
+    updatePlayerPhysics(state, emptyInput({ up: true }), emptyInput(), 0.1, NOOP_CALLBACKS);
+
+    expect(player.y).toBeCloseTo(9 * TILE_SIZE + 19, 5);
+    expect(player.vy).toBe(0);
+    expect(player.onGround).toBe(false);
+  });
+
   it('keeps player grounded on downward moving platforms without stutter', () => {
     const state = createTestState('mario', 20, 15, 0);
     state.platforms.push({
