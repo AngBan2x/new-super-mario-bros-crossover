@@ -2089,3 +2089,21 @@ describe('Sophia flagpole sequence', () => {
     expect(player.facing).toBe(1);
   });
 });
+
+
+describe('Sophia automatic flagpole walk', () => {
+  it('moves right after the flagpole delay without physical input', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.goalState = { phase: 'walking', timer: 0, flagY: 0 };
+    player.onGround = true;
+    player.vx = 0;
+    const startX = player.x;
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+
+    expect(player.vx).toBeGreaterThan(0);
+    expect(player.x).toBeGreaterThan(startX);
+    expect(player.facing).toBe(1);
+  });
+});
