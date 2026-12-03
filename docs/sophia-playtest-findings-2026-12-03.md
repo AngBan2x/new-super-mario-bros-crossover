@@ -65,3 +65,10 @@ Todavía no se declara resuelta la paridad completa. En particular, falta sincro
 
 - Sophia conserva el anclaje izquierdo de la hitbox del asta (12 px de ancho, offset de 6 px) y el facing derecho; Mario/Luigi conservan el override de centrado y giro de MarioBase.
 - Prueba de regresión añadida. CI run 47203527955: pruebas, TypeScript y build aprobados.
+
+
+### Sophia al tocar el asta: desprendimiento y auto-marcha
+
+- Al iniciar la secuencia se cancela la transición de superficie, Sophia se desprende de paredes/techo, desactiva hover y restablece orientación horizontal derecha.
+- Se corrigió la marcha automática posterior a los 300 ms: Sophia ahora recibe el equivalente local a Right aunque el jugador no mantenga una tecla.
+- Pruebas de regresión para detach, escala/facing, orientación del cañón y movimiento automático. CI run 47204174010: pruebas, TypeScript y build aprobados.
