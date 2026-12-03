@@ -674,7 +674,7 @@ export function evaluateSophiaHorizontalSurfaceClimb(
     const edge = planSophiaPlatformEdgeAction(
       orientation, x, platform.left, platform.width, direction, input
     );
-    if (edge?.target) {
+    if (edge?.target === 'left-wall' || edge?.target === 'right-wall') {
       return {
         transition: edge.target, snapX: null, stopHorizontalVelocity: true,
         falseSupportRect: null, path: 'platform',
