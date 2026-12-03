@@ -128,6 +128,22 @@ describe('Boot flow, CharacterSelect 2x6 grid, and Options routing', () => {
   });
 });
 
+describe('Gameplay camera integration', () => {
+  it('updates the gameplay camera after the player simulation step', () => {
+    const st = makeCheatedState({});
+    st.player.x = 300;
+    st.player.vx = 0;
+
+    updateGameState(st, EMPTY_INPUT, EMPTY_INPUT, 1 / 60, {
+      onChangeArea: () => {},
+      onLevelClear: () => {},
+      onPlayerDeath: () => {},
+    });
+
+    expect(st.cameraX).toBeCloseTo(44, 5);
+  });
+});
+
 describe('Cheat modifiers integration', () => {
   it('freezes level countdown when infiniteTime cheat is enabled', () => {
     const st = makeCheatedState({ infiniteTime: true });

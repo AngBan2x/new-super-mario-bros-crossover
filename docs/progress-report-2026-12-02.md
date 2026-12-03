@@ -562,7 +562,7 @@ Las entradas anteriores registran la investigación en orden cronológico; cuand
 
 ### Pendiente real
 
-1. **Cámara:** falta portar el ciclo propio de Sophia que crea y amortigua `screenScrollPosOffset` durante las transiciones de pared; la cámara ya consume el offset. También falta conectar cada llamada original a `forceShiftScreenToFollowPlayer` con su acción equivalente en el port.
+1. **Cámara:** `updateCamera()` ya está conectada al final de cada paso de simulación, después de actualizar enemigos y efectos. Falta portar el ciclo propio de Sophia que crea y amortigua `screenScrollPosOffset` durante aterrizajes, reposicionamientos y transiciones de pared. También falta conectar cada llamada original a `forceShiftScreenToFollowPlayer` con su acción equivalente en el port.
 2. **Plataformas:** cuerda de poleas `PullyRope/PullyRopeEnd` y casos `FlagJump` necesitan contraste visual y de comportamiento en sus niveles originales.
 3. **Personajes y armas:** Rush/Coil de Mega Man; escudo y ataques verticales de Link; tabla completa de `PickupInfo` y upgrades; excepciones de armas por personaje.
 4. **Animaciones/daño:** orientación, frames, invulnerabilidad y recuperación de daño por personaje; clips y transiciones de enemigos aún incompletos.

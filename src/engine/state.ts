@@ -9,6 +9,7 @@ import { collectPickups, handlePlayerCombat, updateProjectiles } from './combat'
 import { updateEffects } from './effects';
 import { updateEnemiesAndHazards } from './enemies';
 import { InputSnapshot } from './input';
+import { updateCamera } from './camera';
 import { damagePlayer, PhysicsCallbacks, updatePlayerPhysics } from './physics';
 
 export interface SimulationCallbacks extends PhysicsCallbacks {}
@@ -73,4 +74,6 @@ export function updateGameState(
   collectPickups(state, stepDt);
   updateEnemiesAndHazards(state, stepDt);
   updateEffects(state, stepDt);
+  // Level.scrollScreen() runs after the frame's gameplay updates.
+  updateCamera(state, stepDt);
 }
