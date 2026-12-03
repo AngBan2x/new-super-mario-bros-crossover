@@ -2074,6 +2074,8 @@ describe('Sophia flagpole sequence', () => {
     };
     const player = state.player;
     setSophiaGeometry(player, 'left-wall', 'left-wall');
+    player.sophiaScaleX = -1;
+    player.aimY = -1;
     player.goalState = { phase: 'sliding', timer: 0, flagY: 48 };
     player.y = state.worldHeight - TILE_SIZE * 1.25;
 
@@ -2081,6 +2083,8 @@ describe('Sophia flagpole sequence', () => {
 
     expect(player.goalState?.phase).toBe('flag_delay');
     expect(player.sophiaOrientation).toBe('floor');
+    expect(player.sophiaScaleX).toBe(1);
+    expect(player.aimY).toBe(0);
     expect(player.x).toBe(state.flagpole.x - 6);
     expect(player.facing).toBe(1);
 
