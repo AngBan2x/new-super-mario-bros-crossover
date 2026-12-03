@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
-import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaGroundContact, getSophiaRenderTransform, startSophiaWallTransition, attachSophiaToSurfaceImmediately, detachSophiaFromCeiling, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, detachSophiaFromSurface, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
+import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaGroundContact, getSophiaRenderTransform, getSophiaCannonAim, startSophiaWallTransition, attachSophiaToSurfaceImmediately, detachSophiaFromCeiling, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, detachSophiaFromSurface, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
 
 
 describe('Sophia surface camera offset events', () => {
@@ -249,6 +249,22 @@ describe('Sophia wall transition state machine', () => {
     );
     expect(plan).toMatchObject({ x: 132, y: 108, vy: 185, frameCount: 9 });
     expect(player).toMatchObject({ x: 124, sophiaWallTransitionFramesRemaining: 8 });
+  });
+});
+
+describe('Sophia cannon aim transform', () => {
+  it.each([
+    ['floor', { up: false, down: false, left: false, right: false }, 1, 0],
+    ['floor', { up: true, down: false, left: false, right: false }, 0, -1],
+    ['left-wall', { up: false, down: false, left: false, right: false }, 0, 1],
+    ['left-wall', { up: false, down: false, left: false, right: true }, 1, 0],
+    ['ceiling', { up: false, down: false, left: false, right: false }, -1, 0],
+    ['right-wall', { up: false, down: false, left: false, right: false }, 0, -1],
+  ] as const)('aims correctly on %s', (orientation, input, x, y) => {
+    const player = createHeroEntity('sophia', 0, 100, 200);
+    setSophiaGeometry(player, orientation, orientation, 1, orientation === 'ceiling' || orientation === 'right-wall');
+    const aim = getSophiaCannonAim(player, input);
+    expect([aim.x, aim.y]).toEqual([x, y]);
   });
 });
 

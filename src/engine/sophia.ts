@@ -107,6 +107,52 @@ export function getSophiaRenderTransform(player: HeroEntity): SophiaRenderTransf
   };
 }
 
+
+export interface SophiaCannonAim {
+  x: -1 | 0 | 1;
+  y: -1 | 0 | 1;
+  originX: number;
+  originY: number;
+  facing: -1 | 1;
+  vertical: boolean;
+}
+
+/** Transform Sophia's local cannon axis through surface rotation and revScaleX. */
+export function getSophiaCannonAim(
+  player: HeroEntity,
+  input: SophiaDirectionalInput
+): SophiaCannonAim {
+  const geometry = getSophiaGeometry(player);
+  const mapped = mapSophiaDirectionalInput(input, geometry.orientation);
+  const transform = getSophiaRenderTransform(player);
+  const hitbox = getSophiaWorldHitbox(player);
+  const localFacing = transform.facing * transform.scaleX;
+  const localX = mapped.up && !mapped.down ? 0 : localFacing;
+  const localY = mapped.up && !mapped.down ? -1 : 0;
+
+  let x = localX;
+  let y = localY;
+  if (geometry.orientation === 'left-wall') {
+    x = -localY;
+    y = localX;
+  } else if (geometry.orientation === 'ceiling') {
+    x = -localX;
+    y = -localY;
+  } else if (geometry.orientation === 'right-wall') {
+    x = localY;
+    y = -localX;
+  }
+
+  return {
+    x: x as -1 | 0 | 1,
+    y: y as -1 | 0 | 1,
+    originX: (hitbox.left + hitbox.right) / 2,
+    originY: (hitbox.top + hitbox.bottom) / 2,
+    facing: localFacing < 0 ? -1 : 1,
+    vertical: x === 0,
+  };
+}
+
 /** Keep geometry fields synchronized when a surface transition completes. */
 export function setSophiaGeometry(
   player: HeroEntity,

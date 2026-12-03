@@ -17,6 +17,7 @@ import { damageEnemy } from './enemies';
 import { InputSnapshot, isJustPressed } from './input';
 import { nextUid } from './levels';
 import { aabbOverlap, getHeroCollisionBounds, damagePlayer, hitBlockFromBelow, isSolidAt } from './physics';
+import { getSophiaCannonAim } from './sophia';
 
 export function findOverlappingSolidTiles(
   state: GameState,
@@ -894,20 +895,20 @@ export function handlePlayerCombat(
     case 'sophia': {
       p.attackCooldown = 0.16;
       p.shootAnimTimer = 0.2;
-      const shootUp = input.up && !input.down;
+      const aim = getSophiaCannonAim(p, input);
       soundManager.playSound('sophiaCannon');
       state.projectiles.push({
         id: nextUid('prj'),
         owner: 'player',
         kind: p.upgrades.includes('hyper') ? 'sophia_hyper' : 'sophia_bullet',
-        x: shootUp ? p.x : p.x + dir * 22,
-        y: shootUp ? p.y - p.height - 6 : centerY,
-        vx: shootUp ? 0 : dir * 480,
-        vy: shootUp ? -480 : 0,
-        width: 18,
-        height: 14,
+        x: aim.originX + aim.x * 22,
+        y: aim.originY + aim.y * 22,
+        vx: aim.x * 480,
+        vy: aim.y * 480,
+        width: aim.vertical ? 14 : 18,
+        height: aim.vertical ? 18 : 14,
         damage: p.upgrades.includes('hyper') ? 2 : 1,
-        facing: dir,
+        facing: aim.facing,
         age: 0,
         maxAge: 1.0,
         bounces: 0,
