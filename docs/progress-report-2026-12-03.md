@@ -242,3 +242,7 @@
 - El renderer alterna `missileFlameStart` / `missile` a 30 fps para misiles activos.
 - Homing Missile detenido conserva el frame `missile`, como el `stopAnim` del original.
 - CI run `47187184019`: **185 pruebas aprobadas**, TypeScript y build correctos.
+
+
+- Limpieza de metadatos de los misiles Sophia: eliminadas etiquetas genéricas `explosive` / `pierce_armor`; el impacto usa reglas explícitas equivalentes al original.
+- CI run `47187501715`: **185 pruebas aprobadas**, TypeScript y build correctos.

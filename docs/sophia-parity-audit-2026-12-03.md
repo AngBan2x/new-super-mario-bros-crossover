@@ -198,3 +198,10 @@ La comparación de las cuatro ramas de `SophiaBullet.setDir()` con `getSophiaCan
 - Los homing inactivos mantienen el frame estático, en línea con `deactivateMissile()`.
 
 **CI:** run `47187184019`, job `verify`, success; **185 pruebas aprobadas**, `tsc --noEmit` y `vite build` correctos. La sincronización exacta de fase con el SWF sigue pendiente de inspección visual.
+
+
+## Limpieza de propiedades de proyectil
+
+Se retiraron las etiquetas genéricas `explosive` y `pierce_armor` de la creación de ambos misiles Sophia. El comportamiento de impacto ahora se resuelve con la lógica explícita contrastada con `Projectile.confirmedHit()` y `SophiaBullet.attackObjPiercing()`; mantener esas etiquetas heredadas podía inducir a reutilizar accidentalmente la explosión de área genérica.
+
+**CI:** run `47187501715`, job `verify`, success; 185 pruebas, TypeScript y build correctos.
