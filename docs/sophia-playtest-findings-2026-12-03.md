@@ -34,3 +34,20 @@ Prueba manual del port en navegador, reportada por el usuario:
 ## Criterio de cierre
 
 No declarar paridad 1:1 hasta que cada caso anterior tenga prueba automatizada cuando corresponda y validación visual en navegador contra el SWF original. Los resultados de CI por sí solos no prueban la alineación visual ni la secuencia audiovisual.
+
+
+## Estado de las correcciones
+
+Implementado en la rama gpt/web-port:
+
+- Drops de munición Sophia tras derrotar enemigos, con probabilidad base 25% y selección 50/50 en modo moderno; modo Classic Upgrades respeta el arma desbloqueada.
+- Renderizado de todos los identificadores UPG_/REG_ de Sophia con el clip SophiaPickup y etiquetas AS3 originales. Esto elimina la representación engañosa de todos esos objetos como hongos.
+- SFX específico SophiaGetPickupSnd al recoger upgrades/munición.
+- Rotación de los disparos normales según el vector de aim y actualización de la rotación de Triple Missile durante su trayectoria.
+- Renderizado de proyectiles Sophia en el punto de registro del cañón.
+- Anclaje y facing del deslizamiento por asta específicos de Sophia, diferenciados de MarioBase.
+- Reinicio de la animación de ruedas cuando Sophia deja de moverse.
+
+CI del commit de código más reciente antes de documentación: run 47202503741, pruebas + TypeScript + build aprobados.
+
+Todavía no se declara resuelta la paridad completa. En particular, falta sincronizar la generación del drop con el final de SophiaExplosion.enemyDieEnd y reproducir el ciclo de expiración de Pickup.appearFromObject(); validar las cuatro orientaciones de disparo; verificar en navegador la escalada después de obtener Wall Climb y Ceiling Climb; y comparar visual/auditivamente la secuencia de nivel y los ciclos de ruedas con el SWF.
