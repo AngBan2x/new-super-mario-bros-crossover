@@ -363,3 +363,11 @@
 - La pose de apuntado arriba ahora aplica los offsets horizontales originales de las ruedas (delanteras ±16→10 px y traseras ∓16→10 px, mediante ajustes de 6 px) además del desplazamiento vertical del chasis.
 - Se añadieron pruebas de la pose y del rebote. CI run 47227651430: tests, TypeScript y build aprobados.
 - Pendiente: transición progresiva de MOVE_PARTS_TMR, giro de SophiaBase mediante BASE_TURN_TMR, rebote de aterrizaje y validación visual comparativa.
+
+
+## Animación de giro del chasis Sophia
+
+- Se añadió el temporizador de dos pasos de BASE_TURN_TMR (60 ms por paso) al cambiar de dirección, y el renderer selecciona `turnStart` / `turn-2` antes de volver a `horz`.
+- Se añadió una prueba determinista de los dos estados temporizados.
+- La secuencia se basa en `Sophia.sophiaPressLftBtn/RhtBtn()`, `BASE_TURN_TMR` y `SophiaBase.checkFrame()`; queda comparar el frame terminal y la transición real con el SWF.
+- La transición progresiva de apuntado arriba/abajo (MOVE_PARTS_TMR) y el rebote de aterrizaje siguen pendientes.
