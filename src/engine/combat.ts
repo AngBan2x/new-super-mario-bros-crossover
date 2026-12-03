@@ -1257,6 +1257,14 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
     }
+    case 'UPG_wallClimb':
+    case 'UPG_ceilingClimb':
+    case 'UPG_hover': {
+      addUpgrade(p, kind);
+      soundManager.playSound('powerup');
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+      break;
+    }
     case 'hammer': {
       addUpgrade(p, 'hammer');
       p.powerTier = 2;

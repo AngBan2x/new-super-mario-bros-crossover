@@ -22,7 +22,7 @@ import {
 } from '../engine/menuState';
 import { damagePlayer, hitBlockFromBelow } from '../engine/physics';
 import { updateGameState } from '../engine/state';
-import { handlePlayerCombat } from '../engine/combat';
+import { applyPickupToHero, handlePlayerCombat } from '../engine/combat';
 import { CharacterId } from '../types';
 
 function makeTestAreaXml(): string {
@@ -125,6 +125,24 @@ describe('Boot flow, CharacterSelect 2x6 grid, and Options routing', () => {
     expect(advanceTitleCamera(100, 2000, 1.0, 50)).toBe(150);
     // Wraps back to 0 when reaching near world end
     expect(advanceTitleCamera(1460, 2000, 1.0, 50)).toBe(0);
+  });
+});
+
+
+describe('Sophia surface upgrade pickups', () => {
+  it('stores the original wall, ceiling, and hover upgrade identifiers', () => {
+    const st = makeCheatedState({}, 'sophia');
+
+    expect(st.player.upgrades).toEqual([]);
+    applyPickupToHero(st, 'UPG_wallClimb');
+    applyPickupToHero(st, 'UPG_ceilingClimb');
+    applyPickupToHero(st, 'UPG_hover');
+
+    expect(st.player.upgrades).toEqual([
+      'UPG_wallClimb',
+      'UPG_ceilingClimb',
+      'UPG_hover',
+    ]);
   });
 });
 
