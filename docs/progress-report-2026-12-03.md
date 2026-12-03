@@ -246,3 +246,12 @@
 
 - Limpieza de metadatos de los misiles Sophia: eliminadas etiquetas genéricas `explosive` / `pierce_armor`; el impacto usa reglas explícitas equivalentes al original.
 - CI run `47187501715`: **185 pruebas aprobadas**, TypeScript y build correctos.
+
+
+## Auditoría del efecto SophiaExplosion
+
+- Se confirmó en AS3 que el efecto tiene tres secuencias independientes: proyectil (`bulletExplodeStart/End`), enemigo (`enemyDieStart/End`) y Sophia (`playerDieStart/End`).
+- Cada secuencia tiene un origen y un sonido propios. El efecto de enemigo destruye al enemigo al comenzar y difiere la comprobación de drops hasta que termina la animación.
+- Las tres secuencias avanzan con `ANIM_FAST_TMR` a 30 fps; su terminación depende de alcanzar la etiqueta final correspondiente.
+- El port todavía usa la explosión genérica. No se inventan duraciones ni frames: los números exactos se obtienen del `sprites-manifest.json` generado desde el SWF, que no está versionado en el repositorio.
+- Próximo paso: conectar los tres tipos al clip extraído, respetar etiquetas/frames y sincronizar los drops con el final de la muerte del enemigo.

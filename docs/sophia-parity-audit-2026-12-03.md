@@ -205,3 +205,24 @@ La comparación de las cuatro ramas de `SophiaBullet.setDir()` con `getSophiaCan
 Se retiraron las etiquetas genéricas `explosive` y `pierce_armor` de la creación de ambos misiles Sophia. El comportamiento de impacto ahora se resuelve con la lógica explícita contrastada con `Projectile.confirmedHit()` y `SophiaBullet.attackObjPiercing()`; mantener esas etiquetas heredadas podía inducir a reutilizar accidentalmente la explosión de área genérica.
 
 **CI:** run `47187501715`, job `verify`, success; 185 pruebas, TypeScript y build correctos.
+
+
+## Auditoría — ciclo original de SophiaExplosion (3 de diciembre)
+
+Se inspeccionó directamente `src/com/smbc/graphics/SophiaExplosion.as`, junto con `SimpleAnimatedObject.as`, `AnimationTimers.as` y `SoundNames.as`. El original define tres tipos que no deben colapsarse en el efecto genérico:
+
+- **Bullet:** inicia en `bulletExplodeStart`, termina al alcanzar `bulletExplodeEnd`, usa la posición `nx/ny` del proyectil y reproduce `SophiaBulletExplodeSnd`.
+- **Enemy:** inicia en `enemyDieStart`, termina en `enemyDieEnd`, usa `hMidX/hMidY`, destruye el enemigo al crear el efecto y reproduce `SophiaKillEnemySnd`. Al destruirse la propia animación al final, ejecuta `RandomDropGenerator.checkDropItem(Sophia.CHAR_NAME_CAPS, this)`; la comprobación de drop forma parte del final de la secuencia, no del instante inicial del impacto.
+- **Sophia:** inicia en `playerDieStart`, termina en `playerDieEnd`, usa `nx/ny` del jugador y reproduce `SophiaDieSnd`.
+
+Los tres usan `AnimationTimers.ANIM_FAST_TMR` (33,33 ms, 30 fps), `stopAnim = false` y `noAnimThisCycle = true`. La eliminación depende de alcanzar la etiqueta final correspondiente; no hay una duración única compartida en el código AS3.
+
+### Diferencia actual del port
+
+El runtime todavía representa la explosión de misiles y la muerte de enemigos con `EffectEntity.kind === 'explosion'` y el aro/partículas de `spawnExplosion()`. No existe un tipo SophiaExplosion ni se seleccionan los tres pares de etiquetas; tampoco se reproducen los tres SFX Sophia específicos ni se difiere la comprobación de drops hasta finalizar la animación.
+
+### Datos necesarios antes de implementar la secuencia fiel
+
+El extractor `scripts/extract_smbc_assets.py` genera `sprites-manifest.json` y el manifiesto contiene etiquetas y frames de clips extraídos del SWF. Esos manifiestos y las imágenes extraídas no están versionados en el árbol Git; se generan en el entorno local a partir del SWF fuente. El código AS3 permite confirmar los nombres de las etiquetas, el orden de vida y el temporizador, pero no permite deducir honestamente los números de frame finales ni el contenido gráfico de cada frame.
+
+**Siguiente implementación:** utilizar el clip `SophiaExplosion` extraído del SWF, resolver las etiquetas de inicio/final por tipo, avanzar con el temporizador de 30 fps y comprobar la etiqueta final; conectar la eliminación del enemigo y la comprobación de drops al mismo ciclo. Añadir pruebas con un manifiesto fixture que contenga las etiquetas reales antes de modificar la duración. Hasta disponer de esos datos no se sustituirá el efecto genérico por frames o duraciones inventados.
