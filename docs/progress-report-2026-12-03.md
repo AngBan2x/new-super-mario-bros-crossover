@@ -52,7 +52,7 @@
 - El renderer muestra el frame numérico actual de la transición y aplica la orientación final mediante la rotación y `revScaleX`.
 - Se añadió una prueba de integración de física que inicia una transición suelo→pared y verifica que el jugador no se mueva durante el siguiente tick temporizado.
 
-## Verificación actualizada
+## Verificación actualizada (snapshot previo a las últimas integraciones)
 
 - Commit de código: `3619534ecb221dfdb9e7620b01855369abe2a02a`.
 - GitHub Actions CI #215: **130 pruebas aprobadas**, TypeScript y build completados correctamente.
@@ -122,3 +122,13 @@
 - El destino de transición acompaña el desplazamiento de la plataforma que sostiene a Sophia.
 - Se conserva el vínculo de plataforma en orientaciones laterales/techo y se aplica el carry después de actualizar las plataformas.
 - Se añadieron pruebas para transición y adhesión lateral sobre plataformas móviles.
+
+
+## Estado actual al 3 de diciembre — Sophia
+
+- La escalada por tiles está conectada al ciclo físico: probes de pared/suelo/techo, transiciones temporizadas de 8/9 frames, adhesión inmediata y desprendimiento por pérdida total de soporte.
+- Las plataformas móviles conservan soporte lateral y durante transiciones; el mundo y el destino de transferencia siguen moviéndose durante el timer.
+- Daño en pared/techo y durante una transición cancela la transferencia y desprende a Sophia.
+- La HRect orientada se usa en colisiones recibidas, enemigos, firebars, proyectiles enemigos, recogidas e interacciones; el cañón usa los controles, offsets y velocidad originales.
+- **Pendiente:** adhesión al techo desde la cara inferior de plataformas móviles, validación visual en navegador y comparación final de cámara/animaciones con el SWF original.
+- Código: `a02f52950bd617e3683c74d6021ad10b95484054`. CI: **153 pruebas aprobadas**, TypeScript y build correctos.
