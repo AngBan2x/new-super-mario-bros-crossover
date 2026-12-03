@@ -1176,6 +1176,23 @@ export function updateProjectiles(state: GameState, dt: number): void {
           if (pr.kind === 'boomerang' || pr.kind === 'magic_boomerang') {
             // Link's original boomerang stuns/turns back; it does not damage enemies.
             pr.returning = true;
+          } else if (pr.kind === 'sophia_missile' || pr.kind === 'homing_missile') {
+            // SophiaBullet uses piercing hit logic: normal enemies are hit once,
+            // armored enemies explode the missile unless the all-weapons cheat is active.
+            if (en.armored && !state.activeCheats?.allWeaponsPierce) {
+              spawnExplosion(state, pr.x, pr.y);
+            } else {
+              damageEnemy(
+                state,
+                en,
+                pr.damage,
+                state.activeCheats?.allWeaponsPierce ? ['pierce_armor'] : [],
+                pr.x
+              );
+              if (en.state === 'dead') spawnExplosion(state, en.x, en.y - en.height / 2);
+            }
+            consumed = true;
+            break;
           } else {
             damageEnemy(state, en, pr.damage, pr.properties, pr.x);
           }
