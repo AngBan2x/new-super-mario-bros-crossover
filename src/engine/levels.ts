@@ -102,6 +102,8 @@ export function createHeroEntity(
     sophiaBaseBounceTimer: 0,
     sophiaBaseBounceOffsetY: 0,
     sophiaTurnTimer: 0,
+    sophiaAimUpProgress: 0,
+    sophiaAimPoseTimer: 0,
     sophiaHoverDrainTimer: 0.3,
     sophiaHoverRechargeTimer: 2,
     ammo: charId === 'sophia' ? 0 : charId === 'simon' || charId === 'ryu' ? 25 : charId === 'samus' ? 10 : 28,
