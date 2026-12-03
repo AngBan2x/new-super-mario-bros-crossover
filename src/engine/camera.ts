@@ -38,8 +38,9 @@ export function updateCamera(state: GameState, dt: number): void {
     }
   }
 
-  // The axe transition starts the original keepPlayerOnRight mode.
-  if (state.axe?.triggered && !state.cameraKeepPlayerOnRight) {
+  // Original getAxe()/axeEnd() switch camera modes after the bridge has collapsed.
+  if (state.axe?.triggered && !state.bridgeCollapse && !state.cameraKeepPlayerOnRight) {
+    state.cameraForceScrollLeft = true;
     state.cameraKeepPlayerOnRight = true;
     state.cameraRightScrollPosition = SCREEN_WIDTH - p.width / 2 - BOWSER_SCROLL_OFFSET;
   }

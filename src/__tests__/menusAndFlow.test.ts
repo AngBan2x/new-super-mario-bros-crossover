@@ -131,6 +131,33 @@ describe('Boot flow, CharacterSelect 2x6 grid, and Options routing', () => {
 
 
 
+
+describe('Bowser axe camera transition', () => {
+  it('waits for bridge collapse before enabling the final scroll modes', () => {
+    const st = makeCheatedState({});
+    st.axe = { x: 500, y: 300, triggered: true };
+    st.bridgeCollapse = { tiles: [{ row: 10, col: 10 }], timer: 1 };
+
+    updateGameState(st, EMPTY_INPUT, EMPTY_INPUT, 1 / 60, {
+      onChangeArea: () => {},
+      onLevelClear: () => {},
+      onPlayerDeath: () => {},
+    });
+    expect(st.cameraKeepPlayerOnRight).not.toBe(true);
+    expect(st.cameraForceScrollLeft).not.toBe(true);
+
+    st.bridgeCollapse = undefined;
+    updateGameState(st, EMPTY_INPUT, EMPTY_INPUT, 1 / 60, {
+      onChangeArea: () => {},
+      onLevelClear: () => {},
+      onPlayerDeath: () => {},
+    });
+
+    expect(st.cameraKeepPlayerOnRight).toBe(true);
+    expect(st.cameraForceScrollLeft).toBe(true);
+  });
+});
+
 describe('Teleporter camera recentering', () => {
   it('forces the camera to follow a teleport even when left scrolling is disabled', () => {
     const st = makeCheatedState({});
