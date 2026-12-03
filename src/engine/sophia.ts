@@ -15,7 +15,7 @@ export function getSophiaWheelFrameDelay(speed: number, inWater = false): number
 }
 
 export interface SophiaRenderPose {
-  baseFrame: 'up' | 'horz';
+  baseFrame: string;
   frontWheelFrame: string;
   backWheelFrame: string;
   syncBackWheelFrame: boolean;
@@ -35,7 +35,11 @@ export function getSophiaRenderPose(
   // Sophia.checkState() resets the base and wheels to their water poses in
   // classic mode or after the fixed jump segment ends.
   const waterBaseReset = player.inWater && (classicMode || !player.jumpRise);
-  const baseFrame = waterBaseReset ? 'horz' : player.aimY < 0 ? 'up' : 'horz';
+  let baseFrame = waterBaseReset ? 'horz' : player.aimY < 0 ? 'up' : 'horz';
+  if (!waterBaseReset && player.aimY >= 0 && (player.sophiaTurnTimer ?? 0) > 0) {
+    // SophiaBase.checkFrame() advances turnStart -> turn-2 -> turnEnd/horz.
+    baseFrame = (player.sophiaTurnTimer ?? 0) > 0.06 ? 'turnStart' : 'turn-2';
+  }
 
   if (player.sophiaHovering) {
     const flame = Math.floor(elapsedTime / 0.025) % 2 === 0
