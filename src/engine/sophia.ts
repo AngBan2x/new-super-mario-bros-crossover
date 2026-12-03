@@ -706,13 +706,13 @@ export function evaluateSophiaGroundContact(
     if (onGround || engagedHover || (underWater && !jumpRise)) return result('base');
     if (orientation === 'left-wall' && side === 'right') {
       if (!groundVisible) return result('detach');
-      if (!adjacentGroundVisible) {
+      if (!adjacentGroundVisible && canAttachToWall) {
         return result('attach-right-wall', { target: 'right-wall' });
       }
     }
     if (orientation === 'right-wall' && side === 'left') {
       if (!groundVisible) return result('detach');
-      if (!adjacentGroundVisible) {
+      if (!adjacentGroundVisible && canAttachToWall) {
         return result('attach-left-wall', { target: 'left-wall' });
       }
     }
@@ -737,8 +737,9 @@ export function evaluateSophiaGroundContact(
     if (orientation === 'floor') {
       return result('hit-ceiling', {
         snapY: groundBottom + mainHitboxHeight,
-        stopVerticalVelocity: jumped,
+        stopVerticalVelocity: false,
         setJumpRiseFalse: true,
+        applyCeilingBounce: jumped,
       });
     }
     if (orientation === 'left-wall' || orientation === 'right-wall') {
