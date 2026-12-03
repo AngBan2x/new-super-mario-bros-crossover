@@ -107,3 +107,10 @@
 - CI #235 falló inicialmente por expectativas de dirección del cañón y valores `-0`; se corrigieron las expectativas con la transformación real y se normalizó cero en el vector.
 - Commit de código: `f7ce00700261797afd88d23715f69e99c3828422`.
 - GitHub Actions CI #237: **149 pruebas aprobadas**, TypeScript y build completados correctamente.
+
+
+## Cañón de Sophia
+
+- Se corrigió el remapeo específico de botones para apuntar, distinto del remapeo de movimiento.
+- Se portaron los offsets originales de salida horizontal/vertical y la velocidad de 450 px/s de `SophiaBullet`.
+- Se añadieron fixtures para las cuatro orientaciones.

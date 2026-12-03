@@ -282,3 +282,8 @@ Se portó el inicio de daño de `Sophia.takeDamageStart()`: si Sophia está adhe
 `getHeroCollisionBounds()` devuelve el HRect rotado de Sophia para enemigos, firebars, proyectiles recibidos, recogida de objetos, teletransportadores y otros contactos; para los demás personajes conserva el AABB histórico. El stomp se restringe a la orientación de suelo para no interpretar el movimiento tangencial de pared/techo como caída.
 
 El disparo del cañón usa el eje local de Sophia, lo remapea con los controles de la orientación actual y aplica rotación más `revScaleX`. El proyectil se genera desde el centro de la HRect orientada, con velocidad y dimensiones ajustadas al eje resultante.
+
+
+## Cañón de Sophia: orientación y offsets SWF (3 de diciembre)
+
+El vector del cañón ahora sigue el remapeo específico de los botones de Sophia, que no es idéntico al remapeo de movimiento. Se portaron las direcciones locales de disparo para las cuatro orientaciones y los offsets originales de `SophiaBullet`: disparo horizontal `(12,25)`, disparo hacia arriba `(8,50)`, con signos derivados de `sophiaScaleX`, `revScaleX` y la orientación. La velocidad vuelve a los 450 px/s del original. Las pruebas cubren dirección y posición de salida en las cuatro superficies.

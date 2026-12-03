@@ -123,36 +123,54 @@ export function getSophiaCannonAim(
   input: SophiaDirectionalInput
 ): SophiaCannonAim {
   const geometry = getSophiaGeometry(player);
-  const mapped = mapSophiaDirectionalInput(input, geometry.orientation);
   const transform = getSophiaRenderTransform(player);
-  const hitbox = getSophiaWorldHitbox(player);
   const localFacing = transform.facing * transform.scaleX;
-  const localX = mapped.up && !mapped.down ? 0 : localFacing;
-  const localY = mapped.up && !mapped.down ? -1 : 0;
+  const dirNumVert = geometry.orientation === 'ceiling' ? -1 : 1;
+  const dirNumHorz = geometry.orientation === 'left-wall' ? -1 : 1;
+  // Sophia's button remapping is distinct from movement remapping:
+  // pressRht aims up on the left wall, pressDwn on the ceiling, pressLft on the right wall.
+  const aimUp = geometry.orientation === 'floor' ? input.up && !input.down
+    : geometry.orientation === 'left-wall' ? input.right && !input.left
+      : geometry.orientation === 'ceiling' ? input.down && !input.up
+        : input.left && !input.right;
 
-  let x = localX;
-  let y = localY;
-  if (geometry.orientation === 'left-wall') {
-    x = -localY;
-    y = localX;
-  } else if (geometry.orientation === 'ceiling') {
-    x = -localX;
-    y = -localY;
-  } else if (geometry.orientation === 'right-wall') {
-    x = localY;
-    y = -localX;
+  let x: -1 | 0 | 1;
+  let y: -1 | 0 | 1;
+  let originX: number;
+  let originY: number;
+  if (!geometry.vertical) {
+    if (aimUp) {
+      x = 0;
+      y = -dirNumVert as -1 | 1;
+      originX = player.x - 8 * localFacing;
+      originY = player.y - 50 * dirNumVert;
+    } else {
+      x = localFacing as -1 | 1;
+      y = 0;
+      originX = player.x + 12 * localFacing;
+      originY = player.y - 25 * dirNumVert;
+    }
+  } else if (aimUp) {
+    x = -dirNumHorz as -1 | 1;
+    y = 0;
+    originX = player.x - 50 * dirNumHorz;
+    originY = player.y - 8 * localFacing;
+  } else {
+    x = 0;
+    y = localFacing as -1 | 1;
+    originX = player.x - 25 * dirNumHorz;
+    originY = player.y + 12 * localFacing;
   }
 
   return {
-    x: (x === 0 ? 0 : x) as -1 | 0 | 1,
-    y: (y === 0 ? 0 : y) as -1 | 0 | 1,
-    originX: (hitbox.left + hitbox.right) / 2,
-    originY: (hitbox.top + hitbox.bottom) / 2,
+    x: x === 0 ? 0 : x,
+    y: y === 0 ? 0 : y,
+    originX,
+    originY,
     facing: localFacing < 0 ? -1 : 1,
     vertical: x === 0,
   };
 }
-
 /** Keep geometry fields synchronized when a surface transition completes. */
 export function setSophiaGeometry(
   player: HeroEntity,
