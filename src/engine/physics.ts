@@ -17,7 +17,7 @@ import {
   spawnStarBurst,
 } from './effects';
 import { InputSnapshot, isJustPressed } from './input';
-import { cancelSophiaWallTransition, detachSophiaFromCeiling, detachSophiaFromSurface, attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, evaluateSophiaGroundContact, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaVerticalWallClimb, getSophiaGeometry, getSophiaWheelFrameDelay, getSophiaWorldHitbox, getSophiaWallPlatformTransition, mapSophiaDirectionalInput, startSophiaWallTransition, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
+import { cancelSophiaWallTransition, detachSophiaFromCeiling, detachSophiaFromSurface, setSophiaGeometry, attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, evaluateSophiaGroundContact, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaVerticalWallClimb, getSophiaGeometry, getSophiaWheelFrameDelay, getSophiaWorldHitbox, getSophiaWallPlatformTransition, mapSophiaDirectionalInput, startSophiaWallTransition, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
 import { nextUid } from './levels';
 
 export interface PhysicsCallbacks {
@@ -958,6 +958,10 @@ export function updatePlayerPhysics(
       if (p.type === 'sophia') {
         if (p.sophiaWallTransitionActive) cancelSophiaWallTransition(p);
         detachSophiaFromSurface(p, { onGround: false });
+        setSophiaGeometry(p, 'floor', 'floor', 1, false);
+        p.sophiaScaleX = 1;
+        p.aimX = 1;
+        p.aimY = 0;
         p.sophiaHovering = false;
         p.sophiaWheelTimer = 0;
         p.walkFrame = 0;
