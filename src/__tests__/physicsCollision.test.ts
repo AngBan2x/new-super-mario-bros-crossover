@@ -222,6 +222,26 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(sophia.player.goalState?.winMusicRemaining).toBeCloseTo(4, 5);
   });
 
+  it('attaches Sophia to the ceiling immediately when an upgraded upward jump hits visible ground', () => {
+    const state = createTestState('sophia', 20, 15);
+    const player = state.player;
+    player.x = 176;
+    player.y = 200;
+    player.vy = -200;
+    player.onGround = false;
+    player.upgrades.push('UPG_wallClimb', 'UPG_ceilingClimb');
+    setSophiaGeometry(player, 'floor', 'floor');
+    state.tiles[5][5] = makeTile('ground');
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.sophiaOrientation).toBe('ceiling');
+    expect(player.sophiaSupport).toBe('ceiling');
+    expect(player.sophiaReverseScaleX).toBe(true);
+    expect(player.y).toBe(192);
+    expect(player.vy).toBe(0);
+  });
+
   it('starts and advances a real Sophia floor-to-wall transition from the physics loop', () => {
     const state = createTestState('sophia', 20, 15);
     const player = state.player;
