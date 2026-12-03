@@ -127,11 +127,11 @@
 ## Estado actual al 3 de diciembre — Sophia
 
 - La escalada por tiles está conectada al ciclo físico: probes de pared/suelo/techo, transiciones temporizadas de 8/9 frames, adhesión inmediata y desprendimiento por pérdida total de soporte.
-- Las plataformas móviles conservan soporte lateral y durante transiciones; el mundo y el destino de transferencia siguen moviéndose durante el timer.
+- Las plataformas móviles conservan soporte lateral, soporte inferior para adhesión al techo y carry durante transiciones; el mundo y el destino de transferencia siguen moviéndose durante el timer.
 - Daño en pared/techo y durante una transición cancela la transferencia y desprende a Sophia.
 - La HRect orientada se usa en colisiones recibidas, enemigos, firebars, proyectiles enemigos, recogidas e interacciones; el cañón usa los controles, offsets y velocidad originales.
-- **Pendiente:** adhesión al techo desde la cara inferior de plataformas móviles, validación visual en navegador y comparación final de cámara/animaciones con el SWF original.
-- Código: `a02f52950bd617e3683c74d6021ad10b95484054`. CI: **153 pruebas aprobadas**, TypeScript y build correctos.
+- **Pendiente:** validación visual en navegador y comparación final de cámara/animaciones con el SWF original.
+- Código: `7f49cae90b52bd3892a1e3ce92572a8f0ffe9d5a`. CI: **154 pruebas aprobadas**, TypeScript y build correctos.
 
 
 ## Contacto ascendente con plataformas
@@ -140,3 +140,11 @@
 - La adhesión conserva el ID y la posición de soporte para el carry posterior.
 - Sin las condiciones de adhesión, se resuelve el contacto inferior sin atravesar la plataforma.
 - Se añadió una prueba de integración para el contacto ascendente con plataforma.
+
+
+## Verificación final de Sophia (3 de diciembre)
+
+- Commit funcional: `7f49cae90b52bd3892a1e3ce92572a8f0ffe9d5a`.
+- GitHub Actions: 154 pruebas aprobadas; `tsc --noEmit` y `vite build` correctos.
+- Incluye adhesión al techo desde la cara inferior de plataformas móviles y resolución del golpe inferior cuando no se cumplen las mejoras/condiciones.
+- El siguiente paso es validar la experiencia real en el navegador: transiciones, cámara, orientación visual, controles del cañón y colisiones recibidas.
