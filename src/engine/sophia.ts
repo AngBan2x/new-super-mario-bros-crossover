@@ -648,7 +648,8 @@ export interface SophiaGroundContactOptions {
   /** Whether the neighboring outward tile is visible and blocks a wall attach. */
   adjacentGroundVisible?: boolean;
   attachedPlatformContact?: boolean;
-  hasPlatformSupport?: boolean;\n  groundIsPlatform?: boolean;
+  hasPlatformSupport?: boolean;
+  groundIsPlatform?: boolean;
   state?: 'climb' | 'wall-transition' | 'other';
   onGround?: boolean;
   engagedHover?: boolean;
