@@ -336,3 +336,12 @@
 - Se añadió una prueba de regresión que verifica posición y orientación durante la secuencia.
 - Commits: 7d8e888, 5fe9845.
 - CI run 47203527955: pruebas, TypeScript y build aprobados.
+
+
+## Secuencia final de Sophia — detach y marcha automática
+
+- Se reprodujo Sophia.slideDownFlagPole(): al iniciar el deslizamiento se cancela cualquier transferencia de superficie, Sophia se desprende de pared/techo, sale del hover y restablece base/cañón/escala a la orientación horizontal derecha.
+- Se corrigió un fallo de control: la secuencia forzaba moveDir=1, pero el integrador de Sophia leía directionalInput directamente; sin input físico no caminaba. Durante la fase walking se inyecta el input local Right, como Character.flagDelayTmrLsr().
+- Se añadieron pruebas de regresión para desprendimiento, orientación del cañón, facing y marcha automática sin entrada física.
+- Commits: f740a5e, 7619283, f47dcbf, ee4b84d, 0eab7fb, 65ea986.
+- CI run 47204174010: pruebas, TypeScript y build aprobados.
