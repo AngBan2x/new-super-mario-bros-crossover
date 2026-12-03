@@ -430,6 +430,16 @@ describe('Sophia chassis bounce and aiming pose', () => {
     expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(2);
   });
 
+  it('reproduces the two timed chassis turn frames', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.sophiaTurnTimer = 0.1;
+    expect(getSophiaRenderPose(player, 0).baseFrame).toBe('turnStart');
+    player.sophiaTurnTimer = 0.04;
+    expect(getSophiaRenderPose(player, 0).baseFrame).toBe('turn-2');
+    player.sophiaTurnTimer = 0;
+    expect(getSophiaRenderPose(player, 0).baseFrame).toBe('horz');
+  });
+
   it('moves both wheels inward and raises the chassis when aiming up', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
     player.onGround = true;
