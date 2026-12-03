@@ -25,3 +25,29 @@ Esta integración no declara terminada la locomoción de Sophia. Aún faltan el 
 ## Verificación del remapeo direccional
 
 La tabla de controles de las pruebas debe seguir las cuatro funciones `press*Btn()` de `Sophia.as`, no confundir el botón físico con el eje tangencial. En ambas paredes, `up` se convierte en el botón local izquierdo y `down` en el derecho; los botones físicos `left` y `right` se convierten en controles locales verticales. Por tanto, `up` produce dirección tangencial `-1` en las dos paredes. La geometría heredada conserva orientación `floor`, pero el soporte permanece `none` mientras la entidad todavía no está apoyada (`onGround`/`onPlatform` falsos); no se debe simular un contacto con el suelo solo por tener orientación predeterminada.
+
+## Contrato de colisiones y adhesión pendiente
+
+La inspección de las rutinas originales delimita cuatro callbacks distintos; no deben colapsarse en una colisión genérica:
+
+- `groundOnSide(g, side)`: mientras Sophia está adherida a una pared, un contacto en el lado opuesto puede iniciar una adhesión a la cara opuesta del nuevo bloque si el bloque contiguo exterior no existe o no es visible. Si desaparece el soporte lateral, se desprende. No ejecuta este cambio durante `ST_CLIMB` ni `ST_WALL_TRANS`.
+- `groundAbove(g)`: desde la orientación de suelo, solo intenta adherirse al techo al subir (`vy < 0`), con `SOPHIA_WALL_CLIMB`, `SOPHIA_CEILING_CLIMB`, sin mantener abajo ni hover, y con soporte visible. En pared lateral, este contacto es tangencial: centra el eje normal y pone `vy = 0`, no aplica el golpe de cabeza de un personaje normal.
+- `groundBelow(g)`: en techo provoca desprendimiento. En pared lateral centra Sophia contra el borde superior del bloque, pone `vy = 0`, actualiza hitpoints y no llama a la rutina de aterrizaje normal. En suelo conserva el aterrizaje heredado.
+- `checkWallsForClimb()`: no es una prueba simple de adyacencia. Usa probes de grilla dependientes de orientación, velocidad y botones locales; contempla huecos pequeños, superficies invisibles, plataformas y falsos rectángulos de soporte. Los offsets originales son 24 px para transición normal y 8 px para transición invertida; los umbrales de distancia observados son 20 px y 30 px. La transición requiere `SOPHIA_WALL_CLIMB`; el techo además requiere `SOPHIA_CEILING_CLIMB`.
+
+`wallTransStart()` prepara el estado transitorio (velocidades a cero, gravedad suspendida, `onGround` transitorio, destino y offset de cámara). `wallTransEnd()` aplica la posición, velocidad y orientación finales; `attachToWall()` confirma la geometría, recalcula hitpoints y cambia a `ST_CLIMB`. La transición normal dura 8 frames y la invertida 9, gobernadas por el temporizador de 25 ms. El soporte de plataforma se conserva como referencia independiente y afecta a la posición y velocidad al desprenderse.
+
+### Diferencia con el motor TypeScript actual
+
+La física TS resuelve el desplazamiento horizontal y vertical en dos pasadas con una AABB fija, y las plataformas móviles solo admiten aterrizaje unidireccional por arriba. Todavía no modela callbacks de colisión por lado para Sophia, hitboxes rotadas, adhesión/desprendimiento ni transición entre superficies. La integración actual de `vy` tangencial sin anclaje normal no basta para afirmar que Sophia está adherida.
+
+### Secuencia de implementación y criterios de aceptación
+
+1. Separar la geometría física orientada de la inversión visual: intercambiar dimensiones de hitbox al pasar a pared/techo y mantener una referencia explícita al soporte.
+2. Resolver contactos por cara usando posición anterior y actual; distinguir suelo, techo, pared izquierda/derecha y plataformas sin alterar la resolución de los demás personajes.
+3. Portar primero los callbacks `groundAbove`, `groundBelow` y `groundOnSide` con pruebas unitarias para cada orientación, incluida la pérdida de soporte.
+4. Portar `checkWallsForClimb` y las transiciones normal/invertida, incluidos requisitos de mejoras, huecos, superficies invisibles y plataformas.
+5. Validar en juego: recorrer paredes y techos sin separación ni penetración, detenerse al final de la superficie, desprenderse en los casos originales, y no permitir escalada de techo sin la mejora correspondiente.
+
+No se debe reemplazar esta secuencia por una regla de “tile adyacente = adherir”: el original comprueba dirección, velocidad, soporte exterior, distancia, huecos, mejoras y estado de transición.
+
