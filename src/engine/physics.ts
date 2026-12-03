@@ -1179,6 +1179,18 @@ export function updatePlayerPhysics(
       }
     }
 
+    // groundBelow() on original Sophia side walls stops tangential motion but
+    // does not convert that contact into a floor landing.
+    if (
+      p.type === 'sophia' &&
+      sophiaGeometry?.vertical &&
+      sophiaGeometry.support !== 'none' &&
+      p.onGround &&
+      !p.onPlatform
+    ) {
+      p.onGround = false;
+    }
+
     // Water top ceiling clamp (can't jump out of water world ceiling)
     if (p.inWater && p.y - p.height < TILE_SIZE * 1.5) {
       p.y = TILE_SIZE * 1.5 + p.height;
