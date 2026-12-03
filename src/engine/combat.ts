@@ -19,6 +19,14 @@ import { nextUid } from './levels';
 import { aabbOverlap, getHeroCollisionBounds, damagePlayer, hitBlockFromBelow, isSolidAt } from './physics';
 import { getSophiaCannonAim } from './sophia';
 
+function isSophiaHomingTargetEligible(state: GameState, enemy: GameState['enemies'][number]): boolean {
+  // SophiaBullet.getEnemyToTrack() accepts every on-screen Enemy unless stopHit
+  // is set (the original sets that flag on death); frozen and shell states remain valid.
+  return enemy.state !== 'dead' && enemy.state !== 'squished' &&
+    enemy.x >= state.cameraX - 80 && enemy.x <= state.cameraX + SCREEN_WIDTH + 80 &&
+    (!enemy.armored || state.activeCheats?.allWeaponsPierce === true);
+}
+
 export function findOverlappingSolidTiles(
   state: GameState,
   x: number,
@@ -102,8 +110,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       const count = state.projectiles.filter(projectile => projectile.kind === 'homing_missile').length;
       if (count >= 4) return;
       const target = state.enemies.reduce<typeof state.enemies[number] | undefined>((nearest, enemy) => {
-        if (enemy.state !== 'active' || enemy.x < state.cameraX - 80 || enemy.x > state.cameraX + SCREEN_WIDTH + 80) return nearest;
-        if (enemy.armored && !state.activeCheats?.allWeaponsPierce) return nearest;
+        if (!isSophiaHomingTargetEligible(state, enemy)) return nearest;
         if (!nearest) return enemy;
         return Math.hypot(enemy.x - aim.originX, enemy.y - enemy.height / 2 - aim.originY) <
           Math.hypot(nearest.x - aim.originX, nearest.y - nearest.height / 2 - aim.originY) ? enemy : nearest;
@@ -1024,13 +1031,11 @@ export function updateProjectiles(state: GameState, dt: number): void {
       pr.x += pr.vx * dt;
       pr.y += pr.vy * dt;
     } else if (pr.kind === 'homing_missile') {
-      let target = state.enemies.find(enemy => enemy.id === pr.targetEnemyId && enemy.state === 'active' &&
-        enemy.x >= state.cameraX - 80 && enemy.x <= state.cameraX + SCREEN_WIDTH + 80 &&
-        (!enemy.armored || state.activeCheats?.allWeaponsPierce));
+      let target = state.enemies.find(enemy => enemy.id === pr.targetEnemyId &&
+        isSophiaHomingTargetEligible(state, enemy));
       if (!target) {
         target = state.enemies.reduce<typeof state.enemies[number] | undefined>((nearest, enemy) => {
-          if (enemy.state !== 'active' || enemy.x < state.cameraX - 80 || enemy.x > state.cameraX + SCREEN_WIDTH + 80) return nearest;
-          if (enemy.armored && !state.activeCheats?.allWeaponsPierce) return nearest;
+          if (!isSophiaHomingTargetEligible(state, enemy)) return nearest;
           if (!nearest) return enemy;
           return Math.hypot(enemy.x - pr.x, enemy.y - enemy.height / 2 - pr.y) <
             Math.hypot(nearest.x - pr.x, nearest.y - nearest.height / 2 - pr.y) ? enemy : nearest;

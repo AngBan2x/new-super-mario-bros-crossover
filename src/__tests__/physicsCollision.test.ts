@@ -1675,6 +1675,27 @@ describe('Sophia secondary missile behavior', () => {
     expect(state.projectiles[0].vx).toBeGreaterThan(0);
   });
 
+  it('targets frozen enemies and retargets shells like the original Enemy stopHit rule', () => {
+    const state = createTestState('sophia');
+    state.player.subWeapon = 'homing_missile';
+    const frozen = makeEnemy('goomba', 220, 420);
+    frozen.state = 'frozen';
+    frozen.frozenTimer = 3;
+    const shell = makeEnemy('koopa', 320, 420);
+    shell.state = 'shell';
+    state.enemies.push(frozen, shell);
+
+    handlePlayerCombat(state, emptyInput({ run: true }), emptyInput(), 1 / 60);
+
+    expect(state.projectiles).toHaveLength(1);
+    expect(state.projectiles[0].targetEnemyId).toBe(frozen.id);
+
+    frozen.state = 'dead';
+    updateProjectiles(state, 1 / 60);
+
+    expect(state.projectiles[0].targetEnemyId).toBe(shell.id);
+  });
+
   it('keeps a homing missile active beyond the generic projectile lifetime while its target remains valid', () => {
     const state = createTestState('sophia');
     const target = makeEnemy('goomba', 500, 420);
