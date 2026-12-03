@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
-import { advanceSophiaWallTransitionOffset, beginSophiaWallTransitionOffset, finishSophiaWallTransitionOffset, recordSophiaSurfaceReposition, updateSophiaCameraOffset } from '../engine/sophia';
+import { beginSophiaWallTransitionOffset, recordSophiaSurfaceReposition, updateSophiaCameraOffset, updateSophiaWallTransitionOffset } from '../engine/sophia';
 
 
 describe('Sophia surface camera offset events', () => {
@@ -36,9 +36,10 @@ describe('Sophia surface camera offset events', () => {
     expect(normal.scrollIncrement).toBeCloseTo(100 / 7, 8);
     expect(player.sophiaWallTransitionActive).toBe(true);
 
-    advanceSophiaWallTransitionOffset(player, normal.scrollIncrement);
-    expect(player.screenScrollPosOffset).toBeCloseTo(20 + 100 / 7, 8);
-    finishSophiaWallTransitionOffset(player);
+    for (let tick = 0; tick < 7; tick++) updateSophiaWallTransitionOffset(player, 0.025);
+    expect(player.screenScrollPosOffset).toBeCloseTo(120, 8);
+    expect(player.sophiaWallTransitionActive).toBe(true);
+    updateSophiaWallTransitionOffset(player, 0.025);
     expect(player.screenScrollPosOffset).toBeUndefined();
     expect(player.sophiaWallTransitionActive).toBe(false);
 
@@ -46,7 +47,13 @@ describe('Sophia surface camera offset events', () => {
     const inverted = beginSophiaWallTransitionOffset(player, 100, 80, 200, true);
     expect(inverted.frameCount).toBe(9);
     expect(inverted.scrollIncrement).toBeCloseTo(90 / 8, 8);
-  });
+    for (let tick = 0; tick < 8; tick++) updateSophiaWallTransitionOffset(player, 0.025);
+    expect(player.screenScrollPosOffset).toBeCloseTo(120, 8);
+    expect(player.sophiaWallTransitionActive).toBe(true);
+    updateSophiaWallTransitionOffset(player, 0.025);
+    expect(player.screenScrollPosOffset).toBeUndefined();
+    expect(player.sophiaWallTransitionActive).toBe(false);
+  });;
 });
 
 describe('Sophia camera offset easing', () => {
