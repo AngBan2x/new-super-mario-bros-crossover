@@ -7,7 +7,7 @@ import { updateLevelClearPresentation } from '../engine/state';
 import { InputSnapshot } from '../engine/input';
 import { createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
 import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, getHeroCollisionBounds, getSophiaVisibleGridGround, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
-import { setSophiaGeometry } from '../engine/sophia';
+import { setSophiaGeometry, startSophiaWallTransition } from '../engine/sophia';
 import { assets } from '../engine/assets';
 import { CharacterId, GameState, TileData, TileKind } from '../types';
 
