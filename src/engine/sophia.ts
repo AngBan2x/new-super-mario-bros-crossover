@@ -554,6 +554,17 @@ export function evaluateSophiaVerticalWallClimb(
     }
   }
 
+  let normalSnapY: number | null = null;
+  let normalStop = false;
+  const hasNormalSupport = Boolean(support || falseSupportRect);
+  const normalFallback = (): SophiaVerticalClimbEvaluation => ({
+    transition: null,
+    snapY: normalSnapY,
+    stopVerticalVelocity: normalStop,
+    falseSupportRect,
+    path: hasNormalSupport ? 'normal' : 'none',
+  });
+
   if (support || falseSupportRect) {
     const corner = visible(plan.normalCornerSpace);
     if (!corner && allowTransition) {
@@ -568,21 +579,16 @@ export function evaluateSophiaVerticalWallClimb(
       }
     }
     if (support) {
-      return {
-        transition: null,
-        snapY: movingUp ? support.bottom + 24 : support.top - 24,
-        stopVerticalVelocity: true,
-        falseSupportRect,
-        path: 'normal',
-      };
+      normalSnapY = movingUp ? support.bottom + 24 : support.top - 24;
+      normalStop = true;
     }
   }
 
-  // Inverted 8px search: diagonal clearance, support candidate, then the
-  // original one- and two-cell gap probes (including the back-check).
-  if (visible(plan.invertedDiagonal)) return empty;
+  // The original checks the inverted branch after a normal snap has stopped
+  // tangential velocity; an inverted result can therefore supersede it.
+  if (visible(plan.invertedDiagonal)) return normalFallback();
   support = visible(plan.invertedSupport);
-  if (!support) return empty;
+  if (!support) return normalFallback();
 
   let gap = visible(plan.invertedGap);
   if (!gap) gap = visible(plan.invertedSideGap);
@@ -590,7 +596,7 @@ export function evaluateSophiaVerticalWallClimb(
     const twoTile = visible(plan.invertedTwoTileGap);
     if (twoTile) {
       const back = visible(plan.invertedTwoTileBackCheck);
-      if (!back) return { ...empty, path: 'blocked' };
+      if (!back) return { ...normalFallback(), path: 'blocked' };
     }
     gap = null;
   }
@@ -893,12 +899,6 @@ export function evaluateSophiaHorizontalSurfaceClimb(
       };
     }
 
-    if (!onFloor && support) {
-      return {
-        transition: null, snapX: normalSnapX, stopHorizontalVelocity: normalStop,
-        falseSupportRect, path: 'normal',
-      };
-    }
     if (onFloor && velocityX !== 0 && !falseSupportRect) {
       return {
         transition: null, snapX: null, stopHorizontalVelocity: false,
@@ -907,20 +907,20 @@ export function evaluateSophiaHorizontalSurfaceClimb(
     }
   }
 
-  if (visible(plan.invertedDiagonal)) {
-    return {
-      ...empty, snapX: normalSnapX, stopHorizontalVelocity: normalStop,
-      falseSupportRect, path: support || falseSupportRect ? 'normal' : 'none',
-    };
-  }
+  const hasNormalSupport = Boolean(support || falseSupportRect);
+  const normalFallback = (): SophiaHorizontalClimbEvaluation => ({
+    ...empty,
+    snapX: normalSnapX,
+    stopHorizontalVelocity: normalStop,
+    falseSupportRect,
+    path: hasNormalSupport ? 'normal' : 'none',
+  });
 
+  // A ceiling snap sets vx to zero in the original, which then enters the
+  // inverted probe branch before the frame is finalized.
+  if (visible(plan.invertedDiagonal)) return normalFallback();
   support = visible(plan.invertedSupport);
-  if (!support) {
-    return {
-      ...empty, snapX: normalSnapX, stopHorizontalVelocity: normalStop,
-      falseSupportRect, path: support || falseSupportRect ? 'normal' : 'none',
-    };
-  }
+  if (!support) return normalFallback();
 
   let gap = visible(plan.invertedGap);
   if (!gap) gap = visible(plan.invertedSecondGap);
