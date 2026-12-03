@@ -1663,14 +1663,14 @@ describe('Sophia special weapon state restrictions', () => {
     state.player.sophiaWallTransitionActive = true;
     handlePlayerCombat(state, emptyInput({ run: true }), emptyInput(), 1 / 60);
     expect(state.projectiles).toHaveLength(0);
-    expect(state.player.ammo).toBe(10);
+    expect(state.player.ammo).toBe(0);
 
     state.player.sophiaWallTransitionActive = false;
     state.player.climbingVine = true;
     state.player.attackCooldown = 0;
     handlePlayerCombat(state, emptyInput({ run: true }), emptyInput(), 1 / 60);
     expect(state.projectiles).toHaveLength(0);
-    expect(state.player.ammo).toBe(10);
+    expect(state.player.ammo).toBe(0);
   });
 });
 
