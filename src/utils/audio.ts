@@ -62,6 +62,7 @@ export type SoundCue =
   | 'fireWheel'
   | 'sophiaCannon'
   | 'sophiaMissile'
+  | 'sophiaGetPickup'
   | 'sophiaBulletExplode'
   | 'sophiaKillEnemy'
   | 'sophiaDie'
@@ -100,6 +101,7 @@ const EXTRACTED_BUFFER_MAP: Partial<Record<SoundCue, string>> = {
   sophiaKillEnemy: 'SophiaKillEnemySnd',
   sophiaDie: 'SophiaDieSnd',
   sophiaHitEnemy: 'SophiaHitEnemySnd',
+  sophiaGetPickup: 'SophiaGetPickupSnd',
 };
 
 // Per-sound levels from the original SoundInfo.INFO_DCT, expressed in dB.
