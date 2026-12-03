@@ -1598,7 +1598,6 @@ describe('Sophia secondary missile behavior', () => {
   it('launches the original three-projectile spread and spends one missile unit', () => {
     const state = createTestState('sophia');
     state.player.subWeapon = 'sophia_missile';
-    state.player.ammo = 10;
 
     handlePlayerCombat(state, emptyInput({ run: true }), emptyInput(), 1 / 60);
 
@@ -1606,7 +1605,8 @@ describe('Sophia secondary missile behavior', () => {
     expect(state.projectiles.map(projectile => projectile.kind)).toEqual(['sophia_missile', 'sophia_missile', 'sophia_missile']);
     expect(state.projectiles.map(projectile => projectile.vy)).toEqual([-120, 0, 120]);
     expect(state.projectiles.every(projectile => projectile.vx === 450)).toBe(true);
-    expect(state.player.ammo).toBe(9);
+    expect(state.player.sophiaMissileAmmo).toBe(6);
+    expect(state.player.ammo).toBe(0);
   });
 
   it('selects the nearest visible eligible enemy for a homing missile', () => {
@@ -1620,7 +1620,8 @@ describe('Sophia secondary missile behavior', () => {
 
     expect(state.projectiles).toHaveLength(1);
     expect(state.projectiles[0].targetEnemyId).toBe(near.id);
-    expect(state.player.ammo).toBe(9);
+    expect(state.player.sophiaHomingMissileAmmo).toBe(2);
+    expect(state.player.ammo).toBe(0);
     updateProjectiles(state, 1 / 60);
     expect(state.projectiles[0].missileSpeed).toBeGreaterThan(0);
     expect(state.projectiles[0].vx).toBeGreaterThan(0);
@@ -1634,7 +1635,8 @@ describe('Sophia secondary missile behavior', () => {
     handlePlayerCombat(state, emptyInput({ run: true }), emptyInput(), 1 / 60);
 
     expect(state.projectiles).toHaveLength(0);
-    expect(state.player.ammo).toBe(10);
+    expect(state.player.sophiaHomingMissileAmmo).toBe(3);
+    expect(state.player.ammo).toBe(0);
   });
 });
 
@@ -1669,5 +1671,27 @@ describe('Sophia special weapon state restrictions', () => {
     handlePlayerCombat(state, emptyInput({ run: true }), emptyInput(), 1 / 60);
     expect(state.projectiles).toHaveLength(0);
     expect(state.player.ammo).toBe(10);
+  });
+});
+
+
+describe('Sophia dedicated missile ammunition', () => {
+  it('tracks missile and homing ammunition independently and respects their caps', () => {
+    const state = createTestState('sophia');
+    expect(state.player.sophiaMissileAmmo).toBe(9);
+    expect(state.player.sophiaHomingMissileAmmo).toBe(3);
+
+    applyPickupToHero(state, 'REG_missileAmmo');
+    applyPickupToHero(state, 'REG_homingMissileAmmo');
+    expect(state.player.sophiaMissileAmmo).toBe(15);
+    expect(state.player.sophiaHomingMissileAmmo).toBe(5);
+    expect(state.player.ammo).toBe(0);
+
+    state.player.sophiaMissileAmmo = 59;
+    state.player.sophiaHomingMissileAmmo = 19;
+    applyPickupToHero(state, 'REG_missileAmmo');
+    applyPickupToHero(state, 'REG_homingMissileAmmo');
+    expect(state.player.sophiaMissileAmmo).toBe(60);
+    expect(state.player.sophiaHomingMissileAmmo).toBe(20);
   });
 });

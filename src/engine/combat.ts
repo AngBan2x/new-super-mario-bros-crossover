@@ -79,7 +79,8 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
     const aim = getSophiaCannonAim(p, input);
     if (p.subWeapon === 'sophia_missile') {
       if (state.projectiles.some(projectile => projectile.kind === 'sophia_missile')) return;
-      if (!spendAmmo(1)) return;
+      if ((p.sophiaMissileAmmo ?? 0) < 3) return;
+      p.sophiaMissileAmmo = (p.sophiaMissileAmmo ?? 0) - 3;
       const axis = aim.x !== 0 ? 'x' : 'y';
       const direction = (axis === 'x' ? aim.x : aim.y) as -1 | 1;
       for (const spread of [-1, 0, 1]) {
@@ -105,7 +106,8 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
         return Math.hypot(enemy.x - aim.originX, enemy.y - enemy.height / 2 - aim.originY) <
           Math.hypot(nearest.x - aim.originX, nearest.y - nearest.height / 2 - aim.originY) ? enemy : nearest;
       }, undefined);
-      if (!target || !spendAmmo(1)) return;
+      if (!target || (p.sophiaHomingMissileAmmo ?? 0) < 1) return;
+      p.sophiaHomingMissileAmmo = (p.sophiaHomingMissileAmmo ?? 0) - 1;
       state.projectiles.push({
         id: nextUid('prj'), owner: 'player', kind: 'homing_missile',
         x: aim.originX, y: aim.originY, vx: 0, vy: 0,
@@ -1279,7 +1281,7 @@ export function applyPickupToHero(state: GameState, kind: string): void {
     case 'mushroom': {
       p.powerTier = Math.max(1, p.powerTier) as 0 | 1 | 2;
       p.hp = Math.min(p.maxHp, Math.max(p.hp, 2));
-      p.ammo = Math.min(p.maxAmmo, p.ammo + 10);
+      if (p.type !== 'sophia') p.ammo = Math.min(p.maxAmmo, p.ammo + 10);
       p.height = CHAR_META[p.type].tallHeight;
       if (p.type === 'bill') {
         p.subWeapon = 'machine_gun';
@@ -1303,7 +1305,7 @@ export function applyPickupToHero(state: GameState, kind: string): void {
     case 'fireFlower': {
       p.powerTier = 2;
       p.hp = p.maxHp;
-      p.ammo = Math.min(p.maxAmmo, p.ammo + 15);
+      if (p.type !== 'sophia') p.ammo = Math.min(p.maxAmmo, p.ammo + 15);
       p.height = CHAR_META[p.type].tallHeight;
       if (p.type === 'mario' || p.type === 'luigi') {
         p.subWeapon = 'fire_flower';
@@ -1379,8 +1381,11 @@ export function applyPickupToHero(state: GameState, kind: string): void {
     case 'REG_missileAmmo':
     case 'REG_homingMissileAmmo': {
       if (p.type === 'sophia') {
-        const amount = kind === 'REG_missileAmmo' ? 6 : 2;
-        p.ammo = Math.min(p.maxAmmo, p.ammo + amount);
+        if (kind === 'REG_missileAmmo') {
+          p.sophiaMissileAmmo = Math.min(60, (p.sophiaMissileAmmo ?? 0) + 6);
+        } else {
+          p.sophiaHomingMissileAmmo = Math.min(20, (p.sophiaHomingMissileAmmo ?? 0) + 2);
+        }
       }
       soundManager.playSound('powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 200);

@@ -433,6 +433,8 @@ export interface HeroEntity {
   /** Generic weapon/ammo resource (hearts, missiles, energy, ninjitsu). */
   ammo: number;
   maxAmmo: number;
+  sophiaMissileAmmo?: number;
+  sophiaHomingMissileAmmo?: number;
   subWeapon: SubWeaponId;
   unlockedWeapons: SubWeaponId[];
   /** Character upgrade flags synced with PickupInfo strings. */
