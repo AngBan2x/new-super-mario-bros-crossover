@@ -1078,7 +1078,9 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
     label = pr.kind === 'sophia_crusher' ? 'crusherStart' : pr.kind === 'sophia_hyper' ? 'hyperStart' : 'normalStart';
   } else if (pr.kind === 'sophia_missile' || pr.kind === 'homing_missile') {
     clip = 'SophiaBullet';
-    label = 'missile';
+    const inactiveHoming = pr.kind === 'homing_missile' && pr.targetEnemyId === undefined;
+    // SophiaBullet.animate() alternates these labels at ANIM_FAST_TMR (30 fps).
+    label = inactiveHoming || Math.floor(pr.age * 30) % 2 === 1 ? 'missile' : 'missileFlameStart';
   } else if (pr.kind === 'bowser_fire') {
     clip = 'BowserFireBall';
     label = 'start';
