@@ -153,3 +153,16 @@ La geometría extraída permite traducir directamente las coordenadas de registr
 Esto coincide con `wallTransEnd()` y `attachToWall()` de `Sophia.as`: primero se establece rotación/orientación, luego se recalculan los hitpoints. También explica los anclajes tangenciales de los callbacks: en pared, `groundAbove()` coloca `ny = g.hBot + hHeight/2`, y `groundBelow()` coloca `ny = g.hTop - hRectMainWidth/2`. Con el HRect auténtico, ambos semiejes valen 19 px y el contacto queda alineado con el borde del bloque.
 
 Por tanto, el helper de rotación ya produce los límites que necesita el port para esos cuatro anclajes. La siguiente integración puede apoyarse en límites mundiales explícitos y no en offsets aproximados ni en el ancho/alto genérico de `HeroEntity`. La resolución de contactos y la lógica de transición siguen pendientes.
+
+
+## Primera integración física del HRect orientado (3 de diciembre)
+
+Se añadió `getSophiaWorldHitbox(player)`, que resuelve los límites mundiales usando la orientación persistida y selecciona `SOPHIA_VINE_HITBOX_LOCAL` únicamente durante `climbingVine`. La física consulta estos límites para los contactos horizontales y los límites globales; los personajes distintos de Sophia conservan su AABB anterior.
+
+Para Sophia adherida a una pared lateral, la pasada vertical ahora se interpreta como movimiento tangencial: comprueba el borde delantero del HRect rotado contra la fila de tiles y corrige la coordenada de registro para detener ese borde exactamente en el límite del bloque. El contacto no se convierte en `onGround`, y la gravedad continúa suspendida mientras exista soporte lateral. En el techo se mantiene bloqueado el eje normal vertical; el desplazamiento tangencial horizontal sigue su ruta normal.
+
+Se añadió una prueba de física que coloca a Sophia en una pared izquierda, hace avanzar su HRect hacia un bloque inferior y comprueba que el borde se detiene en el límite exacto sin declarar un aterrizaje. También se prueba que el resolver selecciona el HRect de enredadera y respeta la orientación.
+
+**Validación CI:** ejecución 172 (`7556ff7`) completó tests, type-check y build satisfactoriamente. La ejecución 171 falló únicamente porque el fixture inicial de la nueva prueba empezaba antes de alcanzar el obstáculo; se corrigió la posición inicial en el commit siguiente y la ejecución 172 pasó completa.
+
+**Límites pendientes:** esta integración no implementa todavía la búsqueda de superficies de `checkWallsForClimb()`, los probes de huecos/soportes invisibles, las transiciones temporizadas de 8/9 frames con destino de anclaje, la adhesión a paredes opuestas ni el desprendimiento con transferencia de velocidad de plataformas. Tampoco se ha cambiado la detección de daño/proyectiles para usar el HRect orientado. No se debe considerar completado el port de Sophia hasta implementar y validar esos caminos.
