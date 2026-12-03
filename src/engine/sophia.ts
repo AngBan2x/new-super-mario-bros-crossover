@@ -209,6 +209,97 @@ export function canSophiaTransitionToSurface(player: HeroEntity, target: SophiaO
   return target !== 'ceiling' || player.upgrades.includes(SOPHIA_CEILING_CLIMB_UPGRADE);
 }
 
+
+export interface SophiaGridPoint {
+  x: number;
+  y: number;
+}
+
+export interface SophiaVerticalWallProbePlan {
+  direction: -1 | 1;
+  /** Probe against the block adjacent to the wall, using the normal 24px offset. */
+  directSupport: SophiaGridPoint;
+  /** Current HRect-to-tile probe and its one-tile tangential continuation. */
+  currentContact: SophiaGridPoint;
+  diagonalContact: SophiaGridPoint;
+  /** Empty cell required to make a normal transition around the corner. */
+  normalCornerSpace: SophiaGridPoint;
+  /** Fallback probes used by the original 8px inverted search. */
+  invertedDiagonal: SophiaGridPoint;
+  invertedSupport: SophiaGridPoint;
+  invertedGap: SophiaGridPoint;
+  invertedSideGap: SophiaGridPoint;
+  invertedTwoTileGap: SophiaGridPoint;
+  invertedTwoTileBackCheck: SophiaGridPoint;
+}
+
+function floorToSophiaGrid(value: number, tileSize: number): number {
+  return Math.floor(value / tileSize) * tileSize;
+}
+
+/**
+ * Build the exact tile coordinates queried by the vertical branch of
+ * Sophia.checkWallsForClimb(). Visibility and state-dependent branch choices
+ * remain with the caller; this helper never treats mere adjacency as support.
+ */
+export function getSophiaVerticalWallProbePlan(
+  orientation: 'left-wall' | 'right-wall',
+  x: number,
+  y: number,
+  hitbox: SophiaWorldHitbox,
+  velocityY: number,
+  scaleX: number,
+  checkZeroVelocity: boolean,
+  tileSize = 32
+): SophiaVerticalWallProbePlan | null {
+  let direction: -1 | 1;
+  if (velocityY < 0) direction = -1;
+  else if (velocityY > 0) direction = 1;
+  else if (checkZeroVelocity && scaleX < 0) direction = -1;
+  else if (checkZeroVelocity && scaleX > 0) direction = 1;
+  else return null;
+
+  const onLeftWall = orientation === 'left-wall';
+  const directX = onLeftWall ? hitbox.left : hitbox.right - tileSize;
+  const directY = floorToSophiaGrid(y + 24 * direction, tileSize);
+  const currentContact = {
+    x: floorToSophiaGrid(onLeftWall ? x - tileSize : x, tileSize),
+    y: floorToSophiaGrid(y, tileSize),
+  };
+  const invertedX = floorToSophiaGrid(
+    (onLeftWall ? hitbox.left - tileSize : hitbox.right) + 8 * direction,
+    tileSize
+  );
+  const invertedY = floorToSophiaGrid(y + 8 * direction, tileSize);
+  const invertedDiagonal = { x: invertedX, y: invertedY };
+
+  return {
+    direction,
+    directSupport: { x: directX, y: directY },
+    currentContact,
+    diagonalContact: { x: currentContact.x, y: currentContact.y + tileSize * direction },
+    normalCornerSpace: {
+      x: directX + (onLeftWall ? tileSize : -tileSize),
+      y: directY - tileSize * direction,
+    },
+    invertedDiagonal,
+    invertedSupport: { x: invertedX, y: invertedY - tileSize * direction },
+    invertedGap: { x: invertedX, y: invertedY + tileSize * direction },
+    invertedSideGap: {
+      x: invertedX + (onLeftWall ? tileSize : -tileSize),
+      y: invertedY + tileSize * direction,
+    },
+    invertedTwoTileGap: {
+      x: invertedX + (onLeftWall ? 2 : -2) * tileSize,
+      y: invertedY + tileSize * direction,
+    },
+    invertedTwoTileBackCheck: {
+      x: invertedX + (onLeftWall ? 2 : -2) * tileSize,
+      y: invertedY,
+    },
+  };
+}
+
 export interface SophiaSurfaceRect {
   left: number;
   top: number;

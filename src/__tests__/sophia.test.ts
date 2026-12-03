@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
-import { canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
+import { getSophiaVerticalWallProbePlan, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
 
 
 describe('Sophia surface camera offset events', () => {
@@ -230,5 +230,49 @@ describe('Sophia surface upgrade requirements', () => {
     const player = createHeroEntity('mario', 0, 100, 100);
     player.upgrades.push(SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE);
     expect(canSophiaTransitionToSurface(player, 'left-wall')).toBe(false);
+  });
+});
+
+
+describe('Sophia vertical wall grid probes', () => {
+  const hitbox = { left: 81, top: 169, right: 112, bottom: 207 };
+
+  it('reproduces the normal and inverted probes on the left wall while moving up', () => {
+    expect(getSophiaVerticalWallProbePlan('left-wall', 100, 190, hitbox, -185, -1, false)).toEqual({
+      direction: -1,
+      directSupport: { x: 81, y: 160 },
+      currentContact: { x: 64, y: 160 },
+      diagonalContact: { x: 64, y: 128 },
+      normalCornerSpace: { x: 113, y: 192 },
+      invertedDiagonal: { x: 32, y: 160 },
+      invertedSupport: { x: 32, y: 192 },
+      invertedGap: { x: 32, y: 128 },
+      invertedSideGap: { x: 64, y: 128 },
+      invertedTwoTileGap: { x: 96, y: 128 },
+      invertedTwoTileBackCheck: { x: 96, y: 160 },
+    });
+  });
+
+  it('mirrors the probe columns on the right wall while moving down', () => {
+    const plan = getSophiaVerticalWallProbePlan('right-wall', 100, 190, hitbox, 185, 1, false);
+    expect(plan).toMatchObject({
+      direction: 1,
+      directSupport: { x: 80, y: 192 },
+      currentContact: { x: 96, y: 160 },
+      diagonalContact: { x: 96, y: 192 },
+      normalCornerSpace: { x: 48, y: 160 },
+      invertedDiagonal: { x: 128, y: 192 },
+      invertedSupport: { x: 128, y: 160 },
+      invertedGap: { x: 128, y: 224 },
+      invertedSideGap: { x: 96, y: 224 },
+      invertedTwoTileGap: { x: 64, y: 224 },
+      invertedTwoTileBackCheck: { x: 64, y: 192 },
+    });
+  });
+
+  it('uses the original scale direction only for zero-velocity probes', () => {
+    expect(getSophiaVerticalWallProbePlan('left-wall', 100, 190, hitbox, 0, -1, false)).toBeNull();
+    expect(getSophiaVerticalWallProbePlan('left-wall', 100, 190, hitbox, 0, -1, true)?.direction).toBe(-1);
+    expect(getSophiaVerticalWallProbePlan('right-wall', 100, 190, hitbox, 0, 1, true)?.direction).toBe(1);
   });
 });

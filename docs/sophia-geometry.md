@@ -187,3 +187,14 @@ La función rechaza pares de orientaciones que el bloque de código original no 
 Se añadieron los identificadores exactos de `PickupInfo.as`: `UPG_wallClimb` y `UPG_ceilingClimb`. `canSophiaTransitionToSurface()` replica la condición de entrada de `wallTransStart()`: todas las transiciones requieren la mejora de escalada de pared y el destino techo requiere además la mejora de escalada de techo. La función rechaza personajes que no sean Sophia.
 
 Esto evita que una futura detección de soporte active adhesión por geometría solamente. Las pruebas verifican la ausencia de mejoras, la mejora de pared, el requisito adicional del techo y el aislamiento por personaje. Todavía no hay punto de llamada desde runtime.
+
+
+## Probes de grilla para desplazamiento vertical en pared
+
+Se añadió `getSophiaVerticalWallProbePlan()`, una extracción pura de las coordenadas que consulta la rama vertical de `checkWallsForClimb()`. Calcula el probe normal a 24 px, el contacto actual, la comprobación diagonal, el espacio necesario para la transición normal y la secuencia de probes invertidos a 8 px (soporte, hueco de una baldosa, lateral y hueco de dos baldosas con su comprobación posterior).
+
+La dirección se determina primero por `vy`; solo con velocidad cero y `checkZeroVelocity` activo se usa el signo de `sophiaScaleX`, igual que en AS3. La grilla se redondea siempre hacia abajo, reproduciendo `Level.getNearestGrid(value, -1)`, incluso con coordenadas negativas.
+
+El helper devuelve coordenadas candidatas, no una decisión de adhesión. El original decide qué consulta hacer después según visibilidad, botones, soporte actual, distancia y estado de transición. Esa evaluación queda deliberadamente fuera para no convertir una coordenada cercana en una adhesión automática. Las pruebas cubren ambas paredes, ambas direcciones y el caso de velocidad cero.
+
+**Alcance:** es la primera extracción de la secuencia de probes de pared vertical; no está conectada al runtime y no implementa todavía las ramas de suelo/techo, callbacks de soporte ni transición.
