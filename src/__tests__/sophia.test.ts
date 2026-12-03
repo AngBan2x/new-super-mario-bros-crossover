@@ -498,14 +498,14 @@ describe('Sophia horizontal floor and ceiling evaluation', () => {
 describe('Sophia ground contact callback decisions', () => {
   it('attaches to an opposite wall only when the outward neighbor is empty', () => {
     expect(evaluateSophiaGroundContact({
-      kind: 'side', orientation: 'left-wall', side: 'right', groundVisible: true,
+      kind: 'side', orientation: 'left-wall', side: 'right', groundVisible: true, canAttachToWall: true,
     })).toMatchObject({ action: 'attach-right-wall', target: 'right-wall' });
     expect(evaluateSophiaGroundContact({
       kind: 'side', orientation: 'left-wall', side: 'right',
-      groundVisible: true, adjacentGroundVisible: true,
+      groundVisible: true, adjacentGroundVisible: true, canAttachToWall: true,
     })).toMatchObject({ action: 'base' });
     expect(evaluateSophiaGroundContact({
-      kind: 'side', orientation: 'left-wall', side: 'right', groundVisible: false,
+      kind: 'side', orientation: 'left-wall', side: 'right', groundVisible: false, canAttachToWall: true,
     })).toMatchObject({ action: 'detach' });
   });
 
@@ -523,7 +523,7 @@ describe('Sophia ground contact callback decisions', () => {
   it('requires the original conditions before attaching to the ceiling', () => {
     const base = {
       kind: 'above' as const, orientation: 'floor' as const,
-      groundVisible: true, velocityY: -185, canAttachToCeiling: true,
+      groundVisible: true, velocityY: -185, canAttachToWall: true, canAttachToCeiling: true,
     };
     expect(evaluateSophiaGroundContact(base))
       .toMatchObject({ action: 'attach-ceiling', target: 'ceiling', setJumpRiseFalse: true });

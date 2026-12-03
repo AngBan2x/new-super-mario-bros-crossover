@@ -656,7 +656,7 @@ export interface SophiaGroundContactOptions {
   jumpRise?: boolean;
   velocityY?: number;
   downInput?: boolean;
-  canAttachToCeiling?: boolean;
+  canAttachToWall?: boolean;\n  canAttachToCeiling?: boolean;
   stuckInWall?: boolean;
   lastStuckInWall?: boolean;
   brickStateActive?: boolean;
@@ -673,7 +673,7 @@ export interface SophiaGroundContactEvaluation {
   snapY: number | null;
   stopVerticalVelocity: boolean;
   clearPlatformSupport: boolean;
-  setJumpRiseFalse: boolean;
+  setJumpRiseFalse: boolean;\n  applyCeilingBounce: boolean;
 }
 
 /** Pure decision layer for Sophia.groundOnSide(), groundAbove() and groundBelow(). */
@@ -685,7 +685,7 @@ export function evaluateSophiaGroundContact(
     attachedPlatformContact = false, collisionWithPlatform = false,
     state = 'other', onGround = false, engagedHover = false,
     underWater = false, jumpRise = false, velocityY = 0, downInput = false,
-    canAttachToCeiling = false, stuckInWall = false, lastStuckInWall = false,
+    canAttachToWall = false, canAttachToCeiling = false, stuckInWall = false, lastStuckInWall = false,
     brickStateActive = false, jumped = false, groundTop = 0, groundBottom = 0,
     mainHitboxWidth = 38, mainHitboxHeight = 31,
   } = options;
@@ -694,7 +694,7 @@ export function evaluateSophiaGroundContact(
     values: Partial<SophiaGroundContactEvaluation> = {}
   ): SophiaGroundContactEvaluation => ({
     action, target: null, snapY: null, stopVerticalVelocity: false,
-    clearPlatformSupport: false, setJumpRiseFalse: false, ...values,
+    clearPlatformSupport: false, setJumpRiseFalse: false,\n    applyCeilingBounce: false, ...values,
   });
 
   if (kind === 'side') {
