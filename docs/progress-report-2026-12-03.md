@@ -355,3 +355,11 @@
 - CI run 47227227949 (código) y 47227289777 (documentación) deben quedar aprobadas para cerrar esta revisión.
 - Auditoría de `Sophia.as` confirmó que el ciclo original incluye además rebote periódico de la base, transición progresiva de base/ruedas al apuntar arriba, animación de giro del chasis, rebote de aterrizaje y estados específicos de hover/agua.
 - El port actual aún no reproduce el rebote de base, la transición progresiva de las ruedas/base ni el giro del chasis. Se documentó como brecha abierta en `sophia-playtest-findings-2026-12-03.md`; no declarar paridad visual 1:1 hasta portar y validar esos estados.
+
+
+## Primera ampliación de la animación de marcha de Sophia
+
+- El código AS3 confirma que el cuerpo rebota independientemente del ciclo de ruedas. Se añadió el temporizador equivalente a BASE_VERT_TMR: offsets 0/2 px, con cadencia 150/125/100 ms según velocidad tangencial y también al moverse adherida a una superficie.
+- La pose de apuntado arriba ahora aplica los offsets horizontales originales de las ruedas (delanteras ±16→10 px y traseras ∓16→10 px, mediante ajustes de 6 px) además del desplazamiento vertical del chasis.
+- Se añadieron pruebas de la pose y del rebote. CI run 47227651430: tests, TypeScript y build aprobados.
+- Pendiente: transición progresiva de MOVE_PARTS_TMR, giro de SophiaBase mediante BASE_TURN_TMR, rebote de aterrizaje y validación visual comparativa.
