@@ -374,6 +374,9 @@ export interface HeroEntity {
   screenScrollDist?: number;
   /** True only while Sophia's timed wall-to-wall animation is running. */
   sophiaWallTransitionActive?: boolean;
+  sophiaWallTransitionScrollIncrement?: number;
+  sophiaWallTransitionFramesRemaining?: number;
+  sophiaWallTransitionElapsed?: number;
   morphBall: boolean;
   climbingVine: boolean;
   wallClinging: boolean;

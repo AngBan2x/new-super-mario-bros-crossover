@@ -17,6 +17,17 @@ describe('Sophia surface camera offset events', () => {
     expect(player.screenScrollDist).toBe(8);
   });
 
+  it('uses the original 25ms accumulator instead of one event per 60Hz frame', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    const transition = beginSophiaWallTransitionOffset(player, 100, 80, 200, false);
+
+    updateSophiaWallTransitionOffset(player, 1 / 60);
+    expect(player.screenScrollPosOffset).toBe(20);
+
+    updateSophiaWallTransitionOffset(player, 1 / 60);
+    expect(player.screenScrollPosOffset).toBeCloseTo(20 + transition.scrollIncrement, 8);
+  });
+
   it('uses 8 normal or 9 inverted frames and compensates existing offset', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
     const normal = beginSophiaWallTransitionOffset(player, 100, 80, 200, false);

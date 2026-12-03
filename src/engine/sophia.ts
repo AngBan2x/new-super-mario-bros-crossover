@@ -58,18 +58,32 @@ export function beginSophiaWallTransitionOffset(
   }
   player.sophiaWallTransitionActive = true;
 
-  return {
-    frameCount,
-    scrollIncrement:
-      (wallTransEndNx - nxStart - (player.screenScrollPosOffset - defaultOffset)) /
-      (frameCount - 1),
-  };
+  const scrollIncrement =
+    (wallTransEndNx - nxStart - (player.screenScrollPosOffset - defaultOffset)) /
+    (frameCount - 1);
+  player.sophiaWallTransitionScrollIncrement = scrollIncrement;
+  player.sophiaWallTransitionFramesRemaining = frameCount - 1;
+  player.sophiaWallTransitionElapsed = 0;
+
+  return { frameCount, scrollIncrement };
 }
 
-/** Applies one BASE_VERT_TMR tick during a Sophia wall transition. */
-export function advanceSophiaWallTransitionOffset(player: HeroEntity, scrollIncrement: number): void {
-  if (player.sophiaWallTransitionActive && player.screenScrollPosOffset !== undefined) {
-    player.screenScrollPosOffset += scrollIncrement;
+/** Advances the original BASE_VERT_TMR at 25ms, firing at most once per simulation update. */
+export function updateSophiaWallTransitionOffset(player: HeroEntity, dt: number): void {
+  if (!player.sophiaWallTransitionActive) return;
+
+  player.sophiaWallTransitionElapsed = (player.sophiaWallTransitionElapsed ?? 0) + dt;
+  if (player.sophiaWallTransitionElapsed < 0.025) return;
+
+  player.sophiaWallTransitionElapsed -= 0.025;
+  const framesRemaining = player.sophiaWallTransitionFramesRemaining ?? 0;
+  if (framesRemaining > 0) {
+    if (player.screenScrollPosOffset !== undefined) {
+      player.screenScrollPosOffset += player.sophiaWallTransitionScrollIncrement ?? 0;
+    }
+    player.sophiaWallTransitionFramesRemaining = framesRemaining - 1;
+  } else {
+    finishSophiaWallTransitionOffset(player);
   }
 }
 
@@ -77,4 +91,7 @@ export function advanceSophiaWallTransitionOffset(player: HeroEntity, scrollIncr
 export function finishSophiaWallTransitionOffset(player: HeroEntity): void {
   player.screenScrollPosOffset = undefined;
   player.sophiaWallTransitionActive = false;
+  player.sophiaWallTransitionScrollIncrement = undefined;
+  player.sophiaWallTransitionFramesRemaining = undefined;
+  player.sophiaWallTransitionElapsed = undefined;
 }

@@ -609,7 +609,7 @@ Las entradas anteriores registran la investigación en orden cronológico; cuand
 
 ### Detalle temporal y controles de las transiciones de Sophia
 
-- `GameLoopTimer.update()` acumula `LEVEL.dt * 1000` y dispara un evento al alcanzar su intervalo. `BASE_VERT_TMR` usa `DEL_WALL_TRANS_TMR = 25 ms`; no equivale a avanzar una transición por tick de física. El port debe usar un acumulador de 25 ms para mantener la duración independientemente de que la simulación avance a 60 Hz.
+- `GameLoopTimer.update()` acumula `LEVEL.dt * 1000` y dispara como máximo un evento por actualización al alcanzar el intervalo. `BASE_VERT_TMR` usa `DEL_WALL_TRANS_TMR = 25 ms`. El port ahora replica ese acumulador, conserva el tiempo residual y emite como máximo un tick por paso de simulación; pruebas a 25 ms y 60 Hz verifican el ritmo.
 - `baseVertTmrHandler()` avanza un frame por evento mientras no esté en el frame final. En cada avance aplica `yOfsInt` y suma `ssxInt` a `screenScrollPosOffset`. Al alcanzar el frame final ejecuta `wallTransEnd()`, que termina la transición y limpia el incremento y el offset. El incremento horizontal se calcula dividiendo por `numWallTransFrames - 1`: 7 intervalos normales y 8 invertidos.
 - La orientación original usa `ROT_WALL_BOT = 0`, `ROT_WALL_LEFT = 90`, `ROT_WALL_RIGHT = -90` y `ROT_WALL_TOP = 180`. `vertical` determina el eje de movimiento: horizontal en suelo/techo y vertical en paredes.
 - Los controles se remapean al cambiar de orientación. Las direcciones del mando representan direcciones locales de Sophia: en paredes, izquierda/derecha controlan el desplazamiento vertical; arriba/abajo se transforman según la pared y la orientación. `movePlayer()` aplica la aceleración sobre `vx` o `vy` según `vertical`.

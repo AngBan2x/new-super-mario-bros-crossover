@@ -15,7 +15,7 @@ import {
   spawnStarBurst,
 } from './effects';
 import { InputSnapshot, isJustPressed } from './input';
-import { updateSophiaCameraOffset } from './sophia';
+import { updateSophiaCameraOffset, updateSophiaWallTransitionOffset } from './sophia';
 import { nextUid } from './levels';
 
 export interface PhysicsCallbacks {
@@ -627,6 +627,7 @@ export function updatePlayerPhysics(
     // movement, gravity, landing and per-character animation below.
   }
 
+  updateSophiaWallTransitionOffset(p, dt);
   updateSophiaCameraOffset(p, dt);
 
   // Decrement timers
