@@ -5,6 +5,85 @@
 
 import { HeroEntity } from '../types';
 
+export type SophiaOrientation = 'floor' | 'left-wall' | 'ceiling' | 'right-wall';
+export type SophiaSupport = 'none' | SophiaOrientation;
+
+export interface SophiaDirectionalInput {
+  up: boolean;
+  down: boolean;
+  left: boolean;
+  right: boolean;
+}
+
+export interface SophiaMappedInput extends SophiaDirectionalInput {
+  movementDirection: -1 | 0 | 1;
+  movementAxis: 'x' | 'y';
+}
+
+/** Resolve Sophia.as ROT_WALL_* directional remapping without mutating input state. */
+export function mapSophiaDirectionalInput(
+  input: SophiaDirectionalInput,
+  orientation: SophiaOrientation
+): SophiaMappedInput {
+  let mapped: SophiaDirectionalInput;
+  switch (orientation) {
+    case 'left-wall':
+      mapped = { up: input.left, down: input.right, left: input.up, right: input.down };
+      break;
+    case 'ceiling':
+      mapped = { up: input.down, down: input.up, left: input.left, right: input.right };
+      break;
+    case 'right-wall':
+      mapped = { up: input.right, down: input.left, left: input.up, right: input.down };
+      break;
+    default:
+      mapped = { ...input };
+      break;
+  }
+
+  const movementAxis = orientation === 'left-wall' || orientation === 'right-wall' ? 'y' : 'x';
+  const movementDirection = (mapped.right ? 1 : 0) - (mapped.left ? 1 : 0);
+  return {
+    ...mapped,
+    movementAxis,
+    movementDirection: movementDirection as -1 | 0 | 1,
+  };
+}
+
+/** Read geometry while keeping legacy Sophia entities on the default floor surface. */
+export function getSophiaGeometry(player: HeroEntity): {
+  orientation: SophiaOrientation;
+  support: SophiaSupport;
+  vertical: boolean;
+  reverseScaleX: boolean;
+  scaleX: 1 | -1;
+} {
+  const orientation = player.sophiaOrientation ?? 'floor';
+  return {
+    orientation,
+    support: player.sophiaSupport ?? (player.onGround || player.onPlatform ? 'floor' : 'none'),
+    vertical: player.sophiaVertical ?? (orientation === 'left-wall' || orientation === 'right-wall'),
+    reverseScaleX: player.sophiaReverseScaleX ?? false,
+    scaleX: player.sophiaScaleX ?? player.facing,
+  };
+}
+
+/** Keep geometry fields synchronized when a surface transition completes. */
+export function setSophiaGeometry(
+  player: HeroEntity,
+  orientation: SophiaOrientation,
+  support: SophiaSupport,
+  scaleX: 1 | -1 = player.sophiaScaleX ?? player.facing,
+  reverseScaleX = player.sophiaReverseScaleX ?? false
+): void {
+  player.sophiaOrientation = orientation;
+  player.sophiaSupport = support;
+  player.sophiaVertical = orientation === 'left-wall' || orientation === 'right-wall';
+  player.sophiaScaleX = scaleX;
+  player.sophiaReverseScaleX = reverseScaleX;
+}
+
+
 /** Port of Sophia.checkState()'s screen-scroll offset easing. */
 export function updateSophiaCameraOffset(player: HeroEntity, dt: number): void {
   if (

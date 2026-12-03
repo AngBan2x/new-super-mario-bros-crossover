@@ -377,6 +377,16 @@ export interface HeroEntity {
   sophiaWallTransitionScrollIncrement?: number;
   sophiaWallTransitionFramesRemaining?: number;
   sophiaWallTransitionElapsed?: number;
+  /** Sophia's original surface orientation; independent from Ryu wall-cling state. */
+  sophiaOrientation?: 'floor' | 'left-wall' | 'ceiling' | 'right-wall';
+  /** Original Sophia.vertical movement-axis flag (true on either side wall). */
+  sophiaVertical?: boolean;
+  /** Original Sophia.revScaleX: visual inversion applied separately from facing. */
+  sophiaReverseScaleX?: boolean;
+  /** Original Sophia.sophiaScaleX before revScaleX is applied. */
+  sophiaScaleX?: 1 | -1;
+  /** Surface currently supporting Sophia; none while airborne or detached. */
+  sophiaSupport?: 'none' | 'floor' | 'left-wall' | 'ceiling' | 'right-wall';
   morphBall: boolean;
   climbingVine: boolean;
   wallClinging: boolean;

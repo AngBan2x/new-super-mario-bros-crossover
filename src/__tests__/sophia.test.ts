@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
-import { beginSophiaWallTransitionOffset, recordSophiaSurfaceReposition, updateSophiaCameraOffset, updateSophiaWallTransitionOffset } from '../engine/sophia';
+import { beginSophiaWallTransitionOffset, getSophiaGeometry, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaWallTransitionOffset } from '../engine/sophia';
 
 
 describe('Sophia surface camera offset events', () => {
@@ -100,5 +100,32 @@ describe('Sophia camera offset easing', () => {
 
     expect(player.screenScrollPosOffset).toBe(10);
     expect(player.screenScrollDist).toBe(10);
+  });
+});
+
+describe('Sophia geometry and directional mapping', () => {
+  const input = { up: true, down: false, left: false, right: false };
+
+  it.each([
+    ['floor', { up: true, down: false, left: false, right: false }, 'x', 0],
+    ['left-wall', { up: false, down: false, left: true, right: false }, 'y', -1],
+    ['ceiling', { up: false, down: true, left: false, right: false }, 'x', 0],
+    ['right-wall', { up: false, down: false, left: false, right: true }, 'y', 1],
+  ] as const)('maps controls on %s', (orientation, expected, axis, direction) => {
+    const mapped = mapSophiaDirectionalInput(input, orientation);
+    expect(mapped).toMatchObject({ ...expected, movementAxis: axis, movementDirection: direction });
+  });
+
+  it('defaults legacy entities to floor geometry and keeps visual inversion separate', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    expect(getSophiaGeometry(player)).toMatchObject({
+      orientation: 'floor', support: 'floor', vertical: false, reverseScaleX: false,
+    });
+
+    setSophiaGeometry(player, 'right-wall', 'right-wall', -1, true);
+    expect(getSophiaGeometry(player)).toMatchObject({
+      orientation: 'right-wall', support: 'right-wall', vertical: true,
+      scaleX: -1, reverseScaleX: true,
+    });
   });
 });
