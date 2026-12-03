@@ -314,3 +314,22 @@ Aunque `Sophia.enterWater()` asigna `GRAVITY_WATER = 400`, `Sophia.checkState()`
 Se completó también el ciclo normal de `SophiaWheel`: `checkStats()` selecciona 100 ms por debajo de 40 px/s, 70 ms desde 40 hasta menos de 120 px/s y 45 ms a partir de 120 px/s. El eje de velocidad es tangencial: `vx` en suelo/techo y `vy` en paredes. El port usa un acumulador independiente de `animTimer` genérico y conserva el frame al detenerse, como `stopWheelAnimation()`. En agua, el ciclo trasero usa 60 ms hasta 130 px/s y 30 ms por encima.
 
 CI del commit de temporización: 200 pruebas aprobadas en 7 archivos, `tsc --noEmit` y `vite build` correctos (run `47194784952`).
+
+
+## Auditoría del generador de drops de Sophia
+
+Se rastreó `RandomDropGenerator.checkDropItem()`, `Enemy.die()`, `SophiaExplosion.destroy()`, `Sophia.updDrops()`, `SophiaPickup` y `Pickup.appearFromObject()`. Reglas confirmadas:
+
+- La probabilidad base de personaje es `dropRate = 0.25`; se suma `GameSettings.itemDropRate.dropRateOffset`.
+- Los offsets son: VeryLow `-0.05` (20%), Low `-0.025` (22.5%), Normal `0` (25%), High `+0.075` (32.5%) y VeryHigh `+0.15` (40%).
+- Tras superar la tirada de probabilidad se hace una segunda tirada para seleccionar la entrada de `dropArr`. En modo moderno Sophia usa `[[0, REG_missileAmmo], [0.5, REG_homingMissileAmmo]]`: 50/50. En modo clásico solo cae munición del arma activa (`UPG_missile` tiene prioridad sobre `UPG_homingMissile`); sin ninguna de las dos no hay drop.
+- `Enemy.die()` realiza el primer intento si `dropsItems` es true, antes de crear `SophiaExplosion`.
+- `SophiaExplosion.destroy()` realiza un segundo intento con la etiqueta `enemyDieEnd`; es independiente del primero y no debe sustituirlo.
+- La clase es `SophiaPickup`, clip `SophiaPickup`, con labels `missileAmmo` y `homingMissileAmmo`. Al recogerlo reproduce `SophiaGetPickupSnd`.
+- `Pickup.appearFromObject()` sitúa el pickup en `source.hMidX`, `source.hMidY + height/2`, conserva la velocidad del `AnimatedObject` de origen y desactiva gravedad. Desaparece tras 4 s y destruye el objeto 3 s después; durante esos últimos 3 s usa alpha `0.65`.
+
+### Estado del port
+
+- La recogida ya está implementada en `applyPickupToHero()`: +6 municiones de misil o +2 de homing, respetando los topes 60/20.
+- Falta la generación aleatoria, el render del clip `SophiaPickup`, el sonido de recogida, la vida/fade y las dos comprobaciones independientes. El port no debe crear drops hasta que estas rutas estén conectadas.
+- Próximo bloque: añadir el setting `itemDropRate` con sus cinco offsets, una función de selección testeable con RNG inyectable, crear el pickup en la muerte inicial y marcar `dropOnComplete` solo en la secuencia enemy de Sophia para el segundo intento al finalizar el clip.

@@ -287,3 +287,11 @@
 
 - La animación normal de las ruedas ya usa el temporizador variable original; se separó de la temporización genérica de pasos del resto de personajes.
 - CI del commit `611bdbe`: 200 pruebas aprobadas en 7 archivos, TypeScript y build correctos (run `47194784952`).
+
+
+## Auditoría de drops Sophia
+
+- Confirmada la probabilidad base 25% más los offsets de ItemDropRate (20%, 22.5%, 25%, 32.5%, 40%).
+- Moderno: drop 50/50 entre munición de misil y homing; clásico: solo la munición del arma activa, o ninguna.
+- Hay dos tiradas independientes: Enemy.die() al morir y SophiaExplosion.destroy() al finalizar `enemyDieEnd`.
+- La recogida (+6/+2 y topes 60/20) ya existe en el port; faltan generación, render, sonido y ciclo de vida de SophiaPickup.
