@@ -193,3 +193,54 @@ export function finishSophiaWallTransitionOffset(player: HeroEntity): void {
   player.sophiaWallTransitionFramesRemaining = undefined;
   player.sophiaWallTransitionElapsed = undefined;
 }
+
+
+export interface SophiaLocalHitbox {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+export interface SophiaWorldHitbox {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/**
+ * Transform the original HRect-local bounds around the object's registration
+ * point. The caller supplies the extracted local bounds; this deliberately
+ * does not guess the SWF symbol's HRect offset.
+ */
+export function getSophiaOrientedHitbox(
+  x: number,
+  y: number,
+  local: SophiaLocalHitbox,
+  orientation: SophiaOrientation
+): SophiaWorldHitbox {
+  const angle = orientation === 'left-wall' ? Math.PI / 2
+    : orientation === 'ceiling' ? Math.PI
+      : orientation === 'right-wall' ? -Math.PI / 2
+        : 0;
+  const cos = Math.round(Math.cos(angle));
+  const sin = Math.round(Math.sin(angle));
+  const corners = [
+    [local.left, local.top],
+    [local.right, local.top],
+    [local.left, local.bottom],
+    [local.right, local.bottom],
+  ] as const;
+  const transformed = corners.map(([localX, localY]) => ({
+    x: x + localX * cos - localY * sin,
+    y: y + localX * sin + localY * cos,
+  }));
+
+  return {
+    left: Math.min(...transformed.map(point => point.x)),
+    top: Math.min(...transformed.map(point => point.y)),
+    right: Math.max(...transformed.map(point => point.x)),
+    bottom: Math.max(...transformed.map(point => point.y)),
+  };
+}

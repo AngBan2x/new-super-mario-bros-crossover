@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
-import { beginSophiaWallTransitionOffset, getSophiaGeometry, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
+import { beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
 
 
 describe('Sophia surface camera offset events', () => {
@@ -143,5 +143,27 @@ describe('Sophia geometry and directional mapping', () => {
       orientation: 'right-wall', support: 'right-wall', vertical: true,
       scaleX: -1, reverseScaleX: true,
     });
+  });
+});
+
+
+describe('Sophia oriented HRect transform', () => {
+  const local = { left: -19, top: -31, right: 19, bottom: 0 };
+
+  it.each([
+    ['floor', { left: 81, top: 69, right: 119, bottom: 100 }],
+    ['left-wall', { left: 100, top: 81, right: 131, bottom: 119 }],
+    ['ceiling', { left: 81, top: 100, right: 119, bottom: 131 }],
+    ['right-wall', { left: 69, top: 81, right: 100, bottom: 119 }],
+  ] as const)('rotates local bounds around the registration point on %s', (orientation, expected) => {
+    expect(getSophiaOrientedHitbox(100, 100, local, orientation)).toEqual(expected);
+  });
+
+  it('preserves asymmetric local offsets instead of assuming a centered rectangle', () => {
+    const bounds = getSophiaOrientedHitbox(200, 150, {
+      left: -12, top: -28, right: 20, bottom: 4,
+    }, 'left-wall');
+
+    expect(bounds).toEqual({ left: 196, top: 138, right: 228, bottom: 170 });
   });
 });

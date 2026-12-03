@@ -68,3 +68,10 @@ La inspección de `HRect.as`, `AnimatedObject.setHitPoints()` y `Sophia.as` conf
 La primera pieza de implementación no debe limitarse a cambiar `p.width` y `p.height`: necesitamos una función de geometría orientada que devuelva los cuatro límites físicos a partir de la posición de registro y la orientación, y que pueda calcularse tanto para la posición anterior como para la nueva. El origen/offset local debe obtenerse de los datos reales del `HRect` del recurso original. Con esos límites se podrán resolver contactos por cara y mantener aislada la ruta de colisión de los demás personajes.
 
 Hasta extraer/verificar ese offset local, no se debe aplicar un intercambio de dimensiones en producción: podría alinear el tamaño pero desplazar la hitbox respecto al sprite, reintroduciendo precisamente los problemas de colisión que ya se corrigieron.
+
+
+## Transformación orientada aislada
+
+Se añadió `getSophiaOrientedHitbox(x, y, localBounds, orientation)`: transforma las cuatro esquinas del rectángulo local alrededor del punto de registro y devuelve sus límites mundiales. A diferencia de intercambiar ancho/alto, conserva los offsets asimétricos del `HRect` respecto al origen. Los ángulos siguen los valores originales de `Sophia.as`: suelo 0°, pared izquierda +90°, techo 180° y pared derecha −90°.
+
+Esta función es una primitiva geométrica probada, todavía no conectada a la resolución de colisiones. El `localBounds` debe proceder de la geometría real del símbolo/SWF; los valores de los tests son fixtures matemáticos, no medidas atribuidas al recurso original. No se debe integrarla en física hasta extraer ese rectángulo local y validar el anclaje con el sprite.
