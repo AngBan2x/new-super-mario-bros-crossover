@@ -79,8 +79,8 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
     const aim = getSophiaCannonAim(p, input);
     if (p.subWeapon === 'sophia_missile') {
       if (state.projectiles.some(projectile => projectile.kind === 'sophia_missile')) return;
-      if ((p.sophiaMissileAmmo ?? 0) < 3) return;
-      p.sophiaMissileAmmo = (p.sophiaMissileAmmo ?? 0) - 3;
+      if (!state.activeCheats?.infiniteAmmo && (p.sophiaMissileAmmo ?? 0) < 3) return;
+      if (!state.activeCheats?.infiniteAmmo) p.sophiaMissileAmmo = (p.sophiaMissileAmmo ?? 0) - 3;
       const axis = aim.x !== 0 ? 'x' : 'y';
       const direction = (axis === 'x' ? aim.x : aim.y) as -1 | 1;
       for (const spread of [-1, 0, 1]) {
@@ -106,8 +106,8 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
         return Math.hypot(enemy.x - aim.originX, enemy.y - enemy.height / 2 - aim.originY) <
           Math.hypot(nearest.x - aim.originX, nearest.y - nearest.height / 2 - aim.originY) ? enemy : nearest;
       }, undefined);
-      if (!target || (p.sophiaHomingMissileAmmo ?? 0) < 1) return;
-      p.sophiaHomingMissileAmmo = (p.sophiaHomingMissileAmmo ?? 0) - 1;
+      if (!target || (!state.activeCheats?.infiniteAmmo && (p.sophiaHomingMissileAmmo ?? 0) < 1)) return;
+      if (!state.activeCheats?.infiniteAmmo) p.sophiaHomingMissileAmmo = (p.sophiaHomingMissileAmmo ?? 0) - 1;
       state.projectiles.push({
         id: nextUid('prj'), owner: 'player', kind: 'homing_missile',
         x: aim.originX, y: aim.originY, vx: 0, vy: 0,
@@ -1297,7 +1297,7 @@ export function applyPickupToHero(state: GameState, kind: string): void {
         addUpgrade(p, 'jumpSlash');
       } else if (p.type === 'sophia') {
         addUpgrade(p, 'hyper');
-        if (state.settingsSnapshot.classicUpgrades) addUpgrade(p, 'UPG_hover');
+        if (state.settingsSnapshot?.classicUpgrades) addUpgrade(p, 'UPG_hover');
       }
       soundManager.playSound('powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
@@ -1345,7 +1345,7 @@ export function applyPickupToHero(state: GameState, kind: string): void {
         unlockWeapon(p, 'fire_wheel');
         unlockWeapon(p, 'windmill_shuriken');
       } else if (p.type === 'sophia') {
-        if (state.settingsSnapshot.classicUpgrades) {
+        if (state.settingsSnapshot?.classicUpgrades) {
           addUpgrade(p, 'crusher');
           addUpgrade(p, 'UPG_wallClimb');
           addUpgrade(p, 'UPG_ceilingClimb');

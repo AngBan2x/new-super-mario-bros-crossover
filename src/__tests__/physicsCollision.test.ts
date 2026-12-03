@@ -1725,3 +1725,18 @@ describe('Sophia classic power-up mapping', () => {
     expect(state.player.unlockedWeapons).toContain('homing_missile');
   });
 });
+
+
+describe('Sophia missile infinite-ammo cheat', () => {
+  it('launches a triple spread without decrementing its dedicated ammo pool', () => {
+    const state = createTestState('sophia');
+    state.player.subWeapon = 'sophia_missile';
+    state.player.sophiaMissileAmmo = 0;
+    state.activeCheats = { ...DEFAULT_SETTINGS.cheats, infiniteAmmo: true };
+
+    handlePlayerCombat(state, emptyInput({ run: true }), emptyInput(), 1 / 60);
+
+    expect(state.projectiles).toHaveLength(3);
+    expect(state.player.sophiaMissileAmmo).toBe(0);
+  });
+});

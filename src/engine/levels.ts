@@ -709,5 +709,6 @@ export function buildGameStateFromParsedLevel(params: {
     eventBannerTimer: 0,
     isPlaytestingEditor: Boolean(params.isPlaytestingEditor),
     activeCheats: settings.cheats,
+    settingsSnapshot: settings,
   };
 }

@@ -591,7 +591,7 @@ export function damagePlayer(state: GameState, sourceX?: number, forceKill = fal
     }
     if (p.powerTier > 0) {
       p.powerTier = (p.powerTier - 1) as 0 | 1 | 2;
-      if (p.type === 'sophia' && state.settingsSnapshot.classicUpgrades && previousPowerTier === 2) {
+      if (p.type === 'sophia' && state.settingsSnapshot?.classicUpgrades && previousPowerTier === 2) {
         p.upgrades = p.upgrades.filter(upgrade =>
           upgrade !== 'crusher' && upgrade !== 'UPG_wallClimb' && upgrade !== 'UPG_ceilingClimb'
         );
