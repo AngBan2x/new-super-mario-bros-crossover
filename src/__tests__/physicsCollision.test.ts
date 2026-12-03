@@ -8,6 +8,7 @@ import { InputSnapshot } from '../engine/input';
 import { createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
 import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, getSophiaVisibleGridGround, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
 import { setSophiaGeometry } from '../engine/sophia';
+import { assets } from '../engine/assets';
 import { CharacterId, GameState, TileData, TileKind } from '../types';
 
 function emptyInput(overrides: Partial<InputSnapshot> = {}): InputSnapshot {
@@ -219,6 +220,57 @@ describe('SWF hRect hitboxes & collision physics', () => {
     };
     for (let frame = 0; frame < 5; frame++) updatePlayerPhysics(sophia, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
     expect(sophia.player.goalState?.winMusicRemaining).toBeCloseTo(4, 5);
+  });
+
+  it('starts and advances a real Sophia floor-to-wall transition from the physics loop', () => {
+    const state = createTestState('sophia', 20, 15);
+    const player = state.player;
+    player.x = 176;
+    player.y = 448;
+    player.vx = 185;
+    player.onGround = true;
+    player.upgrades.push('UPG_wallClimb');
+    setSophiaGeometry(player, 'floor', 'floor');
+
+    state.tiles[13][6] = makeTile('ground');
+    const previousManifest = assets.spritesManifest;
+    assets.spritesManifest = {
+      Sophia: {
+        labels: {
+          wallTransStart: 1,
+          wallTransEnd: 8,
+          wallTransInvStart: 10,
+          wallTransInvEnd: 18,
+        },
+        frames: [],
+      },
+    } as typeof assets.spritesManifest;
+
+    try {
+      updatePlayerPhysics(
+        state,
+        emptyInput({ right: true, up: true }),
+        emptyInput(),
+        1 / 60,
+        NOOP_CALLBACKS
+      );
+      expect(player.sophiaWallTransitionActive).toBe(true);
+      expect(player.sophiaWallTransitionFrameIndex).toBe(0);
+      expect(player.x).toBe(168);
+
+      const transitionX = player.x;
+      updatePlayerPhysics(
+        state,
+        emptyInput({ right: true, up: true }),
+        emptyInput(),
+        0.025,
+        NOOP_CALLBACKS
+      );
+      expect(player.x).toBe(transitionX);
+      expect(player.sophiaWallTransitionFrameIndex).toBe(1);
+    } finally {
+      assets.spritesManifest = previousManifest;
+    }
   });
 
   it('uses the original 2s no-firework and 3.5s dungeon clear delays', () => {

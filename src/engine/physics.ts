@@ -6,6 +6,7 @@
 import { CHAR_META, SCREEN_WIDTH, TILE_SIZE } from '../data/catalog';
 import { GameState, HeroEntity, PickupEntity, TileData } from '../types';
 import { soundManager } from '../utils/audio';
+import { assets } from './assets';
 import {
   spawnBrickDebris,
   spawnCoinPop,
@@ -15,7 +16,7 @@ import {
   spawnStarBurst,
 } from './effects';
 import { InputSnapshot, isJustPressed } from './input';
-import { getSophiaGeometry, getSophiaWorldHitbox, mapSophiaDirectionalInput, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
+import { evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaVerticalWallClimb, getSophiaGeometry, getSophiaWorldHitbox, mapSophiaDirectionalInput, startSophiaWallTransition, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
 import { nextUid } from './levels';
 
 export interface PhysicsCallbacks {
@@ -85,6 +86,100 @@ export function getSophiaVisibleGridGround(
   if (col < 0 || col >= state.cols || row < 0 || row >= state.rows) return null;
   if (!isSolidAt(state, col, row)) return null;
   return state.tiles[row][col];
+}
+
+
+/** Run Sophia.checkWallsForClimb() after surface movement and collision resolution. */
+function evaluateSophiaSurfaceMovement(state: GameState, player: HeroEntity, input: InputSnapshot): void {
+  if (
+    player.type !== 'sophia' || player.sophiaWallTransitionActive ||
+    player.climbingVine || player.sophiaHovering || player.goalState
+  ) return;
+
+  const geometry = getSophiaGeometry(player);
+  if (geometry.support === 'none') return;
+  if (geometry.orientation === 'floor' && !player.onGround && !player.onPlatform) return;
+
+  const hitbox = getSophiaWorldHitbox(player);
+  const localInput = mapSophiaDirectionalInput(input, geometry.orientation);
+  const getVisibleGround = (point: { x: number; y: number }) => {
+    const ground = getSophiaVisibleGridGround(state, point);
+    if (!ground) return null;
+    return {
+      left: point.x,
+      top: point.y,
+      right: point.x + TILE_SIZE,
+      bottom: point.y + TILE_SIZE,
+    };
+  };
+
+  let evaluation:
+    | ReturnType<typeof evaluateSophiaVerticalWallClimb>
+    | ReturnType<typeof evaluateSophiaHorizontalSurfaceClimb>;
+  if (geometry.vertical) {
+    evaluation = evaluateSophiaVerticalWallClimb({
+      orientation: geometry.orientation as 'left-wall' | 'right-wall',
+      x: player.x,
+      y: player.y,
+      centerY: (hitbox.top + hitbox.bottom) / 2,
+      velocityY: player.vy,
+      scaleX: geometry.scaleX,
+      checkZeroVelocity: false,
+      input: localInput,
+      getVisibleGround,
+    });
+  } else {
+    const platform = player.onPlatform && player.standingPlatformId
+      ? state.platforms.find(candidate => candidate.id === player.standingPlatformId)
+      : undefined;
+    evaluation = evaluateSophiaHorizontalSurfaceClimb({
+      orientation: geometry.orientation as 'floor' | 'ceiling',
+      x: player.x,
+      y: player.y,
+      centerX: (hitbox.left + hitbox.right) / 2,
+      velocityX: player.vx,
+      scaleX: geometry.scaleX,
+      checkZeroVelocity: false,
+      input: localInput,
+      getVisibleGround,
+      platform: platform
+        ? {
+            left: platform.x,
+            width: platform.width,
+            top: platform.y,
+            bottom: platform.y + platform.height,
+          }
+        : undefined,
+    });
+  }
+
+  if (evaluation.transition && evaluation.transitionGround) {
+    const inverted = evaluation.path === 'inverted';
+    const clip = assets.getClip('Sophia');
+    const labels = clip?.labels;
+    const startFrame = labels?.[inverted ? 'wallTransInvStart' : 'wallTransStart'];
+    const endFrame = labels?.[inverted ? 'wallTransInvEnd' : 'wallTransEnd'];
+    if (startFrame !== undefined && endFrame !== undefined) {
+      startSophiaWallTransition(
+        player,
+        evaluation.transition,
+        evaluation.transitionGround,
+        inverted,
+        startFrame,
+        endFrame
+      );
+    }
+    return;
+  }
+
+  if ('snapY' in evaluation && evaluation.snapY !== null) {
+    player.y = evaluation.snapY;
+    if (evaluation.stopVerticalVelocity) player.vy = 0;
+  }
+  if ('snapX' in evaluation && evaluation.snapX !== null) {
+    player.x = evaluation.snapX;
+    if (evaluation.stopHorizontalVelocity) player.vx = 0;
+  }
 }
 
 export function isSolidAt(state: GameState, col: number, row: number): boolean {
@@ -1568,4 +1663,5 @@ export function updatePlayerPhysics(
     }
   }
 
+  evaluateSophiaSurfaceMovement(state, p, input);
 }
