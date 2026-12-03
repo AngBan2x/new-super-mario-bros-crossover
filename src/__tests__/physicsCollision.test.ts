@@ -1475,3 +1475,73 @@ describe('Sophia exact grid support lookup', () => {
     expect(getSophiaVisibleGridGround(state, { x: -32, y: 128 })).toBeNull();
   });
 });
+
+
+describe('Sophia oriented jump integration', () => {
+  it('jumps away from a left wall and detaches after the original 130px horizontal segment', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    state.tiles[6][4] = makeTile('ground');
+    state.tiles[7][4] = makeTile('ground');
+    player.x = 160;
+    player.y = 240;
+    player.jumpsRemaining = 1;
+    setSophiaGeometry(player, 'left-wall', 'left-wall');
+
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 0.025, NOOP_CALLBACKS);
+    expect(player.vx).toBe(400);
+    expect(player.jumpRise).toBe(true);
+    expect(player.sophiaJumpTargetX).toBe(290);
+    expect(player.sophiaOrientation).toBe('left-wall');
+
+    for (let frame = 1; frame < 13; frame++) {
+      updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput({ jump: true }), 0.025, NOOP_CALLBACKS);
+    }
+    expect(player.sophiaOrientation).toBe('floor');
+    expect(player.jumpRise).toBe(false);
+    expect(player.x).toBeCloseTo(309, 5);
+  });
+
+  it('jumps downward from the ceiling and detaches after the original 82px segment', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    for (const col of [6, 7, 8]) state.tiles[5][col] = makeTile('ground');
+    player.x = 240;
+    player.y = 200;
+    player.jumpsRemaining = 1;
+    setSophiaGeometry(player, 'ceiling', 'ceiling');
+
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 0.025, NOOP_CALLBACKS);
+    expect(player.vy).toBe(400);
+    expect(player.jumpRise).toBe(true);
+    expect(player.jumpTargetY).toBe(282);
+
+    for (let frame = 1; frame < 9; frame++) {
+      updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput({ jump: true }), 0.025, NOOP_CALLBACKS);
+    }
+    expect(player.sophiaOrientation).toBe('floor');
+    expect(player.jumpRise).toBe(false);
+    expect(player.y).toBeCloseTo(313, 5);
+    expect(player.vy).toBe(400);
+  });
+
+  it('uses Sophia’s 82px floor jump target instead of the generic free-flight jump', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.x = 240;
+    player.y = 448;
+    player.onGround = true;
+
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 0.025, NOOP_CALLBACKS);
+    expect(player.vy).toBe(-400);
+    expect(player.jumpRise).toBe(true);
+    expect(player.jumpTargetY).toBe(366);
+
+    for (let frame = 1; frame < 9; frame++) {
+      updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput({ jump: true }), 0.025, NOOP_CALLBACKS);
+    }
+    expect(player.y).toBe(366);
+    expect(player.jumpRise).toBe(false);
+    expect(player.sophiaOrientation).toBe('floor');
+  });
+});

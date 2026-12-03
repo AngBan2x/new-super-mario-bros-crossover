@@ -243,7 +243,7 @@ function resolveSophiaCeilingContact(state: GameState, player: HeroEntity): bool
 function evaluateSophiaSurfaceMovement(state: GameState, player: HeroEntity, input: InputSnapshot): void {
   if (
     player.type !== 'sophia' || player.sophiaWallTransitionActive ||
-    player.climbingVine || player.sophiaHovering || player.goalState
+    player.climbingVine || player.sophiaHovering || player.jumpRise || player.goalState
   ) return;
 
   const geometry = getSophiaGeometry(player);
@@ -1279,7 +1279,42 @@ export function updatePlayerPhysics(
 
     // Execute Jump / Wall Jump / Swim
     if (p.jumpBufferTimer > 0 && p.slideTimer <= 0) {
-      if (p.inWater) {
+      const sophiaSurfaceJump = p.type === 'sophia' &&
+        sophiaGeometry?.orientation !== 'floor' && sophiaGeometry?.support !== undefined &&
+        sophiaGeometry.support !== 'none';
+      if (p.type === 'sophia' && (p.onGround || p.onPlatform || p.jumpsRemaining > 0 || sophiaSurfaceJump)) {
+        if (!p.onGround && !p.onPlatform && !sophiaSurfaceJump) {
+          p.jumpsRemaining = Math.max(0, p.jumpsRemaining - 1);
+        } else {
+          p.jumpsRemaining = Math.max(0, p.maxJumps - 1);
+        }
+        p.coyoteTimer = 0;
+        p.jumpBufferTimer = 0;
+        p.onGround = false;
+        p.onPlatform = false;
+        p.standingPlatformId = undefined;
+        p.standingPlatformX = undefined;
+        p.standingPlatformY = undefined;
+        p.jumpReleased = false;
+        p.sophiaJumpReleased = false;
+        p.jumpRise = true;
+        p.jumpMinY = undefined;
+        const orientation = sophiaGeometry?.orientation ?? 'floor';
+        if (orientation === 'left-wall' || orientation === 'right-wall') {
+          const direction = orientation === 'left-wall' ? -1 : 1;
+          p.vx = -400 * direction;
+          p.sophiaJumpTargetX = p.x - 130 * direction;
+          p.jumpTargetY = undefined;
+          p.vy = 0;
+        } else {
+          const direction = orientation === 'floor' ? 1 : -1;
+          const jumpHeight = p.inWater && !directionalInput.down ? 130 : 82;
+          p.vy = -400 * direction;
+          p.jumpTargetY = p.y - jumpHeight * direction;
+          p.sophiaJumpTargetX = undefined;
+        }
+        soundManager.playSound('jump');
+      } else if (p.inWater) {
         p.jumpBufferTimer = 0;
         p.vy = -265;
         soundManager.playSound('swim');
@@ -1333,7 +1368,7 @@ export function updatePlayerPhysics(
 
     // AS3 MarioBase: releasing jump only shortens the rise to its minimum
     // height; gravity remains disabled until the selected apex/minimum is met.
-    if (p.jumpRise && prevInput.jump && !input.jump) {
+    if (p.type !== 'sophia' && p.jumpRise && prevInput.jump && !input.jump) {
       p.jumpReleased = true;
       // AS3 relJmpBtn(): if the minimum height has already been crossed,
       // stop variable-height lift immediately without snapping back down.
@@ -1473,12 +1508,35 @@ export function updatePlayerPhysics(
       p.x -= worldBounds.right - (state.worldWidth - SCREEN_UNWALKABLE_BUFFER);
       if (p.vx > 0) p.vx = 0;
     }
+    if (
+      p.type === 'sophia' && p.jumpRise && p.sophiaJumpTargetX !== undefined &&
+      (getSophiaGeometry(p).orientation === 'left-wall' || getSophiaGeometry(p).orientation === 'right-wall')
+    ) {
+      const reached = p.vx > 0 ? p.x >= p.sophiaJumpTargetX : p.x <= p.sophiaJumpTargetX;
+      if (reached) {
+        p.x = p.sophiaJumpTargetX;
+        detachSophiaFromSurface(p, { onGround: false, preserveJump: true });
+        p.jumpRise = false;
+        p.sophiaJumpTargetX = undefined;
+      }
+    }
     void prevX;
 
     // Move & Collide Y
     const prevY = p.y;
     p.y += p.vy * dt;
-    if (p.jumpRise && p.jumpTargetY !== undefined) {
+    if (p.type === 'sophia' && p.jumpRise && p.jumpTargetY !== undefined) {
+      const orientation = getSophiaGeometry(p).orientation;
+      const reached = orientation === 'ceiling' ? p.y >= p.jumpTargetY : p.y <= p.jumpTargetY;
+      if (reached) {
+        p.y = p.jumpTargetY;
+        if (orientation === 'ceiling') {
+          detachSophiaFromSurface(p, { onGround: false, preserveJump: true });
+        }
+        p.jumpRise = false;
+        p.jumpTargetY = undefined;
+      }
+    } else if (p.jumpRise && p.jumpTargetY !== undefined) {
       const reachedFullApex = p.y <= p.jumpTargetY;
       const reachedCutApex = Boolean(p.jumpReleased && p.jumpMinY !== undefined && p.y <= p.jumpMinY);
       if (reachedFullApex || reachedCutApex) {
@@ -1490,7 +1548,7 @@ export function updatePlayerPhysics(
     }
     // MarioBase keeps frictionY active while the released jump is still rising.
     // Apply it continuously; applying it only once creates a velocity mismatch.
-    if (p.jumpReleased && !p.jumpRise && p.vy < 0) {
+    if (p.type !== 'sophia' && p.jumpReleased && !p.jumpRise && p.vy < 0) {
       p.vy *= Math.pow(meta.jumpCutFriction ?? 0.000001, dt);
     }
     p.onGround = false;
@@ -1505,7 +1563,7 @@ export function updatePlayerPhysics(
     const leftCol = Math.floor((yBounds.left + 2) / TILE_SIZE);
     const rightCol = Math.floor((yBounds.right - 2) / TILE_SIZE);
 
-    if (sophiaWallAttached) {
+    if (sophiaWallAttached && getSophiaGeometry(p).vertical) {
       // On a wall, vertical motion is tangential. Test the rotated HRect's
       // leading edge instead of treating p.y as a floor-anchored bottom.
       if (p.vy >= 0) {
@@ -1547,9 +1605,9 @@ export function updatePlayerPhysics(
         p.standingPlatformX = undefined;
         p.standingPlatformY = undefined;
       }
-    } else if (sophiaCeilingAttached) {
-      // Ceiling attachment constrains the normal axis; only X is tangential.
-      p.vy = 0;
+    } else if (sophiaCeilingAttached && getSophiaGeometry(p).orientation === 'ceiling') {
+      // Ceiling attachment constrains the normal axis except during its original downward jump.
+      if (!p.jumpRise) p.vy = 0;
       p.onGround = false;
       if (!sophiaAttachedPlatform) p.onPlatform = false;
     } else if (p.vy >= 0) {

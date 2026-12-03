@@ -442,6 +442,8 @@ export interface HeroEntity {
   jumpSpinTimer: number;
   /** Original Mario-family fixed apex target and variable-jump state. */
   jumpRise?: boolean;
+  /** Sophia wall-jump target along the horizontal normal axis. */
+  sophiaJumpTargetX?: number;
   jumpTargetY?: number;
   jumpMinY?: number;
   jumpReleased?: boolean;

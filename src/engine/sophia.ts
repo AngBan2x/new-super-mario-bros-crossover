@@ -1321,7 +1321,10 @@ export function getSophiaWorldHitbox(
 }
 
 /** Port Sophia.detachFromWall() back to the floor-oriented registration point. */
-export function detachSophiaFromSurface(player: HeroEntity): void {
+export function detachSophiaFromSurface(
+  player: HeroEntity,
+  options: { onGround?: boolean; preserveJump?: boolean } = {}
+): void {
   const geometry = getSophiaGeometry(player);
   if (geometry.orientation === 'floor') return;
 
@@ -1341,14 +1344,18 @@ export function detachSophiaFromSurface(player: HeroEntity): void {
   }
 
   setSophiaGeometry(player, 'floor', 'floor', scaleX, false);
-  player.onGround = true;
+  player.onGround = options.onGround ?? true;
   player.onPlatform = false;
   player.standingPlatformId = undefined;
   player.standingPlatformX = undefined;
   player.standingPlatformY = undefined;
-  player.jumpRise = false;
-  recordSophiaSurfaceReposition(player, nxStart, player.x, false);
-}
+  if (!options.preserveJump) {
+    player.jumpRise = false;
+    player.jumpTargetY = undefined;
+    player.jumpMinY = undefined;
+    player.sophiaJumpTargetX = undefined;
+  }
+  recordSophiaSurfaceReposition(player, nxStart, player.x, false);}
 
 /** Cancel an in-flight wall transfer before damage, matching takeDamageStart(). */
 export function cancelSophiaWallTransition(player: HeroEntity): boolean {
