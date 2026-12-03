@@ -89,3 +89,11 @@
 - Se migraron los contactos jugador-enemigo, firebars, proyectiles enemigos y recogida de objetos a los límites compartidos.
 - Se añadió una prueba que verifica orientación de Sophia y compatibilidad de los demás personajes.
 - Pendiente: ampliar el HRect orientado a las interacciones restantes que dependan de la hitbox original y validar visualmente las cuatro orientaciones.
+
+
+## Respuesta al daño de Sophia
+
+- Si Sophia recibe daño adherida a una pared/techo, se desprende antes de continuar con el estado de daño.
+- Si recibe daño durante una transferencia, se cancela el timer y se descarta el destino pendiente.
+- En suelo conserva el impulso horizontal específico ya portado; no se añade un knockback genérico.
+- Se añadieron pruebas para daño en pared y durante transición.

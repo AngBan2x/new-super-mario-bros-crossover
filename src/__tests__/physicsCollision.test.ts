@@ -846,6 +846,42 @@ describe('SWF hRect hitboxes & collision physics', () => {
     }
   });
 
+  it('detaches Sophia from an attached wall when damage is taken', () => {
+    const state = createTestState('sophia', 20, 15, 1);
+    const player = state.player;
+    player.x = 100;
+    player.y = 100;
+    player.onGround = false;
+    setSophiaGeometry(player, 'left-wall', 'left-wall');
+    damagePlayer(state, player.x + 100);
+
+    expect(player.sophiaOrientation).toBe('floor');
+    expect(player.sophiaSupport).toBe('floor');
+    expect(player.onGround).toBe(true);
+    expect(player.x).toBe(119);
+    expect(player.y).toBe(115.5);
+    expect(player.invulnTimer).toBe(1.25);
+  });
+
+  it('cancels an in-progress Sophia wall transfer before applying damage', () => {
+    const state = createTestState('sophia', 20, 15, 1);
+    const player = state.player;
+    player.upgrades.push('UPG_wallClimb');
+    setSophiaGeometry(player, 'floor', 'floor');
+    expect(startSophiaWallTransition(
+      player, 'left-wall',
+      { left: 64, top: 96, right: 96, bottom: 128 },
+      false, 1, 8
+    )).not.toBeNull();
+
+    damagePlayer(state, player.x + 100);
+
+    expect(player.sophiaWallTransitionActive).toBe(false);
+    expect(player.sophiaWallTransition).toBeUndefined();
+    expect(player.sophiaOrientation).toBe('floor');
+    expect(player.onGround).toBe(true);
+  });
+
   it('uses the original motion constants and activation rules for moving platforms', () => {
     const dt = 1 / 60;
     const cases: Array<{

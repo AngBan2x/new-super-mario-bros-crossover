@@ -16,7 +16,7 @@ import {
   spawnStarBurst,
 } from './effects';
 import { InputSnapshot, isJustPressed } from './input';
-import { detachSophiaFromCeiling, detachSophiaFromSurface, attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, evaluateSophiaGroundContact, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaVerticalWallClimb, getSophiaGeometry, getSophiaWorldHitbox, mapSophiaDirectionalInput, startSophiaWallTransition, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
+import { cancelSophiaWallTransition, detachSophiaFromCeiling, detachSophiaFromSurface, attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, evaluateSophiaGroundContact, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaVerticalWallClimb, getSophiaGeometry, getSophiaWorldHitbox, mapSophiaDirectionalInput, startSophiaWallTransition, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
 import { nextUid } from './levels';
 
 export interface PhysicsCallbacks {
@@ -552,9 +552,17 @@ export function damagePlayer(state: GameState, sourceX?: number, forceKill = fal
         p.vx = knockbackDir * 80;
         p.vy = 0;
         break;
-      case 'sophia':
-        if (p.onGround) p.vx = knockbackDir * (p.vx === 0 ? 1000 : 50);
+      case 'sophia': {
+        const geometry = getSophiaGeometry(p);
+        if (p.sophiaWallTransitionActive) {
+          cancelSophiaWallTransition(p);
+        } else if (geometry.orientation !== 'floor') {
+          detachSophiaFromSurface(p);
+        } else if (p.onGround) {
+          p.vx = knockbackDir * (p.vx === 0 ? 1000 : 50);
+        }
         break;
+      }
       case 'bill':
         // Bill's source damage response freezes the character; it has no
         // physical knockback impulse.

@@ -1271,6 +1271,34 @@ export function detachSophiaFromSurface(player: HeroEntity): void {
   recordSophiaSurfaceReposition(player, nxStart, player.x, false);
 }
 
+/** Cancel an in-flight wall transfer before damage, matching takeDamageStart(). */
+export function cancelSophiaWallTransition(player: HeroEntity): boolean {
+  if (!player.sophiaWallTransitionActive) return false;
+
+  const orientation = getSophiaGeometry(player).orientation;
+  const scaleX = getSophiaGeometry(player).scaleX;
+  player.sophiaWallTransitionActive = false;
+  player.sophiaWallTransition = undefined;
+  player.sophiaWallTransitionFrameIndex = undefined;
+  player.sophiaWallTransitionScrollIncrement = undefined;
+  player.sophiaWallTransitionFramesRemaining = undefined;
+  player.sophiaWallTransitionElapsed = undefined;
+
+  if (orientation === 'floor') {
+    setSophiaGeometry(player, 'floor', 'floor', scaleX, false);
+    player.onGround = true;
+    player.onPlatform = false;
+    player.standingPlatformId = undefined;
+    player.standingPlatformX = undefined;
+    player.standingPlatformY = undefined;
+    player.jumpRise = false;
+    recordSophiaSurfaceReposition(player, player.x, player.x, false);
+  } else {
+    detachSophiaFromSurface(player);
+  }
+  return true;
+}
+
 /**
  * Transform the original HRect-local bounds around the object's registration
  * point. The caller supplies the extracted local bounds; this deliberately

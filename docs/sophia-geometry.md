@@ -270,3 +270,8 @@ Se conectó al ciclo físico el escaneo de soporte que Sophia ejecuta al final d
 ## Hitbox orientado en contactos de daño y recogida (3 de diciembre)
 
 Se centralizó `getHeroCollisionBounds()`: Sophia devuelve el HRect SWF transformado por orientación y los demás personajes conservan su AABB original. La resolución física, el contacto jugador-enemigo, las barras de fuego, los proyectiles enemigos y la recogida de objetos ya consultan estos límites. Las hitboxes de los ataques del jugador y el daño de proyectiles propios a enemigos no cambian; el alcance aquí es la forma de recibir impactos y recoger objetos mientras Sophia está orientada.
+
+
+## Daño durante adhesión y transición de Sophia (3 de diciembre)
+
+Se portó el inicio de daño de `Sophia.takeDamageStart()`: si Sophia está adherida a una pared/techo o en una transición temporizada, primero cancela la transferencia y la desprende; solo en suelo aplica el impulso horizontal de daño original. La cancelación limpia el estado del timer y el frame pendiente para impedir que una transición completada tarde vuelva a imponer la orientación anterior. Se añadieron pruebas de daño en pared y durante transición.
