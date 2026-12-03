@@ -1741,7 +1741,7 @@ describe('Sophia secondary missile behavior', () => {
     state.tiles[12][6] = makeTile('brick');
     state.projectiles.push({
       id: 'homing-terrain', owner: 'player', kind: 'homing_missile',
-      x: 176, y: 400, vx: 0, vy: 0, width: 24, height: 14,
+      x: 192, y: 400, vx: 0, vy: 0, width: 24, height: 14,
       damage: 3, facing: 1, age: 0, maxAge: 12, bounces: 0,
       gravityScale: 0, properties: ['explosive', 'pierce_armor'],
       targetEnemyId: target.id, missileSpeed: 0, inactiveTimer: 0,
@@ -1760,7 +1760,7 @@ describe('Sophia secondary missile behavior', () => {
     state.tiles[12][6] = makeTile('brick');
     state.projectiles.push({
       id: 'triple-terrain', owner: 'player', kind: 'sophia_missile',
-      x: 208, y: 400, vx: 0, vy: 0, width: 24, height: 14,
+      x: 192, y: 400, vx: 0, vy: 0, width: 24, height: 14,
       damage: 3, facing: 1, age: 0, maxAge: 2.8, bounces: 0,
       gravityScale: 0, properties: ['explosive', 'pierce_armor'],
       missileAxis: 'x', missileDirection: 1,
