@@ -8,9 +8,9 @@ import { GameState, INITIAL_LIVES } from './gameState.ts';
 import { Mario, type Input } from '../entities/mario.ts';
 import { processHeadHits } from './blocks.ts';
 import { Pickup, pickupKindFor, PICKUP_W, PICKUP_H } from './pickups.ts';
-import { ScorePop } from './actors.ts';
+import { ScorePop, Fireball, MAX_FIREBALLS } from './actors.ts';
 import { FLAG_DROP_SPEED, FLAG_DELAY, WIN_END_DELAY, TIME_SCORE_VALUE } from './flag.ts';
-import { timerPeriod } from './animTiming.ts';
+import { SIM_DT } from './fixedStep.ts';
 import { TILE } from './tiles.ts';
 import type { LevelEntity } from './levelEntities.ts';
 
@@ -43,6 +43,9 @@ export interface GameOptions {
 const PIPE_V_HALF_W = 9, PIPE_H_HALF_W = 16;
 /** Character.PIPE_LEV_TRANS_DELAY / PIT_LEV_TRANS_DELAY (ms). */
 const TRANSFER_DELAY = 0.5;
+
+/** Seconds per time unit converted to points after the flag (a 10 ms timer in the original; see PHASE3.md). */
+const TIME_SCORE_PERIOD = SIM_DT;
 
 interface Transfer { dest: string; exit: number; delay: number; frozen: boolean; pit: boolean }
 
@@ -108,6 +111,7 @@ export class Game {
 
   step(dt: number, input: Input): void {
     if (this.stage !== 'play') input = this.sequenceInput();
+    this.tryFire(input);
     if (!this.transfer?.frozen) this.mario.step(dt, input);
     this.stepTransfer(dt, input);
     this.checkHalfway();
@@ -203,12 +207,13 @@ export class Game {
       }
     } else if (this.stage === 'walk') {
       const exit = this.world.byKind('levelExit')[0];
-      const inDoor = exit ? m.x >= exit.x + TILE / 2 : false;
+      // LevelExit's hit box is the whole 32 px cell (HRect 4x scale centred on the cell), so touching it with Mario's front edge is enough.
+      const inDoor = exit ? m.x + m.hitW / 2 >= exit.x : false;
       if (inDoor || this.stageTime > WALK_TIMEOUT) { m.visible = false; this.stage = 'timeScore'; this.stageTime = 0; this.scoreTimer = 0; }
     } else if (this.stage === 'timeScore') {
-      // StatManager.timeScoreConverterTmr: a CustomTimer of 10 ms, i.e. one frame (33 ms) per time unit.
+      // StatManager.timeScoreConverterTmr: a 10 ms timer; faster than one frame, so one time unit per simulation step.
       this.scoreTimer += dt;
-      const period = timerPeriod(10) / 1000;
+      const period = TIME_SCORE_PERIOD;
       while (this.scoreTimer >= period && this.state.time > 0) { this.scoreTimer -= period; this.state.time--; this.state.addPoints(TIME_SCORE_VALUE); }
       if (this.state.time <= 0) {
         this.stage = 'castle'; this.stageTime = 0;
@@ -217,6 +222,18 @@ export class Game {
     } else if (this.stage === 'castle') {
       if (!this.world.castle?.raising && this.stageTime >= WIN_END_DELAY) { this.stage = 'complete'; this.stageTime = 0; }
     }
+  }
+
+  private prevRun = false;
+  /** MarioBase.pressAtkBtn: with the fire flower the run/attack button throws a fireball (max 2 on screen, not while crouching). */
+  private tryFire(input: Input): void {
+    const pressed = input.run && !this.prevRun;
+    this.prevRun = input.run;
+    const m = this.mario;
+    if (!pressed || !m.fire || !m.alive || m.phase !== 'normal' || m.crouching || this.stage !== 'play' || this.transfer) return;
+    let n = 0;
+    for (const a of this.world.actors) if (a instanceof Fireball && !a.removed) n++;
+    if (n < MAX_FIREBALLS) this.world.add(new Fireball(m.x, m.y, m.facing));
   }
 
   /** True while Mario is in a pipe or waiting to change area (StatManager.stopTimeLeft). */

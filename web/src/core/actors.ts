@@ -131,11 +131,75 @@ export class BrickPiece extends ActorBase {
     this.vx = right ? PIECE_VX : -PIECE_VX;
     this.vy = -(top ? PIECE_VY_TOP : PIECE_VY_BOT);
   }
-  /** Which of the two alternating frames is shown (changes every 100 ms). */
-  get flip(): boolean { return Math.floor(this.age / 0.1) % 2 === 1; }
   protected step(dt: number, world: World): void {
     this.vy = Math.min(this.vy + BRICK_PIECE_GRAVITY * dt, BRICK_PIECE_VY_MAX);
     this.x += this.vx * dt; this.y += this.vy * dt;
     if (this.y > (world.area.rows + 1) * TILE) this.removed = true;
+  }
+}
+
+// ---- Mario's fireball (projectiles/MarioFireBall.as) ----
+const FIREBALL_BOUNCE = 270;
+const FIREBALL_GRAVITY = 1350;
+const FIREBALL_VY_MAX = 300;
+const FIREBALL_SPEED = 475;
+const FIREBALL_X_OFFSET = 10;
+const FIREBALL_Y_OFFSET = 42;
+const FIREBALL_HALF = 8; // 16x16 hit box
+const FIREBALL_FLY_FRAMES = 5; // frames start..end
+const FIREBALL_LAST_FRAME = 9; // 'destroy' label: the actor disappears when it is reached
+/** MAX_FIREBALLS_ON_SCREEN: exploding fireballs still count until they vanish. */
+export const MAX_FIREBALLS = 2;
+/** Fireballs vanish after travelling about one screen from where they were shot (they are removed once off-screen). */
+const FIREBALL_MAX_TRAVEL = 540;
+
+export class Fireball extends ActorBase {
+  readonly type = 'fireball';
+  readonly dir: 1 | -1;
+  private readonly x0: number;
+  private blown = false;
+  private blowAge = 0;
+  private readonly period = timerPeriod(DEL.MIN_FAST) / 1000;
+
+  /** `x`,`y` = Mario's feet; `dir` = the way he faces. */
+  constructor(x: number, y: number, dir: 1 | -1) {
+    super();
+    this.dir = dir;
+    this.x = x + dir * FIREBALL_X_OFFSET; this.y = y - FIREBALL_Y_OFFSET;
+    this.x0 = this.x;
+    this.vx = dir * FIREBALL_SPEED; this.vy = FIREBALL_VY_MAX; // starts falling at the passive max speed
+  }
+
+  get exploding(): boolean { return this.blown; }
+  /** Sprite frame: 0-4 fly loop, 5-9 explosion. */
+  get frame(): number {
+    return this.blown ? Math.min(FIREBALL_LAST_FRAME, FIREBALL_FLY_FRAMES + Math.floor(this.blowAge / this.period))
+      : Math.floor(this.age / this.period) % FIREBALL_FLY_FRAMES;
+  }
+
+  private blowUp(): void { this.blown = true; this.blowAge = 0; this.vx = 0; this.vy = 0; }
+
+  private hitsSolid(world: World): boolean {
+    const c0 = Math.floor((this.x - FIREBALL_HALF) / TILE), c1 = Math.floor((this.x + FIREBALL_HALF - 1e-6) / TILE);
+    const r0 = Math.floor((this.y - FIREBALL_HALF) / TILE), r1 = Math.floor((this.y + FIREBALL_HALF - 1e-6) / TILE);
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (world.solidAt(c, r)) return true;
+    return false;
+  }
+
+  protected step(dt: number, world: World): void {
+    if (this.blown) {
+      this.blowAge += dt;
+      if (this.frame >= FIREBALL_LAST_FRAME) this.removed = true;
+      return;
+    }
+    this.x += this.vx * dt;
+    if (this.hitsSolid(world)) { this.x -= this.vx * dt; this.blowUp(); return; } // wall: explodes
+    this.vy = Math.min(FIREBALL_VY_MAX, this.vy + FIREBALL_GRAVITY * dt);
+    this.y += this.vy * dt;
+    if (this.hitsSolid(world)) {
+      if (this.vy > 0) { this.y = Math.floor((this.y + FIREBALL_HALF) / TILE) * TILE - FIREBALL_HALF; this.vy = -FIREBALL_BOUNCE; } // lands: bounces
+      else { this.blowUp(); return; } // ceiling: explodes
+    }
+    if (Math.abs(this.x - this.x0) > FIREBALL_MAX_TRAVEL || this.y > (world.area.rows + 2) * TILE) this.removed = true;
   }
 }

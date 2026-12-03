@@ -21,6 +21,7 @@ export const THEME_TYPE = { MAP: 0, ENEMY: 1, INTERFACE: 2 } as const;
 export const ITEM_NUM_MAP_REG_START = 40;
 
 const TYPE_WIDTH = 21, TYPE_COL_WIDTH = 1, THEME_BORDER = 1, SET_HEIGHT = 99, SPACE_BTW_SETS = 1, NUM_ITEMS_PER_SET = 99;
+/** Theme types per column: 3 in the main sheets (map, enemy, interface), 1 in character sheets (PaletteSheet.NUM_COL_PER_TYPE_DCT). */
 const NUM_THEME_TYPES = 3;
 
 /** Lee el color ARGB (uint32) del pixel (x, y); 0 si esta fuera o transparente. */
@@ -31,16 +32,18 @@ export class PaletteSheet {
   readonly numRows: number;
   private cache = new Map<string, number[] | null>();
   private readonly px: PixelReader;
+  private readonly types: number;
 
-  constructor(px: PixelReader, width: number, height: number) {
+  constructor(px: PixelReader, width: number, height: number, themeTypes: number = NUM_THEME_TYPES) {
     this.px = px;
-    const themeWidth = NUM_THEME_TYPES * TYPE_WIDTH + NUM_THEME_TYPES * TYPE_COL_WIDTH + THEME_BORDER * 2;
+    this.types = themeTypes;
+    const themeWidth = this.types * TYPE_WIDTH + this.types * TYPE_COL_WIDTH + THEME_BORDER * 2;
     this.numCols = Math.round(width / themeWidth);
     this.numRows = Math.round(height / (SET_HEIGHT + SPACE_BTW_SETS));
   }
 
   private xPos(col: number, themeType: number): number {
-    const themeWidth = NUM_THEME_TYPES * TYPE_WIDTH + NUM_THEME_TYPES * TYPE_COL_WIDTH + THEME_BORDER * 2;
+    const themeWidth = this.types * TYPE_WIDTH + this.types * TYPE_COL_WIDTH + THEME_BORDER * 2;
     const colOfs = col === 0 ? 1 : col * themeWidth + 1;
     return colOfs + themeType * TYPE_WIDTH + (themeType * TYPE_COL_WIDTH + 1);
   }
@@ -62,6 +65,14 @@ export class PaletteSheet {
     }
     this.cache.set(key, arr);
     return arr ?? undefined;
+  }
+
+  /** Character sheets (getInOutPalette, TYPE_CHARACTER): input = column 0 of the skin's row, output = column `col` of that row. */
+  inOutCharacter(item: number, row: number, col: number): { rows: number[][] } {
+    const rows: number[][] = [];
+    const a = this.box(item, row, 0, 0); if (a) rows.push(a);
+    const b = this.box(item, row, col, 0); if (b) rows.push(b);
+    return { rows };
   }
 
   /**

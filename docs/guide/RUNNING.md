@@ -3,7 +3,7 @@
 ## Preparar assets (una vez; los assets no se versionan)
 ```
 python3 tools/extract_swf.py original/supermariobroscrossover.exe web/public/assets
-python3 tools/extract_atlas.py original/supermariobroscrossover.exe web/public/assets/atlas.json
+python3 tools/extract_atlas.py original/supermariobroscrossover.exe web/public/assets/atlas.json   # regenerar si cambia el extractor (p. ej. ahora incluye BrickPiece)
 cd web && npm install
 ```
 Sin `atlas.json` el juego no arranca. Las tablas de tema (`web/src/data/themeTables.json`, `mapItems.json`) estan versionadas; se regeneran con `python3 tools/extract_themes.py` si cambia el AS3. El juego tambien necesita `BmdInfo_palette_NNN.png` (los extrae `extract_swf.py`). (Un script unico de setup esta en el backlog de `ARCHITECTURE.md`.)
@@ -34,6 +34,6 @@ Sin `atlas.json` el juego no arranca. Las tablas de tema (`web/src/data/themeTab
 | V | dibuja el marco del sprite de Mario (magenta) y el borde izquierdo de la camara (cian); util para reportar la barra vertical |
 | `?debug&col=N` (columna inicial) y `?debug&level=2-1` (nivel) | coloca a Mario en la columna N (p. ej. `col=192` junto a la bandera) |
 
-El HUD de depuracion muestra x de Mario, camara, numero de muertes y la causa de la ultima (tambien en la consola como `[smbc] muerte #N`). En consola, `window.__smbc` expone `{x, y, vx, world, sim, cam, power, phase, atlas}`.
+El HUD de depuracion muestra x de Mario, camara, numero de muertes y la causa de la ultima (tambien en la consola como `[smbc] muerte #N`). En consola, `window.__smbc` expone `{x, y, vx, world, sim, cam, power, phase, atlas, state, game}`.
 
 Si las teclas no responden, hacer clic en el juego para darle foco.

@@ -61,7 +61,8 @@ Orden sugerido (cada una deja el juego jugable y con pruebas; las dependencias e
 - [x] 3D.1 `core/pickups.ts`: hongo (crece, +1000), 1UP (+1 vida, pop-up "1UP" con `OneUpMc`) y flor de fuego (+1000; activa `Mario.fire`, que se pierde al recibir un golpe; si Mario es chico crece y obtiene fuego). `ContainedItem=Mushroom` da hongo a Mario chico y flor a Mario grande (`generateNextUpgrade`). Los proyectiles de fuego son de la Fase 4.
 - [x] 3D.2 Salen del bloque a 40 px/s por detras del suelo; el hongo camina a 120 px/s, invierte en paredes, cae (gravedad 5000, vy max 340) y salta (vy -350) si se golpea el bloque donde esta (`World.hitObjectsAbove`). La flor no se mueve. Caja de colision 26x28 supuesta (no extraida del original).
 - [ ] 3D.3 **Decidido:** estrella, hongo venenoso, reloj, martillo, atomo, abeja Hudson, ala y Exploding Rabbit pasan a la **Fase 4** (junto a enemigos y proyectiles). En la Fase 3 solo hongo, 1UP y flor de fuego.
-- [~] 3D.4 Paleta de Mario de fuego (diferido de 2C.6): sigue pendiente con las paletas de Mario (Fase 4/7); hoy solo cambia la capa de pluma de los skins que la tienen.
+- [x] 3D.4 Paleta de Mario de fuego: se recolorea la hoja de Mario con la columna 3 de `BmdInfo_mario_palette.png` (hoja de paletas de *personaje*: 1 tipo por columna, fila = skin; entrada = columna 0, salida = columna del estado; item `IND_CI_Mario`=1 sobre 3 rectangulos de la hoja). `recolorMario` en `graphics/recolor.ts`, `PaletteSheet.inOutCharacter`, `PlayScene.applyMarioPalette`.
+- [x] 3D.5 Bolas de fuego (`MarioFireBall.as`): con la flor, el boton de correr/atacar lanza una (maximo 2, no agachado); velocidad 475 px/s, gravedad 1350, rebote 270, explota contra paredes/techos (frames blowUp). Aun sin dano a enemigos (Fase 4).
 
 ### 3E. Bandera, salida y fin de nivel
 - [x] 3E.1 `core/flag.ts` (`FlagPole`): contacto con la caja del mastil (12 px de ancho, 9.3 tiles de alto sobre el bloque base), puntos por altura (100/400/800/2000/5000), bandera baja a 220 px/s hasta 1.25 tiles sobre la base, el texto de puntos sube en espejo y Mario se desliza (`Mario.phase = 'flagSlide'`, frame `climbStart`). Reloj detenido. Tras 300 ms Mario se suelta y camina solo hacia la derecha.
@@ -107,3 +108,11 @@ Texto original de las preguntas:
 5. **Dificultad:** ¿selector minimo (debug) en la 3 o esperar a los menus?
 6. **Pruebas:** ¿te sirve que grabe un video corto por subfase, o prefieres probar tu primero?
 7. **Idioma / traducciones:** ver [`I18N.md`](../../architecture/I18N.md) (propuesta de en que fase hacerlo).
+
+
+## Pruebas del usuario (2026-12-03) y correcciones
+Resultado de la primera tanda de pruebas en Brave. Detalle de causas en `PHASE3_LOG.md`.
+- Reinicio de escena roto (D, fin de nivel): corregido (L1).
+- Trozos de ladrillo: ahora usan el clip real `BrickPiece` (L2).
+- Tuberias: animacion de caminar en las horizontales (L3); la velocidad (50 px/s) coincide con el AS3, pendiente de confirmar con el usuario.
+- Salida de nivel y conversion de tiempo (L4); game over con pantalla y reinicio (L5); flor de fuego (L6).

@@ -15,7 +15,7 @@ import { LevelView } from '../graphics/levelView.ts';
 import { themeShift } from '../graphics/themes.ts';
 import { PaletteSheet, frameDelay } from '../core/paletteSheet.ts';
 import { decodePng, type RawImage } from '../core/png.ts';
-import { recolorSheet } from '../graphics/recolor.ts';
+import { recolorSheet, recolorMario, MARIO_PAL_COL } from '../graphics/recolor.ts';
 import { gameOfSkin, themeFor, themeGroupsOfSkin, NUM_SKINS, type ThemeGroup } from '../core/themes.ts';
 
 export const VIEW_W = 512, VIEW_H = 480;
@@ -49,6 +49,8 @@ export class PlayScene extends Phaser.Scene {
   private levelId = '1-1';
   private carry?: { state: GameState; power: 'small' | 'big'; fire: boolean };
   private completeHandled = false;
+  /** Game over screen is up: the simulation is stopped until the game restarts from the first level. */
+  private gameOverShown = false;
   private pal = new Map<number, PaletteSheet>();
   /** PNG decodificados sin canvas (clave `src:...`). Ver core/png.ts. */
   private raws = new Map<string, RawImage>();
@@ -68,13 +70,16 @@ export class PlayScene extends Phaser.Scene {
     const q = this.debug ? new URLSearchParams(location.search).get('level') : null;
     this.levelId = data?.level ?? q ?? '1-1';
     this.carry = data?.carry;
-    this.completeHandled = false;
+    this.completeHandled = false; this.gameOverShown = false;
+    // A restarted scene keeps this instance: drop display objects of the previous run (they are destroyed with it).
+    this.inputGfx = undefined; this.inputLabels = []; this.outline = undefined; this.bannerTxt = undefined; this.loadingSkin = false;
   }
 
   preload(): void {
     this.load.text('lvl', 'assets/level/Smb.xml');
     this.load.json('atlas', 'assets/atlas.json');
     this.load.image('src:enemy', 'assets/images/BmdInfo_Enemy000.png');
+    this.load.binary('bin:src:mpal', 'assets/images/BmdInfo_mario_palette.png'); // Mario's power-up palettes (one row per skin)
     this.loadSkinFiles(0);
   }
 
@@ -142,8 +147,10 @@ export class PlayScene extends Phaser.Scene {
     const go = async (): Promise<void> => {
       // Se decodifican las hojas del skin antes de usarlas (todo el recoloreado trabaja sobre estos pixeles exactos).
       await Promise.all(['theme', 'map', 'mario', 'pal'].map((k) => this.raw(`src:${k}${n}`)));
+      await this.raw('src:mpal');
       this.skin = n; this.loadingSkin = false;
       this.atlas.swapSheet('mario', `src:mario${n}`, this.raws.get(`src:mario${n}`));
+      this.marioFire = false; this.applyMarioPalette();
       this.groupsOfSkin = themeGroupsOfSkin(n);
       const g = themeFor(n, this.levelFullId, this.area.type);
       this.groupIdx = Math.max(0, this.groupsOfSkin.findIndex((x) => x.name === g?.name));
@@ -155,6 +162,29 @@ export class PlayScene extends Phaser.Scene {
       this.load.once('loaderror', () => { this.loadingSkin = false; });
       this.load.start();
     } else void go();
+  }
+
+  /** True while the Mario sheet is recolored with the fire-flower palette. */
+  private marioFire = false;
+  private marioPal?: PaletteSheet;
+  /** Recolors Mario's sheet to match his power (fire flower palette = column 3 of the character palette). */
+  private applyMarioPalette(): void {
+    const fire = this.mario.fire;
+    this.marioFire = fire;
+    const raw = this.raws.get(`src:mario${this.skin}`), pr = this.raws.get('src:mpal');
+    if (!raw || !pr) return;
+    if (!fire) { this.atlas.swapSheet('mario', `src:mario${this.skin}`, raw); this.marioSprite?.refresh(); return; }
+    this.marioPal ??= new PaletteSheet((x, y) => {
+      if (x < 0 || y < 0 || x >= pr.width || y >= pr.height) return 0;
+      const i = (y * pr.width + x) * 4, a = pr.data[i + 3]!;
+      return a === 0 ? 0 : ((a << 24) | (pr.data[i]! << 16) | (pr.data[i + 1]! << 8) | pr.data[i + 2]!) >>> 0;
+    }, pr.width, pr.height, 1); // character sheet: one theme type per column
+    const img = new ImageData(new Uint8ClampedArray(raw.data), raw.width, raw.height);
+    if (!recolorMario(img, this.marioPal, this.skin, MARIO_PAL_COL.fire)) return;
+    const c = document.createElement('canvas'); c.width = raw.width; c.height = raw.height;
+    c.getContext('2d')!.putImageData(img, 0, 0);
+    this.atlas.swapSheetSource('mario', c, { width: img.width, height: img.height, data: img.data });
+    this.marioSprite?.refresh();
   }
 
   private groupsOfSkin: ThemeGroup[] = [];
@@ -265,6 +295,15 @@ export class PlayScene extends Phaser.Scene {
     this.time.delayedCall(2500, () => this.scene.restart({ level: next, carry: { state: this.play.state, power: this.mario.power, fire: this.mario.fire } }));
   }
 
+  /** No lives left: GAME OVER for a few seconds, then a fresh game from the first level (score, coins and lives reset). */
+  private onGameOver(): void {
+    this.gameOverShown = true;
+    this.banner(t('game.gameOver'));
+    this.bannerUntil = Infinity;
+    const first = levelIds(this.cache.text.get('lvl') as string)[0] ?? this.levelId;
+    this.time.delayedCall(4000, () => this.scene.restart({ level: first }));
+  }
+
   /** A warp pipe leads to another level: load it carrying score, lives and power. */
   private onWarp(level: string): void {
     this.completeHandled = true;
@@ -349,6 +388,7 @@ export class PlayScene extends Phaser.Scene {
     // La pared sigue al borde izquierdo de la camara (que solo avanza hacia la derecha).
     this.mario.wallX = this.settings.leftWall ? this.cameraX : null;
     this.loop.advance(delta, (dt) => {
+      if (this.gameOverShown) return;
       this.simTime += dt;
       this.play.step(dt, inp);
       if (this.mario.crushed) this.mario.die();
@@ -359,10 +399,11 @@ export class PlayScene extends Phaser.Scene {
         if (this.debug) console.info(`[smbc] muerte #${this.deaths}: ${this.lastDeath}`);
         const cause = this.play.timeUp ? 'game.timeUp' : null;
         const out = this.play.onMarioDied();
-        if (out === 'gameOver') this.banner(t('game.gameOver')); else if (cause) this.banner(t(cause));
+        if (out === 'gameOver') this.onGameOver(); else if (cause) this.banner(t(cause));
       }
       this.marioSprite.update(dt);
     });
+    if (this.mario.fire !== this.marioFire) this.applyMarioPalette();
     if (this.play.stage === 'complete' && !this.completeHandled) this.onLevelComplete();
     if (this.play.warpTo && !this.completeHandled) this.onWarp(this.play.warpTo);
 

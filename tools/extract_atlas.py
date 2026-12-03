@@ -56,6 +56,8 @@ def place(t, x):
     if f & 4: m, p = matrix(x, p)
     return f, depth, ch, m
 
+EXTRA_CLIPS = {'BrickPiece'}
+
 def main(src, out):
     d = load_swf(src); top = list(tags(d)); names = {}
     for t, b in top:
@@ -68,7 +70,8 @@ def main(src, out):
     for t, b in top:
         if t != 39: continue
         cid, = struct.unpack('<H', b[:2]); nm = names.get(cid, '')
-        if not nm.startswith('MovieClipInfo_'): continue
+        # Besides the MovieClipInfo_* clips, a few bitmap clips are exported under their own class name.
+        if not nm.startswith('MovieClipInfo_') and nm not in EXTRA_CLIPS: continue
         dl = {}; frames = []; label = None
         for tt, x in raw_tags(b[4:]):
             if tt == 43: label = x[:-1].decode('utf8', 'replace')
@@ -94,7 +97,7 @@ def main(src, out):
                     elif k in ('hit', 'hit2', 'attack'):
                         boxes.append({'kind': k, 'x': m['tx'], 'y': m['ty'], 'w': 8 * m['sx'], 'h': 8 * m['sy']})
                 frames.append({'label': label, 'layers': layers, 'boxes': boxes}); label = None
-        clips[nm[len('MovieClipInfo_'):]] = {'frames': frames}
+        clips[nm[len('MovieClipInfo_'):] if nm.startswith('MovieClipInfo_') else nm] = {'frames': frames}
     json.dump({'clips': clips}, open(out, 'w'), separators=(',', ':'))
     print(f'{len(clips)} clips, {sum(len(c["frames"]) for c in clips.values())} frames -> {out}')
 

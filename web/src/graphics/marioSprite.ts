@@ -10,6 +10,8 @@ const FLICKER = 0.08; // flickerTmrDel (80 ms)
  * Intervalo (s) entre frames de caminar/correr segun |vx| (MarioBase.as: WALK_TMR_*, RUN_TMR_*, AnimationTimers.as),
  * redondeado al limite de frame de Flash (ver animTiming.ts). Los skins 4 y 5 usan timers mas lentos al correr.
  */
+/** Walking animation speed while entering a horizontal pipe (Character.horzPipeSpeed). */
+const PIPE_WALK_VX = 50;
 export function walkFrameTime(vxAbs: number, skin = 0): number {
   const slowSet = skin === 4 || skin === 5;
   let ms: number;
@@ -92,7 +94,7 @@ export class MarioSprite {
     const by = (l: string) => { const i = a.indexOf(CLIP, l); return i >= 0 ? i : a.indexOf(CLIP, `stand${suf}`); };
     if (m.phase === 'dying') return by('die_1');
     if (m.phase === 'flagSlide') return by(`climbStart${suf}`);
-    if (m.phase === 'pipe') return by(`stand${suf}`);
+    if (m.phase === 'pipe') return m.pipeMode === 'enterH' ? by(`walk-${(Math.floor(this.walkPhase) % this.walkLen) + 1}${suf}`) : by(`stand${suf}`);
     if (m.phase === 'growing') {
       const [s, e] = this.growRange;
       return Math.min(e, s + Math.floor(m.phaseTime / GROW_FRAME_TIME));
@@ -115,6 +117,7 @@ export class MarioSprite {
   update(dt: number): void {
     const m = this.mario;
     if (m.phase === 'normal' && m.onGround && Math.abs(m.vx) >= 1) this.walkPhase += dt / walkFrameTime(Math.abs(m.vx), this.skin);
+    else if (m.phase === 'pipe' && m.pipeMode === 'enterH') this.walkPhase += dt / walkFrameTime(PIPE_WALK_VX, this.skin); // walks into a horizontal pipe
     else if (!m.onGround || Math.abs(m.vx) < 1) this.walkPhase = 0;
     this.flicker = m.invuln > 0 ? (this.flicker + dt) % (FLICKER * 2) : 0;
 
