@@ -139,3 +139,17 @@ El frame 1 está etiquetado `main` y coincide con el estado que `Sophia` selecci
 El manifiesto almacena [tx, ty, 8*a, 8*d]; al convertirlo a límites se obtiene right = x + width y bottom = y + height. Se añadieron `SOPHIA_MAIN_HITBOX_LOCAL` y `SOPHIA_VINE_HITBOX_LOCAL` como constantes inmutables y las pruebas de rotación ahora usan el dato auténtico de `main`, no un fixture inventado.
 
 **Alcance:** este cambio fija y prueba la fuente geométrica, pero todavía no conecta el HRect a la resolución de colisiones del juego. La física debe integrarlo en una etapa separada, con colisiones por cara y anclaje normal, sin afectar a otros personajes. Los apartados anteriores que indicaban que los bounds estaban pendientes describen el estado previo a esta extracción y quedan superados por esta sección.
+
+
+## Anclaje de las cuatro orientaciones confirmado en Sophia.as
+
+La geometría extraída permite traducir directamente las coordenadas de registro que el original asigna durante las transiciones:
+
+- Suelo (0°): `wallTransEndNy = g.hTop`. El HRect local termina en `bottom = 0`, así que su borde inferior coincide con el borde superior del soporte.
+- Pared izquierda (+90°): `wallTransEndNx = g.hRht`. Al rotar el HRect, su límite izquierdo queda en el punto de registro; el rectángulo se extiende 31 px hacia la derecha, alejándose del bloque.
+- Techo (180°): `wallTransEndNy = g.hBot`. El HRect rotado se extiende 31 px hacia abajo desde el punto de registro, alejándose del bloque superior.
+- Pared derecha (−90°): `wallTransEndNx = g.hLft`. El límite derecho del HRect queda en el punto de registro y el rectángulo se extiende 31 px hacia la izquierda.
+
+Esto coincide con `wallTransEnd()` y `attachToWall()` de `Sophia.as`: primero se establece rotación/orientación, luego se recalculan los hitpoints. También explica los anclajes tangenciales de los callbacks: en pared, `groundAbove()` coloca `ny = g.hBot + hHeight/2`, y `groundBelow()` coloca `ny = g.hTop - hRectMainWidth/2`. Con el HRect auténtico, ambos semiejes valen 19 px y el contacto queda alineado con el borde del bloque.
+
+Por tanto, el helper de rotación ya produce los límites que necesita el port para esos cuatro anclajes. La siguiente integración puede apoyarse en límites mundiales explícitos y no en offsets aproximados ni en el ancho/alto genérico de `HeroEntity`. La resolución de contactos y la lógica de transición siguen pendientes.
