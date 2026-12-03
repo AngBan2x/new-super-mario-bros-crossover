@@ -1112,6 +1112,7 @@ export function updatePlayerPhysics(
   if (p.attackTimer > 0) p.attackTimer = Math.max(0, p.attackTimer - dt);
   if (p.attackCooldown > 0) p.attackCooldown = Math.max(0, p.attackCooldown - dt);
   if (p.shootAnimTimer > 0) p.shootAnimTimer = Math.max(0, p.shootAnimTimer - dt);
+  if (p.sophiaTurnTimer && p.sophiaTurnTimer > 0) p.sophiaTurnTimer = Math.max(0, p.sophiaTurnTimer - dt);
   if (p.slideTimer > 0) p.slideTimer = Math.max(0, p.slideTimer - dt);
   if (p.dashTimer > 0) p.dashTimer = Math.max(0, p.dashTimer - dt);
   if (p.jumpSpinTimer > 0) p.jumpSpinTimer = Math.max(0, p.jumpSpinTimer - dt);
@@ -1135,6 +1136,10 @@ export function updatePlayerPhysics(
     ? 1
     : (directionalInput.right ? 1 : 0) - (directionalInput.left ? 1 : 0);
   if (moveDir !== 0 && !p.wallClinging) {
+    if (p.type === 'sophia' && p.facing !== moveDir && !directionalInput.up) {
+      // Sophia.pressLft/RhtBtn() starts BASE_TURN_TMR (two 60ms frames).
+      p.sophiaTurnTimer = 0.12;
+    }
     p.facing = moveDir as 1 | -1;
     // Sophia keeps a local facing scale separate from facing/revScaleX.
     // Keep it synchronized just as Sophia.movePlayer() updates sophiaScaleX.
@@ -1144,6 +1149,7 @@ export function updatePlayerPhysics(
   // Bill 8-way aim (allows diagonal downwards when walking!) & Samus/Sophia upward aim
   p.aimX = moveDir !== 0 ? moveDir : p.facing;
   if (directionalInput.up && !directionalInput.down) {
+    if (p.type === 'sophia') p.sophiaTurnTimer = 0;
     p.aimY = -1;
     if (moveDir === 0) p.aimX = 0; // straight up
   } else if (directionalInput.down && !directionalInput.up) {
