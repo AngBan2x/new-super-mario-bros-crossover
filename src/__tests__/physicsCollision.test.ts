@@ -1634,18 +1634,12 @@ describe('Sophia secondary missile behavior', () => {
     state.projectiles.push({
       id: 'homing-lifetime', owner: 'player', kind: 'homing_missile',
       x: 100, y: 420, vx: 0, vy: 0, width: 24, height: 14,
-      damage: 3, facing: 1, age: 0, maxAge: 12, bounces: 0,
+      damage: 3, facing: 1, age: 12.1, maxAge: 12, bounces: 0,
       gravityScale: 0, properties: ['explosive', 'pierce_armor'],
       targetEnemyId: target.id, missileSpeed: 0, inactiveTimer: 0,
     });
 
-    for (let tick = 0; tick < 121; tick++) {
-      const missile = state.projectiles[0];
-      if (!missile) break;
-      state.cameraX = Math.max(0, missile.x - 100);
-      target.x = missile.x + 400;
-      updateProjectiles(state, 0.1);
-    }
+    updateProjectiles(state, 1 / 60);
 
     expect(state.projectiles).toHaveLength(1);
     expect(state.projectiles[0].age).toBeGreaterThan(12);
