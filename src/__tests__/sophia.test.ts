@@ -531,6 +531,8 @@ describe('Sophia ground contact callback decisions', () => {
       .toMatchObject({ action: 'hit-ceiling' });
     expect(evaluateSophiaGroundContact({ ...base, engagedHover: true }))
       .toMatchObject({ action: 'hit-ceiling' });
+    expect(evaluateSophiaGroundContact({ ...base, jumped: true }))
+      .toMatchObject({ action: 'hit-ceiling', applyCeilingBounce: true, stopVerticalVelocity: false });
   });
 
   it('detaches from ceilings and uses orientation-specific vertical snaps', () => {
