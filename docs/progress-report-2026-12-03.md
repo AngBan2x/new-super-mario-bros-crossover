@@ -295,3 +295,25 @@
 - Moderno: drop 50/50 entre munición de misil y homing; clásico: solo la munición del arma activa, o ninguna.
 - Hay dos tiradas independientes: Enemy.die() al morir y SophiaExplosion.destroy() al finalizar `enemyDieEnd`.
 - La recogida (+6/+2 y topes 60/20) ya existe en el port; faltan generación, render, sonido y ciclo de vida de SophiaPickup.
+
+
+## Correcciones tras la prueba manual de Sophia — 3 de diciembre
+
+- Se restauró la generación de munición al derrotar enemigos: probabilidad base del 25%; en modo moderno reparte de forma independiente 50/50 entre munición Triple Missile y Homing Missile; con Classic Upgrades solo genera munición del arma desbloqueada, priorizando Triple Missile como Sophia.updDrops().
+- Se añadieron pruebas deterministas para los límites de probabilidad, selección de tipo, modo clásico y exclusión de otros personajes.
+- Las mejoras y municiones UPG_* / REG_* de Sophia ahora se dibujan con el clip original SophiaPickup y su etiqueta real (wallClimb, ceilingClimb, missileAmmo, etc.). Antes caían en el fallback genérico de Mushroom, lo que hacía que pickups distintos parecieran hongos.
+- Se añadió el SFX extraído SophiaGetPickupSnd para las mejoras y municiones específicas de Sophia.
+- Los disparos normales reciben rotación derivada del vector de puntería; los Triple Missiles actualizan su rotación al vector de trayectoria durante la aceleración. Los proyectiles de Sophia se dibujan en las coordenadas de registro del cañón, sin el desplazamiento vertical genérico de otros proyectiles.
+- La secuencia de asta ahora respeta las diferencias AS3: Mario/Luigi (MarioBase) se centran en el asta y giran al terminar el deslizamiento; Sophia hereda el anclaje izquierdo y permanece mirando a la derecha.
+- Al detenerse Sophia, el temporizador y frame de rueda vuelven a la pose inicial, como SophiaWheel.stopAnim().
+- Commits funcionales/test: 6b9975f, c6c1c37, a4803aa, 450daa9, 149fe45, 932d0a5, 49dba4c, c286e0f, 5eed25d, 0feb1cd, d832d5a, 729b00c.
+- CI del último commit: run 47202503741 — pruebas, TypeScript y build aprobados.
+
+### Pendiente de validación / paridad completa
+
+- El drop de munición se crea al confirmar la muerte del enemigo; aún falta sincronizar el segundo chequeo y el momento de aparición exactamente con el final de SophiaExplosion.enemyDieEnd, además del fade/destrucción temporizada original de Pickup.appearFromObject().
+- La generación de pickups aleatorios no sustituye los items explícitos contenidos en bloques; la tabla completa de upgrades y su persistencia debe seguir comparándose con StatManager.
+- La geometría de disparo ahora coincide con los offsets y ejes del AS3, pero requiere validación visual en las cuatro orientaciones con el SWF.
+- La adhesión requiere recoger UPG_wallClimb; el techo requiere también UPG_ceilingClimb. La prueba de navegador debe desbloquear ambas antes de evaluar escalada. Falta validar en navegador las transiciones reales.
+- La secuencia de asta se ajustó para el anclaje/facing específico de Sophia; fireworks, bonus de tiempo, música y entrada al castillo siguen necesitando comparación audiovisual completa.
+- La pose de ruedas ahora se reinicia al detenerse; aún falta comparar los ciclos y offsets de caminar/girar/saltar en navegador con el SWF.
