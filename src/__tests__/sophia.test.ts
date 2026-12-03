@@ -254,13 +254,14 @@ describe('Sophia vertical wall grid probes', () => {
   });
 
   it('mirrors the probe columns on the right wall while moving down', () => {
-    const plan = getSophiaVerticalWallProbePlan('right-wall', 100, 190, hitbox, 185, 1, false);
+    const rightWallHitbox = { ...hitbox, left: 97, right: 128 };
+    const plan = getSophiaVerticalWallProbePlan('right-wall', 100, 190, rightWallHitbox, 185, 1, false);
     expect(plan).toMatchObject({
       direction: 1,
-      directSupport: { x: 80, y: 192 },
+      directSupport: { x: 96, y: 192 },
       currentContact: { x: 96, y: 160 },
       diagonalContact: { x: 96, y: 192 },
-      normalCornerSpace: { x: 48, y: 160 },
+      normalCornerSpace: { x: 64, y: 160 },
       invertedDiagonal: { x: 128, y: 192 },
       invertedSupport: { x: 128, y: 160 },
       invertedGap: { x: 128, y: 224 },
