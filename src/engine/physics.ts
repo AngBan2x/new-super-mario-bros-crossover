@@ -1108,9 +1108,14 @@ export function updatePlayerPhysics(
 
   // Sophia remaps directional controls to her current surface orientation.
   const sophiaGeometry = p.type === 'sophia' ? getSophiaGeometry(p) : undefined;
-  const directionalInput = sophiaGeometry
+  const mappedDirectionalInput = sophiaGeometry
     ? mapSophiaDirectionalInput(input, sophiaGeometry.orientation)
     : input;
+  // Character.flagDelayTmrLsr() presses Right automatically after the flagpole pause.
+  // Sophia's movement integrator reads directionalInput directly, unlike other heroes.
+  const directionalInput = p.goalState?.phase === 'walking'
+    ? { ...mappedDirectionalInput, right: true, left: false }
+    : mappedDirectionalInput;
   const movementAxis = sophiaGeometry?.vertical ? 'y' : 'x';
 
   // Facing & Aiming
