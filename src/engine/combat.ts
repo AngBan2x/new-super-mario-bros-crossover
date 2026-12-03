@@ -10,6 +10,7 @@ import {
   spawnExplosion,
   spawnFireballPop,
   spawnScoreEffect,
+  spawnSophiaExplosion,
   spawnSlashArc,
   spawnStarBurst,
 } from './effects';
@@ -985,6 +986,9 @@ export function updateProjectiles(state: GameState, dt: number): void {
     const pr = state.projectiles[i];
     pr.age += dt;
     if (pr.kind !== 'homing_missile' && pr.age >= pr.maxAge) {
+      if (pr.kind === 'sophia_missile') {
+        spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
+      }
       if (pr.kind === 'morph_bomb' || pr.kind === 'link_bomb') {
         triggerBombExplosion(state, pr);
       }
@@ -1061,7 +1065,7 @@ export function updateProjectiles(state: GameState, dt: number): void {
         pr.inactiveTimer = (pr.inactiveTimer ?? 0) + dt;
         // Inactive missiles keep their last velocity until reacquired or expired.
         if (pr.inactiveTimer >= 2) {
-          spawnExplosion(state, pr.x, pr.y);
+          spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
           state.projectiles.splice(i, 1);
           continue;
         }
@@ -1195,20 +1199,24 @@ export function updateProjectiles(state: GameState, dt: number): void {
             // Link's original boomerang stuns/turns back; it does not damage enemies.
             pr.returning = true;
           } else if (pr.kind === 'sophia_missile' || pr.kind === 'homing_missile') {
-            // SophiaBullet uses piercing hit logic: normal enemies are hit once,
-            // armored enemies explode the missile unless the all-weapons cheat is active.
+            // Sophia missiles pierce ordinary enemies; armored targets stop them.
             if (en.armored && !state.activeCheats?.allWeaponsPierce) {
-              spawnExplosion(state, pr.x, pr.y);
+              spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
             } else {
               damageEnemy(
                 state,
                 en,
                 pr.damage,
                 state.activeCheats?.allWeaponsPierce ? ['pierce_armor'] : [],
-                pr.x
+                pr.x,
+                'sophia'
               );
-              if (en.hp <= 0) spawnExplosion(state, en.x, en.y - en.height / 2);
             }
+            consumed = true;
+            break;
+          } else if (pr.kind === 'sophia_bullet' || pr.kind === 'sophia_hyper' || pr.kind === 'sophia_crusher') {
+            damageEnemy(state, en, pr.damage, pr.properties, pr.x, 'sophia');
+            spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
             consumed = true;
             break;
           } else {

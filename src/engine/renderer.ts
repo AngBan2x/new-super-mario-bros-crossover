@@ -281,7 +281,18 @@ export function renderGame(
   // 15. Particle & Score Effects
   for (const ef of state.effects) {
     if (ef.kind === 'coin_pop') continue;
-    if (ef.kind === 'text' && ef.text) {
+    if (ef.kind === 'sophia_explosion') {
+      const frame = Math.min(ef.frameEnd ?? 0, (ef.frameStart ?? 0) + Math.floor(ef.age * 30));
+      const drew = assets.drawClipFrame(ctx, 'SophiaExplosion', frame, ef.x, ef.y, env);
+      if (!drew) {
+        const radius = 8 + Math.min(1, ef.age / ef.maxAge) * 22;
+        ctx.strokeStyle = '#F97316';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(ef.x, ef.y, radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (ef.kind === 'text' && ef.text) {
       ctx.font = 'bold 12px monospace';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#000000';
