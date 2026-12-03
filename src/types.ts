@@ -623,6 +623,8 @@ export interface EffectEntity {
   sophiaExplosionType?: 'bullet' | 'enemy' | 'player';
   frameStart?: number;
   frameEnd?: number;
+  /** Sophia ammo generated after the enemy-death clip reaches its terminal frame. */
+  pendingPickup?: PickupEntity;
 }
 
 export type GameModeOption = 'standard' | 'single_char' | 'random_char' | 'survival';
