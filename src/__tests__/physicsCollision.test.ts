@@ -141,6 +141,22 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(state.player.x).toBe(150);
   });
 
+  it('preserves the original 6px invisible wall at both world edges', () => {
+    const leftState = createTestState('mario', 20);
+    leftState.player.x = leftState.player.width / 2 + 2;
+    leftState.player.vx = -120;
+    updatePlayerPhysics(leftState, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(leftState.player.x - leftState.player.width / 2).toBe(6);
+    expect(leftState.player.vx).toBe(0);
+
+    const rightState = createTestState('mario', 20);
+    rightState.player.x = rightState.worldWidth - rightState.player.width / 2 - 2;
+    rightState.player.vx = 120;
+    updatePlayerPhysics(rightState, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(rightState.worldWidth - (rightState.player.x + rightState.player.width / 2)).toBe(6);
+    expect(rightState.player.vx).toBe(0);
+  });
+
   it('uses remaining-time digits for sequential 1/3/6 fireworks and delays level clear', () => {
     const state = createTestState();
     state.timeLeft = 3;

@@ -57,6 +57,7 @@ export function isSolidTileKind(kind: string, includeHidden = false, revealed = 
 }
 
 export const CORNER_ROUNDING_AMOUNT = 9;
+const SCREEN_UNWALKABLE_BUFFER = 6;
 const WIN_SONG_DURATIONS_MS: Record<HeroEntity['type'], number> = {
   mario: 5400,
   luigi: 5400,
@@ -926,14 +927,15 @@ export function updatePlayerPhysics(
       }
     }
 
-    // Clamp to left edge / world width
-    if (p.x - halfW < 0) {
-      p.x = halfW;
-      p.vx = 0;
+    // Match Level.SCREEN_UNWALKABLE_BUFFER: preserve the original 6px
+    // invisible wall at both global stage boundaries.
+    if (p.x - halfW <= SCREEN_UNWALKABLE_BUFFER) {
+      p.x = halfW + SCREEN_UNWALKABLE_BUFFER;
+      if (p.vx < 0) p.vx = 0;
     }
-    if (p.x + halfW > state.worldWidth) {
-      p.x = state.worldWidth - halfW;
-      p.vx = 0;
+    if (p.x + halfW >= state.worldWidth - SCREEN_UNWALKABLE_BUFFER) {
+      p.x = state.worldWidth - halfW - SCREEN_UNWALKABLE_BUFFER;
+      if (p.vx > 0) p.vx = 0;
     }
     void prevX;
 

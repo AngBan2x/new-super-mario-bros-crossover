@@ -577,3 +577,11 @@ Las entradas anteriores registran la investigación en orden cronológico; cuand
 
 
 - Refinamiento de cámara: `08a3146696912a1e69943d6521a60bee18283102` (estado), `4975ef0e41d2a3c1b0cd657b4d4453eeeae0ab54` (offsets persistentes y shift forzado), `a0282df5cca7122b0557ac7a2faab5f002683228` (pruebas), `37ef542b3e7c11c745b57bc86bb5f98e1d805d78`, `8c852607a2d6873d2d1168fc0d89eeb4400354de`, `7722f8662a76f6be2a32b8382ea9ddfe4e86220f`, `e9b2d80e434c71174ce0d49f36bf4bba3a79395d` y `80763a17a712d8d7f9b001c9e7c09a1f13ca7dbc` (regresión, activación por hacha y liberación del límite de cámara al recogerla).
+
+### Reproducción del margen lateral invisible de 6 px
+
+- `Level.as` define `SCREEN_UNWALKABLE_BUFFER = 6`. El port aplicaba el límite en el borde geométrico del mundo; ahora mantiene los 6 px originales en ambos extremos globales.
+- La velocidad solo se detiene cuando apunta hacia el límite, sin cancelar el movimiento que se aleja de él.
+- Se añade una regresión que comprueba ambos extremos mediante `updatePlayerPhysics()`.
+- Alcance: estos límites corresponden a `worldWidth`. La representación de límites locales (`locStgLft`) requiere una auditoría independiente antes de portarla.
+- Referencia original: `Level.hitTest()` y `Character.groundOnSide()` en ActionScript 3.
