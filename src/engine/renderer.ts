@@ -1029,8 +1029,8 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
       },
       overrideSubClipOffsets: {
         SophiaBase: { y: pose.baseOffsetY },
-        SophiaFrontWheel: { y: pose.wheelOffsetY },
-        SophiaBackWheel: { y: pose.wheelOffsetY },
+        SophiaFrontWheel: { x: pose.frontWheelOffsetX, y: pose.wheelOffsetY },
+        SophiaBackWheel: { x: pose.backWheelOffsetX, y: pose.wheelOffsetY },
       },
     });
   }
