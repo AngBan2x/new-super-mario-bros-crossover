@@ -501,6 +501,9 @@ describe('Sophia ground contact callback decisions', () => {
       kind: 'side', orientation: 'left-wall', side: 'right', groundVisible: true, canAttachToWall: true,
     })).toMatchObject({ action: 'attach-right-wall', target: 'right-wall' });
     expect(evaluateSophiaGroundContact({
+      kind: 'side', orientation: 'left-wall', side: 'right', groundVisible: true,
+    })).toMatchObject({ action: 'base' });
+    expect(evaluateSophiaGroundContact({
       kind: 'side', orientation: 'left-wall', side: 'right',
       groundVisible: true, adjacentGroundVisible: true, canAttachToWall: true,
     })).toMatchObject({ action: 'base' });
@@ -531,7 +534,7 @@ describe('Sophia ground contact callback decisions', () => {
       .toMatchObject({ action: 'hit-ceiling' });
     expect(evaluateSophiaGroundContact({ ...base, engagedHover: true }))
       .toMatchObject({ action: 'hit-ceiling' });
-    expect(evaluateSophiaGroundContact({ ...base, jumped: true }))
+    expect(evaluateSophiaGroundContact({ ...base, canAttachToCeiling: false, jumped: true }))
       .toMatchObject({ action: 'hit-ceiling', applyCeilingBounce: true, stopVerticalVelocity: false });
   });
 
