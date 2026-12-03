@@ -497,7 +497,7 @@ export function evaluateSophiaVerticalWallClimb(
   // support column. This avoids treating a narrow gap as a climbable corner.
   const current = visible(plan.currentContact);
   if (!current && !visible(plan.diagonalContact)) {
-    const side = visible(plan.normalCornerSpace);
+    const falseSupportProbe = {\n      x: plan.directSupport.x + (orientation === 'left-wall' ? tileSize : -tileSize),\n      y: plan.directSupport.y,\n    };\n    const side = visible(falseSupportProbe);
     if (side) {
       const back = visible({
         x: plan.normalCornerSpace.x,
@@ -538,7 +538,7 @@ export function evaluateSophiaVerticalWallClimb(
   // Up requests the original one-tile false-ground bridge when the direct
   // support cell is absent but the adjacent column contains visible ground.
   if (!support && input.up) {
-    const adjacent = visible(plan.normalCornerSpace);
+    const adjacent = visible(falseSupportProbe);
     if (adjacent) {
       falseSupportRect = {
         left: plan.directSupport.x,
