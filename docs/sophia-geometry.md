@@ -100,3 +100,24 @@ Se puede verificar la lógica de transformación y el contrato de anclaje en AS3
 Por tanto, los valores de fixture de `sophia.test.ts` siguen siendo matemáticos y no deben promoverse a constantes de producción. Tampoco se debe integrar todavía `getSophiaOrientedHitbox` en la física: faltaría reproducir el origen y los bounds que Flash obtiene del símbolo real.
 
 **Siguiente paso necesario:** localizar en el Codespace o en el archivo original del juego `SmbcGraphics.swf` (o el proyecto FLA/XFL que lo contiene). No hace falta versionarlo ni subirlo al repositorio; basta con poder inspeccionarlo localmente y extraer los bounds del símbolo `HRect`. Si el recurso no está disponible, habrá que conseguirlo desde la copia original autorizada antes de continuar con la integración exacta.
+
+
+## Ruta de extracción ya disponible en el proyecto
+
+Una revisión posterior de `scripts/extract_smbc_assets.py` encontró que no necesitamos necesariamente recuperar por separado `SmbcGraphics.swf` si conservamos el SWF compilado original que ya se utilizó para extraer los recursos.
+
+El extractor:
+
+- exige el símbolo `com.smbc.data.HRect` como marcador de autenticidad del SWF;
+- localiza el CID de ese símbolo dentro del mapa de símbolos;
+- recorre los fotogramas de cada `MovieClipInfo_*`;
+- cuando encuentra el hijo `HRect`, guarda en `sprites-manifest.json` la transformación local `[tx, ty, width, height]`, calculando las dimensiones a partir de la matriz SWF (el símbolo HRect es de 8×8 unidades base);
+- publica esos datos en la entrada de cada clip como `frames[].hRect`.
+
+El clip de Sophia se registra como `Sophia`, a partir de `MovieClipInfo_SophiaMc`. Por tanto, el manifiesto generado por la extracción anterior puede contener exactamente el offset y las dimensiones locales que necesitamos, sin inventar una hitbox centrada.
+
+### Próxima comprobación
+
+Consultar `public/assets/extracted/sprites-manifest.json` en el Codespace y comparar los registros `frames[].label` / `frames[].hRect` del clip `Sophia`, en particular el frame etiquetado `main`. Antes de integrar esos datos hay que confirmar que el manifiesto corresponde al SWF original correcto y que el frame coincide con el estado visual/geométrico que el original usa al inicializar `Sophia`.
+
+Esto refina el bloqueo anterior: el SWF fuente `SmbcGraphics.swf` no está en Git, pero el SWF compilado original usado en la extracción podría ser suficiente y ya se dispone de un extractor que sabe leer el HRect. No se ha afirmado todavía que los valores concretos estén recuperados; falta inspeccionar el manifiesto generado en Codespaces.
