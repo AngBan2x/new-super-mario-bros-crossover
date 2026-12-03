@@ -94,3 +94,22 @@ Los tres hallazgos P1 anteriores ya tienen una primera corrección en runtime:
 - El enfriamiento genérico del botón secundario y la interfaz de selección/munición deben contrastarse con `pressSpcBtn()`, `curSubWeapon` y los HUD originales.
 
 La corrección reduce las diferencias conocidas, pero no cambia el criterio: no declarar paridad 1:1 hasta completar las pruebas restantes y la validación visual.
+
+
+## Actualización de auditoría — trayectoria y ciclo de vida de misiles (3 de diciembre, 17:35 UTC)
+
+Se comparó directamente `SophiaBullet.setDir()`, `updateStats()`, `getEnemyToTrack()` y `deactivateMissile()` de `src/com/smbc/projectiles/SophiaBullet.as` con `fireSubWeapon()` y `updateProjectiles()` del port.
+
+- **Triple misil — velocidad inicial:** el original inicia el componente de velocidad hacia delante en cero y los misiles superior/inferior reciben únicamente el componente lateral de ±120 px/s. Después acelera el eje de avance a 700 px/s², limita a 425 px/s y aplica fricción 0.6 al componente lateral. El port inicializaba el avance directamente a 450 px/s. Corregido en `c1020c2`; ahora la aceleración empieza desde cero y la prueba comprueba la condición inicial.
+- **Homing — vida activa:** el original no expira por una vida máxima genérica mientras conserva un objetivo. Si pierde el objetivo, pasa a inactivo y espera 2000 ms; si encuentra otro antes, se reactiva. Si no, explota y se destruye. El port aplicaba además un límite genérico de 12 s, que podía destruir un misil activo. Corregido excluyendo `homing_missile` del límite genérico y conservando su temporizador de inactividad de 2 s.
+- Prueba de regresión específica para la vida activa del homing. CI del commit `425f6bd`: **172 pruebas aprobadas** en 6 archivos, `tsc --noEmit` y `vite build` correctos; Actions run `47164094521`, job `verify`, success.
+
+### Diferencias confirmadas que siguen abiertas
+
+- **Selección de arma clásica:** `Sophia.as` obtiene `classicWeapon` de `GameSettings.sophiaWeapon` (Triple Missile o Homing Missile). El port aún no tiene esa propiedad en `GameSettingsState` ni en `DEFAULT_SETTINGS`; la ruta clásica de Fire Flower selecciona directamente `sophia_missile`. Falta modelar la preferencia y conectarla a opciones/estado persistente.
+- **Salto:** falta prueba dedicada de pared derecha, salto desde plataforma y las combinaciones con agua/hover; comparar toda la secuencia `ST_CLIMB_JUMP`, límite `jumpEnd`, desprendimiento y física posterior.
+- **Armas:** la trayectoria básica ya está más cerca, pero faltan comparación de frames/rotación de los sprites, offsets en las cuatro orientaciones, hitboxes, colisiones con bricks/plataformas/enemigos, explosiones y selección/retarget del homing durante cambios de visibilidad.
+- **Estado y progresión:** comprobar qué munición/mejoras de Sophia se conservan al cambiar de nivel, morir y continuar; el constructor ya admite `carryPlayer`, pero la ruta de respawn no lo pasa y el carry actual entre niveles no incluye los dos depósitos dedicados de munición. No cambiar la política de muerte sin cotejarla con el original.
+- **Paridad visual:** cámara, offsets de scroll, piezas de Sophia (base/ruedas), frames y temporizadores siguen necesitando comparación lado a lado con el SWF.
+
+La CI verde confirma las regresiones cubiertas, no la equivalencia total con el SWF.

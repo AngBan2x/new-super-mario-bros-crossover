@@ -174,3 +174,11 @@
 - Se portó una primera versión específica de triple misil y homing missile (triple spread, aceleración/fricción, selección de enemigo visible más cercano, retarget y timeout).
 - CI de `fd3e962`: **164 pruebas aprobadas**, TypeScript y build correctos (Actions run `47152846971`).
 - Pendiente de verificación: pared derecha, salto desde plataformas, selección/cooldown HUD, colisión exacta de misiles, animaciones y validación visual contra el SWF. No declarar aún paridad 1:1.
+
+
+## Auditoría de misiles Sophia — correcciones verificadas (3 de diciembre, 17:35 UTC)
+
+- Comparación directa con `SophiaBullet.as`: los tres misiles arrancan con velocidad hacia delante cero y los laterales con ±120; la aceleración hacia delante es 700 px/s², tope 425 y fricción lateral 0.6. Se corrigió la velocidad inicial del port.
+- El homing original no tiene un límite genérico de 12 s mientras mantiene objetivo; solo entra en espera de 2 s cuando pierde el objetivo y explota si no se reactiva. Se eliminó el vencimiento genérico del homing.
+- Commit funcional `c1020c2`, prueba de regresión `425f6bd`. CI run `47164094521`: **172 pruebas aprobadas**, TypeScript y build correctos.
+- Pendiente: opción `GameSettings.sophiaWeapon` (triple/homing) aún no existe en los settings del port; comparar armas/animaciones/colisiones en las cuatro orientaciones; pruebas de salto desde pared derecha y plataformas; persistencia de munición/mejoras y comparación visual con SWF.
