@@ -605,6 +605,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     bossState.cameraX = 0;
     bossState.enemies.push(makeEnemy('bowser', 480, 300));
     updatePlayerPhysics(bossState, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    updateCamera(bossState, 1 / 60);
     expect(bossState.cameraPlayerUncentered).toBe(true);
     expect(bossState.cameraX).toBeCloseTo(150 / 60, 5);
 
@@ -613,6 +614,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     axeState.player.x = 1000;
     axeState.axe = { x: 800, y: 400, triggered: false };
     updatePlayerPhysics(axeState, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    updateCamera(axeState, 1 / 60);
     expect(axeState.cameraX).toBe(312);
 
     const classicState = createTestState('mario');
@@ -621,12 +623,14 @@ describe('SWF hRect hitboxes & collision physics', () => {
     classicState.cameraScrollsLeft = false;
     classicState.player.x = 100;
     updatePlayerPhysics(classicState, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    updateCamera(classicState, 1 / 60);
     expect(classicState.cameraX).toBe(300);
 
     const recoveryState = createTestState('mario');
     recoveryState.cameraPlayerUncentered = true;
     recoveryState.player.x = 300;
     updatePlayerPhysics(recoveryState, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    updateCamera(recoveryState, 1 / 60);
     expect(recoveryState.cameraPlayerUncentered).toBe(false);
     expect(recoveryState.cameraX).toBe(44);
 
@@ -636,6 +640,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     autoState.player.x = 300;
     autoState.cameraAutoScroll = true;
     updatePlayerPhysics(autoState, emptyInput(), emptyInput(), 0.1, NOOP_CALLBACKS);
+    updateCamera(autoState, 0.1);
     expect(autoState.cameraX).toBe(54);
     expect(autoState.player.x).toBe(310);
   });
