@@ -89,7 +89,7 @@ export function damageEnemy(
   soundManager.playSound(source === 'sophia' ? 'sophiaHitEnemy' : 'enemyHit');
 
   if (enemy.hp <= 0) {
-    if (state.player.type === 'sophia') spawnSophiaAmmoDrop(state, enemy);
+    if (state.player?.type === 'sophia') spawnSophiaAmmoDrop(state, enemy);
     enemy.state = 'dead';
     enemy.stateTimer = 0.75;
     enemy.gravityAffected = true;
