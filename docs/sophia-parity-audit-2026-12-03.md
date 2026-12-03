@@ -278,3 +278,32 @@ La comparación de `Sophia.jump()`, `Sophia.setJumpRise()` y el bloque de graved
 - Pruebas añadidas para gravedad terrestre, límite de caída en agua y diferencia de fricción entre mantener/soltar Jump.
 
 Pendiente de validación visual: los offsets/animaciones de base y ruedas durante el salto y la transición `ST_CLIMB_JUMP`; la física numérica corregida no demuestra por sí sola la paridad visual completa.
+
+
+## Auditoría de pose visual de ruedas y base
+
+La revisión de `Sophia.as` y `SophiaWheel.as` confirmó que el vehículo modifica los transforms de sus subclips, no solo sus etiquetas:
+
+- Posición de referencia de ruedas: `WHEEL_DEF_Y = -8`; durante `moveWheelsDown()` ambas pasan a `y = 0` (desplazamiento local +8 px).
+- Al caer, cuando `vy >= 0` y la orientación es suelo, `moveWheelsUp()` restaura las ruedas a `-8` y aplica `BASE_VERT_OFS_FALL = 2` a la base horizontal.
+- Base horizontal: `BASE_DEF_Y = -4`; base orientada hacia arriba: `BASE_UP_DEF_Y = -16` (diferencia local -12 px).
+- Hover: alterna `hoverBigFlame` y `hoverSmallFlame` con `DEL_HOVER_FLAME = 25 ms`; la transición inicial usa `hoverTrans` y no se ha simulado como una secuencia temporal independiente en este bloque.
+- Agua: la rueda delantera usa `start`; la trasera alterna `water-1` / `water-2` a 60 ms o 30 ms según velocidad. En modo clásico o una vez terminado el segmento fijo de salto, `checkState()` restablece la base a `horz` y los transforms de agua.
+- La rueda trasera se coloca un fotograma detrás de la delantera en el ciclo normal; `SophiaWheel.checkFrame()` implementa ese desfase con `gotoAndStop(currentFrame - 1)`.
+
+### Cambios aplicados
+
+- `AssetRegistry.drawClipFrame()` admite offsets locales por subclip y los aplica una sola vez al dibujar el árbol de clips.
+- Nuevo helper puro `getSophiaRenderPose()` resuelve frame de base, frames de ruedas, desfase de rueda trasera y offsets según salto, caída, hover, agua y modo clásico.
+- El renderer aplica los offsets medidos y resuelve el frame numérico anterior de `SophiaBackWheel` desde las etiquetas del manifiesto, sin asumir números fijos.
+- Pruebas cubren ruedas bajas durante el ascenso (incluido el tramo después de `jumpRise` mientras `vy < 0`), ruedas elevadas al caer, base mirando arriba, hover, agua y desfase de rueda trasera.
+
+### Diferencias todavía abiertas
+
+- La animación normal de rodadura continúa usando el contador de pasos existente, no el temporizador variable AS3 de 100/70/45 ms.
+- No se ha portado la transición inicial `hoverTrans` ni el rebote temporizado de la base al despegar/aterrizar.
+- Los offsets se basan en constantes AS3 y el transform base del clip extraído; falta una comparación visual con el SWF en el entorno del usuario.
+
+### Aclaración de gravedad bajo el agua
+
+Aunque `Sophia.enterWater()` asigna `GRAVITY_WATER = 400`, `Sophia.checkState()` mantiene `defyGrav = true` mientras el vehículo está bajo el agua (al comenzar el salto y cuando `classicMode || !jumpRise`). Por ello el port mantiene desactivada la aceleración gravitatoria de Sophia en agua y aplica el límite pasivo `VY_MAX_WATER = 190` / `vyMaxPsvWater = 250` según la ruta del original; la prueba actual cubre el límite pasivo de 250.

@@ -274,3 +274,12 @@
 - La bandera de liberación se sincroniza con el botón real al iniciar un salto bufferizado.
 - Sophia no hereda la gravedad acuática genérica; el estado original mantiene `defyGrav` y el límite pasivo de 250.
 - CI del commit anterior: 192 pruebas aprobadas, type-check y build correctos. El nuevo commit añade una prueba específica de caída acuática; su CI está pendiente.
+
+
+## Pose visual de Sophia
+
+- El renderer ahora reproduce offsets locales de la base y las ruedas: +8 px de ruedas durante el ascenso, restauración al caer y +2 px de base en la caída; base `up` desplazada -12 px respecto a la posición horizontal.
+- Conectadas las etiquetas de hover y agua, alternancia de llamas a 25 ms y ruedas de agua a 60/30 ms; la rueda trasera normal se dibuja un frame por detrás usando el manifiesto.
+- Se amplió `AssetRegistry.drawClipFrame` para permitir offsets locales de subclips sin alterar los assets.
+- CI del commit de renderer: 199 pruebas aprobadas en 7 archivos, TypeScript y build correctos (run 47194293430).
+- Pendiente: temporización variable de rodadura normal, transición `hoverTrans`, rebote de base y comparación visual con SWF.
