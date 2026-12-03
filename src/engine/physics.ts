@@ -957,8 +957,10 @@ export function updatePlayerPhysics(
       // AS3 FlagPole.hBot is GLOB_STG_BOT (the 480px stage bottom),
       // and flagStopLoc = hBot - TILE_SIZE * 1.25.
       const flagStopY = state.worldHeight - TILE_SIZE * 1.25;
-      p.x = state.flagpole.x;
-      p.facing = 1; // Character.slideDownFlagPole() resets scaleX to its right-facing baseline.
+      // MarioBase overrides slideDownFlagPole() to center on the pole; Sophia
+      // inherits Character's left-edge anchor and does not flip when the slide ends.
+      p.x = state.flagpole.x - (p.type === 'mario' || p.type === 'luigi' ? 0 : TILE_SIZE / 2);
+      p.facing = 1;
       p.y = Math.min(flagStopY, p.y + 220 * dt);
       state.flagpole.flagY = Math.min(flagStopY, state.flagpole.flagY + 220 * dt);
       if (p.y >= flagStopY) {
@@ -966,7 +968,8 @@ export function updatePlayerPhysics(
         p.vy = 0;
         p.onGround = false;
         p.crouching = false;
-        p.facing = -1; // MarioBase.stopFlagPoleSlide() flips the initial right-facing pose.
+        // Only MarioBase flips here; Sophia inherits Character.stopFlagPoleSlide().
+        p.facing = p.type === 'mario' || p.type === 'luigi' ? -1 : 1;
         p.goalState.phase = 'flag_delay';
         p.goalState.timer = 0;
       }
