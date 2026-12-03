@@ -1053,13 +1053,13 @@ export function updateProjectiles(state: GameState, dt: number): void {
         const friction = Math.pow(0.1, dt);
         pr.vx = Math.max(-425, Math.min(425, pr.vx * friction));
         pr.vy = Math.max(-425, Math.min(425, pr.vy * friction));
-        pr.rotationDeg = Math.atan2(pr.vy, pr.vx) * 180 / Math.PI;
+        // SophiaBullet rotates toward the target bearing, not its momentum vector.
+        pr.rotationDeg = Math.atan2(dy, dx) * 180 / Math.PI;
         pr.facing = pr.vx < 0 ? -1 : 1;
       } else {
         pr.targetEnemyId = undefined;
         pr.inactiveTimer = (pr.inactiveTimer ?? 0) + dt;
-        pr.vx = 0;
-        pr.vy = 0;
+        // Inactive missiles keep their last velocity until reacquired or expired.
         if (pr.inactiveTimer >= 2) {
           spawnExplosion(state, pr.x, pr.y);
           state.projectiles.splice(i, 1);
