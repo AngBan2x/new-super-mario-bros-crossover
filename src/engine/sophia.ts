@@ -248,6 +248,27 @@ export function getSophiaCannonAim(
     vertical: x === 0,
   };
 }
+/**
+ * Match SophiaBullet.setDir(): Triple Missiles keep their launch orientation;
+ * unlike Homing Missiles, their sprites do not rotate as their spread curves.
+ */
+export function getSophiaTripleMissileRotation(
+  player: HeroEntity,
+  aim: SophiaCannonAim
+): number | undefined {
+  const geometry = getSophiaGeometry(player);
+  const surfaceRotation = geometry.orientation === 'left-wall' ? 90
+    : geometry.orientation === 'ceiling' ? 180
+      : geometry.orientation === 'right-wall' ? -90 : 0;
+
+  if (!geometry.vertical && aim.y === 0) return undefined;
+  if (geometry.vertical && aim.x === 0) {
+    const horizontalDirection = geometry.orientation === 'left-wall' ? -1 : 1;
+    return -surfaceRotation * horizontalDirection;
+  }
+  return (aim.facing > 0 ? 270 : 90) + surfaceRotation;
+}
+
 /** Keep geometry fields synchronized when a surface transition completes. */
 export function setSophiaGeometry(
   player: HeroEntity,
