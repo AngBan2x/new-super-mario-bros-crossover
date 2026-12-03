@@ -9,6 +9,7 @@ import { soundManager } from '../utils/audio';
 import { spawnExplosion, spawnScoreEffect, spawnStarBurst } from './effects';
 import { getEnemyDimensions, nextUid } from './levels';
 import { aabbOverlap, getHeroCollisionBounds, damagePlayer, hitBlockFromBelow, isSolidAt } from './physics';
+import { getSophiaGeometry } from './sophia';
 
 export function damageEnemy(
   state: GameState,
@@ -373,8 +374,9 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
         }
 
         // Frozen enemies act safely
+        const floorOriented = p.type !== 'sophia' || getSophiaGeometry(p).orientation === 'floor';
         if (en.state === 'frozen') {
-          if (p.vy >= 0 && p.y <= en.y - en.height + 14) {
+          if (floorOriented && p.vy >= 0 && bounds.bottom <= en.y - en.height + 14) {
             p.y = en.y - en.height;
             p.vy = 0;
             p.onGround = true;
@@ -394,8 +396,8 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
         }
 
         // Stomp check with AS3 STOMP_PADDING = 15
-        const playerFalling = p.vy >= 0;
-        const prevBottom = p.y - p.vy * dt;
+        const playerFalling = p.vy >= 0 && floorOriented;
+        const prevBottom = bounds.bottom - p.vy * dt;
         const enemyTop = en.y - en.height;
         const playerAbove = prevBottom <= enemyTop + Math.max(15, en.height * 0.45);
         const stompImmune =

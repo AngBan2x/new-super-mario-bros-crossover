@@ -1537,17 +1537,15 @@ export function updatePlayerPhysics(
     for (const spr of state.springs) {
       if (spr.compressTimer > 0) spr.compressTimer = Math.max(0, spr.compressTimer - dt);
       if (
-        aabbOverlap(
-          p.x - halfW,
-          p.y - p.height,
-          p.width,
-          p.height,
-          spr.x - spr.width / 2,
-          spr.y - spr.height - 32,
-          spr.width,
-          spr.height
-        ) &&
-        p.vy >= 0
+        (() => {
+          const bounds = getHeroCollisionBounds(p);
+          return aabbOverlap(
+            bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top,
+            spr.x - spr.width / 2, spr.y - spr.height - 32, spr.width, spr.height
+          );
+        })() &&
+        p.vy >= 0 &&
+        (p.type !== 'sophia' || getSophiaGeometry(p).orientation === 'floor')
       ) {
         p.vy = spr.kind === 'red' ? (input.jump ? -860 : -640) : input.jump ? -720 : -520;
         p.onGround = false;
@@ -1620,7 +1618,7 @@ export function updatePlayerPhysics(
     if (tp.kind === 'start' || tp.kind === 'startOne') {
       const tx = tp.col * TILE_SIZE;
       const ty = tp.row * TILE_SIZE;
-      if (aabbOverlap(p.x - p.width / 2, p.y - p.height, p.width, p.height, tx, ty, TILE_SIZE, TILE_SIZE)) {
+      if ((() => { const bounds = getHeroCollisionBounds(p); return aabbOverlap(bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top, tx, ty, TILE_SIZE, TILE_SIZE); })()) {
         const dest = state.teleporters.find((d) => d.kind === 'end' && d.number === tp.number);
         if (dest) {
           p.x = dest.col * TILE_SIZE + TILE_SIZE / 2;
