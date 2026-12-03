@@ -1,6 +1,42 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
-import { updateSophiaCameraOffset } from '../engine/sophia';
+import { advanceSophiaWallTransitionOffset, beginSophiaWallTransitionOffset, finishSophiaWallTransitionOffset, recordSophiaSurfaceReposition, updateSophiaCameraOffset } from '../engine/sophia';
+
+
+describe('Sophia surface camera offset events', () => {
+  it('accumulates attach offsets but replaces them on detach', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.screenScrollPosOffset = 5;
+
+    expect(recordSophiaSurfaceReposition(player, 100, 90)).toBe(10);
+    expect(player.screenScrollPosOffset).toBe(15);
+    expect(player.screenScrollDist).toBe(10);
+
+    expect(recordSophiaSurfaceReposition(player, 100, 92, false)).toBe(8);
+    expect(player.screenScrollPosOffset).toBe(8);
+    expect(player.screenScrollDist).toBe(8);
+  });
+
+  it('uses 8 normal or 9 inverted frames and compensates existing offset', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    const normal = beginSophiaWallTransitionOffset(player, 100, 80, 200, false);
+
+    expect(normal.frameCount).toBe(8);
+    expect(normal.scrollIncrement).toBeCloseTo(100 / 7, 8);
+    expect(player.sophiaWallTransitionActive).toBe(true);
+
+    advanceSophiaWallTransitionOffset(player, normal.scrollIncrement);
+    expect(player.screenScrollPosOffset).toBeCloseTo(20 + 100 / 7, 8);
+    finishSophiaWallTransitionOffset(player);
+    expect(player.screenScrollPosOffset).toBeUndefined();
+    expect(player.sophiaWallTransitionActive).toBe(false);
+
+    player.screenScrollPosOffset = 10;
+    const inverted = beginSophiaWallTransitionOffset(player, 100, 80, 200, true);
+    expect(inverted.frameCount).toBe(9);
+    expect(inverted.scrollIncrement).toBeCloseTo(90 / 8, 8);
+  });
+});
 
 describe('Sophia camera offset easing', () => {
   it('matches the original easing constants and updates scrollDist', () => {
