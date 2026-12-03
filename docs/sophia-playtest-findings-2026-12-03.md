@@ -59,3 +59,9 @@ Todavía no se declara resuelta la paridad completa. En particular, falta sincro
 - Se respeta el fade al 65% después de 4 segundos y la eliminación a los 7 segundos.
 - La selección de tabla se basa en powerupMode clásico/moderno, como GameSettings.classicMode del AS3. El modo moderno puede producir ambos tipos de munición incluso antes de desbloquear el arma; el modo clásico solo produce munición para el arma desbloqueada.
 - Se añadieron pruebas para la aparición diferida y el ciclo de expiración. El resultado de CI de esta revisión se está verificando.
+
+
+### Ajuste de la secuencia de asta
+
+- Sophia conserva el anclaje izquierdo de la hitbox del asta (12 px de ancho, offset de 6 px) y el facing derecho; Mario/Luigi conservan el override de centrado y giro de MarioBase.
+- Prueba de regresión añadida. CI run 47203527955: pruebas, TypeScript y build aprobados.
