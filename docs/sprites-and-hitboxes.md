@@ -13,7 +13,7 @@
 3. **`ExplodingRabbitLogo` Boot Asset Extraction**:
    - Walked `com.smbc.graphics.ExplodingRabbitLogo` -> `DefineShape` clipped bitmap fills via `parse_shape_bitmap_cids()` to identify the embedded logo bitmap, exporting it cleanly as `exploding_rabbit_logo.png` and registering `assetsManifest.logo`.
 4. **Strict `--check` Validation**:
-   - `npm run extract:check` now rejects manifests missing `HammerBro`, `Lakitu`, `BulletBill`, `Bloopa`, `ExplodingRabbitLogo`, or any non-background layer still carrying an uncropped full-sheet UV (`width > 100 && height > 100`).
+   - `bun run extract:check` now rejects manifests missing `HammerBro`, `Lakitu`, `BulletBill`, `Bloopa`, `ExplodingRabbitLogo`, or any non-background layer still carrying an uncropped full-sheet UV (`width > 100 && height > 100`).
 
 ---
 
