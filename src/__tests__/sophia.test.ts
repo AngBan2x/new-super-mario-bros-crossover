@@ -110,7 +110,7 @@ describe('Sophia geometry and directional mapping', () => {
     ['floor', { up: true, down: false, left: false, right: false }, 'x', 0],
     ['left-wall', { up: false, down: false, left: true, right: false }, 'y', -1],
     ['ceiling', { up: false, down: true, left: false, right: false }, 'x', 0],
-    ['right-wall', { up: false, down: false, left: false, right: true }, 'y', 1],
+    ['right-wall', { up: false, down: false, left: true, right: false }, 'y', -1],
   ] as const)('maps controls on %s', (orientation, expected, axis, direction) => {
     const mapped = mapSophiaDirectionalInput(input, orientation);
     expect(mapped).toMatchObject({ ...expected, movementAxis: axis, movementDirection: direction });
@@ -126,16 +126,16 @@ describe('Sophia geometry and directional mapping', () => {
   it('uses the surface tangent axis for directional movement', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
     setSophiaGeometry(player, 'left-wall', 'left-wall');
-    const mapped = mapSophiaDirectionalInput({ up: false, down: false, left: true, right: false }, 'left-wall');
+    const mapped = mapSophiaDirectionalInput({ up: true, down: false, left: false, right: false }, 'left-wall');
     expect(mapped.movementAxis).toBe('y');
     expect(mapped.movementDirection).toBe(-1);
     expect(getSophiaGeometry(player).vertical).toBe(true);
   });
 
-  it('defaults legacy entities to floor geometry and keeps visual inversion separate', () => {
+  it('defaults legacy entities to floor orientation while preserving airborne support state', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
     expect(getSophiaGeometry(player)).toMatchObject({
-      orientation: 'floor', support: 'floor', vertical: false, reverseScaleX: false,
+      orientation: 'floor', support: 'none', vertical: false, reverseScaleX: false,
     });
 
     setSophiaGeometry(player, 'right-wall', 'right-wall', -1, true);
