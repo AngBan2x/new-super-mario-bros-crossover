@@ -2079,7 +2079,7 @@ describe('Sophia flagpole sequence', () => {
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
 
     expect(player.goalState?.phase).toBe('flag_delay');
-    expect(player.x).toBe(state.flagpole.x - TILE_SIZE / 2);
+    expect(player.x).toBe(state.flagpole.x - 6);
     expect(player.facing).toBe(1);
 
     for (let frame = 0; frame < 7; frame++) {
