@@ -16,7 +16,7 @@ import {
   spawnStarBurst,
 } from './effects';
 import { InputSnapshot, isJustPressed } from './input';
-import { detachSophiaFromSurface, attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, evaluateSophiaGroundContact, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaVerticalWallClimb, getSophiaGeometry, getSophiaWorldHitbox, mapSophiaDirectionalInput, startSophiaWallTransition, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
+import { detachSophiaFromCeiling, detachSophiaFromSurface, attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, evaluateSophiaGroundContact, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaVerticalWallClimb, getSophiaGeometry, getSophiaWorldHitbox, mapSophiaDirectionalInput, startSophiaWallTransition, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
 import { nextUid } from './levels';
 
 export interface PhysicsCallbacks {
@@ -165,7 +165,7 @@ function resolveSophiaCeilingContact(state: GameState, player: HeroEntity): bool
       hasPlatformSupport: player.onPlatform, groundIsPlatform: false,
     });
     if (decision.action === 'detach') {
-      detachSophiaFromSurface(player);
+      detachSophiaFromCeiling(player);
       return true;
     }
   }

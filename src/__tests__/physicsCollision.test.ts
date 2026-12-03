@@ -292,7 +292,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
 
     expect(player.sophiaOrientation).toBe('floor');
-    expect(player.sophiaSupport).toBe('floor');
+    expect(player.sophiaSupport).toBe('none');
     expect(player.sophiaReverseScaleX).toBe(false);
     expect(player.y).toBe(231);
     expect(player.onGround).toBe(false);
