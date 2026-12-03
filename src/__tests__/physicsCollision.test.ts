@@ -911,6 +911,8 @@ describe('SWF hRect hitboxes & collision physics', () => {
     state.tiles[7][5] = makeTile('ground');
     state.tiles[8][5] = makeTile('ground');
     state.tiles[9][6] = makeTile('ground');
+    state.tiles[10][6] = makeTile('ground');
+    state.tiles[9][6] = makeTile('ground');
 
     updatePlayerPhysics(state, emptyInput({ down: true }), emptyInput(), 0.1, NOOP_CALLBACKS);
 
