@@ -166,6 +166,8 @@ function resolveSophiaCeilingContact(state: GameState, player: HeroEntity): bool
     });
     if (decision.action === 'detach') {
       detachSophiaFromCeiling(player);
+      // groundBelow() detaches from ST_CLIMB, whose original callback keeps onGround true.
+      player.onGround = true;
       return true;
     }
   }
