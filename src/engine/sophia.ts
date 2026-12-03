@@ -624,6 +624,215 @@ export interface SophiaSurfaceRect {
   bottom: number;
 }
 
+
+export interface SophiaHorizontalClimbEvaluation {
+  transition: 'left-wall' | 'right-wall' | null;
+  snapX: number | null;
+  stopHorizontalVelocity: boolean;
+  falseSupportRect: SophiaSurfaceRect | null;
+  path: 'normal' | 'inverted' | 'platform' | 'blocked' | 'none';
+}
+
+export interface SophiaHorizontalClimbEvaluationOptions {
+  orientation: 'floor' | 'ceiling';
+  x: number;
+  y: number;
+  centerX: number;
+  velocityX: number;
+  scaleX: number;
+  checkZeroVelocity: boolean;
+  input: Pick<SophiaDirectionalInput, 'up' | 'down' | 'left' | 'right'>;
+  getVisibleGround: (point: SophiaGridPoint) => SophiaSurfaceRect | null;
+  platform?: { left: number; width: number };
+  disallowWallTransition?: boolean;
+  tileSize?: number;
+}
+
+/** Evaluate the floor/ceiling branch of Sophia.checkWallsForClimb(). */
+export function evaluateSophiaHorizontalSurfaceClimb(
+  options: SophiaHorizontalClimbEvaluationOptions
+): SophiaHorizontalClimbEvaluation {
+  const {
+    orientation, x, y, centerX, velocityX, scaleX, checkZeroVelocity, input,
+    getVisibleGround, platform, disallowWallTransition = false, tileSize = 32,
+  } = options;
+  const empty: SophiaHorizontalClimbEvaluation = {
+    transition: null, snapX: null, stopHorizontalVelocity: false,
+    falseSupportRect: null, path: 'none',
+  };
+  const plan = getSophiaHorizontalSurfaceProbePlan(
+    orientation, x, y, velocityX, scaleX, checkZeroVelocity, input, tileSize
+  );
+  if (!plan) return empty;
+
+  const visible = (point: SophiaGridPoint) => getVisibleGround(point);
+  const centerOf = (rect: SophiaSurfaceRect) => (rect.left + rect.right) / 2;
+  const direction = plan.direction;
+  const allowTransition = !disallowWallTransition && plan.allowWallTransition;
+
+  if (platform) {
+    const edge = planSophiaPlatformEdgeAction(
+      orientation, x, platform.left, platform.width, direction, input
+    );
+    if (edge?.target) {
+      return {
+        transition: edge.target, snapX: null, stopHorizontalVelocity: true,
+        falseSupportRect: null, path: 'platform',
+      };
+    }
+    if (edge?.snapX !== null && edge?.snapX !== undefined) {
+      return {
+        transition: null, snapX: edge.snapX, stopHorizontalVelocity: true,
+        falseSupportRect: null, path: 'platform',
+      };
+    }
+  }
+
+  const onFloor = orientation === 'floor';
+  let falseSupportRect: SophiaSurfaceRect | null = null;
+  let support = visible(plan.directSupport);
+
+  if (!support && input.up) {
+    const adjacent = visible(plan.falseSupportProbe);
+    if (adjacent) {
+      const offset = onFloor ? tileSize : -tileSize;
+      falseSupportRect = {
+        left: adjacent.left, top: adjacent.top + offset,
+        right: adjacent.right, bottom: adjacent.bottom + offset,
+      };
+    }
+  }
+
+  if (!onFloor && !visible(plan.currentContact!) && !visible(plan.diagonalContact!)) {
+    const side = visible(plan.falseSupportProbe);
+    if (side) {
+      const back = visible({
+        x: plan.falseSupportProbe.x - tileSize * direction,
+        y: plan.falseSupportProbe.y,
+      });
+      if (!back) {
+        falseSupportRect = {
+          left: plan.falseSupportRect.x, top: plan.falseSupportRect.y,
+          right: plan.falseSupportRect.x + tileSize,
+          bottom: plan.falseSupportRect.y + tileSize,
+        };
+        if (allowTransition) {
+          return {
+            transition: direction > 0 ? 'right-wall' : 'left-wall',
+            snapX: null, stopHorizontalVelocity: true,
+            falseSupportRect, path: 'normal',
+          };
+        }
+        return {
+          transition: null, snapX: null, stopHorizontalVelocity: false,
+          falseSupportRect, path: 'blocked',
+        };
+      }
+    }
+  }
+
+  let normalSnapX: number | null = null;
+  let normalStop = false;
+  if (support || falseSupportRect) {
+    if (!onFloor && support) {
+      normalStop = true;
+      normalSnapX = plan.directSupport.x + (direction > 0 ? tileSize : 0) - 24 * direction;
+    }
+
+    const corner = visible(plan.normalCornerSpace);
+    const referenceX = support ? centerOf(support) :
+      (falseSupportRect!.left + falseSupportRect!.right) / 2;
+    const turnInput = onFloor
+      ? input.up && !input.down
+      : direction > 0 ? input.right && !input.left : input.left && !input.right;
+    if (!corner && allowTransition && turnInput && Math.abs(centerX - referenceX) > 20) {
+      return {
+        transition: direction > 0 ? 'right-wall' : 'left-wall',
+        snapX: null, stopHorizontalVelocity: true,
+        falseSupportRect, path: 'normal',
+      };
+    }
+
+    if (!onFloor && support) {
+      return {
+        transition: null, snapX: normalSnapX, stopHorizontalVelocity: normalStop,
+        falseSupportRect, path: 'normal',
+      };
+    }
+    if (onFloor && velocityX !== 0 && !falseSupportRect) {
+      return {
+        transition: null, snapX: null, stopHorizontalVelocity: false,
+        falseSupportRect, path: 'normal',
+      };
+    }
+  }
+
+  if (visible(plan.invertedDiagonal)) {
+    return {
+      ...empty, snapX: normalSnapX, stopHorizontalVelocity: normalStop,
+      falseSupportRect, path: support || falseSupportRect ? 'normal' : 'none',
+    };
+  }
+
+  support = visible(plan.invertedSupport);
+  if (!support) {
+    return {
+      ...empty, snapX: normalSnapX, stopHorizontalVelocity: normalStop,
+      falseSupportRect, path: support || falseSupportRect ? 'normal' : 'none',
+    };
+  }
+
+  let gap = visible(plan.invertedGap);
+  if (!gap) gap = visible(plan.invertedSecondGap);
+  if (input.up && !gap) {
+    const twoTile = visible(plan.invertedTwoTileGap);
+    if (twoTile && !visible(plan.invertedTwoTileBackCheck)) {
+      return {
+        ...empty, snapX: normalSnapX, stopHorizontalVelocity: normalStop,
+        falseSupportRect, path: 'blocked',
+      };
+    }
+    gap = null;
+  }
+
+  if (gap && !input.down) {
+    return {
+      ...empty, snapX: normalSnapX, stopHorizontalVelocity: normalStop,
+      falseSupportRect, path: support || falseSupportRect ? 'normal' : 'none',
+    };
+  }
+  if (Math.abs(centerX - centerOf(support)) >= 30) {
+    return {
+      ...empty, snapX: normalSnapX, stopHorizontalVelocity: normalStop,
+      falseSupportRect, path: support || falseSupportRect ? 'normal' : 'none',
+    };
+  }
+
+  const invertedTurnInput = onFloor
+    ? input.down && !input.up
+    : direction > 0 ? input.right && !input.left : input.left && !input.right;
+  if (allowTransition && invertedTurnInput) {
+    return {
+      transition: direction > 0 ? 'left-wall' : 'right-wall',
+      snapX: null, stopHorizontalVelocity: true,
+      falseSupportRect, path: 'inverted',
+    };
+  }
+
+  if (!onFloor) {
+    return {
+      transition: null,
+      snapX: plan.invertedDiagonal.x + (direction < 0 ? tileSize : 0) - 8 * direction,
+      stopHorizontalVelocity: true, falseSupportRect, path: 'inverted',
+    };
+  }
+
+  return {
+    transition: null, snapX: null, stopHorizontalVelocity: false,
+    falseSupportRect, path: 'inverted',
+  };
+}
+
 export interface SophiaWallTransitionPlan {
   orientation: SophiaOrientation;
   reverseScaleX: boolean;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
-import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
+import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
 
 
 describe('Sophia surface camera offset events', () => {
@@ -441,6 +441,55 @@ describe('Sophia vertical wall climb evaluation', () => {
       .toMatchObject({ transition: 'floor', path: 'inverted' });
     expect(evaluate({ centerY: 240, getVisibleGround: getGround }))
       .toMatchObject({ transition: null, snapY: null, path: 'none' });
+  });
+});
+
+
+
+describe('Sophia horizontal floor and ceiling evaluation', () => {
+  const evaluate = (overrides: Partial<Parameters<typeof evaluateSophiaHorizontalSurfaceClimb>[0]> = {}) =>
+    evaluateSophiaHorizontalSurfaceClimb({
+      orientation: 'ceiling', x: 100, y: 192, centerX: 100,
+      velocityX: 185, scaleX: 1, checkZeroVelocity: false,
+      input: { up: false, down: false, left: false, right: true },
+      getVisibleGround: () => null, ...overrides,
+    });
+
+  it('snaps ceiling support to the original 24px offset', () => {
+    const result = evaluate({
+      getVisibleGround: point => point.x === 96 && point.y === 192
+        ? { left: 96, top: 192, right: 128, bottom: 224 } : null,
+    });
+    expect(result).toMatchObject({
+      transition: null, snapX: 104, stopHorizontalVelocity: true, path: 'normal',
+    });
+  });
+
+  it('requires the up button and a clear corner for a normal floor-to-wall turn', () => {
+    const getGround = (point: { x: number; y: number }) =>
+      point.x === 96 && point.y === 160
+        ? { left: 96, top: 160, right: 128, bottom: 192 } : null;
+    expect(evaluate({
+      orientation: 'floor', y: 192, centerX: 140,
+      input: { up: true, down: false, left: false, right: true },
+      getVisibleGround: getGround,
+    })).toMatchObject({ transition: 'right-wall', path: 'normal' });
+    expect(evaluate({
+      orientation: 'floor', y: 192, centerX: 140,
+      input: { up: false, down: false, left: false, right: true },
+      getVisibleGround: getGround,
+    })).toMatchObject({ transition: null, path: 'normal' });
+  });
+
+  it('uses the platform edge branch before grid support', () => {
+    expect(evaluate({
+      orientation: 'floor', y: 192, x: 120, platform: { left: 64, width: 64 },
+      input: { up: false, down: true, left: false, right: true },
+    })).toMatchObject({ transition: 'left-wall', path: 'platform' });
+    expect(evaluate({
+      orientation: 'ceiling', x: 120, platform: { left: 64, width: 64 },
+      input: { up: false, down: false, left: false, right: false },
+    })).toMatchObject({ transition: null, snapX: 120, path: 'platform' });
   });
 });
 
