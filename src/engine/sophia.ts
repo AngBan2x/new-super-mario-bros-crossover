@@ -529,10 +529,11 @@ export function evaluateSophiaVerticalWallClimb(
           }
         }
         return {
-          transition: null, snapY: movingUp
-            ? falseSupportRect.bottom + 24
-            : falseSupportRect.top - 24,
-          stopVerticalVelocity: true, falseSupportRect, path: 'blocked',
+          transition: null,
+          snapY: null,
+          stopVerticalVelocity: false,
+          falseSupportRect,
+          path: 'blocked',
         };
       }
     }
