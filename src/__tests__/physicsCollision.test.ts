@@ -1613,8 +1613,10 @@ describe('Sophia oriented jump integration', () => {
   it('keeps Sophia gravity disabled underwater and caps passive descent at 250', () => {
     const state = createTestState('sophia');
     const player = state.player;
+    state.areaType = 'water';
     player.inWater = true;
     player.onGround = false;
+    player.y = 300;
     player.vy = 300;
 
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
