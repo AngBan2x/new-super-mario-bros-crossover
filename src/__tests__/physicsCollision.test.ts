@@ -279,6 +279,33 @@ describe('SWF hRect hitboxes & collision physics', () => {
     }
   });
 
+  it('attaches Sophia to the underside of a moving platform when jumping upward with both upgrades', () => {
+    const state = createTestState('sophia', 20, 15);
+    const player = state.player;
+    player.x = 160;
+    player.y = 270;
+    player.vy = -600;
+    player.onGround = false;
+    player.onPlatform = false;
+    player.jumpRise = true;
+    player.upgrades.push('UPG_wallClimb', 'UPG_ceilingClimb');
+    setSophiaGeometry(player, 'floor', 'none');
+    state.platforms.push({
+      id: 'ceiling-platform',
+      x: 128, y: 200, width: 64, height: 32,
+      vx: 0, vy: 0, baseX: 128, baseY: 200,
+      platformType: 'moving', phase: 0, falling: false, triggered: false,
+    });
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.025, NOOP_CALLBACKS);
+
+    expect(player.sophiaOrientation).toBe('ceiling');
+    expect(player.sophiaSupport).toBe('ceiling');
+    expect(player.onPlatform).toBe(true);
+    expect(player.standingPlatformId).toBe('ceiling-platform');
+    expect(player.y).toBe(232);
+  });
+
   it('attaches Sophia to the ceiling on an upgraded upward ground contact', () => {
     const state = createTestState('sophia', 20, 15);
     const player = state.player;

@@ -1637,6 +1637,51 @@ export function updatePlayerPhysics(
         }
       }
 
+      if (p.type === 'sophia' && sophiaGeometry?.orientation === 'floor' && !p.onPlatform) {
+        const hitbox = getSophiaWorldHitbox(p);
+        for (const platform of state.platforms) {
+          const platformBottom = platform.y + platform.height;
+          const previousHead = prevY - p.height;
+          const currentHead = p.y - p.height;
+          const horizontalOverlap = hitbox.right > platform.x && hitbox.left < platform.x + platform.width;
+          if (!horizontalOverlap || previousHead < platformBottom || currentHead > platformBottom) continue;
+
+          const decision = evaluateSophiaGroundContact({
+            kind: 'above',
+            orientation: 'floor',
+            groundVisible: true,
+            onGround: false,
+            underWater: p.inWater,
+            jumpRise: p.jumpRise,
+            velocityY: p.vy,
+            downInput: directionalInput.down,
+            engagedHover: p.sophiaHovering,
+            canAttachToCeiling: canSophiaTransitionToSurface(p, 'ceiling'),
+            jumped: p.jumpRise,
+            groundBottom: platformBottom,
+            groundIsPlatform: true,
+          });
+          if (
+            decision.action === 'attach-ceiling' &&
+            attachSophiaToSurfaceImmediately(
+              p,
+              'ceiling',
+              { left: platform.x, top: platform.y, right: platform.x + platform.width, bottom: platformBottom },
+              { id: platform.id, x: platform.x, y: platform.y }
+            )
+          ) {
+            candidates.length = 0;
+            break;
+          }
+
+          p.y = decision.snapY ?? platformBottom + p.height;
+          p.vy = 0;
+          if (decision.setJumpRiseFalse) p.jumpRise = false;
+          candidates.length = 0;
+          break;
+        }
+      }
+
       if (candidates.length > 0 && p.type === 'sophia' && sophiaGeometry?.orientation === 'floor') {
         const nearestCol = candidates.reduce((best, candidate) =>
           Math.abs(candidate * TILE_SIZE + TILE_SIZE / 2 - p.x) <
@@ -1668,38 +1713,6 @@ export function updatePlayerPhysics(
               candidates.length = 0;
             }
           }
-        }
-      }
-
-      if (candidates.length > 0 && p.type === 'sophia' && sophiaGeometry?.orientation === 'floor') {
-        const nearestCol = candidates.reduce((best, candidate) =>
-          Math.abs(candidate * TILE_SIZE + TILE_SIZE / 2 - p.x) <
-          Math.abs(best * TILE_SIZE + TILE_SIZE / 2 - p.x) ? candidate : best
-        );
-        const point = { x: nearestCol * TILE_SIZE, y: headRow * TILE_SIZE };
-        const ground = getSophiaVisibleGridGround(state, point);
-        if (ground) {
-          const decision = evaluateSophiaGroundContact({
-            kind: 'above',
-            orientation: 'floor',
-            groundVisible: true,
-            onGround: false,
-            underWater: p.inWater,
-            jumpRise: p.jumpRise,
-            velocityY: p.vy,
-            downInput: directionalInput.down,
-            engagedHover: p.sophiaHovering,
-            canAttachToCeiling: canSophiaTransitionToSurface(p, 'ceiling'),
-            jumped: p.jumpRise,
-            groundBottom: point.y + TILE_SIZE,
-          });
-          if (
-            decision.action === 'attach-ceiling' &&
-            attachSophiaToSurfaceImmediately(p, 'ceiling', {
-              left: point.x, top: point.y,
-              right: point.x + TILE_SIZE, bottom: point.y + TILE_SIZE,
-            })
-          ) candidates.length = 0;
         }
       }
 

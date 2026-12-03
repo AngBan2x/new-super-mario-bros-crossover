@@ -132,3 +132,11 @@
 - La HRect orientada se usa en colisiones recibidas, enemigos, firebars, proyectiles enemigos, recogidas e interacciones; el cañón usa los controles, offsets y velocidad originales.
 - **Pendiente:** adhesión al techo desde la cara inferior de plataformas móviles, validación visual en navegador y comparación final de cámara/animaciones con el SWF original.
 - Código: `a02f52950bd617e3683c74d6021ad10b95484054`. CI: **153 pruebas aprobadas**, TypeScript y build correctos.
+
+
+## Contacto ascendente con plataformas
+
+- Sophia puede adherirse al techo de una plataforma móvil desde abajo al cruzar su cara inferior durante un movimiento ascendente, si posee ambas mejoras y cumple las condiciones de `groundAbove()`.
+- La adhesión conserva el ID y la posición de soporte para el carry posterior.
+- Sin las condiciones de adhesión, se resuelve el contacto inferior sin atravesar la plataforma.
+- Se añadió una prueba de integración para el contacto ascendente con plataforma.

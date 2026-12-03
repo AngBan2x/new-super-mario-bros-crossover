@@ -302,3 +302,8 @@ Las plataformas móviles ahora continúan actualizándose durante la transición
 - HRect orientada para colisiones recibidas, recogidas e interacciones; cañón con remapeo y offsets SWF.
 - Pendiente: adhesión desde la cara inferior de plataformas al techo, prueba visual del usuario y comparación final de cámara/animaciones.
 - CI: 153 pruebas aprobadas, TypeScript y build correctos.
+
+
+## Adhesión al techo desde la cara inferior de plataformas (3 de diciembre)
+
+Se conectó `groundAbove()` al contacto ascendente con la cara inferior de plataformas móviles. Se exige solapamiento horizontal y cruce real del borde inferior durante movimiento ascendente; el evaluador mantiene las mismas condiciones de upgrades, velocidad, down y hover que para tiles. Si se permite la adhesión, Sophia se coloca en el borde inferior de la plataforma y conserva su ID/posición como soporte persistente. Si no se permite, se resuelve el golpe inferior sin atravesar la plataforma. También se eliminó un bloque duplicado de evaluación de contacto con tiles.
