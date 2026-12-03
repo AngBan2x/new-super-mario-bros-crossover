@@ -602,6 +602,9 @@ export interface PickupEntity {
   bounces: boolean;
   gravityScale: number;
   age: number;
+  /** Optional original drop lifetime: fadeAt begins alpha reduction; expiresAt removes it. */
+  fadeAt?: number;
+  expiresAt?: number;
   collected: boolean;
 }
 
