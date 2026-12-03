@@ -2060,3 +2060,32 @@ describe('Sophia missile infinite-ammo cheat', () => {
     expect(state.player.sophiaMissileAmmo).toBe(0);
   });
 });
+
+
+describe('Sophia flagpole sequence', () => {
+  it('keeps the inherited left-edge pole anchor and right-facing pose', () => {
+    const state = createTestState('sophia');
+    state.flagpole = {
+      x: 240,
+      topY: 32,
+      bottomY: state.worldHeight,
+      flagY: 48,
+      triggered: true,
+    };
+    const player = state.player;
+    player.goalState = { phase: 'sliding', timer: 0, flagY: 48 };
+    player.y = state.worldHeight - TILE_SIZE * 1.25;
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.goalState?.phase).toBe('flag_delay');
+    expect(player.x).toBe(state.flagpole.x - TILE_SIZE / 2);
+    expect(player.facing).toBe(1);
+
+    for (let frame = 0; frame < 7; frame++) {
+      updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+    }
+    expect(player.goalState?.phase).toBe('walking');
+    expect(player.facing).toBe(1);
+  });
+});
