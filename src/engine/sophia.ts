@@ -195,6 +195,78 @@ export function finishSophiaWallTransitionOffset(player: HeroEntity): void {
 }
 
 
+
+export interface SophiaSurfaceRect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+export interface SophiaWallTransitionPlan {
+  orientation: SophiaOrientation;
+  reverseScaleX: boolean;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  frameCount: 8 | 9;
+}
+
+/**
+ * Translate Sophia.wallTransStart() destination calculations into a pure plan.
+ * The rectangle is the target Ground/HRect bounds; the caller remains
+ * responsible for upgrade checks, surface probes, and starting the timer.
+ */
+export function planSophiaWallTransition(
+  from: SophiaOrientation,
+  to: SophiaOrientation,
+  ground: SophiaSurfaceRect,
+  inverted = false
+): SophiaWallTransitionPlan | null {
+  const offset = inverted ? 8 : 24;
+  const speed = 185;
+  const frameCount = inverted ? 9 : 8;
+  let x = 0;
+  let y = 0;
+  let vx = 0;
+  let vy = 0;
+
+  if (to === 'left-wall' || to === 'right-wall') {
+    if (from !== 'floor' && from !== 'ceiling') return null;
+    x = to === 'left-wall' ? ground.right : ground.left;
+    if (from === 'floor') {
+      y = inverted ? ground.top + offset : ground.bottom - offset;
+      vy = inverted ? speed : -speed;
+    } else {
+      y = inverted ? ground.bottom - offset : ground.top + offset;
+      vy = inverted ? -speed : speed;
+    }
+  } else if (to === 'floor' || to === 'ceiling') {
+    if (from !== 'left-wall' && from !== 'right-wall') return null;
+    y = to === 'floor' ? ground.top : ground.bottom;
+    if (from === 'left-wall') {
+      x = inverted ? ground.right - offset : ground.left + offset;
+      vx = inverted ? -speed : speed;
+    } else {
+      x = inverted ? ground.left + offset : ground.right - offset;
+      vx = inverted ? speed : -speed;
+    }
+  } else {
+    return null;
+  }
+
+  return {
+    orientation: to,
+    reverseScaleX: to === 'right-wall' || to === 'ceiling',
+    x,
+    y,
+    vx,
+    vy,
+    frameCount,
+  };
+}
+
 export interface SophiaLocalHitbox {
   left: number;
   top: number;

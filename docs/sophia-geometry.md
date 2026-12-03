@@ -169,3 +169,14 @@ Se añadió una prueba de física que coloca a Sophia en una pared izquierda, ha
 
 
 **Nota de integración (estado actual):** `setSophiaGeometry()` todavía no tiene un punto de llamada desde la simulación de juego. Por ello, las nuevas ramas de colisión están cubiertas por pruebas que configuran explícitamente la orientación, pero la partida normal aún no inicia adhesiones ni transiciones a paredes/techo. Esta etapa prepara y verifica el resolver orientado; no afirma que el jugador ya pueda recorrer paredes en runtime.
+
+
+## Destinos de transición extraídos de wallTransStart()
+
+Se añadió `planSophiaWallTransition()` como traducción pura de los cálculos de destino de `Sophia.wallTransStart()`. Recibe la orientación de origen, la cara de destino y los límites mundiales del bloque; devuelve punto de registro final, velocidad tangencial, inversión visual y duración (8 frames normal / 9 invertida).
+
+La tabla de cálculo reproduce los offsets del original: 24 px en transición normal y 8 px en transición invertida, con velocidad tangencial de 185 px/s. Para paredes laterales el punto normal se ancla a `ground.right` (pared izquierda) o `ground.left` (pared derecha); para suelo/techo se ancla a `ground.top` o `ground.bottom`. El eje tangencial y el signo de velocidad dependen de la orientación anterior y de si la transición es invertida.
+
+La función rechaza pares de orientaciones que el bloque de código original no contempla (suelo↔techo y pared↔pared). No inicia por sí misma una transición: los requisitos `UPG_wallClimb` / `UPG_ceilingClimb`, la detección de soporte, el temporizador de 25 ms y los callbacks de colisión siguen siendo responsabilidad de la integración de runtime. Las pruebas cubren los ocho sentidos válidos y ambos tipos de transición.
+
+**Alcance:** esto verifica la aritmética del destino, no activa todavía la escalada durante la partida.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
-import { beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
+import { planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
 
 
 describe('Sophia surface camera offset events', () => {
@@ -179,5 +179,31 @@ describe('Sophia oriented HRect transform', () => {
     }, 'left-wall');
 
     expect(bounds).toEqual({ left: 196, top: 138, right: 228, bottom: 170 });
+  });
+});
+
+
+describe('Sophia wall transition destination', () => {
+  const ground = { left: 64, top: 96, right: 96, bottom: 128 };
+
+  it.each([
+    ['floor', 'left-wall', false, { x: 96, y: 104, vx: 0, vy: -185, reverseScaleX: false, frameCount: 8 }],
+    ['floor', 'right-wall', false, { x: 64, y: 104, vx: 0, vy: -185, reverseScaleX: true, frameCount: 8 }],
+    ['floor', 'left-wall', true, { x: 96, y: 104, vx: 0, vy: 185, reverseScaleX: false, frameCount: 9 }],
+    ['ceiling', 'right-wall', false, { x: 64, y: 120, vx: 0, vy: 185, reverseScaleX: true, frameCount: 8 }],
+    ['left-wall', 'ceiling', false, { x: 88, y: 128, vx: 185, vy: 0, reverseScaleX: true, frameCount: 8 }],
+    ['right-wall', 'ceiling', true, { x: 72, y: 128, vx: 185, vy: 0, reverseScaleX: true, frameCount: 9 }],
+    ['left-wall', 'floor', true, { x: 88, y: 96, vx: -185, vy: 0, reverseScaleX: false, frameCount: 9 }],
+    ['right-wall', 'floor', false, { x: 72, y: 96, vx: -185, vy: 0, reverseScaleX: false, frameCount: 8 }],
+  ] as const)('plans %s to %s (inverted=%s)', (from, to, inverted, expected) => {
+    expect(planSophiaWallTransition(from, to, ground, inverted)).toMatchObject({
+      orientation: to,
+      ...expected,
+    });
+  });
+
+  it('rejects transitions between surfaces that are not adjacent in the original state machine', () => {
+    expect(planSophiaWallTransition('floor', 'ceiling', ground)).toBeNull();
+    expect(planSophiaWallTransition('left-wall', 'right-wall', ground)).toBeNull();
   });
 });
