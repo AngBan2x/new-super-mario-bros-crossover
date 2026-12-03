@@ -1097,6 +1097,16 @@ export default function InGameMenus({
               }
             />
             <ToggleRow
+              label="Sophia Classic Weapon"
+              value={settings.sophiaWeapon === 'homing_missile' ? 'Homing Missile' : 'Triple Missile'}
+              onClick={() =>
+                onUpdateSettings((p) => ({
+                  ...p,
+                  sophiaWeapon: p.sophiaWeapon === 'homing_missile' ? 'triple_missile' : 'homing_missile',
+                }))
+              }
+            />
+            <ToggleRow
               label="Game Boy Palette"
               value={settings.gameBoyFilter ? 'On' : 'Off'}
               onClick={() => onUpdateSettings((p) => ({ ...p, gameBoyFilter: !p.gameBoyFilter }))}

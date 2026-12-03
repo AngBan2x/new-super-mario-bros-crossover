@@ -515,6 +515,7 @@ export const DEFAULT_SETTINGS: GameSettingsState = {
   sfxVolume: 0.75,
   bgmVolume: 0.45,
   classicUpgrades: true,
+  sophiaWeapon: 'triple_missile',
   classicSpecialInput: false,
   tutorials: true,
   cheatNotify: true,

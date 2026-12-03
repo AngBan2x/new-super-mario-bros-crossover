@@ -1306,6 +1306,7 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       break;
     }
     case 'fireFlower': {
+      const hadFireFlower = p.powerTier === 2;
       p.powerTier = 2;
       p.hp = p.maxHp;
       if (p.type !== 'sophia') p.ammo = Math.min(p.maxAmmo, p.ammo + 15);
@@ -1351,8 +1352,18 @@ export function applyPickupToHero(state: GameState, kind: string): void {
           addUpgrade(p, 'crusher');
           addUpgrade(p, 'UPG_wallClimb');
           addUpgrade(p, 'UPG_ceilingClimb');
-          unlockWeapon(p, 'sophia_missile');
-          if (p.subWeapon === 'none' || p.subWeapon === 'sophia_missile') p.subWeapon = 'sophia_missile';
+          const weapon = state.settingsSnapshot.sophiaWeapon === 'homing_missile'
+            ? 'homing_missile'
+            : 'sophia_missile';
+          unlockWeapon(p, weapon);
+          if (p.subWeapon === 'none' || p.subWeapon === weapon) p.subWeapon = weapon;
+          if (hadFireFlower) {
+            if (weapon === 'homing_missile') {
+              p.sophiaHomingMissileAmmo = Math.min(20, (p.sophiaHomingMissileAmmo ?? 0) + 4);
+            } else {
+              p.sophiaMissileAmmo = Math.min(60, (p.sophiaMissileAmmo ?? 0) + 12);
+            }
+          }
         } else {
           p.subWeapon = 'homing_missile';
           unlockWeapon(p, 'homing_missile');

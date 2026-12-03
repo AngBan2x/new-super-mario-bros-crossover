@@ -649,6 +649,8 @@ export interface GameSettingsState {
   sfxVolume: number;
   bgmVolume: number;
   classicUpgrades: boolean;
+  /** Original GameSettings.sophiaWeapon preference for classic Fire Flower upgrades. */
+  sophiaWeapon: 'triple_missile' | 'homing_missile';
   classicSpecialInput: boolean;
   tutorials: boolean;
   cheatNotify: boolean;

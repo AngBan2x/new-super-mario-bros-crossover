@@ -1731,6 +1731,41 @@ describe('Sophia classic power-up mapping', () => {
     expect(state.player.unlockedWeapons).toContain('sophia_missile');
   });
 
+  it('uses the configured classic weapon for Sophia Fire Flower upgrades and duplicate ammo', () => {
+    const state = createTestState('sophia');
+    state.settingsSnapshot = {
+      ...DEFAULT_SETTINGS,
+      classicUpgrades: true,
+      sophiaWeapon: 'homing_missile',
+    };
+
+    applyPickupToHero(state, 'fireFlower');
+    expect(state.player.subWeapon).toBe('homing_missile');
+    expect(state.player.unlockedWeapons).toContain('homing_missile');
+    expect(state.player.unlockedWeapons).not.toContain('sophia_missile');
+
+    applyPickupToHero(state, 'fireFlower');
+    expect(state.player.sophiaHomingMissileAmmo).toBe(7);
+    expect(state.player.sophiaMissileAmmo).toBe(9);
+  });
+
+  it('caps duplicate classic triple-missile Fire Flower ammo at the original maximum', () => {
+    const state = createTestState('sophia');
+    state.settingsSnapshot = {
+      ...DEFAULT_SETTINGS,
+      classicUpgrades: true,
+      sophiaWeapon: 'triple_missile',
+    };
+    state.player.sophiaMissileAmmo = 55;
+
+    applyPickupToHero(state, 'fireFlower');
+    applyPickupToHero(state, 'fireFlower');
+
+    expect(state.player.subWeapon).toBe('sophia_missile');
+    expect(state.player.sophiaMissileAmmo).toBe(60);
+    expect(state.player.sophiaHomingMissileAmmo).toBe(3);
+  });
+
   it('removes only Fire Flower upgrades on damage while preserving permanent missile weapons', () => {
     const state = createTestState('sophia');
     applyPickupToHero(state, 'fireFlower');
