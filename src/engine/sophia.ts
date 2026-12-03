@@ -35,8 +35,11 @@ export function getSophiaRenderPose(
   // Sophia.checkState() resets the base and wheels to their water poses in
   // classic mode or after the fixed jump segment ends.
   const waterBaseReset = player.inWater && (classicMode || !player.jumpRise);
-  let baseFrame = waterBaseReset ? 'horz' : player.aimY < 0 ? 'up' : 'horz';
-  if (!waterBaseReset && player.aimY >= 0 && (player.sophiaTurnTimer ?? 0) > 0) {
+  const aimUpProgress = player.sophiaAimUpProgress ?? (player.aimY < 0 ? 1 : 0);
+  let baseFrame = waterBaseReset ? 'horz'
+    : aimUpProgress >= 1 ? 'up'
+      : aimUpProgress > 0 ? 'diag' : 'horz';
+  if (!waterBaseReset && aimUpProgress === 0 && (player.sophiaTurnTimer ?? 0) > 0) {
     // SophiaBase.checkFrame() advances turnStart -> turn-2 -> turnEnd/horz.
     baseFrame = (player.sophiaTurnTimer ?? 0) > 0.06 ? 'turnStart' : 'turn-2';
   }
@@ -76,9 +79,7 @@ export function getSophiaRenderPose(
   const wheelFrame = wheelCycle[player.walkFrame % wheelCycle.length];
   const baseOffsetY = waterBaseReset
     ? 0
-    : baseFrame === 'up'
-      ? -12
-      : !player.onGround && player.vy >= 0 ? 2 : 0;
+    : -12 * aimUpProgress + (!player.onGround && player.vy >= 0 ? 2 : 0);
   return {
     baseFrame,
     frontWheelFrame: wheelFrame,
@@ -90,8 +91,8 @@ export function getSophiaRenderPose(
     wheelOffsetY: !waterBaseReset && !player.sophiaHovering &&
       (player.jumpRise || (!player.onGround && player.vy < 0)) ? 8 : 0,
     // Sophia.movePartsTmrHandler() shifts the wheels inward by 6px in the up-aim pose.
-    frontWheelOffsetX: baseFrame === 'up' ? -6 : 0,
-    backWheelOffsetX: baseFrame === 'up' ? 6 : 0,
+    frontWheelOffsetX: -6 * aimUpProgress,
+    backWheelOffsetX: 6 * aimUpProgress,
   };
 }
 
