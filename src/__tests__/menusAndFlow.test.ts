@@ -140,7 +140,7 @@ describe('Mario flagpole camera override', () => {
     const st = makeCheatedState({});
     st.player.x = 400;
     st.player.vx = 0;
-    st.player.goalState = { phase: 'flag_delay', timer: 0.3 };
+    st.player.goalState = { phase: 'flag_delay', timer: 0.3, flagY: 0 };
     st.cameraX = 100;
 
     updateGameState(st, EMPTY_INPUT, EMPTY_INPUT, 1 / 60, {
