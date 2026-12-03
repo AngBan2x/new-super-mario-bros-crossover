@@ -64,8 +64,9 @@ describe('Sophia base and wheel render pose', () => {
     expect(getSophiaRenderPose(player, 0)).toMatchObject({ wheelOffsetY: 0, baseOffsetY: 2 });
   });
 
-  it('uses the original up-facing base offset', () => {
+  it('uses the original up-facing base offset on the ground', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
+    player.onGround = true;
     player.aimY = -1;
     player.sophiaAimUpProgress = 1;
     expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(-12);
