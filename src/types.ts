@@ -429,6 +429,9 @@ export interface HeroEntity {
   sophiaHovering: boolean;
   sophiaJumpReleased: boolean;
   sophiaWheelTimer?: number;
+  /** SophiaBase bounce timer/offset from BASE_VERT_TMR while moving on a surface. */
+  sophiaBaseBounceTimer?: number;
+  sophiaBaseBounceOffsetY?: 0 | 2;
   sophiaHoverDrainTimer: number;
   sophiaHoverRechargeTimer: number;
   /** Generic weapon/ammo resource (hearts, missiles, energy, ninjitsu). */
