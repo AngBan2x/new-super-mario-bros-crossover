@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
-import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaGroundContact, getSophiaRenderTransform, startSophiaWallTransition, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
+import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaGroundContact, getSophiaRenderTransform, startSophiaWallTransition, attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
 
 
 describe('Sophia surface camera offset events', () => {
@@ -147,6 +147,38 @@ describe('Sophia geometry and directional mapping', () => {
 });
 
 
+
+
+describe('Sophia immediate surface attachment', () => {
+  it('attaches from floor to ceiling with the original inverted scale', () => {
+    const player = createHeroEntity('sophia', 0, 120, 100);
+    player.upgrades.push('UPG_wallClimb', 'UPG_ceilingClimb');
+    player.vx = 90;
+    setSophiaGeometry(player, 'floor', 'floor');
+    expect(attachSophiaToSurfaceImmediately(
+      player, 'ceiling', { left: 96, top: 128, right: 128, bottom: 160 }
+    )).toBe(true);
+    expect(player).toMatchObject({
+      x: 120, y: 160, vx: 90, vy: 0, sophiaOrientation: 'ceiling',
+      sophiaSupport: 'ceiling', sophiaReverseScaleX: true, sophiaScaleX: -1,
+      onGround: true, jumpRise: false,
+    });
+  });
+
+  it('attaches between opposite walls, preserving tangential velocity and requiring the wall upgrade', () => {
+    const player = createHeroEntity('sophia', 0, 100, 180);
+    setSophiaGeometry(player, 'left-wall', 'left-wall');
+    player.vy = 120;
+    const ground = { left: 160, top: 160, right: 192, bottom: 192 };
+    expect(attachSophiaToSurfaceImmediately(player, 'right-wall', ground)).toBe(false);
+    player.upgrades.push('UPG_wallClimb');
+    expect(attachSophiaToSurfaceImmediately(player, 'right-wall', ground)).toBe(true);
+    expect(player).toMatchObject({
+      x: 160, y: 180, vx: 0, vy: 120, sophiaOrientation: 'right-wall',
+      sophiaSupport: 'right-wall', sophiaReverseScaleX: true, sophiaScaleX: -1,
+    });
+  });
+});
 
 describe('Sophia wall transition state machine', () => {
   it('starts at the original normal offset and completes after eight 25ms timer events', () => {

@@ -1127,6 +1127,50 @@ export function startSophiaWallTransition(
   return plan;
 }
 
+
+/** Immediate activateAttachToWall() path used by groundOnSide()/groundAbove(). */
+export function attachSophiaToSurfaceImmediately(
+  player: HeroEntity,
+  target: 'left-wall' | 'right-wall' | 'ceiling',
+  ground: SophiaSurfaceRect
+): boolean {
+  if (!canSophiaTransitionToSurface(player, target)) return false;
+  const current = getSophiaGeometry(player);
+  const oldX = player.x;
+  const nextScaleX = current.scaleX === 1 ? -1 : 1;
+
+  if (target === 'ceiling') {
+    if (current.orientation !== 'floor') return false;
+    player.y = ground.bottom;
+    player.vy = 0;
+  } else {
+    if (
+      (target === 'left-wall' && current.orientation !== 'right-wall') ||
+      (target === 'right-wall' && current.orientation !== 'left-wall')
+    ) return false;
+    player.x = target === 'left-wall' ? ground.right : ground.left;
+    player.vx = 0;
+  }
+
+  setSophiaGeometry(
+    player,
+    target,
+    target,
+    nextScaleX,
+    target === 'right-wall' || target === 'ceiling'
+  );
+  player.onGround = true;
+  player.onPlatform = false;
+  player.standingPlatformId = undefined;
+  player.standingPlatformX = undefined;
+  player.standingPlatformY = undefined;
+  player.jumpRise = false;
+  player.jumpTargetY = undefined;
+  player.jumpMinY = undefined;
+  recordSophiaSurfaceReposition(player, oldX, player.x);
+  return true;
+}
+
 export interface SophiaLocalHitbox {
   left: number;
   top: number;
