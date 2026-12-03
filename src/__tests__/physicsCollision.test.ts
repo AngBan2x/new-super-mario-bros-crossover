@@ -1696,6 +1696,44 @@ describe('Sophia secondary missile behavior', () => {
     expect(state.projectiles[0].targetEnemyId).toBe(shell.id);
   });
 
+  it('rotates a homing missile toward its target rather than along its momentum', () => {
+    const state = createTestState('sophia');
+    const target = makeEnemy('goomba', 300, 320);
+    state.enemies.push(target);
+    state.projectiles.push({
+      id: 'homing-bearing', owner: 'player', kind: 'homing_missile',
+      x: 250, y: 400, vx: -200, vy: 0, width: 24, height: 14,
+      damage: 3, facing: -1, age: 0, maxAge: 12, bounces: 0,
+      gravityScale: 0, properties: [], targetEnemyId: target.id,
+      missileSpeed: 120, inactiveTimer: 0,
+    });
+
+    updateProjectiles(state, 1 / 60);
+
+    const expectedBearing = Math.atan2(target.y - target.height / 2 - 400, target.x - 250) * 180 / Math.PI;
+    expect(state.projectiles[0].rotationDeg).toBeCloseTo(expectedBearing);
+  });
+
+  it('keeps its momentum while a homing missile is inactive and searching for a target', () => {
+    const state = createTestState('sophia');
+    state.projectiles.push({
+      id: 'homing-inactive-coast', owner: 'player', kind: 'homing_missile',
+      x: 250, y: 400, vx: 100, vy: -20, width: 24, height: 14,
+      damage: 3, facing: 1, age: 0, maxAge: 12, bounces: 0,
+      gravityScale: 0, properties: [], targetEnemyId: 'missing-target',
+      missileSpeed: 120, inactiveTimer: 0,
+    });
+
+    updateProjectiles(state, 0.1);
+
+    expect(state.projectiles).toHaveLength(1);
+    expect(state.projectiles[0].targetEnemyId).toBeUndefined();
+    expect(state.projectiles[0].vx).toBe(100);
+    expect(state.projectiles[0].vy).toBe(-20);
+    expect(state.projectiles[0].x).toBe(260);
+    expect(state.projectiles[0].y).toBe(398);
+  });
+
   it('keeps a homing missile active beyond the generic projectile lifetime while its target remains valid', () => {
     const state = createTestState('sophia');
     const target = makeEnemy('goomba', 500, 420);
