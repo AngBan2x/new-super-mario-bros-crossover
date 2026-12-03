@@ -354,7 +354,7 @@ export function renderGame(
   // 13. Player (unless flickering out of invuln frames)
   if (p.type !== 'sophia' || !p.dead) {
     if (!(p.invulnTimer > 0 && Math.floor(p.invulnTimer * 18) % 2 === 0)) {
-      drawPlayer(ctx, p, state.elapsedTime, env);
+      drawPlayer(ctx, p, state.elapsedTime, env, state.settingsSnapshot?.powerupMode === 'classic');
     }
   }
 
@@ -793,7 +793,7 @@ function drawFrozenOverlay(ctx: CanvasRenderingContext2D, en: EnemyEntity): void
   ctx.strokeRect(en.x - en.width / 2 - 2, en.y - en.height - 2, en.width + 4, en.height + 4);
 }
 
-function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: number, env: DrawEnv): void {
+function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: number, env: DrawEnv, classicMode: boolean): void {
   const walking = p.onGround && Math.abs(p.vx) > 12;
   const shooting = p.shootAnimTimer > 0;
   let drew = false;
@@ -985,7 +985,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
       swordExtension: p.upgrades.includes('swordExtension'),
     });
   } else if (p.type === 'sophia') {
-    const pose = getSophiaRenderPose(p, state.elapsedTime, state.settingsSnapshot?.powerupMode === 'classic');
+    const pose = getSophiaRenderPose(p, elapsed, classicMode);
     const transform = getSophiaRenderTransform(p);
     let backWheelFrame: string | number = pose.backWheelFrame;
     if (pose.syncBackWheelFrame) {
