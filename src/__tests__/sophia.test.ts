@@ -1,7 +1,67 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
-import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaGroundContact, getSophiaRenderTransform, getSophiaCannonAim, startSophiaWallTransition, attachSophiaToSurfaceImmediately, detachSophiaFromCeiling, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, detachSophiaFromSurface, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
+import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaGroundContact, getSophiaRenderTransform, getSophiaRenderPose, getSophiaCannonAim, startSophiaWallTransition, attachSophiaToSurfaceImmediately, detachSophiaFromCeiling, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, detachSophiaFromSurface, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
 
+
+
+describe('Sophia base and wheel render pose', () => {
+  it('lowers both wheels during the jump segment and raises them while falling', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.onGround = false;
+    player.jumpRise = true;
+    expect(getSophiaRenderPose(player, 0)).toMatchObject({
+      frontWheelFrame: 'start',
+      backWheelFrame: 'start',
+      syncBackWheelFrame: true,
+      wheelOffsetY: 8,
+      baseOffsetY: 0,
+    });
+
+    player.jumpRise = false;
+    player.vy = 20;
+    expect(getSophiaRenderPose(player, 0)).toMatchObject({
+      wheelOffsetY: 0,
+      baseOffsetY: 2,
+    });
+  });
+
+  it('uses the original up-facing base offset', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.aimY = -1;
+    expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(-12);
+  });
+
+  it('alternates the original hover flame labels every 25ms', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.onGround = false;
+    player.sophiaHovering = true;
+    expect(getSophiaRenderPose(player, 0).frontWheelFrame).toBe('hoverBigFlame');
+    expect(getSophiaRenderPose(player, 0.025).backWheelFrame).toBe('hoverSmallFlame');
+    expect(getSophiaRenderPose(player, 0.05).frontWheelFrame).toBe('hoverBigFlame');
+  });
+
+  it('uses the two water wheel frames at the original speed-dependent interval', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.inWater = true;
+    player.onGround = false;
+    expect(getSophiaRenderPose(player, 0).backWheelFrame).toBe('water-1');
+    expect(getSophiaRenderPose(player, 0.06).backWheelFrame).toBe('water-2');
+    player.vx = 160;
+    expect(getSophiaRenderPose(player, 0.03).backWheelFrame).toBe('water-2');
+  });
+
+  it('keeps the back wheel one timeline frame behind the front wheel while rolling', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.onGround = true;
+    player.vx = 20;
+    player.walkFrame = 2;
+    expect(getSophiaRenderPose(player, 0)).toMatchObject({
+      frontWheelFrame: 'roll-3',
+      backWheelFrame: 'roll-3',
+      syncBackWheelFrame: true,
+    });
+  });
+});
 
 describe('Sophia surface camera offset events', () => {
   it('accumulates attach offsets but replaces them on detach', () => {

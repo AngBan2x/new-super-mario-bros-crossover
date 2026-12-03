@@ -15,7 +15,7 @@ import {
   TileData,
 } from '../types';
 import { assets } from './assets';
-import { getSophiaRenderTransform } from './sophia';
+import { getSophiaRenderPose, getSophiaRenderTransform } from './sophia';
 
 interface DrawEnv {
   charId: HeroEntity['type'];
@@ -985,18 +985,29 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
       swordExtension: p.upgrades.includes('swordExtension'),
     });
   } else if (p.type === 'sophia') {
-    const wheelLabel = walking ? ['start', 'roll-1', 'roll-3', 'roll-4'][p.walkFrame % 4] : 'start';
-    const baseLabel = p.aimY < 0 ? 'up' : 'horz';
+    const pose = getSophiaRenderPose(p, state.elapsedTime);
     const transform = getSophiaRenderTransform(p);
+    let backWheelFrame: string | number = pose.backWheelFrame;
+    if (pose.syncBackWheelFrame) {
+      const backWheel = assets.getClip('SophiaBackWheel');
+      const frameLabel = pose.backWheelFrame === 'start' ? 'end' : pose.backWheelFrame;
+      const frameNumber = backWheel?.labels[frameLabel];
+      if (frameNumber !== undefined) backWheelFrame = Math.max(0, frameNumber - 2);
+    }
     drew = assets.drawClipFrame(ctx, 'Sophia', p.sophiaWallTransitionActive && p.sophiaWallTransitionFrameIndex !== undefined ? p.sophiaWallTransitionFrameIndex : 'main', p.x, p.y, {
       ...env,
       facing: transform.facing,
       scaleX: transform.scaleX,
       rotationDeg: transform.rotationDeg,
       overrideSubClipFrames: {
-        SophiaBase: baseLabel,
-        SophiaFrontWheel: wheelLabel,
-        SophiaBackWheel: wheelLabel,
+        SophiaBase: pose.baseFrame,
+        SophiaFrontWheel: pose.frontWheelFrame,
+        SophiaBackWheel: backWheelFrame,
+      },
+      overrideSubClipOffsets: {
+        SophiaBase: { y: pose.baseOffsetY },
+        SophiaFrontWheel: { y: pose.wheelOffsetY },
+        SophiaBackWheel: { y: pose.wheelOffsetY },
       },
     });
   }

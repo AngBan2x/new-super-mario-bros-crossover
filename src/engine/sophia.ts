@@ -5,6 +5,61 @@
 
 import { HeroEntity } from '../types';
 
+export interface SophiaRenderPose {
+  baseFrame: 'up' | 'horz';
+  frontWheelFrame: string;
+  backWheelFrame: string;
+  syncBackWheelFrame: boolean;
+  baseOffsetY: number;
+  wheelOffsetY: number;
+}
+
+/** Reproduce Sophia.as wheel labels and local offsets for the base and wheels. */
+export function getSophiaRenderPose(player: HeroEntity, elapsedTime: number): SophiaRenderPose {
+  const walking = player.onGround && Math.abs(player.vx) > 10;
+  const wheelCycle = ['start', 'roll-1', 'roll-3', 'roll-4'] as const;
+  const baseFrame = player.aimY < 0 ? 'up' : 'horz';
+
+  if (player.sophiaHovering) {
+    const flame = Math.floor(elapsedTime / 0.025) % 2 === 0
+      ? 'hoverBigFlame'
+      : 'hoverSmallFlame';
+    return {
+      baseFrame,
+      frontWheelFrame: flame,
+      backWheelFrame: flame,
+      syncBackWheelFrame: false,
+      baseOffsetY: baseFrame === 'up' ? -12 : 2,
+      wheelOffsetY: 0,
+    };
+  }
+
+  if (player.inWater && !player.onGround && !player.jumpRise) {
+    const interval = Math.abs(player.vx) <= 130 ? 0.06 : 0.03;
+    const waterFrame = Math.floor(elapsedTime / interval) % 2 + 1;
+    return {
+      baseFrame,
+      frontWheelFrame: 'start',
+      backWheelFrame: `water-${waterFrame}`,
+      syncBackWheelFrame: false,
+      baseOffsetY: baseFrame === 'up' ? -12 : player.vy >= 0 ? 2 : 0,
+      wheelOffsetY: 0,
+    };
+  }
+
+  const wheelFrame = walking ? wheelCycle[player.walkFrame % wheelCycle.length] : 'start';
+  return {
+    baseFrame,
+    frontWheelFrame: wheelFrame,
+    backWheelFrame: wheelFrame,
+    // SophiaWheel.checkFrame() positions the back wheel one frame behind the front.
+    syncBackWheelFrame: true,
+    baseOffsetY: baseFrame === 'up' ? -12 : !player.onGround && player.vy >= 0 ? 2 : 0,
+    // moveWheelsDown() changes both wheel y values from -8 to 0 while jumping.
+    wheelOffsetY: player.jumpRise ? 8 : 0,
+  };
+}
+
 export type SophiaOrientation = 'floor' | 'left-wall' | 'ceiling' | 'right-wall';
 export type SophiaSupport = 'none' | SophiaOrientation;
 

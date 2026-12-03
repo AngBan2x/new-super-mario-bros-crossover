@@ -784,6 +784,7 @@ class AssetRegistry {
       gameBoyFilter?: boolean;
       themeTileOffset?: boolean;
       overrideSubClipFrames?: Record<string, string | number>;
+      overrideSubClipOffsets?: Record<string, { x?: number; y?: number }>;
       hiddenSubClips?: string[];
       hasFeather?: boolean;
       swordExtension?: boolean;
@@ -878,8 +879,10 @@ class AssetRegistry {
         continue;
       }
       const targetFrame = opts.overrideSubClipFrames?.[sc.clip] ?? opts.overrideSubClipFrames?.[sc.name || ''] ?? 0;
-      const ok = this.drawClipFrame(ctx, sc.clip, targetFrame, sc.x, sc.y, {
+      const offset = opts.overrideSubClipOffsets?.[sc.clip] ?? opts.overrideSubClipOffsets?.[sc.name || ''];
+      const ok = this.drawClipFrame(ctx, sc.clip, targetFrame, sc.x + (offset?.x ?? 0), sc.y + (offset?.y ?? 0), {
         ...opts,
+        overrideSubClipOffsets: undefined,
         hiddenSubClips: undefined, // parent visibility set does not hide child internal layers
         facing: 1, // parent already flipped
         scaleX: sc.scaleX,
