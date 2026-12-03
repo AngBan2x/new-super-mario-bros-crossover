@@ -141,3 +141,14 @@ Se contrastó `Sophia.jump()` con el bloque de salto de `physics.ts`:
 No se modificó runtime porque estas rutas ya coincidían con las condiciones del original; se cerró la falta de cobertura de regresión. El salto desde plataformas móviles con movimiento/carry real y la combinación de agua con otras orientaciones aún requieren pruebas y comparación visual.
 
 **Commit de pruebas:** `eb66ecda92f68e30c8493d72dc172e501bf8001e`. **CI:** run `47183691325`, job `verify`, success; 177 pruebas aprobadas, `tsc --noEmit` y `vite build` correctos.
+
+
+## Corrección — vida de homing missile fuera de pantalla (3 de diciembre)
+
+La revisión de `SophiaBullet.setShotType()` y `deactivateMissile()` confirmó que un homing missile activo se crea con `destroyOffScreen = false` y `updateOffScreen = true`. Al perder su objetivo, `deactivateMissile()` cambia el estado: activa la destrucción fuera de pantalla y detiene la actualización.
+
+- El port aplicaba el límite genérico de coordenadas a todos los proyectiles, eliminando también un homing missile activo que todavía conservaba un objetivo visible.
+- Se ajustó el descarte por límites para conservar el homing mientras `targetEnemyId` siga asignado. Cuando pierde el objetivo, la referencia se limpia y vuelve a aplicarse el descarte fuera de pantalla, manteniendo el ciclo de inactividad/explosión.
+- La prueba coloca el misil fuera del viewport, pero dentro de los límites físicos del escenario, con un objetivo visible válido. Así aísla la regla de `destroyOffScreen` sin confundirla con los sólidos invisibles fuera del mapa.
+
+**Commits:** corrección `361c053f6f2fbf9a2b5df6372b4a222a57ffcef1`; fixture de regresión `8f44da42c7247f1a8dd2350319fd4ba0689e9989`. **CI:** run `47184155764`, job `verify`, success; 178 pruebas aprobadas, `tsc --noEmit` y `vite build` correctos.

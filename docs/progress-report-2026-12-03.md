@@ -203,3 +203,11 @@
 - Commit de pruebas: `eb66ecda92f68e30c8493d72dc172e501bf8001e`.
 - CI run `47183691325`: **177 pruebas aprobadas**, `tsc --noEmit` y `vite build` correctos.
 - Sigue pendiente una prueba que ejecute el carry real de una plataforma móvil durante el despegue y validar visualmente las orientaciones/agua frente al SWF.
+
+
+## Ciclo de vida de homing missile fuera de pantalla
+
+- El homing missile activo ya no se elimina por el límite genérico del viewport mientras conserve un objetivo válido, reproduciendo `destroyOffScreen = false` / `updateOffScreen = true` del original.
+- Al perder el objetivo se limpia `targetEnemyId`, entra en inactividad y vuelve a estar sujeto al descarte fuera de pantalla, en línea con `deactivateMissile()`.
+- Se añadió una prueba con el proyectil fuera del viewport, pero dentro de los límites físicos del nivel, y con objetivo visible.
+- CI run `47184155764`: **178 pruebas aprobadas**, `tsc --noEmit` y `vite build` correctos.
