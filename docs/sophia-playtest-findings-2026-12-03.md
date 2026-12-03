@@ -116,4 +116,4 @@ No declarar la animación 1:1 hasta completar esos pasos y hacer validación vis
 
 - Se incorporó el temporizador de giro y la selección de los labels `turnStart`/`turn-2` al cambiar de dirección; prueba unitaria para ambos pasos. CI de este último cambio pendiente.
 
-- Implementada la transición progresiva de apuntado arriba/abajo en tres pasos de 50 ms y su reversión, con offsets de chasis y ruedas interpolados en pasos discretos. Pruebas deterministas cubren los tres estados. CI del commit de corrección de expectativas en curso.
+- Implementada la transición progresiva de apuntado arriba/abajo en tres pasos de 50 ms y su reversión, con offsets de chasis y ruedas interpolados en pasos discretos. Pruebas deterministas cubren los tres estados. CI run 47228404914: tests, TypeScript y build aprobados. CI run 47228492179 para la documentación: también aprobada.
