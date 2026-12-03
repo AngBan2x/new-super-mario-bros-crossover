@@ -328,3 +328,11 @@
 - Pruebas deterministas: probabilidad 25%, selección independiente 50/50, modo clásico/moderno, deferencia hasta enemyDieEnd y expiración 4+3 s.
 - Commits: 3c6f624, 7f36d31, 1456880, d46b0c2, 37dc9e8, 99ab2a2.
 - CI de la última revisión de código: pendiente al registrar esta actualización.
+
+
+## Ajuste final de anclaje del asta para Sophia
+
+- Se afinó el desplazamiento del anclaje heredado: Mario/Luigi usan el centro del asta por el override de MarioBase; Sophia usa el borde izquierdo de la hitbox original de 12 px (offset de 6 px), sin el giro que MarioBase aplica al terminar el deslizamiento.
+- Se añadió una prueba de regresión que verifica posición y orientación durante la secuencia.
+- Commits: 7d8e888, 5fe9845.
+- CI run 47203527955: pruebas, TypeScript y build aprobados.
