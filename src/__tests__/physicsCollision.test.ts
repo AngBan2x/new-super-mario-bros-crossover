@@ -1733,6 +1733,47 @@ describe('Sophia secondary missile behavior', () => {
     expect(state.projectiles[0].targetEnemyId).toBe(target.id);
   });
 
+  it('does not create a bomb-radius attack when a Sophia missile hits a normal enemy', () => {
+    const state = createTestState('sophia');
+    const target = makeEnemy('goomba', 250, 420);
+    const nearby = makeEnemy('goomba', 290, 420);
+    state.enemies.push(target, nearby);
+    state.projectiles.push({
+      id: 'sophia-hit', owner: 'player', kind: 'homing_missile',
+      x: 250, y: 405, vx: 0, vy: 0, width: 24, height: 14,
+      damage: 3, facing: 1, age: 0, maxAge: 12, bounces: 0,
+      gravityScale: 0, properties: ['explosive', 'pierce_armor'],
+      targetEnemyId: target.id, missileSpeed: 0, inactiveTimer: 0,
+    });
+
+    updateProjectiles(state, 1 / 60);
+
+    expect(target.state).toBe('dead');
+    expect(nearby.state).toBe('active');
+    expect(nearby.hp).toBe(nearby.maxHp);
+    expect(state.projectiles).toHaveLength(0);
+  });
+
+  it('explodes a Sophia missile on armored enemies unless all-weapons-pierce is enabled', () => {
+    const state = createTestState('sophia');
+    const armored = makeEnemy('goomba', 250, 420);
+    armored.armored = true;
+    state.enemies.push(armored);
+    state.projectiles.push({
+      id: 'sophia-armored-hit', owner: 'player', kind: 'sophia_missile',
+      x: 250, y: 405, vx: 0, vy: 0, width: 24, height: 14,
+      damage: 3, facing: 1, age: 0, maxAge: 2.8, bounces: 0,
+      gravityScale: 0, properties: ['explosive', 'pierce_armor'],
+      missileAxis: 'x', missileDirection: 1,
+    });
+
+    updateProjectiles(state, 1 / 60);
+
+    expect(armored.hp).toBe(armored.maxHp);
+    expect(state.projectiles).toHaveLength(0);
+    expect(state.effects.some(effect => effect.kind === 'explosion')).toBe(true);
+  });
+
   it('lets homing missiles pass through solid ground and brick blocks', () => {
     const state = createTestState('sophia');
     const target = makeEnemy('goomba', 400, 420);
