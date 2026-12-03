@@ -226,3 +226,10 @@ Las plataformas no se consultan aquí porque el original las almacena en una col
 Se añadieron dos cálculos puros para conservar la ruta especial de plataformas del original. `planSophiaPlatformEdgeAction()` traduce el probe adelantado de 8 px y el borde de la plataforma: desde suelo, mantener abajo solicita la transición a la pared correspondiente; desde techo, el botón horizontal hacia el borde solicita el giro y, si no se solicita, Sophia se detiene en el borde con el offset original de 8 px. En el port, `MovingPlatform.x` es el borde izquierdo, por lo que el cálculo AS3 `platform.x ± platform.width/2` se expresa como `left` o `left + width`.
 
 `getSophiaWallPlatformTransition()` traduce la rama vertical: izquierda exclusiva solicita techo y derecha exclusiva solicita suelo. No se mezclan estos soportes off-grid con `getSophiaVisibleGridGround()`; tampoco se inicia aquí una transición ni se altera la velocidad de una plataforma. Las pruebas cubren ambos extremos, ambas orientaciones y entradas exclusivas.
+
+
+## Evaluación ordenada de la rama vertical
+
+Se incorporó `evaluateSophiaVerticalWallClimb()` como capa de decisión pura sobre `getSophiaVerticalWallProbePlan()`. Ya no se limita a enumerar coordenadas: reproduce el orden de comprobación de contacto actual/diagonal, soporte normal, espacio de esquina, falso rectángulo, búsqueda invertida de 8 px, huecos de una y dos baldosas, back-check y umbrales de distancia de 20/30 px. También distingue la dirección de transición normal (pared a techo/suelo) de la invertida (pared a suelo/techo), y respeta entrada exclusiva y `disallowWallTrans`.
+
+El evaluador recibe un callback de soporte visible y devuelve una decisión declarativa (`transition`, `snapY`, detención vertical y ruta elegida); no modifica la entidad, no inicia el temporizador y no resuelve plataformas. Esto permite probar el árbol de decisiones sin introducir mutaciones parciales en el motor. **Sigue sin estar conectado al runtime**: faltan validar todos los caminos contra fixtures del juego, integrar el soporte de plataformas y portar el ciclo completo de transición/adhesión antes de habilitarlo en partida.

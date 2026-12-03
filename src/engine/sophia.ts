@@ -437,6 +437,181 @@ export function getSophiaWallPlatformTransition(
   return null;
 }
 
+
+export interface SophiaVerticalClimbEvaluation {
+  transition: 'floor' | 'ceiling' | null;
+  /** Registration-point Y correction; null means preserve the current position. */
+  snapY: number | null;
+  stopVerticalVelocity: boolean;
+  falseSupportRect: SophiaSurfaceRect | null;
+  path: 'normal' | 'inverted' | 'blocked' | 'none';
+}
+
+export interface SophiaVerticalClimbEvaluationOptions {
+  orientation: 'left-wall' | 'right-wall';
+  x: number;
+  y: number;
+  centerY: number;
+  velocityY: number;
+  scaleX: number;
+  checkZeroVelocity: boolean;
+  input: Pick<SophiaDirectionalInput, 'up' | 'down' | 'left' | 'right'>;
+  getVisibleGround: (point: SophiaGridPoint) => SophiaSurfaceRect | null;
+  disallowWallTransition?: boolean;
+  tileSize?: number;
+}
+
+/**
+ * Evaluate the vertical branch of Sophia.checkWallsForClimb().
+ *
+ * Unlike the probe-plan helper, this applies the original ordered visibility,
+ * small-gap and distance checks. It remains pure: callers own state mutation,
+ * transition startup, support attachment and platform-specific handling.
+ */
+export function evaluateSophiaVerticalWallClimb(
+  options: SophiaVerticalClimbEvaluationOptions
+): SophiaVerticalClimbEvaluation {
+  const {
+    orientation, x, y, centerY, velocityY, scaleX, checkZeroVelocity, input,
+    getVisibleGround, disallowWallTransition = false, tileSize = 32,
+  } = options;
+  const empty: SophiaVerticalClimbEvaluation = {
+    transition: null, snapY: null, stopVerticalVelocity: false,
+    falseSupportRect: null, path: 'none',
+  };
+  const hitbox = getSophiaOrientedHitbox(x, y, SOPHIA_MAIN_HITBOX_LOCAL, orientation);
+  const plan = getSophiaVerticalWallProbePlan(
+    orientation, x, y, hitbox, velocityY, scaleX, checkZeroVelocity, tileSize
+  );
+  if (!plan) return empty;
+
+  const movingUp = plan.direction < 0;
+  const allowTransition = !disallowWallTransition && (
+    movingUp ? input.up && !input.down : input.down && !input.up
+  );
+  const visible = (point: SophiaGridPoint) => getVisibleGround(point);
+  const centerOf = (rect: SophiaSurfaceRect) => (rect.top + rect.bottom) / 2;
+  let falseSupportRect: SophiaSurfaceRect | null = null;
+
+  // The current HRect contact and its diagonal are checked before the normal
+  // support column. This avoids treating a narrow gap as a climbable corner.
+  const current = visible(plan.currentContact);
+  if (!current && !visible(plan.diagonalContact)) {
+    const side = visible(plan.normalCornerSpace);
+    if (side) {
+      const back = visible({
+        x: plan.normalCornerSpace.x,
+        y: plan.normalCornerSpace.y - tileSize * plan.direction,
+      });
+      if (!back) {
+        falseSupportRect = {
+          left: plan.directSupport.x,
+          top: plan.directSupport.y,
+          right: plan.directSupport.x + tileSize,
+          bottom: plan.directSupport.y + tileSize,
+        };
+        if (allowTransition) {
+          const requested = movingUp
+            ? input.up && !input.down
+            : input.down && !input.up;
+          if (requested) {
+            return {
+              transition: movingUp ? 'ceiling' : 'floor',
+              snapY: null,
+              stopVerticalVelocity: true,
+              falseSupportRect,
+              path: 'normal',
+            };
+          }
+        }
+        return {
+          transition: null, snapY: movingUp
+            ? falseSupportRect.bottom + 24
+            : falseSupportRect.top - 24,
+          stopVerticalVelocity: true, falseSupportRect, path: 'blocked',
+        };
+      }
+    }
+  }
+
+  let support = visible(plan.directSupport);
+  // Up requests the original one-tile false-ground bridge when the direct
+  // support cell is absent but the adjacent column contains visible ground.
+  if (!support && input.up) {
+    const adjacent = visible(plan.normalCornerSpace);
+    if (adjacent) {
+      falseSupportRect = {
+        left: plan.directSupport.x,
+        top: plan.directSupport.y,
+        right: plan.directSupport.x + tileSize,
+        bottom: plan.directSupport.y + tileSize,
+      };
+    }
+  }
+
+  if (support || falseSupportRect) {
+    const corner = visible(plan.normalCornerSpace);
+    if (!corner && allowTransition) {
+      const referenceY = support ? centerOf(support) :
+        (falseSupportRect!.top + falseSupportRect!.bottom) / 2;
+      if (Math.abs(centerY - referenceY) > 20) {
+        return {
+          transition: movingUp ? 'ceiling' : 'floor',
+          snapY: null, stopVerticalVelocity: true,
+          falseSupportRect, path: 'normal',
+        };
+      }
+    }
+    if (support) {
+      return {
+        transition: null,
+        snapY: movingUp ? support.bottom + 24 : support.top - 24,
+        stopVerticalVelocity: true,
+        falseSupportRect,
+        path: 'normal',
+      };
+    }
+  }
+
+  // Inverted 8px search: diagonal clearance, support candidate, then the
+  // original one- and two-cell gap probes (including the back-check).
+  if (visible(plan.invertedDiagonal)) return empty;
+  support = visible(plan.invertedSupport);
+  if (!support) return empty;
+
+  let gap = visible(plan.invertedGap);
+  if (!gap) gap = visible(plan.invertedSideGap);
+  if (input.up && !gap) {
+    const twoTile = visible(plan.invertedTwoTileGap);
+    if (twoTile) {
+      const back = visible(plan.invertedTwoTileBackCheck);
+      if (!back) return { ...empty, path: 'blocked' };
+    }
+    gap = null;
+  }
+
+  if (gap && !input.down) return empty;
+  if (Math.abs(centerY - centerOf(support)) >= 30) return empty;
+
+  if (allowTransition) {
+    return {
+      transition: movingUp ? 'floor' : 'ceiling',
+      snapY: null, stopVerticalVelocity: true,
+      falseSupportRect, path: 'inverted',
+    };
+  }
+
+  return {
+    transition: null,
+    snapY: movingUp
+      ? plan.invertedDiagonal.y + tileSize + 8
+      : plan.invertedDiagonal.y - 8,
+    stopVerticalVelocity: true,
+    falseSupportRect,
+    path: 'inverted',
+  };
+}
+
 export interface SophiaSurfaceRect {
   left: number;
   top: number;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
-import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
+import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
 
 
 describe('Sophia surface camera offset events', () => {
@@ -370,3 +370,62 @@ describe('Sophia moving-platform edge transitions', () => {
     expect(getSophiaWallPlatformTransition({ left: false, right: false })).toBeNull();
   });
 });
+
+
+describe('Sophia vertical wall climb evaluation', () => {
+  const evaluate = (overrides: Partial<Parameters<typeof evaluateSophiaVerticalWallClimb>[0]> = {}) =>
+    evaluateSophiaVerticalWallClimb({
+      orientation: 'left-wall',
+      x: 100,
+      y: 190,
+      centerY: 190,
+      velocityY: -185,
+      scaleX: -1,
+      checkZeroVelocity: false,
+      input: { up: true, down: false, left: false, right: false },
+      getVisibleGround: () => null,
+      ...overrides,
+    });
+
+  it('does not attach to mere adjacency when the direct support probe is empty', () => {
+    expect(evaluate()).toMatchObject({
+      transition: null, snapY: null, stopVerticalVelocity: false, path: 'none',
+    });
+  });
+
+  it('uses visible direct support to stop and align Sophia on the wall', () => {
+    const result = evaluate({
+      getVisibleGround: point => point.x === 96 && point.y === 160
+        ? { left: 96, top: 160, right: 128, bottom: 192 }
+        : null,
+    });
+    expect(result).toMatchObject({
+      transition: null, snapY: 216, stopVerticalVelocity: true, path: 'normal',
+    });
+  });
+
+  it('requests a normal corner transition only with exclusive tangential input and enough clearance', () => {
+    const getGround = (point: { x: number; y: number }) =>
+      point.x === 96 && point.y === 160
+        ? { left: 96, top: 160, right: 128, bottom: 192 }
+        : null;
+    expect(evaluate({ input: { up: true, down: false, left: false, right: false }, getVisibleGround: getGround }))
+      .toMatchObject({ transition: 'ceiling', path: 'normal' });
+    expect(evaluate({ input: { up: true, down: true, left: false, right: false }, getVisibleGround: getGround }))
+      .toMatchObject({ transition: null, snapY: 216 });
+    expect(evaluate({ disallowWallTransition: true, getVisibleGround: getGround }))
+      .toMatchObject({ transition: null, snapY: 216 });
+  });
+
+  it('applies the inverted 30px distance threshold and opposite transition direction', () => {
+    const getGround = (point: { x: number; y: number }) =>
+      point.x === 64 && point.y === 192
+        ? { left: 64, top: 192, right: 96, bottom: 224 }
+        : null;
+    expect(evaluate({ centerY: 200, getVisibleGround: getGround }))
+      .toMatchObject({ transition: 'floor', path: 'inverted' });
+    expect(evaluate({ centerY: 230, getVisibleGround: getGround }))
+      .toMatchObject({ transition: null, snapY: 152, path: 'inverted' });
+  });
+});
+
