@@ -432,6 +432,8 @@ export interface HeroEntity {
   /** SophiaBase bounce timer/offset from BASE_VERT_TMR while moving on a surface. */
   sophiaBaseBounceTimer?: number;
   sophiaBaseBounceOffsetY?: 0 | 2;
+  /** Remaining duration of SophiaBase's two-step direction-change clip. */
+  sophiaTurnTimer?: number;
   sophiaHoverDrainTimer: number;
   sophiaHoverRechargeTimer: number;
   /** Generic weapon/ammo resource (hearts, missiles, energy, ninjitsu). */
