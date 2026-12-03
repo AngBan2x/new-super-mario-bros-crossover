@@ -11,33 +11,28 @@ import { getEnemyDimensions, nextUid } from './levels';
 import { aabbOverlap, getHeroCollisionBounds, damagePlayer, hitBlockFromBelow, isSolidAt } from './physics';
 import { getSophiaGeometry } from './sophia';
 
-/**
- * Port of Sophia.updDrops() + RandomDropGenerator.checkDropItem().
- * Sophia enemies drop missile ammo at the original 25% rate; classic mode
- * restricts the drop to the missile upgrade currently enabled for the player.
- * The roll parameter keeps the probability boundary deterministic in tests.
- */
-export function spawnSophiaAmmoDrop(
+/** Build the same Sophia-specific ammo pickup selected by RandomDropGenerator. */
+function createSophiaAmmoPickup(
   state: GameState,
   enemy: EnemyEntity,
   roll = Math.random(),
   typeRoll = Math.random()
-): boolean {
+): GameState['pickups'][number] | null {
   const player = state.player;
-  if (player.type !== 'sophia' || roll >= 0.25) return false;
+  if (player.type !== 'sophia' || roll >= 0.25) return null;
 
   let kind: string;
   if (state.settingsSnapshot?.classicUpgrades) {
     // Sophia.as.updDrops() prefers standard missiles when both are unlocked.
     if (player.unlockedWeapons.includes('sophia_missile')) kind = 'REG_missileAmmo';
     else if (player.unlockedWeapons.includes('homing_missile')) kind = 'REG_homingMissileAmmo';
-    else return false;
+    else return null;
   } else {
     kind = typeRoll < 0.5 ? 'REG_missileAmmo' : 'REG_homingMissileAmmo';
   }
 
   const y = enemy.y - enemy.height / 2;
-  state.pickups.push({
+  return {
     id: nextUid('pk'),
     kind,
     x: enemy.x,
@@ -54,7 +49,19 @@ export function spawnSophiaAmmoDrop(
     fadeAt: 4,
     expiresAt: 7,
     collected: false,
-  });
+  };
+}
+
+/** Public immediate-spawn helper used by deterministic drop-rule tests. */
+export function spawnSophiaAmmoDrop(
+  state: GameState,
+  enemy: EnemyEntity,
+  roll = Math.random(),
+  typeRoll = Math.random()
+): boolean {
+  const pickup = createSophiaAmmoPickup(state, enemy, roll, typeRoll);
+  if (!pickup) return false;
+  state.pickups.push(pickup);
   soundManager.playSound('powerupAppear');
   return true;
 }
@@ -92,18 +99,32 @@ export function damageEnemy(
   soundManager.playSound(source === 'sophia' ? 'sophiaHitEnemy' : 'enemyHit');
 
   if (enemy.hp <= 0) {
-    if (state.player?.type === 'sophia') spawnSophiaAmmoDrop(state, enemy);
+    const pendingSophiaDrop = state.player?.type === 'sophia'
+      ? createSophiaAmmoPickup(state, enemy)
+      : null;
     enemy.state = 'dead';
     enemy.stateTimer = 0.75;
     enemy.gravityAffected = true;
     enemy.vy = -240;
     enemy.vx = enemy.x >= sourceX ? 85 : -85;
     if (source === 'sophia') {
-      spawnSophiaExplosion(state, 'enemy', enemy.x, enemy.y - enemy.height / 2);
+      const hasTimeline = spawnSophiaExplosion(state, 'enemy', enemy.x, enemy.y - enemy.height / 2);
+      if (pendingSophiaDrop && hasTimeline) {
+        const deathEffect = state.effects[state.effects.length - 1];
+        if (deathEffect?.kind === 'sophia_explosion') deathEffect.pendingPickup = pendingSophiaDrop;
+        else state.pickups.push(pendingSophiaDrop);
+      } else if (pendingSophiaDrop) {
+        state.pickups.push(pendingSophiaDrop);
+        soundManager.playSound('powerupAppear');
+      }
       const index = state.enemies.indexOf(enemy);
       if (index >= 0) state.enemies.splice(index, 1);
     } else {
       soundManager.playSound(enemy.kind === 'bowser' ? 'bowserFall' : 'kick');
+      if (pendingSophiaDrop) {
+        state.pickups.push(pendingSophiaDrop);
+        soundManager.playSound('powerupAppear');
+      }
     }
     spawnScoreEffect(state, enemy.x, enemy.y - enemy.height, enemy.scoreValue);
     if (source !== 'sophia' && (enemy.kind === 'bowser' || enemy.kind === 'bowser_fake')) {
