@@ -372,6 +372,17 @@ export interface HeroEntity {
   screenScrollPosOffset?: number;
   /** Original Sophia.scrollDist, used to ease camera offset between surface changes. */
   screenScrollDist?: number;
+  /** Final transform applied when Sophia's original wall-transfer timer completes. */
+  sophiaWallTransition?: {
+    orientation: 'floor' | 'left-wall' | 'ceiling' | 'right-wall';
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    reverseScaleX: boolean;
+    frameIndex: number;
+  };
+  sophiaWallTransitionFrameIndex?: number;
   /** True only while Sophia's timed wall-to-wall animation is running. */
   sophiaWallTransitionActive?: boolean;
   sophiaWallTransitionScrollIncrement?: number;

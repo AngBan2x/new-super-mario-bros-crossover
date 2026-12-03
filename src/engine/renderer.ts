@@ -975,7 +975,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
     const wheelLabel = walking ? ['start', 'roll-1', 'roll-3', 'roll-4'][p.walkFrame % 4] : 'start';
     const baseLabel = p.aimY < 0 ? 'up' : 'horz';
     const transform = getSophiaRenderTransform(p);
-    drew = assets.drawClipFrame(ctx, 'Sophia', 'main', p.x, p.y, {
+    drew = assets.drawClipFrame(ctx, 'Sophia', p.sophiaWallTransitionActive && p.sophiaWallTransitionFrameIndex !== undefined ? p.sophiaWallTransitionFrameIndex : 'main', p.x, p.y, {
       ...env,
       facing: transform.facing,
       scaleX: transform.scaleX,

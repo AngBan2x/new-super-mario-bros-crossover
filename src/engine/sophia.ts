@@ -200,6 +200,10 @@ export function updateSophiaWallTransitionOffset(player: HeroEntity, dt: number)
       player.screenScrollPosOffset += player.sophiaWallTransitionScrollIncrement ?? 0;
     }
     player.sophiaWallTransitionFramesRemaining = framesRemaining - 1;
+    if (player.sophiaWallTransition) {
+      player.sophiaWallTransition.frameIndex += 1;
+      player.sophiaWallTransitionFrameIndex = player.sophiaWallTransition.frameIndex;
+    }
   } else {
     finishSophiaWallTransitionOffset(player);
   }
@@ -207,6 +211,27 @@ export function updateSophiaWallTransitionOffset(player: HeroEntity, dt: number)
 
 /** Mirrors attachToWall(): the transition ends and the dummy camera offset is discarded. */
 export function finishSophiaWallTransitionOffset(player: HeroEntity): void {
+  const target = player.sophiaWallTransition;
+  if (target) {
+    player.x = target.x;
+    player.y = target.y;
+    player.vx = target.vx;
+    player.vy = target.vy;
+    setSophiaGeometry(
+      player,
+      target.orientation,
+      target.orientation,
+      player.sophiaScaleX ?? player.facing,
+      target.reverseScaleX
+    );
+    player.onGround = true;
+    player.onPlatform = false;
+    player.standingPlatformId = undefined;
+    player.standingPlatformX = undefined;
+    player.standingPlatformY = undefined;
+    player.sophiaWallTransition = undefined;
+    player.sophiaWallTransitionFrameIndex = undefined;
+  }
   player.screenScrollPosOffset = undefined;
   player.sophiaWallTransitionActive = false;
   player.sophiaWallTransitionScrollIncrement = undefined;
@@ -1042,6 +1067,57 @@ export function planSophiaWallTransition(
     vy,
     frameCount,
   };
+}
+
+
+/**
+ * Start the original 8/9-frame wall transfer. Frame numbers are 1-based SWF
+ * labels; the entity stores a zero-based frame index for the renderer.
+ */
+export function startSophiaWallTransition(
+  player: HeroEntity,
+  target: SophiaOrientation,
+  ground: SophiaSurfaceRect,
+  inverted: boolean,
+  startFrameNumber: number,
+  endFrameNumber: number
+): SophiaWallTransitionPlan | null {
+  if (!canSophiaTransitionToSurface(player, target)) return null;
+  const from = getSophiaGeometry(player).orientation;
+  const plan = planSophiaWallTransition(from, target, ground, inverted);
+  if (!plan) return null;
+  if (
+    !Number.isInteger(startFrameNumber) || !Number.isInteger(endFrameNumber) ||
+    endFrameNumber - startFrameNumber !== plan.frameCount - 1
+  ) return null;
+
+  const offset = inverted ? 8 : 24;
+  let startX = player.x;
+  let startY = player.y;
+  if (target === 'left-wall') startX = ground.right + (inverted ? -offset : offset);
+  else if (target === 'right-wall') startX = ground.left + (inverted ? offset : -offset);
+  else if (target === 'floor') startY = ground.top + (inverted ? offset : -offset);
+  else if (target === 'ceiling') startY = ground.bottom + (inverted ? -offset : offset);
+
+  const nxStart = player.x;
+  beginSophiaWallTransitionOffset(player, nxStart, startX, plan.x, inverted);
+  player.x = startX;
+  player.y = startY;
+  player.vx = 0;
+  player.vy = 0;
+  player.onGround = true;
+  player.onPlatform = false;
+  player.sophiaWallTransitionFrameIndex = startFrameNumber - 1;
+  player.sophiaWallTransition = {
+    orientation: plan.orientation,
+    x: plan.x,
+    y: plan.y,
+    vx: plan.vx,
+    vy: plan.vy,
+    reverseScaleX: plan.reverseScaleX,
+    frameIndex: startFrameNumber - 1,
+  };
+  return plan;
 }
 
 export interface SophiaLocalHitbox {

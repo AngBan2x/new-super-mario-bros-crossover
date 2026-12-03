@@ -643,8 +643,10 @@ export function updatePlayerPhysics(
     // movement, gravity, landing and per-character animation below.
   }
 
+  const sophiaWasTransitioning = p.type === 'sophia' && p.sophiaWallTransitionActive === true;
   updateSophiaWallTransitionOffset(p, dt);
   updateSophiaCameraOffset(p, dt);
+  if (sophiaWasTransitioning) return;
 
   // Decrement timers
   if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
