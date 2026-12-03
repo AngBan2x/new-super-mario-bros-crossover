@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
-import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaGroundContact, getSophiaRenderTransform, getSophiaRenderPose, getSophiaWheelFrameDelay, getSophiaCannonAim, startSophiaWallTransition, attachSophiaToSurfaceImmediately, detachSophiaFromCeiling, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, detachSophiaFromSurface, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
+import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaGroundContact, getSophiaRenderTransform, getSophiaRenderPose, getSophiaWheelFrameDelay, getSophiaCannonAim, getSophiaTripleMissileRotation, startSophiaWallTransition, attachSophiaToSurfaceImmediately, detachSophiaFromCeiling, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, detachSophiaFromSurface, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
 
 
 
@@ -11,6 +11,35 @@ describe('Sophia wheel timer', () => {
     expect(getSophiaWheelFrameDelay(120)).toBe(0.045);
     expect(getSophiaWheelFrameDelay(130, true)).toBe(0.06);
     expect(getSophiaWheelFrameDelay(131, true)).toBe(0.03);
+  });
+});
+
+describe('Sophia Triple Missile launch rotation', () => {
+  it('keeps horizontal floor shots unrotated', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    setSophiaGeometry(player, 'floor', 'floor', 1, false);
+    expect(getSophiaTripleMissileRotation(player, {
+      x: 1, y: 0, originX: 0, originY: 0, facing: 1, vertical: false,
+    })).toBeUndefined();
+  });
+
+  it('preserves the original upward launch orientation instead of following spread velocity', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    setSophiaGeometry(player, 'floor', 'floor', 1, false);
+    expect(getSophiaTripleMissileRotation(player, {
+      x: 0, y: -1, originX: 0, originY: 0, facing: 1, vertical: true,
+    })).toBe(270);
+    expect(getSophiaTripleMissileRotation(player, {
+      x: 0, y: -1, originX: 0, originY: 0, facing: -1, vertical: true,
+    })).toBe(90);
+  });
+
+  it('uses SophiaBullet surface rotation for shots while attached to walls', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    setSophiaGeometry(player, 'left-wall', 'left-wall', 1, false);
+    expect(getSophiaTripleMissileRotation(player, {
+      x: 0, y: 1, originX: 0, originY: 0, facing: 1, vertical: true,
+    })).toBe(90);
   });
 });
 
