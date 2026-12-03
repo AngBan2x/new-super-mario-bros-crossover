@@ -20,7 +20,8 @@ import { getSophiaGeometry } from './sophia';
 export function spawnSophiaAmmoDrop(
   state: GameState,
   enemy: EnemyEntity,
-  roll = Math.random()
+  roll = Math.random(),
+  typeRoll = Math.random()
 ): boolean {
   const player = state.player;
   if (player.type !== 'sophia' || roll >= 0.25) return false;
@@ -32,7 +33,7 @@ export function spawnSophiaAmmoDrop(
     else if (player.unlockedWeapons.includes('homing_missile')) kind = 'REG_homingMissileAmmo';
     else return false;
   } else {
-    kind = roll < 0.125 ? 'REG_missileAmmo' : 'REG_homingMissileAmmo';
+    kind = typeRoll < 0.5 ? 'REG_missileAmmo' : 'REG_homingMissileAmmo';
   }
 
   const y = enemy.y - enemy.height / 2;
