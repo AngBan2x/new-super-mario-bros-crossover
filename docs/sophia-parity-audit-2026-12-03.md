@@ -113,3 +113,18 @@ Se comparó directamente `SophiaBullet.setDir()`, `updateStats()`, `getEnemyToTr
 - **Paridad visual:** cámara, offsets de scroll, piezas de Sophia (base/ruedas), frames y temporizadores siguen necesitando comparación lado a lado con el SWF.
 
 La CI verde confirma las regresiones cubiertas, no la equivalencia total con el SWF.
+
+
+## Actualización — preferencia de arma clásica de Sophia (3 de diciembre)
+
+Se cerró la diferencia de `GameSettings.sophiaWeapon` tras cotejar `Sophia.classicGetFireFlowerUpgrades()`, `classicWeapon` y la rama `FIRE_FLOWER` de `hitPickup()` en AS3:
+
+- La preferencia admite `triple_missile` y `homing_missile`; el valor predeterminado reproduce `SophiaWeapon.TripleMissile`.
+- En modo de mejoras clásicas, la Flor de Fuego desbloquea el misil configurado junto con Crusher y las mejoras de escalada. La selección activa solo cambia si no había arma secundaria o si ya estaba seleccionada esa misma arma; así no se sobrescribe una selección distinta.
+- Una Flor de Fuego repetida añade el doble del valor de un pickup de munición: 12 misiles triples o 4 teledirigidos, con topes de 60 y 20 respectivamente.
+- La preferencia se incorpora a `GameSettingsState`, `DEFAULT_SETTINGS` y al menú General. El guardado existente de `App.tsx` la persiste junto al resto de opciones.
+- Se añadieron pruebas para la selección Homing, la reposición de munición y el tope del Triple Missile.
+
+**Commit funcional:** `8ae6dcdf119ec2eadb4c4154bfe8f5f994496822`. **CI:** run `47183378229`, job `verify`, success; 174 pruebas aprobadas, `tsc --noEmit` y `vite build` correctos.
+
+Esta corrección cubre la preferencia clásica de Fire Flower; no certifica todavía toda la selección/rotación de armas ni la paridad visual de Sophia.

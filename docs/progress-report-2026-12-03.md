@@ -182,3 +182,14 @@
 - El homing original no tiene un límite genérico de 12 s mientras mantiene objetivo; solo entra en espera de 2 s cuando pierde el objetivo y explota si no se reactiva. Se eliminó el vencimiento genérico del homing.
 - Commit funcional `c1020c2`, prueba de regresión `425f6bd`. CI run `47164094521`: **172 pruebas aprobadas**, TypeScript y build correctos.
 - Pendiente: opción `GameSettings.sophiaWeapon` (triple/homing) aún no existe en los settings del port; comparar armas/animaciones/colisiones en las cuatro orientaciones; pruebas de salto desde pared derecha y plataformas; persistencia de munición/mejoras y comparación visual con SWF.
+
+
+## Preferencia de arma clásica de Sophia
+
+- Se añadió `sophiaWeapon` a la configuración persistente, con Triple Missile como valor predeterminado y Homing Missile como alternativa.
+- La Flor de Fuego clásica desbloquea el arma configurada; si se recoge repetidamente, repone el doble de munición de un pickup normal (12 triple / 4 homing), respetando los máximos originales (60 / 20).
+- Se mantiene la selección actual si el jugador ya tenía seleccionada otra arma secundaria, siguiendo la lógica de `updSubWeapon()`.
+- El selector se expone en Opciones → General.
+- Pruebas: selección de Homing Missile, reposición de munición y límite de Triple Missile.
+- Commit funcional: `8ae6dcdf119ec2eadb4c4154bfe8f5f994496822`.
+- CI run `47183378229`: **174 pruebas aprobadas**, `tsc --noEmit` y `vite build` correctos.
