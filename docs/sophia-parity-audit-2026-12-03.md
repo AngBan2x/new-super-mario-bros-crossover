@@ -1,0 +1,76 @@
+# Auditoría de paridad de Sophia — 3 de diciembre de 2026
+
+## Alcance y método
+
+Auditoría estática del port TypeScript en `1d07ecf` contra el código AS3 de referencia `64066d6073a797e4473295d7e6561ad727f3f20c`. Se inspeccionaron `Sophia.as`, `Character.as`, `SophiaBullet.as`, `PickupInfo.as`, `HitTester.as`, `Ground.as`, `Platform.as`, `Level.as`, `src/engine/sophia.ts`, `physics.ts`, `combat.ts`, `enemies.ts`, `renderer.ts`, `camera.ts`, tipos y pruebas.
+
+Esta auditoría no sustituye la ejecución visual del juego ni la comparación frame a frame con el SWF. Las conclusiones se clasifican como comportamiento verificado en código, diferencia confirmada o validación pendiente.
+
+## Resultado ejecutivo
+
+La base de geometría, orientación, hitboxes, probes y transiciones de superficie está razonablemente bien trasladada y cuenta con cobertura unitaria considerable. **No obstante, la implementación actual no es todavía un port funcional 1:1 completo.** Se han confirmado diferencias importantes en saltos desde superficies adheridas, armas secundarias y adquisición de mejoras.
+
+CI del commit auditado `1d07ecf` hereda el resultado verde del commit funcional anterior `6b82512`: 156 pruebas aprobadas, TypeScript y build satisfactorios. La CI valida el código y sus pruebas, no la equivalencia con el SWF.
+
+## Hallazgos confirmados
+
+### P1 — El salto de Sophia sigue usando la física genérica
+
+**Referencia AS3:** `Sophia.jump()` define el eje y sentido del impulso según `rotation` y `vertical`. Usa `JUMP_PWR = 400`, altura `JUMP_HEIGHT_VERT = 82` y `JUMP_HEIGHT_HORZ = 130`. En paredes, el impulso es perpendicular a la pared; en techo, es hacia abajo. El estado conserva la orientación durante el tramo de salto y se desprende al alcanzar `jumpEnd`.
+
+**Port TS:** el bloque `Execute Jump` de `physics.ts` asigna `p.vy = -jumpSpeed` para Sophia igual que para personajes genéricos. No asigna impulso horizontal al saltar desde una pared ni impulso hacia abajo al saltar desde el techo. Además, la física de techo adherido anula `vy`, y el evaluador de superficie no reproduce el ciclo completo `ST_CLIMB_JUMP` / `jumpEnd` / `detachFromWall()`.
+
+**Impacto:** salto desde paredes y techo no equivalente al original; salto desde suelo tampoco usa el mismo estado de altura objetivo de Sophia.
+
+**Prueba ausente:** no hay prueba de integración que ejecute saltos desde suelo, ambas paredes y techo hasta completar el desprendimiento.
+
+### P1 — Armas secundarias de Sophia son aproximaciones genéricas
+
+**Referencia AS3:** `SophiaBullet.setDir()` calcula origen y velocidad según orientación y escala local. `launchMissiles()` crea tres misiles (top, mid, bottom); los exteriores curvan su trayectoria mediante aceleración y fricción. Los misiles teledirigidos seleccionan el enemigo elegible más cercano en pantalla, aceleran hacia él, verifican/cambian objetivo y pasan por estados activo/inactivo con expiración y explosión.
+
+**Port TS:** `fireSubWeapon()` trata `sophia_missile` y `homing_missile` como un único proyectil horizontal. La actualización de `homing_missile` elige el primer enemigo activo del array y aplica una dirección interpolada fija; no reproduce selección por distancia/visibilidad, aceleración acumulada, reactivación ni expiración/explosión del original. Tampoco lanza el trío con sus tres posiciones y trayectorias.
+
+**Impacto:** el arma secundaria de Sophia no reproduce los comportamientos de triple misil ni homing missile del original.
+
+### P1 — La mejora Crusher no tiene una ruta de adquisición completa
+
+**Referencia AS3:** `PickupInfo.SOPHIA_CRUSHER` corresponde a `UPG_crusher`; `SophiaBullet.setShotType()` prioriza Crusher sobre Hyper y Normal.
+
+**Port TS:** el disparo principal comprueba `p.upgrades.includes('crusher')`, pero `applyPickupToHero()` no contiene una rama para `UPG_crusher`. La ruta inspeccionada no añade la clave interna `crusher` al recoger esa mejora.
+
+**Impacto:** la mejora Crusher no puede activarse por su pickup dedicado aunque el proyectil principal tenga una comprobación para ella.
+
+### P2 — Cobertura de pruebas centrada en helpers, no en secuencias completas
+
+Hay pruebas detalladas para transformaciones de hitbox, probes, condiciones de transición, offsets, cámara y soporte de plataformas. Sin embargo, faltan secuencias de integración que cubran el ciclo completo de salto/desprendimiento, armas de Sophia y adquisición/uso de Crusher. Los tests unitarios de decisiones no demuestran por sí solos la equivalencia del runtime.
+
+## Partes con buena correspondencia observada
+
+- **HRect principal:** bounds locales `[-19, -31, 19, 0]` y rotaciones de 0°, +90°, 180° y −90° coherentes con el manifiesto SWF y `Sophia.getSophiaOrientedHitbox()`.
+- **Vine hitbox:** bounds locales independientes `[-15.5, -38, 15.5, 0]`.
+- **Consultas de grilla:** `Level.getCurrentGrid()` usa `getNearestGrid(..., -1)`, equivalente a redondear hacia el grid inferior; `getGroundAt()` consulta coordenadas exactas. El port conserva esa distinción en los probes documentados.
+- **Transiciones de pared:** los planes reproducen offsets de 24/8 px, velocidades de 185, rangos de 8/9 frames y el temporizador base de 25 ms. Se corrigió el catch-up de ticks tardíos.
+- **Cañón principal:** los offsets de salida observados en `SophiaBullet.setDir()` (12/25 px en disparo horizontal y 8/50 px en disparo hacia arriba, con ejes intercambiados en paredes) corresponden a la transformación de `getSophiaCannonAim()`; velocidad fuente 450.
+- **Dirección visual:** el cambio `6b82512` mantiene `sophiaScaleX` sincronizada con la dirección local de movimiento, independiente de `revScaleX`.
+
+Estas correspondencias no certifican todavía animación, colisión de proyectiles ni timing visual idénticos.
+
+## Validación pendiente / límites
+
+- Comparación visual en navegador con el SWF para las cuatro orientaciones, transiciones, saltos, disparos y cámara.
+- Secuencias con plataformas móviles en cada tipo y con transferencias desde sus bordes.
+- Daño durante salto, escalada y transición, muerte y respawn conservando/restaurando el estado de Sophia.
+- Sincronía entre frames de animación del símbolo SWF y ticks físicos, más allá del temporizador de transferencia.
+- Confirmar el comportamiento de las variantes de armas configurables y los recursos de munición de Sophia.
+
+## Orden de corrección recomendado
+
+1. Portar el salto orientado y su desprendimiento, con pruebas de integración para suelo, techo y ambas paredes.
+2. Completar las rutas de pickups de Sophia y el arma Crusher.
+3. Portar el triple misil y homing missile como comportamientos propios, incluyendo selección/retarget y colisiones/expiración.
+4. Añadir pruebas de secuencia completa y después realizar la comparación visual del usuario en navegador.
+5. Continuar la auditoría del ciclo de daño, cámara, plataformas y sincronía de animación.
+
+## Criterio de aceptación para declarar paridad
+
+No declarar Sophia 1:1 hasta que cada orientación y transición relevante tenga: (a) comparación con el comportamiento AS3, (b) prueba de integración de la secuencia completa, (c) CI verde y (d) validación visual en el navegador contra el original.
