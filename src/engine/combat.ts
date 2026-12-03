@@ -1439,14 +1439,14 @@ export function applyPickupToHero(state: GameState, kind: string): void {
     case 'UPG_ceilingClimb':
     case 'UPG_hover': {
       addUpgrade(p, kind);
-      soundManager.playSound('powerup');
+      soundManager.playSound(p.type === 'sophia' ? 'sophiaGetPickup' : 'powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
     }
     case 'UPG_crusher':
     case 'UPG_hyper': {
       if (p.type === 'sophia') addUpgrade(p, kind === 'UPG_crusher' ? 'crusher' : 'hyper');
-      soundManager.playSound('powerup');
+      soundManager.playSound(p.type === 'sophia' ? 'sophiaGetPickup' : 'powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
     }
@@ -1457,7 +1457,7 @@ export function applyPickupToHero(state: GameState, kind: string): void {
         p.subWeapon = weapon;
         unlockWeapon(p, weapon);
       }
-      soundManager.playSound('powerup');
+      soundManager.playSound(p.type === 'sophia' ? 'sophiaGetPickup' : 'powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
     }
@@ -1470,7 +1470,7 @@ export function applyPickupToHero(state: GameState, kind: string): void {
           p.sophiaHomingMissileAmmo = Math.min(20, (p.sophiaHomingMissileAmmo ?? 0) + 2);
         }
       }
-      soundManager.playSound('powerup');
+      soundManager.playSound(p.type === 'sophia' ? 'sophiaGetPickup' : 'powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 200);
       break;
     }
