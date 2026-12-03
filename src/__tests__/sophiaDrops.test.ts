@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createHeroEntity, makeEnemy } from '../engine/levels';
 import { spawnSophiaAmmoDrop } from '../engine/enemies';
 import { collectPickups } from '../engine/combat';
+import { updateEffects } from '../engine/effects';
 import type { GameState } from '../types';
 
 function makeState(classicUpgrades = false): GameState {
@@ -48,6 +49,29 @@ describe('Sophia enemy ammo drops', () => {
     expect(state.pickups[1].kind).toBe('REG_missileAmmo');
   });
 
+
+
+  it('waits for the Sophia enemy-death effect before revealing the ammo pickup', () => {
+    const state = makeState();
+    expect(spawnSophiaAmmoDrop(state, makeEnemy('goomba', 160, 100), 0, 0)).toBe(true);
+    const pendingPickup = state.pickups.pop()!;
+    state.effects = [{
+      id: 'sophia-death',
+      kind: 'sophia_explosion',
+      x: 160,
+      y: 80,
+      vx: 0,
+      vy: 0,
+      age: 0,
+      maxAge: 0.2,
+      pendingPickup,
+    }];
+
+    updateEffects(state, 0.19);
+    expect(state.pickups).toHaveLength(0);
+    updateEffects(state, 0.01);
+    expect(state.pickups).toContain(pendingPickup);
+  });
 
   it('fades and removes ammo drops on the original 4s + 3s lifetime', () => {
     const state = makeState();
