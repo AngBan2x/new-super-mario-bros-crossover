@@ -575,6 +575,38 @@ function drawPickup(ctx: CanvasRenderingContext2D, pk: PickupEntity, elapsed: nu
   const drawY = pk.emergeTimer > 0 ? pk.emergeStartY - (pk.emergeStartY - pk.y) * emergeProgress : pk.y;
   const frame4 = Math.floor(elapsed * 8) % 4;
 
+  // Sophia's ammo pickups are distinct objects in PickupInfo, not mushrooms.
+  if (pk.kind === 'REG_missileAmmo' || pk.kind === 'REG_homingMissileAmmo') {
+    const homing = pk.kind === 'REG_homingMissileAmmo';
+    ctx.save();
+    ctx.translate(pk.x, drawY - pk.height / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = homing ? '#38BDF8' : '#F97316';
+    ctx.beginPath();
+    ctx.moveTo(0, -12);
+    ctx.lineTo(6, 2);
+    ctx.lineTo(3, 2);
+    ctx.lineTo(3, 9);
+    ctx.lineTo(-3, 9);
+    ctx.lineTo(-3, 2);
+    ctx.lineTo(-6, 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fillRect(-2, -3, 4, 7);
+    ctx.fillStyle = homing ? '#0EA5E9' : '#C2410C';
+    ctx.beginPath();
+    ctx.moveTo(-3, 8);
+    ctx.lineTo(-7, 13);
+    ctx.lineTo(-2, 11);
+    ctx.moveTo(3, 8);
+    ctx.lineTo(7, 13);
+    ctx.lineTo(2, 11);
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
+
   let clip = 'Mushroom';
   let label: string | number = 'redStart';
   if (pk.kind === 'coin') {
