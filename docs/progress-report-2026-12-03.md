@@ -31,9 +31,9 @@
 - Se añadió `getSophiaRenderTransform()` y el renderer aplica los ángulos originales 0°, +90°, 180° y −90° junto con `sophiaScaleX` y `revScaleX` independientes.
 - La geometría de colisión y la transformación visual comparten la orientación, pero permanecen como cálculos separados.
 
-## Alcance y pendientes
+## Alcance y pendientes del estado previo a la integración de runtime
 
-- **La escalada todavía no está conectada al runtime.** Las funciones nuevas son evaluadores puros; la física normal aún no inicia adhesiones ni transiciones.
+- **En este punto histórico, la escalada todavía no estaba conectada al runtime.** Las funciones nuevas son evaluadores puros; la física normal aún no inicia adhesiones ni transiciones.
 - Falta enlazar los resultados con el orden real de `HitTester.calcAxis()`, implementar el estado temporal de transición de 8/9 frames y sus posiciones/velocidades finales, y conservar la cámara durante la animación.
 - Falta soporte lateral/inferior de plataformas y aplicar la hitbox orientada a daño/proyectiles. No se ha modificado la ruta de colisión de los demás personajes.
 - Las transiciones siguen condicionadas por `UPG_wallClimb`; el techo requiere además `UPG_ceilingClimb`.

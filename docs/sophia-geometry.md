@@ -168,7 +168,7 @@ Se añadió una prueba de física que coloca a Sophia en una pared izquierda, ha
 **Límites pendientes:** esta integración no implementa todavía la búsqueda de superficies de `checkWallsForClimb()`, los probes de huecos/soportes invisibles, las transiciones temporizadas de 8/9 frames con destino de anclaje, la adhesión a paredes opuestas ni el desprendimiento con transferencia de velocidad de plataformas. Tampoco se ha cambiado la detección de daño/proyectiles para usar el HRect orientado. No se debe considerar completado el port de Sophia hasta implementar y validar esos caminos.
 
 
-**Nota de integración (estado actual):** `setSophiaGeometry()` todavía no tiene un punto de llamada desde la simulación de juego. Por ello, las nuevas ramas de colisión están cubiertas por pruebas que configuran explícitamente la orientación, pero la partida normal aún no inicia adhesiones ni transiciones a paredes/techo. Esta etapa prepara y verifica el resolver orientado; no afirma que el jugador ya pueda recorrer paredes en runtime.
+**Nota histórica de esta etapa inicial:** en ese momento `setSophiaGeometry()` todavía no tenía un punto de llamada desde la simulación. Las secciones posteriores de este documento registran la integración progresiva de adhesiones, callbacks y transiciones al runtime.
 
 
 ## Destinos de transición extraídos de wallTransStart()
