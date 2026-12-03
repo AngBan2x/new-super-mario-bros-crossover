@@ -1334,6 +1334,7 @@ describe('Sophia moving-platform support', () => {
     const targetX = player.sophiaWallTransition!.x;
 
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.025, NOOP_CALLBACKS);
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.025, NOOP_CALLBACKS);
 
     expect(platform.x).toBeGreaterThan(100 + Math.sin(phase) * 60);
     expect(player.x).toBeGreaterThan(startX);
@@ -1373,6 +1374,7 @@ describe('Sophia moving-platform support', () => {
     setSophiaGeometry(player, 'left-wall', 'left-wall');
 
     const startX = player.x;
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.025, NOOP_CALLBACKS);
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.025, NOOP_CALLBACKS);
 
     expect(platform.x).toBeGreaterThan(100 + Math.sin(phase) * 60);
