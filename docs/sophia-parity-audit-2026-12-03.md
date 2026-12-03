@@ -176,3 +176,14 @@ La comparación de `SophiaBullet.updateStats()` confirmó dos detalles adicional
 Se añadieron dos pruebas: rotación hacia el objetivo independientemente del momentum y desplazamiento inercial durante la búsqueda inactiva.
 
 **CI:** run `47186521101`, job `verify`, success; **185 pruebas aprobadas**, `tsc --noEmit` y `vite build` correctos.
+
+
+## Corrección — orientación del cañón independiente de reverseScaleX (3 de diciembre)
+
+La comparación de las cuatro ramas de `SophiaBullet.setDir()` con `getSophiaCannonAim()` detectó que el port multiplicaba `sophiaScaleX` por `reverseScaleX`. El original no lo hace: el proyectil usa `sophia.sophiaScaleX` directamente; `revScaleX` solo invierte el render del cuerpo/base de Sophia.
+
+- Se eliminó la multiplicación por el flip visual del cálculo de dirección y origen del cañón.
+- Se corrigieron expectativas de disparo horizontal en techo y pared derecha, donde `reverseScaleX` está activo.
+- Los offsets y direcciones ahora siguen la variable de orientación local que consume AS3 en las cuatro superficies.
+
+**CI:** run `47186863551`, job `verify`, success; **185 pruebas aprobadas**, `tsc --noEmit` y `vite build` correctos.
