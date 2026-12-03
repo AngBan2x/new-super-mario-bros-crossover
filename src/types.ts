@@ -740,6 +740,8 @@ export interface GameState {
   eventBannerTimer: number;
   isPlaytestingEditor: boolean;
   activeCheats?: CheatSettings;
+  /** Immutable settings snapshot used by simulation rules for this run. */
+  settingsSnapshot?: GameSettingsState;
   /** Bridge collapse animation when axe is touched */
   bridgeCollapse?: {
     tiles: Array<{ row: number; col: number }>;
