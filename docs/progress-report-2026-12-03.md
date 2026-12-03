@@ -193,3 +193,13 @@
 - Pruebas: selección de Homing Missile, reposición de munición y límite de Triple Missile.
 - Commit funcional: `8ae6dcdf119ec2eadb4c4154bfe8f5f994496822`.
 - CI run `47183378229`: **174 pruebas aprobadas**, `tsc --noEmit` y `vite build` correctos.
+
+
+## Pruebas de salto de Sophia desde plataforma y en agua
+
+- Se cubrió el salto desde el estado de soporte de plataforma y la liberación de los identificadores de carry al despegar.
+- Se verificó el tramo de 130 px de salto ascendente en agua y la variante de 82 px cuando se mantiene abajo.
+- El código coincide con `Sophia.jump()` en estas condiciones; no hizo falta modificar runtime.
+- Commit de pruebas: `eb66ecda92f68e30c8493d72dc172e501bf8001e`.
+- CI run `47183691325`: **177 pruebas aprobadas**, `tsc --noEmit` y `vite build` correctos.
+- Sigue pendiente una prueba que ejecute el carry real de una plataforma móvil durante el despegue y validar visualmente las orientaciones/agua frente al SWF.

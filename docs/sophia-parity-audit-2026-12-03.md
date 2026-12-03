@@ -128,3 +128,16 @@ Se cerró la diferencia de `GameSettings.sophiaWeapon` tras cotejar `Sophia.clas
 **Commit funcional:** `8ae6dcdf119ec2eadb4c4154bfe8f5f994496822`. **CI:** run `47183378229`, job `verify`, success; 174 pruebas aprobadas, `tsc --noEmit` y `vite build` correctos.
 
 Esta corrección cubre la preferencia clásica de Fire Flower; no certifica todavía toda la selección/rotación de armas ni la paridad visual de Sophia.
+
+
+## Verificación adicional — salto desde plataformas y agua (3 de diciembre)
+
+Se contrastó `Sophia.jump()` con el bloque de salto de `physics.ts`:
+
+- En el original, el salto elimina los vínculos `attachedToPlatform` y `onPlatform`; el port limpia `standingPlatformId` y sus coordenadas de carry al iniciar el salto.
+- En agua, el original usa el tramo de 130 px al saltar hacia arriba salvo que esté pulsado abajo; con abajo usa 82 px. El port calcula el objetivo con la entrada direccional remapeada y mantiene la potencia de impulso de 400.
+- Se añadieron tres pruebas de integración para el salto desde estado de plataforma, el salto de 130 px en agua y el salto de 82 px en agua con abajo pulsado.
+
+No se modificó runtime porque estas rutas ya coincidían con las condiciones del original; se cerró la falta de cobertura de regresión. El salto desde plataformas móviles con movimiento/carry real y la combinación de agua con otras orientaciones aún requieren pruebas y comparación visual.
+
+**Commit de pruebas:** `eb66ecda92f68e30c8493d72dc172e501bf8001e`. **CI:** run `47183691325`, job `verify`, success; 177 pruebas aprobadas, `tsc --noEmit` y `vite build` correctos.
