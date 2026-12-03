@@ -538,6 +538,21 @@ describe('Sophia ground contact callback decisions', () => {
       .toMatchObject({ action: 'hit-ceiling', applyCeilingBounce: true, stopVerticalVelocity: false });
   });
 
+  it('clears platform support only when a non-platform ground replaces it', () => {
+    expect(evaluateSophiaGroundContact({
+      kind: 'below', orientation: 'floor', groundVisible: true,
+      hasPlatformSupport: true, groundIsPlatform: false,
+    })).toMatchObject({ action: 'land', clearPlatformSupport: true });
+    expect(evaluateSophiaGroundContact({
+      kind: 'below', orientation: 'floor', groundVisible: true,
+      hasPlatformSupport: true, groundIsPlatform: true,
+    })).toMatchObject({ action: 'land', clearPlatformSupport: false });
+    expect(evaluateSophiaGroundContact({
+      kind: 'above', orientation: 'floor', groundVisible: true,
+      attachedPlatformContact: true, groundBottom: 128,
+    })).toMatchObject({ action: 'platform-support', snapY: 128 });
+  });
+
   it('detaches from ceilings and uses orientation-specific vertical snaps', () => {
     expect(evaluateSophiaGroundContact({
       kind: 'below', orientation: 'ceiling', groundVisible: true,

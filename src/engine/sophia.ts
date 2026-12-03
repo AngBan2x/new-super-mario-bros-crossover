@@ -648,7 +648,7 @@ export interface SophiaGroundContactOptions {
   /** Whether the neighboring outward tile is visible and blocks a wall attach. */
   adjacentGroundVisible?: boolean;
   attachedPlatformContact?: boolean;
-  collisionWithPlatform?: boolean;
+  hasPlatformSupport?: boolean;\n  groundIsPlatform?: boolean;
   state?: 'climb' | 'wall-transition' | 'other';
   onGround?: boolean;
   engagedHover?: boolean;
@@ -684,7 +684,7 @@ export function evaluateSophiaGroundContact(
 ): SophiaGroundContactEvaluation {
   const {
     kind, orientation, groundVisible, side, adjacentGroundVisible = false,
-    attachedPlatformContact = false, collisionWithPlatform = false,
+    attachedPlatformContact = false, hasPlatformSupport = false, groundIsPlatform = false,
     state = 'other', onGround = false, engagedHover = false,
     underWater = false, jumpRise = false, velocityY = 0, downInput = false,
     canAttachToWall = false, canAttachToCeiling = false, stuckInWall = false, lastStuckInWall = false,
@@ -701,7 +701,7 @@ export function evaluateSophiaGroundContact(
   });
 
   if (kind === 'side') {
-    if (attachedPlatformContact) return result('platform-support');
+    if (attachedPlatformContact) return result('platform-support', { snapY: groundBottom });
     if (state === 'climb' || state === 'wall-transition') return result('ignore');
     if (onGround || engagedHover || (underWater && !jumpRise)) return result('base');
     if (orientation === 'left-wall' && side === 'right') {
@@ -753,7 +753,7 @@ export function evaluateSophiaGroundContact(
 
   if (state === 'climb' || state === 'wall-transition') return result('ignore');
   if (orientation === 'ceiling') {
-    return result('detach', { clearPlatformSupport: collisionWithPlatform });
+    return result('detach', { clearPlatformSupport: hasPlatformSupport && !groundIsPlatform });
   }
   if (orientation === 'left-wall' || orientation === 'right-wall') {
     return result('snap', {
@@ -761,7 +761,7 @@ export function evaluateSophiaGroundContact(
       stopVerticalVelocity: true,
     });
   }
-  return result('land', { clearPlatformSupport: collisionWithPlatform });
+  return result('land', { clearPlatformSupport: hasPlatformSupport && !groundIsPlatform });
 }
 
 export interface SophiaHorizontalClimbEvaluation {
