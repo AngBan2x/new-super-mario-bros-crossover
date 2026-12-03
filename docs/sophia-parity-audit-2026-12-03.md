@@ -164,3 +164,15 @@ Se cotejaron `Sophia.pressSpcBtn()`, `SophiaBullet.getEnemyToTrack()`, el constr
 - Se añadieron regresiones para objetivos congelados/caparazones, paso por terreno, daño de ladrillos, impacto sin daño colateral y explosión contra blindados.
 
 **CI final:** run `47186228263`, job `verify`, success; **183 pruebas**, `tsc --noEmit` y `vite build` correctos. Los commits funcionales de esta tanda incluyen `ce9909e`, `ed5e935`, `71b1107` y el ajuste de tipado `5f0ab7b`; la prueba de objetivos usa el fixture corregido en `341be2f`.
+
+
+## Ajuste final — rotación e inercia del Homing Missile (3 de diciembre)
+
+La comparación de `SophiaBullet.updateStats()` confirmó dos detalles adicionales:
+
+- El sprite orienta su rotación con el ángulo directo hacia el centro del objetivo (`atan2(yDist, xDist)`), no con el vector de velocidad resultante. El port ahora usa el mismo bearing.
+- Al perder el objetivo, `deactivateMissile()` no pone `vx`/`vy` a cero. El misil conserva la inercia durante su estado inactivo; si adquiere otro objetivo antes de los 2000 ms, se reactiva con esa velocidad residual. El port ahora conserva el movimiento y deja que el temporizador expire o que el retarget lo reactive.
+
+Se añadieron dos pruebas: rotación hacia el objetivo independientemente del momentum y desplazamiento inercial durante la búsqueda inactiva.
+
+**CI:** run `47186521101`, job `verify`, success; **185 pruebas aprobadas**, `tsc --noEmit` y `vite build` correctos.

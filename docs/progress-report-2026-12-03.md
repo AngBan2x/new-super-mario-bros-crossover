@@ -220,3 +220,11 @@
 - El impacto perforante contra un enemigo ya no provoca una explosión de radio ni daño colateral. Los enemigos blindados consumen y hacen explotar el misil cuando no está activo el cheat de perforación global.
 - Se añadieron pruebas de selección/retarget, colisiones con terreno y daño de enemigos.
 - CI run `47186228263`: **183 pruebas aprobadas**, `tsc --noEmit` y `vite build` correctos.
+
+
+## Homing Missile — rotación e inercia
+
+- La rotación visual se calcula hacia el objetivo, no desde la velocidad actual.
+- Al perder el objetivo, el misil conserva su velocidad durante los 2 segundos de inactividad; puede retargetear y reactivarse sin perder momentum.
+- Pruebas de regresión para bearing e inercia inactiva.
+- CI run `47186521101`: **185 pruebas aprobadas**, TypeScript y build correctos.
