@@ -10,7 +10,7 @@ export const ok = (c: boolean, m: string) => { console.log((c ? 'OK   ' : 'FAIL 
 export const done = () => { console.log(fails ? `\n${fails} FALLOS` : '\nTodo OK'); process.exit(fails ? 1 : 0); };
 
 /** Synthetic area: 12 columns x 8 rows, ground on row 7. `put(col,row,'brick&&ContainedItem=Mushroom')` adds objects. */
-export function mkArea(puts: [number, number, string][]): Area {
+export function mkArea(puts: [number, number, string][], id = 'a'): Area {
   const rows = 8, cols = 12;
   const cells: Cell[][] = Array.from({ length: rows }, () => Array.from({ length: cols }, () => [] as Cell));
   for (let c = 0; c < cols; c++) cells[7]![c] = [{ name: 'groundNormal', props: {} }];
@@ -19,7 +19,7 @@ export function mkArea(puts: [number, number, string][]): Area {
     for (const p of kv) { const [k, v] = p.split('='); props[k!] = v ?? 'true'; }
     cells[r]![c]!.push({ name: name!, props });
   }
-  return { id: 'a', type: 'test', cols, rows, cells };
+  return { id, type: 'test', cols, rows, cells };
 }
 
 /** Mario standing on the ground at x (a few idle steps so onGround is real). */

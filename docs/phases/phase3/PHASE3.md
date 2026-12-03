@@ -69,8 +69,8 @@ Orden sugerido (cada una deja el juego jugable y con pruebas; las dependencias e
 - [~] 3E.3 Fuegos artificiales: **diferidos** (decorativos; requieren sus sprites y `FireworkLocations`). Los niveles de castillo (hacha/Bowser) son de la Fase 4.
 
 ### 3F. Tuberias y cambio de area (despues de 3G)
-- [ ] 3F.1 Tuberias globales/locales (entrar con abajo/derecha, `pTransDest`, pares por `number`), `pipeBonus`.
-- [ ] 3F.2 Cambio de `Area` dentro del nivel: camara y entidades (el tema por area y los fondos pasan a 3I).
+- [x] 3F.1 Tuberias globales (`pipeTransporterGlobalVert/Horz`): zona de 18 px (vertical, Mario centrado) o 32 px (horizontal) sobre la casilla; abajo sobre la tuberia / derecha en la boca la inician; Mario se hunde a 50 px/s detras del suelo (profundidad 1.9), el reloj se detiene y 0.5 s despues se cambia de area. `pTransDest` = letra de area (`0` = la misma) o un nivel (`2-1`, warp: la escena lo carga con el estado). `number` > 0 enlaza con la `...GlobalVertEnd` de igual numero (Mario sale subiendo); sin `number` aparece en el `playerStart` del destino. Pozos de transferencia (`pitTransferStart/End`): caer por debajo del area lleva al `pitTransferEnd`. Las tuberias *locales* no se usan en SMB (no implementadas). Probado en `tests/pipes.ts` y en el navegador (1-1: tuberia -> sala de monedas).
+- [x] 3F.2 Cambio de `Area` dentro del nivel: `Game` guarda un `World` por area visitada (ladrillos rotos, monedas, etc. se conservan al volver, como `areaStatsArr`), `Game.changeArea`, `onAreaChange` (la escena rehace vista y camara). Tras morir se reconstruye todo desde `MAIN_AREA` (o `HW_AREA` si el punto medio cuenta). El tema/fondo por area sigue pendiente (3I: hoy la sala de bonus conserva el cielo del area principal).
 - [ ] 3F.3 Enredaderas (`Vine`) hacia areas de bonificacion.
 
 ### 3G. Checkpoints y reaparicion (antes de 3F; primero en la misma area)

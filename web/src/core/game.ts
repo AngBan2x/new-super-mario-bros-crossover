@@ -12,6 +12,7 @@ import { ScorePop } from './actors.ts';
 import { FLAG_DROP_SPEED, FLAG_DELAY, WIN_END_DELAY, TIME_SCORE_VALUE } from './flag.ts';
 import { timerPeriod } from './animTiming.ts';
 import { TILE } from './tiles.ts';
+import type { LevelEntity } from './levelEntities.ts';
 
 /** StatManager.TIME_LEFT_INT: one time unit lasts 397 ms. */
 export const TIME_UNIT_MS = 397;
@@ -31,7 +32,19 @@ export interface GameOptions {
   lockedCp?: boolean;
   /** Cheats.extraCheckpoints: the halfway point always counts. */
   extraCheckpoints?: boolean;
+  /** All areas of the level (pipes move Mario between them); defaults to just the given area. */
+  areas?: Map<string, Area>;
+  /** Level MAIN_AREA / HW_AREA ids: where a (re)start without / with the halfway point begins. */
+  mainArea?: string;
+  hwArea?: string;
 }
+
+/** PipeTransporter hit boxes (PipeTransporterMc): vertical 18 px wide, horizontal 32 px, both one tile tall. */
+const PIPE_V_HALF_W = 9, PIPE_H_HALF_W = 16;
+/** Character.PIPE_LEV_TRANS_DELAY / PIT_LEV_TRANS_DELAY (ms). */
+const TRANSFER_DELAY = 0.5;
+
+interface Transfer { dest: string; exit: number; delay: number; frozen: boolean; pit: boolean }
 
 /** End-of-level sequence: play -> flag (slide) -> walk (to the castle) -> timeScore -> castle (flag up) -> complete. */
 export type Stage = 'play' | 'flag' | 'walk' | 'timeScore' | 'castle' | 'complete';
@@ -41,8 +54,19 @@ const WALK_TIMEOUT = 20;
 export type DeathOutcome = 'respawn' | 'gameOver';
 
 export class Game {
-  readonly area: Area;
+  area: Area;
+  areaId: string;
   world: World;
+  private readonly areas: Map<string, Area>;
+  private readonly mainArea: string;
+  private readonly hwArea: string;
+  /** Worlds of the areas already visited, so broken bricks, coins, etc. persist when coming back (areaStatsArr). */
+  private readonly worlds = new Map<string, World>();
+  private transfer: Transfer | null = null;
+  /** Set when a pipe leads to another level (e.g. warp "2-1"): the scene loads it with the carried state. */
+  warpTo: string | null = null;
+  /** Called after Mario moved to another area (the scene rebuilds its view). */
+  onAreaChange?: () => void;
   readonly mario: Mario;
   readonly state: GameState;
   readonly difficulty: Difficulty;
@@ -70,16 +94,22 @@ export class Game {
     this.extraCheckpoints = opts.extraCheckpoints ?? false;
     this.levelTime = (opts.time ?? 400) + EXTRA_TIME[this.difficulty];
     this.state.time = this.levelTime;
+    this.areas = opts.areas ?? new Map([[area.id, area]]);
+    this.mainArea = opts.mainArea ?? area.id;
+    this.hwArea = opts.hwArea ?? this.mainArea;
+    this.areaId = area.id;
     this.world = new World(area, this.state);
+    this.worlds.set(area.id, this.world);
     this.mario = new Mario(area, this.world);
-    this.hookWorld();
+    this.hookWorld(this.world);
     const ps = this.world.byKind('playerStart')[0];
     this.start = opts.start ?? (ps ? { x: ps.x + 16, y: ps.y + 32 } : { x: 48, y: 0 });
   }
 
   step(dt: number, input: Input): void {
     if (this.stage !== 'play') input = this.sequenceInput();
-    this.mario.step(dt, input);
+    if (!this.transfer?.frozen) this.mario.step(dt, input);
+    this.stepTransfer(dt, input);
     this.checkHalfway();
     processHeadHits(this.world, this.mario.headHits, this.mario.x, this.mario.brickState);
     this.collect();
@@ -104,7 +134,10 @@ export class Game {
 
   /** Where Mario (re)appears: the halfway point if it counts, else the start. */
   get spawnPoint(): { x: number; y: number } {
-    return (this.shouldStartAtCheckpoint && this.halfwayPoint) || this.start;
+    if (this.shouldStartAtCheckpoint && this.halfwayPoint) return this.halfwayPoint;
+    if (this.areaId === this.mainArea) return this.start;
+    const ps = this.world.byKind('playerStart')[0];
+    return ps ? { x: ps.x + TILE / 2, y: ps.y + TILE } : this.start;
   }
 
   private checkHalfway(): void {
@@ -129,10 +162,10 @@ export class Game {
     }
   }
 
-  private hookWorld(): void {
-    this.world.itemSpawner = (item, block) => {
+  private hookWorld(world: World): void {
+    world.itemSpawner = (item, block) => {
       const kind = pickupKindFor(item, this.mario.power === 'big');
-      if (kind) this.world.add(new Pickup(kind, block));
+      if (kind) world.add(new Pickup(kind, block));
       // Star, clock, poison mushroom, Hudson bee, atom, vine, wing: Phase 4 (the block still counts as hit).
     };
   }
@@ -186,8 +219,77 @@ export class Game {
     }
   }
 
+  /** True while Mario is in a pipe or waiting to change area (StatManager.stopTimeLeft). */
+  get inTransit(): boolean { return this.transfer !== null || this.mario.phase === 'pipe'; }
+
+  /** Pipe zone of a PipeTransporter entity: it sits on the tile cell, centred on the cell (+ shiftRight). */
+  private zone(e: LevelEntity, halfW: number): { left: number; right: number; top: number; bottom: number } {
+    const cx = e.x + TILE / 2, bottom = e.y + TILE;
+    return { left: cx - halfW, right: cx + halfW, top: bottom - TILE, bottom };
+  }
+
+  /** Enter a pipe with down (vertical, on top of it) / right (horizontal, standing at its mouth), or fall into a transfer pit. */
+  private stepTransfer(dt: number, input: Input): void {
+    const m = this.mario;
+    if (this.transfer) {
+      const t = this.transfer;
+      if (!t.frozen && m.phase === 'pipe' && m.pipeDone) { t.frozen = true; m.visible = false; }
+      if (t.frozen) { t.delay += dt; if (t.delay >= TRANSFER_DELAY) this.performTransfer(t); }
+      return;
+    }
+    if (m.phase === 'pipe' || this.stage !== 'play' || !m.alive) return;
+    if (m.phase === 'normal' && m.onGround) {
+      for (const e of this.world.byKind('pipe')) {
+        const vert = e.name.endsWith('Vert'), horz = e.name.endsWith('Horz');
+        if (!vert && !horz) continue;
+        const z = this.zone(e, vert ? PIPE_V_HALF_W : PIPE_H_HALF_W), hw = m.hitW / 2;
+        // 1 px of tolerance: Mario standing on / against the pipe only touches its box.
+        const touching = m.x + hw >= z.left - 1 && m.x - hw <= z.right + 1 && m.y >= z.top - 1 && m.y - m.hitH <= z.bottom + 1;
+        if (!touching) continue;
+        if (vert && m.x >= z.left && m.x <= z.right && input.down) m.startPipe('enterV');
+        else if (horz && input.right) m.startPipe('enterH');
+        else continue;
+        this.transfer = { dest: e.pTransDest ?? '0', exit: e.number ?? 0, delay: 0, frozen: false, pit: false };
+        return;
+      }
+    }
+    // A pit that leads to another area (pitTransferStart) instead of killing Mario.
+    const pit = this.world.byKind('pipe').find((e) => e.name === 'pitTransferStart');
+    if (pit && m.phase === 'normal' && m.y - m.hitH >= this.area.rows * TILE) {
+      this.transfer = { dest: pit.pTransDest ?? '0', exit: -1, delay: 0, frozen: true, pit: true };
+    }
+  }
+
+  private performTransfer(t: Transfer): void {
+    this.transfer = null;
+    if (t.dest.length > 1) { this.warpTo = t.dest; this.transfer = { ...t, delay: -1e9 }; return; } // another level: the scene takes over
+    const id = t.dest === '0' ? this.areaId : t.dest;
+    if (!this.areas.has(id)) { this.mario.relocate(this.mario.x, this.mario.y); return; }
+    this.changeArea(id, t.exit);
+  }
+
+  /** Level.loadArea: swaps the area (keeping each visited area's world) and places Mario at the matching exit. */
+  changeArea(id: string, exit: number): void {
+    this.worlds.set(this.areaId, this.world);
+    const area = this.areas.get(id)!;
+    let world = this.worlds.get(id);
+    if (!world) { world = new World(area, this.state); this.hookWorld(world); this.worlds.set(id, world); }
+    this.area = area; this.areaId = id; this.world = world;
+    this.mario.attach(world, area);
+    const m = this.mario;
+    const end = exit !== 0 ? world.byKind('pipe').find((e) => (exit > 0 ? e.name.endsWith('End') && e.number === exit : e.name === 'pitTransferEnd')) : undefined;
+    const ps = world.byKind('playerStart')[0];
+    if (end && exit > 0) {
+      const top = end.y; // pipe mouth
+      m.relocate(end.x + TILE / 2, top + m.hitH);
+      m.startPipe('exitV', top);
+    } else if (end) m.relocate(end.x + TILE / 2, end.y + TILE);
+    else m.relocate(ps ? ps.x + TILE / 2 : 48, ps ? ps.y + TILE : 0);
+    this.onAreaChange?.();
+  }
+
   private tickClock(dt: number): void {
-    if (!this.clockRunning || !this.mario.alive) return;
+    if (!this.clockRunning || !this.mario.alive || this.inTransit) return;
     this.timeAcc += dt * 1000;
     while (this.timeAcc >= TIME_UNIT_MS) {
       this.timeAcc -= TIME_UNIT_MS;
@@ -215,11 +317,18 @@ export class Game {
 
   /** Rebuilds the world and puts Mario at the start position with a fresh clock. */
   restart(): void {
+    // Level.reloadLevel: the halfway area if the checkpoint counts, else the main area; all areas are rebuilt.
+    this.worlds.clear(); this.transfer = null; this.warpTo = null;
+    const useHw = this.shouldStartAtCheckpoint && this.areas.has(this.hwArea);
+    this.areaId = useHw ? this.hwArea : this.mainArea;
+    this.area = this.areas.get(this.areaId) ?? this.area;
     this.world = new World(this.area, this.state);
-    this.mario.attach(this.world);
-    this.hookWorld();
+    this.worlds.set(this.areaId, this.world);
+    this.mario.attach(this.world, this.area);
+    this.hookWorld(this.world);
     const sp = this.spawnPoint;
     this.mario.reset(sp.x, sp.y);
+    this.onAreaChange?.();
     // Phase 4: Level.destroyNearbyEnemies removes enemies within 6 tiles of the halfway spawn.
     this.state.time = this.levelTime;
     this.timeAcc = 0; this.timeUp = false; this.clockRunning = true; this.stage = 'play'; this.stageTime = 0;

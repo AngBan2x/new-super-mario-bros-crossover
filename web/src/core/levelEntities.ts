@@ -45,7 +45,7 @@ export function classify(name: string): EntityKind {
   if (name === 'flagPole') return 'flagPole';
   if (name === 'halfwayPoint') return 'halfwayPoint';
   if (name === 'levelExit') return 'levelExit';
-  if (name.startsWith('pipeTransporter') || name === 'pipeBonus') return 'pipe';
+  if (name.startsWith('pipeTransporter') || name.startsWith('pitTransfer') || name === 'pipeBonus') return 'pipe';
   if (name.startsWith('teleporter')) return 'teleporter';
   if (name === 'movingPlatform') return 'platform';
   if (name.startsWith('spring')) return 'spring';

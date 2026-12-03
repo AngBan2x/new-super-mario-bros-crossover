@@ -49,7 +49,7 @@ Pendiente de fidelidad: reglas de colision del original (`LevObj`/`Ground`) -> F
 Documentacion de la Fase 1: [`PHASE1.md`](../phases/phase1/PHASE1.md). Plan de la Fase 3: [`PHASE3.md`](../phases/phase3/PHASE3.md). Decisiones de idiomas: [`I18N.md`](I18N.md). Indice general: [`../README.md`](../README.md).
 
 ## Estado de la Fase 3
-**En curso.** Hechas 3A (entidades), 3B (bloques/ladrillos), 3C (estado, reloj, vidas, HUD), 3D (hongo/1UP/flor), 3E (bandera, castillo, tiempo a puntos) y 3G.1-3G.2 (punto medio y selector de dificultad); siguen 3F (tuberias), 3I (fondos/tema por area) y 3H (plataformas). Detalle en [`PHASE3.md`](../phases/phase3/PHASE3.md).
+**En curso.** Hechas 3A (entidades), 3B (bloques/ladrillos), 3C (estado, reloj, vidas, HUD), 3D (hongo/1UP/flor), 3E (bandera, castillo, tiempo a puntos) y 3G.1-3G.2 (punto medio y selector de dificultad) y 3F.1-3F.2 (tuberias y cambio de area; enredaderas 3F.3 pendientes); siguen 3I (fondos/tema por area) y 3H (plataformas). Detalle en [`PHASE3.md`](../phases/phase3/PHASE3.md).
 
 ## Fases siguientes (a discutir)
 3. **Objetos de nivel** (plan acordado en [`PHASE3.md`](../phases/phase3/PHASE3.md)): bloques de item y ladrillos (golpe desde abajo), monedas, tuberias/transporte entre areas, banderas, plataformas moviles, **checkpoints** (campo `LOCKED_CP` del XML; hecho en 3G.1).

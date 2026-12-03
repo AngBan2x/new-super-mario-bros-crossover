@@ -92,6 +92,7 @@ export class MarioSprite {
     const by = (l: string) => { const i = a.indexOf(CLIP, l); return i >= 0 ? i : a.indexOf(CLIP, `stand${suf}`); };
     if (m.phase === 'dying') return by('die_1');
     if (m.phase === 'flagSlide') return by(`climbStart${suf}`);
+    if (m.phase === 'pipe') return by(`stand${suf}`);
     if (m.phase === 'growing') {
       const [s, e] = this.growRange;
       return Math.min(e, s + Math.floor(m.phaseTime / GROW_FRAME_TIME));
@@ -126,7 +127,8 @@ export class MarioSprite {
     if (!s) return;
     const flip = m.facing === -1, key = `${s.tex}|${s.frame}|${flip ? 1 : 0}`;
     let img = this.pool.get(key);
-    if (!img) { img = this.scene.add.image(0, 0, s.tex, s.frame).setOrigin(0).setDepth(10).setFlipX(flip); this.pool.set(key, img); }
+    if (!img) { img = this.scene.add.image(0, 0, s.tex, s.frame).setOrigin(0).setFlipX(flip); this.pool.set(key, img); }
+    img.setDepth(m.phase === 'pipe' ? 1.9 : 10); // inside a pipe Mario is drawn behind the ground
     if (this.cur && this.cur !== img) this.cur.setVisible(false);
     this.cur = img;
     const left = flip ? m.x - (s.offX + s.w) : m.x + s.offX;

@@ -41,7 +41,10 @@ export const INVULN_TIME = 1.25;      // noDamageTmrDur
 export const GROW_FRAME_TIME = 0.05;  // ANIM_MIN_FAST_TMR (50 ms) por frame de growStart..growEnd
 export const HURT_FRAME_TIME = 0.075; // ANIM_MODERATE_TMR (75 ms) por frame de takeDamageStart..End
 export type Power = 'small' | 'big';
-export type Phase = 'normal' | 'growing' | 'shrinking' | 'dying' | 'flagSlide';
+export type Phase = 'normal' | 'growing' | 'shrinking' | 'dying' | 'flagSlide' | 'pipe';
+export type PipeMode = 'enterV' | 'enterH' | 'exitV';
+/** Character.vertPipeSpeed / horzPipeSpeed (px/s). */
+const PIPE_SPEED = 50;
 
 export class Mario {
   x = 0; y = 0; vx = 0; vy = 0;
@@ -82,11 +85,28 @@ export class Mario {
   /** False once Mario has entered the castle (end of level). */
   visible = true;
 
-  private readonly area: Area;
+  private area: Area;
   private world: World;
   constructor(area: Area, world: World = new World(area)) { this.area = area; this.world = world; }
   /** Swaps the world (the level is rebuilt after a death, as the original reloads it). */
-  attach(world: World): void { this.world = world; }
+  attach(world: World, area?: Area): void { this.world = world; if (area) this.area = area; }
+
+  /** Pipe sequence (3F): `pipeMode` is set while Mario slides in or out of a pipe; `pipeDone` once he is fully inside. */
+  pipeMode: PipeMode | null = null;
+  pipeDone = false;
+  private pipeRef = 0;
+  /** Starts sinking into a pipe (`enterV`: down, `enterH`: right) or rising out of one (`exitV`; `top` = pipe mouth y). */
+  startPipe(mode: PipeMode, top = 0): void {
+    if (this.phase === 'dying') return;
+    this.phase = 'pipe'; this.pipeMode = mode; this.pipeDone = false; this.phaseTime = 0;
+    this.vx = 0; this.vy = 0; this.crouching = false; this.forcedCrouch = false; this.skidding = false; this.jumpRise = false;
+    // Done when the head passes the starting feet line / the body passes the starting right edge.
+    this.pipeRef = mode === 'enterV' ? this.y : mode === 'enterH' ? this.x + this.hitW / 2 : top;
+  }
+  /** Teleports Mario (new area) keeping power, state and facing. */
+  relocate(x: number, y: number): void {
+    Object.assign(this, { x, y, vx: 0, vy: 0, onGround: false, visible: true, phase: 'normal', pipeMode: null, pipeDone: false, phaseTime: 0 });
+  }
 
   get hitW(): number { return this.currentHit().w; }
   get hitH(): number { return this.currentHit().h; }
@@ -144,7 +164,7 @@ export class Mario {
 
   /** Vuelve al estado inicial (reaparicion). */
   reset(x: number, y: number): void {
-    Object.assign(this, { x, y, vx: 0, vy: 0, power: 'small', fire: false, visible: true, fireAfterGrow: false, phase: 'normal', phaseTime: 0, invuln: 0, crouching: false,
+    Object.assign(this, { x, y, vx: 0, vy: 0, power: 'small', fire: false, visible: true, fireAfterGrow: false, phase: 'normal', phaseTime: 0, pipeMode: null, pipeDone: false, invuln: 0, crouching: false,
       skidding: false, needsRespawn: false, forcedCrouch: false, onGround: false });
     this.jumpRise = false; this.frictionY = false; this.releasedJump = true; this.jumpHeld = false; this.vxMax = MAX_WALK;
   }
@@ -157,6 +177,15 @@ export class Mario {
     }
     if (this.phase === 'shrinking') {
       if (this.phaseTime >= this.hurtDuration) { this.phase = 'normal'; this.power = 'small'; this.fire = false; this.invuln = INVULN_TIME; }
+      return true;
+    }
+    if (this.phase === 'pipe') {
+      if (this.pipeMode === 'enterV') { this.y += PIPE_SPEED * dt; if (this.y - this.hitH > this.pipeRef) this.pipeDone = true; }
+      else if (this.pipeMode === 'enterH') { this.x += PIPE_SPEED * dt; if (this.x - this.hitW / 2 > this.pipeRef) this.pipeDone = true; }
+      else if (this.pipeMode === 'exitV') {
+        this.y -= PIPE_SPEED * dt;
+        if (this.y <= this.pipeRef) { this.y = this.pipeRef; this.phase = 'normal'; this.pipeMode = null; this.onGround = true; }
+      }
       return true;
     }
     if (this.phase === 'flagSlide') {

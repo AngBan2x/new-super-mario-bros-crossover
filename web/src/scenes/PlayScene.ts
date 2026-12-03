@@ -100,9 +100,10 @@ export class PlayScene extends Phaser.Scene {
     this.levelFullId = `${this.levelId}${this.area.id}`;
     this.atlas = new Atlas(this, this.cache.json.get('atlas') as AtlasData,
       { theme: 'src:theme0', map: 'src:map0', mario: 'src:mario0', enemy: 'src:enemy' });
-    this.play = new Game(this.area, { time: level.time, state: this.carry?.state, difficulty: this.settings.difficulty, lockedCp: level.lockedCp });
+    this.play = new Game(this.area, { time: level.time, state: this.carry?.state, difficulty: this.settings.difficulty, lockedCp: level.lockedCp, areas: level.areas, mainArea: level.mainArea, hwArea: level.hwArea });
     this.world = this.play.world;
     this.mario = this.play.mario;
+    this.play.onAreaChange = () => this.syncArea();
     this.view = new LevelView(this, this.atlas, this.area, this.world);
     this.actorsView = new ActorsView(this, this.atlas);
     this.start = { ...this.play.start };
@@ -125,7 +126,7 @@ export class PlayScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, this.area.cols * TILE, VIEW_H);
     this.useSkin(this.skin);
     // Depuracion/pruebas automaticas: estado legible desde la consola o Playwright.
-    if (this.debug) Object.defineProperty(window, '__smbc', { configurable: true, get: () => ({ x: this.mario.x, y: this.mario.y, vx: this.mario.vx, world: this.worldTime, sim: this.simTime, atlas: this.atlas, group: this.group?.name, cam: this.cameraX, power: this.mario.power, phase: this.mario.phase, w: this.world, state: this.play.state }) });
+    if (this.debug) Object.defineProperty(window, '__smbc', { configurable: true, get: () => ({ x: this.mario.x, y: this.mario.y, vx: this.mario.vx, world: this.worldTime, sim: this.simTime, atlas: this.atlas, group: this.group?.name, cam: this.cameraX, power: this.mario.power, phase: this.mario.phase, w: this.world, state: this.play.state, game: this.play }) });
   }
 
   /** Color de cielo provisional segun el grupo de tema (los fondos reales `bg_*` llegan en 2C.4). */
@@ -264,6 +265,12 @@ export class PlayScene extends Phaser.Scene {
     this.time.delayedCall(2500, () => this.scene.restart({ level: next, carry: { state: this.play.state, power: this.mario.power, fire: this.mario.fire } }));
   }
 
+  /** A warp pipe leads to another level: load it carrying score, lives and power. */
+  private onWarp(level: string): void {
+    this.completeHandled = true;
+    this.scene.restart({ level, carry: { state: this.play.state, power: this.mario.power, fire: this.mario.fire } });
+  }
+
   private banner(text: string): void {
     this.bannerTxt?.destroy();
     this.bannerTxt = this.add.text(VIEW_W / 2, VIEW_H / 2 - 40, text, { fontFamily: 'monospace', fontSize: '28px', fontStyle: 'bold', color: '#fff', stroke: '#000', strokeThickness: 5 })
@@ -271,8 +278,17 @@ export class PlayScene extends Phaser.Scene {
     this.bannerUntil = performance.now() + 2500;
   }
 
+  /** The game moved Mario to another area (pipe, pit, respawn): swap area, world, view and camera. */
+  private syncArea(): void {
+    this.area = this.play.area;
+    this.world = this.play.world;
+    this.cameras.main.setBounds(0, 0, this.area.cols * TILE, VIEW_H);
+    if (this.view) this.rebuildView();
+    this.cameraX = Math.max(0, Math.min(this.mario.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W));
+  }
+
   private respawn(): void {
-    this.cameraX = Math.max(0, Math.min(this.play.spawnPoint.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W));
+    this.cameraX = Math.max(0, Math.min(this.mario.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W));
   }
 
   private applySettings(): void {
@@ -333,21 +349,19 @@ export class PlayScene extends Phaser.Scene {
       this.simTime += dt;
       this.play.step(dt, inp);
       if (this.mario.crushed) this.mario.die();
-      else if (this.mario.alive && this.mario.y > (this.area.rows + 2) * TILE) this.mario.die(true);
+      else if (this.mario.alive && !this.play.inTransit && this.mario.y > (this.area.rows + 2) * TILE) this.mario.die(true);
       if (this.mario.needsRespawn) {
         this.deaths++;
         this.lastDeath = `x ${this.mario.x.toFixed(0)} y ${this.mario.y.toFixed(0)} cam ${this.cameraX.toFixed(0)} -> inicio (${this.start.x}, ${this.start.y})`;
         if (this.debug) console.info(`[smbc] muerte #${this.deaths}: ${this.lastDeath}`);
         const cause = this.play.timeUp ? 'game.timeUp' : null;
         const out = this.play.onMarioDied();
-        this.world = this.play.world;
-        this.rebuildView();
-        this.respawn();
         if (out === 'gameOver') this.banner(t('game.gameOver')); else if (cause) this.banner(t(cause));
       }
       this.marioSprite.update(dt);
     });
     if (this.play.stage === 'complete' && !this.completeHandled) this.onLevelComplete();
+    if (this.play.warpTo && !this.completeHandled) this.onWarp(this.play.warpTo);
 
     const m = this.mario;
     // Una transicion (crecer/encoger) congela el mundo: las animaciones de nivel se detienen.
