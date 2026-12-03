@@ -536,6 +536,9 @@ describe('Sophia ground contact callback decisions', () => {
       .toMatchObject({ action: 'hit-ceiling' });
     expect(evaluateSophiaGroundContact({ ...base, canAttachToCeiling: false, jumped: true }))
       .toMatchObject({ action: 'hit-ceiling', applyCeilingBounce: true, stopVerticalVelocity: false });
+    expect(evaluateSophiaGroundContact({
+      ...base, canAttachToCeiling: false, jumped: true, underWater: true,
+    })).toMatchObject({ applyCeilingBounce: false });
   });
 
   it('clears platform support only when a non-platform ground replaces it', () => {

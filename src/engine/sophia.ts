@@ -740,7 +740,7 @@ export function evaluateSophiaGroundContact(
         snapY: groundBottom + mainHitboxHeight,
         stopVerticalVelocity: false,
         setJumpRiseFalse: true,
-        applyCeilingBounce: jumped,
+        applyCeilingBounce: jumped && velocityY < 0 && !engagedHover && !underWater,
       });
     }
     if (orientation === 'left-wall' || orientation === 'right-wall') {
