@@ -42,3 +42,18 @@
 
 - Commit de código: `13421ff692bc8164b1e8e74cbbe3d33a3df119c2`.
 - GitHub Actions CI #210: **123 pruebas aprobadas**, TypeScript y build completados correctamente.
+
+
+## Integración inicial al runtime
+
+- `evaluateSophiaSurfaceMovement()` ejecuta los evaluadores vertical/horizontal al finalizar el movimiento de Sophia y aplica los snaps declarados.
+- Cuando se solicita un giro, obtiene los labels reales del clip cargado, valida el rango de 8/9 frames y llama a `startSophiaWallTransition()`.
+- La entidad conserva el destino final; el temporizador de 25 ms avanza el frame del SWF y el offset de cámara. Durante la transición se suspende el movimiento normal; al terminar se aplica el destino, las velocidades y la orientación.
+- El renderer muestra el frame numérico actual de la transición y aplica la orientación final mediante la rotación y `revScaleX`.
+- Se añadió una prueba de integración de física que inicia una transición suelo→pared y verifica que el jugador no se mueva durante el siguiente tick temporizado.
+
+## Verificación actualizada
+
+- Commit de código: `3619534ecb221dfdb9e7620b01855369abe2a02a`.
+- GitHub Actions CI #215: **130 pruebas aprobadas**, TypeScript y build completados correctamente.
+- **Pendiente:** conectar los callbacks de contacto reales y completar la adhesión/desprendimiento inmediato, colisiones de plataformas por todas las caras, y daño/proyectiles con HRect orientado. La integración actual cubre el ciclo temporizado de transferencia que se origina en `checkWallsForClimb`.

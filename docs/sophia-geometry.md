@@ -232,14 +232,14 @@ Se añadieron dos cálculos puros para conservar la ruta especial de plataformas
 
 Se incorporó `evaluateSophiaVerticalWallClimb()` como capa de decisión pura sobre `getSophiaVerticalWallProbePlan()`. Ya no se limita a enumerar coordenadas: reproduce el orden de comprobación de contacto actual/diagonal, soporte normal, espacio de esquina, falso rectángulo, búsqueda invertida de 8 px, huecos de una y dos baldosas, back-check y umbrales de distancia de 20/30 px. También distingue la dirección de transición normal (pared a techo/suelo) de la invertida (pared a suelo/techo), y respeta entrada exclusiva y `disallowWallTrans`.
 
-El evaluador recibe un callback de soporte visible y devuelve una decisión declarativa (`transition`, `snapY`, detención vertical y ruta elegida); no modifica la entidad, no inicia el temporizador y no resuelve plataformas. Esto permite probar el árbol de decisiones sin introducir mutaciones parciales en el motor. **Sigue sin estar conectado al runtime**: faltan validar todos los caminos contra fixtures del juego, integrar el soporte de plataformas y portar el ciclo completo de transición/adhesión antes de habilitarlo en partida.
+El evaluador recibe un callback de soporte visible y devuelve una decisión declarativa (`transition`, `snapY`, detención vertical y ruta elegida); no modifica la entidad, no inicia el temporizador y no resuelve plataformas. Esto permite probar el árbol de decisiones sin introducir mutaciones parciales en el motor. **La evaluación de superficie ya está conectada al runtime**: faltan validar todos los caminos contra fixtures del juego, integrar el soporte de plataformas y portar el ciclo completo de transición/adhesión antes de habilitarlo en partida.
 
 
 ## Evaluación ordenada de suelo y techo
 
 Se añadió `evaluateSophiaHorizontalSurfaceClimb()` para la rama no vertical de `checkWallsForClimb()`. La evaluación usa el plan de probes ya extraído y separa soporte normal, falso soporte por hueco, contacto actual/diagonal del techo, esquina libre, búsqueda invertida y los umbrales de 20/30 px. Conserva la diferencia de comportamiento entre suelo y techo: el techo corrige el eje X contra el borde; el suelo solo continúa a la búsqueda invertida cuando la velocidad tangencial se detiene o existe un falso rectángulo.
 
-La rama de plataforma se evalúa primero mediante `planSophiaPlatformEdgeAction()`: desde suelo, abajo en el borde solicita el giro; desde techo, el botón hacia el borde solicita el giro y, si no se solicita, aplica el snap de 8 px. El evaluador devuelve una decisión declarativa y no modifica el jugador ni inicia transiciones. **Tampoco está conectado al runtime**; las cuatro orientaciones siguen sin activarse en partida hasta completar callbacks y temporizador.
+La rama de plataforma se evalúa primero mediante `planSophiaPlatformEdgeAction()`: desde suelo, abajo en el borde solicita el giro; desde techo, el botón hacia el borde solicita el giro y, si no se solicita, aplica el snap de 8 px. El evaluador devuelve una decisión declarativa y no modifica el jugador ni inicia transiciones. **La evaluación ya está conectada al runtime**; las cuatro orientaciones siguen sin activarse en partida hasta completar callbacks y temporizador.
 
 
 ## Decisiones de callbacks de contacto
@@ -247,3 +247,14 @@ La rama de plataforma se evalúa primero mediante `planSophiaPlatformEdgeAction(
 Se añadió `evaluateSophiaGroundContact()` como traducción pura de las condiciones principales de `groundOnSide()`, `groundAbove()` y `groundBelow()`. Distingue la adhesión a una pared opuesta (incluida la comprobación del tile exterior), la adhesión al techo con sus condiciones de velocidad/mejoras/hover, el desprendimiento al tocar desde abajo el techo y los ajustes de posición en paredes laterales. Los estados `climb` y `wall-transition` conservan sus retornos tempranos.
 
 El resultado declara la acción y los ajustes necesarios; no cambia la entidad ni sustituye los callbacks base de los demás personajes. La integración aún debe enlazar estas decisiones con el orden de resolución de colisiones de `HitTester.calcAxis()`, el soporte real de plataformas y los métodos de adhesión/desprendimiento.
+
+
+## Conexión al runtime y transición temporizada
+
+`evaluateSophiaSurfaceMovement()` se ejecuta al final de la resolución de movimiento de Sophia. Usa la geometría orientada actual, los controles remapeados, tiles visibles de grilla y, cuando existe, el rectángulo de la plataforma que la sostiene. Aplica los snaps normales de pared/techo y entrega el soporte que provocó una transición.
+
+`startSophiaWallTransition()` aplica el offset inicial original (24 px normal / 8 px invertido), valida las mejoras y verifica que los labels SWF tengan exactamente 8/9 fotogramas. La entidad conserva el destino final y el índice de frame. El temporizador `BASE_VERT_TMR` avanza a intervalos de 25 ms; durante la transición la física normal retorna temprano. Al terminar se aplican posición, velocidad, orientación y `revScaleX` finales.
+
+El renderer usa el índice de frame real del clip `Sophia` durante la transición y vuelve al label `main` al completarse. Los labels se obtienen del manifiesto cargado (`wallTransStart/End` y `wallTransInvStart/End`), no de números de frame inventados.
+
+**Límite actual:** el ciclo de `checkWallsForClimb` ya puede iniciar y completar transferencias desde la física. Los callbacks de contacto `groundOnSide/groundAbove/groundBelow` siguen como evaluadores puros; falta conectarlos al orden de colisión y completar la adhesión/desprendimiento inmediato, los contactos de plataforma por todas las caras y el daño/proyectiles con hitbox orientado.
