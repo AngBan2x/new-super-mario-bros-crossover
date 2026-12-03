@@ -101,7 +101,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
           vy: axis === 'y' ? 0 : spread * 120,
           width: 24, height: 14, damage: 3, facing: aim.facing,
           age: 0, maxAge: 2.8, bounces: 0, gravityScale: 0,
-          properties: ['explosive', 'pierce_armor'],
+          properties: [],
           missileAxis: axis, missileDirection: direction,
           rotationDeg: Math.atan2(axis === 'y' ? direction : 0, axis === 'x' ? direction : 0) * 180 / Math.PI,
         });
@@ -122,7 +122,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
         x: aim.originX, y: aim.originY, vx: 0, vy: 0,
         width: 24, height: 14, damage: 3, facing: aim.facing,
         age: 0, maxAge: 12, bounces: 0, gravityScale: 0,
-        properties: ['explosive', 'pierce_armor'],
+        properties: [],
         targetEnemyId: target.id, missileSpeed: 0, inactiveTimer: 0,
       });
     }
