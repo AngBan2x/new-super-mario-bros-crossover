@@ -135,6 +135,29 @@ describe('Boot flow, CharacterSelect 2x6 grid, and Options routing', () => {
 
 
 
+
+describe('Bowser axe without bridge tiles', () => {
+  it('starts the final camera mode immediately when no bridge collapse is needed', () => {
+    const st = makeCheatedState({});
+    st.player.x = 100;
+    st.player.y = 300;
+    st.player.vx = 0;
+    st.player.vy = 0;
+    st.axe = { x: 100, y: 300, triggered: false };
+
+    updateGameState(st, EMPTY_INPUT, EMPTY_INPUT, 1 / 60, {
+      onChangeArea: () => {},
+      onLevelClear: () => {},
+      onPlayerDeath: () => {},
+    });
+
+    expect(st.axe.triggered).toBe(true);
+    expect(st.bridgeCollapse).toBeUndefined();
+    expect(st.cameraKeepPlayerOnRight).toBe(true);
+    expect(st.cameraForceScrollLeft).toBe(true);
+  });
+});
+
 describe('Mario flagpole camera override', () => {
   it('pins the right scroll threshold to MarioBase after flag delay', () => {
     const st = makeCheatedState({});

@@ -1307,7 +1307,7 @@ export function updatePlayerPhysics(
           }
         }
       }
-      state.bridgeCollapse = { tiles: bridgeTiles, timer: 0.04 };
+      state.bridgeCollapse = bridgeTiles.length > 0 ? { tiles: bridgeTiles, timer: 0.04 } : undefined;
       p.vx = 0;
       p.vy = 0;
       p.goalState = { phase: 'bridge_break', timer: 0, flagY: 0 };
