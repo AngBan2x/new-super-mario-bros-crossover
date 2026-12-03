@@ -973,6 +973,7 @@ export function handlePlayerCombat(
         bounces: 0,
         gravityScale: 0,
         properties: [],
+        rotationDeg: Math.atan2(aim.y, aim.x) * 180 / Math.PI,
       });
       break;
     }
@@ -1031,6 +1032,10 @@ export function updateProjectiles(state: GameState, dt: number): void {
       } else {
         pr.vy = Math.max(-425, Math.min(425, pr.vy + direction * 700 * dt));
         pr.vx *= Math.pow(0.6, dt);
+      }
+      // Triple missiles bank diagonally; keep the sprite aligned to its actual trajectory.
+      if (Math.hypot(pr.vx, pr.vy) > 1) {
+        pr.rotationDeg = Math.atan2(pr.vy, pr.vx) * 180 / Math.PI;
       }
       pr.x += pr.vx * dt;
       pr.y += pr.vy * dt;
