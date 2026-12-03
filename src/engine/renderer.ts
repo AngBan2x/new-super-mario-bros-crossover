@@ -15,6 +15,7 @@ import {
   TileData,
 } from '../types';
 import { assets } from './assets';
+import { getSophiaRenderTransform } from './sophia';
 
 interface DrawEnv {
   charId: HeroEntity['type'];
@@ -973,9 +974,12 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
   } else if (p.type === 'sophia') {
     const wheelLabel = walking ? ['start', 'roll-1', 'roll-3', 'roll-4'][p.walkFrame % 4] : 'start';
     const baseLabel = p.aimY < 0 ? 'up' : 'horz';
+    const transform = getSophiaRenderTransform(p);
     drew = assets.drawClipFrame(ctx, 'Sophia', 'main', p.x, p.y, {
       ...env,
-      facing: p.facing,
+      facing: transform.facing,
+      scaleX: transform.scaleX,
+      rotationDeg: transform.rotationDeg,
       overrideSubClipFrames: {
         SophiaBase: baseLabel,
         SophiaFrontWheel: wheelLabel,

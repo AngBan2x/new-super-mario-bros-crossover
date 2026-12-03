@@ -87,6 +87,26 @@ export function getSophiaGeometry(player: HeroEntity): {
   };
 }
 
+
+export interface SophiaRenderTransform {
+  facing: 1 | -1;
+  scaleX: 1 | -1;
+  rotationDeg: 0 | 90 | 180 | -90;
+}
+
+/** Match Sophia's DisplayObject rotation and revScaleX independently of physics geometry. */
+export function getSophiaRenderTransform(player: HeroEntity): SophiaRenderTransform {
+  const geometry = getSophiaGeometry(player);
+  const rotationDeg = geometry.orientation === 'left-wall' ? 90
+    : geometry.orientation === 'ceiling' ? 180
+      : geometry.orientation === 'right-wall' ? -90 : 0;
+  return {
+    facing: geometry.scaleX,
+    scaleX: geometry.reverseScaleX ? -1 : 1,
+    rotationDeg,
+  };
+}
+
 /** Keep geometry fields synchronized when a surface transition completes. */
 export function setSophiaGeometry(
   player: HeroEntity,
