@@ -1092,6 +1092,7 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
     drew = assets.drawClipFrame(ctx, clip, label, pr.x, pr.y + pr.height / 2, {
       ...env,
       facing: pr.facing,
+      rotationDeg: pr.rotationDeg,
     });
   }
   if (!drew) {

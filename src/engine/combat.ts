@@ -59,7 +59,7 @@ function hitTilesInMeleeBox(
   }
 }
 
-function fireSubWeapon(state: GameState): void {
+function fireSubWeapon(state: GameState, input: InputSnapshot): void {
   const p = state.player;
   const dir = p.facing;
   const cx = p.x + dir * 14;
@@ -74,6 +74,50 @@ function fireSubWeapon(state: GameState): void {
   };
 
   p.shootAnimTimer = 0.22;
+
+  if (p.type === 'sophia' && (p.subWeapon === 'sophia_missile' || p.subWeapon === 'homing_missile')) {
+    const aim = getSophiaCannonAim(p, input);
+    if (p.subWeapon === 'sophia_missile') {
+      if (state.projectiles.some(projectile => projectile.kind === 'sophia_missile')) return;
+      if (!spendAmmo(1)) return;
+      const axis = aim.x !== 0 ? 'x' : 'y';
+      const direction = (axis === 'x' ? aim.x : aim.y) as -1 | 1;
+      for (const spread of [-1, 0, 1]) {
+        state.projectiles.push({
+          id: nextUid('prj'), owner: 'player', kind: 'sophia_missile',
+          x: aim.originX, y: aim.originY,
+          vx: axis === 'x' ? direction * 450 : spread * 120,
+          vy: axis === 'y' ? direction * 450 : spread * 120,
+          width: 24, height: 14, damage: 3, facing: aim.facing,
+          age: 0, maxAge: 2.8, bounces: 0, gravityScale: 0,
+          properties: ['explosive', 'pierce_armor'],
+          missileAxis: axis, missileDirection: direction,
+          rotationDeg: Math.atan2(axis === 'y' ? direction : 0, axis === 'x' ? direction : 0) * 180 / Math.PI,
+        });
+      }
+    } else {
+      const count = state.projectiles.filter(projectile => projectile.kind === 'homing_missile').length;
+      if (count >= 4) return;
+      const target = state.enemies.reduce<typeof state.enemies[number] | undefined>((nearest, enemy) => {
+        if (enemy.state !== 'active' || enemy.x < state.cameraX - 80 || enemy.x > state.cameraX + SCREEN_WIDTH + 80) return nearest;
+        if (enemy.armored && !state.activeCheats?.allWeaponsPierce) return nearest;
+        if (!nearest) return enemy;
+        return Math.hypot(enemy.x - aim.originX, enemy.y - enemy.height / 2 - aim.originY) <
+          Math.hypot(nearest.x - aim.originX, nearest.y - nearest.height / 2 - aim.originY) ? enemy : nearest;
+      }, undefined);
+      if (!target || !spendAmmo(1)) return;
+      state.projectiles.push({
+        id: nextUid('prj'), owner: 'player', kind: 'homing_missile',
+        x: aim.originX, y: aim.originY, vx: 0, vy: 0,
+        width: 24, height: 14, damage: 3, facing: aim.facing,
+        age: 0, maxAge: 12, bounces: 0, gravityScale: 0,
+        properties: ['explosive', 'pierce_armor'],
+        targetEnemyId: target.id, missileSpeed: 0, inactiveTimer: 0,
+      });
+    }
+    soundManager.playSound('sophiaMissile');
+    return;
+  }
 
   switch (p.subWeapon) {
     case 'boomerang':
@@ -453,7 +497,7 @@ export function handlePlayerCombat(
       p.attackTimer = 0.24;
     }
     p.attackCooldown = 0.22;
-    fireSubWeapon(state);
+    fireSubWeapon(state, input);
     return;
   }
 
@@ -961,14 +1005,54 @@ export function updateProjectiles(state: GameState, dt: number): void {
       }
       pr.x += pr.vx * dt;
       pr.y += pr.vy * dt;
+    } else if (pr.kind === 'sophia_missile') {
+      const direction = pr.missileDirection ?? pr.facing;
+      if (pr.missileAxis === 'x') {
+        pr.vx = Math.max(-425, Math.min(425, pr.vx + direction * 700 * dt));
+        pr.vy *= Math.pow(0.6, dt);
+      } else {
+        pr.vy = Math.max(-425, Math.min(425, pr.vy + direction * 700 * dt));
+        pr.vx *= Math.pow(0.6, dt);
+      }
+      pr.x += pr.vx * dt;
+      pr.y += pr.vy * dt;
     } else if (pr.kind === 'homing_missile') {
-      const target = state.enemies.find((e) => e.state === 'active');
+      let target = state.enemies.find(enemy => enemy.id === pr.targetEnemyId && enemy.state === 'active' &&
+        enemy.x >= state.cameraX - 80 && enemy.x <= state.cameraX + SCREEN_WIDTH + 80 &&
+        (!enemy.armored || state.activeCheats?.allWeaponsPierce));
+      if (!target) {
+        target = state.enemies.reduce<typeof state.enemies[number] | undefined>((nearest, enemy) => {
+          if (enemy.state !== 'active' || enemy.x < state.cameraX - 80 || enemy.x > state.cameraX + SCREEN_WIDTH + 80) return nearest;
+          if (enemy.armored && !state.activeCheats?.allWeaponsPierce) return nearest;
+          if (!nearest) return enemy;
+          return Math.hypot(enemy.x - pr.x, enemy.y - enemy.height / 2 - pr.y) <
+            Math.hypot(nearest.x - pr.x, nearest.y - nearest.height / 2 - pr.y) ? enemy : nearest;
+        }, undefined);
+      }
       if (target) {
+        pr.targetEnemyId = target.id;
+        pr.inactiveTimer = 0;
         const dx = target.x - pr.x;
         const dy = target.y - target.height / 2 - pr.y;
-        const d = Math.hypot(dx, dy) || 1;
-        pr.vx += ((dx / d) * 440 - pr.vx) * Math.min(1, dt * 6);
-        pr.vy += ((dy / d) * 440 - pr.vy) * Math.min(1, dt * 6);
+        const distance = Math.hypot(dx, dy) || 1;
+        pr.missileSpeed = (pr.missileSpeed ?? 0) + 3000 * dt;
+        pr.vx += (dx / distance) * pr.missileSpeed * dt;
+        pr.vy += (dy / distance) * pr.missileSpeed * dt;
+        const friction = Math.pow(0.1, dt);
+        pr.vx = Math.max(-425, Math.min(425, pr.vx * friction));
+        pr.vy = Math.max(-425, Math.min(425, pr.vy * friction));
+        pr.rotationDeg = Math.atan2(pr.vy, pr.vx) * 180 / Math.PI;
+        pr.facing = pr.vx < 0 ? -1 : 1;
+      } else {
+        pr.targetEnemyId = undefined;
+        pr.inactiveTimer = (pr.inactiveTimer ?? 0) + dt;
+        pr.vx = 0;
+        pr.vy = 0;
+        if (pr.inactiveTimer >= 2) {
+          spawnExplosion(state, pr.x, pr.y);
+          state.projectiles.splice(i, 1);
+          continue;
+        }
       }
       pr.x += pr.vx * dt;
       pr.y += pr.vy * dt;
@@ -999,7 +1083,12 @@ export function updateProjectiles(state: GameState, dt: number): void {
       const boxLeft = pr.x - pr.width / 2;
       const boxTop = pr.y - pr.height / 2;
       const tileHits = findOverlappingSolidTiles(state, boxLeft, boxTop, pr.width, pr.height);
-      if (tileHits.length > 0) {
+      const passesThroughBrick = (pr.kind === 'sophia_missile' || pr.kind === 'homing_missile') &&
+        tileHits.length > 0 && tileHits.every(hit => {
+          const tile = state.tiles[hit.row]?.[hit.col];
+          return tile?.kind === 'brick' && !tile.broken;
+        });
+      if (tileHits.length > 0 && !passesThroughBrick) {
         const bottomRow = Math.floor((pr.y + pr.height / 2 - 0.01) / TILE_SIZE);
         const prevBottom = pr.y - pr.vy * dt + pr.height / 2;
         const hitFloorFromAbove =

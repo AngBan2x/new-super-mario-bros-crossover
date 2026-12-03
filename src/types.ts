@@ -575,6 +575,13 @@ export interface ProjectileEntity {
   pierceCount?: number;
   hitIds?: string[];
   color?: string;
+  /** Sophia missile steering metadata. */
+  missileAxis?: 'x' | 'y';
+  missileDirection?: -1 | 1;
+  missileSpeed?: number;
+  targetEnemyId?: string;
+  inactiveTimer?: number;
+  rotationDeg?: number;
 }
 
 export interface PickupEntity {

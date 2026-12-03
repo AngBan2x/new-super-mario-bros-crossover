@@ -1568,3 +1568,48 @@ describe('Sophia upgrade pickup mapping', () => {
     expect(state.player.unlockedWeapons).toContain('homing_missile');
   });
 });
+
+
+describe('Sophia secondary missile behavior', () => {
+  it('launches the original three-projectile spread and spends one missile unit', () => {
+    const state = createTestState('sophia');
+    state.player.subWeapon = 'sophia_missile';
+    state.player.ammo = 10;
+
+    handlePlayerCombat(state, emptyInput({ run: true }), emptyInput(), 1 / 60);
+
+    expect(state.projectiles).toHaveLength(3);
+    expect(state.projectiles.map(projectile => projectile.kind)).toEqual(['sophia_missile', 'sophia_missile', 'sophia_missile']);
+    expect(state.projectiles.map(projectile => projectile.vy)).toEqual([-120, 0, 120]);
+    expect(state.projectiles.every(projectile => projectile.vx === 450)).toBe(true);
+    expect(state.player.ammo).toBe(9);
+  });
+
+  it('selects the nearest visible eligible enemy for a homing missile', () => {
+    const state = createTestState('sophia');
+    state.player.subWeapon = 'homing_missile';
+    const far = makeEnemy('goomba', 300, 420);
+    const near = makeEnemy('goomba', 190, 420);
+    state.enemies.push(far, near);
+
+    handlePlayerCombat(state, emptyInput({ run: true }), emptyInput(), 1 / 60);
+
+    expect(state.projectiles).toHaveLength(1);
+    expect(state.projectiles[0].targetEnemyId).toBe(near.id);
+    expect(state.player.ammo).toBe(9);
+    updateProjectiles(state, 1 / 60);
+    expect(state.projectiles[0].missileSpeed).toBeGreaterThan(0);
+    expect(state.projectiles[0].vx).toBeGreaterThan(0);
+  });
+
+  it('does not spend homing missile ammo when no eligible enemy is visible', () => {
+    const state = createTestState('sophia');
+    state.player.subWeapon = 'homing_missile';
+    state.enemies.push(makeEnemy('goomba', 900, 420));
+
+    handlePlayerCombat(state, emptyInput({ run: true }), emptyInput(), 1 / 60);
+
+    expect(state.projectiles).toHaveLength(0);
+    expect(state.player.ammo).toBe(10);
+  });
+});
