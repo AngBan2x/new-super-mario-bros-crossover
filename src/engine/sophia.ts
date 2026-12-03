@@ -50,6 +50,25 @@ export function mapSophiaDirectionalInput(
   };
 }
 
+/** Sophia.as movePlayer(): accelerate/friction on the surface tangent, then clamp to its speed cap. */
+export function updateSophiaTangentialVelocity(
+  velocity: number,
+  input: Pick<SophiaDirectionalInput, 'left' | 'right'>,
+  grounded: boolean,
+  dt: number,
+  maxSpeed: number
+): number {
+  let next = velocity;
+  if (input.right && !input.left) {
+    next += 800 * dt;
+  } else if (input.left && !input.right) {
+    next -= 800 * dt;
+  } else if ((input.left && input.right) || (!input.left && !input.right && grounded)) {
+    next *= Math.pow(0.001, dt);
+  }
+  return Math.max(-maxSpeed, Math.min(maxSpeed, next));
+}
+
 /** Read geometry while keeping legacy Sophia entities on the default floor surface. */
 export function getSophiaGeometry(player: HeroEntity): {
   orientation: SophiaOrientation;

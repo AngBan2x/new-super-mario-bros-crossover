@@ -17,6 +17,6 @@ Este commit establece el modelo geométrico y sus pruebas unitarias. No activa t
 
 ## Movimiento orientado: primera integración
 
-La física ya consume el remapeo direccional y selecciona el eje tangencial definido por la orientación. En paredes laterales la aceleración se aplica sobre `vy`; el eje `vx` queda reservado a la normal de la pared. Al estar adherida a una pared o al techo, Sophia no recibe gravedad que la separe de esa superficie. El resto de personajes conserva la ruta de movimiento existente.
+La física ya consume el remapeo direccional y selecciona el eje tangencial definido por la orientación. En paredes laterales la aceleración se aplica sobre `vy`; el eje `vx` queda reservado a la normal de la pared. El movimiento tangencial usa los valores originales `ax=800`, `fx=0.001`, velocidad máxima de 185 px/s y límites acuáticos de 130/200 px/s. Al estar adherida a una pared o al techo, Sophia no recibe gravedad que la separe de esa superficie. El resto de personajes conserva la ruta de movimiento existente.
 
 Esta integración no declara terminada la locomoción de Sophia. Aún faltan el salto normal a la superficie, las hitboxes rotadas, los contactos/callbacks con tiles y plataformas y la transición completa de adhesión/desprendimiento. Esos elementos se incorporarán junto con la resolución de colisiones correspondiente; no se debe interpretar el estado geométrico como una implementación completa de escalada.

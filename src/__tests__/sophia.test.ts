@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
-import { beginSophiaWallTransitionOffset, getSophiaGeometry, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaWallTransitionOffset } from '../engine/sophia';
+import { beginSophiaWallTransitionOffset, getSophiaGeometry, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
 
 
 describe('Sophia surface camera offset events', () => {
@@ -114,6 +114,13 @@ describe('Sophia geometry and directional mapping', () => {
   ] as const)('maps controls on %s', (orientation, expected, axis, direction) => {
     const mapped = mapSophiaDirectionalInput(input, orientation);
     expect(mapped).toMatchObject({ ...expected, movementAxis: axis, movementDirection: direction });
+  });
+
+  it('matches Sophia acceleration, friction and surface speed caps', () => {
+    expect(updateSophiaTangentialVelocity(0, { left: false, right: true }, false, 0.1, 185)).toBe(80);
+    expect(updateSophiaTangentialVelocity(100, { left: false, right: false }, true, 0.1, 185))
+      .toBeCloseTo(100 * Math.pow(0.001, 0.1), 8);
+    expect(updateSophiaTangentialVelocity(180, { left: false, right: true }, false, 0.1, 185)).toBe(185);
   });
 
   it('uses the surface tangent axis for directional movement', () => {

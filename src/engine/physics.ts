@@ -15,7 +15,7 @@ import {
   spawnStarBurst,
 } from './effects';
 import { InputSnapshot, isJustPressed } from './input';
-import { getSophiaGeometry, mapSophiaDirectionalInput, updateSophiaCameraOffset, updateSophiaWallTransitionOffset } from './sophia';
+import { getSophiaGeometry, mapSophiaDirectionalInput, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
 import { nextUid } from './levels';
 
 export interface PhysicsCallbacks {
@@ -768,17 +768,16 @@ export function updatePlayerPhysics(
         ? 0
         : moveDir * maxSpd * waterFactor;
 
-    if (p.type === 'sophia' && movementAxis === 'y') {
-      // Sophia.as movePlayer() accelerates vy along either side wall.
-      if (p.slideTimer <= 0) {
-        if (moveDir !== 0) {
-          p.vy += moveDir * 1250 * waterFactor * dt;
-        } else if (sophiaGeometry?.support !== 'none') {
-          p.vy *= Math.pow(meta.groundFriction ?? 0.075, dt);
-        }
-        p.vy = Math.max(-maxSpd * waterFactor, Math.min(maxSpd * waterFactor, p.vy));
+    if (p.type === 'sophia' && p.slideTimer <= 0) {
+      // Original Sophia uses ax=800, fx=.001 and a 185px/s cap (130/200 in water).
+      const maxSophiaSpeed = p.inWater ? (input.jump ? 200 : 130) : 185;
+      const groundedOnSurface = p.onGround || p.onPlatform || sophiaGeometry?.support !== 'none';
+      if (movementAxis === 'y') {
+        p.vy = updateSophiaTangentialVelocity(p.vy, directionalInput, groundedOnSurface, dt, maxSophiaSpeed);
+        p.vx = 0;
+      } else {
+        p.vx = updateSophiaTangentialVelocity(p.vx, directionalInput, groundedOnSurface, dt, maxSophiaSpeed);
       }
-      p.vx = 0;
     } else if (p.slideTimer <= 0) {
       if (meta.acceleration !== undefined) {
         // Mario/Luigi use the original AS3 acceleration and exponential friction.
