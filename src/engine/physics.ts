@@ -1140,39 +1140,41 @@ export function updatePlayerPhysics(
 
       if (candidates.length > 0) {
         p.y = (headRow + 1) * TILE_SIZE + p.height + 0.01;
-        // Character.groundAbove() uses CIELING_DISPLACE = 100 in the original.
-        // A tiny value makes the post-headbutt fall look like reduced gravity.
-        p.vy = 100;
-        // A ceiling hit ends Mario-family variable-height jump immediately.
-        // Leaving jumpRise active while snapping the hero below the block means
-        // jumpTargetY is now unreachable; gravity stays disabled forever.
-        p.jumpRise = false;
-        p.jumpTargetY = undefined;
-        p.jumpMinY = undefined;
-        p.jumpReleased = false;
-        const canBreak =
-          p.powerTier > 0 ||
-          p.type === 'sophia' ||
-          p.type === 'simon' ||
-          p.type === 'ryu' ||
-          Boolean(state.activeCheats?.alwaysBreakBricks);
-        if (p.type === 'sophia') {
-          for (const c of candidates) {
-            hitBlockFromBelow(state, c, headRow, canBreak);
-          }
+        if (p.type === 'sophia' && movementAxis === 'y') {
+          // On a side wall this is tangential contact, not a cannon headbutt.
+          p.vy = 0;
         } else {
-          // Single horizontally closest block to player center (matching AS3 single-block headbutt)
-          let bestCol = candidates[0];
-          let bestDist = Math.abs((bestCol * TILE_SIZE + TILE_SIZE / 2) - p.x);
-          for (let i = 1; i < candidates.length; i++) {
-            const c = candidates[i];
-            const dist = Math.abs((c * TILE_SIZE + TILE_SIZE / 2) - p.x);
-            if (dist < bestDist) {
-              bestDist = dist;
-              bestCol = c;
+          // Character.groundAbove() uses CIELING_DISPLACE = 100 in the original.
+          // A tiny value makes the post-headbutt fall look like reduced gravity.
+          p.vy = 100;
+          p.jumpRise = false;
+          p.jumpTargetY = undefined;
+          p.jumpMinY = undefined;
+          p.jumpReleased = false;
+          const canBreak =
+            p.powerTier > 0 ||
+            p.type === 'sophia' ||
+            p.type === 'simon' ||
+            p.type === 'ryu' ||
+            Boolean(state.activeCheats?.alwaysBreakBricks);
+          if (p.type === 'sophia') {
+            for (const c of candidates) {
+              hitBlockFromBelow(state, c, headRow, canBreak);
             }
+          } else {
+            // Single horizontally closest block to player center (matching AS3 single-block headbutt)
+            let bestCol = candidates[0];
+            let bestDist = Math.abs((bestCol * TILE_SIZE + TILE_SIZE / 2) - p.x);
+            for (let i = 1; i < candidates.length; i++) {
+              const c = candidates[i];
+              const dist = Math.abs((c * TILE_SIZE + TILE_SIZE / 2) - p.x);
+              if (dist < bestDist) {
+                bestDist = dist;
+                bestCol = c;
+              }
+            }
+            hitBlockFromBelow(state, bestCol, headRow, canBreak);
           }
-          hitBlockFromBelow(state, bestCol, headRow, canBreak);
         }
       }
     }
