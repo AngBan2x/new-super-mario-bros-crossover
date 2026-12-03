@@ -265,3 +265,12 @@
 - Los disparos regulares ignoran ladrillos intactos y generan SophiaExplosion al chocar con otro terreno.
 - Añadidas pruebas de rangos de etiquetas, fallback sin manifiesto, muerte de enemigo, muerte de Sophia y expiración del clip.
 - Pendiente explícito: portar `RandomDropGenerator` y enlazar su segunda comprobación al final de `enemyDieEnd`; el port todavía no tiene el sistema de drops original.
+
+
+## Física de salto de Sophia
+
+- Corregidos los valores AS3: salto 400, gravedad terrestre 1050, caída pasiva máxima 500 y caída bajo el agua 250.
+- Portada la fricción vertical posterior al segmento fijo de 82/130 px: fuerte tras soltar Jump y suave si se mantiene pulsado.
+- La bandera de liberación se sincroniza con el botón real al iniciar un salto bufferizado.
+- Sophia no hereda la gravedad acuática genérica; el estado original mantiene `defyGrav` y el límite pasivo de 250.
+- CI del commit anterior: 192 pruebas aprobadas, type-check y build correctos. El nuevo commit añade una prueba específica de caída acuática; su CI está pendiente.

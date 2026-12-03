@@ -257,3 +257,24 @@ Los índices del manifiesto son 1-based y se convierten a índices 0-based para 
 ### Límite pendiente: drops
 
 El original conserva dos comprobaciones independientes al matar enemigos: la general de `Enemy.die()` al inicio y la comprobación adicional de Sophia desde `SophiaExplosion.destroy()` al alcanzar `enemyDieEnd`. El port actual aún no tiene una implementación equivalente completa de `RandomDropGenerator`; por eso esta entrega no finge que los drops ya estén sincronizados con el final de la animación. La siguiente tarea es portar el generador/las tablas de drops y disparar su comprobación específica al terminar el efecto enemy, evitando duplicar la comprobación general.
+
+
+## Auditoría y corrección del salto de Sophia
+
+La comparación de `Sophia.jump()`, `Sophia.setJumpRise()` y el bloque de gravedad/fricción de `Sophia.checkState()` confirmó estos valores y reglas originales:
+
+- `JUMP_PWR = 400`, `GRAVITY = 1050`, `VY_MAX_PSV_DEF = 500`, `GRAVITY_WATER = 400` y `vyMaxPsvWater = 250` (este último se hereda de Character).
+- El salto de Sophia es un segmento fijo: 82 px en suelo, 130 px al saltar hacia arriba bajo el agua si no se mantiene Down, y 82 px con Down.
+- `frictionY` es fuerte tras soltar Jump (`FY_DEF = 1e-11)) y suave si se mantiene pulsado (`FY_HOLD_JMP = 0.5)); ambos multiplicadores se aplican exponencialmente con `dt` después de terminar el segmento fijo. `relJmpBtn()` cambia a fricción fuerte al soltar el botón durante el salto.
+- Sophia no comparte el salto variable de Mario; el cambio de `sophiaJumpReleased` conserva además el gating original del hover.
+- Bajo el agua, Sophia conserva la gravedad desactivada por `defyGrav` y limita la caída pasiva a 250; no usa la gravedad de agua genérica del resto de personajes.
+
+### Cambios aplicados
+
+- Corregidos los metadatos Sophia de `jumpPower: 400`, `gravity: 1050` y `maxFallSpeed: 500`.
+- La fricción vertical post-salto ahora distingue salto mantenido y liberado, solo en la orientación de suelo y fuera del agua/hover.
+- La bandera de salto liberado se inicializa según el estado real del botón al despegar, también cuando el salto se ejecuta desde el buffer.
+- Sophia usa el límite de caída de 250 en agua y no recibe gravedad genérica en ese estado.
+- Pruebas añadidas para gravedad terrestre, límite de caída en agua y diferencia de fricción entre mantener/soltar Jump.
+
+Pendiente de validación visual: los offsets/animaciones de base y ruedas durante el salto y la transición `ST_CLIMB_JUMP`; la física numérica corregida no demuestra por sí sola la paridad visual completa.
