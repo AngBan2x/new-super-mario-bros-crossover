@@ -1485,11 +1485,13 @@ describe('Sophia oriented jump integration', () => {
     state.tiles[7][4] = makeTile('ground');
     player.x = 160;
     player.y = 240;
+    player.vy = 80;
     player.jumpsRemaining = 1;
     setSophiaGeometry(player, 'left-wall', 'left-wall');
 
     updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 0.025, NOOP_CALLBACKS);
     expect(player.vx).toBe(400);
+    expect(player.vy).toBe(80);
     expect(player.jumpRise).toBe(true);
     expect(player.sophiaJumpTargetX).toBe(290);
     expect(player.sophiaOrientation).toBe('left-wall');

@@ -1305,7 +1305,7 @@ export function updatePlayerPhysics(
           p.vx = -400 * direction;
           p.sophiaJumpTargetX = p.x - 130 * direction;
           p.jumpTargetY = undefined;
-          p.vy = 0;
+          // Sophia.jump() preserves tangential wall velocity while adding the normal impulse.
         } else {
           const direction = orientation === 'floor' ? 1 : -1;
           const jumpHeight = p.inWater && !directionalInput.down ? 130 : 82;
