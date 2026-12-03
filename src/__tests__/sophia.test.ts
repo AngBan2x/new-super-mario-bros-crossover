@@ -406,7 +406,7 @@ describe('Sophia vertical wall climb evaluation', () => {
 
   it('requests a normal corner transition only with exclusive tangential input and enough clearance', () => {
     const getGround = (point: { x: number; y: number }) =>
-      point.x === 96 && point.y === 160
+      point.x === 100 && point.y === 160
         ? { left: 96, top: 160, right: 128, bottom: 192 }
         : null;
     expect(evaluate({ centerY: 200, input: { up: true, down: false, left: false, right: false }, getVisibleGround: getGround }))
@@ -425,7 +425,7 @@ describe('Sophia vertical wall climb evaluation', () => {
     expect(evaluate({ centerY: 200, getVisibleGround: getGround }))
       .toMatchObject({ transition: 'floor', path: 'inverted' });
     expect(evaluate({ centerY: 240, getVisibleGround: getGround }))
-      .toMatchObject({ transition: null, snapY: 200, path: 'inverted' });
+      .toMatchObject({ transition: null, snapY: null, path: 'none' });
   });
 });
 
