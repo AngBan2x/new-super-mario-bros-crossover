@@ -1293,6 +1293,95 @@ describe('SWF hRect hitboxes & collision physics', () => {
 });
 
 
+describe('Sophia moving-platform support', () => {
+  it('keeps platforms moving and carries the transition target during a wall transfer', () => {
+    const state = createTestState('sophia', 20, 15);
+    const phase = 1;
+    const platform = {
+      id: 'sophia_transition_platform',
+      x: 100 + Math.sin(phase) * 60,
+      y: 300,
+      width: 96,
+      height: 16,
+      vx: 0,
+      vy: 0,
+      baseX: 100,
+      baseY: 300,
+      platformType: 'WaveHorizontal',
+      phase,
+      falling: false,
+      triggered: false,
+    };
+    state.platforms.push(platform);
+    const player = state.player;
+    player.upgrades.push('UPG_wallClimb');
+    player.onGround = true;
+    player.onPlatform = true;
+    player.standingPlatformId = platform.id;
+    player.standingPlatformX = platform.x;
+    player.standingPlatformY = platform.y;
+    setSophiaGeometry(player, 'floor', 'floor');
+    expect(startSophiaWallTransition(
+      player,
+      'left-wall',
+      { left: platform.x, top: platform.y, right: platform.x + platform.width, bottom: platform.y + platform.height },
+      false,
+      1,
+      8,
+      { id: platform.id, x: platform.x, y: platform.y }
+    )).not.toBeNull();
+    const startX = player.x;
+    const targetX = player.sophiaWallTransition!.x;
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.025, NOOP_CALLBACKS);
+
+    expect(platform.x).toBeGreaterThan(100 + Math.sin(phase) * 60);
+    expect(player.x).toBeGreaterThan(startX);
+    expect(player.sophiaWallTransition!.x).toBeGreaterThan(targetX);
+    expect(player.onPlatform).toBe(true);
+  });
+
+  it('retains and follows a moving platform after attaching to its side', () => {
+    const state = createTestState('sophia', 20, 15);
+    const phase = 1;
+    const platform = {
+      id: 'sophia_side_platform',
+      x: 100 + Math.sin(phase) * 60,
+      y: 200,
+      width: 96,
+      height: 16,
+      vx: 0,
+      vy: 0,
+      baseX: 100,
+      baseY: 200,
+      platformType: 'WaveHorizontal',
+      phase,
+      falling: false,
+      triggered: false,
+    };
+    state.platforms.push(platform);
+    const player = state.player;
+    player.x = platform.x + platform.width - 8;
+    player.y = platform.y + 8;
+    player.vx = 0;
+    player.vy = 0;
+    player.onGround = false;
+    player.onPlatform = true;
+    player.standingPlatformId = platform.id;
+    player.standingPlatformX = platform.x;
+    player.standingPlatformY = platform.y;
+    setSophiaGeometry(player, 'left-wall', 'left-wall');
+
+    const startX = player.x;
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.025, NOOP_CALLBACKS);
+
+    expect(platform.x).toBeGreaterThan(100 + Math.sin(phase) * 60);
+    expect(player.x).toBeCloseTo(startX + platform.x - (100 + Math.sin(phase) * 60), 5);
+    expect(player.onPlatform).toBe(true);
+    expect(player.standingPlatformId).toBe(platform.id);
+  });
+});
+
 describe('Hero collision bounds', () => {
   it('uses the oriented SWF HRect for Sophia and the standard AABB for other heroes', () => {
     const sophia = createTestState('sophia').player;

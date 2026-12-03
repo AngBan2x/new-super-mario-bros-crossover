@@ -114,3 +114,11 @@
 - Se corrigió el remapeo específico de botones para apuntar, distinto del remapeo de movimiento.
 - Se portaron los offsets originales de salida horizontal/vertical y la velocidad de 450 px/s de `SophiaBullet`.
 - Se añadieron fixtures para las cuatro orientaciones.
+
+
+## Plataformas móviles y Sophia
+
+- Se mantiene la actualización de plataformas durante las transferencias temporizadas, sin congelar el mundo mientras avanza el timer de 25 ms.
+- El destino de transición acompaña el desplazamiento de la plataforma que sostiene a Sophia.
+- Se conserva el vínculo de plataforma en orientaciones laterales/techo y se aplica el carry después de actualizar las plataformas.
+- Se añadieron pruebas para transición y adhesión lateral sobre plataformas móviles.

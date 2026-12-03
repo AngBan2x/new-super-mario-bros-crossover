@@ -287,3 +287,8 @@ El disparo del cañón usa el eje local de Sophia, lo remapea con los controles 
 ## Cañón de Sophia: orientación y offsets SWF (3 de diciembre)
 
 El vector del cañón ahora sigue el remapeo específico de los botones de Sophia, que no es idéntico al remapeo de movimiento. Se portaron las direcciones locales de disparo para las cuatro orientaciones y los offsets originales de `SophiaBullet`: disparo horizontal `(12,25)`, disparo hacia arriba `(8,50)`, con signos derivados de `sophiaScaleX`, `revScaleX` y la orientación. La velocidad vuelve a los 450 px/s del original. Las pruebas cubren dirección y posición de salida en las cuatro superficies.
+
+
+## Soporte persistente de plataformas en paredes y transiciones (3 de diciembre)
+
+Las plataformas móviles ahora continúan actualizándose durante la transición temporizada de Sophia. Cuando la transición parte de una plataforma, el desplazamiento de esta se aplica tanto a la posición actual como al destino pendiente; al completar la transición se conserva el vínculo de soporte. En orientación lateral/techo se preserva dicho vínculo durante la resolución física y se aplica el desplazamiento post-colisión de la plataforma, igual que el carry de suelo. Se añadieron pruebas de movimiento durante transición y de carry tras adhesión lateral.

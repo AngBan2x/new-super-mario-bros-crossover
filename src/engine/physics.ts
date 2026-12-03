@@ -705,6 +705,10 @@ function beginGoalCelebration(state: GameState, p: HeroEntity, targetX: number, 
   }
 }
 
+function updateMovingPlatforms(state: GameState, p: HeroEntity, dt: number): void {
+  updateMovingPlatforms(state, p, dt);
+}
+
 export function updatePlayerPhysics(
   state: GameState,
   input: InputSnapshot,
@@ -929,6 +933,26 @@ export function updatePlayerPhysics(
   }
 
   const sophiaWasTransitioning = p.type === 'sophia' && p.sophiaWallTransitionActive === true;
+  if (sophiaWasTransitioning) {
+    // Level updates platforms independently of Sophia's 25ms transition timer.
+    updateMovingPlatforms(state, p, dt);
+    const transition = p.sophiaWallTransition;
+    if (transition?.platformId) {
+      const support = state.platforms.find(platform => platform.id === transition.platformId);
+      if (support) {
+        const dx = support.x - (transition.platformX ?? support.x);
+        const dy = support.y - (transition.platformY ?? support.y);
+        p.x += dx;
+        p.y += dy;
+        transition.x += dx;
+        transition.y += dy;
+        transition.platformX = support.x;
+        transition.platformY = support.y;
+      } else {
+        cancelSophiaWallTransition(p);
+      }
+    }
+  }
   updateSophiaWallTransitionOffset(p, dt);
   updateSophiaCameraOffset(p, dt);
   if (sophiaWasTransitioning) return;
@@ -1272,6 +1296,7 @@ export function updatePlayerPhysics(
       sophiaGeometry.orientation !== 'floor';
     const sophiaWallAttached = sophiaAttached && sophiaGeometry?.vertical === true;
     const sophiaCeilingAttached = sophiaAttached && sophiaGeometry?.orientation === 'ceiling';
+    const sophiaAttachedPlatform = sophiaAttached && p.onPlatform && Boolean(p.standingPlatformId);
     const grav = sophiaAttached ? 0 : p.inWater ? meta.gravity * 0.34 : p.wallClinging ? 140 : meta.gravity;
     if (!p.jumpRise && !sophiaAttached) {
       p.vy = Math.min(p.inWater ? 260 : (meta.maxFallSpeed ?? 720), p.vy + grav * dt);
@@ -1349,9 +1374,11 @@ export function updatePlayerPhysics(
       p.vy *= Math.pow(meta.jumpCutFriction ?? 0.000001, dt);
     }
     p.onGround = false;
-    p.onPlatform = false;
-    for (const platform of state.platforms) {
-      if (platform.platformType === 'Pully') platform.charOnPlatform = false;
+    if (!sophiaAttachedPlatform) p.onPlatform = false;
+    if (!sophiaAttachedPlatform) {
+      for (const platform of state.platforms) {
+        if (platform.platformType === 'Pully') platform.charOnPlatform = false;
+      }
     }
 
     const yBounds = getCollisionBounds();
@@ -1394,15 +1421,17 @@ export function updatePlayerPhysics(
         }
       }
       p.onGround = false;
-      p.onPlatform = false;
-      p.standingPlatformId = undefined;
-      p.standingPlatformX = undefined;
-      p.standingPlatformY = undefined;
+      if (!sophiaAttachedPlatform) {
+        p.onPlatform = false;
+        p.standingPlatformId = undefined;
+        p.standingPlatformX = undefined;
+        p.standingPlatformY = undefined;
+      }
     } else if (sophiaCeilingAttached) {
       // Ceiling attachment constrains the normal axis; only X is tangential.
       p.vy = 0;
       p.onGround = false;
-      p.onPlatform = false;
+      if (!sophiaAttachedPlatform) p.onPlatform = false;
     } else if (p.vy >= 0) {
       const footRow = Math.floor(p.y / TILE_SIZE);
       for (let c = leftCol; c <= rightCol; c++) {
