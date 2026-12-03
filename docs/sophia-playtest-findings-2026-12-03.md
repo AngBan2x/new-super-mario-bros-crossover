@@ -51,3 +51,11 @@ Implementado en la rama gpt/web-port:
 CI del commit de código más reciente antes de documentación: run 47202503741, pruebas + TypeScript + build aprobados.
 
 Todavía no se declara resuelta la paridad completa. En particular, falta sincronizar la generación del drop con el final de SophiaExplosion.enemyDieEnd y reproducir el ciclo de expiración de Pickup.appearFromObject(); validar las cuatro orientaciones de disparo; verificar en navegador la escalada después de obtener Wall Climb y Ceiling Climb; y comparar visual/auditivamente la secuencia de nivel y los ciclos de ruedas con el SWF.
+
+
+### Drops: sincronización y expiración
+
+- El drop generado por una muerte de Sophia ahora queda asociado al efecto enemy y aparece al finalizar SophiaExplosion.enemyDieEnd.
+- Se respeta el fade al 65% después de 4 segundos y la eliminación a los 7 segundos.
+- La selección de tabla se basa en powerupMode clásico/moderno, como GameSettings.classicMode del AS3. El modo moderno puede producir ambos tipos de munición incluso antes de desbloquear el arma; el modo clásico solo produce munición para el arma desbloqueada.
+- Se añadieron pruebas para la aparición diferida y el ciclo de expiración. El resultado de CI de esta revisión se está verificando.
