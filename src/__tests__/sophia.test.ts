@@ -116,6 +116,15 @@ describe('Sophia geometry and directional mapping', () => {
     expect(mapped).toMatchObject({ ...expected, movementAxis: axis, movementDirection: direction });
   });
 
+  it('uses the surface tangent axis for directional movement', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    setSophiaGeometry(player, 'left-wall', 'left-wall');
+    const mapped = mapSophiaDirectionalInput({ up: false, down: false, left: true, right: false }, 'left-wall');
+    expect(mapped.movementAxis).toBe('y');
+    expect(mapped.movementDirection).toBe(-1);
+    expect(getSophiaGeometry(player).vertical).toBe(true);
+  });
+
   it('defaults legacy entities to floor geometry and keeps visual inversion separate', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
     expect(getSophiaGeometry(player)).toMatchObject({

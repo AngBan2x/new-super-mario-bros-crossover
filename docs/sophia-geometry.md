@@ -13,3 +13,10 @@ Este commit establece el modelo geométrico y sus pruebas unitarias. No activa t
 ## Referencia original
 
 `src/com/smbc/characters/Sophia.as`: `ROT_WALL_BOT`, `ROT_WALL_LEFT`, `ROT_WALL_TOP`, `ROT_WALL_RIGHT`, `pressUpBtn`, `pressDwnBtn`, `pressLftBtn`, `pressRhtBtn`, `movePlayer`, `attachToWall` y `detachFromWall`.
+
+
+## Movimiento orientado: primera integración
+
+La física ya consume el remapeo direccional y selecciona el eje tangencial definido por la orientación. En paredes laterales la aceleración se aplica sobre `vy`; el eje `vx` queda reservado a la normal de la pared. Al estar adherida a una pared o al techo, Sophia no recibe gravedad que la separe de esa superficie. El resto de personajes conserva la ruta de movimiento existente.
+
+Esta integración no declara terminada la locomoción de Sophia. Aún faltan el salto normal a la superficie, las hitboxes rotadas, los contactos/callbacks con tiles y plataformas y la transición completa de adhesión/desprendimiento. Esos elementos se incorporarán junto con la resolución de colisiones correspondiente; no se debe interpretar el estado geométrico como una implementación completa de escalada.

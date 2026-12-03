@@ -15,7 +15,7 @@ import {
   spawnStarBurst,
 } from './effects';
 import { InputSnapshot, isJustPressed } from './input';
-import { updateSophiaCameraOffset, updateSophiaWallTransitionOffset } from './sophia';
+import { getSophiaGeometry, mapSophiaDirectionalInput, updateSophiaCameraOffset, updateSophiaWallTransitionOffset } from './sophia';
 import { nextUid } from './levels';
 
 export interface PhysicsCallbacks {
@@ -647,18 +647,27 @@ export function updatePlayerPhysics(
 
   p.inWater = state.areaType === 'water' || Boolean(state.activeCheats?.waterMode);
 
+  // Sophia remaps directional controls to her current surface orientation.
+  const sophiaGeometry = p.type === 'sophia' ? getSophiaGeometry(p) : undefined;
+  const directionalInput = sophiaGeometry
+    ? mapSophiaDirectionalInput(input, sophiaGeometry.orientation)
+    : input;
+  const movementAxis = sophiaGeometry?.vertical ? 'y' : 'x';
+
   // Facing & Aiming
-  const moveDir = p.goalState?.phase === 'walking' ? 1 : (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  const moveDir = p.goalState?.phase === 'walking'
+    ? 1
+    : (directionalInput.right ? 1 : 0) - (directionalInput.left ? 1 : 0);
   if (moveDir !== 0 && !p.wallClinging) {
     p.facing = moveDir as 1 | -1;
   }
 
   // Bill 8-way aim (allows diagonal downwards when walking!) & Samus/Sophia upward aim
   p.aimX = moveDir !== 0 ? moveDir : p.facing;
-  if (input.up && !input.down) {
+  if (directionalInput.up && !directionalInput.down) {
     p.aimY = -1;
     if (moveDir === 0) p.aimX = 0; // straight up
-  } else if (input.down && !input.up) {
+  } else if (directionalInput.down && !directionalInput.up) {
     if (p.type === 'bill') {
       // Bill aims diagonally down when walking/airborne with direction, or straight down in air without horiz
       if (moveDir !== 0 || !p.onGround) {
@@ -759,7 +768,18 @@ export function updatePlayerPhysics(
         ? 0
         : moveDir * maxSpd * waterFactor;
 
-    if (p.slideTimer <= 0) {
+    if (p.type === 'sophia' && movementAxis === 'y') {
+      // Sophia.as movePlayer() accelerates vy along either side wall.
+      if (p.slideTimer <= 0) {
+        if (moveDir !== 0) {
+          p.vy += moveDir * 1250 * waterFactor * dt;
+        } else if (sophiaGeometry?.support !== 'none') {
+          p.vy *= Math.pow(meta.groundFriction ?? 0.075, dt);
+        }
+        p.vy = Math.max(-maxSpd * waterFactor, Math.min(maxSpd * waterFactor, p.vy));
+      }
+      p.vx = 0;
+    } else if (p.slideTimer <= 0) {
       if (meta.acceleration !== undefined) {
         // Mario/Luigi use the original AS3 acceleration and exponential friction.
         const accelerating = moveDir !== 0 && !p.crouching;
@@ -942,9 +962,14 @@ export function updatePlayerPhysics(
       }
     }
 
-    // Gravity
-    const grav = p.inWater ? meta.gravity * 0.34 : p.wallClinging ? 140 : meta.gravity;
-    if (!p.jumpRise) {
+    // Sophia's attached surface constrains the normal axis; gravity must not
+    // pull her away from a wall or ceiling. Tangential movement remains active.
+    const sophiaAttached = p.type === 'sophia' &&
+      sophiaGeometry?.support !== undefined &&
+      sophiaGeometry.support !== 'none' &&
+      sophiaGeometry.orientation !== 'floor';
+    const grav = sophiaAttached ? 0 : p.inWater ? meta.gravity * 0.34 : p.wallClinging ? 140 : meta.gravity;
+    if (!p.jumpRise && !sophiaAttached) {
       p.vy = Math.min(p.inWater ? 260 : (meta.maxFallSpeed ?? 720), p.vy + grav * dt);
     }
 
