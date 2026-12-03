@@ -4,10 +4,10 @@
 
 | Command | Purpose |
 | --- | --- |
-| `npm test` | Runs all TypeScript unit tests in `src/**/*.test.ts` via Vitest + `jsdom`. |
-| `npm run lint` | Runs `tsc --noEmit` across the entire TypeScript project. |
-| `npm run build` | Builds the production Vite bundle into `dist/`. |
-| `npm run extract:check` | Validates local extracted SWF images, sprite manifests, SFX, and campaign XMLs. |
+| `bun run test` | Runs all TypeScript unit tests in `src/**/*.test.ts` via Vitest + `jsdom`. |
+| `bun run lint` | Runs `tsc --noEmit` across the entire TypeScript project. |
+| `bun run build` | Builds the production Vite bundle into `dist/`. |
+| `bun run extract:check` | Validates local extracted SWF images, sprite manifests, SFX, and campaign XMLs. |
 
 ## Test Coverage Plan
 

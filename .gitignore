@@ -7,7 +7,7 @@ coverage/
 .env*
 !.env.example
 
-# Copyrighted / extracted SMBC binary & media assets (generated locally via `npm run extract`)
+# Copyrighted / extracted SMBC binary & media assets (generated locally via `bun run extract`)
 original/
 public/assets/
 public/*.zip

@@ -17,6 +17,6 @@ This folder tracks the design, ActionScript 3 parity audits, bug root causes, an
 
 ## Engineering Rules on `gpt/web-port`
 
-- **Copyright & Repository Hygiene**: Never commit extracted PNGs, WAV/MP3s, XMLs under `public/assets/extracted/`, Flash binaries (`.exe`, `.swf`, `.zip`), or user secrets. Every contributor runs `npm run extract -- <path-to-smbc-swf-or-exe>` locally.
+- **Copyright & Repository Hygiene**: Never commit extracted PNGs, WAV/MP3s, XMLs under `public/assets/extracted/`, Flash binaries (`.exe`, `.swf`, `.zip`), or user secrets. Every contributor runs `bun run extract -- <path-to-smbc-swf-or-exe>` locally.
 - **Original AS3 Reference Read-Only**: Files under `src/com/`, `assets/`, and `Info Files/` serve strictly as canonical behavior references and are never altered.
-- **Atomic Commits & Continuous Testing**: Every logical milestone is backed by automated unit tests, `npm run lint`, and `npm run build` before committing cleanly to `gpt/web-port`.
+- **Atomic Commits & Continuous Testing**: Every logical milestone is backed by automated unit tests, `bun run lint`, and `bun run build` before committing cleanly to `gpt/web-port`.

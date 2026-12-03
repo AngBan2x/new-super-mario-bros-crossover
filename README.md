@@ -84,7 +84,7 @@ Further engineering notes, AS3 parity audits, and verification logs live in [`do
 │   │   └── gamepad.ts           # HTML5 Gamepad API polling
 │   ├── __tests__/               # Automated Vitest unit & physics/menu integration suites
 │   └── com/smbc/                # Original ActionScript 3 source reference (Jay Pavlina)
-└── public/assets/extracted/     # Gitignored output generated locally by `npm run extract`
+└── public/assets/extracted/     # Gitignored output generated locally by `bun run extract`
 ```
 
 ---
@@ -100,39 +100,39 @@ To boot the game with official sprites, tilesets, boot splash art, and extracted
 ## Requirements & Setup
 
 ### Prerequisites
-- **Node.js** `>= 18` and **npm**
+- **Bun** (gestor de dependencias y runtime)
 - **Python** `>= 3.10` (uses standard library only — no `pip install` required)
 - An authentic **Super Mario Bros. Crossover (v3.1.x)** `.swf`, `.exe`, or `.zip` file
 
 ### 1. Install Dependencies
 ```bash
-npm install
+bun install
 ```
 
 ### 2. Extract Game Assets
 Pass the path to your SMBC `.swf`, `.exe`, or `.zip` file (or place it inside `original/` or `public/` for auto-discovery):
 
 ```bash
-npm run extract -- /path/to/supermariobroscrossover.swf
+bun run extract -- /path/to/supermariobroscrossover.swf
 ```
 
 You can verify that all manifests, sprites, sounds, and XML campaign files are intact at any time:
 
 ```bash
-npm run extract:check
+bun run extract:check
 ```
 
 ### 3. Run the Application
 ```bash
-npm run dev
+bun run dev
 ```
 Open `http://localhost:3000` in your browser.
 
 ### Testing, Type-Check & Build
 ```bash
-npm test         # Run all 27 unit/integration tests via Vitest + jsdom
-npm run lint     # Run TypeScript check (tsc --noEmit)
-npm run build    # Production Vite build into dist/
+bun run test         # Run all unit/integration tests via Vitest + jsdom
+bun run lint     # Run TypeScript check (tsc --noEmit)
+bun run build    # Production Vite build into dist/
 ```
 
 ---
