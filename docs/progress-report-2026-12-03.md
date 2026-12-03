@@ -148,3 +148,11 @@
 - GitHub Actions: 154 pruebas aprobadas; `tsc --noEmit` y `vite build` correctos.
 - Incluye adhesión al techo desde la cara inferior de plataformas móviles y resolución del golpe inferior cuando no se cumplen las mejoras/condiciones.
 - El siguiente paso es validar la experiencia real en el navegador: transiciones, cámara, orientación visual, controles del cañón y colisiones recibidas.
+
+
+## Estado vigente tras el commit 32bcd5d (3 de diciembre)
+
+- La implementación de Sophia descrita en los apartados anteriores está conectada al runtime; los apartados de pendientes corresponden a snapshots históricos y no deben leerse como tareas todavía abiertas.
+- Se corrigió la recuperación del temporizador `BASE_VERT_TMR`: cada actualización procesa todos los intervalos completos de 25 ms, sin perder ticks si el navegador entrega un frame tardío. Se conserva el evento adicional de finalización después de alcanzar el frame final del label, como en `baseVertTmrHandler()`.
+- CI del commit `32bcd5da12ba35f1c8c54166fe1abdafd5f2514f`: **155 pruebas aprobadas**, `tsc --noEmit` y `vite build` correctos. GitHub Actions run `47143013552`, job `verify`, finalizado correctamente.
+- Pendiente de validación externa: probar en navegador las cuatro orientaciones, cámara durante transferencias, animaciones y colisiones frente al SWF original. La CI no sustituye esa comprobación visual.

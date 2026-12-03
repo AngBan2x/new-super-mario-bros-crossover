@@ -1,32 +1,38 @@
 # Sophia: geometría y controles
 
-## Modelo introducido
+## Estado vigente — 3 de diciembre de 2026
+
+La implementación de Sophia ya está conectada al runtime. Incluye movimiento tangencial, hitboxes orientadas, probes de grilla, adhesión y desprendimiento en las cuatro orientaciones, transiciones temporizadas de 8/9 frames, soporte/carry de plataformas móviles, daño durante adhesión/transición y cañón orientado. Las secciones tituladas como primera etapa o pendientes describen decisiones e hitos históricos, no el estado actual.
+
+**Verificación remota en `32bcd5d`:** 155 pruebas aprobadas; TypeScript y build correctos. La CI de GitHub Actions terminó en verde. Sigue pendiente la validación visual en navegador y la comparación de cámara/animaciones con el SWF original; no se considera demostrada todavía la fidelidad visual 1:1.
+
+## Modelo introducido (base de la primera etapa)
 
 La entidad mantiene estado propio para orientación (`floor`, `left-wall`, `ceiling`, `right-wall`), eje tangencial (`sophiaVertical`), superficie de soporte, inversión visual (`sophiaReverseScaleX`) y escala base (`sophiaScaleX`). Los campos son opcionales para mantener compatibilidad con entidades anteriores; la lectura de geometría aplica valores por defecto de suelo.
 
-`mapSophiaDirectionalInput` reproduce el remapeo direccional de `Sophia.as` según ROT_WALL_BOT/LEFT/TOP/RIGHT. Devuelve también el eje y la dirección tangencial calculada. `setSophiaGeometry` mantiene sincronizados los campos al completar una futura transición.
+`mapSophiaDirectionalInput` reproduce el remapeo direccional de `Sophia.as` según ROT_WALL_BOT/LEFT/TOP/RIGHT. Devuelve también el eje y la dirección tangencial calculada. `setSophiaGeometry` mantiene sincronizados los campos al completar una transición.
 
-## Alcance de esta etapa
+## Alcance histórico de la primera etapa
 
-Este commit establece el modelo geométrico y sus pruebas unitarias. No activa todavía el desplazamiento vertical en paredes ni cambia gravedad, hitboxes, colisiones o renderizado. Esos cambios deben entrar juntos en la siguiente etapa para evitar que Sophia atraviese tiles o se quede suspendida por usar gravedad del eje incorrecto.
+En aquel commit solo se establecieron el modelo geométrico y las pruebas unitarias; no se activaba todavía la escalada. Esa limitación quedó resuelta por las integraciones descritas en las secciones posteriores y por el estado vigente del encabezado.
 
 ## Referencia original
 
 `src/com/smbc/characters/Sophia.as`: `ROT_WALL_BOT`, `ROT_WALL_LEFT`, `ROT_WALL_TOP`, `ROT_WALL_RIGHT`, `pressUpBtn`, `pressDwnBtn`, `pressLftBtn`, `pressRhtBtn`, `movePlayer`, `attachToWall` y `detachFromWall`.
 
 
-## Movimiento orientado: primera integración
+## Movimiento orientado: primera integración (hito histórico)
 
 La física ya consume el remapeo direccional y selecciona el eje tangencial definido por la orientación. En paredes laterales la aceleración se aplica sobre `vy`; el eje `vx` queda reservado a la normal de la pared. El movimiento tangencial usa los valores originales `ax=800`, `fx=0.001`, velocidad máxima de 185 px/s y límites acuáticos de 130/200 px/s. Al estar adherida a una pared o al techo, Sophia no recibe gravedad que la separe de esa superficie. El resto de personajes conserva la ruta de movimiento existente.
 
-Esta integración no declara terminada la locomoción de Sophia. Aún faltan el salto normal a la superficie, las hitboxes rotadas, los contactos/callbacks con tiles y plataformas y la transición completa de adhesión/desprendimiento. Esos elementos se incorporarán junto con la resolución de colisiones correspondiente; no se debe interpretar el estado geométrico como una implementación completa de escalada.
+En ese hito todavía faltaban salto, hitboxes rotadas, callbacks de contacto y transiciones. Esas tareas se completaron en hitos posteriores; consultar el estado vigente y las secciones de integración para el alcance actual.
 
 
 ## Verificación del remapeo direccional
 
 La tabla de controles de las pruebas debe seguir las cuatro funciones `press*Btn()` de `Sophia.as`, no confundir el botón físico con el eje tangencial. En ambas paredes, `up` se convierte en el botón local izquierdo y `down` en el derecho; los botones físicos `left` y `right` se convierten en controles locales verticales. Por tanto, `up` produce dirección tangencial `-1` en las dos paredes. La geometría heredada conserva orientación `floor`, pero el soporte permanece `none` mientras la entidad todavía no está apoyada (`onGround`/`onPlatform` falsos); no se debe simular un contacto con el suelo solo por tener orientación predeterminada.
 
-## Contrato de colisiones y adhesión pendiente
+## Contrato original de colisiones y adhesión
 
 La inspección de las rutinas originales delimita cuatro callbacks distintos; no deben colapsarse en una colisión genérica:
 
@@ -37,9 +43,9 @@ La inspección de las rutinas originales delimita cuatro callbacks distintos; no
 
 `wallTransStart()` prepara el estado transitorio (velocidades a cero, gravedad suspendida, `onGround` transitorio, destino y offset de cámara). `wallTransEnd()` aplica la posición, velocidad y orientación finales; `attachToWall()` confirma la geometría, recalcula hitpoints y cambia a `ST_CLIMB`. La transición normal dura 8 frames y la invertida 9, gobernadas por el temporizador de 25 ms. El soporte de plataforma se conserva como referencia independiente y afecta a la posición y velocidad al desprenderse.
 
-### Diferencia con el motor TypeScript actual
+### Diferencia que existía en la primera etapa
 
-La física TS resuelve el desplazamiento horizontal y vertical en dos pasadas con una AABB fija, y las plataformas móviles solo admiten aterrizaje unidireccional por arriba. Todavía no modela callbacks de colisión por lado para Sophia, hitboxes rotadas, adhesión/desprendimiento ni transición entre superficies. La integración actual de `vy` tangencial sin anclaje normal no basta para afirmar que Sophia está adherida.
+En la primera etapa la física TS resolvía el desplazamiento horizontal y vertical con AABB fija y aún no modelaba callbacks laterales ni adhesión. Esta descripción es histórica: la integración actual está documentada en las secciones posteriores.
 
 ### Secuencia de implementación y criterios de aceptación
 
