@@ -257,7 +257,7 @@ El resultado declara la acción y los ajustes necesarios; no cambia la entidad n
 
 El renderer usa el índice de frame real del clip `Sophia` durante la transición y vuelve al label `main` al completarse. Los labels se obtienen del manifiesto cargado (`wallTransStart/End` y `wallTransInvStart/End`), no de números de frame inventados.
 
-**Límite actual:** el ciclo de `checkWallsForClimb` ya puede iniciar y completar transferencias desde la física. Los callbacks de contacto `groundOnSide/groundAbove/groundBelow` siguen como evaluadores puros; falta conectarlos al orden de colisión y completar la adhesión/desprendimiento inmediato, los contactos de plataforma por todas las caras y el daño/proyectiles con hitbox orientado.
+**Estado actual:** el ciclo de `checkWallsForClimb` ya puede iniciar y completar transferencias desde la física. Los callbacks de contacto están conectados en los puntos relevantes: adhesión inmediata de suelo a techo, cambio entre paredes opuestas, snap tangencial al tocar desde arriba/abajo una pared y desprendimiento de techo cuando aparece un bloque debajo. La adhesión a paredes opuestas conserva el probe exterior y las mejoras requeridas. Falta completar el soporte de plataformas por todas las caras, los casos de daño/proyectiles con hitbox orientado y validar visualmente el comportamiento en el navegador.
 
 
 ## Desprendimiento por pérdida de soporte (3 de diciembre)

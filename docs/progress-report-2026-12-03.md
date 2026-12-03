@@ -66,3 +66,18 @@
 - Se portaron los offsets de registro, la restauración de escala, el estado de suelo y el desplazamiento de cámara.
 - Se añadieron pruebas unitarias de desprendimiento y una prueba de integración física.
 - El soporte adherido a plataformas por caras laterales/techo sigue pendiente.
+
+
+## Contactos de superficie conectados
+
+- `groundAbove()`: un salto ascendente desde suelo puede adherir Sophia al techo de forma inmediata si el tile es visible y están presentes ambas mejoras; los contactos sobre paredes usan el snap vertical basado en la HRect rotada.
+- `groundBelow()`: el contacto tangencial en paredes usa el borde y ancho originales; un tile bajo el techo provoca el desprendimiento y la conversión de coordenadas a suelo.
+- `groundOnSide()`: al encontrar una baldosa en la cara opuesta, se comprueba la celda exterior y, si está libre, se cambia inmediatamente a la pared opuesta con la escala invertida.
+- Si desaparece todo el soporte de una pared, se ejecuta el desprendimiento con el ajuste de posición original.
+- Se añadieron pruebas de integración de física para adhesión al techo, cambio entre paredes y desprendimiento desde techo.
+
+## Verificación actualizada
+
+- Commit funcional: `9b0c8649a74a557f43629d2bdb89a0ff518c33eb`.
+- GitHub Actions CI #229: **140 pruebas aprobadas**, TypeScript y build completados correctamente.
+- **Pendiente:** soporte de plataformas por todas las caras, validación visual, daño/proyectiles con hitbox orientado y comparación final de transiciones/cámara contra el SWF original.
