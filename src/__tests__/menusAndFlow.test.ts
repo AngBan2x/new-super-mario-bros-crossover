@@ -274,6 +274,32 @@ describe('Sophia hover thrusters', () => {
     expect(st.player.sophiaHovering).toBe(false);
   });
 
+
+  it('waits for the next 300ms drain tick when star power expires at zero fuel', () => {
+    const st = makeCheatedState({}, 'sophia');
+    st.player.onGround = false;
+    st.player.y = 200;
+    st.player.jumpsRemaining = 0;
+    st.player.hoverFuel = 0;
+    st.player.starTimer = 0.1;
+    st.player.upgrades.push('UPG_hover');
+    const jumpInput = { ...EMPTY_INPUT, jump: true };
+
+    updateGameState(st, jumpInput, EMPTY_INPUT, 1 / 60, callbacks);
+    expect(st.player.sophiaHovering).toBe(true);
+
+    for (let frame = 0; frame < 10; frame++) {
+      updateGameState(st, jumpInput, jumpInput, 1 / 60, callbacks);
+    }
+    expect(st.player.starTimer).toBe(0);
+    expect(st.player.sophiaHovering).toBe(true);
+
+    for (let frame = 0; frame < 10; frame++) {
+      updateGameState(st, jumpInput, jumpInput, 1 / 60, callbacks);
+    }
+    expect(st.player.sophiaHovering).toBe(false);
+  });
+
   it('activates with UPG_hover and consumes one unit every 300ms', () => {
     const st = makeCheatedState({}, 'sophia');
     st.player.onGround = true;

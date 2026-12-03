@@ -913,7 +913,7 @@ export function updatePlayerPhysics(
         p.sophiaHovering = true;
       }
 
-      if (p.sophiaHovering && (p.inWater || (p.hoverFuel <= 0 && !starPowered && !infiniteAmmo))) {
+      if (p.sophiaHovering && p.inWater) {
         p.sophiaHovering = false;
       }
 
