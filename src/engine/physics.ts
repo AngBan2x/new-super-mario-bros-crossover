@@ -954,6 +954,14 @@ export function updatePlayerPhysics(
       return;
     }
     if (p.goalState.phase === 'sliding' && state.flagpole) {
+      // Sophia.slideDownFlagPole() resets the vehicle and detaches from any surface.
+      if (p.type === 'sophia') {
+        if (p.sophiaWallTransitionActive) cancelSophiaWallTransition(p);
+        detachSophiaFromSurface(p, { onGround: false });
+        p.sophiaHovering = false;
+        p.sophiaWheelTimer = 0;
+        p.walkFrame = 0;
+      }
       // AS3 FlagPole.hBot is GLOB_STG_BOT (the 480px stage bottom),
       // and flagStopLoc = hBot - TILE_SIZE * 1.25.
       const flagStopY = state.worldHeight - TILE_SIZE * 1.25;
