@@ -1596,6 +1596,52 @@ describe('Sophia oriented jump integration', () => {
     expect(player.jumpTargetY).toBe(158);
   });
 
+  it('uses the original Sophia gravity and passive fall-speed limits', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.onGround = false;
+    player.y = 300;
+    player.vy = 0;
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(CHAR_META.sophia.gravity).toBe(1050);
+    expect(CHAR_META.sophia.maxFallSpeed).toBe(500);
+    expect(player.vy).toBeCloseTo(1050 / 60, 5);
+  });
+
+  it('applies Sophia’s strong post-jump friction after release, but gentle friction while held', () => {
+    const heldState = createTestState('sophia');
+    const releasedState = createTestState('sophia');
+    for (const state of [heldState, releasedState]) {
+      state.player.y = 448;
+      state.player.onGround = true;
+    }
+
+    updatePlayerPhysics(heldState, emptyInput({ jump: true }), emptyInput(), 0.025, NOOP_CALLBACKS);
+    updatePlayerPhysics(releasedState, emptyInput({ jump: true }), emptyInput(), 0.025, NOOP_CALLBACKS);
+    for (let frame = 0; frame < 9; frame++) {
+      updatePlayerPhysics(
+        heldState,
+        emptyInput({ jump: true }),
+        emptyInput({ jump: true }),
+        0.025,
+        NOOP_CALLBACKS
+      );
+      updatePlayerPhysics(
+        releasedState,
+        emptyInput({ jump: false }),
+        emptyInput({ jump: frame === 0 }),
+        0.025,
+        NOOP_CALLBACKS
+      );
+    }
+
+    expect(heldState.player.jumpRise).toBe(false);
+    expect(releasedState.player.jumpRise).toBe(false);
+    expect(Math.abs(releasedState.player.vy)).toBeLessThan(Math.abs(heldState.player.vy));
+  });
+
   it('uses Sophia’s 82px floor jump target instead of the generic free-flight jump', () => {
     const state = createTestState('sophia');
     const player = state.player;

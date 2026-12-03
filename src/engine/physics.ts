@@ -1309,7 +1309,7 @@ export function updatePlayerPhysics(
         p.standingPlatformX = undefined;
         p.standingPlatformY = undefined;
         p.jumpReleased = false;
-        p.sophiaJumpReleased = false;
+        p.sophiaJumpReleased = !input.jump;
         p.jumpRise = true;
         p.jumpMinY = undefined;
         const orientation = sophiaGeometry?.orientation ?? 'floor';
@@ -1465,9 +1465,14 @@ export function updatePlayerPhysics(
     const sophiaWallAttached = sophiaAttached && sophiaGeometry?.vertical === true;
     const sophiaCeilingAttached = sophiaAttached && sophiaGeometry?.orientation === 'ceiling';
     const sophiaAttachedPlatform = sophiaAttached && p.onPlatform && Boolean(p.standingPlatformId);
-    const grav = sophiaAttached ? 0 : p.inWater ? meta.gravity * 0.34 : p.wallClinging ? 140 : meta.gravity;
+    const grav = sophiaAttached
+      ? 0
+      : p.inWater
+        ? (p.type === 'sophia' ? 400 : meta.gravity * 0.34)
+        : p.wallClinging ? 140 : meta.gravity;
     if (!p.jumpRise && !sophiaAttached) {
-      p.vy = Math.min(p.inWater ? 260 : (meta.maxFallSpeed ?? 720), p.vy + grav * dt);
+      const maxFallSpeed = p.inWater ? (p.type === 'sophia' ? 250 : 260) : (meta.maxFallSpeed ?? 720);
+      p.vy = Math.min(maxFallSpeed, p.vy + grav * dt);
     }
 
     // Move & Collide X
@@ -1560,6 +1565,15 @@ export function updatePlayerPhysics(
         // allowing one extra upward integration step after the apex clamp.
         p.jumpRise = false;
       }
+    }
+    // Sophia.checkState(): once the fixed jump segment ends, vertical friction
+    // depends on whether Jump was released. FY_DEF is used after release;
+    // a held button uses the gentler FY_HOLD_JMP multiplier.
+    if (
+      p.type === 'sophia' && !p.inWater && !p.sophiaHovering && !p.jumpRise &&
+      getSophiaGeometry(p).orientation === 'floor' && p.vy < 0
+    ) {
+      p.vy *= Math.pow(p.sophiaJumpReleased ? 1e-11 : 0.5, dt);
     }
     // MarioBase keeps frictionY active while the released jump is still rising.
     // Apply it continuously; applying it only once creates a velocity mismatch.

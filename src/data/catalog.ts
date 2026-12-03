@@ -438,8 +438,9 @@ export const CHAR_META: Record<CharacterId, CharacterMeta> = {
     tallHeight: 31,
     walkSpeed: 185,
     runSpeed: 255,
-    jumpPower: 560,
-    gravity: 1320,
+    jumpPower: 400,
+    gravity: 1050,
+    maxFallSpeed: 500,
     defaultSkins: [
       { skinNum: 0, name: 'Sophia III (NES)', sourceGame: 'Blaster Master', consoleTag: 'NES' },
       { skinNum: 1, name: 'Blaster Master 2 (GEN)', sourceGame: 'Blaster Master 2', consoleTag: 'GEN' },
