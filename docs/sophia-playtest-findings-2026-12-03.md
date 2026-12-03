@@ -72,3 +72,37 @@ Todavía no se declara resuelta la paridad completa. En particular, falta sincro
 - Al iniciar la secuencia se cancela la transición de superficie, Sophia se desprende de paredes/techo, desactiva hover y restablece orientación horizontal derecha.
 - Se corrigió la marcha automática posterior a los 300 ms: Sophia ahora recibe el equivalente local a Right aunque el jugador no mantenga una tecla.
 - Pruebas de regresión para detach, escala/facing, orientación del cañón y movimiento automático. CI run 47204174010: pruebas, TypeScript y build aprobados.
+
+
+## Revisión de proyectiles y animación original — 3 de diciembre
+
+### Triple Missiles frente a Homing Missiles
+
+Comparación directa con `src/com/smbc/projectiles/SophiaBullet.as`:
+
+- `SH_MISSILE` crea tres proyectiles (top/mid/bot). Los externos comienzan con componente lateral de `±120`, aceleran en el eje principal hasta `425` y amortiguan la componente lateral con fricción `0.6`.
+- La rama `SH_MISSILE` de `setDir()` no actualiza `rotation` durante `updateStats()`. El sprite conserva la orientación de lanzamiento definida por la postura/orientación de Sophia.
+- `SH_HOMING_MISSILE` sí actualiza `rotation` en cada actualización con el ángulo hacia el objetivo (`atan2(yDist, xDist)`).
+
+Se corrigió el port: Triple Missiles ya no rotan siguiendo su vector de velocidad. Ahora conservan la rotación inicial equivalente a `SophiaBullet.setDir()`, incluida la orientación de disparo sobre superficies. Se añadieron pruebas para disparo horizontal, vertical y pared. La CI debe validar este cambio antes de considerarlo integrado.
+
+### Animación de Sophia: diferencia funcional confirmada
+
+La animación original no consiste únicamente en girar las ruedas. `Sophia.as` coordina varios temporizadores y subclips:
+
+- `WHEEL_TMR`: ciclo de la rueda delantera y sincronización de la trasera, con retrasos dependientes de velocidad (100/70/45 ms) y agua (60/30 ms).
+- `BASE_VERT_TMR`: rebote vertical del cuerpo/base mientras avanza, con posiciones normales `-4/-2`, y posiciones distintas al apuntar arriba; también controla el rebote de aterrizaje.
+- `MOVE_PARTS_TMR`: al apuntar arriba, mueve la base hacia arriba en pasos de 4 px y acerca las ruedas 2 px por paso; al soltar, revierte la pose. El estado final usa el label `up`.
+- `BASE_TURN_TMR`: al cambiar de dirección, reproduce `turnStart`/frames intermedios; el clip termina en la pose horizontal.
+- Las ruedas tienen estados adicionales para hover (`hoverTrans`, llamas grandes/pequeñas), agua (`water-1/2`) y salto/caída (posiciones verticales diferentes).
+
+El port actual ya reproduce parte del ciclo de ruedas, la selección `up/horz`, algunos offsets verticales de salto, hover y agua. Sin embargo, el render actual no reproduce el rebote periódico de la base, el desplazamiento progresivo de ruedas/base al apuntar arriba, ni la secuencia de giro del cuerpo. Tampoco debe asumirse que el movimiento completo está representado por `walkFrame`.
+
+### Siguiente trabajo de paridad visual
+
+1. Modelar explícitamente el estado/temporización de la base y el movimiento de subclips, sin derivar una animación distinta de la original.
+2. Reproducir el cambio de dirección mediante los labels originales de `SophiaBase`.
+3. Añadir pruebas deterministas de los estados y transiciones de pose.
+4. Comparar visualmente el ciclo contra el SWF original; los clips extraídos deben ser la fuente de verdad para offsets y frames.
+
+No declarar la animación 1:1 hasta completar esos pasos y hacer validación visual en navegador.
