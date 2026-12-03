@@ -1919,6 +1919,20 @@ export function updatePlayerPhysics(
       const wheelSpeed = geometry.vertical ? Math.abs(p.vy) : Math.abs(p.vx);
       const classicMode = state.settingsSnapshot?.powerupMode === 'classic';
       const waterReset = p.inWater && (classicMode || !p.jumpRise);
+      const movingOnSurface = (p.onGround || p.onPlatform || geometry.support !== 'none') && wheelSpeed > 5;
+      if (movingOnSurface && !p.sophiaHovering && !waterReset) {
+        // Sophia.BASE_VERT_TMR alternates BASE_DEF_Y (-4) and BASE_BOUNCE_Y (-2).
+        const baseDelay = wheelSpeed < 40 ? 0.15 : wheelSpeed < 120 ? 0.125 : 0.1;
+        const baseElapsed = (p.sophiaBaseBounceTimer ?? 0) + dt;
+        let baseOffset = p.sophiaBaseBounceOffsetY ?? 0;
+        let baseSteps = Math.floor(baseElapsed / baseDelay);
+        while (baseSteps-- > 0) baseOffset = baseOffset === 0 ? 2 : 0;
+        p.sophiaBaseBounceOffsetY = baseOffset as 0 | 2;
+        p.sophiaBaseBounceTimer = baseElapsed % baseDelay;
+      } else {
+        p.sophiaBaseBounceTimer = 0;
+        p.sophiaBaseBounceOffsetY = 0;
+      }
       if (p.sophiaHovering || waterReset) {
         p.sophiaWheelTimer = 0;
         p.walkFrame = 0;
