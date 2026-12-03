@@ -123,8 +123,8 @@ export function getSophiaCannonAim(
   input: SophiaDirectionalInput
 ): SophiaCannonAim {
   const geometry = getSophiaGeometry(player);
-  const transform = getSophiaRenderTransform(player);
-  const localFacing = transform.facing * transform.scaleX;
+  // SophiaBullet.setDir() reads sophiaScaleX directly; reverseScaleX only flips the rendered base.
+  const localFacing = geometry.scaleX;
   const dirNumVert = geometry.orientation === 'ceiling' ? -1 : 1;
   const dirNumHorz = geometry.orientation === 'left-wall' ? -1 : 1;
   // Sophia's button remapping is distinct from movement remapping:

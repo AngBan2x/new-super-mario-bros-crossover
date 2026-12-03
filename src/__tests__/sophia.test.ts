@@ -273,8 +273,8 @@ describe('Sophia cannon aim transform', () => {
     const cases = [
       ['floor', { up: false, down: false, left: false, right: false }, 112, 175],
       ['left-wall', { up: false, down: false, left: false, right: false }, 125, 212],
-      ['ceiling', { up: false, down: false, left: false, right: false }, 88, 225],
-      ['right-wall', { up: false, down: false, left: false, right: false }, 75, 188],
+      ['ceiling', { up: false, down: false, left: false, right: false }, 112, 225],
+      ['right-wall', { up: false, down: false, left: false, right: false }, 75, 212],
     ] as const;
     for (const [orientation, input, x, y] of cases) {
       const player = createHeroEntity('sophia', 0, 100, 200);
@@ -289,8 +289,8 @@ describe('Sophia cannon aim transform', () => {
     ['floor', { up: true, down: false, left: false, right: false }, 0, -1],
     ['left-wall', { up: false, down: false, left: false, right: false }, 0, 1],
     ['left-wall', { up: false, down: false, left: false, right: true }, 1, 0],
-    ['ceiling', { up: false, down: false, left: false, right: false }, -1, 0],
-    ['right-wall', { up: false, down: false, left: false, right: false }, 0, -1],
+    ['ceiling', { up: false, down: false, left: false, right: false }, 1, 0],
+    ['right-wall', { up: false, down: false, left: false, right: false }, 0, 1],
   ] as const)('aims correctly on %s', (orientation, input, x, y) => {
     const player = createHeroEntity('sophia', 0, 100, 200);
     setSophiaGeometry(player, orientation, orientation, 1, orientation === 'ceiling' || orientation === 'right-wall');
