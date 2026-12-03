@@ -21,6 +21,8 @@ export interface SophiaRenderPose {
   syncBackWheelFrame: boolean;
   baseOffsetY: number;
   wheelOffsetY: number;
+  frontWheelOffsetX: number;
+  backWheelOffsetX: number;
 }
 
 /** Reproduce Sophia.as wheel labels and local offsets for the base and wheels. */
@@ -46,6 +48,8 @@ export function getSophiaRenderPose(
       syncBackWheelFrame: false,
       baseOffsetY: baseFrame === 'up' ? -12 : 2,
       wheelOffsetY: 0,
+      frontWheelOffsetX: 0,
+      backWheelOffsetX: 0,
     };
   }
 
@@ -60,6 +64,8 @@ export function getSophiaRenderPose(
       syncBackWheelFrame: false,
       baseOffsetY: 0,
       wheelOffsetY: 0,
+      frontWheelOffsetX: 0,
+      backWheelOffsetX: 0,
     };
   }
 
@@ -75,10 +81,13 @@ export function getSophiaRenderPose(
     backWheelFrame: wheelFrame,
     // SophiaWheel.checkFrame() positions the back wheel one frame behind the front.
     syncBackWheelFrame: true,
-    baseOffsetY,
+    baseOffsetY: baseOffsetY + (player.onGround ? (player.sophiaBaseBounceOffsetY ?? 0) : 0),
     // moveWheelsDown() keeps the wheels low until vertical velocity becomes nonnegative.
     wheelOffsetY: !waterBaseReset && !player.sophiaHovering &&
       (player.jumpRise || (!player.onGround && player.vy < 0)) ? 8 : 0,
+    // Sophia.movePartsTmrHandler() shifts the wheels inward by 6px in the up-aim pose.
+    frontWheelOffsetX: baseFrame === 'up' ? -6 : 0,
+    backWheelOffsetX: baseFrame === 'up' ? 6 : 0,
   };
 }
 
