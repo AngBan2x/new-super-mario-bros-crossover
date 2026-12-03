@@ -601,8 +601,8 @@ export function evaluateSophiaVerticalWallClimb(
     gap = null;
   }
 
-  if (gap && !input.down) return empty;
-  if (Math.abs(centerY - centerOf(support)) >= 30) return empty;
+  if (gap && !input.down) return normalFallback();
+  if (Math.abs(centerY - centerOf(support)) >= 30) return normalFallback();
 
   if (allowTransition) {
     return {
@@ -927,26 +927,13 @@ export function evaluateSophiaHorizontalSurfaceClimb(
   if (input.up && !gap) {
     const twoTile = visible(plan.invertedTwoTileGap);
     if (twoTile && !visible(plan.invertedTwoTileBackCheck)) {
-      return {
-        ...empty, snapX: normalSnapX, stopHorizontalVelocity: normalStop,
-        falseSupportRect, path: 'blocked',
-      };
+      return { ...normalFallback(), path: 'blocked' };
     }
     gap = null;
   }
 
-  if (gap && !input.down) {
-    return {
-      ...empty, snapX: normalSnapX, stopHorizontalVelocity: normalStop,
-      falseSupportRect, path: support || falseSupportRect ? 'normal' : 'none',
-    };
-  }
-  if (Math.abs(centerX - centerOf(support)) >= 30) {
-    return {
-      ...empty, snapX: normalSnapX, stopHorizontalVelocity: normalStop,
-      falseSupportRect, path: support || falseSupportRect ? 'normal' : 'none',
-    };
-  }
+  if (gap && !input.down) return normalFallback();
+  if (Math.abs(centerX - centerOf(support)) >= 30) return normalFallback();
 
   const invertedTurnInput = onFloor
     ? input.down && !input.up
