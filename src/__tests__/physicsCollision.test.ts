@@ -7,6 +7,7 @@ import { updateLevelClearPresentation } from '../engine/state';
 import { InputSnapshot } from '../engine/input';
 import { createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
 import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
+import { setSophiaGeometry } from '../engine/sophia';
 import { CharacterId, GameState, TileData, TileKind } from '../types';
 
 function emptyInput(overrides: Partial<InputSnapshot> = {}): InputSnapshot {
@@ -822,6 +823,26 @@ describe('SWF hRect hitboxes & collision physics', () => {
     updatePlayerPhysics(waveState, emptyInput(), emptyInput(), dt, NOOP_CALLBACKS);
     expect(horizontal.x).toBeCloseTo(100 + Math.sin(1.5 * dt) * 60, 5);
     expect(vertical.y).toBeCloseTo(200 + Math.sin(dt) * 150, 5);
+  });
+
+  it('uses Sophia rotated HRect bounds for tangential wall collisions', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    setSophiaGeometry(player, 'left-wall', 'left-wall');
+    player.x = 6 * TILE_SIZE;
+    player.y = 7 * TILE_SIZE + 16;
+    player.onGround = false;
+    player.vx = 0;
+    player.vy = 185;
+    // The rotated HRect is [x, x + 31] by [y - 19, y + 19].
+    // A block below and in front of the wall path stops its lower edge at y=9*32.
+    state.tiles[9][6] = makeTile('ground');
+
+    updatePlayerPhysics(state, emptyInput({ down: true }), emptyInput(), 0.1, NOOP_CALLBACKS);
+
+    expect(player.y).toBeCloseTo(9 * TILE_SIZE - 19, 5);
+    expect(player.vy).toBe(0);
+    expect(player.onGround).toBe(false);
   });
 
   it('keeps player grounded on downward moving platforms without stutter', () => {

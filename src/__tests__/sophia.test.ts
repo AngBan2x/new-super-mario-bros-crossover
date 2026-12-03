@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
-import { beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
+import { beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
 
 
 describe('Sophia surface camera offset events', () => {
@@ -155,6 +155,15 @@ describe('Sophia oriented HRect transform', () => {
     ['right-wall', { left: 69, top: 81, right: 100, bottom: 119 }],
   ] as const)('rotates local bounds around the registration point on %s', (orientation, expected) => {
     expect(getSophiaOrientedHitbox(100, 100, SOPHIA_MAIN_HITBOX_LOCAL, orientation)).toEqual(expected);
+  });
+
+  it('resolves the active hitbox from the player orientation and vine state', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    expect(getSophiaWorldHitbox(player)).toEqual({ left: 81, top: 69, right: 119, bottom: 100 });
+    setSophiaGeometry(player, 'left-wall', 'left-wall');
+    expect(getSophiaWorldHitbox(player)).toEqual({ left: 100, top: 81, right: 131, bottom: 119 });
+    player.climbingVine = true;
+    expect(getSophiaWorldHitbox(player)).toEqual({ left: 100, top: 84.5, right: 138, bottom: 115.5 });
   });
 
   it('uses the extracted SWF bounds for main and vine-climbing frames', () => {

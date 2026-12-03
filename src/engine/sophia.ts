@@ -225,6 +225,20 @@ export interface SophiaWorldHitbox {
   bottom: number;
 }
 
+/** Resolve Sophia's active SWF HRect at a world registration point. */
+export function getSophiaWorldHitbox(
+  player: HeroEntity,
+  x = player.x,
+  y = player.y
+): SophiaWorldHitbox {
+  return getSophiaOrientedHitbox(
+    x,
+    y,
+    player.climbingVine ? SOPHIA_VINE_HITBOX_LOCAL : SOPHIA_MAIN_HITBOX_LOCAL,
+    getSophiaGeometry(player).orientation
+  );
+}
+
 /**
  * Transform the original HRect-local bounds around the object's registration
  * point. The caller supplies the extracted local bounds; this deliberately

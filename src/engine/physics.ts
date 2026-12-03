@@ -15,7 +15,7 @@ import {
   spawnStarBurst,
 } from './effects';
 import { InputSnapshot, isJustPressed } from './input';
-import { getSophiaGeometry, mapSophiaDirectionalInput, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
+import { getSophiaGeometry, getSophiaWorldHitbox, mapSophiaDirectionalInput, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
 import { nextUid } from './levels';
 
 export interface PhysicsCallbacks {
@@ -967,6 +967,8 @@ export function updatePlayerPhysics(
       sophiaGeometry?.support !== undefined &&
       sophiaGeometry.support !== 'none' &&
       sophiaGeometry.orientation !== 'floor';
+    const sophiaWallAttached = sophiaAttached && sophiaGeometry?.vertical === true;
+    const sophiaCeilingAttached = sophiaAttached && sophiaGeometry?.orientation === 'ceiling';
     const grav = sophiaAttached ? 0 : p.inWater ? meta.gravity * 0.34 : p.wallClinging ? 140 : meta.gravity;
     if (!p.jumpRise && !sophiaAttached) {
       p.vy = Math.min(p.inWater ? 260 : (meta.maxFallSpeed ?? 720), p.vy + grav * dt);
@@ -976,16 +978,19 @@ export function updatePlayerPhysics(
     const prevX = p.x;
     p.x += p.vx * dt;
     const halfW = p.width / 2;
-
-    const topRow = Math.floor((p.y - p.height + 3) / TILE_SIZE);
-    const botRow = Math.floor((p.y - 3) / TILE_SIZE);
+    const getCollisionBounds = () => p.type === 'sophia'
+      ? getSophiaWorldHitbox(p)
+      : { left: p.x - halfW, top: p.y - p.height, right: p.x + halfW, bottom: p.y };
+    const xBounds = getCollisionBounds();
+    const topRow = Math.floor((xBounds.top + 3) / TILE_SIZE);
+    const botRow = Math.floor((xBounds.bottom - 3) / TILE_SIZE);
 
     p.wallClinging = false;
     if (p.vx > 0) {
-      const rightCol = Math.floor((p.x + halfW) / TILE_SIZE);
+      const rightCol = Math.floor(xBounds.right / TILE_SIZE);
       for (let r = topRow; r <= botRow; r++) {
         if (isSolidAt(state, rightCol, r)) {
-          p.x = rightCol * TILE_SIZE - halfW - 0.01;
+          p.x -= xBounds.right - rightCol * TILE_SIZE + 0.01;
           p.vx = 0;
           if (p.type === 'ryu' && !p.onGround && input.right) {
             p.wallClinging = true;
@@ -996,10 +1001,10 @@ export function updatePlayerPhysics(
         }
       }
     } else if (p.vx < 0) {
-      const leftCol = Math.floor((p.x - halfW) / TILE_SIZE);
+      const leftCol = Math.floor(xBounds.left / TILE_SIZE);
       for (let r = topRow; r <= botRow; r++) {
         if (isSolidAt(state, leftCol, r)) {
-          p.x = (leftCol + 1) * TILE_SIZE + halfW + 0.01;
+          p.x += (leftCol + 1) * TILE_SIZE - xBounds.left + 0.01;
           p.vx = 0;
           if (p.type === 'ryu' && !p.onGround && input.left) {
             p.wallClinging = true;
@@ -1013,12 +1018,13 @@ export function updatePlayerPhysics(
 
     // Match Level.SCREEN_UNWALKABLE_BUFFER: preserve the original 6px
     // invisible wall at both global stage boundaries.
-    if (p.x - halfW <= SCREEN_UNWALKABLE_BUFFER) {
-      p.x = halfW + SCREEN_UNWALKABLE_BUFFER;
+    const worldBounds = getCollisionBounds();
+    if (worldBounds.left <= SCREEN_UNWALKABLE_BUFFER) {
+      p.x += SCREEN_UNWALKABLE_BUFFER - worldBounds.left;
       if (p.vx < 0) p.vx = 0;
     }
-    if (p.x + halfW >= state.worldWidth - SCREEN_UNWALKABLE_BUFFER) {
-      p.x = state.worldWidth - halfW - SCREEN_UNWALKABLE_BUFFER;
+    if (worldBounds.right >= state.worldWidth - SCREEN_UNWALKABLE_BUFFER) {
+      p.x -= worldBounds.right - (state.worldWidth - SCREEN_UNWALKABLE_BUFFER);
       if (p.vx > 0) p.vx = 0;
     }
     void prevX;
@@ -1047,10 +1053,43 @@ export function updatePlayerPhysics(
       if (platform.platformType === 'Pully') platform.charOnPlatform = false;
     }
 
-    const leftCol = Math.floor((p.x - halfW + 2) / TILE_SIZE);
-    const rightCol = Math.floor((p.x + halfW - 2) / TILE_SIZE);
+    const yBounds = getCollisionBounds();
+    const leftCol = Math.floor((yBounds.left + 2) / TILE_SIZE);
+    const rightCol = Math.floor((yBounds.right - 2) / TILE_SIZE);
 
-    if (p.vy >= 0) {
+    if (sophiaWallAttached) {
+      // On a wall, vertical motion is tangential. Test the rotated HRect's
+      // leading edge instead of treating p.y as a floor-anchored bottom.
+      if (p.vy >= 0) {
+        const contactRow = Math.floor((yBounds.bottom - 0.01) / TILE_SIZE);
+        for (let c = leftCol; c <= rightCol; c++) {
+          if (isSolidAt(state, c, contactRow)) {
+            p.y -= yBounds.bottom - contactRow * TILE_SIZE;
+            p.vy = 0;
+            break;
+          }
+        }
+      } else {
+        const contactRow = Math.floor(yBounds.top / TILE_SIZE);
+        for (let c = leftCol; c <= rightCol; c++) {
+          if (isSolidAt(state, c, contactRow)) {
+            p.y += (contactRow + 1) * TILE_SIZE - yBounds.top;
+            p.vy = 0;
+            break;
+          }
+        }
+      }
+      p.onGround = false;
+      p.onPlatform = false;
+      p.standingPlatformId = undefined;
+      p.standingPlatformX = undefined;
+      p.standingPlatformY = undefined;
+    } else if (sophiaCeilingAttached) {
+      // Ceiling attachment constrains the normal axis; only X is tangential.
+      p.vy = 0;
+      p.onGround = false;
+      p.onPlatform = false;
+    } else if (p.vy >= 0) {
       const footRow = Math.floor(p.y / TILE_SIZE);
       for (let c = leftCol; c <= rightCol; c++) {
         if (isSolidAt(state, c, footRow)) {
