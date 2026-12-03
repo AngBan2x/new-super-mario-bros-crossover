@@ -1071,8 +1071,11 @@ export function updateProjectiles(state: GameState, dt: number): void {
       pr.y += pr.vy * dt;
     }
 
-    // Remove out of world bounds
-    if (pr.x < state.cameraX - 80 || pr.x > state.cameraX + 620 || pr.y > state.worldHeight + 60) {
+    // Active homing missiles set destroyOffScreen=false in SophiaBullet; they
+    // remain simulated outside the viewport while they still have a target.
+    const trackingHomingMissile = pr.kind === 'homing_missile' && pr.targetEnemyId !== undefined;
+    if (!trackingHomingMissile &&
+      (pr.x < state.cameraX - 80 || pr.x > state.cameraX + 620 || pr.y > state.worldHeight + 60)) {
       state.projectiles.splice(i, 1);
       continue;
     }

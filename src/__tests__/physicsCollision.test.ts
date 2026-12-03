@@ -1694,6 +1694,24 @@ describe('Sophia secondary missile behavior', () => {
     expect(state.projectiles[0].targetEnemyId).toBe(target.id);
   });
 
+  it('keeps a homing missile alive outside the viewport while its target remains valid', () => {
+    const state = createTestState('sophia');
+    const target = makeEnemy('goomba', 500, 420);
+    state.enemies.push(target);
+    state.projectiles.push({
+      id: 'homing-offscreen', owner: 'player', kind: 'homing_missile',
+      x: -100, y: 420, vx: 0, vy: 0, width: 24, height: 14,
+      damage: 3, facing: 1, age: 0, maxAge: 12, bounces: 0,
+      gravityScale: 0, properties: ['explosive', 'pierce_armor'],
+      targetEnemyId: target.id, missileSpeed: 0, inactiveTimer: 0,
+    });
+
+    updateProjectiles(state, 1 / 60);
+
+    expect(state.projectiles).toHaveLength(1);
+    expect(state.projectiles[0].targetEnemyId).toBe(target.id);
+  });
+
   it('does not spend homing missile ammo when no eligible enemy is visible', () => {
     const state = createTestState('sophia');
     state.player.subWeapon = 'homing_missile';
