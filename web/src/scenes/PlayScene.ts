@@ -283,7 +283,10 @@ export class PlayScene extends Phaser.Scene {
     this.area = this.play.area;
     this.world = this.play.world;
     this.cameras.main.setBounds(0, 0, this.area.cols * TILE, VIEW_H);
-    if (this.view) this.rebuildView();
+    this.levelFullId = `${this.levelId}${this.area.id}`;
+    const g = this.groupsOfSkin.length ? themeFor(this.skin, this.levelFullId, this.area.type) : undefined;
+    if (g && g.name !== this.group?.name) { this.groupIdx = Math.max(0, this.groupsOfSkin.findIndex((x) => x.name === g.name)); this.applyGroup(g); } // recolors and rebuilds the view
+    else if (this.view) this.rebuildView();
     this.cameraX = Math.max(0, Math.min(this.mario.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W));
   }
 

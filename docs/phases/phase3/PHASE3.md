@@ -80,7 +80,7 @@ Orden sugerido (cada una deja el juego jugable y con pruebas; las dependencias e
 - [ ] 3G.4 Revisar el reporte de reapariciones raras (P14) con todo esto en su sitio.
 
 ### 3I. Fondos `bg_*`/`fg_*` y tema por area (subfase propia, tras 3F)
-- [ ] 3I.1 Tema por area (2C.3 pendiente) al cambiar de `Area`.
+- [x] 3I.1 Tema por area al cambiar de `Area`: `PlayScene.syncArea` recalcula el grupo con `themeFor(skin, nivel+area, tipo)` y recolorea (1-1 area b = subterraneo, cielo negro). Verificado en el navegador.
 - [ ] 3I.2 Fondos `bg_*`/`fg_*` (2C.4 pendiente) con paletas de tema.
 
 ### 3H. Plataformas y resortes
