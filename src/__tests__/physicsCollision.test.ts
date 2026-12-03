@@ -295,7 +295,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(player.sophiaSupport).toBe('none');
     expect(player.sophiaReverseScaleX).toBe(false);
     expect(player.y).toBe(231);
-    expect(player.onGround).toBe(false);
+    expect(player.onGround).toBe(true);
   });
 
   it('starts and advances a real Sophia floor-to-wall transition from the physics loop', () => {
