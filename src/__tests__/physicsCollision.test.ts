@@ -1504,6 +1504,27 @@ describe('Sophia oriented jump integration', () => {
     expect(player.x).toBeCloseTo(309, 5);
   });
 
+  it('jumps away from a right wall in the opposite horizontal direction', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    state.tiles[6][10] = makeTile('ground');
+    state.tiles[7][10] = makeTile('ground');
+    player.x = 320;
+    player.y = 240;
+    player.jumpsRemaining = 1;
+    setSophiaGeometry(player, 'right-wall', 'right-wall');
+
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 0.025, NOOP_CALLBACKS);
+    expect(player.vx).toBe(-400);
+    expect(player.sophiaJumpTargetX).toBe(190);
+    for (let frame = 1; frame < 13; frame++) {
+      updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput({ jump: true }), 0.025, NOOP_CALLBACKS);
+    }
+    expect(getSophiaGeometry(player).orientation).toBe('floor');
+    expect(player.jumpRise).toBe(false);
+    expect(player.x).toBeCloseTo(171, 5);
+  });
+
   it('jumps downward from the ceiling and detaches after the original 82px segment', () => {
     const state = createTestState('sophia');
     const player = state.player;
