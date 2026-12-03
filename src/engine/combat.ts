@@ -940,24 +940,26 @@ export function handlePlayerCombat(
       p.attackCooldown = 0.16;
       p.shootAnimTimer = 0.2;
       const aim = getSophiaCannonAim(p, input);
+      const isCrusher = p.upgrades.includes('crusher');
+      const isHyper = !isCrusher && p.upgrades.includes('hyper');
       soundManager.playSound('sophiaCannon');
       state.projectiles.push({
         id: nextUid('prj'),
         owner: 'player',
-        kind: p.upgrades.includes('hyper') ? 'sophia_hyper' : 'sophia_bullet',
+        kind: isCrusher ? 'sophia_crusher' : isHyper ? 'sophia_hyper' : 'sophia_bullet',
         x: aim.originX,
         y: aim.originY,
         vx: aim.x * 450,
         vy: aim.y * 450,
         width: aim.vertical ? 14 : 18,
         height: aim.vertical ? 18 : 14,
-        damage: p.upgrades.includes('hyper') ? 2 : 1,
+        damage: isCrusher ? 3 : isHyper ? 2 : 1,
         facing: aim.facing,
         age: 0,
         maxAge: 1.0,
         bounces: 0,
         gravityScale: 0,
-        properties: p.upgrades.includes('crusher') ? ['pierce_armor'] : [],
+        properties: [],
       });
       break;
     }

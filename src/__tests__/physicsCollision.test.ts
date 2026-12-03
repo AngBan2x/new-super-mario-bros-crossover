@@ -1636,3 +1636,18 @@ describe('Sophia secondary missile behavior', () => {
     expect(state.player.ammo).toBe(10);
   });
 });
+
+
+describe('Sophia primary shot upgrades', () => {
+  it('prioritizes Crusher over Hyper and uses the dedicated Crusher projectile', () => {
+    const state = createTestState('sophia');
+    state.player.upgrades.push('hyper', 'crusher');
+
+    handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+
+    expect(state.projectiles).toHaveLength(1);
+    expect(state.projectiles[0].kind).toBe('sophia_crusher');
+    expect(state.projectiles[0].damage).toBe(3);
+    expect(state.projectiles[0].properties).toEqual([]);
+  });
+});
