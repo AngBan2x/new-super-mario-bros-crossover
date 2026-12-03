@@ -1169,6 +1169,20 @@ export function updatePlayerPhysics(
     p.aimY = 0;
   }
 
+  if (p.type === 'sophia') {
+    // Sophia.movePartsTmrHandler() shifts the base 4px and each wheel 2px
+    // every 50ms, reaching the full up-aim pose after three timer ticks.
+    const targetUp = directionalInput.up && (!p.inWater || p.onGround);
+    let progress = Math.max(0, Math.min(1, p.sophiaAimUpProgress ?? 0));
+    let poseElapsed = (p.sophiaAimPoseTimer ?? 0) + dt;
+    while (poseElapsed >= 0.05 && (targetUp ? progress < 1 : progress > 0)) {
+      progress = Math.max(0, Math.min(1, progress + (targetUp ? 1 / 3 : -1 / 3)));
+      poseElapsed -= 0.05;
+    }
+    p.sophiaAimUpProgress = progress;
+    p.sophiaAimPoseTimer = progress === (targetUp ? 1 : 0) ? 0 : poseElapsed;
+  }
+
   // Crouching / Morph Ball with ceiling headroom enforcement
   const standingHeight = p.powerTier > 0 ? meta.tallHeight : meta.baseHeight;
   const hasStandHeadroom = () => canOccupyBox(state, p.x, p.y, meta.baseWidth, standingHeight);
