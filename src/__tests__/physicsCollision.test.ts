@@ -242,6 +242,43 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(player.vy).toBe(0);
   });
 
+  it('attaches Sophia to a moving platform side and retains its support through a wall-to-ceiling turn', () => {
+    const state = createTestState('sophia', 20, 15);
+    const player = state.player;
+    player.x = 100;
+    player.y = 200;
+    player.onGround = false;
+    player.upgrades.push('UPG_wallClimb', 'UPG_ceilingClimb');
+    setSophiaGeometry(player, 'left-wall', 'left-wall');
+    state.platforms.push({
+      id: 'platform-test', x: 128, y: 160, width: 64, height: 32,
+      vx: 0, vy: 0, baseX: 128, baseY: 160, platformType: 'moving',
+      phase: 0, falling: false, triggered: false,
+    });
+    const previousManifest = assets.spritesManifest;
+    assets.spritesManifest = {
+      Sophia: {
+        labels: { wallTransStart: 1, wallTransEnd: 8, wallTransInvStart: 10, wallTransInvEnd: 18 },
+        frames: [],
+      },
+    } as typeof assets.spritesManifest;
+
+    try {
+      updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      expect(player).toMatchObject({
+        sophiaOrientation: 'right-wall',
+        onPlatform: true,
+        standingPlatformId: 'platform-test',
+        x: 136,
+      });
+      updatePlayerPhysics(state, emptyInput({ up: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      expect(player.sophiaWallTransitionActive).toBe(true);
+      expect(player.sophiaWallTransition?.platformId).toBe('platform-test');
+    } finally {
+      assets.spritesManifest = previousManifest;
+    }
+  });
+
   it('attaches Sophia to the ceiling on an upgraded upward ground contact', () => {
     const state = createTestState('sophia', 20, 15);
     const player = state.player;

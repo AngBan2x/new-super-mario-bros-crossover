@@ -145,6 +145,40 @@ function resolveSophiaSideContact(state: GameState, player: HeroEntity): boolean
       if (attachSophiaToSurfaceImmediately(player, decision.target, ground)) return true;
     }
   }
+
+  for (const platform of state.platforms) {
+    if (player.onPlatform && player.standingPlatformId === platform.id) continue;
+    const verticalOverlap = hitbox.bottom > platform.y && hitbox.top < platform.y + platform.height;
+    const sideOverlap = geometry.orientation === 'left-wall'
+      ? hitbox.right >= platform.x && hitbox.left < platform.x + platform.width
+      : hitbox.left <= platform.x + platform.width && hitbox.right > platform.x;
+    if (!verticalOverlap || !sideOverlap) continue;
+    const centerY = (Math.max(hitbox.top, platform.y) + Math.min(hitbox.bottom, platform.y + platform.height)) / 2;
+    const adjacentX = geometry.orientation === 'left-wall'
+      ? Math.floor((platform.x - TILE_SIZE) / TILE_SIZE) * TILE_SIZE
+      : Math.floor((platform.x + platform.width) / TILE_SIZE) * TILE_SIZE;
+    const adjacentY = Math.floor(centerY / TILE_SIZE) * TILE_SIZE;
+    const decision = evaluateSophiaGroundContact({
+      kind: 'side',
+      orientation: geometry.orientation,
+      side,
+      groundVisible: true,
+      adjacentGroundVisible: Boolean(getSophiaVisibleGridGround(state, { x: adjacentX, y: adjacentY })),
+      onGround: player.onGround,
+      engagedHover: player.sophiaHovering,
+      underWater: player.inWater,
+      jumpRise: player.jumpRise,
+      canAttachToWall: canSophiaTransitionToSurface(player, target),
+    });
+    if (decision.target && decision.action.startsWith('attach-')) {
+      if (attachSophiaToSurfaceImmediately(
+        player,
+        decision.target,
+        { left: platform.x, top: platform.y, right: platform.x + platform.width, bottom: platform.y + platform.height },
+        { id: platform.id, x: platform.x, y: platform.y }
+      )) return true;
+    }
+  }
   return false;
 }
 
@@ -183,6 +217,23 @@ function resolveSophiaCeilingContact(state: GameState, player: HeroEntity): bool
       // groundBelow() detaches from ST_CLIMB, whose original callback keeps onGround true.
       player.onGround = true;
       return true;
+    }
+  }
+
+  for (const platform of state.platforms) {
+    if (
+      hitbox.right > platform.x && hitbox.left < platform.x + platform.width &&
+      hitbox.bottom >= platform.y && hitbox.top < platform.y + platform.height
+    ) {
+      const decision = evaluateSophiaGroundContact({
+        kind: 'below', orientation: 'ceiling', groundVisible: true,
+        hasPlatformSupport: player.onPlatform, groundIsPlatform: true,
+      });
+      if (decision.action === 'detach') {
+        detachSophiaFromCeiling(player);
+        player.onGround = true;
+        return true;
+      }
     }
   }
   return false;
@@ -235,7 +286,7 @@ function evaluateSophiaSurfaceMovement(state: GameState, player: HeroEntity, inp
       const startFrame = clip?.labels?.wallTransStart;
       const endFrame = clip?.labels?.wallTransEnd;
       if (target && startFrame !== undefined && endFrame !== undefined) {
-        startSophiaWallTransition(
+        if (startSophiaWallTransition(
           player,
           target,
           { left: platform.x, top: platform.y, right: platform.x + platform.width, bottom: platform.y + platform.height },
@@ -243,8 +294,7 @@ function evaluateSophiaSurfaceMovement(state: GameState, player: HeroEntity, inp
           startFrame,
           endFrame,
           transitionPlatform
-        );
-        return;
+        )) return;
       }
     }
     evaluation = evaluateSophiaVerticalWallClimb({
