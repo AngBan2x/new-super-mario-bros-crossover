@@ -17,7 +17,7 @@ import {
   spawnStarBurst,
 } from './effects';
 import { InputSnapshot, isJustPressed } from './input';
-import { cancelSophiaWallTransition, detachSophiaFromCeiling, detachSophiaFromSurface, attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, evaluateSophiaGroundContact, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaVerticalWallClimb, getSophiaGeometry, getSophiaWorldHitbox, getSophiaWallPlatformTransition, mapSophiaDirectionalInput, startSophiaWallTransition, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
+import { cancelSophiaWallTransition, detachSophiaFromCeiling, detachSophiaFromSurface, attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, evaluateSophiaGroundContact, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaVerticalWallClimb, getSophiaGeometry, getSophiaWheelFrameDelay, getSophiaWorldHitbox, getSophiaWallPlatformTransition, mapSophiaDirectionalInput, startSophiaWallTransition, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
 import { nextUid } from './levels';
 
 export interface PhysicsCallbacks {
@@ -1893,8 +1893,23 @@ export function updatePlayerPhysics(
       p.coyoteTimer = 0;
     }
 
-    // Walk animation step
-    if (p.onGround && Math.abs(p.vx) > 15) {
+    // SophiaWheel is advanced by its own speed-dependent GameLoopTimer.
+    if (p.type === 'sophia') {
+      const geometry = getSophiaGeometry(p);
+      const wheelSpeed = geometry.vertical ? Math.abs(p.vy) : Math.abs(p.vx);
+      const classicMode = state.settingsSnapshot?.powerupMode === 'classic';
+      const waterReset = p.inWater && (classicMode || !p.jumpRise);
+      if (p.sophiaHovering || waterReset) {
+        p.sophiaWheelTimer = 0;
+        p.walkFrame = 0;
+      } else if (wheelSpeed > 5) {
+        const delay = getSophiaWheelFrameDelay(wheelSpeed);
+        const elapsed = (p.sophiaWheelTimer ?? 0) + dt;
+        const steps = Math.floor(elapsed / delay);
+        if (steps > 0) p.walkFrame = (p.walkFrame + steps) % 4;
+        p.sophiaWheelTimer = elapsed - steps * delay;
+      }
+    } else if (p.onGround && Math.abs(p.vx) > 15) {
       p.animTimer += dt * (Math.abs(p.vx) / 140);
       p.walkFrame = Math.floor(p.animTimer * 6) % 4;
     } else {

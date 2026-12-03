@@ -98,6 +98,7 @@ export function createHeroEntity(
     maxHoverFuel: charId === 'sophia' ? 8 : 0,
     sophiaHovering: false,
     sophiaJumpReleased: true,
+    sophiaWheelTimer: 0,
     sophiaHoverDrainTimer: 0.3,
     sophiaHoverRechargeTimer: 2,
     ammo: charId === 'sophia' ? 0 : charId === 'simon' || charId === 'ryu' ? 25 : charId === 'samus' ? 10 : 28,

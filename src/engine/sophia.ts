@@ -5,6 +5,15 @@
 
 import { HeroEntity } from '../types';
 
+/** Original Sophia WHEEL_TMR delays, selected from tangential speed. */
+export function getSophiaWheelFrameDelay(speed: number, inWater = false): number {
+  const magnitude = Math.abs(speed);
+  if (inWater) return magnitude <= 130 ? 0.06 : 0.03;
+  if (magnitude < 40) return 0.1;
+  if (magnitude < 120) return 0.07;
+  return 0.045;
+}
+
 export interface SophiaRenderPose {
   baseFrame: 'up' | 'horz';
   frontWheelFrame: string;
@@ -20,7 +29,6 @@ export function getSophiaRenderPose(
   elapsedTime: number,
   classicMode = false
 ): SophiaRenderPose {
-  const walking = player.onGround && Math.abs(player.vx) > 10;
   const wheelCycle = ['start', 'roll-1', 'roll-3', 'roll-4'] as const;
   // Sophia.checkState() resets the base and wheels to their water poses in
   // classic mode or after the fixed jump segment ends.
@@ -42,7 +50,8 @@ export function getSophiaRenderPose(
   }
 
   if (waterBaseReset && !player.onGround) {
-    const interval = Math.abs(player.vx) <= 130 ? 0.06 : 0.03;
+    const waterSpeed = getSophiaGeometry(player).vertical ? player.vy : player.vx;
+    const interval = getSophiaWheelFrameDelay(waterSpeed, true);
     const waterFrame = Math.floor(elapsedTime / interval) % 2 + 1;
     return {
       baseFrame,
@@ -54,7 +63,7 @@ export function getSophiaRenderPose(
     };
   }
 
-  const wheelFrame = walking ? wheelCycle[player.walkFrame % wheelCycle.length] : 'start';
+  const wheelFrame = wheelCycle[player.walkFrame % wheelCycle.length];
   const baseOffsetY = waterBaseReset
     ? 0
     : baseFrame === 'up'
