@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
-import { beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
+import { beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
 
 
 describe('Sophia surface camera offset events', () => {
@@ -148,15 +148,20 @@ describe('Sophia geometry and directional mapping', () => {
 
 
 describe('Sophia oriented HRect transform', () => {
-  const local = { left: -19, top: -31, right: 19, bottom: 0 };
-
   it.each([
     ['floor', { left: 81, top: 69, right: 119, bottom: 100 }],
     ['left-wall', { left: 100, top: 81, right: 131, bottom: 119 }],
     ['ceiling', { left: 81, top: 100, right: 119, bottom: 131 }],
     ['right-wall', { left: 69, top: 81, right: 100, bottom: 119 }],
   ] as const)('rotates local bounds around the registration point on %s', (orientation, expected) => {
-    expect(getSophiaOrientedHitbox(100, 100, local, orientation)).toEqual(expected);
+    expect(getSophiaOrientedHitbox(100, 100, SOPHIA_MAIN_HITBOX_LOCAL, orientation)).toEqual(expected);
+  });
+
+  it('uses the extracted SWF bounds for main and vine-climbing frames', () => {
+    expect(SOPHIA_MAIN_HITBOX_LOCAL).toEqual({ left: -19, top: -31, right: 19, bottom: 0 });
+    expect(SOPHIA_VINE_HITBOX_LOCAL).toEqual({ left: -15.5, top: -38, right: 15.5, bottom: 0 });
+    expect(getSophiaOrientedHitbox(100, 100, SOPHIA_VINE_HITBOX_LOCAL, 'floor'))
+      .toEqual({ left: 84.5, top: 62, right: 115.5, bottom: 100 });
   });
 
   it('preserves asymmetric local offsets instead of assuming a centered rectangle', () => {

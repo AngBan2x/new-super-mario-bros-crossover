@@ -202,6 +202,22 @@ export interface SophiaLocalHitbox {
   bottom: number;
 }
 
+/** Extracted from Sophia frame 1 (label: main) in the original SWF manifest. */
+export const SOPHIA_MAIN_HITBOX_LOCAL: Readonly<SophiaLocalHitbox> = Object.freeze({
+  left: -19,
+  top: -31,
+  right: 19,
+  bottom: 0,
+});
+
+/** Extracted from Sophia frame 28 (label: climbVine); only used for vine climbing. */
+export const SOPHIA_VINE_HITBOX_LOCAL: Readonly<SophiaLocalHitbox> = Object.freeze({
+  left: -15.5,
+  top: -38,
+  right: 15.5,
+  bottom: 0,
+});
+
 export interface SophiaWorldHitbox {
   left: number;
   top: number;

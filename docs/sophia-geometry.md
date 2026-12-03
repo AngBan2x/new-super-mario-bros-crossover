@@ -121,3 +121,21 @@ El clip de Sophia se registra como `Sophia`, a partir de `MovieClipInfo_SophiaMc
 Consultar `public/assets/extracted/sprites-manifest.json` en el Codespace y comparar los registros `frames[].label` / `frames[].hRect` del clip `Sophia`, en particular el frame etiquetado `main`. Antes de integrar esos datos hay que confirmar que el manifiesto corresponde al SWF original correcto y que el frame coincide con el estado visual/geométrico que el original usa al inicializar `Sophia`.
 
 Esto refina el bloqueo anterior: el SWF fuente `SmbcGraphics.swf` no está en Git, pero el SWF compilado original usado en la extracción podría ser suficiente y ya se dispone de un extractor que sabe leer el HRect. No se ha afirmado todavía que los valores concretos estén recuperados; falta inspeccionar el manifiesto generado en Codespaces.
+
+ 
+## Bounds auténticos extraídos del SWF (3 de diciembre)
+
+La inspección del manifiesto generado en Codespace confirmó la entrada `Sophia`, símbolo `com.smbc.data.MovieClipInfo_SophiaMc`, con 28 fotogramas. Los bounds locales almacenados por el extractor son:
+
+| Fotograma | Etiqueta | HRect [x, y, ancho, alto] | Bounds locales [left, top, right, bottom] |
+|---:|---|---|---|
+| 1 | `main` | `[-19, -31, 38, 31]` | `[-19, -31, 19, 0]` |
+| 2–18 | `wallTransStart` a `wallTransInvEnd` | `[-19, -31, 38, 31]` | `[-19, -31, 19, 0]` |
+| 20–27 | `vineTransStart` a `vineTransEnd` | `[-19, -31, 38, 31]` | `[-19, -31, 19, 0]` |
+| 28 | `climbVine` | `[-15.5, -38, 31, 38]` | `[-15.5, -38, 15.5, 0]` |
+
+El frame 1 está etiquetado `main` y coincide con el estado que `Sophia` selecciona mediante `gotoAndStop(FL_MAIN)` antes de copiar `hRect.width/height` a `hRectMainWidth/Height`. Por tanto, sus valores son la geometría base correcta para la locomoción normal y las transiciones de pared. `climbVine` tiene bounds distintos y debe mantenerse separado.
+
+El manifiesto almacena [tx, ty, 8*a, 8*d]; al convertirlo a límites se obtiene right = x + width y bottom = y + height. Se añadieron `SOPHIA_MAIN_HITBOX_LOCAL` y `SOPHIA_VINE_HITBOX_LOCAL` como constantes inmutables y las pruebas de rotación ahora usan el dato auténtico de `main`, no un fixture inventado.
+
+**Alcance:** este cambio fija y prueba la fuente geométrica, pero todavía no conecta el HRect a la resolución de colisiones del juego. La física debe integrarlo en una etapa separada, con colisiones por cara y anclaje normal, sin afectar a otros personajes. Los apartados anteriores que indicaban que los bounds estaban pendientes describen el estado previo a esta extracción y quedan superados por esta sección.
