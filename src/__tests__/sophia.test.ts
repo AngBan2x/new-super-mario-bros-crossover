@@ -417,6 +417,21 @@ describe('Sophia vertical wall climb evaluation', () => {
       .toMatchObject({ transition: null, snapY: 216 });
   });
 
+  it('keeps false-ground corner gaps distinct from direct wall support', () => {
+    const getFalseGround = (point: { x: number; y: number }) =>
+      point.x === 132 && point.y === 160
+        ? { left: 128, top: 160, right: 160, bottom: 192 }
+        : null;
+    expect(evaluate({ getVisibleGround: getFalseGround }))
+      .toMatchObject({ transition: 'ceiling', snapY: null, path: 'normal' });
+    expect(evaluate({ disallowWallTransition: true, getVisibleGround: getFalseGround }))
+      .toMatchObject({
+        transition: null, snapY: null, stopVerticalVelocity: false,
+        falseSupportRect: { left: 100, top: 160, right: 132, bottom: 192 },
+        path: 'blocked',
+      });
+  });
+
   it('applies the inverted 30px distance threshold and opposite transition direction', () => {
     const getGround = (point: { x: number; y: number }) =>
       point.x === 68 && point.y === 192
