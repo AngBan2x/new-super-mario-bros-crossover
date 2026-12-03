@@ -226,3 +226,10 @@ El runtime todavía representa la explosión de misiles y la muerte de enemigos 
 El extractor `scripts/extract_smbc_assets.py` genera `sprites-manifest.json` y el manifiesto contiene etiquetas y frames de clips extraídos del SWF. Esos manifiestos y las imágenes extraídas no están versionados en el árbol Git; se generan en el entorno local a partir del SWF fuente. El código AS3 permite confirmar los nombres de las etiquetas, el orden de vida y el temporizador, pero no permite deducir honestamente los números de frame finales ni el contenido gráfico de cada frame.
 
 **Siguiente implementación:** utilizar el clip `SophiaExplosion` extraído del SWF, resolver las etiquetas de inicio/final por tipo, avanzar con el temporizador de 30 fps y comprobar la etiqueta final; conectar la eliminación del enemigo y la comprobación de drops al mismo ciclo. Añadir pruebas con un manifiesto fixture que contenga las etiquetas reales antes de modificar la duración. Hasta disponer de esos datos no se sustituirá el efecto genérico por frames o duraciones inventados.
+
+
+### Precisión sobre drops al morir un enemigo
+
+La revisión adicional de `Enemy.die()` aclara que hay dos comprobaciones distintas y no deben confundirse: primero, `Enemy.die()` ejecuta la comprobación de drop general con el personaje actual antes de crear el efecto; después, `SophiaExplosion.destroy()` ejecuta otra comprobación específica con `Sophia.CHAR_NAME_CAPS` cuando termina la animación `enemyDieEnd`. Por tanto, el port debe conservar la comprobación general existente y añadir la comprobación específica de Sophia al final del clip, sin reemplazar una por otra ni duplicar accidentalmente la primera.
+
+Además, la ruta de muerte normal de Sophia crea `SophiaExplosion(this)` y oculta el vehículo; la ruta `initiatePitDeath()` observada reproduce el sonido de muerte directamente y no crea ese clip en el fragmento inspeccionado. La implementación deberá mantener esa distinción.
