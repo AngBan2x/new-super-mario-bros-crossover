@@ -959,7 +959,7 @@ export function updatePlayerPhysics(
       const flagStopY = state.worldHeight - TILE_SIZE * 1.25;
       // MarioBase overrides slideDownFlagPole() to center on the pole; Sophia
       // inherits Character's left-edge anchor and does not flip when the slide ends.
-      p.x = state.flagpole.x - (p.type === 'mario' || p.type === 'luigi' ? 0 : TILE_SIZE / 2);
+      p.x = state.flagpole.x - (p.type === 'mario' || p.type === 'luigi' ? 0 : 6); // FlagPole's original 12px hitbox half-width.
       p.facing = 1;
       p.y = Math.min(flagStopY, p.y + 220 * dt);
       state.flagpole.flagY = Math.min(flagStopY, state.flagpole.flagY + 220 * dt);
