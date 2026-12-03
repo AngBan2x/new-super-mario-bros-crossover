@@ -322,3 +322,8 @@ El acumulador de `BASE_VERT_TMR` procesa ahora todos los intervalos completos de
 ## Escala de orientación y dirección local (3 de diciembre)
 
 La escala local de Sophia (`sophiaScaleX`) se mantiene sincronizada con la dirección de movimiento local en cada actualización, igual que `Sophia.movePlayer()` en AS3. Esto es independiente de `revScaleX`, que sigue representando la inversión visual asociada a la orientación de pared/techo. La sincronización evita que, después de una transición, el sprite y el cañón sigan usando una dirección anterior mientras `facing` ya cambió. Una prueba de integración cubre la inversión de dirección tras inicializar la geometría de superficie.
+
+
+## Verificación de escala local (3 de diciembre)
+
+La prueba de integración añadida para el commit `6b82512` confirma que cambiar de dirección actualiza `facing`, `sophiaScaleX` y la escala devuelta al renderer. CI: 156 pruebas aprobadas, comprobación TypeScript y build satisfactorios.

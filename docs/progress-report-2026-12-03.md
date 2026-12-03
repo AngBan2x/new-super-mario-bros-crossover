@@ -156,3 +156,11 @@
 - Se corrigió la recuperación del temporizador `BASE_VERT_TMR`: cada actualización procesa todos los intervalos completos de 25 ms, sin perder ticks si el navegador entrega un frame tardío. Se conserva el evento adicional de finalización después de alcanzar el frame final del label, como en `baseVertTmrHandler()`.
 - CI del commit `32bcd5da12ba35f1c8c54166fe1abdafd5f2514f`: **155 pruebas aprobadas**, `tsc --noEmit` y `vite build` correctos. GitHub Actions run `47143013552`, job `verify`, finalizado correctamente.
 - Pendiente de validación externa: probar en navegador las cuatro orientaciones, cámara durante transferencias, animaciones y colisiones frente al SWF original. La CI no sustituye esa comprobación visual.
+
+
+## Sincronización de escala local y facing (3 de diciembre)
+
+- Se detectó que, después de inicializar la geometría de superficie, `sophiaScaleX` podía conservar la dirección anterior mientras `facing` cambiaba con el movimiento.
+- La física ahora actualiza ambos valores con la dirección local remapeada, manteniendo `revScaleX` como transformación independiente. Esto alinea renderizado y apuntado del cañón con el movimiento en las cuatro orientaciones.
+- Se añadió una prueba de integración para invertir la dirección tras inicializar el estado de superficie.
+- Commit: `6b82512f0211bfb206e1b91103a9f6d66e37e560`. CI run `47149593744`: **156 pruebas aprobadas**, TypeScript y build correctos.
