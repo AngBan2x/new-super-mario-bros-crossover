@@ -282,4 +282,8 @@
 - Conectadas las etiquetas de hover y agua, alternancia de llamas a 25 ms y ruedas de agua a 60/30 ms; la rueda trasera normal se dibuja un frame por detrás usando el manifiesto.
 - Se amplió `AssetRegistry.drawClipFrame` para permitir offsets locales de subclips sin alterar los assets.
 - CI del commit de renderer: 199 pruebas aprobadas en 7 archivos, TypeScript y build correctos (run 47194293430).
-- Pendiente: temporización variable de rodadura normal, transición `hoverTrans`, rebote de base y comparación visual con SWF.
+- Portado el temporizador normal de ruedas: 100/70/45 ms según velocidad tangencial y 60/30 ms en el ciclo de agua. Pendiente: transición `hoverTrans`, rebote de base y comparación visual con SWF.
+
+
+- La animación normal de las ruedas ya usa el temporizador variable original; se separó de la temporización genérica de pasos del resto de personajes.
+- CI del commit `611bdbe`: 200 pruebas aprobadas en 7 archivos, TypeScript y build correctos (run `47194784952`).

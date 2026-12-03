@@ -300,10 +300,17 @@ La revisión de `Sophia.as` y `SophiaWheel.as` confirmó que el vehículo modifi
 
 ### Diferencias todavía abiertas
 
-- La animación normal de rodadura continúa usando el contador de pasos existente, no el temporizador variable AS3 de 100/70/45 ms.
+- La rodadura normal ya usa un acumulador de temporizador equivalente a `WHEEL_TMR`: 100/70/45 ms según velocidad tangencial (suelo/techo usan `vx`, paredes usan `vy`). En agua, la secuencia usa 60/30 ms según velocidad y respeta la rueda trasera de agua.
 - No se ha portado la transición inicial `hoverTrans` ni el rebote temporizado de la base al despegar/aterrizar.
 - Los offsets se basan en constantes AS3 y el transform base del clip extraído; falta una comparación visual con el SWF en el entorno del usuario.
 
 ### Aclaración de gravedad bajo el agua
 
 Aunque `Sophia.enterWater()` asigna `GRAVITY_WATER = 400`, `Sophia.checkState()` mantiene `defyGrav = true` mientras el vehículo está bajo el agua (al comenzar el salto y cuando `classicMode || !jumpRise`). Por ello el port mantiene desactivada la aceleración gravitatoria de Sophia en agua y aplica el límite pasivo `VY_MAX_WATER = 190` / `vyMaxPsvWater = 250` según la ruta del original; la prueba actual cubre el límite pasivo de 250.
+
+
+### Temporización de rodadura normal
+
+Se completó también el ciclo normal de `SophiaWheel`: `checkStats()` selecciona 100 ms por debajo de 40 px/s, 70 ms desde 40 hasta menos de 120 px/s y 45 ms a partir de 120 px/s. El eje de velocidad es tangencial: `vx` en suelo/techo y `vy` en paredes. El port usa un acumulador independiente de `animTimer` genérico y conserva el frame al detenerse, como `stopWheelAnimation()`. En agua, el ciclo trasero usa 60 ms hasta 130 px/s y 30 ms por encima.
+
+CI del commit de temporización: 200 pruebas aprobadas en 7 archivos, `tsc --noEmit` y `vite build` correctos (run `47194784952`).
