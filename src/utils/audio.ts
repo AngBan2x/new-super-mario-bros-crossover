@@ -62,6 +62,10 @@ export type SoundCue =
   | 'fireWheel'
   | 'sophiaCannon'
   | 'sophiaMissile'
+  | 'sophiaBulletExplode'
+  | 'sophiaKillEnemy'
+  | 'sophiaDie'
+  | 'sophiaHitEnemy'
   | 'bowserFire'
   | 'bowserFall'
   | 'bulletCannon'
@@ -92,6 +96,10 @@ const EXTRACTED_BUFFER_MAP: Partial<Record<SoundCue, string>> = {
   samusShot: 'SamusLongBeamSnd',
   samusIce: 'SamusIceBeamSnd',
   samusStep: 'SamusStepSnd',
+  sophiaBulletExplode: 'SophiaBulletExplodeSnd',
+  sophiaKillEnemy: 'SophiaKillEnemySnd',
+  sophiaDie: 'SophiaDieSnd',
+  sophiaHitEnemy: 'SophiaHitEnemySnd',
 };
 
 // Per-sound levels from the original SoundInfo.INFO_DCT, expressed in dB.
@@ -282,6 +290,7 @@ class SoundManager {
         break;
       case 'samusMissile':
       case 'sophiaMissile':
+      case 'sophiaBulletExplode':
         this.noiseBurst(ctx, now, 0.12, vol * 0.9);
         this.sweep(ctx, now, 420, 140, 0.15, 'sawtooth', vol * 0.8);
         break;
@@ -338,6 +347,7 @@ class SoundManager {
         this.arpeggio(ctx, now, [523, 659, 784, 1046, 988, 1046, 1318], 0.13, 'square', vol);
         break;
       case 'die':
+      case 'sophiaDie':
         this.arpeggio(ctx, now, [659, 622, 587, 523, 440, 349, 262], 0.1, 'square', vol);
         break;
       case 'gameOver':
@@ -350,6 +360,8 @@ class SoundManager {
         this.tone(ctx, now, 784, 0.04, 'square', vol * 0.7);
         break;
       case 'enemyHit':
+      case 'sophiaHitEnemy':
+      case 'sophiaKillEnemy':
         this.sweep(ctx, now, 480, 210, 0.07, 'square', vol * 0.8);
         break;
       default:

@@ -1104,6 +1104,24 @@ export function updateProjectiles(state: GameState, dt: number): void {
           return tile?.kind === 'brick' || tile?.kind === 'qblock';
         });
       for (const hit of brickHits) hitBlockFromBelow(state, hit.col, hit.row, true);
+    } else if (
+      (pr.kind === 'sophia_bullet' || pr.kind === 'sophia_hyper' || pr.kind === 'sophia_crusher') &&
+      !isPassThrough
+    ) {
+      // Non-missile Sophia shots collide with non-brick terrain. Intact bricks
+      // are registered by Projectile but hitGround() deliberately ignores them.
+      const boxLeft = pr.x - pr.width / 2;
+      const boxTop = pr.y - pr.height / 2;
+      const tileHits = findOverlappingSolidTiles(state, boxLeft, boxTop, pr.width, pr.height);
+      const hitNonBrick = tileHits.some(hit => {
+        const tile = state.tiles[hit.row]?.[hit.col];
+        return tile?.kind !== 'brick' && tile?.kind !== 'qblock';
+      });
+      if (hitNonBrick) {
+        spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
+        state.projectiles.splice(i, 1);
+        continue;
+      }
     } else if (pr.kind !== 'homing_missile' && !isPassThrough) {
       const boxLeft = pr.x - pr.width / 2;
       const boxTop = pr.y - pr.height / 2;

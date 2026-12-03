@@ -6,7 +6,7 @@
 import { TILE_SIZE } from '../data/catalog';
 import { EnemyEntity, GameState, StatusPropertyTag } from '../types';
 import { soundManager } from '../utils/audio';
-import { spawnExplosion, spawnScoreEffect, spawnStarBurst } from './effects';
+import { spawnExplosion, spawnScoreEffect, spawnSophiaExplosion, spawnStarBurst } from './effects';
 import { getEnemyDimensions, nextUid } from './levels';
 import { aabbOverlap, getHeroCollisionBounds, damagePlayer, hitBlockFromBelow, isSolidAt } from './physics';
 import { getSophiaGeometry } from './sophia';
@@ -16,7 +16,8 @@ export function damageEnemy(
   enemy: EnemyEntity,
   dmg: number,
   properties: StatusPropertyTag[],
-  sourceX: number
+  sourceX: number,
+  source: 'sophia' | 'other' = 'other'
 ): void {
   if (enemy.state === 'dead' || enemy.state === 'squished') return;
 
@@ -40,7 +41,7 @@ export function damageEnemy(
 
   enemy.hp -= dmg;
   enemy.hitFlashTimer = 0.14;
-  soundManager.playSound('enemyHit');
+  soundManager.playSound(source === 'sophia' ? 'sophiaHitEnemy' : 'enemyHit');
 
   if (enemy.hp <= 0) {
     enemy.state = 'dead';
@@ -48,9 +49,15 @@ export function damageEnemy(
     enemy.gravityAffected = true;
     enemy.vy = -240;
     enemy.vx = enemy.x >= sourceX ? 85 : -85;
-    soundManager.playSound(enemy.kind === 'bowser' ? 'bowserFall' : 'kick');
+    if (source === 'sophia') {
+      spawnSophiaExplosion(state, 'enemy', enemy.x, enemy.y - enemy.height / 2);
+      const index = state.enemies.indexOf(enemy);
+      if (index >= 0) state.enemies.splice(index, 1);
+    } else {
+      soundManager.playSound(enemy.kind === 'bowser' ? 'bowserFall' : 'kick');
+    }
     spawnScoreEffect(state, enemy.x, enemy.y - enemy.height, enemy.scoreValue);
-    if (enemy.kind === 'bowser' || enemy.kind === 'bowser_fake') {
+    if (source !== 'sophia' && (enemy.kind === 'bowser' || enemy.kind === 'bowser_fake')) {
       spawnExplosion(state, enemy.x, enemy.y - 28, '#FACC15');
     }
   }

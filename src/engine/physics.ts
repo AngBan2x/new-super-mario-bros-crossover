@@ -13,6 +13,7 @@ import {
   spawnExplosion,
   spawnFirework,
   spawnScoreEffect,
+  spawnSophiaExplosion,
   spawnStarBurst,
 } from './effects';
 import { InputSnapshot, isJustPressed } from './input';
@@ -665,7 +666,12 @@ export function damagePlayer(state: GameState, sourceX?: number, forceKill = fal
   p.morphBall = false;
   soundManager.stopAllLoops();
   soundManager.stopBgm();
-  soundManager.playSound('die');
+  if (p.type === 'sophia') {
+    if (forceKill) soundManager.playSound('sophiaDie');
+    else spawnSophiaExplosion(state, 'player', p.x, p.y);
+  } else {
+    soundManager.playSound('die');
+  }
 }
 
 export function findGoalBonus(flagHeightRatio: number): number {

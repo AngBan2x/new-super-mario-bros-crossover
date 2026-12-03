@@ -4,6 +4,7 @@
  */
 
 import { EffectEntity, GameState } from '../types';
+import { assets } from './assets';
 import { nextUid } from './levels';
 import { soundManager } from '../utils/audio';
 
@@ -94,6 +95,56 @@ export function spawnExplosion(state: GameState, x: number, y: number, color = '
       color,
     });
   }
+}
+
+export type SophiaExplosionType = 'bullet' | 'enemy' | 'player';
+
+const SOPHIA_EXPLOSION_LABELS: Record<SophiaExplosionType, [string, string]> = {
+  bullet: ['bulletExplodeStart', 'bulletExplodeEnd'],
+  enemy: ['enemyDieStart', 'enemyDieEnd'],
+  player: ['playerDieStart', 'playerDieEnd'],
+};
+
+/** Replays the original SophiaExplosion timeline at AnimationTimers.ANIM_FAST_TMR (30 fps). */
+export function spawnSophiaExplosion(
+  state: GameState,
+  type: SophiaExplosionType,
+  x: number,
+  y: number
+): boolean {
+  const sound = type === 'bullet'
+    ? 'sophiaBulletExplode'
+    : type === 'enemy'
+      ? 'sophiaKillEnemy'
+      : 'sophiaDie';
+  soundManager.playSound(sound);
+
+  const clip = assets.getClip('SophiaExplosion');
+  const labels = SOPHIA_EXPLOSION_LABELS[type];
+  const start = clip?.labels[labels[0]];
+  const end = clip?.labels[labels[1]];
+  if (!start || !end || end < start || !clip?.frames.length) {
+    spawnExplosion(state, x, y);
+    return false;
+  }
+
+  const frameStart = start - 1;
+  const frameEnd = end - 1;
+  state.effects.push({
+    id: nextUid('ef'),
+    kind: 'sophia_explosion',
+    sophiaExplosionType: type,
+    frameStart,
+    frameEnd,
+    x,
+    y,
+    vx: 0,
+    vy: 0,
+    age: 0,
+    // Keep the terminal frame visible for one 30 fps tick after timeline advance.
+    maxAge: (frameEnd - frameStart + 1) / 30,
+  });
+  return true;
 }
 
 export function spawnFireballPop(state: GameState, x: number, y: number): void {

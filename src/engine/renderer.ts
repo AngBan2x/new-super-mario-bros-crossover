@@ -341,8 +341,10 @@ export function renderGame(
   }
 
   // 13. Player (unless flickering out of invuln frames)
-  if (!(p.invulnTimer > 0 && Math.floor(p.invulnTimer * 18) % 2 === 0)) {
-    drawPlayer(ctx, p, state.elapsedTime, env);
+  if (p.type !== 'sophia' || !p.dead) {
+    if (!(p.invulnTimer > 0 && Math.floor(p.invulnTimer * 18) % 2 === 0)) {
+      drawPlayer(ctx, p, state.elapsedTime, env);
+    }
   }
 
   // Temporary coordinate diagnostics: enable with #debug-anchors in the URL.

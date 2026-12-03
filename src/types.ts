@@ -606,7 +606,7 @@ export interface PickupEntity {
 
 export interface EffectEntity {
   id: string;
-  kind: 'text' | 'brick' | 'spark' | 'explosion' | 'fireball_pop' | 'coin_pop' | 'firework' | 'star_burst' | 'slash_arc';
+  kind: 'text' | 'brick' | 'spark' | 'explosion' | 'fireball_pop' | 'coin_pop' | 'firework' | 'star_burst' | 'slash_arc' | 'sophia_explosion';
   x: number;
   y: number;
   vx: number;
@@ -616,6 +616,9 @@ export interface EffectEntity {
   text?: string;
   color?: string;
   scale?: number;
+  sophiaExplosionType?: 'bullet' | 'enemy' | 'player';
+  frameStart?: number;
+  frameEnd?: number;
 }
 
 export type GameModeOption = 'standard' | 'single_char' | 'random_char' | 'survival';
