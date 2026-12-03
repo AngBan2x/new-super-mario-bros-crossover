@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity, makeEnemy } from '../engine/levels';
 import { spawnSophiaAmmoDrop } from '../engine/enemies';
+import { collectPickups } from '../engine/combat';
 import type { GameState } from '../types';
 
 function makeState(classicUpgrades = false): GameState {
@@ -45,6 +46,18 @@ describe('Sophia enemy ammo drops', () => {
     state.player.unlockedWeapons.push('sophia_missile');
     expect(spawnSophiaAmmoDrop(state, enemy, 0.1)).toBe(true);
     expect(state.pickups[1].kind).toBe('REG_missileAmmo');
+  });
+
+
+  it('fades and removes ammo drops on the original 4s + 3s lifetime', () => {
+    const state = makeState();
+    const enemy = makeEnemy('goomba', 160, 100);
+
+    expect(spawnSophiaAmmoDrop(state, enemy, 0, 0)).toBe(true);
+    expect(state.pickups[0]).toMatchObject({ fadeAt: 4, expiresAt: 7 });
+    state.player.dead = true;
+    collectPickups(state, 7);
+    expect(state.pickups).toHaveLength(0);
   });
 
   it('does not create Sophia ammo drops for other characters', () => {
