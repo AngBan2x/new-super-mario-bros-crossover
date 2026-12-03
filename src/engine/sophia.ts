@@ -267,7 +267,7 @@ export function getSophiaVerticalWallProbePlan(
     y: floorToSophiaGrid(y, tileSize),
   };
   const invertedX = floorToSophiaGrid(
-    (onLeftWall ? hitbox.left - tileSize : hitbox.right) + 8 * direction,
+    onLeftWall ? hitbox.left - tileSize : hitbox.right,
     tileSize
   );
   const invertedY = floorToSophiaGrid(y + 8 * direction, tileSize);
