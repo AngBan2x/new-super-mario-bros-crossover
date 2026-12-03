@@ -407,8 +407,7 @@ export function planSophiaPlatformEdgeAction(
   platformLeft: number,
   platformWidth: number,
   direction: -1 | 1,
-  input: Pick<SophiaDirectionalInput, 'down' | 'left' | 'right'>,
-  tileSize = 32
+  input: Pick<SophiaDirectionalInput, 'down' | 'left' | 'right'>
 ): SophiaPlatformEdgeAction | null {
   const edge = direction > 0 ? platformLeft + platformWidth : platformLeft;
   const stepProbe = playerX + 8 * direction;
