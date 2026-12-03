@@ -345,3 +345,13 @@
 - Se añadieron pruebas de regresión para desprendimiento, orientación del cañón, facing y marcha automática sin entrada física.
 - Commits: f740a5e, 7619283, f47dcbf, ee4b84d, 0eab7fb, 65ea986.
 - CI run 47204174010: pruebas, TypeScript y build aprobados.
+
+
+## Revisión de Triple Missiles y animación de Sophia
+
+- Comparación directa de `SophiaBullet.as`: Triple Missiles mantienen la rotación de lanzamiento; solo Homing Missiles actualizan el ángulo continuamente hacia el objetivo. Se eliminó el giro dinámico incorrecto de los Triple Missiles.
+- La rotación inicial de Triple Missiles ahora reproduce las ramas de `SophiaBullet.setDir()` según dirección de disparo y orientación de superficie.
+- Pruebas de regresión cubren disparo horizontal sin rotación, disparo vertical hacia arriba y disparo desde pared.
+- CI run 47227227949 (código) y 47227289777 (documentación) deben quedar aprobadas para cerrar esta revisión.
+- Auditoría de `Sophia.as` confirmó que el ciclo original incluye además rebote periódico de la base, transición progresiva de base/ruedas al apuntar arriba, animación de giro del chasis, rebote de aterrizaje y estados específicos de hover/agua.
+- El port actual aún no reproduce el rebote de base, la transición progresiva de las ruedas/base ni el giro del chasis. Se documentó como brecha abierta en `sophia-playtest-findings-2026-12-03.md`; no declarar paridad visual 1:1 hasta portar y validar esos estados.
