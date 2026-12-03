@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
-import { planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
+import { canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
 
 
 describe('Sophia surface camera offset events', () => {
@@ -205,5 +205,30 @@ describe('Sophia wall transition destination', () => {
   it('rejects transitions between surfaces that are not adjacent in the original state machine', () => {
     expect(planSophiaWallTransition('floor', 'ceiling', ground)).toBeNull();
     expect(planSophiaWallTransition('left-wall', 'right-wall', ground)).toBeNull();
+  });
+});
+
+
+describe('Sophia surface upgrade requirements', () => {
+  it('requires wall climbing for every surface transition', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    expect(canSophiaTransitionToSurface(player, 'left-wall')).toBe(false);
+    player.upgrades.push(SOPHIA_WALL_CLIMB_UPGRADE);
+    expect(canSophiaTransitionToSurface(player, 'left-wall')).toBe(true);
+    expect(canSophiaTransitionToSurface(player, 'floor')).toBe(true);
+  });
+
+  it('requires the separate ceiling-climb upgrade only for the ceiling', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.upgrades.push(SOPHIA_WALL_CLIMB_UPGRADE);
+    expect(canSophiaTransitionToSurface(player, 'ceiling')).toBe(false);
+    player.upgrades.push(SOPHIA_CEILING_CLIMB_UPGRADE);
+    expect(canSophiaTransitionToSurface(player, 'ceiling')).toBe(true);
+  });
+
+  it('does not grant Sophia upgrades to other characters', () => {
+    const player = createHeroEntity('mario', 0, 100, 100);
+    player.upgrades.push(SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE);
+    expect(canSophiaTransitionToSurface(player, 'left-wall')).toBe(false);
   });
 });

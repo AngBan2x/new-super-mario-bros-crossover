@@ -196,6 +196,19 @@ export function finishSophiaWallTransitionOffset(player: HeroEntity): void {
 
 
 
+
+/** Exact PickupInfo identifiers checked by Sophia.wallTransStart(). */
+export const SOPHIA_WALL_CLIMB_UPGRADE = 'UPG_wallClimb';
+export const SOPHIA_CEILING_CLIMB_UPGRADE = 'UPG_ceilingClimb';
+
+/** Mirror the original wallTransStart() upgrade gate for a requested surface. */
+export function canSophiaTransitionToSurface(player: HeroEntity, target: SophiaOrientation): boolean {
+  if (player.type !== 'sophia' || !player.upgrades.includes(SOPHIA_WALL_CLIMB_UPGRADE)) {
+    return false;
+  }
+  return target !== 'ceiling' || player.upgrades.includes(SOPHIA_CEILING_CLIMB_UPGRADE);
+}
+
 export interface SophiaSurfaceRect {
   left: number;
   top: number;

@@ -180,3 +180,10 @@ La tabla de cálculo reproduce los offsets del original: 24 px en transición no
 La función rechaza pares de orientaciones que el bloque de código original no contempla (suelo↔techo y pared↔pared). No inicia por sí misma una transición: los requisitos `UPG_wallClimb` / `UPG_ceilingClimb`, la detección de soporte, el temporizador de 25 ms y los callbacks de colisión siguen siendo responsabilidad de la integración de runtime. Las pruebas cubren los ocho sentidos válidos y ambos tipos de transición.
 
 **Alcance:** esto verifica la aritmética del destino, no activa todavía la escalada durante la partida.
+
+
+## Requisitos de mejoras de escalada
+
+Se añadieron los identificadores exactos de `PickupInfo.as`: `UPG_wallClimb` y `UPG_ceilingClimb`. `canSophiaTransitionToSurface()` replica la condición de entrada de `wallTransStart()`: todas las transiciones requieren la mejora de escalada de pared y el destino techo requiere además la mejora de escalada de techo. La función rechaza personajes que no sean Sophia.
+
+Esto evita que una futura detección de soporte active adhesión por geometría solamente. Las pruebas verifican la ausencia de mejoras, la mejora de pared, el requisito adicional del techo y el aislamiento por personaje. Todavía no hay punto de llamada desde runtime.
