@@ -1629,18 +1629,23 @@ describe('Sophia secondary missile behavior', () => {
 
   it('keeps a homing missile active beyond the generic projectile lifetime while its target remains valid', () => {
     const state = createTestState('sophia');
-    state.cameraX = -100000;
-    const target = makeEnemy('goomba', -99500, 420);
+    const target = makeEnemy('goomba', 500, 420);
     state.enemies.push(target);
     state.projectiles.push({
       id: 'homing-lifetime', owner: 'player', kind: 'homing_missile',
-      x: -100000, y: 420, vx: 0, vy: 0, width: 24, height: 14,
+      x: 100, y: 420, vx: 0, vy: 0, width: 24, height: 14,
       damage: 3, facing: 1, age: 0, maxAge: 12, bounces: 0,
       gravityScale: 0, properties: ['explosive', 'pierce_armor'],
       targetEnemyId: target.id, missileSpeed: 0, inactiveTimer: 0,
     });
 
-    updateProjectiles(state, 12.1);
+    for (let tick = 0; tick < 121; tick++) {
+      const missile = state.projectiles[0];
+      if (!missile) break;
+      state.cameraX = Math.max(0, missile.x - 100);
+      target.x = missile.x + 400;
+      updateProjectiles(state, 0.1);
+    }
 
     expect(state.projectiles).toHaveLength(1);
     expect(state.projectiles[0].age).toBeGreaterThan(12);
