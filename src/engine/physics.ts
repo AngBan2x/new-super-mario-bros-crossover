@@ -1246,6 +1246,8 @@ export function updatePlayerPhysics(
           p.y = (dest.row + 1) * TILE_SIZE;
           p.vx = 0;
           p.vy = 0;
+          // Character.teleport() forces a camera recenter even when left-scrolling is disabled.
+          state.cameraForceShiftToPlayer = true;
           soundManager.playSound('pipe');
           break;
         }

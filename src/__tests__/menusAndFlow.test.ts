@@ -130,6 +130,35 @@ describe('Boot flow, CharacterSelect 2x6 grid, and Options routing', () => {
 
 
 
+
+describe('Teleporter camera recentering', () => {
+  it('forces the camera to follow a teleport even when left scrolling is disabled', () => {
+    const st = makeCheatedState({});
+    st.worldWidth = 1200;
+    st.player.x = 816;
+    st.player.y = 352;
+    st.player.vx = 0;
+    st.player.vy = 0;
+    st.cameraX = 300;
+    st.cameraScrollsLeft = false;
+    st.teleporters = [
+      { col: 25, row: 10, kind: 'start', number: 1 },
+      { col: 2, row: 10, kind: 'end', number: 1 },
+    ];
+
+    updateGameState(st, EMPTY_INPUT, EMPTY_INPUT, 1 / 60, {
+      onChangeArea: () => {},
+      onLevelClear: () => {},
+      onPlayerDeath: () => {},
+    });
+
+    expect(st.player.x).toBe(80);
+    expect(st.cameraX).toBe(0);
+    expect(st.cameraScrollsLeft).toBe(false);
+    expect(st.cameraForceShiftToPlayer).toBe(false);
+  });
+});
+
 describe('Sophia hover thrusters', () => {
   const callbacks = {
     onChangeArea: () => {},
