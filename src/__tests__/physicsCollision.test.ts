@@ -910,6 +910,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     // A block below and in front of the wall path stops its lower edge at y=9*32.
     state.tiles[7][5] = makeTile('ground');
     state.tiles[8][5] = makeTile('ground');
+    state.tiles[9][6] = makeTile('ground');
 
     updatePlayerPhysics(state, emptyInput({ down: true }), emptyInput(), 0.1, NOOP_CALLBACKS);
 

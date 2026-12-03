@@ -158,7 +158,7 @@ describe('Sophia ceiling detachment', () => {
     expect(player).toMatchObject({
       x: 120, y: 131, vy: 0, onGround: false,
       sophiaOrientation: 'floor', sophiaSupport: 'none',
-      sophiaVertical: false, sophiaReverseScaleX: false,
+      sophiaVertical: false, sophiaReverseScaleX: false, sophiaScaleX: 1, facing: 1,
     });
   });
 });

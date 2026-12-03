@@ -1133,8 +1133,14 @@ export function startSophiaWallTransition(
 export function detachSophiaFromCeiling(player: HeroEntity): boolean {
   const geometry = getSophiaGeometry(player);
   if (geometry.orientation !== 'ceiling') return false;
-  player.y += SOPHIA_MAIN_HITBOX_LOCAL.height;
-  setSophiaGeometry(player, 'floor', 'none', geometry.scaleX, false);
+
+  const nxStart = player.x;
+  player.y += SOPHIA_MAIN_HITBOX_LOCAL.bottom - SOPHIA_MAIN_HITBOX_LOCAL.top;
+  const scaleX = geometry.reverseScaleX
+    ? (geometry.scaleX === 1 ? -1 : 1)
+    : geometry.scaleX;
+  if (geometry.reverseScaleX) player.facing = scaleX;
+  setSophiaGeometry(player, 'floor', 'none', scaleX, false);
   player.vy = 0;
   player.onGround = false;
   player.onPlatform = false;
@@ -1144,6 +1150,7 @@ export function detachSophiaFromCeiling(player: HeroEntity): boolean {
   player.jumpRise = false;
   player.jumpTargetY = undefined;
   player.jumpMinY = undefined;
+  recordSophiaSurfaceReposition(player, nxStart, player.x, false);
   return true;
 }
 
