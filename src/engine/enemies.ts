@@ -22,7 +22,7 @@ function createSophiaAmmoPickup(
   if (player.type !== 'sophia' || roll >= 0.25) return null;
 
   let kind: string;
-  if (state.settingsSnapshot?.classicUpgrades) {
+  if (state.settingsSnapshot?.powerupMode === 'classic') {
     // Sophia.as.updDrops() prefers standard missiles when both are unlocked.
     if (player.unlockedWeapons.includes('sophia_missile')) kind = 'REG_missileAmmo';
     else if (player.unlockedWeapons.includes('homing_missile')) kind = 'REG_homingMissileAmmo';
