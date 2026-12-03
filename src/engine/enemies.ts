@@ -51,6 +51,8 @@ export function spawnSophiaAmmoDrop(
     bounces: false,
     gravityScale: 0,
     age: 0,
+    fadeAt: 4,
+    expiresAt: 7,
     collected: false,
   });
   soundManager.playSound('powerupAppear');
