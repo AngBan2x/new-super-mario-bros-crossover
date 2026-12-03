@@ -625,6 +625,141 @@ export interface SophiaSurfaceRect {
 }
 
 
+
+export type SophiaGroundContactKind = 'side' | 'above' | 'below';
+export type SophiaGroundContactAction =
+  | 'ignore'
+  | 'base'
+  | 'attach-left-wall'
+  | 'attach-right-wall'
+  | 'attach-ceiling'
+  | 'detach'
+  | 'land'
+  | 'hit-ceiling'
+  | 'snap'
+  | 'platform-support';
+
+export interface SophiaGroundContactOptions {
+  kind: SophiaGroundContactKind;
+  orientation: SophiaOrientation;
+  groundVisible: boolean;
+  /** Side of Sophia that touched the ground; used only for side contacts. */
+  side?: 'left' | 'right';
+  /** Whether the neighboring outward tile is visible and blocks a wall attach. */
+  adjacentGroundVisible?: boolean;
+  attachedPlatformContact?: boolean;
+  collisionWithPlatform?: boolean;
+  state?: 'climb' | 'wall-transition' | 'other';
+  onGround?: boolean;
+  engagedHover?: boolean;
+  underWater?: boolean;
+  jumpRise?: boolean;
+  velocityY?: number;
+  downInput?: boolean;
+  canAttachToCeiling?: boolean;
+  stuckInWall?: boolean;
+  lastStuckInWall?: boolean;
+  brickStateActive?: boolean;
+  jumped?: boolean;
+  groundTop?: number;
+  groundBottom?: number;
+  mainHitboxWidth?: number;
+  mainHitboxHeight?: number;
+}
+
+export interface SophiaGroundContactEvaluation {
+  action: SophiaGroundContactAction;
+  target: 'left-wall' | 'right-wall' | 'ceiling' | null;
+  snapY: number | null;
+  stopVerticalVelocity: boolean;
+  clearPlatformSupport: boolean;
+  setJumpRiseFalse: boolean;
+}
+
+/** Pure decision layer for Sophia.groundOnSide(), groundAbove() and groundBelow(). */
+export function evaluateSophiaGroundContact(
+  options: SophiaGroundContactOptions
+): SophiaGroundContactEvaluation {
+  const {
+    kind, orientation, groundVisible, side, adjacentGroundVisible = false,
+    attachedPlatformContact = false, collisionWithPlatform = false,
+    state = 'other', onGround = false, engagedHover = false,
+    underWater = false, jumpRise = false, velocityY = 0, downInput = false,
+    canAttachToCeiling = false, stuckInWall = false, lastStuckInWall = false,
+    brickStateActive = false, jumped = false, groundTop = 0, groundBottom = 0,
+    mainHitboxWidth = 38, mainHitboxHeight = 31,
+  } = options;
+  const result = (
+    action: SophiaGroundContactAction,
+    values: Partial<SophiaGroundContactEvaluation> = {}
+  ): SophiaGroundContactEvaluation => ({
+    action, target: null, snapY: null, stopVerticalVelocity: false,
+    clearPlatformSupport: false, setJumpRiseFalse: false, ...values,
+  });
+
+  if (kind === 'side') {
+    if (attachedPlatformContact) return result('platform-support');
+    if (state === 'climb' || state === 'wall-transition') return result('ignore');
+    if (onGround || engagedHover || (underWater && !jumpRise)) return result('base');
+    if (orientation === 'left-wall' && side === 'right') {
+      if (!groundVisible) return result('detach');
+      if (!adjacentGroundVisible) {
+        return result('attach-right-wall', { target: 'right-wall' });
+      }
+    }
+    if (orientation === 'right-wall' && side === 'left') {
+      if (!groundVisible) return result('detach');
+      if (!adjacentGroundVisible) {
+        return result('attach-left-wall', { target: 'left-wall' });
+      }
+    }
+    return result('base');
+  }
+
+  if (kind === 'above') {
+    if (attachedPlatformContact) return result('platform-support');
+    if (
+      state === 'climb' || state === 'wall-transition' || stuckInWall ||
+      lastStuckInWall || (!groundVisible && !brickStateActive)
+    ) return result('ignore');
+
+    if (
+      groundVisible && !onGround && velocityY < 0 &&
+      (!underWater || jumpRise) && orientation === 'floor' &&
+      !downInput && !engagedHover && canAttachToCeiling
+    ) {
+      return result('attach-ceiling', { target: 'ceiling', setJumpRiseFalse: true });
+    }
+
+    if (orientation === 'floor') {
+      return result('hit-ceiling', {
+        snapY: groundBottom + mainHitboxHeight,
+        stopVerticalVelocity: jumped,
+        setJumpRiseFalse: true,
+      });
+    }
+    if (orientation === 'left-wall' || orientation === 'right-wall') {
+      return result('snap', {
+        snapY: groundBottom + mainHitboxHeight / 2,
+        stopVerticalVelocity: true,
+      });
+    }
+    return result('snap', { snapY: groundBottom, stopVerticalVelocity: true });
+  }
+
+  if (state === 'climb' || state === 'wall-transition') return result('ignore');
+  if (orientation === 'ceiling') {
+    return result('detach', { clearPlatformSupport: collisionWithPlatform });
+  }
+  if (orientation === 'left-wall' || orientation === 'right-wall') {
+    return result('snap', {
+      snapY: groundTop - mainHitboxWidth / 2,
+      stopVerticalVelocity: true,
+    });
+  }
+  return result('land', { clearPlatformSupport: collisionWithPlatform });
+}
+
 export interface SophiaHorizontalClimbEvaluation {
   transition: 'left-wall' | 'right-wall' | null;
   snapX: number | null;

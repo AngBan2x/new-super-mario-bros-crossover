@@ -240,3 +240,10 @@ El evaluador recibe un callback de soporte visible y devuelve una decisión decl
 Se añadió `evaluateSophiaHorizontalSurfaceClimb()` para la rama no vertical de `checkWallsForClimb()`. La evaluación usa el plan de probes ya extraído y separa soporte normal, falso soporte por hueco, contacto actual/diagonal del techo, esquina libre, búsqueda invertida y los umbrales de 20/30 px. Conserva la diferencia de comportamiento entre suelo y techo: el techo corrige el eje X contra el borde; el suelo solo continúa a la búsqueda invertida cuando la velocidad tangencial se detiene o existe un falso rectángulo.
 
 La rama de plataforma se evalúa primero mediante `planSophiaPlatformEdgeAction()`: desde suelo, abajo en el borde solicita el giro; desde techo, el botón hacia el borde solicita el giro y, si no se solicita, aplica el snap de 8 px. El evaluador devuelve una decisión declarativa y no modifica el jugador ni inicia transiciones. **Tampoco está conectado al runtime**; las cuatro orientaciones siguen sin activarse en partida hasta completar callbacks y temporizador.
+
+
+## Decisiones de callbacks de contacto
+
+Se añadió `evaluateSophiaGroundContact()` como traducción pura de las condiciones principales de `groundOnSide()`, `groundAbove()` y `groundBelow()`. Distingue la adhesión a una pared opuesta (incluida la comprobación del tile exterior), la adhesión al techo con sus condiciones de velocidad/mejoras/hover, el desprendimiento al tocar desde abajo el techo y los ajustes de posición en paredes laterales. Los estados `climb` y `wall-transition` conservan sus retornos tempranos.
+
+El resultado declara la acción y los ajustes necesarios; no cambia la entidad ni sustituye los callbacks base de los demás personajes. La integración aún debe enlazar estas decisiones con el orden de resolución de colisiones de `HitTester.calcAxis()`, el soporte real de plataformas y los métodos de adhesión/desprendimiento.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
-import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
+import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaGroundContact, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
 
 
 describe('Sophia surface camera offset events', () => {
@@ -490,6 +490,60 @@ describe('Sophia horizontal floor and ceiling evaluation', () => {
       orientation: 'ceiling', x: 120, platform: { left: 64, width: 64 },
       input: { up: false, down: false, left: false, right: false },
     })).toMatchObject({ transition: null, snapX: 120, path: 'platform' });
+  });
+});
+
+
+
+describe('Sophia ground contact callback decisions', () => {
+  it('attaches to an opposite wall only when the outward neighbor is empty', () => {
+    expect(evaluateSophiaGroundContact({
+      kind: 'side', orientation: 'left-wall', side: 'right', groundVisible: true,
+    })).toMatchObject({ action: 'attach-right-wall', target: 'right-wall' });
+    expect(evaluateSophiaGroundContact({
+      kind: 'side', orientation: 'left-wall', side: 'right',
+      groundVisible: true, adjacentGroundVisible: true,
+    })).toMatchObject({ action: 'base' });
+    expect(evaluateSophiaGroundContact({
+      kind: 'side', orientation: 'left-wall', side: 'right', groundVisible: false,
+    })).toMatchObject({ action: 'detach' });
+  });
+
+  it('keeps side contacts inert during climb and wall-transfer states', () => {
+    expect(evaluateSophiaGroundContact({
+      kind: 'side', orientation: 'left-wall', side: 'right',
+      groundVisible: true, state: 'climb',
+    })).toMatchObject({ action: 'ignore' });
+    expect(evaluateSophiaGroundContact({
+      kind: 'side', orientation: 'left-wall', side: 'right',
+      groundVisible: true, state: 'wall-transition',
+    })).toMatchObject({ action: 'ignore' });
+  });
+
+  it('requires the original conditions before attaching to the ceiling', () => {
+    const base = {
+      kind: 'above' as const, orientation: 'floor' as const,
+      groundVisible: true, velocityY: -185, canAttachToCeiling: true,
+    };
+    expect(evaluateSophiaGroundContact(base))
+      .toMatchObject({ action: 'attach-ceiling', target: 'ceiling', setJumpRiseFalse: true });
+    expect(evaluateSophiaGroundContact({ ...base, downInput: true }))
+      .toMatchObject({ action: 'hit-ceiling' });
+    expect(evaluateSophiaGroundContact({ ...base, engagedHover: true }))
+      .toMatchObject({ action: 'hit-ceiling' });
+  });
+
+  it('detaches from ceilings and uses orientation-specific vertical snaps', () => {
+    expect(evaluateSophiaGroundContact({
+      kind: 'below', orientation: 'ceiling', groundVisible: true,
+    })).toMatchObject({ action: 'detach' });
+    expect(evaluateSophiaGroundContact({
+      kind: 'below', orientation: 'left-wall', groundVisible: true,
+      groundTop: 160, mainHitboxWidth: 38,
+    })).toMatchObject({ action: 'snap', snapY: 141, stopVerticalVelocity: true });
+    expect(evaluateSophiaGroundContact({
+      kind: 'below', orientation: 'floor', groundVisible: true,
+    })).toMatchObject({ action: 'land' });
   });
 });
 
