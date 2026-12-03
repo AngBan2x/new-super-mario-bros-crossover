@@ -203,3 +203,12 @@ El helper devuelve coordenadas candidatas, no una decisión de adhesión. El ori
 ### Precisión de coordenadas X/Y de los probes
 
 La inspección de `GroundNestedColumnDictionary.getGroundAt()` confirma que las columnas se consultan con la clave X exacta del diccionario (`COL_DCTS[_x]`); no se redondea X. Por otro lado, `checkWallsForClimb()` llama a `getNearestGrid(value, -1)` explícitamente para Y en los probes normales e invertidos. El helper conserva ahora esta asimetría: los bordes HRect usados como X se mantienen exactos y solo las coordenadas Y / probes derivados de `getCurrentGrid()` se alinean a 32 px. Los fixtures usan bordes alineados como los de los bloques originales.
+
+
+## Probes de grilla desde suelo y techo
+
+Se añadió `getSophiaHorizontalSurfaceProbePlan()` para la rama no vertical de `checkWallsForClimb()`. La orientación `floor` consulta soporte en `ny - TILE_SIZE`; `ceiling` consulta en `ny` y conserva por separado los probes del contacto actual y de su diagonal. Ambos usan 24 px para la búsqueda normal y 8 px para la búsqueda invertida. El plan incluye la casilla de espacio para la esquina, el candidato de soporte falso y las comprobaciones de huecos de una y dos baldosas usadas por la rama de techo.
+
+La dirección prioriza `vx`; el signo de `sophiaScaleX` solo se usa en la llamada `checkZeroVelocity`. En suelo, cuando la velocidad es cero y no se está en ese modo, los botones izquierda/derecha proporcionan el fallback original. El indicador `allowWallTransition` requiere que el botón correspondiente sea exclusivo, evitando interpretar dos direcciones simultáneas como una orden de giro.
+
+Al igual que el helper vertical, esto solo genera coordenadas candidatas. No sustituye las condiciones originales de visibilidad, pequeños huecos, plataformas, distancia o estado. Las pruebas cubren suelo, techo, direcciones opuestas y fallback de velocidad cero.

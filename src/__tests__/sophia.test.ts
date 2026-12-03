@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
-import { getSophiaVerticalWallProbePlan, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
+import { getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
 
 
 describe('Sophia surface camera offset events', () => {
@@ -275,5 +275,61 @@ describe('Sophia vertical wall grid probes', () => {
     expect(getSophiaVerticalWallProbePlan('left-wall', 100, 190, hitbox, 0, -1, false)).toBeNull();
     expect(getSophiaVerticalWallProbePlan('left-wall', 100, 190, hitbox, 0, -1, true)?.direction).toBe(-1);
     expect(getSophiaVerticalWallProbePlan('right-wall', 100, 190, hitbox, 0, 1, true)?.direction).toBe(1);
+  });
+});
+
+
+describe('Sophia floor and ceiling grid probes', () => {
+  it('plans floor-side probes and preserves the zero-speed directional fallback', () => {
+    const plan = getSophiaHorizontalSurfaceProbePlan(
+      'floor', 100, 192, 0, 1, false,
+      { up: false, down: false, left: false, right: true }
+    );
+    expect(plan).toMatchObject({
+      direction: 1,
+      allowWallTransition: true,
+      directSupport: { x: 96, y: 160 },
+      currentContact: null,
+      diagonalContact: null,
+      falseSupportProbe: { x: 96, y: 128 },
+      falseSupportRect: { x: 96, y: 192 },
+      normalCornerSpace: { x: 64, y: 128 },
+      invertedDiagonal: { x: 96, y: 192 },
+      invertedSupport: { x: 64, y: 192 },
+    });
+  });
+
+  it('plans ceiling-side probes and keeps current/diagonal contact checks separate', () => {
+    const plan = getSophiaHorizontalSurfaceProbePlan(
+      'ceiling', 100, 192, -185, -1, false,
+      { up: true, down: false, left: true, right: false }
+    );
+    expect(plan).toMatchObject({
+      direction: -1,
+      allowWallTransition: true,
+      directSupport: { x: 64, y: 192 },
+      currentContact: { x: 96, y: 160 },
+      diagonalContact: { x: 64, y: 160 },
+      falseSupportProbe: { x: 64, y: 224 },
+      falseSupportRect: { x: 64, y: 160 },
+      normalCornerSpace: { x: 96, y: 224 },
+      invertedDiagonal: { x: 64, y: 160 },
+      invertedSupport: { x: 96, y: 160 },
+      invertedGap: { x: 32, y: 160 },
+      invertedSecondGap: { x: 32, y: 192 },
+      invertedTwoTileGap: { x: 32, y: 224 },
+      invertedTwoTileBackCheck: { x: 64, y: 224 },
+    });
+  });
+
+  it('uses the horizontal direction from scale only in zero-velocity transition checks', () => {
+    expect(getSophiaHorizontalSurfaceProbePlan(
+      'ceiling', 100, 192, 0, -1, false,
+      { up: false, down: false, left: true, right: false }
+    )).toBeNull();
+    expect(getSophiaHorizontalSurfaceProbePlan(
+      'ceiling', 100, 192, 0, -1, true,
+      { up: false, down: false, left: true, right: false }
+    )?.direction).toBe(-1);
   });
 });
