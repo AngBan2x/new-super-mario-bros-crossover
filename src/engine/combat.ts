@@ -87,8 +87,10 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
         state.projectiles.push({
           id: nextUid('prj'), owner: 'player', kind: 'sophia_missile',
           x: aim.originX, y: aim.originY,
-          vx: axis === 'x' ? direction * 450 : spread * 120,
-          vy: axis === 'y' ? direction * 450 : spread * 120,
+          // SophiaBullet.setDir() starts the forward component at zero;
+          // updateStats() accelerates it toward the 425 px/s cap.
+          vx: axis === 'x' ? 0 : spread * 120,
+          vy: axis === 'y' ? 0 : spread * 120,
           width: 24, height: 14, damage: 3, facing: aim.facing,
           age: 0, maxAge: 2.8, bounces: 0, gravityScale: 0,
           properties: ['explosive', 'pierce_armor'],
@@ -975,7 +977,7 @@ export function updateProjectiles(state: GameState, dt: number): void {
   for (let i = state.projectiles.length - 1; i >= 0; i--) {
     const pr = state.projectiles[i];
     pr.age += dt;
-    if (pr.age >= pr.maxAge) {
+    if (pr.kind !== 'homing_missile' && pr.age >= pr.maxAge) {
       if (pr.kind === 'morph_bomb' || pr.kind === 'link_bomb') {
         triggerBombExplosion(state, pr);
       }
