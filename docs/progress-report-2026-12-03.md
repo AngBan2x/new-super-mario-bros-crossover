@@ -23,6 +23,20 @@
 - Los fallos de CI de los commits intermedios correspondieron a fixtures de prueba y una corrección de alcance del probe; se corrigieron antes del commit verificado.
 - El árbol de trabajo remoto quedó en `037b5b9` al cerrar esta etapa de evaluación.
 
+## Sophia: evaluación de suelo y techo
+
+- Se completó `evaluateSophiaHorizontalSurfaceClimb()` sobre los probes de suelo/techo.
+- Se conserva la diferencia de soporte entre suelo y techo, el snap de 24 px en techo, los falsos rectángulos de hueco, las comprobaciones de contacto actual/diagonal, los espacios de esquina y la búsqueda invertida.
+- La evaluación distingue la dirección de transición normal de la invertida y exige los botones exclusivos correspondientes; la rama de plataforma se evalúa antes que la grilla.
+- Se añadieron pruebas para el snap de techo, el requisito de entrada de suelo y los giros/snap en bordes de plataformas.
+- El evaluador permanece puro y no se conecta aún a la física compartida.
+
+## Verificación actualizada
+
+- Commit de esta etapa: `cbc333cb497e4d01985cf2e397fe90bc650e9dcd`.
+- CI #196: **117 pruebas aprobadas**, TypeScript y build completados correctamente.
+- La primera ejecución del evaluador horizontal pasó las pruebas pero detectó un tipo de unión demasiado amplio en el destino de plataforma; se estrechó el discriminante y la ejecución final quedó verde.
+
 ## Próximo paso
 
-Completar la evaluación de la rama horizontal (suelo/techo) con la misma separación entre probes y decisiones. Después se podrán portar los callbacks de contacto y, con las cuatro orientaciones cubiertas, integrar de forma controlada el estado de transición y la adhesión en el runtime.
+Portar los callbacks de contacto y pérdida de soporte (`groundOnSide`, `groundAbove`, `groundBelow`) y conectarlos con la resolución de colisiones sin modificar el comportamiento de los demás personajes. Después integrar el ciclo de transición y la adhesión con temporizador, hitbox orientado y cámara.
