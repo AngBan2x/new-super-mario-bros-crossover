@@ -26,8 +26,8 @@ describe('Sophia enemy ammo drops', () => {
     const state = makeState();
     const enemy = makeEnemy('goomba', 160, 100);
 
-    expect(spawnSophiaAmmoDrop(state, enemy, 0.1)).toBe(true);
-    expect(spawnSophiaAmmoDrop(state, enemy, 0.2)).toBe(true);
+    expect(spawnSophiaAmmoDrop(state, enemy, 0.1, 0.1)).toBe(true);
+    expect(spawnSophiaAmmoDrop(state, enemy, 0.1, 0.9)).toBe(true);
     expect(state.pickups.map((pickup) => pickup.kind)).toEqual([
       'REG_missileAmmo',
       'REG_homingMissileAmmo',
