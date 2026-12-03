@@ -1135,7 +1135,15 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
 
   let drew = false;
   if (clip) {
-    drew = assets.drawClipFrame(ctx, clip, label, pr.x, pr.y + pr.height / 2, {
+    // SophiaBullet.setDir() stores the muzzle registration point directly;
+    // other projectile entities retain the renderer's bottom-center convention.
+    const renderY =
+      pr.kind === 'sophia_bullet' || pr.kind === 'sophia_hyper' ||
+      pr.kind === 'sophia_crusher' || pr.kind === 'sophia_missile' ||
+      pr.kind === 'homing_missile'
+        ? pr.y
+        : pr.y + pr.height / 2;
+    drew = assets.drawClipFrame(ctx, clip, label, pr.x, renderY, {
       ...env,
       facing: pr.facing,
       rotationDeg: pr.rotationDeg,
