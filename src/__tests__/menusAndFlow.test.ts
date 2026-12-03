@@ -129,10 +129,12 @@ describe('Boot flow, CharacterSelect 2x6 grid, and Options routing', () => {
 });
 
 describe('Gameplay camera integration', () => {
-  it('updates the gameplay camera after the player simulation step', () => {
+  it('updates the gameplay camera exactly once per simulation step', () => {
     const st = makeCheatedState({});
-    st.player.x = 300;
+    st.player.x = 200;
     st.player.vx = 0;
+    st.cameraAutoScroll = true;
+    st.cameraAutoScrollSpeed = 60;
 
     updateGameState(st, EMPTY_INPUT, EMPTY_INPUT, 1 / 60, {
       onChangeArea: () => {},
@@ -140,7 +142,7 @@ describe('Gameplay camera integration', () => {
       onPlayerDeath: () => {},
     });
 
-    expect(st.cameraX).toBeCloseTo(44, 5);
+    expect(st.cameraX).toBe(1);
   });
 });
 

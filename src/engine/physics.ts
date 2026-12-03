@@ -4,7 +4,6 @@
  */
 
 import { CHAR_META, SCREEN_WIDTH, TILE_SIZE } from '../data/catalog';
-import { updateCamera } from './camera';
 import { GameState, HeroEntity, PickupEntity } from '../types';
 import { soundManager } from '../utils/audio';
 import {
@@ -1411,5 +1410,4 @@ export function updatePlayerPhysics(
     }
   }
 
-  updateCamera(state, dt);
 }

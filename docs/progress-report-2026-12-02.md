@@ -7,6 +7,7 @@ Se contrastó el port con ActionScript 3 original. El SWF y el EXE solo se inspe
 
 ### Cámara
 - Se reemplazó el seguimiento interpolado por scroll horizontal bidireccional al umbral central de 256 px, que corresponde al modo original predeterminado (`screenScrollsLeft = !Cheats.classicScreenScroll`; el cheat clásico está desactivado por defecto). Sin easing y con límites del nivel. Auto-scroll, scroll forzado, Bowser/axe, overrides y jugador descentrado siguen pendientes.
+- `updateCamera()` se ejecuta una sola vez por paso desde `updateGameState()`, después de física, combate, proyectiles, pickups, enemigos y efectos. La física no debe actualizar la cámara por separado, porque eso duplicaría el auto-scroll y otros desplazamientos.
 - Referencia: `Level.scrollScreen()`, `SCROLL_EDGE_DIST`, `DEFAULT_LEFT_SCROLL_POS` y `DEFAULT_RIGHT_SCROLL_POS` en `src/com/smbc/level/Level.as`.
 - Pendiente: auto-scroll, scroll forzado, Bowser/axe, keepPlayerOnRight, overrides y jugador descentrado.
 
