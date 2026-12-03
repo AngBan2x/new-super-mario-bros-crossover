@@ -164,3 +164,13 @@
 - La física ahora actualiza ambos valores con la dirección local remapeada, manteniendo `revScaleX` como transformación independiente. Esto alinea renderizado y apuntado del cañón con el movimiento en las cuatro orientaciones.
 - Se añadió una prueba de integración para invertir la dirección tras inicializar el estado de superficie.
 - Commit: `6b82512f0211bfb206e1b91103a9f6d66e37e560`. CI run `47149593744`: **156 pruebas aprobadas**, TypeScript y build correctos.
+
+
+## Auditoría de paridad Sophia y correcciones (3 de diciembre)
+
+- Se añadió `docs/sophia-parity-audit-2026-12-03.md` con contraste estático contra AS3, hallazgos P1/P2, evidencias y criterio de aceptación 1:1.
+- Se corrigió el salto orientado: impulso/objetivo y desprendimiento según superficie, preservando velocidad tangencial en pared. Se añadieron pruebas de integración de suelo, pared izquierda y techo.
+- Se completó la ruta de pickups Crusher/Hyper, triple/homing missile y munición dedicada.
+- Se portó una primera versión específica de triple misil y homing missile (triple spread, aceleración/fricción, selección de enemigo visible más cercano, retarget y timeout).
+- CI de `fd3e962`: **164 pruebas aprobadas**, TypeScript y build correctos (Actions run `47152846971`).
+- Pendiente de verificación: pared derecha, salto desde plataformas, selección/cooldown HUD, colisión exacta de misiles, animaciones y validación visual contra el SWF. No declarar aún paridad 1:1.

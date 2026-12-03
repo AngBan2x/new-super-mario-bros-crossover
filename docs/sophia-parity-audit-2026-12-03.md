@@ -74,3 +74,23 @@ Estas correspondencias no certifican todavía animación, colisión de proyectil
 ## Criterio de aceptación para declarar paridad
 
 No declarar Sophia 1:1 hasta que cada orientación y transición relevante tenga: (a) comparación con el comportamiento AS3, (b) prueba de integración de la secuencia completa, (c) CI verde y (d) validación visual en el navegador contra el original.
+
+## Actualización de correcciones — commit fd3e962 (3 de diciembre, 16:38 UTC)
+
+Los tres hallazgos P1 anteriores ya tienen una primera corrección en runtime:
+
+- **Salto orientado:** `physics.ts` ahora aplica el impulso de Sophia por orientación: suelo hacia arriba, techo hacia abajo y paredes perpendicularmente. Conserva la velocidad tangencial al iniciar el salto de pared, aplica los tramos fuente de 82/130 px y ejecuta el desprendimiento con el reajuste de registro original. La evaluación de escalada se suspende durante el tramo de salto. Tres pruebas de integración cubren suelo, pared izquierda y techo; el caso de pared comprueba además que la velocidad tangencial no se anula. El lado derecho comparte la misma rama simétrica, pero todavía necesita una prueba dedicada.
+- **Crusher y selección de armas:** se añadieron las correspondencias para `UPG_crusher`, `UPG_hyper`, `UPG_missile` y `UPG_homingMissile`, además de los pickups de munición de ambos misiles. La mejora Crusher ya puede llegar al estado interno que usa el cañón.
+- **Misiles secundarios:** el triple misil genera tres proyectiles con componente lateral, aceleración y fricción; el homing selecciona el enemigo visible elegible más cercano, acelera, vuelve a buscar objetivo y expira con explosión tras dos segundos sin objetivo. Se respetan los límites de proyectiles simultáneos del original y se usa el origen de disparo orientado de `getSophiaCannonAim()`.
+
+**CI del commit `fd3e962ddd8a83fcb28f7118518739e1145fd20c`:** 164 pruebas aprobadas (6 archivos), `tsc --noEmit` y `vite build` correctos; Actions run `47152846971`, job `verify`, success.
+
+### Diferencias que siguen abiertas
+
+- No se ha comparado visualmente el salto ni las animaciones/frames de los misiles contra el SWF.
+- La prueba de salto aún no cubre la pared derecha ni el salto desde una plataforma móvil.
+- La simulación del homing ya retargetea, pero su rotación visual, prioridades de objetivo, colisiones exactas y ciclo de explosión requieren comparación con `SophiaBullet.as` y `SophiaExplosion.as`.
+- La colisión del triple misil con ladrillos/superficies y la temporización de su animación aún no están certificadas como idénticas.
+- El enfriamiento genérico del botón secundario y la interfaz de selección/munición deben contrastarse con `pressSpcBtn()`, `curSubWeapon` y los HUD originales.
+
+La corrección reduce las diferencias conocidas, pero no cambia el criterio: no declarar paridad 1:1 hasta completar las pruebas restantes y la validación visual.

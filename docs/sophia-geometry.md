@@ -327,3 +327,12 @@ La escala local de Sophia (`sophiaScaleX`) se mantiene sincronizada con la direc
 ## Verificación de escala local (3 de diciembre)
 
 La prueba de integración añadida para el commit `6b82512` confirma que cambiar de dirección actualiza `facing`, `sophiaScaleX` y la escala devuelta al renderer. CI: 156 pruebas aprobadas, comprobación TypeScript y build satisfactorios.
+
+
+## Salto orientado y armas secundarias — 3 de diciembre de 2026
+
+- El salto de Sophia utiliza `JUMP_PWR = 400`, tramos de 82 px en suelo/techo y 130 px en paredes. En el techo el impulso es descendente; en paredes es perpendicular y conserva la velocidad tangencial. El desprendimiento reutiliza la conversión de hitbox/registration point de `detachSophiaFromSurface()`.
+- Durante `jumpRise` no se ejecuta el evaluador de escalada, evitando que la lógica de adhesión corrija la trayectoria de salto.
+- Los pickups originales `UPG_crusher`, `UPG_hyper`, `UPG_missile`, `UPG_homingMissile`, `REG_missileAmmo` y `REG_homingMissileAmmo` se traducen a las claves/armas internas del port.
+- El triple misil usa tres trayectorias (central y dos laterales); el homing usa selección de objetivo visible por distancia, aceleración, retarget y expiración sin objetivo.
+- Verificación remota en `fd3e962`: 164 pruebas aprobadas; TypeScript y build correctos. La comparación visual y la paridad exacta de colisiones/animaciones siguen pendientes.
