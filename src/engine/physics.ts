@@ -4,7 +4,7 @@
  */
 
 import { CHAR_META, SCREEN_WIDTH, TILE_SIZE } from '../data/catalog';
-import { GameState, HeroEntity, PickupEntity } from '../types';
+import { GameState, HeroEntity, PickupEntity, TileData } from '../types';
 import { soundManager } from '../utils/audio';
 import {
   spawnBrickDebris,
@@ -70,6 +70,22 @@ const WIN_SONG_DURATIONS_MS: Record<HeroEntity['type'], number> = {
   ryu: 4000,
   sophia: 3000,
 };
+
+/**
+ * Resolve a visible, grid-backed Ground at the exact coordinates used by
+ * GroundNestedColumnDictionary.getGroundAt(). Off-grid platforms are separate.
+ */
+export function getSophiaVisibleGridGround(
+  state: GameState,
+  point: { x: number; y: number }
+): TileData | null {
+  if (point.x % TILE_SIZE !== 0 || point.y % TILE_SIZE !== 0) return null;
+  const col = point.x / TILE_SIZE;
+  const row = point.y / TILE_SIZE;
+  if (col < 0 || col >= state.cols || row < 0 || row >= state.rows) return null;
+  if (!isSolidAt(state, col, row)) return null;
+  return state.tiles[row][col];
+}
 
 export function isSolidAt(state: GameState, col: number, row: number): boolean {
   if (col < 0 || col >= state.cols) return true;

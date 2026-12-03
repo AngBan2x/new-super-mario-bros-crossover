@@ -212,3 +212,10 @@ Se añadió `getSophiaHorizontalSurfaceProbePlan()` para la rama no vertical de 
 La dirección prioriza `vx`; el signo de `sophiaScaleX` solo se usa en la llamada `checkZeroVelocity`. En suelo, cuando la velocidad es cero y no se está en ese modo, los botones izquierda/derecha proporcionan el fallback original. El indicador `allowWallTransition` requiere que el botón correspondiente sea exclusivo, evitando interpretar dos direcciones simultáneas como una orden de giro.
 
 Al igual que el helper vertical, esto solo genera coordenadas candidatas. No sustituye las condiciones originales de visibilidad, pequeños huecos, plataformas, distancia o estado. Las pruebas cubren suelo, techo, direcciones opuestas y fallback de velocidad cero.
+
+
+## Consulta de soporte visible con semántica del diccionario original
+
+Se añadió `getSophiaVisibleGridGround()` para resolver un candidato de grilla usando la misma semántica de `GroundNestedColumnDictionary.getGroundAt(x,y)`: X e Y deben coincidir exactamente con una clave de baldosa, sin redondeo. El helper devuelve solo tiles sólidos visibles; los bloques ocultos sin revelar, rotos, fluidos y coordenadas fuera del área no son soporte para `checkWallsForClimb()`.
+
+Las plataformas no se consultan aquí porque el original las almacena en una colección off-grid separada y `checkWallsForClimb()` tiene ramas explícitas para `onPlatform` / `attachedToPlatform`. Se mantiene esa separación para no confundir una baldosa con una plataforma móvil. Las pruebas verifican coincidencia exacta, visibilidad y descarte de candidatos no válidos.

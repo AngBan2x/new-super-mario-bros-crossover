@@ -6,7 +6,7 @@ import { updateEnemiesAndHazards } from '../engine/enemies';
 import { updateLevelClearPresentation } from '../engine/state';
 import { InputSnapshot } from '../engine/input';
 import { createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
-import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
+import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, getSophiaVisibleGridGround, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
 import { setSophiaGeometry } from '../engine/sophia';
 import { CharacterId, GameState, TileData, TileKind } from '../types';
 
@@ -1063,5 +1063,34 @@ describe('SWF hRect hitboxes & collision physics', () => {
     linkState.tiles[13][5] = makeTile('brick'); // covers [160..192, 416..448], Link sword covers x+8=168..202
     handlePlayerCombat(linkState, emptyInput({ attack: true }), emptyInput(), 1 / 60);
     expect(linkState.tiles[13][5].broken).toBe(true);
+  });
+});
+
+
+describe('Sophia exact grid support lookup', () => {
+  it('returns only visible solid tiles at exact Ground dictionary coordinates', () => {
+    const state = createTestState();
+    const tile = makeTile('ground');
+    state.tiles[4][3] = tile;
+
+    expect(getSophiaVisibleGridGround(state, { x: 96, y: 128 })).toBe(tile);
+    expect(getSophiaVisibleGridGround(state, { x: 97, y: 128 })).toBeNull();
+    expect(getSophiaVisibleGridGround(state, { x: 96, y: 129 })).toBeNull();
+  });
+
+  it('does not treat hidden, broken, fluid, or out-of-area tiles as visible support', () => {
+    const state = createTestState();
+    state.tiles[4][3] = makeTile('ground', { hidden: true, revealed: false });
+    expect(getSophiaVisibleGridGround(state, { x: 96, y: 128 })).toBeNull();
+
+    state.tiles[4][3].revealed = true;
+    expect(getSophiaVisibleGridGround(state, { x: 96, y: 128 })).toBe(state.tiles[4][3]);
+
+    state.tiles[4][3].broken = true;
+    expect(getSophiaVisibleGridGround(state, { x: 96, y: 128 })).toBeNull();
+
+    state.tiles[4][3] = makeTile('lava');
+    expect(getSophiaVisibleGridGround(state, { x: 96, y: 128 })).toBeNull();
+    expect(getSophiaVisibleGridGround(state, { x: -32, y: 128 })).toBeNull();
   });
 });
