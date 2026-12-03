@@ -1548,6 +1548,54 @@ describe('Sophia oriented jump integration', () => {
     expect(player.vy).toBe(400);
   });
 
+  it('jumps from a moving-platform support using the floor jump and releases the platform', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.x = 240;
+    player.y = 240;
+    player.onPlatform = true;
+    player.standingPlatformId = 'sophia-jump-platform';
+    player.standingPlatformX = 208;
+    player.standingPlatformY = 240;
+
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 0.025, NOOP_CALLBACKS);
+
+    expect(player.vy).toBe(-400);
+    expect(player.jumpTargetY).toBe(158);
+    expect(player.onPlatform).toBe(false);
+    expect(player.standingPlatformId).toBeUndefined();
+    expect(player.standingPlatformX).toBeUndefined();
+    expect(player.standingPlatformY).toBeUndefined();
+  });
+
+  it('uses Sophia’s 130px jump segment when jumping upward underwater', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    state.areaType = 'water';
+    player.x = 240;
+    player.y = 240;
+    player.onGround = true;
+
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 0.025, NOOP_CALLBACKS);
+
+    expect(player.vy).toBe(-400);
+    expect(player.jumpTargetY).toBe(110);
+  });
+
+  it('keeps Sophia’s 82px underwater jump segment when Down is held', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    state.areaType = 'water';
+    player.x = 240;
+    player.y = 240;
+    player.onGround = true;
+
+    updatePlayerPhysics(state, emptyInput({ down: true, jump: true }), emptyInput(), 0.025, NOOP_CALLBACKS);
+
+    expect(player.vy).toBe(-400);
+    expect(player.jumpTargetY).toBe(158);
+  });
+
   it('uses Sophia’s 82px floor jump target instead of the generic free-flight jump', () => {
     const state = createTestState('sophia');
     const player = state.player;
