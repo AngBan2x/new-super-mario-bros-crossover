@@ -242,6 +242,62 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(player.vy).toBe(0);
   });
 
+  it('attaches Sophia to the ceiling on an upgraded upward ground contact', () => {
+    const state = createTestState('sophia', 20, 15);
+    const player = state.player;
+    player.x = 176;
+    player.y = 200;
+    player.vy = -200;
+    player.onGround = false;
+    player.upgrades.push('UPG_wallClimb', 'UPG_ceilingClimb');
+    setSophiaGeometry(player, 'floor', 'floor');
+    state.tiles[5][5] = makeTile('ground');
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.sophiaOrientation).toBe('ceiling');
+    expect(player.sophiaSupport).toBe('ceiling');
+    expect(player.sophiaReverseScaleX).toBe(true);
+    expect(player.y).toBe(192);
+    expect(player.vy).toBe(0);
+  });
+
+  it('attaches Sophia to the opposite wall when the outward neighbor is empty', () => {
+    const state = createTestState('sophia', 20, 15);
+    const player = state.player;
+    player.x = 100;
+    player.y = 200;
+    player.onGround = false;
+    player.upgrades.push('UPG_wallClimb');
+    setSophiaGeometry(player, 'left-wall', 'left-wall');
+    state.tiles[5][4] = makeTile('ground');
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.sophiaOrientation).toBe('right-wall');
+    expect(player.sophiaSupport).toBe('right-wall');
+    expect(player.sophiaReverseScaleX).toBe(true);
+    expect(player.x).toBe(128);
+  });
+
+  it('detaches Sophia from the ceiling when a visible tile blocks groundBelow', () => {
+    const state = createTestState('sophia', 20, 15);
+    const player = state.player;
+    player.x = 176;
+    player.y = 200;
+    player.onGround = false;
+    setSophiaGeometry(player, 'ceiling', 'ceiling', -1, true);
+    state.tiles[7][5] = makeTile('ground');
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.sophiaOrientation).toBe('floor');
+    expect(player.sophiaSupport).toBe('floor');
+    expect(player.sophiaReverseScaleX).toBe(false);
+    expect(player.y).toBe(231);
+    expect(player.onGround).toBe(false);
+  });
+
   it('starts and advances a real Sophia floor-to-wall transition from the physics loop', () => {
     const state = createTestState('sophia', 20, 15);
     const player = state.player;

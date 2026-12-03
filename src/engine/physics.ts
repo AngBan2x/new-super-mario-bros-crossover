@@ -149,6 +149,29 @@ function hasSophiaAttachedGridSupport(state: GameState, player: HeroEntity): boo
   return points.some(point => getSophiaVisibleGridGround(state, point) !== null);
 }
 
+
+/** Port Sophia.groundBelow() when an attached ceiling has visible ground beneath it. */
+function resolveSophiaCeilingContact(state: GameState, player: HeroEntity): boolean {
+  if (player.type !== 'sophia' || getSophiaGeometry(player).orientation !== 'ceiling') return false;
+  const hitbox = getSophiaWorldHitbox(player);
+  const row = Math.floor((hitbox.bottom + 0.01) / TILE_SIZE);
+  const firstCol = Math.floor((hitbox.left + 2) / TILE_SIZE);
+  const lastCol = Math.floor((hitbox.right - 2) / TILE_SIZE);
+  for (let col = firstCol; col <= lastCol; col++) {
+    const point = { x: col * TILE_SIZE, y: row * TILE_SIZE };
+    if (!getSophiaVisibleGridGround(state, point)) continue;
+    const decision = evaluateSophiaGroundContact({
+      kind: 'below', orientation: 'ceiling', groundVisible: true,
+      hasPlatformSupport: player.onPlatform, groundIsPlatform: false,
+    });
+    if (decision.action === 'detach') {
+      detachSophiaFromSurface(player);
+      return true;
+    }
+  }
+  return false;
+}
+
 /** Run Sophia.checkWallsForClimb() after surface movement and collision resolution. */
 function evaluateSophiaSurfaceMovement(state: GameState, player: HeroEntity, input: InputSnapshot): void {
   if (
@@ -1245,7 +1268,13 @@ export function updatePlayerPhysics(
         const contactRow = Math.floor((yBounds.bottom - 0.01) / TILE_SIZE);
         for (let c = leftCol; c <= rightCol; c++) {
           if (isSolidAt(state, c, contactRow)) {
-            p.y -= yBounds.bottom - contactRow * TILE_SIZE;
+            const decision = evaluateSophiaGroundContact({
+              kind: 'below',
+              orientation: sophiaGeometry!.orientation as 'left-wall' | 'right-wall',
+              groundVisible: true,
+              groundTop: contactRow * TILE_SIZE,
+            });
+            p.y = decision.snapY ?? (p.y - yBounds.bottom + contactRow * TILE_SIZE);
             p.vy = 0;
             break;
           }
@@ -1254,7 +1283,14 @@ export function updatePlayerPhysics(
         const contactRow = Math.floor(yBounds.top / TILE_SIZE);
         for (let c = leftCol; c <= rightCol; c++) {
           if (isSolidAt(state, c, contactRow)) {
-            p.y += (contactRow + 1) * TILE_SIZE - yBounds.top;
+            const decision = evaluateSophiaGroundContact({
+              kind: 'above',
+              orientation: sophiaGeometry!.orientation as 'left-wall' | 'right-wall',
+              groundVisible: true,
+              groundBottom: (contactRow + 1) * TILE_SIZE,
+              mainHitboxHeight: yBounds.bottom - yBounds.top,
+            });
+            p.y = decision.snapY ?? (p.y + (contactRow + 1) * TILE_SIZE - yBounds.top);
             p.vy = 0;
             break;
           }
@@ -1389,6 +1425,38 @@ export function updatePlayerPhysics(
               candidates.length = 0;
             }
           }
+        }
+      }
+
+      if (candidates.length > 0 && p.type === 'sophia' && sophiaGeometry?.orientation === 'floor') {
+        const nearestCol = candidates.reduce((best, candidate) =>
+          Math.abs(candidate * TILE_SIZE + TILE_SIZE / 2 - p.x) <
+          Math.abs(best * TILE_SIZE + TILE_SIZE / 2 - p.x) ? candidate : best
+        );
+        const point = { x: nearestCol * TILE_SIZE, y: headRow * TILE_SIZE };
+        const ground = getSophiaVisibleGridGround(state, point);
+        if (ground) {
+          const decision = evaluateSophiaGroundContact({
+            kind: 'above',
+            orientation: 'floor',
+            groundVisible: true,
+            onGround: false,
+            underWater: p.inWater,
+            jumpRise: p.jumpRise,
+            velocityY: p.vy,
+            downInput: directionalInput.down,
+            engagedHover: p.sophiaHovering,
+            canAttachToCeiling: canSophiaTransitionToSurface(p, 'ceiling'),
+            jumped: p.jumpRise,
+            groundBottom: point.y + TILE_SIZE,
+          });
+          if (
+            decision.action === 'attach-ceiling' &&
+            attachSophiaToSurfaceImmediately(p, 'ceiling', {
+              left: point.x, top: point.y,
+              right: point.x + TILE_SIZE, bottom: point.y + TILE_SIZE,
+            })
+          ) candidates.length = 0;
         }
       }
 
@@ -1765,6 +1833,7 @@ export function updatePlayerPhysics(
     }
   }
 
-  const attachedToOppositeWall = resolveSophiaSideContact(state, p);
-  if (!attachedToOppositeWall) evaluateSophiaSurfaceMovement(state, p, input);
+  const detachedFromCeiling = resolveSophiaCeilingContact(state, p);
+  const attachedToOppositeWall = !detachedFromCeiling && resolveSophiaSideContact(state, p);
+  if (!detachedFromCeiling && !attachedToOppositeWall) evaluateSophiaSurfaceMovement(state, p, input);
 }
