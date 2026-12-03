@@ -430,6 +430,32 @@ describe('Sophia chassis bounce and aiming pose', () => {
     expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(2);
   });
 
+  it('moves the chassis and wheels inward in three 50ms-equivalent steps', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.onGround = true;
+    player.sophiaAimUpProgress = 1 / 3;
+    expect(getSophiaRenderPose(player, 0)).toMatchObject({
+      baseFrame: 'diag',
+      baseOffsetY: -4,
+      frontWheelOffsetX: -2,
+      backWheelOffsetX: 2,
+    });
+    player.sophiaAimUpProgress = 2 / 3;
+    expect(getSophiaRenderPose(player, 0)).toMatchObject({
+      baseFrame: 'diag',
+      baseOffsetY: -8,
+      frontWheelOffsetX: -4,
+      backWheelOffsetX: 4,
+    });
+    player.sophiaAimUpProgress = 1;
+    expect(getSophiaRenderPose(player, 0)).toMatchObject({
+      baseFrame: 'up',
+      baseOffsetY: -12,
+      frontWheelOffsetX: -6,
+      backWheelOffsetX: 6,
+    });
+  });
+
   it('reproduces the two timed chassis turn frames', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
     player.sophiaTurnTimer = 0.1;
@@ -444,6 +470,7 @@ describe('Sophia chassis bounce and aiming pose', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
     player.onGround = true;
     player.aimY = -1;
+    player.sophiaAimUpProgress = 1;
     player.sophiaBaseBounceOffsetY = 2;
     expect(getSophiaRenderPose(player, 0)).toMatchObject({
       baseOffsetY: -10,
