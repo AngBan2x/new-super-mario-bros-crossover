@@ -1094,16 +1094,21 @@ export function updateProjectiles(state: GameState, dt: number): void {
       pr.kind === 'bowser_fire' ||
       pr.kind === 'enemy_hammer';
 
-    if (!isPassThrough) {
+    if (pr.kind === 'sophia_missile') {
+      // Triple missiles register HT_BRICK in the original, not ordinary ground/platforms.
+      const boxLeft = pr.x - pr.width / 2;
+      const boxTop = pr.y - pr.height / 2;
+      const brickHits = findOverlappingSolidTiles(state, boxLeft, boxTop, pr.width, pr.height)
+        .filter(hit => {
+          const tile = state.tiles[hit.row]?.[hit.col];
+          return tile?.kind === 'brick' || tile?.kind === 'qblock';
+        });
+      for (const hit of brickHits) hitBlockFromBelow(state, hit.col, hit.row, true);
+    } else if (pr.kind !== 'homing_missile' && !isPassThrough) {
       const boxLeft = pr.x - pr.width / 2;
       const boxTop = pr.y - pr.height / 2;
       const tileHits = findOverlappingSolidTiles(state, boxLeft, boxTop, pr.width, pr.height);
-      const passesThroughBrick = (pr.kind === 'sophia_missile' || pr.kind === 'homing_missile') &&
-        tileHits.length > 0 && tileHits.every(hit => {
-          const tile = state.tiles[hit.row]?.[hit.col];
-          return tile?.kind === 'brick' && !tile.broken;
-        });
-      if (tileHits.length > 0 && !passesThroughBrick) {
+      if (tileHits.length > 0) {
         const bottomRow = Math.floor((pr.y + pr.height / 2 - 0.01) / TILE_SIZE);
         const prevBottom = pr.y - pr.vy * dt + pr.height / 2;
         const hitFloorFromAbove =

@@ -1733,6 +1733,46 @@ describe('Sophia secondary missile behavior', () => {
     expect(state.projectiles[0].targetEnemyId).toBe(target.id);
   });
 
+  it('lets homing missiles pass through solid ground and brick blocks', () => {
+    const state = createTestState('sophia');
+    const target = makeEnemy('goomba', 400, 420);
+    state.enemies.push(target);
+    state.tiles[12][5] = makeTile('ground');
+    state.tiles[12][6] = makeTile('brick');
+    state.projectiles.push({
+      id: 'homing-terrain', owner: 'player', kind: 'homing_missile',
+      x: 176, y: 400, vx: 0, vy: 0, width: 24, height: 14,
+      damage: 3, facing: 1, age: 0, maxAge: 12, bounces: 0,
+      gravityScale: 0, properties: ['explosive', 'pierce_armor'],
+      targetEnemyId: target.id, missileSpeed: 0, inactiveTimer: 0,
+    });
+
+    updateProjectiles(state, 1 / 60);
+
+    expect(state.projectiles).toHaveLength(1);
+    expect(state.tiles[12][5].broken).toBeUndefined();
+    expect(state.tiles[12][6].broken).toBeUndefined();
+  });
+
+  it('lets triple missiles pass through ordinary ground while damaging brick blocks', () => {
+    const state = createTestState('sophia');
+    state.tiles[12][5] = makeTile('ground');
+    state.tiles[12][6] = makeTile('brick');
+    state.projectiles.push({
+      id: 'triple-terrain', owner: 'player', kind: 'sophia_missile',
+      x: 208, y: 400, vx: 0, vy: 0, width: 24, height: 14,
+      damage: 3, facing: 1, age: 0, maxAge: 2.8, bounces: 0,
+      gravityScale: 0, properties: ['explosive', 'pierce_armor'],
+      missileAxis: 'x', missileDirection: 1,
+    });
+
+    updateProjectiles(state, 1 / 60);
+
+    expect(state.projectiles).toHaveLength(1);
+    expect(state.tiles[12][5].broken).toBeUndefined();
+    expect(state.tiles[12][6].broken).toBe(true);
+  });
+
   it('does not spend homing missile ammo when no eligible enemy is visible', () => {
     const state = createTestState('sophia');
     state.player.subWeapon = 'homing_missile';
