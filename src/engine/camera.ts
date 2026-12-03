@@ -109,7 +109,8 @@ export function updateCamera(state: GameState, dt: number): void {
     p.x = Math.ceil(p.x + amount);
   }
 
-  const maxCameraX = state.axe && !state.axe.triggered
+  const axeStillConstrainsCamera = state.axe && (!state.axe.triggered || state.bridgeCollapse);
+  const maxCameraX = axeStillConstrainsCamera
     ? state.axe.x + TILE_SIZE / 2 + BOWSER_SCROLL_OFFSET - SCREEN_WIDTH
     : state.worldWidth - SCREEN_WIDTH;
   const maxScroll = Math.max(0, maxCameraX);

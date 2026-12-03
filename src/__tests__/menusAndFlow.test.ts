@@ -21,6 +21,7 @@ import {
   unlockAllCheats,
 } from '../engine/menuState';
 import { damagePlayer, hitBlockFromBelow } from '../engine/physics';
+import { updateCamera } from '../engine/camera';
 import { updateGameState } from '../engine/state';
 import { applyPickupToHero, handlePlayerCombat } from '../engine/combat';
 import { CharacterId } from '../types';
@@ -131,6 +132,27 @@ describe('Boot flow, CharacterSelect 2x6 grid, and Options routing', () => {
 
 
 
+
+
+describe('Bowser axe camera boundary', () => {
+  it('keeps the axe scroll limit until the bridge collapse has finished', () => {
+    const st = makeCheatedState({});
+    st.worldWidth = 1200;
+    st.player.x = 800;
+    st.axe = { x: 600, y: 300, triggered: true };
+    st.bridgeCollapse = { tiles: [{ row: 10, col: 10 }], timer: 1 };
+
+    updateCamera(st, 1 / 60);
+    expect(st.cameraX).toBe(112);
+    expect(st.cameraKeepPlayerOnRight).not.toBe(true);
+
+    st.bridgeCollapse = undefined;
+    updateCamera(st, 1 / 60);
+    expect(st.cameraKeepPlayerOnRight).toBe(true);
+    expect(st.cameraForceScrollLeft).toBe(true);
+    expect(st.cameraX).toBeGreaterThan(112);
+  });
+});
 
 describe('Bowser axe camera transition', () => {
   it('waits for bridge collapse before enabling the final scroll modes', () => {
