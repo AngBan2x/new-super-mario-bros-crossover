@@ -830,7 +830,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     const player = state.player;
     setSophiaGeometry(player, 'left-wall', 'left-wall');
     player.x = 6 * TILE_SIZE;
-    player.y = 7 * TILE_SIZE + 16;
+    player.y = 8 * TILE_SIZE + 5;
     player.onGround = false;
     player.vx = 0;
     player.vy = 185;
