@@ -1578,7 +1578,8 @@ describe('Sophia upgrade pickup mapping', () => {
 
     handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
     expect(state.projectiles).toHaveLength(1);
-    expect(state.projectiles[0].properties).toContain('pierce_armor');
+    expect(state.projectiles[0].kind).toBe('sophia_crusher');
+    expect(state.projectiles[0].damage).toBe(3);
   });
 
   it('maps the original Sophia missile and homing-missile upgrades to selectable weapons', () => {
