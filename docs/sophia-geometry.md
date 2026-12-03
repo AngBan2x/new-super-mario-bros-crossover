@@ -75,3 +75,28 @@ Hasta extraer/verificar ese offset local, no se debe aplicar un intercambio de d
 Se añadió `getSophiaOrientedHitbox(x, y, localBounds, orientation)`: transforma las cuatro esquinas del rectángulo local alrededor del punto de registro y devuelve sus límites mundiales. A diferencia de intercambiar ancho/alto, conserva los offsets asimétricos del `HRect` respecto al origen. Los ángulos siguen los valores originales de `Sophia.as`: suelo 0°, pared izquierda +90°, techo 180° y pared derecha −90°.
 
 Esta función es una primitiva geométrica probada, todavía no conectada a la resolución de colisiones. El `localBounds` debe proceder de la geometría real del símbolo/SWF; los valores de los tests son fixtures matemáticos, no medidas atribuidas al recurso original. No se debe integrarla en física hasta extraer ese rectángulo local y validar el anclaje con el sprite.
+
+
+## Auditoría del recurso HRect original (3 de diciembre)
+
+La búsqueda recursiva del árbol Git de `gpt/web-port` (618 entradas) no encontró ningún archivo `.swf`. En particular, no está versionado el recurso que el código AS3 necesita para construir la hitbox:
+
+```as3
+[Embed(source="../assets/swfs/SmbcGraphics.swf", symbol="HRect")]
+```
+
+La fuente confirma estos hechos:
+
+- `HRect` es un símbolo embebido de `SmbcGraphics.swf`, no una forma definida por código. Sus dimensiones y su geometría local viven en el símbolo del SWF.
+- `HRect.getHitPoints(nx, ny, sx)` guarda temporalmente la posición del padre, asigna `nx/ny`, calcula `getBounds(LevObj(parent).level)` y después fuerza el ancho/alto del rectángulo según la rotación del padre: sin intercambio a 0°/180° y con intercambio a 90°/−90°. Los límites `left/top` proceden de los bounds transformados; los demás límites se calculan a partir de las dimensiones normalizadas.
+- El parámetro `sx` de ese método no se usa directamente; la transformación real se obtiene de la jerarquía de DisplayObjects y sus transformaciones.
+- `AnimatedObject.setHitPoints()` copia esos límites al estado de colisión. `Sophia` toma `hRect.width` y `hRect.height` al inicializar y los reutiliza en las compensaciones de adhesión/desprendimiento.
+- `detachFromWall()` corrige la posición con la mitad del ancho/alto base según orientación; al salir del techo añade además la altura base completa. Estas correcciones no sustituyen los offsets reales del símbolo.
+
+### Resultado y bloqueo
+
+Se puede verificar la lógica de transformación y el contrato de anclaje en AS3, pero **no se pueden obtener los cuatro límites locales numéricos auténticos a partir de los archivos versionados actuales**. El árbol contiene fuentes AS3 y datos de niveles, pero no `src/assets/swfs/SmbcGraphics.swf`, el FLA/XFL original ni otro recurso que defina el símbolo `HRect`.
+
+Por tanto, los valores de fixture de `sophia.test.ts` siguen siendo matemáticos y no deben promoverse a constantes de producción. Tampoco se debe integrar todavía `getSophiaOrientedHitbox` en la física: faltaría reproducir el origen y los bounds que Flash obtiene del símbolo real.
+
+**Siguiente paso necesario:** localizar en el Codespace o en el archivo original del juego `SmbcGraphics.swf` (o el proyecto FLA/XFL que lo contiene). No hace falta versionarlo ni subirlo al repositorio; basta con poder inspeccionarlo localmente y extraer los bounds del símbolo `HRect`. Si el recurso no está disponible, habrá que conseguirlo desde la copia original autorizada antes de continuar con la integración exacta.
