@@ -542,7 +542,10 @@ export function updatePlayerPhysics(
     if (p.goalState.phase === 'flag_delay') {
       // Character.flagDelayTmrLsr() restores gravity and presses Right after 300ms.
       if (p.goalState.timer < 0.3) return;
-      p.x += 6; // MarioBase.FLAG_POLE_X_OFS is applied when the timer expires.
+      if (p.type === 'mario' || p.type === 'luigi') {
+        p.x += 6; // MarioBase.FLAG_POLE_X_OFS
+        state.cameraRightScrollOverride = p.x - state.cameraX;
+      }
       p.facing = 1;
       p.onGround = false;
       p.vy = 0;

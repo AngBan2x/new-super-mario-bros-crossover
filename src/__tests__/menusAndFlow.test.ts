@@ -134,6 +134,25 @@ describe('Boot flow, CharacterSelect 2x6 grid, and Options routing', () => {
 
 
 
+
+describe('Mario flagpole camera override', () => {
+  it('pins the right scroll threshold to MarioBase after flag delay', () => {
+    const st = makeCheatedState({});
+    st.player.x = 400;
+    st.player.vx = 0;
+    st.player.goalState = { phase: 'flag_delay', timer: 0.3 };
+    st.cameraX = 100;
+
+    updateGameState(st, EMPTY_INPUT, EMPTY_INPUT, 1 / 60, {
+      onChangeArea: () => {},
+      onLevelClear: () => {},
+      onPlayerDeath: () => {},
+    });
+
+    expect(st.cameraRightScrollOverride).toBeCloseTo(306, 5);
+  });
+});
+
 describe('Bowser axe camera boundary', () => {
   it('keeps the axe scroll limit until the bridge collapse has finished', () => {
     const st = makeCheatedState({});
