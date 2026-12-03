@@ -422,6 +422,27 @@ describe('Sophia render transform', () => {
   });
 });
 
+describe('Sophia chassis bounce and aiming pose', () => {
+  it('applies the original two-pixel base bounce while grounded', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.onGround = true;
+    player.sophiaBaseBounceOffsetY = 2;
+    expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(2);
+  });
+
+  it('moves both wheels inward and raises the chassis when aiming up', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.onGround = true;
+    player.aimY = -1;
+    player.sophiaBaseBounceOffsetY = 2;
+    expect(getSophiaRenderPose(player, 0)).toMatchObject({
+      baseOffsetY: -10,
+      frontWheelOffsetX: -6,
+      backWheelOffsetX: 6,
+    });
+  });
+});
+
 describe('Sophia surface detachment', () => {
   it('restores the floor registration point after leaving a left wall', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
