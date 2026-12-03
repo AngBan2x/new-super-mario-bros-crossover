@@ -100,9 +100,17 @@ El port actual ya reproduce parte del ciclo de ruedas, la selección `up/horz`, 
 
 ### Siguiente trabajo de paridad visual
 
-1. Modelar explícitamente el estado/temporización de la base y el movimiento de subclips, sin derivar una animación distinta de la original.
-2. Reproducir el cambio de dirección mediante los labels originales de `SophiaBase`.
-3. Añadir pruebas deterministas de los estados y transiciones de pose.
+1. Completar la transición progresiva de apuntado arriba/abajo mediante el estado equivalente a `MOVE_PARTS_TMR` (50 ms por paso).
+2. Reproducir el cambio de dirección mediante los labels originales de `SophiaBase` y `BASE_TURN_TMR` (60 ms).
+3. Añadir el rebote de aterrizaje y pruebas deterministas de los estados/transiciones de pose.
 4. Comparar visualmente el ciclo contra el SWF original; los clips extraídos deben ser la fuente de verdad para offsets y frames.
 
 No declarar la animación 1:1 hasta completar esos pasos y hacer validación visual en navegador.
+
+
+### Implementación parcial posterior a la auditoría
+
+- Añadido estado temporal de rebote del chasis a `HeroEntity`; se actualiza en la simulación y se representa como offset del subclip SophiaBase.
+- Añadidos offsets horizontales de las ruedas para la pose de apuntado vertical, según los valores originales ±16 px a ±10 px.
+- Pruebas deterministas para rebote del chasis y offsets de apuntado.
+- La CI del commit de pruebas `25568dd` aprobó tests, TypeScript y build. Los commits posteriores de refinamiento también deben pasar CI.
