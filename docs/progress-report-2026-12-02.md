@@ -609,10 +609,36 @@ Las entradas anteriores registran la investigación en orden cronológico; cuand
 
 ### Detalle temporal y controles de las transiciones de Sophia
 
-- `GameLoopTimer.update()` acumula `LEVEL.dt * 1000` y dispara como máximo un evento por actualización al alcanzar el intervalo. `BASE_VERT_TMR` usa `DEL_WALL_TRANS_TMR = 25 ms`. El port ahora replica ese acumulador, conserva el tiempo residual y emite como máximo un tick por paso de simulación; pruebas a 25 ms y 60 Hz verifican el ritmo.
+- `GameLoopTimer.update()` acumula `LEVEL.dt * 1000` y comprueba el intervalo una vez por actualización. Si lo alcanza, dispara como máximo un evento y resta un único intervalo, conservando el tiempo residual; no recupera múltiples eventos mediante un bucle. `BASE_VERT_TMR` usa `DEL_WALL_TRANS_TMR = 25 ms`. Este temporizador no equivale a avanzar una transición por tick de física: el acumulador mantiene el ritmo independientemente de que la simulación avance a 60 Hz. Las pruebas a 25 ms y 60 Hz verifican el ritmo.
 - `baseVertTmrHandler()` avanza un frame por evento mientras no esté en el frame final. En cada avance aplica `yOfsInt` y suma `ssxInt` a `screenScrollPosOffset`. Al alcanzar el frame final ejecuta `wallTransEnd()`, que termina la transición y limpia el incremento y el offset. El incremento horizontal se calcula dividiendo por `numWallTransFrames - 1`: 7 intervalos normales y 8 invertidos.
 - La orientación original usa `ROT_WALL_BOT = 0`, `ROT_WALL_LEFT = 90`, `ROT_WALL_RIGHT = -90` y `ROT_WALL_TOP = 180`. `vertical` determina el eje de movimiento: horizontal en suelo/techo y vertical en paredes.
 - Los controles se remapean al cambiar de orientación. Las direcciones del mando representan direcciones locales de Sophia: en paredes, izquierda/derecha controlan el desplazamiento vertical; arriba/abajo se transforman según la pared y la orientación. `movePlayer()` aplica la aceleración sobre `vx` o `vy` según `vertical`.
 - La adhesión está condicionada por `SOPHIA_WALL_CLIMB`; adherirse al techo requiere además `SOPHIA_CEILING_CLIMB`. Las comprobaciones de superficie también consideran huecos de una o más tiles, superficies invisibles, plataformas y distancias máximas/mínimas. No se deben sustituir por una detección de cualquier tile adyacente.
 - Consecuencia para el port: la próxima implementación debe introducir primero el estado de orientación y el mapeo de controles de Sophia; después, la resolución de colisiones específica que emita los eventos de adhesión/desprendimiento; finalmente, el temporizador de transición y el offset de cámara. Mantener intactos los caminos de los demás personajes.
 - Referencias originales: `Sophia.as` (`checkState`, `movePlayer`, `checkWallsForClimb`, `wallTransStart`, `baseVertTmrHandler`, `groundOnSide`, `groundAbove`) y `GameLoopTimer.as` (`update`).
+
+### Orden original de temporizadores y callbacks de colisión de Sophia
+
+- `Level.gameLoop()` limita `dt` a 45 ms y actualiza los `GameLoopTimer` activos antes de actualizar plataformas, objetos animados y sólidos, y antes de ejecutar `checkCollisions()`.
+- `GameLoopTimer.update()` acumula `dt * 1000`, pero utiliza un único `if (timePassed >= delay)`: despacha como máximo un evento por actualización y resta un intervalo. El tiempo sobrante se conserva para actualizaciones posteriores.
+- Por tanto, `BASE_VERT_TMR` ejecuta `baseVertTmrHandler()` antes de las colisiones de ese mismo ciclo. El port debe conservar ese orden y no sustituirlo por un bucle que avance varios frames de transición en una sola actualización.
+- `HitTester.groundHitTest()` compara las hitboxes actuales y anteriores. `checkLastHitPoints()` identifica la relación previa entre los objetos; `calcAxis()` decide el eje de resolución según las penetraciones y velocidades, y despacha los callbacks de contacto a ambos objetos.
+- Los callbacks laterales y superiores de Sophia dependen de esa clasificación: `groundOnSide()` puede cambiar de una pared a la opuesta cuando encuentra una superficie válida y espacio libre al otro lado; `groundAbove()` puede iniciar la adhesión al techo bajo sus condiciones de velocidad, orientación, hover y mejoras.
+- `Ground.setColPoints()` define superficies de 32 × 32 px. `Platform` hereda de `Ground` y participa en el mismo sistema de colisiones; Sophia también conserva relaciones de soporte y movimiento con plataformas.
+- Diferencia arquitectónica confirmada: la física TS resuelve movimiento horizontal y vertical por separado y solo trata las plataformas como aterrizajes superiores unidireccionales. Para reproducir los callbacks originales se necesita una capa de contactos que conserve las posiciones anteriores, clasifique los lados de contacto y permita resolver las caras pertinentes de tiles y plataformas.
+- Orden de implementación: (1) modelo de contactos y clasificación de ejes; (2) callbacks específicos de Sophia; (3) consultas de soporte y adhesión; (4) desprendimiento y transiciones temporizadas; (5) pruebas de regresión para los demás personajes.
+- Referencias: `Level.gameLoop()`, `Level.checkCollisions()`, `HitTester.groundHitTest()`, `HitTester.checkLastHitPoints()`, `HitTester.calcAxis()`, `Ground.setColPoints()`, `Sophia.groundOnSide()`, `Sophia.groundAbove()` y `GameLoopTimer.update()`.
+
+### Mapeo direccional y condiciones exactas de adhesión de Sophia
+
+- El mapeo de botones depende de `rotation` y se actualiza mediante `setSophiaDirBtns()`. La correspondencia original es:
+  - `ROT_WALL_BOT`: arriba→arriba, abajo→abajo, izquierda→izquierda, derecha→derecha.
+  - `ROT_WALL_LEFT`: arriba→izquierda, abajo→derecha, izquierda→abajo, derecha→arriba.
+  - `ROT_WALL_TOP`: arriba→abajo, abajo→arriba, izquierda→izquierda, derecha→derecha.
+  - `ROT_WALL_RIGHT`: arriba→izquierda, abajo→derecha, izquierda→arriba, derecha→abajo.
+- `movePlayer()` aplica aceleración sobre `vx` cuando `vertical == false` y sobre `vy` cuando `vertical == true`. La fricción también se aplica al eje correspondiente. La orientación, `vertical`, `revScaleX` y `sophiaScaleX` son estados distintos y no deben reducirse a un único indicador de pared.
+- `groundOnSide(g, side)` solo intenta cambiar de pared cuando Sophia está en el aire, no está usando hover y cumple las condiciones de agua originales. Desde la pared izquierda, un contacto derecho puede adherirla a la pared derecha si existe suelo visible y la celda exterior está libre; desde la pared derecha se aplica la condición simétrica. Si el contacto lateral llega sin `Ground`, se desprende.
+- `groundAbove(g)` permite adherirse al techo únicamente si el suelo es visible, Sophia está en el aire, `vy < 0`, la orientación actual es suelo, no se mantiene abajo y no está usando hover. También bloquea la operación durante escalada/transición y ante determinados estados de atasco.
+- `groundBelow(g)` desprende a Sophia cuando está orientada al techo. En orientación vertical resuelve el contacto inferior sobre el eje vertical y anula `vy`; no equivale a un aterrizaje normal.
+- `activateAttachToWall()` conserva las velocidades del eje tangencial, recoloca la hitbox, invierte la escala horizontal, recalcula las direcciones relativas y registra el desplazamiento de cámara. No debe implementarse como un simple cambio de orientación.
+- Referencias: `Sophia.movePlayer()`, `setSophiaDirBtns()`, `pressUpBtn()`, `pressDwnBtn()`, `pressLftBtn()`, `pressRhtBtn()`, `relUpBtn()`, `relDwnBtn()`, `relLftBtn()`, `relRhtBtn()`, `groundOnSide()`, `groundAbove()`, `groundBelow()` y `activateAttachToWall()`.
