@@ -1119,55 +1119,49 @@ describe('Sophia wall-jump impulse', () => {
 });
 
 describe('Sophia vertical wall transition parity matrix', () => {
+  const planFor = (orientation: 'left-wall' | 'right-wall', velocityY: -1 | 1) => {
+    const hitbox = getSophiaOrientedHitbox(100, 190, SOPHIA_MAIN_HITBOX_LOCAL, orientation);
+    return getSophiaVerticalWallProbePlan(
+      orientation, 100, 190, hitbox, velocityY * 185, velocityY, false
+    )!;
+  };
   const supportAt = (x: number, y: number) => (point: { x: number; y: number }) =>
     point.x === x && point.y === y
       ? { left: x, top: y, right: x + 32, bottom: y + 32 }
       : null;
 
   it.each([
-    ['left-wall', -1, 'floor', 64, 192, { up: true, down: false, left: true, right: false }],
-    ['left-wall', 1, 'ceiling', 64, 160, { up: false, down: true, left: false, right: true }],
-    ['right-wall', -1, 'floor', 128, 192, { up: true, down: false, left: true, right: false }],
-    ['right-wall', 1, 'ceiling', 128, 160, { up: false, down: true, left: false, right: true }],
+    ['left-wall', -1, 'floor', { up: true, down: false, left: true, right: false }],
+    ['left-wall', 1, 'ceiling', { up: false, down: true, left: false, right: true }],
+    ['right-wall', -1, 'floor', { up: true, down: false, left: true, right: false }],
+    ['right-wall', 1, 'ceiling', { up: false, down: true, left: false, right: true }],
   ] as const)(
-    'uses the inverted %s transition while moving %s',
-    (orientation, velocityY, target, supportX, supportY, input) => {
+    'uses the inverted %s transition for vertical direction %s',
+    (orientation, velocityY, target, input) => {
+      const support = planFor(orientation, velocityY).invertedSupport;
       const result = evaluateSophiaVerticalWallClimb({
-        orientation,
-        x: 100,
-        y: 190,
-        centerY: supportY + 16,
-        velocityY: velocityY * 185,
-        scaleX: velocityY as 1 | -1,
-        checkZeroVelocity: false,
-        input,
-        getVisibleGround: supportAt(supportX, supportY),
+        orientation, x: 100, y: 190, centerY: support.y + 16,
+        velocityY: velocityY * 185, scaleX: velocityY, checkZeroVelocity: false,
+        input, getVisibleGround: supportAt(support.x, support.y),
       });
-
       expect(result).toMatchObject({ transition: target, path: 'inverted' });
     }
   );
 
   it.each([
-    ['left-wall', -1, 'ceiling', 96, 160, { up: true, down: false, left: true, right: false }],
-    ['left-wall', 1, 'floor', 96, 192, { up: false, down: true, left: false, right: true }],
-    ['right-wall', -1, 'ceiling', 96, 160, { up: true, down: false, left: true, right: false }],
-    ['right-wall', 1, 'floor', 96, 192, { up: false, down: true, left: false, right: true }],
+    ['left-wall', -1, 'ceiling', { up: true, down: false, left: true, right: false }],
+    ['left-wall', 1, 'floor', { up: false, down: true, left: false, right: true }],
+    ['right-wall', -1, 'ceiling', { up: true, down: false, left: true, right: false }],
+    ['right-wall', 1, 'floor', { up: false, down: true, left: false, right: true }],
   ] as const)(
-    'uses the normal %s transition while moving %s',
-    (orientation, velocityY, target, supportX, supportY, input) => {
+    'uses the normal %s transition for vertical direction %s',
+    (orientation, velocityY, target, input) => {
+      const support = planFor(orientation, velocityY).directSupport;
       const result = evaluateSophiaVerticalWallClimb({
-        orientation,
-        x: 100,
-        y: 190,
-        centerY: supportY + (velocityY < 0 ? 54 : 6),
-        velocityY: velocityY * 185,
-        scaleX: velocityY as 1 | -1,
-        checkZeroVelocity: false,
-        input,
-        getVisibleGround: supportAt(supportX, supportY),
+        orientation, x: 100, y: 190, centerY: support.y + 40,
+        velocityY: velocityY * 185, scaleX: velocityY, checkZeroVelocity: false,
+        input, getVisibleGround: supportAt(support.x, support.y),
       });
-
       expect(result).toMatchObject({ transition: target, path: 'normal' });
     }
   );
