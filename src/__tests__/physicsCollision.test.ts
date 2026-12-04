@@ -2963,7 +2963,8 @@ describe('Sophia hover and projectile parity regressions', () => {
     updatePlayerPhysics(state, emptyInput({ left: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
     expect(player.facing).toBe(-1);
     expect(player.sophiaScaleX).toBe(-1);
-    expect(player.sophiaTurnTimer).toBeGreaterThan(0);
+    // A fully raised base suppresses the turn timer even after the direction edge.
+    expect(player.sophiaTurnTimer).toBe(0);
 
     // The held direction remains authoritative as the base returns from "up".
     player.sophiaAimPoseTimer = 0.05;
@@ -2987,6 +2988,40 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(player.sophiaScaleX).toBe(-1);
     // SophiaPressUpBtn() stops BASE_TURN_TMR while the base is in the up pose.
     expect(player.sophiaTurnTimer).toBe(0);
+  });
+
+  it('updates held facing while attached to a wall, but not into the wall itself', () => {
+    const movingAway = createTestState('sophia');
+    movingAway.player.sophiaOrientation = 'left-wall';
+    movingAway.player.sophiaVertical = true;
+    movingAway.player.wallClinging = true;
+    movingAway.player.sophiaScaleX = -1;
+    movingAway.player.facing = -1;
+    updatePlayerPhysics(
+      movingAway,
+      emptyInput({ down: true }),
+      emptyInput({ down: true }),
+      1 / 60,
+      NOOP_CALLBACKS
+    );
+    expect(movingAway.player.facing).toBe(1);
+    expect(movingAway.player.sophiaScaleX).toBe(1);
+
+    const movingIntoWall = createTestState('sophia');
+    movingIntoWall.player.sophiaOrientation = 'left-wall';
+    movingIntoWall.player.sophiaVertical = true;
+    movingIntoWall.player.wallClinging = true;
+    movingIntoWall.player.sophiaScaleX = 1;
+    movingIntoWall.player.facing = 1;
+    updatePlayerPhysics(
+      movingIntoWall,
+      emptyInput({ up: true }),
+      emptyInput({ up: true }),
+      1 / 60,
+      NOOP_CALLBACKS
+    );
+    expect(movingIntoWall.player.facing).toBe(1);
+    expect(movingIntoWall.player.sophiaScaleX).toBe(1);
   });
 
   it('stops hover on jump-button release and does not spend fuel immediately on activation', () => {

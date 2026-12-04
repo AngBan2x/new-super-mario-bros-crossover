@@ -1402,32 +1402,45 @@ export function updatePlayerPhysics(
   const moveDir = p.goalState?.phase === 'walking'
     ? 1
     : (directionalInput.right ? 1 : 0) - (directionalInput.left ? 1 : 0);
-  // Sophia's AS3 movePlayer() and directional handlers return during ST_WALL_TRANS.
-  if (!p.wallClinging && !(p.type === 'sophia' && p.sophiaWallTransitionActive)) {
-    if (p.type === 'sophia') {
-      // Sophia.movePlayer() evaluates held tangential buttons each frame,
-      // independently of the up-aim pose and its key-down handler.
-      const heldDirection = directionalInput.right && !directionalInput.left
+  if (p.type === 'sophia') {
+    // Sophia.movePlayer() keeps reading held tangential input in ST_CLIMB;
+    // only ST_WALL_TRANS suppresses these updates. The two side-wall contact
+    // flags block only movement into the attached wall, not movement away.
+    if (!p.sophiaWallTransitionActive) {
+      const orientation = sophiaGeometry?.orientation ?? 'floor';
+      const wallOnRight = orientation === 'right-wall';
+      const wallOnLeft = orientation === 'left-wall';
+      const heldDirection = directionalInput.right && !directionalInput.left && !wallOnRight
         ? 1
-        : directionalInput.left && !directionalInput.right ? -1 : 0;
+        : directionalInput.left && !directionalInput.right && !wallOnLeft ? -1 : 0;
+      const pressedDirection = directionalInput.right && !previousDirectionalInput.right
+        ? 1
+        : directionalInput.left && !previousDirectionalInput.left ? -1 : 0;
+      const facingBeforeInput = p.sophiaScaleX ?? p.facing;
+
       if (directionalInput.up && !previousDirectionalInput.up) {
         // sophiaPressUpBtn() stops BASE_TURN_TMR while entering the diag pose.
         p.sophiaTurnTimer = 0;
       }
       if (
-        heldDirection !== 0 &&
-        (p.sophiaScaleX ?? p.facing) !== heldDirection
+        pressedDirection !== 0 &&
+        !directionalInput.up &&
+        (p.sophiaAimUpProgress ?? 0) < 1 &&
+        facingBeforeInput !== pressedDirection
       ) {
-        p.facing = heldDirection as 1 | -1;
-        p.sophiaScaleX = heldDirection as 1 | -1;
-        // If the base is still "diag", BASE_TURN_TMR advances while its clip
-        // is held. The renderer reveals the remaining turn frame only after
-        // MOVE_PARTS_TMR has restored the horizontal pose.
+        // Sophia.pressLftBtn()/pressRhtBtn() set facing and start the turn
+        // timer on the key-down edge; movePlayer() keeps facing in sync later.
+        p.facing = pressedDirection as 1 | -1;
+        p.sophiaScaleX = pressedDirection as 1 | -1;
         p.sophiaTurnTimer = Math.max(0, 0.12 - dt);
       }
-    } else if (moveDir !== 0) {
-      p.facing = moveDir as 1 | -1;
+      if (heldDirection !== 0 && facingBeforeInput !== heldDirection) {
+        p.facing = heldDirection as 1 | -1;
+        p.sophiaScaleX = heldDirection as 1 | -1;
+      }
     }
+  } else if (!p.wallClinging && moveDir !== 0) {
+    p.facing = moveDir as 1 | -1;
   }
 
   // ST_WALL_TRANS ignores directional handlers in Sophia.as; preserve the

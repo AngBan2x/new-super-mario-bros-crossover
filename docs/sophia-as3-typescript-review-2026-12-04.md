@@ -102,3 +102,10 @@ Do not claim 1:1 parity until each review gap has either (a) a source-backed imp
 - Basic/Hyper/Crusher shots register both brick and non-brick ground interactions and retain their separate impact behavior.
 
 The port previously treated both missile kinds as terrain-colliding projectiles. It now checks only brick/qblock tiles for Triple Missiles and skips tile collision entirely for Homing Missiles. Regressions cover homing-vs-brick, homing-vs-ground, triple-vs-ground, and Triple Missile block damage/penetration.
+
+
+### Facing and turn animation — held input versus key-down
+
+`Sophia.movePlayer()` continuously synchronizes `scaleX`/`sophiaScaleX` from held tangential input, including while `cState == ST_CLIMB`; it returns only during `ST_WALL_TRANS`. The `pressLftBtn()`/`pressRhtBtn()` handlers are a separate path: they start `BASE_TURN_TMR` and set the turn clip only on a physical key-down edge, and only when the base is not already in the fully raised `up` pose. `pressUpBtn()` stops that timer.
+
+The port had conflated these paths: it suppressed all facing updates while `wallClinging` and restarted the turn timer whenever held direction changed. It now updates facing from held tangential input during wall attachment, starts the turn timer only on a direction edge when the base permits it, and preserves the up-pose suppression. Side-wall blocking is currently approximated from the attached `left-wall`/`right-wall` orientation; the original `wallOnLeft`/`wallOnRight` are per-frame collision flags, so nearby independent side-obstacle cases remain an explicit parity test gap.
