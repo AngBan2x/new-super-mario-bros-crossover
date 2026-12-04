@@ -1445,6 +1445,7 @@ export function updatePlayerPhysics(
           p.jumpBufferTimer = 0;
         } else if (p.onGround || p.onPlatform || sophiaSurfaceJump) {
           p.jumpBufferTimer = 0;
+          p.sophiaJumpReleased = false;
           p.sophiaJumpStartTimer = 0.06;
         } else {
           p.jumpBufferTimer = 0;

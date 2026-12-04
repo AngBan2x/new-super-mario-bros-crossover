@@ -171,3 +171,8 @@ The goal is behavioral parity, not a visual approximation. The original source r
 ### Hover engagement across wall and ceiling attachments
 
 - Sophia's generic `onGround` flag is also used during wall/ceiling attachment; only the floor landing path invokes the original `landOnGround()` reset for `engagedHover`. Support detection now treats only floor/platform contact as landing. This prevents a first hover engagement from being cleared on a wall and then re-engaged before returning to the floor.
+
+
+### Jump-button press edge
+
+- The original `Sophia.pressJmpBtn()` marks the jump button unreleased immediately when the first press arms `BASE_VERT_TMR`, before the 60ms takeoff delay. The port now clears `sophiaJumpReleased` at that same edge; releasing during the delay restores it, and hover still requires a distinct second press after takeoff.

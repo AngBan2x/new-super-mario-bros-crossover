@@ -663,9 +663,9 @@ describe('SWF hRect hitboxes & collision physics', () => {
 
     sophia.powerTier = 1;
     expect(resolveBlockPickupKind('Mushroom', sophia, true)).toBe('fireFlower');
-    // Modern mode keeps the original Mushroom behavior rather than forcing
-    // the classic second-stage upgrade.
-    expect(resolveBlockPickupKind('Mushroom', sophia, false)).toBe('mushroom');
+    // Modern mode delegates ordinary red Mushroom blocks to the available
+    // Sophia upgrade pool through Pickup.generateNextUpgrade().
+    expect(resolveBlockPickupKind('Mushroom', sophia, false, () => 0)).toBe('UPG_hover');
   });
 
   it('supports the original crouch jump for Mario and Luigi', () => {
