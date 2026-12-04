@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CHAR_META, DEFAULT_SETTINGS, TILE_SIZE } from '../data/catalog';
 import { applyPickupToHero, handlePlayerCombat, updateProjectiles } from '../engine/combat';
@@ -7,7 +6,7 @@ import { updateEnemiesAndHazards } from '../engine/enemies';
 import { updateLevelClearPresentation } from '../engine/state';
 import { InputSnapshot } from '../engine/input';
 import { buildGameStateFromParsedLevel, createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
-import { parseLevelDataXml } from '../engine/levelData';
+import { parseLevelDataXml, serializeAreaToXml } from '../engine/levelData';
 import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, getSophiaVisibleGridGround, hitBlockFromBelow, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
 import { getSophiaGeometry, getSophiaRenderPose, getSophiaRenderTransform, setSophiaGeometry, startSophiaWallTransition } from '../engine/sophia';
 import { assets } from '../engine/assets';
@@ -2716,9 +2715,20 @@ describe('Sophia full flagpole progression', () => {
   });
 });
 
-describe('Sophia original SMB 1-1 flagpole progression', () => {
-  it('completes the flagpole walk and level-clear callback on the real 1-1 map', () => {
-    const xml = readFileSync('public/assets/extracted/campaigns/levelDataSmb.xml', 'utf8');
+describe('Sophia SMB 1-1 flagpole progression', () => {
+  it('completes the flagpole walk and level-clear callback with the original base-block geometry', () => {
+    // Mirrors the original 1-1 flagpole base: a flagpole block over the
+    // two-row ground, followed by the castle and level-exit markers.
+    const rows = Array.from({ length: 15 }, () => Array(20).fill('0'));
+    rows[2][10] = 'flagPoleTop';
+    for (let row = 3; row <= 11; row++) rows[row][10] = 'flagPole';
+    rows[12][2] = 'playerStart';
+    rows[12][10] = 'groundFlagPoleBlock';
+    rows[12][15] = 'castleSmall';
+    rows[12][16] = 'levelExit';
+    rows[13].fill('groundNormal');
+    rows[14].fill('groundNormal');
+    const xml = serializeAreaToXml('1-1', 400, [{ id: 'a', type: 'normal', tokens: rows }]);
     const level = parseLevelDataXml(xml).get('1-1');
     expect(level).toBeDefined();
     const state = buildGameStateFromParsedLevel({

@@ -15,7 +15,7 @@ The port previously advanced `p.y` but clamped it to `state.worldHeight - TILE_S
 
 Correction: resolve the player's downward movement against actual solid tile geometry during the flag-slide phase. Preserve the landing surface, then let the 300 ms flag delay restore the automatic rightward walk. This applies to the shared flagpole sequence, not only Sophia.
 
-Regression: load the actual `1-1` entry from `public/assets/extracted/campaigns/levelDataSmb.xml`, build a Sophia game state, start the flagpole sequence from the level's player-floor height, and simulate through the level-clear callback. Before the correction, the test stopped at x=6316.99, short of the exit target. After the correction, the player reaches the exit and the callback fires exactly once.
+Regression: a self-contained map fixture reproduces the original 1-1 pole-base block, two-row floor, castle, and exit-marker geometry. The simulation starts from the level's player-floor height and runs through the level-clear callback. A local run against the extracted original 1-1 map also reproduced the pre-fix stop at x=6316.99; with the correction, Sophia reaches the exit and the callback fires exactly once. The committed fixture does not depend on generated/extracted assets, so CI can run it from a clean checkout.
 
 ### 2. Sophia wheel animation phase was incorrect
 
