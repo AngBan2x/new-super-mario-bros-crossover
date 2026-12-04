@@ -221,3 +221,12 @@ The required-clip validation prevents a missing interface or Sophia subclip from
 - Original `BASE_TURN_TMR` has two 60ms cycles. When a direction change occurs while the base is still in `diag`, `movePartsTmrHandler()` restores the horizontal pose and seeks to `turnStart + BASE_TURN_TMR.currentCount`.
 - The web port now consumes the current frame's `dt` when starting the 120ms turn timer, so the visible turn sequence is not extended by one simulation frame. A deterministic 50ms-step regression verifies `diag → turnStart → turn-2 → horz` when direction changes during the return from up-aim.
 - CI run 47246446383 for `0931ae2cb2`: 8 test files, 263 tests passed; TypeScript and production build passed (1,693 modules).
+
+
+### Wall/ceiling hover detachment and pickup state persistence
+
+- Original `Sophia.pressJmpBtn()` calls `checkDropFromWall(true)` before hover activation and calls `detachFromWall()` after entering hover. The port now checks the prospective floor HRect against visible solid tiles, refuses detachment if obstructed, and changes to floor orientation with support `none` when clear.
+- `detachSophiaFromSurface({ onGround: false })` now preserves airborne support semantics rather than marking the player floor-supported. Regression tests cover both a blocked wall drop and a successful airborne detach.
+- Modern Sophia ItemBlock upgrades are marked viewed when generated, not when collected, matching `StatManager.prepareNextUpgrade()`. That viewed list now survives both pipe area changes and same-campaign level transitions.
+- Standard Sophia projectiles retain a shared `sophia_bullet` kind; their `damage` field selects Normal/Hyper/Crusher as 100/200/300. The block collision path now uses that damage value rather than assuming every cannon shot is normal.
+- CI run 47247471965 for `da4106e8a3`: 8 test files, 268 tests passed; TypeScript and production build passed (1,693 modules).

@@ -445,3 +445,12 @@
 - CI run 47246009525 para `a2bd632b8a`: 8 archivos de pruebas, 262 tests aprobados; TypeScript y build aprobados (1,693 módulos).
 
 - Animación de giro: se alineó el temporizador de dos pasos de 60 ms con `MOVE_PARTS_TMR`. Al cambiar de dirección mientras Sophia vuelve de apuntar arriba, el frame se recupera según el `currentCount` original: `turnStart → turn-2 → horz`, sin prolongar un frame extra. CI 47246446383: 263 tests, TypeScript y build aprobados.
+
+
+## Revisión final de hover en paredes y progresión de mejoras
+
+- Se releyó `Sophia.pressJmpBtn()`: hover en pared/techo requiere que `checkDropFromWall(true)` permita la pose horizontal. La implementación ahora comprueba las cuatro esquinas/centros de la HRect prevista y no activa hover si el espacio está bloqueado.
+- Al poder desprenderse, Sophia pasa a orientación de suelo con soporte `none` y sigue en el aire; esto evita que el siguiente frame interprete la pose como aterrizada y cancele hover.
+- `sophiaViewedUpgrades` se conserva entre áreas por tubería y entre niveles de una misma campaña. Los ItemBlocks no repiten una mejora que ya fue generada antes de ser recogida.
+- La colisión de bloques usa `pr.damage * 100` para los disparos normales/Hyper/Crusher, ya que el original representa los tres con el mismo tipo de proyectil y cambia su daño.
+- CI 47247471965: 268 pruebas aprobadas, TypeScript y build aprobados.

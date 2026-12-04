@@ -192,3 +192,11 @@ This injector is a QA-only tool; it does not add pickups to campaign levels or a
 
 - `BASE_TURN_TMR` tiene dos ciclos de 60 ms. Si el giro empieza mientras la base está en `diag`, el original deja avanzar el temporizador mientras el clip está detenido y, al volver a horizontal, busca el frame `turnStart + currentCount`.
 - La implementación web ahora descuenta el `dt` de inicio y prueba la secuencia `diag → turnStart → turn-2 → horz` con pasos deterministas de 50 ms. CI: 263 tests aprobados.
+
+
+### Hover desde paredes/techo y persistencia de upgrades generados
+
+- La activación de hover desde orientación no horizontal ahora reproduce `checkDropFromWall(true)`: se valida que la HRect horizontal que se usará al desprenderse no choque con terreno visible. Si está libre, `detachSophiaFromSurface({ onGround: false })` deja a Sophia en el aire y con orientación de suelo.
+- Las mejoras modernas generadas por ItemBlocks se registran en `sophiaViewedUpgrades` antes de recogerlas y se mantienen al pasar de área/nivel. Esto evita que bloques consecutivos generen repetidamente el mismo upgrade pendiente.
+- El daño contra ladrillos para Normal/Hyper/Crusher se toma del valor de daño del proyectil (100/200/300), no de su kind común `sophia_bullet`.
+- CI 47247471965: 268 tests aprobados; TypeScript y build aprobados.
