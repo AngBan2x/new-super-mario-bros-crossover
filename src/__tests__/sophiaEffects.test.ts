@@ -47,7 +47,7 @@ describe('Sophia homing missile orientation', () => {
       inactiveTimer: 0,
     };
     const state = {
-      player: createHeroEntity('sophia', 0, 100, 100),
+      player: createHeroEntity('sophia', 0, 500, 400),
       enemies: [{
         id: 'target',
         kind: 'goomba',
@@ -75,8 +75,8 @@ describe('Sophia homing missile orientation', () => {
 
     updateProjectiles(state, 1 / 60);
 
-    expect(state.projectiles[0].facing).toBe(1);
-    expect(state.projectiles[0].rotationDeg).toBeCloseTo(180, 0);
+    expect(projectile.facing).toBe(1);
+    expect(projectile.rotationDeg).toBeCloseTo(180, 0);
   });
 });
 
