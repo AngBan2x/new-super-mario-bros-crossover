@@ -151,3 +151,5 @@ CI de GitHub para `526bc52` completada correctamente: ejecución `47412571840` (
 
 
 En la secuencia final también se corrigió el reset visual de Sophia al tocar la bandera: el original resetea el vehículo una sola vez, fuerza el chasis horizontal y, si el hover estaba comprometido, sustituye inmediatamente `hoverTrans` por la pose de ruedas de aterrizaje. El port conservaba el progreso de apuntado y los timers de giro/rebote, y reiniciaba las ruedas en cada frame de descenso. Ahora limpia esos estados al contacto, conserva la fase de rueda si no había hover y solo la reinicia cuando corresponde a `setUpWheelsForLand()`. Dos regresiones cubren ambas rutas.
+
+CI del reset visual de bandera: ejecución `47413924610` para `54116e1`, completada correctamente en los pasos de tests, type-check y build. Validación local de esta revisión: 312 pruebas, lint, build, `extract:check` (573 imágenes, 189 clips, 12 sonidos, 3 campañas) y `git diff --check` correctos.

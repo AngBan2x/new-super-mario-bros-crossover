@@ -70,3 +70,5 @@ CI final: ejecución `47412571840` para `526bc52`, concluida con éxito (tests, 
 ## Nota de fidelidad sobre las mejoras de pared/techo
 
 El original declara `Sophia.START_WITH_UPGRADES = []`. Por tanto, una partida nueva no concede automáticamente las mejoras de adherencia: la pared requiere `UPG_wallClimb` y el techo `UPG_ceilingClimb`. Las pruebas de transición deben preparar la mejora correspondiente; no se debe habilitar la adherencia sin ella para facilitar las pruebas.
+
+CI de la corrección de pose en bandera: ejecución `47413924610` para `54116e1`, exitosa en tests, type-check y build. Validación local final: 8 archivos, 312 pruebas; lint, build, `extract:check` y `git diff --check` correctos.
