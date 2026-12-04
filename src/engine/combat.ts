@@ -1618,8 +1618,8 @@ export function applyPickupToHero(state: GameState, kind: string): void {
           enemy.state !== 'dead' &&
           enemy.x + enemy.width / 2 >= left &&
           enemy.x - enemy.width / 2 <= right &&
-          enemy.y + enemy.height / 2 >= top &&
-          enemy.y - enemy.height / 2 <= bottom
+          enemy.y >= top &&
+          enemy.y - enemy.height <= bottom
         ) {
           damageEnemy(state, enemy, enemy.hp + 1, ['explosive', 'pierce_armor'], p.x);
         }
