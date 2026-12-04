@@ -1142,6 +1142,7 @@ export function updatePlayerPhysics(
       // pole's initial top; Sophia can reach the floor before the flag stops.
       const floorY = state.worldHeight - TILE_SIZE;
       p.y = Math.min(floorY, p.y + 220 * dt);
+      p.onGround = p.y >= floorY - 0.01;
       state.flagpole.flagY = Math.min(flagStopY, state.flagpole.flagY + 220 * dt);
       if (state.flagpole.flagY >= flagStopY) {
         p.y = Math.min(p.y, floorY);
