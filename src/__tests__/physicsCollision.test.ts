@@ -1029,7 +1029,38 @@ describe('SWF hRect hitboxes & collision physics', () => {
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
 
     expect(state.flagpole.triggered).toBe(true);
+    expect(state.flagpole.flagY).toBe(100);
     expect(p.goalState?.phase).toBe('sliding');
+  });
+
+  it('keeps the flag moving from the pole top while Sophia lands before it stops', () => {
+    const state = createTestState('sophia');
+    const p = state.player;
+    const flagStopY = state.worldHeight - TILE_SIZE * 1.25;
+    state.flagpole = {
+      x: p.x,
+      topY: 32,
+      bottomY: state.worldHeight,
+      flagY: 200,
+      triggered: true,
+    };
+    p.y = state.worldHeight - TILE_SIZE - 28;
+    p.onGround = false;
+    p.goalState = { phase: 'sliding', timer: 0, flagY: 200 };
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1, NOOP_CALLBACKS);
+
+    expect(state.flagpole.flagY).toBe(420);
+    expect(p.y).toBe(state.worldHeight - TILE_SIZE);
+    expect(p.onGround).toBe(true);
+    expect(p.goalState?.phase).toBe('sliding');
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.1, NOOP_CALLBACKS);
+
+    expect(state.flagpole.flagY).toBe(flagStopY);
+    expect(p.y).toBe(state.worldHeight - TILE_SIZE);
+    expect(p.onGround).toBe(true);
+    expect(p.goalState?.phase).toBe('flag_delay');
   });
 
   it('waits the original 300ms after the flagpole slide before walking', () => {
