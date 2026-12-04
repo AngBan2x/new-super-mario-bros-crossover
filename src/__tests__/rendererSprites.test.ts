@@ -50,7 +50,8 @@ describe('AS3 CustomMovieClip layer & subClip visibility parity', () => {
   it('hides Bill fullBody on main and hides BillLegs/BillTorso on crouch/jump frames', () => {
     const main = resolveVisibleLayersForClip('Bill', 'main');
     expect(main.hiddenLayers.has('billFullBody')).toBe(true);
-    expect(main.hiddenSubClips.size).toBe(0);
+    expect(main.hiddenSubClips.has('SkinMask')).toBe(true);
+    expect(main.hiddenSubClips.has('HRect')).toBe(true);
 
     const crouch = resolveVisibleLayersForClip('Bill', 'crouch');
     expect(crouch.hiddenLayers.size).toBe(0);
