@@ -273,3 +273,9 @@ This injector is a QA-only tool; it does not add pickups to campaign levels or a
 ### Remapeo lateral de controles Sophia
 
 - Comparación de `pressLftBtn()`/`pressRhtBtn()` en `Sophia.as` detectó que el port tenía invertido el remapeo interno `sophiaUpBtn/sophiaDwnBtn` al pulsar izquierda/derecha sobre paredes laterales. Se corrigieron ambas orientaciones y se añadieron pruebas para los cuatro casos.
+
+
+### Ajuste de transición de giro durante el retorno desde apuntado
+
+- `Sophia.pressLftBtn()`/`pressRhtBtn()` inician `BASE_TURN_TMR`, pero cuando el label actual de `SophiaBase` no es `horz`, `turn-2` o `turnStart`, asignan `stopAnim = true`. En particular, durante `diag` la animación del chasis queda detenida mientras `MOVE_PARTS_TMR` devuelve base/ruedas a su posición horizontal.
+- El render web estaba dibujando `turnStart`/`turn-2` encima de `diag`, aunque el clip original permanece detenido. Ahora la transición de giro solo se representa cuando el progreso de apuntado ya volvió a cero. Prueba ajustada para cubrir ambos fotogramas horizontales y asegurar que `diag` no se sustituye durante el retorno.

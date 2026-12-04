@@ -44,8 +44,10 @@ export function getSophiaRenderPose(
   let baseFrame = waterBaseReset ? 'horz'
     : aimUpProgress >= 1 ? 'up'
       : aimUpProgress > 0 ? 'diag' : 'horz';
-  if (!waterBaseReset && aimUpProgress < 1 && (player.sophiaTurnTimer ?? 0) > 0) {
-    // SophiaBase.checkFrame() advances turnStart -> turn-2 -> turnEnd/horz.
+  if (!waterBaseReset && aimUpProgress === 0 && (player.sophiaTurnTimer ?? 0) > 0) {
+    // Sophia.pressLftBtn()/pressRhtBtn() start the timer in any pose, but
+    // set sophiaBase.stopAnim=true outside horz/turnStart/turn-2. The base
+    // must therefore stay on its current pose throughout the diag return.
     baseFrame = (player.sophiaTurnTimer ?? 0) > 0.06 ? 'turnStart' : 'turn-2';
   }
 
