@@ -17,7 +17,17 @@ Correction: resolve the player's downward movement against actual solid tile geo
 
 Regression: a self-contained map fixture reproduces the original 1-1 pole-base block, two-row floor, castle, and exit-marker geometry. The simulation starts from the level's player-floor height and runs through the level-clear callback. A local run against the extracted original 1-1 map also reproduced the pre-fix stop at x=6316.99; with the correction, Sophia reaches the exit and the callback fires exactly once. The committed fixture does not depend on generated/extracted assets, so CI can run it from a clean checkout.
 
-### 2. Sophia wheel animation phase was incorrect
+### 2. Flagpole contact did not reproduce Sophia's vehicle reset
+
+`Sophia.slideDownFlagPole()` in the original performs a one-time reset at contact: if hover is engaged, it calls `deactivateHoverMode()` and immediately `setUpWheelsForLand()`; it then calls `resetAllParts()`, detaches from the surface, delegates to `Character.slideDownFlagPole()`, and forces the base clip to `horz`.
+
+The port previously repeated part of this reset every frame during the sliding phase, unconditionally rewound `walkFrame`, and left `sophiaAimUpProgress`, turn, and bounce timers untouched. Setting `aimY = 0` alone was insufficient because the renderer uses `sophiaAimUpProgress` to select `up`/`diag` base frames. It also displayed the 60ms `hoverTrans` pose even though the original immediately replaces it with the land wheel frames when hover was engaged.
+
+Correction: perform the pose reset once at pole contact. Clear aim/turn/bounce/jump presentation state and force the base horizontal. If hover was engaged, clear the exit transition and reset the wheel phase to `start` as `setUpWheelsForLand()` does. If hover was not engaged, preserve the current wheel frame while stopping its timer, matching `stopTimers()` rather than rewinding it.
+
+Two regressions cover both paths: a non-hovering Sophia aiming upward keeps her current wheel frame but becomes horizontal; an engaged-hover Sophia immediately leaves hover and uses the land wheel frame without showing `hoverTrans`.
+
+### 3. Sophia wheel animation phase was incorrect
 
 `SophiaWheel.checkFrame()` synchronizes the rear wheel to the front wheel's current label, then rewinds the rear wheel by one frame. The `start` label wraps through `end`, so the rear-frame mapping is:
 
@@ -32,7 +42,7 @@ The port previously derived the rear frame by subtracting two from a one-based f
 
 Also, `SophiaWheel.stopAnim` freezes the current MovieClip frame; it does not rewind to `FL_WHEEL_START`. The port previously reset `walkFrame` whenever speed dropped below the animation threshold. It now resets the timer but preserves the current wheel phase, so walking resumes from the frozen frame as in the original.
 
-### 3. Floor support was not restored after an airborne detach
+### 4. Floor support was not restored after an airborne detach
 
 `getSophiaGeometry()` previously let an explicit `sophiaSupport: 'none'` override `onGround`. A ceiling detach can leave that marker while airborne; after the normal landing sets `onGround=true`, the derived support still remained `none`. `evaluateSophiaSurfaceMovement()` then returned early, preventing subsequent surface checks.
 
@@ -42,7 +52,7 @@ This fixes the state prerequisite for checking surfaces again after landing. It 
 
 ## Validation
 
-- Vitest: 8 files, 310 tests passed.
+- Vitest: 8 files, 312 tests passed.
 - `bun run lint`: passed.
 - `bun run build`: passed.
 - `bun run extract:check`: passed (573 images, 189 clips, 12 sounds, 3 campaigns).
