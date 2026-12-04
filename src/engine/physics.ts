@@ -1782,7 +1782,19 @@ export function updatePlayerPhysics(
       for (let r = topRow; r <= botRow; r++) {
         if (isSolidAt(state, rightCol, r)) {
           p.x -= xBounds.right - rightCol * TILE_SIZE + 0.01;
-          p.vx = 0;
+          const wallJumpImpact = p.type === 'sophia' && p.jumpRise &&
+            p.sophiaJumpTargetX !== undefined &&
+            getSophiaGeometry(p).orientation === 'left-wall';
+          const attachedToWall = wallJumpImpact && attachSophiaToSurfaceImmediately(
+            p,
+            'right-wall',
+            { left: rightCol * TILE_SIZE, top: r * TILE_SIZE, right: (rightCol + 1) * TILE_SIZE, bottom: (r + 1) * TILE_SIZE }
+          );
+          if (attachedToWall) {
+            p.sophiaJumpTargetX = undefined;
+          } else {
+            p.vx = 0;
+          }
           if (p.type === 'ryu' && !p.onGround && input.right) {
             p.wallClinging = true;
             p.wallSide = 1;
@@ -1796,7 +1808,19 @@ export function updatePlayerPhysics(
       for (let r = topRow; r <= botRow; r++) {
         if (isSolidAt(state, leftCol, r)) {
           p.x += (leftCol + 1) * TILE_SIZE - xBounds.left + 0.01;
-          p.vx = 0;
+          const wallJumpImpact = p.type === 'sophia' && p.jumpRise &&
+            p.sophiaJumpTargetX !== undefined &&
+            getSophiaGeometry(p).orientation === 'right-wall';
+          const attachedToWall = wallJumpImpact && attachSophiaToSurfaceImmediately(
+            p,
+            'left-wall',
+            { left: leftCol * TILE_SIZE, top: r * TILE_SIZE, right: (leftCol + 1) * TILE_SIZE, bottom: (r + 1) * TILE_SIZE }
+          );
+          if (attachedToWall) {
+            p.sophiaJumpTargetX = undefined;
+          } else {
+            p.vx = 0;
+          }
           if (p.type === 'ryu' && !p.onGround && input.left) {
             p.wallClinging = true;
             p.wallSide = -1;
