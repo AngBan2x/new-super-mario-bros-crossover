@@ -42,7 +42,9 @@ export function renderGame(
   let charVariantCol = 0;
   if (p.starTimer > 0) {
     charVariantCol = 2 + (Math.floor(state.elapsedTime * 18) % 3);
-  } else if (p.powerTier >= 2) {
+  } else if (p.powerTier >= 2 && p.type !== 'sophia') {
+    // Sophia's Fire Flower grants weapon/climb upgrades; it does not recolor
+    // the vehicle or its HUD clips. SophiaBullet owns its separate flash palette.
     charVariantCol = 1;
   }
 
@@ -388,7 +390,10 @@ export function renderGame(
     state.mode !== 'title' &&
     state.mode !== 'editor'
   ) {
-    assets.drawClipFrame(ctx, 'SophiaHoverBar', getSophiaHoverBarFrame(p.hoverFuel), 30, 100, env);
+    assets.drawClipFrame(ctx, 'SophiaHoverBar', getSophiaHoverBarFrame(p.hoverFuel), 30, 100, {
+      ...env,
+      charVariantCol: 0,
+    });
   }
 
   // 16. Game Boy tint / CRT Scanline overlay
@@ -1176,7 +1181,9 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
         : pr.y + pr.height / 2;
     drew = assets.drawClipFrame(ctx, clip, label, pr.x, renderY, {
       ...env,
-      facing: pr.facing,
+      // SophiaBullet.setDir() explicitly forces scaleX=1 for homing missiles;
+      // their left/right direction is expressed by rotation, never mirroring.
+      facing: pr.kind === 'homing_missile' ? 1 : pr.facing,
       rotationDeg: pr.rotationDeg,
     });
   }
