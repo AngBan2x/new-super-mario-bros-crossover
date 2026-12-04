@@ -1,0 +1,22 @@
+import { readFileSync } from 'node:fs';
+import { parseLevel } from '../src/core/levelParser.ts';
+import { Game } from '../src/core/game.ts';
+import { SIM_DT } from '../src/core/fixedStep.ts';
+import { idle, ok, done } from './helpers.ts';
+
+const xml = readFileSync('../assets/documents/levelDataSmb.xml', 'utf8');
+const lv = parseLevel(xml, '4-4'); const area = lv.areas.get(lv.mainArea)!;
+const g = new Game(area, { time: lv.time });
+const tp = g.world.teleporters;
+const start = tp.find((t) => t.type === 'start' && t.num === 0)!, cp = tp.find((t) => t.type === 'checkPoint' && t.num === 0)!, end = tp.find((t) => t.type === 'end' && t.num === 0)!;
+ok(!!start && !!cp && !!end && start.dest?.x === end.x && start.cps.length === 1 && !start.active, 'start0 links to end0 and one checkpoint, inactive');
+let teleports = 0; g.onTeleport = () => teleports++;
+const put = (x: number, bottom: number) => { g.mario.reset(x, bottom); g.mario.vx = 0; g.mario.vy = 0; g.step(SIM_DT, idle); };
+put(start.x, start.bottom - 1);
+ok(teleports === 0, 'start does nothing before its checkpoint is touched');
+put(cp.x, cp.bottom - 1);
+ok(start.cps[0]!.hit && teleports === 0, 'touching the checkpoint column marks it');
+put(start.x, start.bottom - 1);
+ok(teleports === 1 && Math.abs(g.mario.x - end.x) < 2, `touching the start after the checkpoint teleports Mario to end0 (x ${g.mario.x.toFixed(0)})`);
+ok(!start.cps[0]!.hit, 'checkpoints are reset after teleporting');
+done();

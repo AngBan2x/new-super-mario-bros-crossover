@@ -10,6 +10,7 @@ import { FlyingCoin, type Actor } from './actors.ts';
 import { Pickup } from './pickups.ts';
 import { buildPlatforms, Spring, type MovingPlatform, type Pulley } from './platforms.ts';
 import type { Difficulty } from './levelParser.ts';
+import { buildTeleporters, type Teleporter } from './teleporters.ts';
 import { buildFlag, type CastleFlag, type FlagPole } from './flag.ts';
 
 export class World {
@@ -27,6 +28,7 @@ export class World {
   platforms: MovingPlatform[] = [];
   pulleys: Pulley[] = [];
   springs: Spring[] = [];
+  teleporters: Teleporter[] = [];
   private readonly solidCount: Uint8Array;
   private readonly blocks = new Map<number, LevelEntity>();
   /** Loose coins of the map (3C.4), for fast overlap checks. */
@@ -52,6 +54,7 @@ export class World {
     this.platformsReady = true;
     const b = buildPlatforms(this.entities, this.area, difficulty);
     this.platforms = b.platforms; this.pulleys = b.pulleys;
+    this.teleporters = buildTeleporters(this.entities);
     this.springs = this.entities.filter((e) => e.kind === 'spring').map((e) => new Spring(e));
   }
 

@@ -14,7 +14,7 @@ Indice. La regla principal (mantener estos documentos al dia en el mismo commit 
 |---|---|---|
 | 1. Base jugable (simulacion, niveles, fisica de Mario) | Cerrada | [`phase1/PHASE1.md`](phases/phase1/PHASE1.md) |
 | 2. Graficos (atlas, Mario, paletas, temas, skins) | Cerrada (con diferidos) | [`phase2/PHASE2.md`](phases/phase2/PHASE2.md), [`phase2/PHASE2_LOG.md`](phases/phase2/PHASE2_LOG.md) |
-| 3. Objetos de nivel | **En curso (3A-3G hechas; faltan 3F.3, 3I.2, 3H)** | [`phase3/PHASE3.md`](phases/phase3/PHASE3.md), [`phase3/PHASE3_LOG.md`](phases/phase3/PHASE3_LOG.md) |
+| 3. Objetos de nivel | Cerrada (con diferidos: enredaderas 3F.3 -> Fase 4, fondos con parallax 3I.2 -> Fase 7, canones 3H.2 -> Fase 4) | [`phase3/PHASE3.md`](phases/phase3/PHASE3.md), [`phase3/PHASE3_LOG.md`](phases/phase3/PHASE3_LOG.md) |
 | 4-8 | Sin planificar en detalle | Lista en [`ARCHITECTURE.md`](architecture/ARCHITECTURE.md) |
 
 ## Convenciones

@@ -8,6 +8,7 @@ import { GameState, INITIAL_LIVES } from './gameState.ts';
 import { Mario, type Input } from '../entities/mario.ts';
 import { processHeadHits } from './blocks.ts';
 import { Pickup, pickupKindFor, PICKUP_W, PICKUP_H } from './pickups.ts';
+import { touchTeleporters } from './teleporters.ts';
 import { ScorePop, Fireball, MAX_FIREBALLS } from './actors.ts';
 import { CastleFlag, FLAG_DROP_SPEED, FLAG_DELAY, WIN_END_DELAY, TIME_SCORE_VALUE } from './flag.ts';
 import { SIM_DT } from './fixedStep.ts';
@@ -70,6 +71,8 @@ export class Game {
   warpTo: string | null = null;
   /** Called after Mario moved to another area (the scene rebuilds its view). */
   onAreaChange?: () => void;
+  /** Mario was moved by a teleporter: the view must jump to him. */
+  onTeleport?: () => void;
   readonly mario: Mario;
   readonly state: GameState;
   readonly difficulty: Difficulty;
@@ -118,6 +121,7 @@ export class Game {
     this.checkHalfway();
     processHeadHits(this.world, this.mario.headHits, this.mario.x, this.mario.brickState);
     this.collect();
+    this.checkTeleporters();
     this.checkFlag();
     this.stepSequence(dt);
     // A growing/shrinking Mario freezes the rest of the world (freezeGame() in the original).
@@ -174,6 +178,15 @@ export class Game {
       if (kind) world.add(new Pickup(kind, block));
       // Star, clock, poison mushroom, Hudson bee, atom, vine, wing: Phase 4 (the block still counts as hit).
     };
+  }
+
+  private checkTeleporters(): void {
+    const m = this.mario;
+    if (!this.world.teleporters.length || m.phase !== 'normal' || this.stage !== 'play') return;
+    const off = touchTeleporters(this.world.teleporters, m.x - m.hitW / 2, m.y - m.hitH, m.x + m.hitW / 2, m.y);
+    if (off === null) return;
+    m.x += off;
+    this.onTeleport?.();
   }
 
   /** Touching the pole starts the end-of-level sequence (FlagPole.touchPlayer). */

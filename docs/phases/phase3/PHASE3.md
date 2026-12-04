@@ -1,6 +1,6 @@
 # Fase 3: objetos de nivel
 
-**Estado: plan acordado (2026-12-01), sin empezar.** Las preguntas abiertas fueron respondidas por el usuario (seccion 6) y el plan de abajo ya las incorpora. Cada subfase termina con un video corto de comprobacion.
+**Estado: cerrada (2026-12-04), con diferidos (ver casillas `[~]`).** Las preguntas abiertas fueron respondidas por el usuario (seccion 6). Las comprobaciones se hicieron con tandas de pruebas del usuario en el navegador (L1-L10 en `PHASE3_LOG.md`) en lugar de un video por subfase; los clips automaticos de Playwright no mostraban bien la accion y se descartaron.
 
 **Orden final:** 3A -> 3B -> 3C -> 3D -> 3E -> **3G (checkpoints en la misma area)** -> 3F (tuberias/cambio de area) -> 3I (fondos y tema por area) -> 3H (plataformas/resortes); la parte de `HW_AREA` entre areas distintas de 3G se completa tras 3F.
  Fuente de los hallazgos: AS3 en `src/com/smbc` y los 3 XML de niveles (conteos medidos sobre `assets/documents/*.xml`).
@@ -48,7 +48,7 @@ Orden sugerido (cada una deja el juego jugable y con pruebas; las dependencias e
 - [x] 3B.1 (logica) Golpe desde abajo: `Mario.headHits` registra los tiles golpeados con la cabeza y `processHeadHits` (`core/blocks.ts`) elige el bloque mas cercano al centro de Mario; rebote con `GRAVITY 1000`/`BOUNCE_PWR 150` (en pasos de 1/60 s el pico es ~12.5 px); bloque gastado. Desviacion: no se exige `!lastOnGround` (se golpea siempre que Mario sube contra el bloque). `core/game.ts` (`Game`) agrupa mundo, Mario y estado y congela el mundo durante crecer/encoger.
 - [x] 3B.2 (logica) Ladrillo vacio: grande lo rompe (4 `BrickPiece`, +50 puntos, deja de ser solido), chico lo rebota. `[~]` el grafico de los pedazos no esta en el atlas (clip `BrickPiece` sin extraer); se usara un cuarto del sprite del ladrillo.
 - [x] 3B.3 (logica) `FlyingCoin` (+1 moneda y +200 al golpear; explosion y `ScorePop` 200), `MultiCoin` (15 monedas o 6 s: el golpe posterior al plazo es el ultimo), `itemBlock` sin item o con `MultiCoin` = una moneda, bloques invisibles (solo reaccionan desde abajo; luego son solidos). Los demas items salen al terminar el rebote via `World.itemSpawner` (3D).
-- [ ] 3B.4 Animaciones y sprites de bloque golpeado (`hitMoving`/`hitResting`).
+- [x] 3B.4 Animaciones y sprites de bloque golpeado (`hitMoving`/`hitResting`/`hitRestingInvisible`; el ladrillo no tiene este ultimo frame).
 **Criterio:** los bloques de 1-1 se comportan como en el original (verificado con pruebas de simulacion y captura).
 
 ### 3C. Monedas, puntuacion y estado de partida
@@ -72,21 +72,21 @@ Orden sugerido (cada una deja el juego jugable y con pruebas; las dependencias e
 ### 3F. Tuberias y cambio de area (despues de 3G)
 - [x] 3F.1 Tuberias globales (`pipeTransporterGlobalVert/Horz`): zona de 18 px (vertical, Mario centrado) o 32 px (horizontal) sobre la casilla; abajo sobre la tuberia / derecha en la boca la inician; Mario se hunde a 50 px/s detras del suelo (profundidad 1.9), el reloj se detiene y 0.5 s despues se cambia de area. `pTransDest` = letra de area (`0` = la misma) o un nivel (`2-1`, warp: la escena lo carga con el estado). `number` > 0 enlaza con la `...GlobalVertEnd` de igual numero (Mario sale subiendo); sin `number` aparece en el `playerStart` del destino. Pozos de transferencia (`pitTransferStart/End`): caer por debajo del area lleva al `pitTransferEnd`. Las tuberias *locales* no se usan en SMB (no implementadas). Probado en `tests/pipes.ts` y en el navegador (1-1: tuberia -> sala de monedas).
 - [x] 3F.2 Cambio de `Area` dentro del nivel: `Game` guarda un `World` por area visitada (ladrillos rotos, monedas, etc. se conservan al volver, como `areaStatsArr`), `Game.changeArea`, `onAreaChange` (la escena rehace vista y camara). Tras morir se reconstruye todo desde `MAIN_AREA` (o `HW_AREA` si el punto medio cuenta). El tema/fondo por area sigue pendiente (3I: hoy la sala de bonus conserva el cielo del area principal).
-- [ ] 3F.3 Enredaderas (`Vine`) hacia areas de bonificacion.
+- [~] 3F.3 Enredaderas (`Vine`) hacia areas de bonificacion: **diferidas a la Fase 4** (necesitan el estado de trepar `ST_VINE` de Mario con sus sprites, el crecimiento del `Vine` y el cambio de area al llegar arriba; solo 7 bloques de SMB las usan).
 
 ### 3G. Checkpoints y reaparicion (antes de 3F; primero en la misma area)
 - [x] 3G.1 `halfwayPoint` (x del objeto, y = base de su casilla), `Game.passedHw` (se activa al cruzar x; sobrevive a las muertes; game over lo borra), regla `shouldStartAtCheckpoint = passedHw && (!LOCKED_CP || cheat || facil || dificil)`, reaparicion en el punto medio con la camara centrada alli (`Game.spawnPoint`). Pendiente de Fase 4: `destroyNearbyEnemies` (6 casillas) cuando existan enemigos; y `HW_AREA` distinta de la principal llega con 3F (cambio de area). Probado en `tests/checkpoint.ts`.
 - [x] 3G.2 **Selector minimo de dificultad**: tecla `D` cicla facil/normal/dificil, se guarda en `smbc.settings` y recarga el nivel (la dificultad decide objetos `HideOnDifficulties`, +100 de tiempo en facil y el checkpoint bloqueado). El tipo `Difficulty` se unifico en `levelParser.ts`. El menu real llega en la Fase 6.
-- [ ] 3G.3 `teleporter*` (niveles laberinto/bucle).
-- [ ] 3G.4 Revisar el reporte de reapariciones raras (P14) con todo esto en su sitio.
+- [x] 3G.3 `teleporter*` (`core/teleporters.ts`, `Teleporter.as`/`Level.setUpTeleporters`): columnas `start`/`checkPoint`/`end` fusionadas por tipo+numero+columna; `start` teletransporta a Mario `end.x - start.x` en horizontal si ya tocó todos sus `checkPoint` (cualquiera en `startOne`; sin checkpoints siempre activo) y reinicia los checkpoints; la camara salta a Mario (`Game.onTeleport`). Probado en `tests/teleporters.ts` (4-4).
+- [x] 3G.4 Revision de P14: la reaparicion usa punto medio / `playerStart` / area (`Game.spawnPoint`), con pruebas en `tests/checkpoint.ts` y las pruebas manuales de las tandas L1-L10 sin repetirse el sintoma; se mantiene el HUD debug por si vuelve.
 
 ### 3I. Fondos `bg_*`/`fg_*` y tema por area (subfase propia, tras 3F)
 - [x] 3I.1 Tema por area al cambiar de `Area`: `PlayScene.syncArea` recalcula el grupo con `themeFor(skin, nivel+area, tipo)` y recolorea (1-1 area b = subterraneo, cielo negro). Verificado en el navegador.
-- [ ] 3I.2 Fondos `bg_*`/`fg_*` (2C.4 pendiente) con paletas de tema.
+- [~] 3I.2 Fondos `bg_*`/`fg_*`: el skin NES (0) solo usa rellenos planos de color (ya cubiertos por el cielo del tema, `applySky`); los fondos con parallax (`BackgroundInfo.addBg`, velocidades 0 / .25 / .525 / .8 / 1) son de los demas skins y se **difieren a la Fase 7** (skins/personajes) junto con 2C.4.
 
 ### 3H. Plataformas y resortes
 - [x] 3H.1 `movingPlatform` (`type`, `width`), poleas (`pullyRope*`), resortes (`springRed`/`springGreen`). Ver L10 (cuerda de poleas aproximada; lados del resorte no bloquean).
-- [ ] 3H.2 Canones/Bill Blaster: el suelo ya se dibuja; los proyectiles/spawners se dejan para la Fase 4.
+- [~] 3H.2 Canones/Bill Blaster: el suelo ya se dibuja; los proyectiles/spawners se dejan para la Fase 4.
 
 ## 4. Fuera de alcance de la Fase 3
 Enemigos, jefes (`bowserBridge`, `bowserAxe`), proyectiles y bolas de fuego (Fase 4); audio (Fase 5); menus, seleccion de personaje y HUD final (Fase 6); otros personajes (Fase 7).

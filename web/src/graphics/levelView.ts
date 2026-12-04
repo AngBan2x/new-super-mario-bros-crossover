@@ -140,7 +140,7 @@ export class LevelView {
     bv.animOf = isBrick ? this.animate(img, clip, 'brick', DEL.SLOWEST, this.delays.brick, x, y, 4, undefined, bv)
       : this.animate(img, clip, 'start', DEL.SLOWEST, this.delays.itemBlock, x, y, 4, undefined, bv);
     if (bv.animOf) bv.normal = bv.animOf.imgs.filter((i): i is Phaser.GameObjects.Image => !!i);
-    for (const label of ['hitMoving', 'hitResting', 'hitRestingInvisible'] as const) {
+    for (const label of (isBrick ? ['hitMoving', 'hitResting'] : ['hitMoving', 'hitResting', 'hitRestingInvisible']) as ('hitMoving' | 'hitResting' | 'hitRestingInvisible')[]) {
       const hs = this.sprite(clip, label);
       if (!hs) continue;
       const him = this.put(hs, x, y, DEPTH.block).setVisible(false);

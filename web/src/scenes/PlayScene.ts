@@ -109,6 +109,7 @@ export class PlayScene extends Phaser.Scene {
     this.world = this.play.world;
     this.mario = this.play.mario;
     this.play.onAreaChange = () => this.syncArea();
+    this.play.onTeleport = () => { this.cameraX = Math.max(0, Math.min(this.mario.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W)); };
     this.view = new LevelView(this, this.atlas, this.area, this.world);
     this.actorsView = new ActorsView(this, this.atlas);
     this.start = { ...this.play.start };
