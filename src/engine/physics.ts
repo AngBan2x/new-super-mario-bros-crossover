@@ -1153,7 +1153,7 @@ export function updatePlayerPhysics(
   p.inWater = state.areaType === 'water' || Boolean(state.activeCheats?.waterMode);
 
   // Sophia remaps directional controls to her current surface orientation.
-  const sophiaGeometry = p.type === 'sophia' ? getSophiaGeometry(p) : undefined;
+  let sophiaGeometry = p.type === 'sophia' ? getSophiaGeometry(p) : undefined;
   const mappedDirectionalInput = sophiaGeometry
     ? mapSophiaDirectionalInput(input, sophiaGeometry.orientation)
     : input;
@@ -1462,6 +1462,7 @@ export function updatePlayerPhysics(
         p.jumpsRemaining = Math.max(0, p.maxJumps - 1);
         p.onGround = false;
         p.onPlatform = false;
+        p.sophiaSupport = 'none';
         p.standingPlatformId = undefined;
         p.standingPlatformX = undefined;
         p.standingPlatformY = undefined;
@@ -1484,6 +1485,8 @@ export function updatePlayerPhysics(
         soundManager.playSound('jump');
       }
     }
+
+    if (p.type === 'sophia') sophiaGeometry = getSophiaGeometry(p);
 
     // Apex clamping is resolved after vertical integration below. Checking the
     // previous position here lets the next movement step overshoot the target,
@@ -1535,6 +1538,7 @@ export function updatePlayerPhysics(
         p.sophiaHovering = true;
         p.sophiaHoverEngaged = true;
         p.sophiaHoverTransitionTimer = firstEngagement ? 0.06 : 0;
+        p.sophiaSupport = 'none';
         // LOSE_HOVER_TMR pauses while hover is released and resumes its
         // remaining interval. Only initialize an exhausted timer at the cycle boundary.
         if (p.sophiaHoverDrainTimer <= 0) p.sophiaHoverDrainTimer = 0.3;
@@ -1578,6 +1582,8 @@ export function updatePlayerPhysics(
         p.sophiaHoverRechargeTimer = 2;
       }
     }
+
+    if (p.type === 'sophia') sophiaGeometry = getSophiaGeometry(p);
 
     // Sophia's attached surface constrains the normal axis; gravity must not
     // pull her away from a wall or ceiling. Tangential movement remains active.
