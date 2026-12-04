@@ -508,6 +508,15 @@ describe('Sophia chassis bounce and aiming pose', () => {
     expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(2);
   });
 
+  it('prioritizes the original +4px landing bounce over the periodic +2px surface bounce', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.onGround = true;
+    player.sophiaLandingBounceTimer = 0.06;
+    player.sophiaBaseBounceOffsetY = 2;
+
+    expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(4);
+  });
+
   it('restores the default chassis position when airborne instead of adding a fall offset', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
     player.onGround = false;

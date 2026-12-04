@@ -1674,6 +1674,19 @@ describe('Sophia oriented jump integration', () => {
     expect(player.standingPlatformY).toBeUndefined();
   });
 
+  it('starts the original 60ms +4px chassis bounce when Sophia lands', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.onGround = false;
+    player.y = 430;
+    player.vy = 400;
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+
+    expect(player.onGround).toBe(true);
+    expect(player.sophiaLandingBounceTimer).toBeCloseTo(0.06, 6);
+  });
+
   it('uses Sophia’s 130px jump segment when jumping upward underwater', () => {
     const state = createTestState('sophia');
     const player = state.player;
