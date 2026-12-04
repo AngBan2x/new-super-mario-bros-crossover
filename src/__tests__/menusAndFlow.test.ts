@@ -308,6 +308,10 @@ describe('Sophia hover thrusters', () => {
     const jumpInput = { ...EMPTY_INPUT, jump: true };
 
     updateGameState(st, jumpInput, EMPTY_INPUT, 1 / 60, callbacks);
+    // Sophia's original BASE_VERT_TMR delays takeoff by 60ms.
+    for (let frame = 0; frame < 3; frame++) {
+      updateGameState(st, jumpInput, jumpInput, 1 / 60, callbacks);
+    }
     updateGameState(st, EMPTY_INPUT, jumpInput, 1 / 60, callbacks);
     updateGameState(st, jumpInput, EMPTY_INPUT, 1 / 60, callbacks);
     expect(st.player.sophiaHovering).toBe(true);
