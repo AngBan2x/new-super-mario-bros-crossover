@@ -142,6 +142,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
 
   // HammerWeapon.as is a 10-second attached projectile. It alternates
   // above/side poses every 75ms and kills any enemy touching its hitbox.
+  if (p.dead) p.hammerWeaponTimer = 0;
   if ((p.hammerWeaponTimer ?? 0) > 0) {
     p.hammerWeaponTimer = Math.max(0, (p.hammerWeaponTimer ?? 0) - dt);
     p.hammerWeaponFrameTimer = (p.hammerWeaponFrameTimer ?? 0.075) - dt;
