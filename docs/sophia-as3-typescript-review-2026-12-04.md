@@ -45,7 +45,21 @@ These are coverage gaps, not assertions that the implementation is necessarily w
 
 ## Corrections in this pass
 
-No additional runtime discrepancy was changed in this source-review slice. The meter clamp is behavior-preserving for the valid 0–8 fuel domain, and changing it would be speculative. The next code changes should be made only when a specific AS3/TypeScript divergence is isolated and paired with a deterministic regression.
+### Homing missile deactivation — confirmed divergence and fix
+
+`SophiaBullet.verifyEnemyToTrack()` calls `deactivateMissile()` when its target is lost and no replacement is available. `deactivateMissile()` sets `stopAnim`, switches to the inactive frame/state, and starts the 2,000 ms expiry timer. While inactive, `updateStats()` does not advance homing acceleration or position. If a target becomes available before expiry, `reactivateMissile()` resumes tracking.
+
+The TypeScript implementation previously incremented the expiry timer but still integrated the last `vx`/`vy`, causing the missile to coast during its inactive window. This contradicted the AS3 lifecycle and could move a missile away from its original location before reacquisition.
+
+Correction: position integration now occurs only while a valid target is being tracked. On deactivation the last velocity is retained, but the missile remains stationary until reacquisition or the 2,000 ms expiry.
+
+Regression: the prior coasting test was inverted to assert fixed position, retained velocity, cleared target and advancing inactive timer.
+
+Commits:
+- `291c1ca` — test: assert original Sophia homing missile deactivation.
+- `a6c81a5` — fix: freeze inactive Sophia homing missiles.
+
+The earlier statement that this review slice had no runtime correction is superseded by this confirmed finding.
 
 ## Verification status
 
