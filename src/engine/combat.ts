@@ -18,7 +18,7 @@ import { damageEnemy } from './enemies';
 import { InputSnapshot, isJustPressed } from './input';
 import { nextUid } from './levels';
 import { aabbOverlap, getHeroCollisionBounds, damagePlayer, hitBlockFromBelow, isSolidAt } from './physics';
-import { getSophiaCannonAim, getSophiaTripleMissileRotation } from './sophia';
+import { getSophiaBulletRotation, getSophiaCannonAim, getSophiaTripleMissileRotation } from './sophia';
 
 function isSophiaHomingTargetEligible(state: GameState, enemy: GameState['enemies'][number]): boolean {
   // SophiaBullet.getEnemyToTrack() accepts every on-screen Enemy unless stopHit
@@ -974,7 +974,7 @@ export function handlePlayerCombat(
         bounces: 0,
         gravityScale: 0,
         properties: [],
-        rotationDeg: Math.atan2(aim.y, aim.x) * 180 / Math.PI,
+        rotationDeg: getSophiaBulletRotation(p, aim),
       });
       break;
     }
@@ -1114,16 +1114,24 @@ export function updateProjectiles(state: GameState, dt: number): void {
       (pr.kind === 'sophia_bullet' || pr.kind === 'sophia_hyper' || pr.kind === 'sophia_crusher') &&
       !isPassThrough
     ) {
-      // Non-missile Sophia shots collide with non-brick terrain. Intact bricks
-      // are registered by Projectile but hitGround() deliberately ignores them.
+      // SophiaBullet registers HT_BRICK as well as ordinary terrain. ItemBlock
+      // receives confirmed projectile hits in the original, so activate its
+      // contained item and consume the shot instead of letting it pass through.
       const boxLeft = pr.x - pr.width / 2;
       const boxTop = pr.y - pr.height / 2;
       const tileHits = findOverlappingSolidTiles(state, boxLeft, boxTop, pr.width, pr.height);
-      const hitNonBrick = tileHits.some(hit => {
+      const blockHits = tileHits.filter(hit => {
+        const tile = state.tiles[hit.row]?.[hit.col];
+        return tile?.kind === 'brick' || tile?.kind === 'qblock';
+      });
+      for (const hit of blockHits) {
+        hitBlockFromBelow(state, hit.col, hit.row, false);
+      }
+      const hitTerrain = tileHits.some(hit => {
         const tile = state.tiles[hit.row]?.[hit.col];
         return tile?.kind !== 'brick' && tile?.kind !== 'qblock';
       });
-      if (hitNonBrick) {
+      if (blockHits.length > 0 || hitTerrain) {
         spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
         state.projectiles.splice(i, 1);
         continue;
