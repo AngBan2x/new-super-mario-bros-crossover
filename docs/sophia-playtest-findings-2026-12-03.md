@@ -266,3 +266,5 @@ This injector is a QA-only tool; it does not add pickups to campaign levels or a
 ### Máscara invisible de los proyectiles Sophia
 
 - El SWF exporta `SkinMask` como subclip del símbolo `SophiaBullet`. `CustomMovieClip.as` asigna ese objeto como `DisplayObject.mask` del sibling anterior; Flash no lo dibuja como contenido. El renderer web estaba dibujándolo como un cuadrado al rotar misiles. Ahora `SkinMask` se excluye globalmente del renderizado, como exige la semántica de máscaras de Flash, con regresión para `SophiaBullet`.
+
+- La misma revisión del SWF confirmó que `HRect` es geometría de colisión (CustomMovieClip.as lo convierte en `HitRectangle` y no lo rasteriza). También se excluye del dibujo; ambos subclips (`SkinMask` y `HRect`) quedan fuera de la escena visible.

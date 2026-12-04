@@ -152,6 +152,7 @@ export function resolveVisibleLayersForClip(
   // CustomMovieClip.as assigns SkinMask as a DisplayObject.mask; Flash never
   // renders the mask object itself. Keep the mask-only subclip out of the canvas.
   hiddenSubClips.add('SkinMask');
+  hiddenSubClips.add('HRect');
   const label = frameLabel || '';
 
   if (clipName === 'Mario' || clipName === 'Luigi') {

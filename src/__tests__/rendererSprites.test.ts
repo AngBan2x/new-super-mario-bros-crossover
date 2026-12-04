@@ -4,7 +4,9 @@ import { getFlagpoleFlagFrame } from '../engine/renderer';
 
 describe('AS3 CustomMovieClip layer & subClip visibility parity', () => {
   it('does not render the SkinMask subclip used only as a Flash display mask', () => {
-    expect(resolveVisibleLayersForClip('SophiaBullet', 'missile').hiddenSubClips.has('SkinMask')).toBe(true);
+    const hidden = resolveVisibleLayersForClip('SophiaBullet', 'missile').hiddenSubClips;
+    expect(hidden.has('SkinMask')).toBe(true);
+    expect(hidden.has('HRect')).toBe(true);
   });
 
 
