@@ -1684,6 +1684,7 @@ describe('Sophia oriented jump integration', () => {
     player.sophiaHovering = true;
     player.sophiaHoverEngaged = true;
     player.sophiaJumpReleased = false;
+    player.jumpRise = true;
 
     updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 0.05, NOOP_CALLBACKS);
 
