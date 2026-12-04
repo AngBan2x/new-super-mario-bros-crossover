@@ -109,3 +109,12 @@ Se añadieron dos pruebas: agotamiento del último punto sin borrar el estado co
 - Auditoría detallada: `docs/sophia-hover-lifecycle-audit-2026-12-04.md`.
 
 La transición visual exacta de ruedas/sonido, daño, agua, tuberías y cambio de nivel siguen pendientes de comprobación visual y de secuencia completa; no se declara paridad total.
+
+## Interrupción del hover por agua
+
+Se añadió una regresión de entrada en agua: el estado del área (`areaType: water`) debe cancelar la propulsión y el estado comprometido de hover, activar la pose de salida de 60 ms y dejar de consumir el temporizador de drenaje. No se requirió corrección de runtime.
+
+- Commit: `76b6a58` — `test: cover Sophia hover water deactivation`.
+- Validación local: 8 archivos y 295 pruebas; `tsc --noEmit` y `vite build` correctos.
+
+La auditoría también identificó una dependencia de audio sin resolver: el original solicita `SophiaHoverSnd` como efecto en bucle, pero el recurso `SmbcSounds.swf` no está disponible en el repositorio/archivos examinados y el port no tiene ese cue. No se añadió un sonido aproximado; queda pendiente recuperar y verificar el recurso original.

@@ -36,3 +36,16 @@ No se encontró una discrepancia de runtime demostrable en el agotamiento ni en 
 - Verificar transición de rueda y sonido al entrar/salir de hover, agotarse el combustible y entrar en agua.
 - Comprobar interrupciones por daño, muerte, tuberías, cambio de nivel y fin de nivel, verificando pausa/reinicio de ambos temporizadores.
 - Comparar el indicador visual de combustible con `SophiaHoverBar.updateDisplay()` en cada evento de 300/2000 ms.
+
+## Entrada en agua
+
+El original `Sophia.enterWater()` termina el modo comprometido llamando a `deactivateHoverMode()`. En el port, el estado de agua se deriva de `state.areaType === 'water'`; la rama Sophia llama a `deactivateSophiaHover()`, borra `sophiaHovering` y `sophiaHoverEngaged`, y activa la pose de salida durante 60 ms. Se añadió una regresión que configura el área como agua y comprueba esos estados, la transición de salida y que el temporizador de drenaje no siga consumiéndose.
+
+Commit: `76b6a58` — `test: cover Sophia hover water deactivation`.
+
+## Sonido de hover: recurso pendiente de verificación
+
+- `Sophia.as` define `SN_HOVER` como `SoundNames.SFX_SOPHIA_HOVER` y solicita `SND_MNGR.playSound(SN_HOVER)` al iniciar hover; `stopHoverSound()` se llama al soltar, agotar o desactivar.
+- `SoundNames.as` declara `SophiaHoverSnd`. `SoundInfo.as` contiene una referencia `Embed` a `SmbcSounds.swf` y la clasifica como `LoopingSoundEffect`, pero esas líneas están comentadas en el checkout.
+- El port no declara un `sophiaHover` en `SoundCue` ni un buffer correspondiente. Tampoco están presentes `SmbcSounds.swf` o `SophiaHoverSnd` en el repositorio ni entre los SFX extraídos (12 archivos).
+- No se ha fabricado un efecto sustitutivo: falta localizar y verificar el recurso original y confirmar su disponibilidad en el build publicado. La paridad del audio de hover queda abierta; el comportamiento de estado y temporizadores sí tiene cobertura.
