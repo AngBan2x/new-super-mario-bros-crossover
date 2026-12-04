@@ -17,7 +17,7 @@ import {
   spawnStarBurst,
 } from './effects';
 import { InputSnapshot, isJustPressed } from './input';
-import { cancelSophiaWallTransition, detachSophiaFromCeiling, detachSophiaFromSurface, setSophiaGeometry, attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, evaluateSophiaGroundContact, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaVerticalWallClimb, getSophiaGeometry, getSophiaWheelFrameDelay, getSophiaWorldHitbox, getSophiaWallPlatformTransition, mapSophiaDirectionalInput, startSophiaWallTransition, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
+import { cancelSophiaWallTransition, detachSophiaFromCeiling, detachSophiaFromSurface, setSophiaGeometry, attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, evaluateSophiaGroundContact, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaVerticalWallClimb, getSophiaGeometry, getSophiaWheelFrameDelay, getSophiaWorldHitbox, getSophiaWallPlatformTransition, mapSophiaDirectionalInput, SOPHIA_MAIN_HITBOX_LOCAL, startSophiaWallTransition, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
 import { nextUid } from './levels';
 
 export interface PhysicsCallbacks {
@@ -37,6 +37,31 @@ export function aabbOverlap(
   bh: number
 ): boolean {
   return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+}
+
+/** Port Sophia.checkDropFromWall(true): refuse detachment if the floor pose overlaps visible ground. */
+function canSophiaDropFromWall(state: GameState, player: HeroEntity): boolean {
+  const geometry = getSophiaGeometry(player);
+  if (!geometry.vertical) return true;
+
+  const width = SOPHIA_MAIN_HITBOX_LOCAL.right - SOPHIA_MAIN_HITBOX_LOCAL.left;
+  const height = SOPHIA_MAIN_HITBOX_LOCAL.bottom - SOPHIA_MAIN_HITBOX_LOCAL.top;
+  const left = geometry.orientation === 'left-wall' ? player.x : player.x - width;
+  const top = player.y - height / 2;
+  const right = left + width;
+  const bottom = top + height;
+  const centerX = left + width / 2;
+  const points = geometry.orientation === 'left-wall'
+    ? [
+        { x: centerX, y: top }, { x: centerX, y: bottom },
+        { x: right, y: top }, { x: right, y: bottom },
+      ]
+    : [
+        { x: centerX, y: top }, { x: centerX, y: bottom },
+        { x: left, y: bottom }, { x: left, y: top },
+      ];
+
+  return points.every(point => !getSophiaVisibleGridGround(state, point));
 }
 
 export function isSolidTileKind(kind: string, includeHidden = false, revealed = true): boolean {
@@ -1658,7 +1683,8 @@ export function updatePlayerPhysics(
         p.upgrades.includes('UPG_hover') &&
         !p.inWater &&
         !springActive &&
-        (p.hoverFuel > 0 || starPowered || infiniteAmmo)
+        (p.hoverFuel > 0 || starPowered || infiniteAmmo) &&
+        canSophiaDropFromWall(state, p)
       ) {
         // Sophia.pressJmpBtn() enters hoverTrans only on the first engagement.
         const firstEngagement = !p.sophiaHoverEngaged;

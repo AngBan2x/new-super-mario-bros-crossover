@@ -2437,6 +2437,25 @@ describe('Sophia automatic flagpole walk', () => {
 
 
 describe('Sophia hover and projectile parity regressions', () => {
+  it('refuses Sophia wall-hover detachment when the floor pose is blocked', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    setSophiaGeometry(player, 'left-wall', 'left-wall', 1, false);
+    player.x = 100;
+    player.y = 100;
+    player.onGround = false;
+    player.sophiaJumpReleased = true;
+    player.upgrades.push('UPG_hover');
+    // The original prospective floor HRect's right-top corner is obstructed.
+    state.tiles[2][4] = makeTile('ground');
+
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.sophiaHovering).toBe(false);
+    expect(player.sophiaHoverEngaged).toBe(false);
+    expect(getSophiaGeometry(player).orientation).toBe('left-wall');
+  });
+
   it('detaches Sophia from a wall into an airborne floor pose when hover engages', () => {
     const state = createTestState('sophia');
     const player = state.player;
