@@ -505,14 +505,19 @@ describe('SWF hRect hitboxes & collision physics', () => {
     player.jumpRise = true;
     player.sophiaJumpTargetX = 230;
     player.vx = 400;
-    state.tiles[5][3] = makeTile('ground');
-    state.tiles[6][3] = makeTile('ground');
+    const before = getHeroCollisionBounds(player);
+    const contactCol = Math.floor((before.right + 400 / 60) / TILE_SIZE);
+    const firstRow = Math.floor((before.top + 3) / TILE_SIZE);
+    const lastRow = Math.floor((before.bottom - 3) / TILE_SIZE);
+    for (let row = firstRow; row <= lastRow; row++) {
+      state.tiles[row][contactCol] = makeTile('ground');
+    }
 
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
 
     expect(player.sophiaOrientation).toBe('right-wall');
     expect(player.sophiaSupport).toBe('right-wall');
-    expect(player.y).toBe(184);
+    expect(player.y).toBe((firstRow + 1) * TILE_SIZE - 8);
     expect(player.jumpRise).toBe(false);
     expect(player.sophiaJumpTargetX).toBeUndefined();
     expect(player.vx).toBe(0);
