@@ -1117,3 +1117,58 @@ describe('Sophia wall-jump impulse', () => {
     expect(getSophiaWallJumpMotion('right-wall', 200)).toEqual({ vx: -400, targetX: 70 });
   });
 });
+
+describe('Sophia vertical wall transition parity matrix', () => {
+  const supportAt = (x: number, y: number) => (point: { x: number; y: number }) =>
+    point.x === x && point.y === y
+      ? { left: x, top: y, right: x + 32, bottom: y + 32 }
+      : null;
+
+  it.each([
+    ['left-wall', -1, 'floor', 64, 192, { up: true, down: false, left: true, right: false }],
+    ['left-wall', 1, 'ceiling', 64, 160, { up: false, down: true, left: false, right: true }],
+    ['right-wall', -1, 'floor', 128, 192, { up: true, down: false, left: true, right: false }],
+    ['right-wall', 1, 'ceiling', 128, 160, { up: false, down: true, left: false, right: true }],
+  ] as const)(
+    'uses the inverted %s transition while moving %s',
+    (orientation, velocityY, target, supportX, supportY, input) => {
+      const result = evaluateSophiaVerticalWallClimb({
+        orientation,
+        x: 100,
+        y: 190,
+        centerY: supportY + 16,
+        velocityY: velocityY * 185,
+        scaleX: velocityY as 1 | -1,
+        checkZeroVelocity: false,
+        input,
+        getVisibleGround: supportAt(supportX, supportY),
+      });
+
+      expect(result).toMatchObject({ transition: target, path: 'inverted' });
+    }
+  );
+
+  it.each([
+    ['left-wall', -1, 'ceiling', 96, 160, { up: true, down: false, left: true, right: false }],
+    ['left-wall', 1, 'floor', 96, 192, { up: false, down: true, left: false, right: true }],
+    ['right-wall', -1, 'ceiling', 96, 160, { up: true, down: false, left: true, right: false }],
+    ['right-wall', 1, 'floor', 96, 192, { up: false, down: true, left: false, right: true }],
+  ] as const)(
+    'uses the normal %s transition while moving %s',
+    (orientation, velocityY, target, supportX, supportY, input) => {
+      const result = evaluateSophiaVerticalWallClimb({
+        orientation,
+        x: 100,
+        y: 190,
+        centerY: supportY + (velocityY < 0 ? 54 : 6),
+        velocityY: velocityY * 185,
+        scaleX: velocityY as 1 | -1,
+        checkZeroVelocity: false,
+        input,
+        getVisibleGround: supportAt(supportX, supportY),
+      });
+
+      expect(result).toMatchObject({ transition: target, path: 'normal' });
+    }
+  );
+});
