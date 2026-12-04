@@ -85,7 +85,7 @@ Orden sugerido (cada una deja el juego jugable y con pruebas; las dependencias e
 - [ ] 3I.2 Fondos `bg_*`/`fg_*` (2C.4 pendiente) con paletas de tema.
 
 ### 3H. Plataformas y resortes
-- [ ] 3H.1 `movingPlatform` (`type`, `width`), poleas (`pullyRope*`), resortes (`springRed`/`springGreen`).
+- [x] 3H.1 `movingPlatform` (`type`, `width`), poleas (`pullyRope*`), resortes (`springRed`/`springGreen`). Ver L10 (cuerda de poleas aproximada; lados del resorte no bloquean).
 - [ ] 3H.2 Canones/Bill Blaster: el suelo ya se dibuja; los proyectiles/spawners se dejan para la Fase 4.
 
 ## 4. Fuera de alcance de la Fase 3

@@ -112,6 +112,7 @@ export class Game {
   step(dt: number, input: Input): void {
     if (this.stage !== 'play') input = this.sequenceInput();
     this.tryFire(input);
+    if (!this.transfer?.frozen && !this.mario.freezesWorld) this.world.advancePlatforms(dt);
     if (!this.transfer?.frozen) this.mario.step(dt, input);
     this.stepTransfer(dt, input);
     this.checkHalfway();
@@ -167,6 +168,7 @@ export class Game {
   }
 
   private hookWorld(world: World): void {
+    world.initPlatforms(this.difficulty);
     world.itemSpawner = (item, block) => {
       const kind = pickupKindFor(item, this.mario.power === 'big');
       if (kind) world.add(new Pickup(kind, block));
@@ -288,12 +290,17 @@ export class Game {
   }
 
   /** Level.loadArea: swaps the area (keeping each visited area's world) and places Mario at the matching exit. */
+  /** Areas Mario has left at least once (re-entering them rebuilds the level in the original). */
+  private leftAreas = new Set<string>();
+
   changeArea(id: string, exit: number): void {
     this.worlds.set(this.areaId, this.world);
+    if (id !== this.areaId) this.leftAreas.add(this.areaId);
     const area = this.areas.get(id)!;
     let world = this.worlds.get(id);
     if (!world) { world = new World(area, this.state); this.hookWorld(world); this.worlds.set(id, world); }
-    else if (world.castle) {
+    else if (world.castle && this.leftAreas.has(id)) {
+      // Level.rebuildLevel: an area that was left before is rebuilt, which places the castle flag differently.
       const ex = world.byKind('levelExit')[0];
       if (ex) world.castle = new CastleFlag(ex.x, ex.y, area.rows);
     }
@@ -341,7 +348,7 @@ export class Game {
   /** Rebuilds the world and puts Mario at the start position with a fresh clock. */
   restart(): void {
     // Level.reloadLevel: the halfway area if the checkpoint counts, else the main area; all areas are rebuilt.
-    this.worlds.clear(); this.transfer = null; this.warpTo = null;
+    this.worlds.clear(); this.leftAreas.clear(); this.transfer = null; this.warpTo = null;
     const useHw = this.shouldStartAtCheckpoint && this.areas.has(this.hwArea);
     this.areaId = useHw ? this.hwArea : this.mainArea;
     this.area = this.areas.get(this.areaId) ?? this.area;

@@ -2,12 +2,13 @@ import Phaser from 'phaser';
 import type { Actor } from '../core/actors.ts';
 import { FlyingCoin, CoinExplosion, ScorePop, BrickPiece, Fireball } from '../core/actors.ts';
 import { Pickup } from '../core/pickups.ts';
+import { MovingPlatform, Spring } from '../core/platforms.ts';
 import type { World } from '../core/world.ts';
 import { Atlas } from './atlas.ts';
 import { DEL, timerPeriod } from '../core/animTiming.ts';
 
 /** Depths: above blocks (3) and Mario, except coins that are still inside their block (behind the ground). */
-const DEPTH = { behindGround: 1.9, pickup: 5, effect: 12 } as const;
+const DEPTH = { rope: 1.5, platform: 4, behindGround: 1.9, pickup: 5, effect: 12 } as const;
 
 interface View { show(a: Actor): void; destroy(): void }
 
@@ -20,7 +21,7 @@ export class ActorsView {
 
   sync(world: World): void {
     this.seen.clear();
-    for (const a of world.actors) {
+    for (const a of [...world.platforms, ...world.springs, ...world.actors]) {
       if (a.removed) continue;
       this.seen.add(a.id);
       let v = this.views.get(a.id);
@@ -36,6 +37,8 @@ export class ActorsView {
     if (a instanceof FlyingCoin) return this.frames(a, 'FlyingCoinMc', 0, 5, DEL.FAST);
     if (a instanceof CoinExplosion) return this.frames(a, 'CoinExplosionMc', 0, 8, 0);
     if (a instanceof Pickup) return a.kind === 'fireFlower' ? this.frames(a, 'FireFlowerMc', 0, 5, DEL.FAST) : this.frames(a, 'MushroomMc', a.kind === 'oneUp' ? 10 : 0, 5, DEL.SLOW);
+    if (a instanceof MovingPlatform) return this.platform(a);
+    if (a instanceof Spring) return this.spring(a);
     if (a instanceof Fireball) return this.fireball();
     if (a instanceof ScorePop) return this.score(a);
     if (a instanceof BrickPiece) return this.piece(a);
@@ -65,6 +68,36 @@ export class ActorsView {
           .setDepth(act instanceof FlyingCoin && act.behindGround || act instanceof Pickup && act.inBox ? DEPTH.behindGround : act instanceof Pickup ? DEPTH.pickup : DEPTH.effect);
       },
       destroy: () => { for (const i of imgs) i?.destroy(); },
+    };
+  }
+
+  /** PlatformMc `normal-N` (N = width in half tiles) plus the pulley rope, a 2 px line from the wheel down to the platform. */
+  private platform(p: MovingPlatform): View {
+    const sp = this.atlas.spriteByLabel('PlatformMc', `normal-${p.units}`);
+    const im = sp ? this.scene.add.image(0, 0, sp.tex, sp.frame).setOrigin(0).setDepth(DEPTH.platform) : null;
+    const rope = p.pulley || p.platType === 'PullyFalling' ? this.scene.add.rectangle(0, 0, 2, 1, p.ropePink ? 0xf8a0b8 : 0xb8b8b8).setOrigin(0).setDepth(DEPTH.rope) : null;
+    return {
+      show: (act) => {
+        const a = act as MovingPlatform;
+        if (im && sp) im.setPosition(Math.round(a.x + sp.offX), Math.round(a.y + sp.offY));
+        if (rope) { rope.setVisible(!!a.pulley); rope.setPosition(Math.round(a.ropeX) - 1, Math.round(a.ropeTop)).setSize(2, Math.max(1, Math.round(a.y - a.ropeTop))); }
+      },
+      destroy: () => { im?.destroy(); rope?.destroy(); },
+    };
+  }
+
+  /** SpringRedMc / SpringGreenMc: frame chosen by the spring (compression animation), drawn at the tile like in the original. */
+  private spring(sp: Spring): View {
+    const clip = sp.green ? 'SpringGreenMc' : 'SpringRedMc';
+    const imgs = [0, 1, 2, 3, 4, 5].map((i) => { const s = this.atlas.sprite(clip, i); return s ? { im: this.scene.add.image(0, 0, s.tex, s.frame).setOrigin(0).setVisible(false).setDepth(DEPTH.platform), s } : null; });
+    let shown = -1;
+    return {
+      show: (act) => {
+        const a = act as Spring;
+        if (a.frame !== shown) { imgs[shown]?.im.setVisible(false); shown = a.frame; }
+        const o = imgs[shown]; if (o) o.im.setVisible(true).setPosition(Math.round(a.x + o.s.offX), Math.round(a.y + o.s.offY));
+      },
+      destroy: () => { for (const o of imgs) o?.im.destroy(); },
     };
   }
 

@@ -6,8 +6,10 @@ import type { Area } from './levelParser.ts';
 import { buildEntities, type EntityKind, type LevelEntity } from './levelEntities.ts';
 import { GameState } from './gameState.ts';
 import { initBlocks, updateBlock } from './blocks.ts';
-import type { Actor } from './actors.ts';
+import { FlyingCoin, type Actor } from './actors.ts';
 import { Pickup } from './pickups.ts';
+import { buildPlatforms, Spring, type MovingPlatform, type Pulley } from './platforms.ts';
+import type { Difficulty } from './levelParser.ts';
 import { buildFlag, type CastleFlag, type FlagPole } from './flag.ts';
 
 export class World {
@@ -21,6 +23,10 @@ export class World {
   castle: CastleFlag | null;
   /** Called when a block releases a non-coin item (Phase 3D plugs the pickups in here). */
   itemSpawner?: (item: string, block: LevelEntity) => void;
+  /** Moving platforms (not in `actors`: they step before Mario) and their pulley pairs. */
+  platforms: MovingPlatform[] = [];
+  pulleys: Pulley[] = [];
+  springs: Spring[] = [];
   private readonly solidCount: Uint8Array;
   private readonly blocks = new Map<number, LevelEntity>();
   /** Loose coins of the map (3C.4), for fast overlap checks. */
@@ -38,6 +44,22 @@ export class World {
     this.pole = f.pole; this.castle = f.castle;
     this.coins = this.entities.filter((e) => e.kind === 'coin');
     for (const e of this.coins) this.coinCells.set(e.row * area.cols + e.col, e);
+  }
+
+  private platformsReady = false;
+  initPlatforms(difficulty: Difficulty): void {
+    if (this.platformsReady) return;
+    this.platformsReady = true;
+    const b = buildPlatforms(this.entities, this.area, difficulty);
+    this.platforms = b.platforms; this.pulleys = b.pulleys;
+    this.springs = this.entities.filter((e) => e.kind === 'spring').map((e) => new Spring(e));
+  }
+
+  /** Moves every platform (pulleys first); runs before Mario steps so he can be carried. */
+  advancePlatforms(dt: number): void {
+    for (const p of this.pulleys) p.drive(dt);
+    for (const p of this.platforms) p.advance(dt);
+    if (this.platforms.some((p) => p.removed)) this.platforms = this.platforms.filter((p) => !p.removed);
   }
 
   coinAt(col: number, row: number): LevelEntity | undefined { return this.coinCells.get(row * this.area.cols + col); }
@@ -76,7 +98,16 @@ export class World {
   spawnItem(item: string, block: LevelEntity): void { this.itemSpawner?.(item, block); }
 
   /** Block.hitObjectsAbove: things standing on a bounced/broken block react (pickups hop). */
-  hitObjectsAbove(block: LevelEntity): void { for (const a of this.actors) if (a instanceof Pickup && !a.removed) a.onBlockHit(block); }
+  hitObjectsAbove(block: LevelEntity): void {
+    for (const a of this.actors) if (a instanceof Pickup && !a.removed) a.onBlockHit(block);
+    // Coin.gBounceHit: a loose coin standing on the block is collected as a flying coin (counts like any coin).
+    const coin = this.coinAt(block.col, block.row - 1);
+    if (coin && !coin.removed) {
+      this.remove(coin);
+      this.add(new FlyingCoin(coin.x, coin.y));
+      this.state.addCoin();
+    }
+  }
 
   add(e: LevelEntity | Actor): void {
     if ('col' in e) {
@@ -116,6 +147,7 @@ export class World {
     // Actors may add new actors while updating: iterate by index so new ones start next step.
     const n = this.actors.length;
     for (let i = 0; i < n; i++) { const a = this.actors[i]!; if (!a.removed) a.update(dt, this); }
+    for (const sp of this.springs) sp.update(dt, this);
     if (deadE) this.purge(this.entities);
     if (this.actors.some((a) => a.removed)) this.purge(this.actors);
   }

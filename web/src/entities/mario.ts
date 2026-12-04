@@ -3,6 +3,7 @@ import { TILE } from '../core/tiles.ts';
 import { World } from '../core/world.ts';
 import type { BrickState } from '../core/blocks.ts';
 import type { Area } from '../core/levelParser.ts';
+import { Spring, type MovingPlatform } from '../core/platforms.ts';
 
 /**
  * Fisica de Mario portada de MarioBase.as / Mario.as (unidades originales: px y px/s, tile = 32 px).
@@ -57,6 +58,12 @@ export class Mario {
   x = 0; y = 0; vx = 0; vy = 0;
   facing: 1 | -1 = 1;
   onGround = false;
+  /** Platform Mario stood on at the end of the last step (carried along on the next one). */
+  private standingOn: MovingPlatform | Spring | null = null;
+  /** Spring state (Character.springBoost): a jump press while compressing a spring boosts the launch. */
+  springBoost = false;
+  onSpring = false;
+  private prevStanding: MovingPlatform | Spring | null = null;
   /** Pared invisible izquierda (borde izquierdo de la camara). null = desactivada. */
   wallX: number | null = null;
   /** true si la pared lo dejo atrapado contra un solido en este paso (aplastado). */
@@ -116,7 +123,7 @@ export class Mario {
   }
   /** Teleports Mario (new area) keeping power, state and facing. */
   relocate(x: number, y: number): void {
-    Object.assign(this, { x, y, vx: 0, vy: 0, onGround: false, visible: true, phase: 'normal', pipeMode: null, pipeDone: false, phaseTime: 0 });
+    Object.assign(this, { x, y, vx: 0, vy: 0, onGround: false, standingOn: null, visible: true, phase: 'normal', pipeMode: null, pipeDone: false, phaseTime: 0 });
   }
 
   get hitW(): number { return this.currentHit().w; }
@@ -240,9 +247,45 @@ export class Mario {
     if (this.crouching && this.onGround) inp = { ...inp, left: false, right: false };
     this.horizontal(dt, inp);
     this.vertical(dt, inp);
+    this.carry();
     this.moveX(dt);
     this.moveY(dt);
   }
+
+  /** A platform moves its rider with it (Platform.as moves whoever stands on it). */
+  private carry(): void {
+    const p = this.standingOn;
+    if (!p || p.removed || !(p instanceof Spring ? this.world.springs.includes(p) : this.world.platforms.includes(p))) { this.standingOn = null; return; }
+    if (this.vy < 0) return;
+    this.x += p.dx;
+    this.y = p.top;
+    if (p instanceof Spring) this.x = p.sprX;
+  }
+
+  /** One-way landing on moving platforms (AnimatedObject.groundBelow platform branch); returns the landing y or null. */
+  private landOnPlatform(prevY: number, ny: number): number | null {
+    if (this.vy < 0) return null;
+    const l = this.x - this.hitW / 2, r = this.x + this.hitW / 2;
+    for (const p of this.world.platforms) {
+      if (r <= p.left || l >= p.right) continue;
+      const tol = 4 + Math.abs(p.dy);
+      if (prevY <= p.top + tol && ny >= p.top - 1e-6 || prevY === p.top) { p.charOnPlat = true; this.standingOn = p; return p.top; }
+    }
+    for (const sp of this.world.springs) {
+      if (r <= sp.left || l >= sp.right) continue;
+      if (prevY <= sp.top + 20 && ny >= sp.top - 1e-6 || prevY === sp.top) {
+        // groundBelow, spring branch: Mario is held in place (vx = 0, x kept) while it compresses; he is not "on ground" (no jumping).
+        if (this.prevStanding !== sp) { sp.sprVX = this.vx; sp.sprX = this.x; }
+        this.vx = 0; this.x = sp.sprX;
+        sp.bounce(this); this.standingOn = sp; this.onSpring = true;
+        return sp.top;
+      }
+    }
+    return null;
+  }
+
+  /** Called by the spring when it launches Mario (Character.springLaunch). */
+  springLaunched(): void { this.standingOn = null; this.onSpring = false; this.jumpRise = false; this.frictionY = false; }
 
   private updateCrouch(i: Input): void {
     if (this.power !== 'big') {
@@ -307,6 +350,7 @@ export class Mario {
       this.releasedJump = true;
       if (this.y <= this.jumpEndMin) { this.frictionY = true; this.jumpRise = false; }
     }
+    if (i.jump && !this.jumpHeld && this.onSpring) this.springBoost = true;
     this.jumpHeld = i.jump;
 
     if (!this.onGround && this.jumpRise) {
@@ -351,6 +395,7 @@ export class Mario {
   }
 
   private moveY(dt: number): void {
+    this.prevStanding = this.standingOn; this.standingOn = null; this.onSpring = false;
     let ny = this.y + this.vy * dt;
     this.onGround = false;
     const hw = this.hitW, hh = this.hitH;
@@ -375,6 +420,11 @@ export class Mario {
         }
       }
     }
+    if (!this.onGround) {
+      const py = this.landOnPlatform(this.y, ny);
+      if (py !== null) { ny = py; this.vy = 0; this.onGround = !this.onSpring; }
+    }
+    if (!this.onSpring) this.springBoost = false;
     this.y = ny;
   }
 }

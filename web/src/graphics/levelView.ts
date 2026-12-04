@@ -29,6 +29,8 @@ export class LevelView {
   private blockViews: BlockView[] = [];
   private flagViews: { imgs: Phaser.GameObjects.Image[]; baseY: number[] } | null = null;
   private castleImgs: (Phaser.GameObjects.Image | null)[] = [];
+  /** Drawn castles (scenery `castle*`): their sprites are opaque sky blue between the merlons, so the flag only shows above their top edge. */
+  private castles: { x0: number; x1: number; top: number }[] = [];
   private coinViews: { e: LevelEntity; imgs: Phaser.GameObjects.Image[]; done: boolean }[] = [];
   private objs: Phaser.GameObjects.Image[] = [];
   /** etiquetas pedidas que no existen en el atlas (para pruebas y depuracion) */
@@ -80,13 +82,14 @@ export class LevelView {
     return a;
   }
 
-  private put(s: Sprite, x: number, y: number, depth: number): Phaser.GameObjects.Image {
+  private put(s: Sprite, x: number, y: number, depth: number, castle = false): Phaser.GameObjects.Image {
+    if (castle) this.castles.push({ x0: x + s.offX, x1: x + s.offX + s.w, top: y + s.offY });
     const img = this.scene.add.image(x + s.offX, y + s.offY, s.tex, s.frame).setOrigin(0).setDepth(depth);
     this.objs.push(img);
     return img;
   }
 
-  destroy(): void { for (const o of this.objs) o.destroy(); this.objs = []; this.anim = []; this.blockViews = []; this.coinViews = []; this.flagViews = null; this.castleImgs = []; }
+  destroy(): void { for (const o of this.objs) o.destroy(); this.objs = []; this.anim = []; this.blockViews = []; this.coinViews = []; this.flagViews = null; this.castleImgs = []; this.castles = []; }
 
   private sameGround(cell: Cell | undefined, base: string): boolean {
     if (!cell) return false;
@@ -182,6 +185,12 @@ export class LevelView {
       if (!im) return;
       const s = this.atlas.sprite('CastleFlagMc', i)!;
       im.setVisible(i === f).setPosition(Math.round(cf.x + s.offX), Math.round(cf.y + s.offY));
+      // The castle sprite has an opaque sky-blue background, so the rising flag is hidden by it until it clears the castle's top edge.
+      const castle = this.castles.find((c) => cf.x + TILE / 2 >= c.x0 && cf.x + TILE / 2 <= c.x1);
+      if (castle) {
+        const h = Math.min(im.height, Math.max(0, Math.round(castle.top) - im.y));
+        if (h <= 0) im.setVisible(false); else im.setCrop(0, 0, im.width, h);
+      }
     });
   }
 
@@ -240,7 +249,7 @@ export class LevelView {
         // La bandera cuelga a la izquierda del asta: FlagPole.rcvFlag() hace flag.x = nx - TILE, con nx = celda + TILE/2.
         const fx = n === 'flag' ? x - TILE / 2 : x;
         s = this.atlas.spriteByLabel('SceneryMc', n);
-        if (s) { const img = this.put(s, fx, y, DEPTH.scenery); if (n === 'flag') { const a = this.animate(img, 'SceneryMc', 'flag', DEL.SLOWEST, 0, fx, y, 0, 'flagEnd'); const imgs = (a ? a.imgs : [img]).filter((i): i is Phaser.GameObjects.Image => !!i); this.flagViews = { imgs, baseY: imgs.map((i) => i.y) }; } }
+        if (s) { const img = this.put(s, fx, y, DEPTH.scenery, n.startsWith('castle')); if (n === 'flag') { const a = this.animate(img, 'SceneryMc', 'flag', DEL.SLOWEST, 0, fx, y, 0, 'flagEnd'); const imgs = (a ? a.imgs : [img]).filter((i): i is Phaser.GameObjects.Image => !!i); this.flagViews = { imgs, baseY: imgs.map((i) => i.y) }; } }
       }
     }
   }

@@ -258,6 +258,7 @@ export class PlayScene extends Phaser.Scene {
 
   private rebuildView(): void {
     this.view.destroy();
+    this.actorsView?.destroy(); // composite sprites (platforms) die with the recolored sheets; views are recreated on the next sync
     const pal = this.paletteOf(this.skin);
     // ItemBlock=55, Coin=57, Brick=51 (MapInfo.as): ticks extra del primer frame segun la hoja de paletas del skin.
     this.view = new LevelView(this, this.atlas, this.area, this.world, { itemBlock: frameDelay(pal, 55), coin: frameDelay(pal, 57), brick: frameDelay(pal, 51) });

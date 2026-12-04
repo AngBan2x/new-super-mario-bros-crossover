@@ -114,4 +114,13 @@ import { idle, ok, done, mkArea, stand, bump, run } from './helpers.ts';
   ok(items.length > 3 && g.world.byKind('brick').length > 5, `1-1 has ${items.length} item blocks and ${g.world.byKind('brick').length} bricks`);
 }
 
+// Coin standing on a block is collected when the block is hit (Coin.gBounceHit)
+{
+  const g = new Game(mkArea([[5, 4, 'brick'], [5, 3, 'coin']]));
+  stand(g, 5 * TILE + 16);
+  const c0 = g.state.coins;
+  for (let i = 0; i < 60; i++) g.step(SIM_DT, { ...idle, jump: true });
+  ok(g.world.coinAt(5, 3)!.removed && g.state.coins === c0 + 1, 'coin above a hit block is collected');
+}
+
 done();

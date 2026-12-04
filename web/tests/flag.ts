@@ -61,10 +61,11 @@ function runUntil(g: Game, cond: () => boolean, maxSecs: number, inp = idle): nu
 }
 // Castle flag position: first visit (exit row) vs area entered again (Level.rebuildLevel, from the stage bottom)
 {
-  const g = new Game(area, { time: lv.time }); const ex = g.world.byKind('levelExit')[0]!;
+  const g = new Game(area, { time: lv.time, areas: lv.areas, mainArea: lv.mainArea }); const ex = g.world.byKind('levelExit')[0]!;
   const first = g.world.castle!;
+  const other = [...lv.areas.keys()].find((k) => k !== lv.mainArea)!;
   ok(first.startY === ex.y - TILE * 4 && first.endY === ex.y - TILE * 4.85, 'first visit: flag from the exit row');
-  g.changeArea(g.areaId, 0);
+  g.changeArea(other, 0); g.changeArea(lv.mainArea, 0);
   const again = g.world.castle!;
   ok(again.startY === area.rows * TILE - TILE * 7 && again.endY === again.startY - TILE * 0.85 && again.x === first.x, 'revisited area: flag from the stage bottom');
 }
