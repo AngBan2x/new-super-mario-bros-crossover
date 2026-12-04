@@ -493,6 +493,29 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(player.x).toBe(128);
   });
 
+  it('reattaches a wall-jumping Sophia to the opposite block wall only across an open gap', () => {
+    const state = createTestState('sophia', 20, 15);
+    const player = state.player;
+    player.x = 100;
+    player.y = 200;
+    player.onGround = false;
+    player.upgrades.push('UPG_wallClimb');
+    setSophiaGeometry(player, 'left-wall', 'none');
+    player.jumpRise = true;
+    player.sophiaJumpTargetX = 230;
+    player.vx = 400;
+    state.tiles[5][3] = makeTile('ground');
+    state.tiles[6][3] = makeTile('ground');
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.sophiaOrientation).toBe('right-wall');
+    expect(player.sophiaSupport).toBe('right-wall');
+    expect(player.jumpRise).toBe(false);
+    expect(player.sophiaJumpTargetX).toBeUndefined();
+    expect(player.vx).toBe(0);
+  });
+
   it('detaches Sophia from the ceiling when a visible tile blocks groundBelow', () => {
     const state = createTestState('sophia', 20, 15);
     const player = state.player;
