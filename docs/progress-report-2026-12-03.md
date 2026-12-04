@@ -483,3 +483,7 @@
 
 - Homing Missile ya no cambia `facing` con la velocidad: mantiene `scaleX=1` y actualiza exclusivamente la rotación hacia el objetivo, como `SophiaBullet.updateStats()`. Regresión de rotación hacia atrás aprobada.
 - CI 47347891324 para `79ea935`: 8 test files, 276 tests passed; TypeScript and production build passed.
+
+- Seguimiento de Homing Missile: `updateProjectiles()` aún sobrescribía `facing` con el signo de `vx` pese al `scaleX=1` original. Se eliminó; una prueba verifica `facing=1` y rotación de 180° al seguir un objetivo situado detrás.
+- CI 47347891324 para `79ea935`: 8 test files, 276 tests passed; TypeScript and production build passed.
+- El posible rectángulo visible no procede de un `strokeRect` en `drawProjectile()`; queda pendiente inspeccionar el alpha/mask del asset si la validación visual aún lo muestra.
