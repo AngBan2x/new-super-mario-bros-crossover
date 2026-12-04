@@ -385,7 +385,7 @@
 - Sophia.as / SophiaBase.as se volvieron a contrastar con el port. El cambio de dirección actualiza el facing al soltar el apuntado, pero no superpone turnStart sobre los labels diag/up; el clip de giro de dos pasos (60 ms por paso) solo se reproduce desde la pose horizontal.
 - El salto/hover ahora conserva el estado de botón: aterrizar mientras salto sigue pulsado no se considera una liberación; el hover se corta al soltar; la pérdida de foco, pagehide y el cambio a pestaña oculta limpian las teclas retenidas. El primer consumo del hover ocurre tras el intervalo original de 300 ms.
 - Se corrigió el orden de transformación de drawClipFrame para reproducir la matriz Flash translate * rotate * scale. Antes, la combinación de facing=-1 y rotación espejaba los disparos después de rotarlos y podía invertir su orientación.
-- Los disparos normales de Sophia (bullet/Hyper/Crusher) consumen el proyectil al tocar HT_BRICK, activan ItemBlocks y rompen ladrillos vacíos. Triple Missiles también interactúan con bloques, pero conservan la penetración original; Homing Missiles no registran HT_BRICK.
+- Los disparos normales de Sophia (bullet/Hyper/Crusher) consumen el proyectil al tocar HT_BRICK. Los ItemBlocks hacen bounce y quedan deshabilitados sin liberar su contenido; los ladrillos vacíos reciben daño 100/200/300. Triple Missiles aplican 400 de daño y terminan al deshabilitar el Brick; Homing Missiles no registran HT_BRICK.
 - Se restauró el clip original SophiaHoverBar en la posición fija (30,100), con frame hoverFuel + 1.
 - Se añadió un inyector de pickups exclusivamente de QA: #debug-pickups y teclas 1–0, -, =, [ y ]. No altera el XML ni el comportamiento de campañas normales.
 - Pruebas nuevas cubren offsets de hover en los tres pasos de apuntado, cambio de facing durante/después de apuntar, liberación del botón y catálogo de pickups de QA. La validación visual manual contra el SWF sigue pendiente; no declarar todavía paridad completa.
@@ -396,7 +396,7 @@
 
 - Se modeló también engagedHover: al soltar salto, Sophia conserva las ruedas en el frame hover y la base en el offset vertical de hover; el primer uso pasa por hoverTrans durante 60 ms. Las ruedas permanecen en su X original al apuntar arriba mientras engagedHover está activo. En suelo puede reactivarse; en pared/techo no hasta aterrizar o desactivar el modo.
 
-- Regresión de bloques: prueba de bala normal que destruye ladrillo vacío y se consume; Triple Missile rompe el mismo bloque y permanece en vuelo por su penetración original. La prueba de ItemBlock verifica la activación de UPG_hover.
+- Regresión de bloques: dos balas normales acumulan 100 + 100 y rompen el ladrillo de 125 HP; Triple Missile aplica 400 y se consume al romperlo; un proyectil en ItemBlock lo deja usado sin entregar UPG_hover.
 
 
 ## Sophia: latest playtest regressions addressed
@@ -433,3 +433,5 @@
 - Se aplicó `HealthValue.BRICK = 125` y el daño de `DamageValue.as`: normal 100, Hyper 200, Crusher 300, Triple Missile 400. Los disparos normales consumen el proyectil y muestran la explosión al impactar; Triple Missile aplica su daño de proyectil y conserva el comportamiento de vuelo definido por su clip/colisión.
 - Se actualizaron regresiones: dos impactos normales para romper un ladrillo (100 + 100), ItemBlock se desactiva sin entregar el pickup, y Triple Missile aplica 400 de daño.
 - Se corrigió también la prueba de progresión de Fire Flower para obtener el objeto por la ruta real de golpe de cabeza al bloque, no disparándole.
+
+- Corrección de fuente posterior: `Brick.confirmedHitProj()` ejecuta `bounce()` en bloques con objeto y `takeDamage()` en ladrillos vacíos. `SophiaBullet.hitGround()` solo evita terminar el proyectil mientras el Brick siga activo; cuando el daño lo deshabilita, el impacto termina también Triple Missile. Esta corrección supersede las notas históricas anteriores que indicaban que Triple Missile permanecía atravesando el ladrillo.

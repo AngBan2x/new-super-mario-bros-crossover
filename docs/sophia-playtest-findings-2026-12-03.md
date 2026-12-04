@@ -173,3 +173,9 @@ This injector is a QA-only tool; it does not add pickups to campaign levels or a
 - El código original `Brick.confirmedHitProj()` distingue bloque con objeto y ladrillo vacío: si `item` existe llama `bounce()`; de lo contrario llama `takeDamage(proj.damageAmt)`. `Brick.bounce()` no llama `addObj()` para Mushroom/upgrade ItemBlocks, por lo que dispararles no debe entregar el pickup.
 - La implementación web separa ahora `hitBlockWithProjectile()` de `hitBlockFromBelow()`, que representa el golpe de cabeza del personaje y sí puede revelar/entregar el objeto.
 - La salud original de ladrillo es 125; daños Sophia: normal 100, Hyper 200, Crusher 300, Triple Missile 400. Las pruebas verifican el umbral y que un ItemBlock alcanzado por bala queda usado sin crear pickup.
+
+
+### Aclaración final: impacto de Triple Missile
+
+- El comportamiento anterior que mantenía Triple Missile atravesando un Brick se corrigió tras seguir `Brick.confirmedHitProj()` hasta `Projectile.confirmedHit()` y contrastarlo con `SophiaBullet.hitGround()`. El misil de 400 de daño rompe/deshabilita el ladrillo; al pasar a estado disabled, el original genera la explosión y termina el proyectil.
+- Homing Missile sí elimina explícitamente `HT_BRICK`; no debe colisionar con ladrillos. Los proyectiles normales/Hyper/Crusher se consumen en el primer impacto. Un ItemBlock alcanzado por proyectil rebota y se deshabilita, pero no libera su objeto contenido.
