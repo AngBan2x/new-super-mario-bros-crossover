@@ -2461,6 +2461,9 @@ export function updatePlayerPhysics(
       soundManager.playSound('flagpole');
       p.vx = 0;
       p.vy = 0;
+      // Sophia.slideDownFlagPole() deactivates engaged hover immediately,
+      // before the next frame begins the vehicle reset and pole descent.
+      if (p.type === 'sophia') deactivateSophiaHover(p);
       // FlagPole.rcvFlag() initializes the flag at the pole top when the level loads.
       // Touching the pole activates that existing flag; it does not reposition it.
       p.goalState = { phase: 'sliding', timer: 0, flagY: state.flagpole.flagY };

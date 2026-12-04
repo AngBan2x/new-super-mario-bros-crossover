@@ -1051,6 +1051,9 @@ describe('SWF hRect hitboxes & collision physics', () => {
     p.vx = 0;
     p.vy = 0;
     p.onGround = true;
+    p.sophiaHovering = true;
+    p.sophiaHoverEngaged = true;
+    p.sophiaHoverTransitionTimer = 0.04;
 
     const bounds = getHeroCollisionBounds(p);
     expect(p.x).toBe(state.flagpole.x - 20);
@@ -1061,6 +1064,10 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(state.flagpole.triggered).toBe(true);
     expect(state.flagpole.flagY).toBe(100);
     expect(p.goalState?.phase).toBe('sliding');
+    expect(p.sophiaHovering).toBe(false);
+    expect(p.sophiaHoverEngaged).toBe(false);
+    expect(p.sophiaHoverTransitionTimer).toBe(0);
+    expect(p.sophiaHoverExitTimer).toBeCloseTo(0.06, 8);
   });
 
   it('keeps the flag moving from the pole top while Sophia lands before it stops', () => {
