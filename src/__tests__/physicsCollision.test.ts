@@ -136,11 +136,13 @@ describe('original pickup behavior', () => {
     const state = createTestState('sophia');
     state.timeLeft = 42;
     state.stopwatchTimer = 0;
+    state.hurryUp = true;
 
     applyPickupToHero(state, 'clock');
 
     expect(state.timeLeft).toBe(142);
     expect(state.stopwatchTimer).toBe(0);
+    expect(state.hurryUp).toBe(false);
   });
 
   it('creates the original attached 10-second HammerWeapon without changing power tier', () => {
