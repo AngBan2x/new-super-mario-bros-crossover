@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity, makeEnemy } from '../engine/levels';
 import { spawnSophiaAmmoDrop } from '../engine/enemies';
-import { spawnDebugPickup } from '../engine/physics';
+import { resolveBlockPickupKind, spawnDebugPickup } from '../engine/physics';
 import { collectPickups } from '../engine/combat';
 import { updateEffects } from '../engine/effects';
 import type { GameState } from '../types';
@@ -36,6 +36,25 @@ describe('Sophia debug pickup test fixture', () => {
     } as GameState;
     spawnDebugPickup(state, 'UPG_hover');
     expect(state.pickups).toHaveLength(0);
+  });
+});
+
+describe('Sophia ItemBlock upgrade progression', () => {
+  it('moves beyond the first mushroom into the modern upgrade catalog', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    expect(resolveBlockPickupKind('Mushroom', player, false, () => 0)).toBe('mushroom');
+
+    player.powerTier = 1;
+    expect(resolveBlockPickupKind('Mushroom', player, false, () => 0)).toBe('UPG_hover');
+    player.sophiaViewedUpgrades?.push('UPG_hover');
+    expect(resolveBlockPickupKind('Mushroom', player, false, () => 0)).toBe('UPG_crusher');
+  });
+
+  it('moves from mushroom to Fire Flower in classic-upgrade mode', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    expect(resolveBlockPickupKind('Mushroom', player, true, () => 0)).toBe('mushroom');
+    player.powerTier = 1;
+    expect(resolveBlockPickupKind('Mushroom', player, true, () => 0)).toBe('fireFlower');
   });
 });
 
