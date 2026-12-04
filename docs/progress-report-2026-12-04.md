@@ -23,7 +23,10 @@ La resolución ahora cancela el salto fijo, limpia objetivos/timer, marca el sal
 Commits:
 - `5c9ace1` — fix: end Sophia ceiling jump on solid contact.
 - `878b63e` — test: cover Sophia ceiling jump landing collision.
+- `4e5eb73` — refactor: isolate Sophia ceiling landing transition.
+- `ed4cd7b` — test: verify Sophia ceiling landing state reset.
 - `0d7c59d` — docs: record deep Sophia source parity audit.
+- `1851bb5` — docs: add Sophia progress report for December 4.
 
 ## Parámetros originales verificados
 
@@ -46,7 +49,7 @@ Commits:
 
 ## Estado de validación
 
-El cambio de runtime y su regresión fueron publicados. La ejecución de CI del commit de prueba se está verificando; hasta confirmar su resultado no se declara validado el cambio. El siguiente trabajo se mantiene en curso.
+El cambio de runtime y su regresión fueron publicados. CI del commit `ed4cd7b` aprobada: 8 archivos de prueba, 283 pruebas, TypeScript (`tsc --noEmit`) y build de producción (`vite`) correctos. El siguiente trabajo se mantiene en curso.
 
 ## Pendientes de paridad
 
