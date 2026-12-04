@@ -234,3 +234,6 @@ This injector is a QA-only tool; it does not add pickups to campaign levels or a
 - Relectura de `Sophia.activateAttachToWall()`: al saltar de una pared a otra llama a `wallTransStart(..., inverted=true)`, coloca el vehículo en `ground.bottom - 8px`, conserva la velocidad tangencial y cambia el lado de escala. `attachSophiaToSurfaceImmediately()` ahora reproduce esa geometría; no basta con cambiar la orientación y el X.
 - La re-adherencia tras salto comprueba también que el espacio entre la pared anterior y el bloque objetivo esté libre, como el `getGroundAt()` adyacente del original.
 - CI 47346958220 para `f0df584`: 8 archivos de pruebas, 275 tests aprobados, TypeScript y build aprobados.
+
+- Nueva comparación de `SophiaBullet.setDir()`: Normal/Hyper/Crusher comparten la orientación del cañón; Triple conserva la orientación inicial y sus proyectiles laterales aceleran hacia el eje principal sin rotar durante el vuelo; Homing usa `scaleX=1` y rota hacia el objetivo. El port conserva estas reglas.
+- `drawProjectile()` no dibuja un rectángulo de debug para misiles (su fallback es circular). Si la caja visual sigue apareciendo tras el cambio de `scaleX` del Homing Missile, queda pendiente inspeccionar el alpha/mask del clip `SophiaBullet` extraído; no se declara resuelto sin la prueba visual.
