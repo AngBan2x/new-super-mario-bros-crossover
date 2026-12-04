@@ -2266,6 +2266,19 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(player.vy).toBe(-100);
   });
 
+  it('cancels an in-flight horizontal turn when up-aim starts', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.sophiaTurnTimer = 0.08;
+    player.sophiaScaleX = 1;
+    player.facing = 1;
+
+    updatePlayerPhysics(state, emptyInput({ up: true, left: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.sophiaTurnTimer).toBe(0);
+    expect(player.sophiaAimUpProgress).toBeGreaterThan(0);
+  });
+
   it('does not play a horizontal direction-turn clip over the up-aim transition', () => {
     const state = createTestState('sophia');
     const player = state.player;
