@@ -290,6 +290,6 @@ Se añadió una regresión que:
 - mantiene hover durante otro paso y vuelve a comprobarlo;
 - suelta el botón y verifica que la recarga continúa desde el tiempo restante previo.
 
-Commit de prueba: `a7ccf99` — `test: cover Sophia hover recharge timer pause`.
+Commit de prueba: `336bfec` — `test: enable Sophia hover upgrade in recharge regression`.
 
-Esta modificación amplía la cobertura; no altera el runtime porque la lógica ya conservaba el intervalo parcial. La comprobación automatizada de esta nueva regresión queda pendiente de CI.
+La primera ejecución de CI detectó que el fixture no había desbloqueado `UPG_hover`, por lo que la entrada de activación no era válida; se corrigió el escenario de prueba sin modificar el runtime. CI `47391314698` pasó después con pruebas, TypeScript y build. La modificación amplía cobertura; no altera el runtime porque la lógica ya conservaba el intervalo parcial.
