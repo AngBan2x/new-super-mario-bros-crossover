@@ -1599,7 +1599,7 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       break;
     }
     case 'hudsonBee': {
-      soundManager.playSound('1up');
+      soundManager.playSound('powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 8000, '8000');
       break;
     }
