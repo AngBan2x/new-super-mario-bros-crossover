@@ -118,3 +118,9 @@ Se añadió una regresión de entrada en agua: el estado del área (`areaType: w
 - Validación local: 8 archivos y 295 pruebas; `tsc --noEmit` y `vite build` correctos.
 
 La auditoría también identificó una dependencia de audio sin resolver: el original solicita `SophiaHoverSnd` como efecto en bucle, pero el recurso `SmbcSounds.swf` no está disponible en el repositorio/archivos examinados y el port no tiene ese cue. No se añadió un sonido aproximado; queda pendiente recuperar y verificar el recurso original.
+
+## Interrupción de hover al tocar la bandera
+
+La revisión de `Sophia.slideDownFlagPole()` detectó que el original desactiva el hover comprometido en el mismo evento que inicia el descenso, mientras que el port esperaba al siguiente frame para limpiar `sophiaHovering` y `sophiaHoverEngaged`. Se adelantó la desactivación al bloque que detecta el contacto con la bandera; la configuración geométrica y el desplazamiento de la secuencia siguen ejecutándose en la fase de descenso.
+
+La regresión existente de contacto con bandera ahora inicia con Sophia en hover y comprueba la limpieza inmediata de ambos estados y el comienzo de la transición de salida de 60 ms.

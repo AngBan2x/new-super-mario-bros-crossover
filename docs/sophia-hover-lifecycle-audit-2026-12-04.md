@@ -49,3 +49,11 @@ Commit: `76b6a58` — `test: cover Sophia hover water deactivation`.
 - `SoundNames.as` declara `SophiaHoverSnd`. `SoundInfo.as` contiene una referencia `Embed` a `SmbcSounds.swf` y la clasifica como `LoopingSoundEffect`, pero esas líneas están comentadas en el checkout.
 - El port no declara un `sophiaHover` en `SoundCue` ni un buffer correspondiente. Tampoco están presentes `SmbcSounds.swf` o `SophiaHoverSnd` en el repositorio ni entre los SFX extraídos (12 archivos).
 - No se ha fabricado un efecto sustitutivo: falta localizar y verificar el recurso original y confirmar su disponibilidad en el build publicado. La paridad del audio de hover queda abierta; el comportamiento de estado y temporizadores sí tiene cobertura.
+
+## Interrupción del hover al tocar la bandera
+
+La comparación de `Sophia.slideDownFlagPole()` con `updatePlayerPhysics()` confirmó un desfase de un frame: el original desactiva el hover comprometido dentro de la llamada que inicia el descenso; el port lo hacía al procesar `goalState.phase === 'sliding'` en el siguiente frame. Durante ese intervalo el renderer todavía podía recibir `sophiaHoverEngaged=true` y conservar la pose de hover.
+
+Se adelantó `deactivateSophiaHover()` al punto exacto en que se detecta el contacto con la bandera. La inicialización geométrica y el movimiento del descenso siguen en la fase `sliding`, sin duplicar ni alterar su temporización. La prueba de contacto ahora comienza con Sophia en hover y verifica que ambos flags se limpien inmediatamente, que la transición de salida comience en 60 ms y que el timer de entrada no permanezca activo.
+
+Validación: 8 archivos, 295 pruebas.
