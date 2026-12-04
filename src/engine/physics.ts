@@ -423,7 +423,6 @@ export function canOccupyBox(
   return true;
 }
 
-/** Determine exact pickup kind to spawn when hitting a block based on hero state + AS3 PickupInfo. */
 /** Spawn a pickup for the opt-in #debug-pickups QA overlay; never used by normal gameplay. */
 export function spawnDebugPickup(state: GameState, kind: string): void {
   if (state.player.type !== 'sophia') return;
@@ -449,6 +448,7 @@ export function spawnDebugPickup(state: GameState, kind: string): void {
   });
 }
 
+/** Determine exact pickup kind to spawn when hitting a block based on hero state + AS3 PickupInfo. */
 export function resolveBlockPickupKind(
   itemName: string,
   player: HeroEntity,
@@ -616,6 +616,7 @@ export function damagePlayer(state: GameState, sourceX?: number, forceKill = fal
   const p = state.player;
   if (p.dead || p.goalState || p.pipeState) return;
   if (!forceKill && (p.invulnTimer > 0 || p.starTimer > 0 || state.activeCheats?.invincible)) return;
+  p.sophiaJumpStartTimer = 0;
 
   if (!forceKill && (p.powerTier > 0 || p.hp > 1)) {
     const previousPowerTier = p.powerTier;
@@ -1374,38 +1375,18 @@ export function updatePlayerPhysics(
       const sophiaSurfaceJump = p.type === 'sophia' &&
         sophiaGeometry?.orientation !== 'floor' && sophiaGeometry?.support !== undefined &&
         sophiaGeometry.support !== 'none';
-      if (p.type === 'sophia' && (p.onGround || p.onPlatform || p.jumpsRemaining > 0 || sophiaSurfaceJump)) {
-        if (!p.onGround && !p.onPlatform && !sophiaSurfaceJump) {
-          p.jumpsRemaining = Math.max(0, p.jumpsRemaining - 1);
+      if (p.type === 'sophia') {
+        // Sophia.pressJmpBtn() arms BASE_VERT_TMR; jump() runs 60ms later.
+        // She has no generic double-jump/coyote buffer and cannot swim-jump
+        // while already airborne; the second airborne press belongs to hover.
+        if (p.sophiaJumpStartTimer && p.sophiaJumpStartTimer > 0) {
+          p.jumpBufferTimer = 0;
+        } else if (p.onGround || p.onPlatform || sophiaSurfaceJump) {
+          p.jumpBufferTimer = 0;
+          p.sophiaJumpStartTimer = 0.06;
         } else {
-          p.jumpsRemaining = Math.max(0, p.maxJumps - 1);
+          p.jumpBufferTimer = 0;
         }
-        p.coyoteTimer = 0;
-        p.jumpBufferTimer = 0;
-        p.onGround = false;
-        p.onPlatform = false;
-        p.standingPlatformId = undefined;
-        p.standingPlatformX = undefined;
-        p.standingPlatformY = undefined;
-        p.jumpReleased = false;
-        p.sophiaJumpReleased = !input.jump;
-        p.jumpRise = true;
-        p.jumpMinY = undefined;
-        const orientation = sophiaGeometry?.orientation ?? 'floor';
-        if (orientation === 'left-wall' || orientation === 'right-wall') {
-          const direction = orientation === 'left-wall' ? -1 : 1;
-          p.vx = -400 * direction;
-          p.sophiaJumpTargetX = p.x - 130 * direction;
-          p.jumpTargetY = undefined;
-          // Sophia.jump() preserves tangential wall velocity while adding the normal impulse.
-        } else {
-          const direction = orientation === 'floor' ? 1 : -1;
-          const jumpHeight = p.inWater && !directionalInput.down ? 130 : 82;
-          p.vy = -400 * direction;
-          p.jumpTargetY = p.y - jumpHeight * direction;
-          p.sophiaJumpTargetX = undefined;
-        }
-        soundManager.playSound('jump');
       } else if (p.inWater) {
         p.jumpBufferTimer = 0;
         p.vy = -265;
@@ -1468,6 +1449,39 @@ export function updatePlayerPhysics(
         p.jumpRise = false;
       }
     }
+    // Sophia's BASE_VERT_TMR waits 60ms after pressJmpBtn() before jump().
+    // Decrement after input handling so a newly armed timer includes this frame.
+    if (p.type === 'sophia' && (p.sophiaJumpStartTimer ?? 0) > 0) {
+      p.sophiaJumpStartTimer = Math.max(0, (p.sophiaJumpStartTimer ?? 0) - dt);
+      if (p.sophiaJumpStartTimer === 0) {
+        const orientation = getSophiaGeometry(p).orientation;
+        p.coyoteTimer = 0;
+        p.jumpsRemaining = Math.max(0, p.maxJumps - 1);
+        p.onGround = false;
+        p.onPlatform = false;
+        p.standingPlatformId = undefined;
+        p.standingPlatformX = undefined;
+        p.standingPlatformY = undefined;
+        p.jumpReleased = false;
+        p.sophiaJumpReleased = !input.jump;
+        p.jumpRise = true;
+        p.jumpMinY = undefined;
+        if (orientation === 'left-wall' || orientation === 'right-wall') {
+          const direction = orientation === 'left-wall' ? -1 : 1;
+          p.vx = -400 * direction;
+          p.sophiaJumpTargetX = p.x - 130 * direction;
+          p.jumpTargetY = undefined;
+        } else {
+          const direction = orientation === 'floor' ? 1 : -1;
+          const jumpHeight = p.inWater && !directionalInput.down ? 130 : 82;
+          p.vy = -400 * direction;
+          p.jumpTargetY = p.y - jumpHeight * direction;
+          p.sophiaJumpTargetX = undefined;
+        }
+        soundManager.playSound('jump');
+      }
+    }
+
     // Apex clamping is resolved after vertical integration below. Checking the
     // previous position here lets the next movement step overshoot the target,
     // then snaps the hero downward on the following frame.

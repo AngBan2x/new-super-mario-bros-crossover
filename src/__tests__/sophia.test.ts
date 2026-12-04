@@ -4,6 +4,15 @@ import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophi
 
 
 
+describe('Sophia jump startup pose', () => {
+  it('raises the chassis by four pixels during the original 60ms pre-jump bounce', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.onGround = true;
+    player.sophiaJumpStartTimer = 0.06;
+    expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(4);
+  });
+});
+
 describe('Sophia hover render pose', () => {
   it('keeps the chassis aligned through the original 50ms up-aim steps while hovering', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);

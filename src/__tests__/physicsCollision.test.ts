@@ -1489,6 +1489,45 @@ describe('Sophia exact grid support lookup', () => {
 
 
 describe('Sophia oriented jump integration', () => {
+  it('waits for the original 60ms base-bounce timer before Sophia takes off', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.y = 448;
+    player.onGround = true;
+
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 0.025, NOOP_CALLBACKS);
+    expect(player.sophiaJumpStartTimer).toBeCloseTo(0.035, 6);
+    expect(player.vy).toBe(0);
+
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput({ jump: true }), 0.025, NOOP_CALLBACKS);
+    expect(player.sophiaJumpStartTimer).toBeCloseTo(0.01, 6);
+    expect(player.vy).toBe(0);
+
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput({ jump: true }), 0.025, NOOP_CALLBACKS);
+    expect(player.sophiaJumpStartTimer).toBe(0);
+    expect(player.vy).toBe(-400);
+    expect(player.jumpRise).toBe(true);
+  });
+
+  it('does not give Sophia a generic airborne double jump or swim-jump', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.onGround = false;
+    player.jumpsRemaining = 1;
+    player.vy = 75;
+
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(player.sophiaJumpStartTimer).toBe(0);
+    expect(player.vy).toBeGreaterThan(75);
+
+    state.areaType = 'water';
+    player.inWater = true;
+    player.vy = 75;
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(player.vy).not.toBe(-265);
+  });
+
+
   it('jumps away from a left wall and detaches after the original 130px horizontal segment', () => {
     const state = createTestState('sophia');
     const player = state.player;
@@ -1500,7 +1539,15 @@ describe('Sophia oriented jump integration', () => {
     player.jumpsRemaining = 1;
     setSophiaGeometry(player, 'left-wall', 'left-wall');
 
-    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 0.025, NOOP_CALLBACKS);
+    for (let frame = 0; frame < 3; frame++) {
+      updatePlayerPhysics(
+        state,
+        emptyInput({ jump: true }),
+        emptyInput({ jump: frame > 0 }),
+        0.025,
+        NOOP_CALLBACKS
+      );
+    }
     expect(player.vx).toBe(400);
     expect(player.vy).toBeGreaterThan(0);
     expect(player.jumpRise).toBe(true);
@@ -1525,7 +1572,15 @@ describe('Sophia oriented jump integration', () => {
     player.jumpsRemaining = 1;
     setSophiaGeometry(player, 'right-wall', 'right-wall');
 
-    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 0.025, NOOP_CALLBACKS);
+    for (let frame = 0; frame < 3; frame++) {
+      updatePlayerPhysics(
+        state,
+        emptyInput({ jump: true }),
+        emptyInput({ jump: frame > 0 }),
+        0.025,
+        NOOP_CALLBACKS
+      );
+    }
     expect(player.vx).toBe(-400);
     expect(player.sophiaJumpTargetX).toBe(190);
     for (let frame = 1; frame < 13; frame++) {
@@ -1545,7 +1600,15 @@ describe('Sophia oriented jump integration', () => {
     player.jumpsRemaining = 1;
     setSophiaGeometry(player, 'ceiling', 'ceiling');
 
-    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 0.025, NOOP_CALLBACKS);
+    for (let frame = 0; frame < 3; frame++) {
+      updatePlayerPhysics(
+        state,
+        emptyInput({ jump: true }),
+        emptyInput({ jump: frame > 0 }),
+        0.025,
+        NOOP_CALLBACKS
+      );
+    }
     expect(player.vy).toBe(400);
     expect(player.jumpRise).toBe(true);
     expect(player.jumpTargetY).toBe(282);
@@ -1569,7 +1632,15 @@ describe('Sophia oriented jump integration', () => {
     player.standingPlatformX = 208;
     player.standingPlatformY = 240;
 
-    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 0.025, NOOP_CALLBACKS);
+    for (let frame = 0; frame < 3; frame++) {
+      updatePlayerPhysics(
+        state,
+        emptyInput({ jump: true }),
+        emptyInput({ jump: frame > 0 }),
+        0.025,
+        NOOP_CALLBACKS
+      );
+    }
 
     expect(player.vy).toBe(-400);
     expect(player.jumpTargetY).toBe(158);
@@ -1587,7 +1658,15 @@ describe('Sophia oriented jump integration', () => {
     player.y = 240;
     player.onGround = true;
 
-    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 0.025, NOOP_CALLBACKS);
+    for (let frame = 0; frame < 3; frame++) {
+      updatePlayerPhysics(
+        state,
+        emptyInput({ jump: true }),
+        emptyInput({ jump: frame > 0 }),
+        0.025,
+        NOOP_CALLBACKS
+      );
+    }
 
     expect(player.vy).toBe(-400);
     expect(player.jumpTargetY).toBe(110);
@@ -1601,7 +1680,15 @@ describe('Sophia oriented jump integration', () => {
     player.y = 240;
     player.onGround = true;
 
-    updatePlayerPhysics(state, emptyInput({ down: true, jump: true }), emptyInput(), 0.025, NOOP_CALLBACKS);
+    for (let frame = 0; frame < 3; frame++) {
+      updatePlayerPhysics(
+        state,
+        emptyInput({ down: true, jump: true }),
+        emptyInput({ down: true, jump: frame > 0 }),
+        0.025,
+        NOOP_CALLBACKS
+      );
+    }
 
     expect(player.vy).toBe(-400);
     expect(player.jumpTargetY).toBe(158);
@@ -1645,7 +1732,7 @@ describe('Sophia oriented jump integration', () => {
 
     updatePlayerPhysics(heldState, emptyInput({ jump: true }), emptyInput(), 0.025, NOOP_CALLBACKS);
     updatePlayerPhysics(releasedState, emptyInput({ jump: true }), emptyInput(), 0.025, NOOP_CALLBACKS);
-    for (let frame = 0; frame < 9; frame++) {
+    for (let frame = 0; frame < 11; frame++) {
       updatePlayerPhysics(
         heldState,
         emptyInput({ jump: true }),
@@ -1674,7 +1761,15 @@ describe('Sophia oriented jump integration', () => {
     player.y = 448;
     player.onGround = true;
 
-    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 0.025, NOOP_CALLBACKS);
+    for (let frame = 0; frame < 3; frame++) {
+      updatePlayerPhysics(
+        state,
+        emptyInput({ jump: true }),
+        emptyInput({ jump: frame > 0 }),
+        0.025,
+        NOOP_CALLBACKS
+      );
+    }
     expect(player.vy).toBe(-400);
     expect(player.jumpRise).toBe(true);
     expect(player.jumpTargetY).toBe(366);

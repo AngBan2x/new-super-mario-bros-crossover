@@ -434,6 +434,8 @@ export interface HeroEntity {
   sophiaBaseBounceOffsetY?: 0 | 2;
   /** Remaining duration of SophiaBase's two-step direction-change clip. */
   sophiaTurnTimer?: number;
+  /** 60ms BASE_VERT_TMR delay between Sophia's jump press and takeoff. */
+  sophiaJumpStartTimer?: number;
   /** 0..1 progress of Sophia's 50ms-per-step up-aim chassis/wheel transition. */
   sophiaAimUpProgress?: number;
   sophiaAimPoseTimer?: number;
