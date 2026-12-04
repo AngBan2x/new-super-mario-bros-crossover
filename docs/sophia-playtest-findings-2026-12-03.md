@@ -240,3 +240,7 @@ This injector is a QA-only tool; it does not add pickups to campaign levels or a
 
 - Corrección final del Homing Missile: `SophiaBullet.setDir()` fija `scaleX=1`; `updateStats()` solo actualiza `rotation` hacia el objetivo. El port ya no cambia `facing` según el signo de `vx`, que era lo que espejaba el sprite incorrectamente. Una regresión mueve el objetivo detrás del misil y verifica que la rotación llega a 180° sin invertir `facing`.
 - CI 47347891324 para `79ea935`: 8 archivos de pruebas, 276 tests aprobados, TypeScript y build aprobados.
+
+- Auditoría de seguimiento: aunque `SophiaBullet.setDir()` fijaba `scaleX=1`, `updateProjectiles()` volvía a modificar `facing` según `vx`. Se eliminó esa sobrescritura; ahora Homing solo cambia `rotationDeg`. Prueba de regresión: objetivo detrás, rotación 180°, `facing` permanece 1.
+- CI 47347891324 para `79ea935`: 8 archivos, 276 tests aprobados; TypeScript y build aprobados.
+- La caja visual no se dibuja desde `drawProjectile()` ni desde el fallback; si sigue presente en navegador, queda pendiente inspeccionar el alpha/mask de la imagen extraída de `SophiaBullet` con una captura del juego.
