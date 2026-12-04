@@ -145,9 +145,11 @@ export type SophiaSupport = 'none' | SophiaOrientation;
 export function getSophiaWallJumpMotion(
   orientation: 'left-wall' | 'right-wall',
   x: number
-): { vx: number; vy: 0; targetX: number } {
+): { vx: number; targetX: number } {
   const direction = orientation === 'left-wall' ? -1 : 1;
-  return { vx: -400 * direction, vy: 0, targetX: x - 130 * direction };
+  // Sophia.jump() sets the normal impulse but deliberately preserves vy,
+  // the velocity along the wall, for the 130px horizontal jump segment.
+  return { vx: -400 * direction, targetX: x - 130 * direction };
 }
 
 export interface SophiaDirectionalInput {
