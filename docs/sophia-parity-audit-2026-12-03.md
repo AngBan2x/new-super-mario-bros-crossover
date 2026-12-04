@@ -35,7 +35,7 @@ The goal is behavioral parity, not a visual approximation. The original source r
 
 - Original `SophiaHoverBar` is a foreground clip at (30, 100).
 - `updateDisplay(hoverRemaining)` selects Flash frame `hoverRemaining + 1`.
-- The renderer now draws the extracted `SophiaHoverBar` clip in screen space only when `UPG_hover` is active. The frame index is zero-based in the web asset renderer, so it uses the remaining fuel value directly.
+- The renderer now draws the extracted `SophiaHoverBar` clip in screen space only when `UPG_hover` is active. The web asset renderer accepts one-based Flash frame numbers, so it uses `hoverRemaining + 1` after clamping the remaining fuel to 0–8.
 
 ### Cannon projectile orientation
 
