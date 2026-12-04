@@ -1509,6 +1509,20 @@ describe('Sophia oriented jump integration', () => {
     expect(player.jumpRise).toBe(true);
   });
 
+  it('still jumps when the button is released during the 60ms pre-jump bounce', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.onGround = true;
+
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 0.025, NOOP_CALLBACKS);
+    updatePlayerPhysics(state, emptyInput(), emptyInput({ jump: true }), 0.025, NOOP_CALLBACKS);
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.025, NOOP_CALLBACKS);
+
+    expect(player.vy).toBe(-400);
+    expect(player.sophiaJumpStartTimer).toBe(0);
+    expect(player.sophiaJumpReleased).toBe(true);
+  });
+
   it('does not give Sophia a generic airborne double jump or swim-jump', () => {
     const state = createTestState('sophia');
     const player = state.player;
