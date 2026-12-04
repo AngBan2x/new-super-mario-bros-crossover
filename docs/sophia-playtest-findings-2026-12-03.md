@@ -219,3 +219,14 @@ This injector is a QA-only tool; it does not add pickups to campaign levels or a
 
 - Las transiciones de pared ahora bloquean movimiento, cambio de orientación y actualización del apuntado mientras se reproduce `ST_WALL_TRANS`, igual que los retornos tempranos de `Sophia.movePlayer()` y los manejadores de botones en AS3.
 - Un salto desde techo que golpea un bloque deja de conservar `jumpRise` con velocidad vertical cero: el contacto termina el segmento de salto y devuelve a Sophia a la pose de suelo para permitir la comprobación inmediata de una nueva superficie. Los impactos laterales durante el salto pueden iniciar la transición original de 8 frames hacia la pared del bloque.
+
+### Ajustes adicionales de movimiento, salto y armas (4 de diciembre)
+
+- `Sophia.movePlayer()` y sus manejadores de dirección ignoran los cambios de movimiento/orientación mientras `cState == ST_WALL_TRANS`. El port ahora congela velocidad, facing y apuntado durante ese clip; se añadió una regresión de movimiento/aim.
+- `Sophia.jump()` al saltar desde pared establece el impulso normal horizontal y el objetivo de 130px, pero conserva la velocidad tangencial `vy` existente. El port ya no la pone a cero. Los segmentos `jumpRise` conservan la trayectoria de velocidad fija del original; no se debe añadir gravedad durante ellos.
+- Al cambiar de dirección mientras la base vuelve desde apuntar arriba, el original ya ha regresado al label `diag` al soltar el botón. `turnStart` y `turn-2` pueden reproducirse mientras el desplazamiento de la base sigue regresando; el renderizador ya no espera a que `sophiaAimUpProgress` llegue a cero.
+- En un salto desde techo, una colisión lateral puede iniciar la transición de ocho frames hacia la pared del bloque. Una colisión inferior que aterriza sobre un bloque cancela `jumpRise` y devuelve la geometría a suelo, permitiendo que `checkWallsForClimb` evalúe la siguiente superficie.
+- `Sophia.pressLftBtn()`/`pressRhtBtn()` conservan el botón tangencial aunque `sophiaUpBtn` esté activo; `movePlayer()` sigue aplicando ese movimiento sin cambiar el facing. Por fidelidad, desplazarse en sentido contrario mientras se apunta arriba no se elimina: está presente en el AS3 original. Lo que sí se corrige es el desplazamiento indebido durante `ST_WALL_TRANS`.
+- Las reservas de munición se recargan al recoger `REG_missileAmmo` (+6) y `REG_homingMissileAmmo` (+2). Los drops de enemigo tienen probabilidad original del 25% y en modo clásico requieren el arma correspondiente desbloqueada. Se añadió una prueba de recogida real para ambas reservas.
+- El hit-test del mástil usa el HRect real del personaje contra el trigger de 12px; ya no depende de que el punto de registro de Sophia llegue a una distancia fija.
+- CI 47345872970 para `e61772e`: tests, TypeScript y build aprobados. El ajuste final del ancho del trigger de mástil está en `ca8ff5b` y requiere su propia ejecución de CI.
