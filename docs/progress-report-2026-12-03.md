@@ -490,3 +490,6 @@
 
 
 - Fin de nivel Sophia: geometría de `FlagPole` verificada desde el SWF: bounds 12x300px y anclaje `GLOB_STG_BOT - 3 tiles`. El descenso de bandera termina a 1.25 tiles sobre esa base (Y=344 en escenario 480px). Se corrigió el stop que antes estaba 96px por debajo y se recuperaron los clips de escenario `flagPole`/`flagPoleTop`.
+
+
+- Sophia: el render de `SophiaBase` ya no superpone `turnStart`/`turn-2` mientras el label original permanece detenido en `diag` durante el retorno de apuntado. Al volver a pose horizontal, conserva los fotogramas temporizados de giro. Pruebas de pose y regresión integradas; CI 47353884645 aprobada (280 tests, TypeScript y build).
