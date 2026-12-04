@@ -1169,6 +1169,9 @@ export function updatePlayerPhysics(
   const mappedDirectionalInput = sophiaGeometry
     ? mapSophiaDirectionalInput(input, sophiaGeometry.orientation)
     : input;
+  const previousDirectionalInput = sophiaGeometry
+    ? mapSophiaDirectionalInput(prevInput, sophiaGeometry.orientation)
+    : prevInput;
   // Character.flagDelayTmrLsr() presses Right automatically after the flagpole pause.
   // Sophia's movement integrator reads directionalInput directly, unlike other heroes.
   const directionalInput = p.goalState?.phase === 'walking'
@@ -1180,23 +1183,32 @@ export function updatePlayerPhysics(
   const moveDir = p.goalState?.phase === 'walking'
     ? 1
     : (directionalInput.right ? 1 : 0) - (directionalInput.left ? 1 : 0);
-  if (moveDir !== 0 && !p.wallClinging) {
+  if (!p.wallClinging) {
     if (p.type === 'sophia') {
-      // Sophia.pressLft/RhtBtn() does not change scaleX while aiming up.
-      // Updating it anyway mirrored the base without the matching turn clip.
-      if (!directionalInput.up) {
-        if ((p.sophiaScaleX ?? p.facing) !== moveDir) {
-          // The original changes facing immediately, but only plays turnStart
-          // when the base is horizontal; a diag/up pose is held in place.
-          p.sophiaTurnTimer = (p.sophiaAimUpProgress ?? 0) === 0 ? 0.12 : 0;
-        }
-        p.facing = moveDir as 1 | -1;
-        p.sophiaScaleX = moveDir as 1 | -1;
-      } else {
-        // SophiaPressUpBtn() stops BASE_TURN_TMR before entering diag/up.
+      // Sophia's source handlers react to button-down edges, not to a held
+      // direction being re-evaluated after up-aim has finished.
+      const pressedDirection = directionalInput.right && !previousDirectionalInput.right
+        ? 1
+        : directionalInput.left && !previousDirectionalInput.left ? -1 : 0;
+      if (directionalInput.up && !previousDirectionalInput.up) {
+        // sophiaPressUpBtn() stops BASE_TURN_TMR while entering the diag pose.
         p.sophiaTurnTimer = 0;
+      } else if (
+        pressedDirection !== 0 &&
+        !directionalInput.up &&
+        // A fully raised base still has label "up"; SophiaPressLft/RhtBtn()
+        // deliberately leaves facing unchanged until the base reaches "diag".
+        (p.sophiaAimUpProgress ?? 0) < 1 &&
+        (p.sophiaScaleX ?? p.facing) !== pressedDirection
+      ) {
+        p.facing = pressedDirection as 1 | -1;
+        p.sophiaScaleX = pressedDirection as 1 | -1;
+        // If the base is still "diag", BASE_TURN_TMR advances while its clip
+        // is held. The renderer reveals the remaining turn frame only after
+        // MOVE_PARTS_TMR has restored the horizontal pose.
+        p.sophiaTurnTimer = 0.12;
       }
-    } else {
+    } else if (moveDir !== 0) {
       p.facing = moveDir as 1 | -1;
     }
   }

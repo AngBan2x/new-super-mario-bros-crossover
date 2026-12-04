@@ -7,7 +7,7 @@ import { updateLevelClearPresentation } from '../engine/state';
 import { InputSnapshot } from '../engine/input';
 import { createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
 import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, getHeroCollisionBounds, getSophiaVisibleGridGround, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
-import { getSophiaGeometry, getSophiaRenderTransform, setSophiaGeometry, startSophiaWallTransition } from '../engine/sophia';
+import { getSophiaGeometry, getSophiaRenderPose, getSophiaRenderTransform, setSophiaGeometry, startSophiaWallTransition } from '../engine/sophia';
 import { assets } from '../engine/assets';
 import { CharacterId, GameState, TileData, TileKind } from '../types';
 
@@ -2303,7 +2303,7 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(player.sophiaAimUpProgress).toBe(1 / 3);
   });
 
-  it('does not play a horizontal direction-turn clip over the up-aim transition', () => {
+  it('holds the diag pose while a direction turn advances behind the up-aim transition', () => {
     const state = createTestState('sophia');
     const player = state.player;
     player.sophiaAimUpProgress = 1 / 3;
@@ -2312,9 +2312,34 @@ describe('Sophia hover and projectile parity regressions', () => {
 
     updatePlayerPhysics(state, emptyInput({ left: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
 
-    expect(player.sophiaTurnTimer).toBe(0);
+    expect(player.sophiaTurnTimer).toBeCloseTo(0.12, 5);
     expect(player.facing).toBe(-1);
     expect(player.sophiaScaleX).toBe(-1);
+    expect(getSophiaRenderPose(player, 0).baseFrame).toBe('diag');
+
+    player.sophiaAimUpProgress = 0;
+    expect(getSophiaRenderPose(player, 0).baseFrame).toBe('turnStart');
+  });
+
+  it('does not turn when a direction is first pressed while the base is fully raised', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.sophiaAimUpProgress = 1;
+    player.sophiaScaleX = 1;
+    player.facing = 1;
+
+    updatePlayerPhysics(state, emptyInput({ left: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(player.facing).toBe(1);
+    expect(player.sophiaScaleX).toBe(1);
+    expect(player.sophiaTurnTimer).toBe(0);
+
+    // Holding left while the base moves from "up" to "diag" is not a new
+    // press event; the original handler does not replay the missed turn.
+    player.sophiaAimPoseTimer = 0.05;
+    updatePlayerPhysics(state, emptyInput({ left: true }), emptyInput({ left: true }), 1 / 60, NOOP_CALLBACKS);
+    expect(player.sophiaAimUpProgress).toBe(2 / 3);
+    expect(player.facing).toBe(1);
+    expect(player.sophiaScaleX).toBe(1);
   });
 
   it('does not change facing while the up-aim button remains held', () => {

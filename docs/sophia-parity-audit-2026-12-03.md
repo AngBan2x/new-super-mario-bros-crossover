@@ -123,3 +123,10 @@ The goal is behavioral parity, not a visual approximation. The original source r
 
 
 - The QA injector now covers every distinct regular pickup family present in the supplied campaign XML, in addition to Sophia's own upgrades and ammunition. A table-driven regression test verifies all original `ContainedItem` identifiers normalize to the runtime kinds used by rendering and collection.
+
+
+### Direction input edge parity
+
+- `Sophia.pressLftBtn()` / `pressRhtBtn()` are event-driven: they do not update `sophiaScaleX` while `sophiaUpBtn` is held or while the base label is fully `up`. A held horizontal direction does not replay a missed turn after the base has started returning to `diag`.
+- When a new horizontal press arrives during the return-to-horizontal `diag` pose, the original starts `BASE_TURN_TMR` but holds the base clip until `MOVE_PARTS_TMR` restores the horizontal registration. The port now tracks directional press edges, advances the 120ms turn timer behind the pose transition, and only renders the turn frame after the pose is horizontal.
+- Regression coverage verifies the frozen `diag` pose, deferred turn frame, full-`up` no-turn case, and the absence of a synthetic position offset.
