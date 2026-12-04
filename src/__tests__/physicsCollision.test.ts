@@ -3096,4 +3096,52 @@ describe('Sophia hover recharge timer parity', () => {
     expect(player.sophiaHovering).toBe(false);
     expect(player.sophiaHoverRechargeTimer).toBeCloseTo(0.65, 5);
   });
+
+  it('stops hover at zero fuel but keeps the engaged wheel pose until landing', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.x = 200;
+    player.y = 100;
+    player.vy = 0;
+    player.onGround = false;
+    player.sophiaSupport = 'none';
+    player.sophiaOrientation = 'floor';
+    player.jumpsRemaining = 0;
+    player.sophiaJumpReleased = true;
+    player.upgrades.push('UPG_hover');
+    player.hoverFuel = 1;
+    player.sophiaHoverDrainTimer = 0.3;
+
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 0.2, NOOP_CALLBACKS);
+    expect(player.sophiaHovering).toBe(true);
+    expect(player.hoverFuel).toBe(1);
+
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput({ jump: true }), 0.2, NOOP_CALLBACKS);
+    expect(player.sophiaHovering).toBe(false);
+    expect(player.hoverFuel).toBe(0);
+    expect(player.sophiaHoverEngaged).toBe(true);
+    expect(player.sophiaHoverDrainTimer).toBeCloseTo(0.3, 5);
+  });
+
+  it('recharges Sophia hover to its exact maximum and resets the recharge interval', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.x = 200;
+    player.y = 100;
+    player.vy = 0;
+    player.onGround = false;
+    player.sophiaSupport = 'none';
+    player.sophiaOrientation = 'floor';
+    player.jumpRise = true;
+    player.jumpTargetY = -10000;
+    player.hoverFuel = 0;
+    player.sophiaHoverRechargeTimer = 2;
+
+    for (let frame = 0; frame < 8 * 120 + 15; frame += 1) {
+      updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    }
+
+    expect(player.hoverFuel, `recharge timer=${player.sophiaHoverRechargeTimer}, y=${player.y}, dead=${player.dead}`).toBe(player.maxHoverFuel);
+    expect(player.sophiaHoverRechargeTimer).toBeCloseTo(2, 5);
+  });
 });
