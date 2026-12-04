@@ -1297,7 +1297,7 @@ export function updatePlayerPhysics(
         // If the base is still "diag", BASE_TURN_TMR advances while its clip
         // is held. The renderer reveals the remaining turn frame only after
         // MOVE_PARTS_TMR has restored the horizontal pose.
-        p.sophiaTurnTimer = 0.12;
+        p.sophiaTurnTimer = Math.max(0, 0.12 - dt);
       }
     } else if (moveDir !== 0) {
       p.facing = moveDir as 1 | -1;

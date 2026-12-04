@@ -2480,13 +2480,33 @@ describe('Sophia hover and projectile parity regressions', () => {
 
     updatePlayerPhysics(state, emptyInput({ left: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
 
-    expect(player.sophiaTurnTimer).toBeCloseTo(0.12, 5);
+    expect(player.sophiaTurnTimer).toBeCloseTo(0.12 - 1 / 60, 5);
     expect(player.facing).toBe(-1);
     expect(player.sophiaScaleX).toBe(-1);
     expect(getSophiaRenderPose(player, 0).baseFrame).toBe('diag');
 
     player.sophiaAimUpProgress = 0;
     expect(getSophiaRenderPose(player, 0).baseFrame).toBe('turnStart');
+  });
+
+  it('catches up the original turn frame after the 50ms aim-pose transition', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.sophiaAimUpProgress = 1 / 3;
+    player.sophiaAimPoseTimer = 0;
+    player.sophiaScaleX = 1;
+    player.facing = 1;
+
+    const turning = emptyInput({ left: true });
+    updatePlayerPhysics(state, turning, emptyInput(), 0.05, NOOP_CALLBACKS);
+    expect(player.sophiaAimUpProgress).toBe(0);
+    expect(getSophiaRenderPose(player, 0).baseFrame).toBe('turnStart');
+
+    updatePlayerPhysics(state, turning, turning, 0.05, NOOP_CALLBACKS);
+    expect(getSophiaRenderPose(player, 0).baseFrame).toBe('turn-2');
+
+    updatePlayerPhysics(state, turning, turning, 0.05, NOOP_CALLBACKS);
+    expect(getSophiaRenderPose(player, 0).baseFrame).toBe('horz');
   });
 
   it('does not turn when a direction is first pressed while the base is fully raised', () => {
