@@ -206,3 +206,11 @@ The supplied SMBC4 SWF was inspected at the timeline level; the extraction check
 - `SophiaBullet` and `SophiaExplosion`: their original projectile/explosion labels are now required by the extraction check as well.
 
 The required-clip validation prevents a missing interface or Sophia subclip from silently falling back to placeholder rendering.
+
+
+### Sophia missile terrain collision correction
+
+- Original `SophiaBullet.hitGround()` creates an explosion and destroys the projectile whenever the collision is not an active Brick. This applies to Triple and Homing Missiles as well as the primary cannon shots.
+- Homing Missiles remove `HT_BRICK` only; they still collide with ordinary non-Brick ground and with blocks that have already been disabled.
+- Triple Missiles collide with ordinary ground, damage active Bricks for 400, and end when that impact disables the Brick. They do not pass through ordinary ground or disabled blocks.
+- Regression tests now distinguish active Brick pass-through for Homing Missiles from non-Brick terrain impacts, and verify Triple Missile terrain/brick termination.

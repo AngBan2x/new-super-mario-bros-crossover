@@ -179,3 +179,10 @@ This injector is a QA-only tool; it does not add pickups to campaign levels or a
 
 - El comportamiento anterior que mantenía Triple Missile atravesando un Brick se corrigió tras seguir `Brick.confirmedHitProj()` hasta `Projectile.confirmedHit()` y contrastarlo con `SophiaBullet.hitGround()`. El misil de 400 de daño rompe/deshabilita el ladrillo; al pasar a estado disabled, el original genera la explosión y termina el proyectil.
 - Homing Missile sí elimina explícitamente `HT_BRICK`; no debe colisionar con ladrillos. Los proyectiles normales/Hyper/Crusher se consumen en el primer impacto. Un ItemBlock alcanzado por proyectil rebota y se deshabilita, pero no libera su objeto contenido.
+
+
+### Colisión con terreno para todos los proyectiles Sophia
+
+- `SophiaBullet.hitGround()` aplica explosión y destrucción si el objeto no es un Brick activo. Homing Missile solo quita `HT_BRICK`, no `HT_GROUND_NON_BRICK`; por tanto no atraviesa suelo normal ni bloques deshabilitados.
+- Triple Missile también colisiona con suelo normal; en Brick activo aplica 400 de daño y termina al romperlo/deshabilitarlo. Se añadieron pruebas para ambos casos y para Homing Missile ignorando únicamente Brick activo.
+- CI run 47246009525: 262 tests aprobados, TypeScript y build de producción aprobados.

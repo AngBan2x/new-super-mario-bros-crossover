@@ -216,7 +216,7 @@
 ## Paridad de misiles Sophia — objetivos y colisiones
 
 - Homing Missile ahora puede seguir enemigos congelados y caparazones, como el original, y cambia de objetivo cuando el actual deja de ser válido.
-- Homing Missile atraviesa ladrillos, suelo y plataformas. Triple Missile atraviesa suelo/plataformas, pero daña bloques Brick sin detenerse.
+- Corrección posterior de colisiones: Homing Missile ignora únicamente `HT_BRICK`, pero impacta `HT_GROUND_NON_BRICK`; Triple Missile también impacta suelo normal, aplica 400 de daño al Brick y termina cuando el bloque queda deshabilitado. Esta regla supersede el comportamiento intermedio documentado en esta sección.
 - El impacto perforante contra un enemigo ya no provoca una explosión de radio ni daño colateral. Los enemigos blindados consumen y hacen explotar el misil cuando no está activo el cheat de perforación global.
 - Se añadieron pruebas de selección/retarget, colisiones con terreno y daño de enemigos.
 - CI run `47186228263`: **183 pruebas aprobadas**, `tsc --noEmit` y `vite build` correctos.
@@ -435,3 +435,11 @@
 - Se corrigió también la prueba de progresión de Fire Flower para obtener el objeto por la ruta real de golpe de cabeza al bloque, no disparándole.
 
 - Corrección de fuente posterior: `Brick.confirmedHitProj()` ejecuta `bounce()` en bloques con objeto y `takeDamage()` en ladrillos vacíos. `SophiaBullet.hitGround()` solo evita terminar el proyectil mientras el Brick siga activo; cuando el daño lo deshabilita, el impacto termina también Triple Missile. Esta corrección supersede las notas históricas anteriores que indicaban que Triple Missile permanecía atravesando el ladrillo.
+
+
+## Colisión de misiles Sophia con terreno — corrección final
+
+- `SophiaBullet.hitGround()` confirma que todos los tipos de SophiaBullet explotan y terminan al tocar terreno que no sea un Brick activo. Esto incluye Triple y Homing Missiles.
+- Homing Missile solo elimina `HT_BRICK`; no elimina `HT_GROUND_NON_BRICK`. Por tanto ignora ladrillos activos, pero impacta suelo y bloques ya deshabilitados.
+- Triple Missile sí registra `HT_BRICK`, aplica 400 de daño y termina al deshabilitar el ladrillo; también termina al tocar suelo normal. Se eliminaron las expectativas anteriores de penetración del terreno.
+- CI run 47246009525 para `a2bd632b8a`: 8 archivos de pruebas, 262 tests aprobados; TypeScript y build aprobados (1,693 módulos).
