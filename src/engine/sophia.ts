@@ -1430,6 +1430,9 @@ export function attachSophiaToSurfaceImmediately(
     player.x = target === 'left-wall'
       ? ground.right - (platform ? 8 : 0)
       : ground.left + (platform ? 8 : 0);
+    // activateAttachToWall() runs wallTransStart(..., inverted=true) first,
+    // which positions a wall-to-wall jump at the target block's lower edge.
+    if (current.vertical) player.y = ground.bottom - 8;
     player.vx = 0;
   }
 
