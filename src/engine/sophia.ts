@@ -103,7 +103,7 @@ export function getSophiaRenderPose(
     // SophiaWheel.checkFrame() positions the back wheel one frame behind the front.
     syncBackWheelFrame: true,
     baseOffsetY: baseOffsetY +
-      ((player.sophiaJumpStartTimer ?? 0) > 0
+      ((player.sophiaJumpStartTimer ?? 0) > 0 || (player.sophiaLandingBounceTimer ?? 0) > 0
         ? 4
         : getSophiaGeometry(player).support !== 'none' ? (player.sophiaBaseBounceOffsetY ?? 0) : 0),
     // moveWheelsDown() keeps the wheels low until vertical velocity becomes nonnegative.

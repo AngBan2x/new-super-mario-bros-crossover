@@ -888,6 +888,9 @@ export function updatePlayerPhysics(
   const p = state.player;
   const meta = CHAR_META[p.type];
   const wasGrounded = p.onGround || p.onPlatform;
+  if (p.type === 'sophia' && (p.sophiaLandingBounceTimer ?? 0) > 0) {
+    p.sophiaLandingBounceTimer = Math.max(0, (p.sophiaLandingBounceTimer ?? 0) - dt);
+  }
 
   // Update block bump animations & bridge collapse
   for (let r = 0; r < state.rows; r++) {
@@ -2044,6 +2047,13 @@ export function updatePlayerPhysics(
       p.coyoteTimer = 0;
     }
 
+    if (p.type === 'sophia' && !wasGrounded && (p.onGround || p.onPlatform)) {
+      // Sophia.landOnGround() places the base at BASE_JUMP_BOUNCE_Y for 60ms.
+      p.sophiaLandingBounceTimer = 0.06;
+      p.sophiaBaseBounceTimer = 0;
+      p.sophiaBaseBounceOffsetY = 0;
+    }
+
     // SophiaWheel is advanced by its own speed-dependent GameLoopTimer.
     if (p.type === 'sophia') {
       const geometry = getSophiaGeometry(p);
@@ -2051,7 +2061,7 @@ export function updatePlayerPhysics(
       const classicMode = state.settingsSnapshot?.powerupMode === 'classic';
       const waterReset = p.inWater && (classicMode || !p.jumpRise);
       const movingOnSurface = (p.onGround || p.onPlatform || geometry.support !== 'none') && wheelSpeed > 5;
-      if (movingOnSurface && !p.sophiaHovering && !waterReset) {
+      if (movingOnSurface && !p.sophiaHovering && !waterReset && (p.sophiaLandingBounceTimer ?? 0) <= 0) {
         // Sophia.BASE_VERT_TMR alternates BASE_DEF_Y (-4) and BASE_BOUNCE_Y (-2).
         const baseDelay = wheelSpeed < 40 ? 0.15 : wheelSpeed < 120 ? 0.125 : 0.1;
         const baseElapsed = (p.sophiaBaseBounceTimer ?? 0) + dt;
