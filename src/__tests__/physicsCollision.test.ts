@@ -1052,7 +1052,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
     expect(p.goalState?.phase).toBe('flag_delay');
     expect(p.x).toBe(initialX);
-    expect(p.y).toBe(flagStopY + p.height - TILE_SIZE / 2);
+    expect(p.y).toBe(state.worldHeight - TILE_SIZE);
     expect(p.facing).toBe(-1);
 
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.15, NOOP_CALLBACKS);
@@ -2472,6 +2472,7 @@ describe('Sophia flagpole sequence', () => {
 
     expect(player.goalState?.phase).toBe('flag_delay');
     expect(player.sophiaOrientation).toBe('floor');
+    expect(player.y).toBe(state.worldHeight - TILE_SIZE);
     expect(player.sophiaScaleX).toBe(1);
     expect(player.aimY).toBe(0);
     expect(player.x).toBe(state.flagpole.x - 6);
