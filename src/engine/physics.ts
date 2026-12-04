@@ -61,7 +61,11 @@ function canSophiaDropFromWall(state: GameState, player: HeroEntity): boolean {
         { x: left, y: bottom }, { x: left, y: top },
       ];
 
-  return points.every(point => !getSophiaVisibleGridGround(state, point));
+  return points.every(point => {
+    const col = Math.floor(point.x / TILE_SIZE);
+    const row = Math.floor(point.y / TILE_SIZE);
+    return !isSolidAt(state, col, row);
+  });
 }
 
 export function isSolidTileKind(kind: string, includeHidden = false, revealed = true): boolean {
