@@ -2321,6 +2321,23 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(player.sophiaHoverTransitionTimer).toBe(0);
   });
 
+  it('deactivates Sophia hover and releases the jump state when damaged', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.powerTier = 1;
+    player.sophiaHovering = true;
+    player.sophiaHoverEngaged = true;
+    player.sophiaHoverTransitionTimer = 0.04;
+    player.sophiaJumpReleased = false;
+
+    damagePlayer(state);
+
+    expect(player.sophiaHovering).toBe(false);
+    expect(player.sophiaHoverEngaged).toBe(false);
+    expect(player.sophiaHoverTransitionTimer).toBe(0);
+    expect(player.sophiaJumpReleased).toBe(true);
+  });
+
   it('does not re-engage hover on a wall before landing after the first engagement', () => {
     const state = createTestState('sophia');
     const player = state.player;
