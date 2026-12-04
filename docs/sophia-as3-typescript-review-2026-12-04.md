@@ -61,6 +61,16 @@ Commits:
 
 The earlier statement that this review slice had no runtime correction is superseded by this confirmed finding.
 
+
+### Vertical wall transition matrix — coverage expansion
+
+A further source comparison focused on the vertical branch of `Sophia.checkWallsForClimb()`. The original distinguishes normal (24 px) and inverted (8 px) probes, checks support and clearance separately, and chooses ceiling/floor transitions according to tangential direction. The TypeScript evaluator already models those branches; the previous tests concentrated mainly on left-wall/upward cases.
+
+Added a geometry-derived regression matrix for both wall orientations and both vertical directions, covering normal and inverted corner transitions. The tests derive probe coordinates from the oriented SWF HRect instead of hard-coding a single wall side. This is a coverage improvement, not evidence of a newly discovered runtime defect; no physics behavior was changed in this slice.
+
+Commit:
+- `fc4580b` — test: make Sophia wall transition matrix geometry-driven.
+
 ## Verification status
 
 - The prior regression commit `ed4cd7b` passed CI: 8 test files, 283 tests, TypeScript check and production build.
