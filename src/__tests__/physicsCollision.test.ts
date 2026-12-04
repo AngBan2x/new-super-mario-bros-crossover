@@ -2583,6 +2583,42 @@ describe('Sophia vertical pipe entry', () => {
   });
 });
 
+describe('Sophia pipe-entry eligibility', () => {
+  it.each([
+    { dir: 'down' as const, orientation: 'left-wall' as const, support: 'left-wall' as const, col: 4, row: 14, x: 160, y: 448, button: 'down' as const },
+    { dir: 'right' as const, orientation: 'right-wall' as const, support: 'right-wall' as const, col: 5, row: 13, x: 144, y: 448, button: 'right' as const },
+  ])('rejects $dir pipe entry while Sophia is attached to a wall', ({ dir, orientation, support, col, row, x, y, button }) => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.x = x;
+    player.y = y;
+    player.onGround = true;
+    setSophiaGeometry(player, orientation, support);
+    state.pipeWarps.push({ col, row, dir, dest: 'b', number: 1 });
+
+    updatePlayerPhysics(state, emptyInput({ [button]: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.pipeState).toBeUndefined();
+  });
+
+  it.each([
+    { dir: 'down' as const, col: 4, row: 14, x: 160, y: 448, button: 'down' as const },
+    { dir: 'right' as const, col: 5, row: 13, x: 144, y: 448, button: 'right' as const },
+  ])('rejects $dir pipe entry during a wall transition', ({ dir, col, row, x, y, button }) => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.x = x;
+    player.y = y;
+    player.onGround = true;
+    player.sophiaWallTransitionActive = true;
+    state.pipeWarps.push({ col, row, dir, dest: 'b', number: 1 });
+
+    updatePlayerPhysics(state, emptyInput({ [button]: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.pipeState).toBeUndefined();
+  });
+});
+
 describe('Sophia flagpole sequence', () => {
   it('keeps the inherited left-edge pole anchor and right-facing pose', () => {
     const state = createTestState('sophia');

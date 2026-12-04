@@ -2385,12 +2385,17 @@ export function updatePlayerPhysics(
     }
   }
 
+  // Sophia.enterPipeVert()/enterPipeHorz() reject pipe entry while attached
+  // to a wall/ceiling or while the wall-transition animation is active.
+  const sophiaCanEnterPipe = p.type !== 'sophia' || (
+    getSophiaGeometry(p).orientation === 'floor' && !p.sophiaWallTransitionActive
+  );
   // Check Pipe Warps
   for (const warp of state.pipeWarps) {
     if (warp.isExitOnly) continue;
     const wx = warp.col * TILE_SIZE;
     const wy = warp.row * TILE_SIZE;
-    if (warp.dir === 'down' && input.down && p.onGround) {
+    if (warp.dir === 'down' && input.down && p.onGround && sophiaCanEnterPipe) {
       if (Math.abs(p.x - (wx + TILE_SIZE)) < 22 && Math.abs(p.y - wy) < 10) {
         if (p.type === 'sophia') {
           // Sophia.enterPipeVert() stops the wheel animation and calls
@@ -2404,7 +2409,7 @@ export function updatePlayerPhysics(
         soundManager.playSound('pipe');
         return;
       }
-    } else if (warp.dir === 'right' && input.right && p.onGround) {
+    } else if (warp.dir === 'right' && input.right && p.onGround && sophiaCanEnterPipe) {
       if (Math.abs(p.x + p.width / 2 - wx) < 16 && Math.abs(p.y - (wy + TILE_SIZE)) < 18) {
         p.pipeState = { phase: 'enter', dir: 'right', timer: 0.45, dest: warp.dest, number: warp.number };
         soundManager.playSound('pipe');
