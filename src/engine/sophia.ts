@@ -92,9 +92,10 @@ export function getSophiaRenderPose(
   }
 
   const wheelFrame = wheelCycle[player.walkFrame % wheelCycle.length];
-  const baseOffsetY = waterBaseReset
-    ? 0
-    : -12 * aimUpProgress + (!player.onGround && player.vy >= 0 ? 2 : 0);
+  // BASE_VERT_TMR stops and restores BASE_DEF_Y as soon as Sophia leaves
+  // the ground. The +2px offset belongs only to the on-ground bounce frame;
+  // applying it throughout a fall displaces the base and turn frames.
+  const baseOffsetY = waterBaseReset ? 0 : -12 * aimUpProgress;
   return {
     baseFrame,
     frontWheelFrame: wheelFrame,
