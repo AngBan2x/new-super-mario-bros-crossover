@@ -54,3 +54,9 @@ This fixes the state prerequisite for checking surfaces again after landing. It 
 - Audit all base/wheel transition clips and local offsets against the SWF labels and frame bounds; the wheel phase correction is only one part of the walk/turn animation system.
 - Reproduce the second video’s other movement symptoms in automated tests before making additional runtime changes.
 - Do not request more gameplay tests from the user until the basic level progression and core Sophia traversal are demonstrably reachable.
+
+CI final: ejecución `47412571840` para `526bc52`, concluida con éxito (tests, type-check y build). La primera versión de la prueba dependía de un XML generado que no está presente en un checkout limpio; se reemplazó por el fixture autocontenido descrito arriba y se verificó de nuevo en CI.
+
+## Nota de fidelidad sobre las mejoras de pared/techo
+
+El original declara `Sophia.START_WITH_UPGRADES = []`. Por tanto, una partida nueva no concede automáticamente las mejoras de adherencia: la pared requiere `UPG_wallClimb` y el techo `UPG_ceilingClimb`. Las pruebas de transición deben preparar la mejora correspondiente; no se debe habilitar la adherencia sin ella para facilitar las pruebas.
