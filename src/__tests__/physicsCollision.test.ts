@@ -184,12 +184,22 @@ describe('original pickup behavior', () => {
     expect(state.player.sophiaHomingMissileAmmo).toBe(20);
   });
 
-  it('does not turn modern duplicate Sophia Mushrooms into random upgrade drops', () => {
+  it('uses the original modern Sophia upgrade pool for ordinary red Mushroom ItemBlocks', () => {
     const player = createTestState('sophia').player;
     player.powerTier = 1;
     player.upgrades.push('hyper');
 
-    expect(resolveBlockPickupKind('Mushroom', player, false)).toBe('mushroom');
+    // Brick.addObj() calls Pickup.generateNextUpgrade() for IT_MUSHROOM_RED.
+    expect(resolveBlockPickupKind('Mushroom', player, false, () => 0)).toBe('UPG_hover');
+    player.upgrades.push('UPG_hover');
+    expect(resolveBlockPickupKind('Mushroom', player, false, () => 0)).toBe('UPG_crusher');
+    player.upgrades.push('crusher');
+    expect(resolveBlockPickupKind('Mushroom', player, false, () => 0)).toBe('UPG_wallClimb');
+    player.upgrades.push('UPG_wallClimb');
+    expect(resolveBlockPickupKind('Mushroom', player, false, () => 0)).toBe('UPG_ceilingClimb');
+    player.upgrades.push('UPG_ceilingClimb');
+    expect(resolveBlockPickupKind('Mushroom', player, false, () => 0)).toBe('REG_homingMissileAmmo');
+    expect(resolveBlockPickupKind('Mushroom', player, false, () => 0.99)).toBe('REG_missileAmmo');
   });
 });
 

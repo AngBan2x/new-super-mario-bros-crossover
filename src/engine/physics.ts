@@ -452,7 +452,8 @@ export function spawnDebugPickup(state: GameState, kind: string): void {
 export function resolveBlockPickupKind(
   itemName: string,
   player: HeroEntity,
-  classicUpgrades = false
+  classicUpgrades = false,
+  random: () => number = Math.random
 ): string {
   const lower = itemName.toLowerCase();
   // Level XML stores pickup identifiers with their original UPG_ prefix.
@@ -473,10 +474,24 @@ export function resolveBlockPickupKind(
     if (player.type === 'mario' || player.type === 'luigi') {
       return player.powerTier === 0 ? 'mushroom' : 'fireFlower';
     }
-    // Only classic-upgrades mode turns Sophia's duplicate Mushroom into
-    // Fire Flower. Modern getRandomUpgrade() is used by full-powerup/stored
-    // upgrade flows, not by every ordinary ItemBlock Mushroom.
-    if (classicUpgrades && player.powerTier > 0) return 'fireFlower';
+    if (player.powerTier === 0) return 'mushroom';
+    if (classicUpgrades) return 'fireFlower';
+    if (player.type === 'sophia') {
+      // Brick.addObj(IT_MUSHROOM_RED) calls Pickup.generateNextUpgrade(),
+      // which delegates to StatManager.getRandomUpgrade() in modern mode.
+      const candidates: string[] = [];
+      if (!player.upgrades.includes('UPG_hover')) candidates.push('UPG_hover');
+      if (!player.upgrades.includes('crusher')) candidates.push('UPG_crusher');
+      if (!player.upgrades.includes('UPG_wallClimb') && !player.upgrades.includes('UPG_ceilingClimb')) {
+        candidates.push('UPG_wallClimb');
+      } else if (player.upgrades.includes('UPG_wallClimb') && !player.upgrades.includes('UPG_ceilingClimb')) {
+        candidates.push('UPG_ceilingClimb');
+      }
+      if (candidates.length > 0) {
+        return candidates[Math.min(candidates.length - 1, Math.floor(random() * candidates.length))];
+      }
+      return random() < 0.5 ? 'REG_homingMissileAmmo' : 'REG_missileAmmo';
+    }
     return 'mushroom';
   }
   if (normalized === 'fireflower') {

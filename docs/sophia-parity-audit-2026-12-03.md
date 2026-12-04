@@ -154,3 +154,8 @@ The goal is behavioral parity, not a visual approximation. The original source r
 - `Atom` kills enemies in the current viewport, matching `Level.killAllEnemiesOnScreen()`; it is not a short-radius four-damage explosion.
 - `ExplodingRabbit` invokes the full-powerup path, distinct from Atom. The port now grants the corresponding character upgrade/weapon bundle and restores Sophia's hover and missile resources.
 - Regression tests cover Clock, Wing, Atom, Exploding Rabbit, and ordinary modern duplicate Mushroom behavior.
+
+
+### Ordinary ItemBlock Mushroom generation — source correction
+
+- `Brick.addObj(IT_MUSHROOM_RED)` directly calls `Pickup.generateNextUpgrade()`; this is the ordinary red Mushroom ItemBlock path, not only a stored/full-powerup path. In modern-upgrades mode that factory delegates to `StatManager.getRandomUpgrade()`, selecting Sophia's available upgrade pool and eventually missile ammunition. The port restores this sequence; classic-upgrades mode still converts a duplicate Mushroom to Fire Flower.
