@@ -109,6 +109,29 @@ const NOOP_CALLBACKS = {
 };
 
 describe('original pickup behavior', () => {
+  it('resolves every original campaign ContainedItem identifier to its own pickup', () => {
+    const player = createTestState('sophia').player;
+    const cases: Array<[string, string]> = [
+      ['Coin', 'coin'],
+      ['MultiCoin', 'coin'],
+      ['Mushroom', 'mushroom'],
+      ['OneUpMushroom', 'oneUp'],
+      ['PoisonMushroom', 'poisonMushroom'],
+      ['Star', 'star'],
+      ['Clock', 'clock'],
+      ['Wing', 'wing'],
+      ['HudsonBee', 'hudsonBee'],
+      ['Atom', 'atom'],
+      ['ExplodingRabbit', 'explodingRabbit'],
+      ['Hammer', 'hammer'],
+      ['Vine', 'vine'],
+    ];
+
+    for (const [source, expected] of cases) {
+      expect(resolveBlockPickupKind(source, player, false), source).toBe(expected);
+    }
+  });
+
   it('adds 100 seconds for Clock instead of freezing enemies', () => {
     const state = createTestState('sophia');
     state.timeLeft = 42;
