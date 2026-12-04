@@ -539,6 +539,17 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(resolveBlockPickupKind('UPG_oneUpMushroom', mario)).toBe('oneUp');
   });
 
+  it('converts duplicate Mushroom pickups to Fire Flower for Sophia in classic-upgrades mode', () => {
+    const sophia = createTestState('sophia').player;
+    expect(resolveBlockPickupKind('Mushroom', sophia, true)).toBe('mushroom');
+
+    sophia.powerTier = 1;
+    expect(resolveBlockPickupKind('Mushroom', sophia, true)).toBe('fireFlower');
+    // Modern mode keeps the original Mushroom behavior rather than forcing
+    // the classic second-stage upgrade.
+    expect(resolveBlockPickupKind('Mushroom', sophia, false)).toBe('mushroom');
+  });
+
   it('supports the original crouch jump for Mario and Luigi', () => {
     for (const character of ['mario', 'luigi'] as const) {
       const state = createTestState(character);
