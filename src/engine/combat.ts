@@ -1577,14 +1577,11 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       break;
     }
     case 'hammer': {
-      addUpgrade(p, 'hammer');
-      p.powerTier = 2;
-      if (p.type === 'mario' || p.type === 'luigi') {
-        p.subWeapon = 'hammer';
-        unlockWeapon(p, 'hammer');
-      } else {
-        p.ammo = p.maxAmmo;
-      }
+      // HammerWeapon is a 10-second attached projectile that alternates
+      // between the owner's head and side; it is not a thrown subweapon.
+      p.hammerWeaponTimer = 10;
+      p.hammerWeaponFrameTimer = 0.075;
+      p.hammerWeaponPose = 'above';
       soundManager.playSound('powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000, 'HAMMER');
       break;
