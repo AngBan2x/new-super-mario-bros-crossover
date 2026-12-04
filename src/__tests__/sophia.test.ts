@@ -1192,7 +1192,7 @@ describe('Sophia wheel phase synchronization', () => {
 
 
 describe('Sophia underwater movement', () => {
-  it('accelerates vertically at the original 900px/s² and caps swim speed at 190px/s', () => {
+  it('accelerates vertically at the original 900px/s² and caps swim speed at 190px/s on the floor', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
     player.inWater = true;
     player.vy = 180;

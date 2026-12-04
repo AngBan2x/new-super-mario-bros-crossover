@@ -28,6 +28,28 @@ function isSophiaHomingTargetEligible(state: GameState, enemy: GameState['enemie
     (!enemy.armored || state.activeCheats?.allWeaponsPierce === true);
 }
 
+/** Preserve SophiaBullet.getEnemyToTrack()'s original iteration-order quirk. */
+function findSophiaHomingTarget(
+  state: GameState,
+  x: number,
+  y: number
+): GameState['enemies'][number] | undefined {
+  let target: GameState['enemies'][number] | undefined;
+  let initialDistance = Number.POSITIVE_INFINITY;
+  for (const enemy of state.enemies) {
+    if (!isSophiaHomingTargetEligible(state, enemy)) continue;
+    const distance = Math.hypot(enemy.x - x, enemy.y - enemy.height / 2 - y);
+    if (!target) {
+      target = enemy;
+      initialDistance = distance;
+    } else if (distance < initialDistance) {
+      // The AS3 implementation does not update cDist after replacing target.
+      target = enemy;
+    }
+  }
+  return target;
+}
+
 export function findOverlappingSolidTiles(
   state: GameState,
   x: number,
@@ -111,12 +133,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
     } else {
       const count = state.projectiles.filter(projectile => projectile.kind === 'homing_missile').length;
       if (count >= 4) return;
-      const target = state.enemies.reduce<typeof state.enemies[number] | undefined>((nearest, enemy) => {
-        if (!isSophiaHomingTargetEligible(state, enemy)) return nearest;
-        if (!nearest) return enemy;
-        return Math.hypot(enemy.x - aim.originX, enemy.y - enemy.height / 2 - aim.originY) <
-          Math.hypot(nearest.x - aim.originX, nearest.y - nearest.height / 2 - aim.originY) ? enemy : nearest;
-      }, undefined);
+      const target = findSophiaHomingTarget(state, aim.originX, aim.originY);
       if (!target || (!state.activeCheats?.infiniteAmmo && (p.sophiaHomingMissileAmmo ?? 0) < 1)) return;
       if (!state.activeCheats?.infiniteAmmo) p.sophiaHomingMissileAmmo = (p.sophiaHomingMissileAmmo ?? 0) - 1;
       state.projectiles.push({
@@ -1040,12 +1057,7 @@ export function updateProjectiles(state: GameState, dt: number): void {
       let target = state.enemies.find(enemy => enemy.id === pr.targetEnemyId &&
         isSophiaHomingTargetEligible(state, enemy));
       if (!target) {
-        target = state.enemies.reduce<typeof state.enemies[number] | undefined>((nearest, enemy) => {
-          if (!isSophiaHomingTargetEligible(state, enemy)) return nearest;
-          if (!nearest) return enemy;
-          return Math.hypot(enemy.x - pr.x, enemy.y - enemy.height / 2 - pr.y) <
-            Math.hypot(nearest.x - pr.x, nearest.y - nearest.height / 2 - pr.y) ? enemy : nearest;
-        }, undefined);
+        target = findSophiaHomingTarget(state, pr.x, pr.y);
       }
       if (target) {
         pr.targetEnemyId = target.id;
@@ -1067,9 +1079,11 @@ export function updateProjectiles(state: GameState, dt: number): void {
       } else {
         pr.targetEnemyId = undefined;
         pr.inactiveTimer = (pr.inactiveTimer ?? 0) + dt;
-        // SophiaBullet.deactivateMissile() stops updates while inactive. Keep
-        // the last velocity so a reacquired target can reactivate the missile,
-        // but do not integrate its position during the 2-second expiry window.
+        // SophiaBullet.deactivateMissile() disables off-screen updates, not
+        // on-screen movement. AnimatedObject.updateObj()/LevObj.updateLoc()
+        // continue integrating the retained velocity until the 2s timer expires.
+        pr.x += pr.vx * dt;
+        pr.y += pr.vy * dt;
         if (pr.inactiveTimer >= 2) {
           spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
           state.projectiles.splice(i, 1);
@@ -1102,8 +1116,11 @@ export function updateProjectiles(state: GameState, dt: number): void {
       pr.kind === 'bowser_fire' ||
       pr.kind === 'enemy_hammer';
 
-    if (pr.kind === 'sophia_missile' || pr.kind === 'homing_missile') {
-      // All SophiaBullet variants collide with HT_GROUND_NON_BRICK. Homing
+    if (
+      pr.kind === 'sophia_missile' ||
+      (pr.kind === 'homing_missile' && (pr.inactiveTimer ?? 0) <= 0)
+    ) {
+      // All active SophiaBullet variants collide with HT_GROUND_NON_BRICK. Homing
       // Missiles alone remove HT_BRICK, while Triple Missiles still damage it.
       const boxLeft = pr.x - pr.width / 2;
       const boxTop = pr.y - pr.height / 2;

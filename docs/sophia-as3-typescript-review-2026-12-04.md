@@ -45,21 +45,27 @@ These are coverage gaps, not assertions that the implementation is necessarily w
 
 ## Corrections in this pass
 
-### Homing missile deactivation — confirmed divergence and fix
+### Homing missile deactivation — corrected source interpretation and fix
 
-`SophiaBullet.verifyEnemyToTrack()` calls `deactivateMissile()` when its target is lost and no replacement is available. `deactivateMissile()` sets `stopAnim`, switches to the inactive frame/state, and starts the 2,000 ms expiry timer. While inactive, `updateStats()` does not advance homing acceleration or position. If a target becomes available before expiry, `reactivateMissile()` resumes tracking.
+A second inspection of `SophiaBullet.as` together with `AnimatedObject.updateObj()` and `LevObj.updateLoc()` corrects the earlier interpretation in this document. `deactivateMissile()` sets `updateOffScreen=false`, not a global update freeze. On-screen `updateObj()` continues to run and `updateLoc()` integrates `nx += vx*dt; ny += vy*dt`; only off-screen updates are disabled. The 2,000 ms timer controls expiry, and `reactivateMissile()` restores active homing if a target becomes available.
 
-The TypeScript implementation previously incremented the expiry timer but still integrated the last `vx`/`vy`, causing the missile to coast during its inactive window. This contradicted the AS3 lifecycle and could move a missile away from its original location before reacquisition.
+The previous TypeScript implementation incorrectly kept the missile stationary throughout the inactive window. It now preserves the last velocity and continues integrating position while on-screen, skips active-only terrain collision while inactive, and expires after the original two-second window. This matches the source's distinction between on-screen movement and off-screen update suppression.
 
-Correction: position integration now occurs only while a valid target is being tracked. On deactivation the last velocity is retained, but the missile remains stationary until reacquisition or the 2,000 ms expiry.
+Regression: the inactive-missile test now asserts retained velocity, cleared target, advancing timer, and on-screen coasting.
 
-Regression: the prior coasting test was inverted to assert fixed position, retained velocity, cleared target and advancing inactive timer.
+### Homing target selection — source quirk preserved
 
-Commits:
-- `291c1ca` — test: assert original Sophia homing missile deactivation.
-- `a6c81a5` — fix: freeze inactive Sophia homing missiles.
+`SophiaBullet.getEnemyToTrack()` initializes `cDist` from the first eligible enemy but does not update it when a later enemy replaces the target. The chosen target is therefore the last eligible enemy whose distance is less than the first candidate's distance, not necessarily the nearest overall. The port now preserves this iteration-order behavior in both initial acquisition and reacquisition rather than silently correcting the original quirk.
 
-The earlier statement that this review slice had no runtime correction is superseded by this confirmed finding.
+Regression: a three-enemy case verifies that a later candidate can replace the true nearest target while remaining closer than the first candidate.
+
+### Underwater movement — source comparison and correction
+
+The original `Sophia.movePlayer()` contains vertical swim acceleration (`AY_WATER=900`), signed exponential drag, and a one-pixel neutral sink. The earlier TypeScript port only disabled gravity in water and did not implement this control branch. This pass added `updateSophiaWaterMovement()` and invokes it after gravity handling with the orientation-remapped controls. The source's `VY_MAX_WATER=190` is assigned in vertical-wall/jump paths, not as a global cap for ordinary floor swimming; the port therefore applies the cap only when `player.sophiaVertical` is true. Floor swimming retains the passive-fall limit and then applies the source's positive-velocity drag.
+
+The integration tests account for update order: neutral sink and Down acceleration may affect the player before the delayed jump segment begins. Coverage verifies acceleration, directional drag, neutral sink, the vertical-wall-only cap, and grounded/jump-rise exclusions. The earlier claim that water movement was already fully implemented is superseded; this pass added the missing runtime behavior.
+
+The previous statement that inactive homing missiles freeze is also superseded by the source-based correction above.
 
 
 ### Vertical wall transition matrix — coverage expansion

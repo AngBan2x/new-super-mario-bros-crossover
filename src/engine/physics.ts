@@ -1403,9 +1403,8 @@ export function updatePlayerPhysics(
   // Sophia's AS3 movePlayer() and directional handlers return during ST_WALL_TRANS.
   if (!p.wallClinging && !(p.type === 'sophia' && p.sophiaWallTransitionActive)) {
     if (p.type === 'sophia') {
-      // Sophia.movePlayer() evaluates the held tangential buttons every
-      // frame; relying only on key-down edges leaves orientation stale when
-      // a direction remains held through an aim/surface-state transition.
+      // Sophia.movePlayer() evaluates held tangential buttons each frame,
+      // independently of the up-aim pose and its key-down handler.
       const heldDirection = directionalInput.right && !directionalInput.left
         ? 1
         : directionalInput.left && !directionalInput.right ? -1 : 0;

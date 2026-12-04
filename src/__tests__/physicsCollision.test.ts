@@ -7,7 +7,7 @@ import { updateLevelClearPresentation } from '../engine/state';
 import { InputSnapshot } from '../engine/input';
 import { buildGameStateFromParsedLevel, createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
 import { parseLevelDataXml, serializeAreaToXml } from '../engine/levelData';
-import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, getSophiaVisibleGridGround, hitBlockFromBelow, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
+import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, getSophiaVisibleGridGround, hitBlockFromBelow, resolveBlockPickupKind, updatePlayerPhysics, updateSophiaWaterMovement } from '../engine/physics';
 import { getSophiaGeometry, getSophiaRenderPose, getSophiaRenderTransform, setSophiaGeometry, startSophiaWallTransition } from '../engine/sophia';
 import { assets } from '../engine/assets';
 import { CharacterId, GameState, TileData, TileKind } from '../types';
@@ -1975,7 +1975,7 @@ describe('Sophia oriented jump integration', () => {
     }
 
     expect(player.vy).toBe(-400);
-    expect(player.jumpTargetY).toBe(110);
+    expect(player.jumpTargetY).toBe(111);
   });
 
   it('keeps Sophia’s 82px underwater jump segment when Down is held', () => {
@@ -1997,7 +1997,7 @@ describe('Sophia oriented jump integration', () => {
     }
 
     expect(player.vy).toBe(-400);
-    expect(player.jumpTargetY).toBe(158);
+    expect(player.jumpTargetY).toBeCloseTo(158.5625);
   });
 
   it('uses the original Sophia gravity and passive fall-speed limits', () => {
@@ -2014,18 +2014,15 @@ describe('Sophia oriented jump integration', () => {
     expect(player.vy).toBeCloseTo(1050 / 60, 5);
   });
 
-  it('keeps Sophia gravity disabled underwater and caps passive descent at 250', () => {
-    const state = createTestState('sophia');
-    const player = state.player;
-    state.areaType = 'water';
+  it('keeps Sophia gravity disabled and enforces the original 190px/s water speed cap', () => {
+    const player = createHeroEntity('sophia', 0, 240, 300);
     player.inWater = true;
     player.onGround = false;
-    player.y = 300;
     player.vy = 300;
 
-    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    updateSophiaWaterMovement(player, emptyInput(), 1 / 60);
 
-    expect(player.vy).toBe(250);
+    expect(player.vy).toBe(190);
   });
 
   it('applies Sophia’s strong post-jump friction after release, but gentle friction while held', () => {
@@ -2147,6 +2144,19 @@ describe('Sophia secondary missile behavior', () => {
     expect(state.projectiles[0].vx).toBeGreaterThan(0);
   });
 
+  it('preserves the original homing-target iteration-order quirk', () => {
+    const state = createTestState('sophia');
+    state.player.subWeapon = 'homing_missile';
+    const far = makeEnemy('goomba', 500, 420);
+    const nearest = makeEnemy('goomba', 220, 420);
+    const laterWithinInitialDistance = makeEnemy('goomba', 320, 420);
+    state.enemies.push(far, nearest, laterWithinInitialDistance);
+
+    handlePlayerCombat(state, emptyInput({ run: true }), emptyInput(), 1 / 60);
+
+    expect(state.projectiles[0].targetEnemyId).toBe(laterWithinInitialDistance.id);
+  });
+
   it('targets frozen enemies and retargets shells like the original Enemy stopHit rule', () => {
     const state = createTestState('sophia');
     state.player.subWeapon = 'homing_missile';
@@ -2186,7 +2196,7 @@ describe('Sophia secondary missile behavior', () => {
     expect(state.projectiles[0].rotationDeg).toBeCloseTo(expectedBearing);
   });
 
-  it('freezes an inactive homing missile while searching for a target, as SophiaBullet does', () => {
+  it('continues coasting on-screen after a homing missile loses its target', () => {
     const state = createTestState('sophia');
     state.projectiles.push({
       id: 'homing-inactive-coast', owner: 'player', kind: 'homing_missile',
@@ -2202,8 +2212,8 @@ describe('Sophia secondary missile behavior', () => {
     expect(state.projectiles[0].targetEnemyId).toBeUndefined();
     expect(state.projectiles[0].vx).toBe(100);
     expect(state.projectiles[0].vy).toBe(-20);
-    expect(state.projectiles[0].x).toBe(250);
-    expect(state.projectiles[0].y).toBe(400);
+    expect(state.projectiles[0].x).toBeCloseTo(260);
+    expect(state.projectiles[0].y).toBeCloseTo(398);
     expect(state.projectiles[0].inactiveTimer).toBeCloseTo(0.1);
   });
 
@@ -2942,7 +2952,7 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(getSophiaRenderPose(player, 0).baseFrame).toBe('horz');
   });
 
-  it('does not turn when a direction is first pressed while the base is fully raised', () => {
+  it('updates facing from held tangential input even while the base is fully raised', () => {
     const state = createTestState('sophia');
     const player = state.player;
     player.sophiaAimUpProgress = 1;
@@ -2950,20 +2960,19 @@ describe('Sophia hover and projectile parity regressions', () => {
     player.facing = 1;
 
     updatePlayerPhysics(state, emptyInput({ left: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
-    expect(player.facing).toBe(1);
-    expect(player.sophiaScaleX).toBe(1);
-    expect(player.sophiaTurnTimer).toBe(0);
+    expect(player.facing).toBe(-1);
+    expect(player.sophiaScaleX).toBe(-1);
+    expect(player.sophiaTurnTimer).toBeGreaterThan(0);
 
-    // Holding left while the base moves from "up" to "diag" is not a new
-    // press event; the original handler does not replay the missed turn.
+    // The held direction remains authoritative as the base returns from "up".
     player.sophiaAimPoseTimer = 0.05;
     updatePlayerPhysics(state, emptyInput({ left: true }), emptyInput({ left: true }), 1 / 60, NOOP_CALLBACKS);
     expect(player.sophiaAimUpProgress).toBeCloseTo(2 / 3, 12);
-    expect(player.facing).toBe(1);
-    expect(player.sophiaScaleX).toBe(1);
+    expect(player.facing).toBe(-1);
+    expect(player.sophiaScaleX).toBe(-1);
   });
 
-  it('does not change facing while the up-aim button remains held', () => {
+  it('updates facing from tangential input while up-aim remains held', () => {
     const state = createTestState('sophia');
     const player = state.player;
     player.sophiaAimUpProgress = 1;
@@ -2973,8 +2982,9 @@ describe('Sophia hover and projectile parity regressions', () => {
 
     updatePlayerPhysics(state, emptyInput({ left: true, up: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
 
-    expect(player.facing).toBe(1);
-    expect(player.sophiaScaleX).toBe(1);
+    expect(player.facing).toBe(-1);
+    expect(player.sophiaScaleX).toBe(-1);
+    // SophiaPressUpBtn() stops BASE_TURN_TMR while the base is in the up pose.
     expect(player.sophiaTurnTimer).toBe(0);
   });
 
