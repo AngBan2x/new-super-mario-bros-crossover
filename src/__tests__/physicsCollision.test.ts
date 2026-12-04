@@ -2715,8 +2715,10 @@ describe('Sophia full flagpole progression', () => {
   });
 });
 
-describe('Sophia SMB 1-1 flagpole progression', () => {
-  it('completes the flagpole walk and level-clear callback with the original base-block geometry', () => {
+describe('SMB 1-1 flagpole progression', () => {
+  it.each(['mario', 'luigi', 'sophia'] as const)(
+    'completes the %s flagpole walk and level-clear callback with the original base-block geometry',
+    (charId) => {
     // Mirrors the original 1-1 flagpole base: a flagpole block over the
     // two-row ground, followed by the castle and level-exit markers.
     const rows = Array.from({ length: 15 }, () => Array(20).fill('0'));
@@ -2732,11 +2734,11 @@ describe('Sophia SMB 1-1 flagpole progression', () => {
     const level = parseLevelDataXml(xml).get('1-1');
     expect(level).toBeDefined();
     const state = buildGameStateFromParsedLevel({
-      campaignId: 'smb', level: level!, areaId: 'a', charId: 'sophia', settings: DEFAULT_SETTINGS,
+      campaignId: 'smb', level: level!, areaId: 'a', charId, settings: DEFAULT_SETTINGS,
     });
     const player = state.player;
     expect(state.flagpole).not.toBeNull();
-    player.x = state.flagpole!.x - 6;
+    player.x = state.flagpole!.x - (charId === 'sophia' ? 6 : 0);
     player.y = state.playerStart.y;
     player.onGround = true;
     player.goalState = { phase: 'sliding', timer: 0, flagY: state.flagpole!.flagY };
@@ -2749,9 +2751,11 @@ describe('Sophia SMB 1-1 flagpole progression', () => {
     }
 
     expect(player.x).toBeGreaterThan(state.flagpole!.x + 100);
+    expect(player.y).toBeCloseTo(416, 0);
     expect(player.goalState?.phase).toBe('done');
     expect(cleared).toBe(1);
-  });
+    }
+  );
 });
 
 describe('Sophia automatic flagpole walk', () => {

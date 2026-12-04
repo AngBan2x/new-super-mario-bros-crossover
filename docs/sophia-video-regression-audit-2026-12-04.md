@@ -42,7 +42,7 @@ This fixes the state prerequisite for checking surfaces again after landing. It 
 
 ## Validation
 
-- Vitest: 8 files, 308 tests passed.
+- Vitest: 8 files, 310 tests passed.
 - `bun run lint`: passed.
 - `bun run build`: passed.
 - `bun run extract:check`: passed (573 images, 189 clips, 12 sounds, 3 campaigns).
