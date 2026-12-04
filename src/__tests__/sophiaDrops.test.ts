@@ -98,6 +98,25 @@ describe('Sophia enemy ammo drops', () => {
     expect(state.pickups).toContain(pendingPickup);
   });
 
+  it('collects standard and homing ammo into their separate Sophia reserves', () => {
+    const state = makeState();
+    state.player.sophiaMissileAmmo = 0;
+    state.player.sophiaHomingMissileAmmo = 0;
+
+    spawnDebugPickup(state, 'REG_missileAmmo');
+    spawnDebugPickup(state, 'REG_homingMissileAmmo');
+    for (const pickup of state.pickups) {
+      pickup.x = state.player.x;
+      pickup.y = state.player.y - state.player.height / 2;
+    }
+
+    collectPickups(state, 1 / 60);
+
+    expect(state.player.sophiaMissileAmmo).toBe(6);
+    expect(state.player.sophiaHomingMissileAmmo).toBe(2);
+    expect(state.pickups).toHaveLength(0);
+  });
+
   it('fades and removes ammo drops on the original 4s + 3s lifetime', () => {
     const state = makeState();
     const enemy = makeEnemy('goomba', 160, 100);
