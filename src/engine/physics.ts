@@ -996,6 +996,8 @@ export function updatePlayerPhysics(
         p.aimX = 1;
         p.aimY = 0;
         p.sophiaHovering = false;
+        p.sophiaHoverEngaged = false;
+        p.sophiaHoverTransitionTimer = 0;
         p.sophiaWheelTimer = 0;
         p.walkFrame = 0;
       }
@@ -1547,7 +1549,8 @@ export function updatePlayerPhysics(
         p.sophiaJumpTargetX = undefined;
       }
 
-      if (p.sophiaHovering && p.inWater) {
+      if (p.inWater && (p.sophiaHovering || p.sophiaHoverEngaged)) {
+        // enterWater() calls deactivateHoverMode(), even after the button was released.
         p.sophiaHovering = false;
         p.sophiaHoverEngaged = false;
         p.sophiaHoverTransitionTimer = 0;
