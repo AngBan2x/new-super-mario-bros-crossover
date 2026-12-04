@@ -2159,6 +2159,28 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(player.sophiaTurnTimer).toBe(0);
   });
 
+  it('advances Sophia from a duplicate Mushroom to the classic Fire Flower upgrade set', () => {
+    const state = createTestState('sophia');
+    state.player.powerTier = 1;
+    const block = makeTile('qblock', { item: 'Mushroom', coinsLeft: 1 });
+    state.tiles[5][6] = block;
+    state.projectiles.push({
+      id: 'sophia-shot-fire-flower', owner: 'player', kind: 'sophia_bullet',
+      x: 200, y: 176, vx: 450, vy: 0, width: 18, height: 14,
+      damage: 1, facing: 1, age: 0, maxAge: 1, bounces: 0,
+      gravityScale: 0, properties: [],
+    });
+
+    updateProjectiles(state, 1 / 60);
+
+    expect(state.pickups[0]?.kind).toBe('fireFlower');
+    applyPickupToHero(state, state.pickups[0].kind);
+    expect(state.player.upgrades).toEqual(expect.arrayContaining([
+      'crusher', 'UPG_wallClimb', 'UPG_ceilingClimb',
+    ]));
+    expect(state.player.unlockedWeapons).toContain('sophia_missile');
+  });
+
   it('makes Sophia cannon shots activate contained items in interactive blocks', () => {
     const state = createTestState('sophia');
     const block = makeTile('qblock', { item: 'UPG_hover', coinsLeft: 1 });
