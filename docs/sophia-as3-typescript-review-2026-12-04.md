@@ -1,0 +1,59 @@
+# Sophia AS3 ↔ TypeScript review — 2026-12-04
+
+## Scope and evidence
+
+This pass inspected the original ActionScript sources and their TypeScript counterparts on `gpt/web-port`:
+
+- `Sophia.as` ↔ `src/engine/sophia.ts`, `src/engine/physics.ts`, `src/engine/levels.ts`, `src/engine/combat.ts`
+- `SophiaHoverBar.as` ↔ `getSophiaHoverBarFrame()` and the Sophia HUD renderer
+- `SophiaBase.as` / `SophiaWheel.as` ↔ `getSophiaRenderPose()` and the character renderer
+- `SophiaBullet.as` ↔ Sophia aim/rotation helpers and projectile update logic
+- `Character.as` / `FlagPole.as` / `CastleFlag.as` ↔ level-clear and flagpole state handling
+
+The original source files are versioned in this repository and were treated as the behavioral reference. This is a source-level review; it is not a claim of complete gameplay parity.
+
+## Confirmed source contracts
+
+| Area | Original AS3 contract | TypeScript mapping / status |
+|---|---|---|
+| Hover capacity and meter | `SophiaHoverBar.updateDisplay(n)` selects frame `n + 1`; the meter is positioned at (30, 100). | `getSophiaHoverBarFrame()` maps integer fuel 0–8 to frames 1–9. The clamp is equivalent for valid game state; no behavioral change justified. |
+| Hover timing | Drain one unit every 300 ms; recharge one unit every 2000 ms. | Entity timers and physics loop use 0.3 s / 2 s intervals. Existing tests and previous audit cover core timing, but boundary/event-order coverage remains incomplete. |
+| Wheel cadence | Wheel timer selects cadence based on tangential speed; water has separate cadence. | `getSophiaWheelFrameDelay()` has separate dry/water thresholds. Sprite registration and exact timer phase still require visual comparison. |
+| Wall jump | Apply a 400 normal impulse and a 130 px normal segment while preserving tangential velocity. | `getSophiaWallJumpMotion()` preserves the tangent; geometry and collision paths need full four-orientation integration coverage. |
+| Cannon aim | Muzzle position and sprite rotation depend on aim, surface orientation, and Sophia scale; Triple Missile retains launch orientation; Homing rotates toward target. | Dedicated helpers encode muzzle/rotation rules. Full collision/target reacquisition and frame-by-frame sprite comparison remain to be completed. |
+| Pickup quantities | Triple Missile pickup +6; Homing Missile pickup +2. | Constants and pickup paths are present; modern/classic mode and cap behavior need systematic tests. |
+| Ceiling landing | A solid landing ends the fixed jump segment and restores floor state. | The earlier correction clears jump targets/timers and vertical velocity; regression test added. |
+
+## Confirmed correction already present
+
+A ceiling-jump landing could convert Sophia's geometry to floor orientation while leaving the fixed jump segment active. That state was internally inconsistent and could preserve airborne displacement after contact. The landing path now clears the jump segment, target coordinates and start timer, marks the jump released, and zeros vertical velocity.
+
+Regression: `finishSophiaCeilingJumpOnLanding` in `src/__tests__/physicsCollision.test.ts`.
+
+## Review gaps: behaviors not yet proven by tests
+
+These are coverage gaps, not assertions that the implementation is necessarily wrong:
+
+1. **Surface contact matrix:** every transition between floor, left wall, ceiling and right wall, with normal/inverted probes, blocked corners, narrow gaps, platforms, invisible/revealed blocks, and each required upgrade combination.
+2. **Jump interruption:** fixed jump segment interrupted by solid contact, platform contact, damage, water, hover activation, or a second surface; assert all target/timer/velocity fields.
+3. **Input mapping:** simultaneous opposing inputs, direction change while aiming up, release order, focus loss, and wall/ceiling remapping. Include keyboard and gamepad snapshots.
+4. **Hover timer phase:** partial timer progress across hover activation/deactivation, landing, water, star power, infinite-ammo mode, and game pause; verify no extra unit is drained or gained.
+5. **Rendering lifecycle:** chassis/wheel frame phase, back-wheel one-frame lag, turn transition registration, aim-up 50 ms reposition steps, hover flame alternation, recolor isolation, and foreground HUD visibility.
+6. **Projectile lifecycle:** normal/triple/homing muzzle origins on all four surfaces; target eligibility and reacquisition; inactive 2 s expiry; collisions with enemies, terrain and interactive blocks; projectile clipping/transparent edges.
+7. **Ammo lifecycle:** pickup quantities, maximum caps, random-drop selection, classic-upgrade conversion, weapon switching, and empty-ammo fallback.
+8. **Goal sequence:** flagpole contact at multiple mast heights and from each surface/hover state; detach, slide, flag movement, delay, auto-walk, gravity restoration, and music transition.
+
+## Corrections in this pass
+
+No additional runtime discrepancy was changed in this source-review slice. The meter clamp is behavior-preserving for the valid 0–8 fuel domain, and changing it would be speculative. The next code changes should be made only when a specific AS3/TypeScript divergence is isolated and paired with a deterministic regression.
+
+## Verification status
+
+- The prior regression commit `ed4cd7b` passed CI: 8 test files, 283 tests, TypeScript check and production build.
+- That CI run validates `ed4cd7b`, not the current branch head.
+- This pass used repository file inspection through the connected GitHub interface. A local checkout/dependency install was unavailable in this execution environment, so no local `bun run test`, `bun run lint`, or `bun run build` result is claimed here.
+- The repository CI workflow runs all three commands on pushes to `gpt/web-port`; a fresh run on this report commit will be checked before reporting validation.
+
+## Exit criteria
+
+Do not claim 1:1 parity until each review gap has either (a) a source-backed implementation comparison plus deterministic regression coverage, or (b) an explicit manual acceptance result against the original game. Keep manual visual/audio/control checks distinct from automated CI evidence.
