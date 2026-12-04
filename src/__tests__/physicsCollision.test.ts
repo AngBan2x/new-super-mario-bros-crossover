@@ -143,6 +143,34 @@ describe('original pickup behavior', () => {
     expect(state.stopwatchTimer).toBe(0);
   });
 
+  it('creates the original attached 10-second HammerWeapon without changing power tier', () => {
+    const state = createTestState('sophia');
+    state.player.powerTier = 0;
+
+    applyPickupToHero(state, 'hammer');
+
+    expect(state.player.hammerWeaponTimer).toBe(10);
+    expect(state.player.hammerWeaponPose).toBe('above');
+    expect(state.player.powerTier).toBe(0);
+    expect(state.player.upgrades).not.toContain('hammer');
+  });
+
+  it('uses the attached HammerWeapon hitbox to kill an enemy above Sophia', () => {
+    const state = createTestState('sophia');
+    state.player.x = 120;
+    state.player.y = 160;
+    state.player.height = 48;
+    state.player.hammerWeaponTimer = 1;
+    state.player.hammerWeaponFrameTimer = 0.075;
+    state.player.hammerWeaponPose = 'above';
+    const enemy = makeEnemy('goomba', 120, 112);
+    state.enemies.push(enemy);
+
+    updateEnemiesAndHazards(state, 1 / 60);
+
+    expect(enemy.state).toBe('dead');
+  });
+
   it('forces the player into water for the original 10-second Wing duration', () => {
     const state = createTestState('sophia');
     state.areaType = 'normal';
