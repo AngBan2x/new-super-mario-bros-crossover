@@ -3069,3 +3069,30 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(state.pickups).toHaveLength(0);
   });
 });
+
+describe('Sophia hover recharge timer parity', () => {
+  it('pauses and resumes the partially elapsed recharge interval while hovering', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.onGround = false;
+    player.jumpsRemaining = 0;
+    player.sophiaHoverEngaged = true;
+    player.sophiaJumpReleased = true;
+    player.hoverFuel = 4;
+    player.sophiaHoverRechargeTimer = 1;
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.25, NOOP_CALLBACKS);
+    expect(player.sophiaHoverRechargeTimer).toBeCloseTo(0.75, 5);
+
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 0.1, NOOP_CALLBACKS);
+    expect(player.sophiaHovering).toBe(true);
+    expect(player.sophiaHoverRechargeTimer).toBeCloseTo(0.75, 5);
+
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput({ jump: true }), 0.1, NOOP_CALLBACKS);
+    expect(player.sophiaHoverRechargeTimer).toBeCloseTo(0.75, 5);
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput({ jump: true }), 0.1, NOOP_CALLBACKS);
+    expect(player.sophiaHovering).toBe(false);
+    expect(player.sophiaHoverRechargeTimer).toBeCloseTo(0.65, 5);
+  });
+});
