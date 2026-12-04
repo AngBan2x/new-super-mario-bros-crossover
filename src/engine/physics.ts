@@ -635,11 +635,18 @@ export function damagePlayer(state: GameState, sourceX?: number, forceKill = fal
   if (!forceKill && (p.invulnTimer > 0 || p.starTimer > 0 || state.activeCheats?.invincible)) return;
   p.sophiaJumpStartTimer = 0;
   if (p.type === 'sophia') {
-    // Sophia.takeDamageStart() calls landOnGround(), which deactivates hover.
+    // Sophia.takeDamageStart() calls landOnGround(): stop the fixed jump
+    // segment, clear its target, deactivate hover, and start the 60ms base bounce.
     p.sophiaHovering = false;
     p.sophiaHoverEngaged = false;
     p.sophiaHoverTransitionTimer = 0;
     p.sophiaJumpReleased = true;
+    p.jumpRise = false;
+    p.jumpTargetY = undefined;
+    p.sophiaJumpTargetX = undefined;
+    p.sophiaLandingBounceTimer = 0.06;
+    p.sophiaBaseBounceTimer = 0;
+    p.sophiaBaseBounceOffsetY = 0;
   }
 
   if (!forceKill && (p.powerTier > 0 || p.hp > 1)) {

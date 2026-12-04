@@ -2578,6 +2578,32 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(player.sophiaHoverDrainTimer).toBeCloseTo(0.1 - 2 / 60, 5);
   });
 
+  it('resets Sophia jump and hover state when damage invokes landOnGround', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.powerTier = 1;
+    player.hp = 2;
+    player.invulnTimer = 0;
+    player.jumpRise = true;
+    player.jumpTargetY = player.y - 82;
+    player.sophiaJumpTargetX = player.x + 130;
+    player.sophiaJumpStartTimer = 0.04;
+    player.sophiaJumpReleased = false;
+    player.sophiaHovering = true;
+    player.sophiaHoverEngaged = true;
+
+    damagePlayer(state, player.x + 20);
+
+    expect(player.sophiaJumpStartTimer).toBe(0);
+    expect(player.sophiaHovering).toBe(false);
+    expect(player.sophiaHoverEngaged).toBe(false);
+    expect(player.jumpRise).toBe(false);
+    expect(player.jumpTargetY).toBeUndefined();
+    expect(player.sophiaJumpTargetX).toBeUndefined();
+    expect(player.sophiaJumpReleased).toBe(true);
+    expect(player.sophiaLandingBounceTimer).toBe(0.06);
+  });
+
   it('uses classic Sophia pickup bundles whenever the global powerup mode is classic', () => {
     const state = createTestState('sophia');
     state.settingsSnapshot = { ...DEFAULT_SETTINGS, classicUpgrades: false, powerupMode: 'classic' };

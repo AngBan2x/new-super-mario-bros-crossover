@@ -159,3 +159,9 @@ The goal is behavioral parity, not a visual approximation. The original source r
 ### Ordinary ItemBlock Mushroom generation — source correction
 
 - `Brick.addObj(IT_MUSHROOM_RED)` directly calls `Pickup.generateNextUpgrade()`; this is the ordinary red Mushroom ItemBlock path, not only a stored/full-powerup path. In modern-upgrades mode that factory delegates to `StatManager.getRandomUpgrade()`, selecting Sophia's available upgrade pool and eventually missile ammunition. The port restores this sequence; classic-upgrades mode still converts a duplicate Mushroom to Fire Flower.
+
+
+### Damage transition and held-jump reset
+
+- Original `Sophia.takeDamageStart()` calls `landOnGround()` even when the hit occurs during a jump. The Sophia override deactivates hover, stops `jumpRise`, clears the fixed jump target, and starts the same 60ms chassis bounce. The port now performs that state reset on damage instead of leaving the previous jump apex active behind the damage animation.
+- Regression coverage verifies damage while jump-rise and hover states are active, including the released-jump state needed for the next fresh press.
