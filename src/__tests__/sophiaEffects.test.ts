@@ -63,8 +63,14 @@ describe('Sophia homing missile orientation', () => {
       cameraY: 0,
       worldWidth: 640,
       worldHeight: 480,
+      rows: 15,
+      cols: 20,
       effects: [],
-      tiles: [],
+      tiles: Array.from({ length: 15 }, () =>
+        Array.from({ length: 20 }, () => ({
+          kind: 'empty', broken: false, hidden: false, revealed: false,
+        }))
+      ),
     } as unknown as GameState;
 
     updateProjectiles(state, 1 / 60);
