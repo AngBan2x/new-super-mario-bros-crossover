@@ -45,16 +45,29 @@ export function getSophiaRenderPose(
   }
 
   if (player.sophiaHovering) {
-    const flame = Math.floor(elapsedTime / 0.025) % 2 === 0
-      ? 'hoverBigFlame'
-      : 'hoverSmallFlame';
+    const wheelFrame = (player.sophiaHoverTransitionTimer ?? 0) > 0
+      ? 'hoverTrans'
+      : Math.floor(elapsedTime / 0.025) % 2 === 0 ? 'hoverBigFlame' : 'hoverSmallFlame';
     return {
       baseFrame,
-      frontWheelFrame: flame,
-      backWheelFrame: flame,
+      frontWheelFrame: wheelFrame,
+      backWheelFrame: wheelFrame,
       syncBackWheelFrame: false,
-      // movePartsTmrHandler() offsets the base by -4px per 50ms step;
-      // engaged hover keeps the original +2px falling offset.
+      baseOffsetY: -12 * aimUpProgress + 2,
+      wheelOffsetY: 0,
+      frontWheelOffsetX: 0,
+      backWheelOffsetX: 0,
+    };
+  }
+
+  // relJmpBtn() stops both wheels on FL_WHEEL_HOVER; engagedHover remains
+  // true until landing/deactivation, so the wheels do not return to the roll cycle.
+  if (player.sophiaHoverEngaged) {
+    return {
+      baseFrame,
+      frontWheelFrame: 'hover',
+      backWheelFrame: 'hover',
+      syncBackWheelFrame: false,
       baseOffsetY: -12 * aimUpProgress + 2,
       wheelOffsetY: 0,
       frontWheelOffsetX: 0,

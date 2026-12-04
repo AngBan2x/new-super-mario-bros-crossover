@@ -2283,11 +2283,35 @@ describe('Sophia hover and projectile parity regressions', () => {
 
     updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
     expect(player.sophiaHovering).toBe(true);
+    expect(player.sophiaHoverEngaged).toBe(true);
     expect(player.hoverFuel).toBe(8);
 
     updatePlayerPhysics(state, emptyInput(), emptyInput({ jump: true }), 1 / 60, NOOP_CALLBACKS);
     expect(player.sophiaHovering).toBe(false);
+    expect(player.sophiaHoverEngaged).toBe(true);
     expect(player.hoverFuel).toBe(8);
+
+    // Floor orientation allows another press during the same airborne phase.
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(player.sophiaHovering).toBe(true);
+    expect(player.sophiaHoverTransitionTimer).toBe(0);
+  });
+
+  it('does not re-engage hover on a wall before landing after the first engagement', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.onGround = false;
+    player.sophiaOrientation = 'left-wall';
+    player.sophiaSupport = 'none';
+    player.sophiaHoverEngaged = true;
+    player.sophiaJumpReleased = true;
+    player.upgrades.push('UPG_hover');
+    player.hoverFuel = 8;
+
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.sophiaHovering).toBe(false);
+    expect(player.sophiaHoverEngaged).toBe(true);
   });
 
   it('pauses and resumes the partially elapsed Sophia hover drain interval', () => {

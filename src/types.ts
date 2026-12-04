@@ -427,6 +427,10 @@ export interface HeroEntity {
   hoverFuel: number;
   maxHoverFuel: number;
   sophiaHovering: boolean;
+  /** Sophia's engagedHover state persists after releasing the hover button until deactivation/landing. */
+  sophiaHoverEngaged?: boolean;
+  /** 60ms hoverTrans wheel transition on the first hover engagement. */
+  sophiaHoverTransitionTimer?: number;
   sophiaJumpReleased: boolean;
   sophiaWheelTimer?: number;
   /** SophiaBase bounce timer/offset from BASE_VERT_TMR while moving on a surface. */

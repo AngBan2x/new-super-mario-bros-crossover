@@ -97,6 +97,8 @@ export function createHeroEntity(
     hoverFuel: charId === 'sophia' ? 8 : 0,
     maxHoverFuel: charId === 'sophia' ? 8 : 0,
     sophiaHovering: false,
+    sophiaHoverEngaged: false,
+    sophiaHoverTransitionTimer: 0,
     sophiaJumpReleased: true,
     sophiaWheelTimer: 0,
     sophiaBaseBounceTimer: 0,

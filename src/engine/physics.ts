@@ -1501,31 +1501,40 @@ export function updatePlayerPhysics(
         p.y > spring.y - spring.height - 8
       );
 
-      if (p.onGround) {
+      const sophiaSupported = p.onGround || p.onPlatform ||
+        (sophiaGeometry?.support !== undefined && sophiaGeometry.support !== 'none');
+      if (sophiaSupported) {
         p.sophiaHovering = false;
+        p.sophiaHoverEngaged = false;
+        p.sophiaHoverTransitionTimer = 0;
         // Landing while the button is still held must not count as a release.
         p.sophiaJumpReleased = !input.jump;
       } else if (!input.jump) {
         if (!p.sophiaJumpReleased && prevInput.jump) {
           p.sophiaJumpReleased = true;
         } else if (p.sophiaHovering) {
-          // Do not rely solely on an edge: blur/visibility changes can lose keyup.
+          // Releasing jump stops hover, but engagedHover remains true until landing.
           p.sophiaHovering = false;
+          p.sophiaHoverTransitionTimer = 0;
         }
       }
 
+      const canReengageHover = getSophiaGeometry(p).orientation === 'floor' || !p.sophiaHoverEngaged;
       if (
         isJustPressed(input, prevInput, 'jump') &&
-        !p.onGround &&
+        !sophiaSupported &&
         p.sophiaJumpReleased &&
+        canReengageHover &&
         p.upgrades.includes('UPG_hover') &&
         !p.inWater &&
         !springActive &&
         (p.hoverFuel > 0 || starPowered || infiniteAmmo)
       ) {
-        // Sophia.pressJmpBtn() explicitly ends the fixed jump-rise segment
-        // when hover engages; otherwise its old apex clamp can fight hover.
+        // Sophia.pressJmpBtn() enters hoverTrans only on the first engagement.
+        const firstEngagement = !p.sophiaHoverEngaged;
         p.sophiaHovering = true;
+        p.sophiaHoverEngaged = true;
+        p.sophiaHoverTransitionTimer = firstEngagement ? 0.06 : 0;
         // LOSE_HOVER_TMR pauses while hover is released and resumes its
         // remaining interval. Only initialize an exhausted timer at the cycle boundary.
         if (p.sophiaHoverDrainTimer <= 0) p.sophiaHoverDrainTimer = 0.3;
@@ -1536,6 +1545,13 @@ export function updatePlayerPhysics(
 
       if (p.sophiaHovering && p.inWater) {
         p.sophiaHovering = false;
+        p.sophiaHoverEngaged = false;
+        p.sophiaHoverTransitionTimer = 0;
+      }
+      if (p.sophiaHovering && (p.sophiaHoverTransitionTimer ?? 0) > 0) {
+        p.sophiaHoverTransitionTimer = Math.max(0, (p.sophiaHoverTransitionTimer ?? 0) - dt);
+      } else if (!p.sophiaHovering) {
+        p.sophiaHoverTransitionTimer = 0;
       }
 
       if (p.sophiaHovering) {
@@ -1545,6 +1561,7 @@ export function updatePlayerPhysics(
           p.sophiaHoverDrainTimer += 0.3;
           if (p.hoverFuel <= 0 && !starPowered && !infiniteAmmo) {
             p.sophiaHovering = false;
+            p.sophiaHoverTransitionTimer = 0;
             break;
           }
         }

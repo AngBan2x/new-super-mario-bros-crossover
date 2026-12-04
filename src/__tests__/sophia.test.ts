@@ -13,6 +13,38 @@ describe('Sophia jump startup pose', () => {
   });
 });
 
+describe('Sophia engaged hover pose', () => {
+  it('uses hoverTrans once, then static hover wheels after releasing jump', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.sophiaHoverEngaged = true;
+    player.sophiaHovering = true;
+    player.sophiaHoverTransitionTimer = 0.04;
+    expect(getSophiaRenderPose(player, 0).frontWheelFrame).toBe('hoverTrans');
+
+    player.sophiaHoverTransitionTimer = 0;
+    expect(getSophiaRenderPose(player, 0).frontWheelFrame).toBe('hoverBigFlame');
+
+    player.sophiaHovering = false;
+    const releasedPose = getSophiaRenderPose(player, 0);
+    expect(releasedPose.frontWheelFrame).toBe('hover');
+    expect(releasedPose.backWheelFrame).toBe('hover');
+    expect(releasedPose.baseOffsetY).toBe(2);
+    expect(releasedPose.frontWheelOffsetX).toBe(0);
+    expect(releasedPose.backWheelOffsetX).toBe(0);
+  });
+
+  it('keeps wheels at their default x positions while engaged hover aims up', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.sophiaHoverEngaged = true;
+    player.sophiaHovering = true;
+    player.sophiaAimUpProgress = 1;
+    const pose = getSophiaRenderPose(player, 0);
+    expect(pose.baseOffsetY).toBe(-10);
+    expect(pose.frontWheelOffsetX).toBe(0);
+    expect(pose.backWheelOffsetX).toBe(0);
+  });
+});
+
 describe('Sophia hover render pose', () => {
   it('keeps the chassis aligned through the original 50ms up-aim steps while hovering', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
