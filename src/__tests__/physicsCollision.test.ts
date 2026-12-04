@@ -1075,7 +1075,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
       flagY: 200,
       triggered: true,
     };
-    p.y = state.worldHeight - TILE_SIZE - 28;
+    p.y = state.worldHeight - TILE_SIZE - 10;
     p.onGround = false;
     p.goalState = { phase: 'sliding', timer: 0, flagY: 200 };
 
@@ -1110,8 +1110,8 @@ describe('SWF hRect hitboxes & collision physics', () => {
     p.vy = 0;
     state.flagpole = {
       x: initialX,
-      topY: 200,
-      bottomY: 400,
+      topY: poleBottomY - 300,
+      bottomY: poleBottomY,
       flagY: flagStopY,
       triggered: true,
     };
