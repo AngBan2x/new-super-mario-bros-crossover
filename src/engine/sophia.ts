@@ -44,7 +44,7 @@ export function getSophiaRenderPose(
   let baseFrame = waterBaseReset ? 'horz'
     : aimUpProgress >= 1 ? 'up'
       : aimUpProgress > 0 ? 'diag' : 'horz';
-  if (!waterBaseReset && aimUpProgress === 0 && (player.sophiaTurnTimer ?? 0) > 0) {
+  if (!waterBaseReset && aimUpProgress < 1 && (player.sophiaTurnTimer ?? 0) > 0) {
     // SophiaBase.checkFrame() advances turnStart -> turn-2 -> turnEnd/horz.
     baseFrame = (player.sophiaTurnTimer ?? 0) > 0.06 ? 'turnStart' : 'turn-2';
   }
