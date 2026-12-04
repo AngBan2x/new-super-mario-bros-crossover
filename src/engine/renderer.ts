@@ -368,6 +368,17 @@ export function renderGame(
 
   ctx.restore();
 
+  // SophiaHoverBar.as is a foreground HUD clip at the fixed stage position
+  // (30, 100). Its nine frames encode remaining hover units (AS3 frames 1..9).
+  if (
+    p.type === 'sophia' &&
+    p.upgrades.includes('UPG_hover') &&
+    state.mode !== 'title' &&
+    state.mode !== 'editor'
+  ) {
+    assets.drawClipFrame(ctx, 'SophiaHoverBar', p.hoverFuel, 30, 100, env);
+  }
+
   // 16. Game Boy tint / CRT Scanline overlay
   if (settings.crtScanlines) {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
