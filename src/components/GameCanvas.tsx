@@ -347,6 +347,7 @@ export default function GameCanvas({
                       subWeapon: st.player.subWeapon,
                       unlockedWeapons: st.player.unlockedWeapons,
                       upgrades: st.player.upgrades,
+                      sophiaViewedUpgrades: st.player.sophiaViewedUpgrades,
                       ammo: st.player.ammo,
                       sophiaMissileAmmo: st.player.sophiaMissileAmmo,
                       sophiaHomingMissileAmmo: st.player.sophiaHomingMissileAmmo,

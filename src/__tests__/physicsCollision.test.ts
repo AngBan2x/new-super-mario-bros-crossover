@@ -244,9 +244,10 @@ describe('original pickup behavior', () => {
 
     // Brick.addObj() calls Pickup.generateNextUpgrade() for IT_MUSHROOM_RED.
     expect(resolveBlockPickupKind('Mushroom', player, false, () => 0)).toBe('UPG_hover');
-    player.upgrades.push('UPG_hover');
+    // The original marks a generated upgrade as viewed immediately, even
+    // before the pickup is collected. A second block must not repeat it.
     expect(resolveBlockPickupKind('Mushroom', player, false, () => 0)).toBe('UPG_crusher');
-    player.upgrades.push('crusher');
+    player.upgrades.push('UPG_hover', 'crusher');
     expect(resolveBlockPickupKind('Mushroom', player, false, () => 0)).toBe('UPG_wallClimb');
     player.upgrades.push('UPG_wallClimb');
     expect(resolveBlockPickupKind('Mushroom', player, false, () => 0)).toBe('UPG_ceilingClimb');

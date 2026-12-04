@@ -479,16 +479,29 @@ export function resolveBlockPickupKind(
     if (player.type === 'sophia') {
       // Brick.addObj(IT_MUSHROOM_RED) calls Pickup.generateNextUpgrade(),
       // which delegates to StatManager.getRandomUpgrade() in modern mode.
+      const viewed = player.sophiaViewedUpgrades ?? (player.sophiaViewedUpgrades = []);
       const candidates: string[] = [];
-      if (!player.upgrades.includes('UPG_hover')) candidates.push('UPG_hover');
-      if (!player.upgrades.includes('crusher')) candidates.push('UPG_crusher');
-      if (!player.upgrades.includes('UPG_wallClimb') && !player.upgrades.includes('UPG_ceilingClimb')) {
+      if (!player.upgrades.includes('UPG_hover') && !viewed.includes('UPG_hover')) candidates.push('UPG_hover');
+      if (!player.upgrades.includes('crusher') && !viewed.includes('UPG_crusher')) candidates.push('UPG_crusher');
+      if (
+        !player.upgrades.includes('UPG_wallClimb') &&
+        !player.upgrades.includes('UPG_ceilingClimb') &&
+        !viewed.includes('UPG_wallClimb')
+      ) {
         candidates.push('UPG_wallClimb');
-      } else if (player.upgrades.includes('UPG_wallClimb') && !player.upgrades.includes('UPG_ceilingClimb')) {
+      } else if (
+        player.upgrades.includes('UPG_wallClimb') &&
+        !player.upgrades.includes('UPG_ceilingClimb') &&
+        !viewed.includes('UPG_ceilingClimb')
+      ) {
         candidates.push('UPG_ceilingClimb');
       }
       if (candidates.length > 0) {
-        return candidates[Math.min(candidates.length - 1, Math.floor(random() * candidates.length))];
+        const selected = candidates[Math.min(candidates.length - 1, Math.floor(random() * candidates.length))];
+        // Pickup's constructor calls StatManager.prepareNextUpgrade() as soon
+        // as the block reveals it, before the player has collected the item.
+        viewed.push(selected);
+        return selected;
       }
       return random() < 0.5 ? 'REG_homingMissileAmmo' : 'REG_missileAmmo';
     }
