@@ -1047,7 +1047,7 @@ export function updatePlayerPhysics(
   const p = state.player;
   const meta = CHAR_META[p.type];
   const wasGrounded = p.onGround || p.onPlatform;
-  if (p.type === 'sophia') {
+  if (p.type === 'sophia' && !p.pipeState) {
     if ((p.sophiaLandingBounceTimer ?? 0) > 0) {
       p.sophiaLandingBounceTimer = Math.max(0, (p.sophiaLandingBounceTimer ?? 0) - dt);
     }
@@ -2392,6 +2392,14 @@ export function updatePlayerPhysics(
     const wy = warp.row * TILE_SIZE;
     if (warp.dir === 'down' && input.down && p.onGround) {
       if (Math.abs(p.x - (wx + TILE_SIZE)) < 22 && Math.abs(p.y - wy) < 10) {
+        if (p.type === 'sophia') {
+          // Sophia.enterPipeVert() stops the wheel animation and calls
+          // setUpWheelsForLand(); do not carry the 60ms hoverTrans pose into the pipe.
+          p.sophiaHoverExitTimer = 0;
+          p.sophiaHoverTransitionTimer = 0;
+          p.sophiaWheelTimer = 0;
+          p.walkFrame = 0;
+        }
         p.pipeState = { phase: 'enter', dir: 'down', timer: 0.45, dest: warp.dest, number: warp.number };
         soundManager.playSound('pipe');
         return;

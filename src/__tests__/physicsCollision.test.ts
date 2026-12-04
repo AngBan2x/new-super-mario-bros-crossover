@@ -2556,6 +2556,33 @@ describe('Sophia wall-transition input lock', () => {
   });
 });
 
+describe('Sophia vertical pipe entry', () => {
+  it('stops the hover exit wheel transition when entering a vertical pipe', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.x = 160;
+    player.y = 448;
+    player.onGround = true;
+    player.sophiaHoverExitTimer = 0.06;
+    player.sophiaLandingBounceTimer = 0.05;
+    player.sophiaWheelTimer = 0.03;
+    player.walkFrame = 2;
+    state.pipeWarps.push({ col: 4, row: 14, dir: 'down', dest: 'b', number: 1 });
+
+    updatePlayerPhysics(state, emptyInput({ down: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.pipeState).toMatchObject({ phase: 'enter', dir: 'down', dest: 'b' });
+    expect(player.sophiaHoverExitTimer).toBe(0);
+    expect(player.sophiaHoverTransitionTimer).toBe(0);
+    expect(player.sophiaWheelTimer).toBe(0);
+    expect(player.walkFrame).toBe(0);
+    expect(player.sophiaLandingBounceTimer).toBeCloseTo(0.05 - 1 / 60, 8);
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.02, NOOP_CALLBACKS);
+    expect(player.sophiaLandingBounceTimer).toBeCloseTo(0.05 - 1 / 60, 8);
+  });
+});
+
 describe('Sophia flagpole sequence', () => {
   it('keeps the inherited left-edge pole anchor and right-facing pose', () => {
     const state = createTestState('sophia');
