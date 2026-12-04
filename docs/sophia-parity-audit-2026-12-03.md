@@ -230,3 +230,38 @@ The required-clip validation prevents a missing interface or Sophia subclip from
 - Modern Sophia ItemBlock upgrades are marked viewed when generated, not when collected, matching `StatManager.prepareNextUpgrade()`. That viewed list now survives both pipe area changes and same-campaign level transitions.
 - Standard Sophia projectiles retain a shared `sophia_bullet` kind; their `damage` field selects Normal/Hyper/Crusher as 100/200/300. The block collision path now uses that damage value rather than assuming every cannon shot is normal.
 - CI run 47247471965 for `da4106e8a3`: 8 test files, 268 tests passed; TypeScript and production build passed (1,693 modules).
+
+
+## Revisión profunda de la implementación original (2026-12-04)
+
+Esta revisión usa los fuentes AS3 versionados junto al port, no inferencias a partir del comportamiento observado. Fuentes primarias consultadas: `src/com/smbc/characters/Sophia.as`, `src/com/smbc/characters/Character.as`, `src/com/smbc/graphics/SophiaBase.as`, `SophiaWheel.as`, `SophiaHoverBar.as`, `SophiaPickup.as`, `SophiaBullet.as`, `FlagPole.as` y `CastleFlag.as`.
+
+### Contrato original verificado
+
+- **Salto desde suelo/techo:** `JUMP_PWR=400`, `JUMP_HEIGHT_VERT=82`; `jump()` selecciona el signo según `ROT_WALL_BOT`/la orientación horizontal. En agua, al no pulsar abajo, la altura cambia a `JUMP_HEIGHT_HORZ=130`.
+- **Salto desde pared vertical:** `jump()` aplica el impulso normal horizontal de 400 y fija un recorrido de 130 px; el movimiento tangencial vertical se conserva y sigue sujeto al control/fricción del jugador. No debe sustituirse por una trayectoria fija en ambos ejes.
+- **Contacto y adhesión:** el original no adhiere a una superficie solo por AABB. `checkWallsForClimb()` examina puntos de soporte, huecos, dirección tangencial, velocidad, escala/orientación y permiso de transición. `wallTransStart()` exige Wall Climb; el paso por techo exige además Ceiling Climb. Al iniciar transición, detiene ambos ejes, activa `defyGrav`, cambia a `ST_WALL_TRANS` y ejecuta el clip de transición. El final restaura posición, rotación, orientación, escalas y controles.
+- **Temporización/animación:** ruedas 45 ms (rápido), base 100 ms (rebote rápido), giro de chasis 60 ms, recolocación de ruedas/base 50 ms por paso, transición de pared 25 ms por frame. El aterrizaje usa rebote único de 60 ms. El movimiento de piezas modifica el chasis y ambas ruedas; no es una animación de rueda aislada.
+- **Hover:** drenaje por `LOSE_HOVER_TMR=300 ms`; recarga por `GAIN_HOVER_TMR=2000 ms`. La barra original está en (30,100) y selecciona `hoverRemaining + 1`. La comprobación de la cifra debe comparar el contador entero de ammo, el instante del TimerEvent y el frame seleccionado; no introducir un -1 visual arbitrario.
+- **Munición:** los pickups originales entregan 6 Triple Missiles o 2 Homing Missiles (`MISSILE_PICKUP_VALUE` y `HOMING_MISSILE_PICKUP_VALUE`). SophiaPickup reproduce el sonido específico al recoger. Los límites, generación y selección de subarma deben corresponder al modo de juego y a las mejoras desbloqueadas.
+- **Fin de nivel:** `Character.slideDownFlagPole()` libera controles y timers, fija escala horizontal positiva, velocidad X cero, velocidad Y del mástil, X del lado izquierdo del mástil, bloquea el estado y desactiva gravedad. Al terminar el deslizamiento, `stopFlagPoleSlide()` programa el delay; `flagDelayTmrLsr()` libera el bloqueo, restaura gravedad, pulsa derecha y programa el cambio de música. Sophia primero desactiva hover, restaura ruedas, reinicia las piezas, se desprende de la superficie y fuerza el chasis horizontal antes de delegar al flujo base.
+- **Recursos visuales:** `SophiaBase.checkFrame()` devuelve de `turnEnd` a `horz`; `SophiaWheel.recolorBmps()` excluye explícitamente el bitmap de la llama al recolorear. Esta excepción es relevante para evitar que el efecto del propulsor adopte indebidamente la paleta del chasis.
+
+### Corrección de runtime aplicada
+
+La rama tenía un caso concreto incompleto en el salto desde techo: al colisionar durante el salto descendente con un bloque sólido, se cambiaba a orientación de suelo pero se conservaban `jumpRise` y `jumpTargetY`. El vehículo quedaba con velocidad vertical cero mientras el segmento de salto fijo seguía activo. Ahora el contacto cancela el segmento, limpia ambos objetivos/timers relacionados, marca el botón como liberado y fija `vy=0`, de forma que el siguiente ciclo pueda evaluar los contactos laterales desde la pose de suelo.
+
+- Runtime: commit `5c9ace1` (`fix: end Sophia ceiling jump on solid contact`).
+- Regresión: commit `878b63e` (`test: cover Sophia ceiling jump landing collision`).
+
+### Pendientes que no deben darse por cerrados sin contraste
+
+1. Completar la matriz de `checkWallsForClimb()` frente a `evaluateSophiaVerticalWallClimb()` y `evaluateSophiaHorizontalSurfaceClimb()`, incluidos falsos soportes, esquinas, huecos de un tile, plataformas y transición invertida.
+2. Contrastar el estado de botones y velocidad al apuntar arriba mientras se cambia dirección; el original mantiene `sophiaScaleX`/el label del chasis separados de la escala de DisplayObject y detiene el timer de giro durante la elevación.
+3. Seguir el ciclo exacto de `GAIN_HOVER_TMR`/`LOSE_HOVER_TMR` y `updateDisplay()` frame por frame.
+4. Contrastar el código completo de `SophiaBullet` para rotación, selección de sprite, llama, expiración, adquisición de objetivo y animación de cada posición del Triple Missile; no inferir rotación de Triple Missiles a partir de la trayectoria.
+5. Aislar la paleta del proyectil de las paletas de SophiaBase, ruedas y HoverBar. La excepción de la llama en `SophiaWheel.recolorBmps()` es una pista de que los elementos compuestos deben recolorearse por separado.
+6. Reproducir el final de nivel desde cada altura válida del mástil y con Sophia inicialmente adherida a suelo, pared, techo y en hover. Validar flagpole, CastleFlag, posición de parada y auto-walk con la misma secuencia de timers del original.
+7. Verificar el sistema de pickups completo (drops, ItemBlocks, catálogo visto/no visto, munición, límites, muerte y cambio de nivel) en modos moderno y clásico.
+
+La CI automatizada no sustituye estas comprobaciones visuales/funcionales. No se declara paridad 1:1 hasta cerrar cada punto y contrastar los clips y coordenadas con los assets originales.
