@@ -183,3 +183,12 @@ The goal is behavioral parity, not a visual approximation. The original source r
 ### Hover deactivation transition
 
 - Original `deactivateHoverMode()` sets both wheel clips to `hoverTrans` and runs `WHEEL_TMR` for exactly 60ms before normal rolling resumes. The port now preserves this exit transition on floor landing, damage, water entry, vine attachment, and flagpole completion. Releasing the jump button is intentionally different: original `relJmpBtn()` leaves `engagedHover` true and holds the wheels on the static `hover` frame until deactivation.
+
+
+### Latest verified CI — hover exit transition
+
+- Current implementation commit: `f3c9cab89f`.
+- Workflow: [47244669730](https://github.com/AngBan2x/new-super-mario-bros-crossover/actions/runs/47244669730) — success.
+- Automated suite: 8 files, 261 tests passed; TypeScript and production build passed (1,693 modules transformed).
+- The latest change restores the original 60ms `hoverTrans` wheel exit sequence on landing, damage, water entry, vine attachment, and flagpole completion. Releasing jump remains distinct: it holds the static `hover` wheel pose until the original deactivation event.
+- Manual visual comparison against the supplied SWF and real browser/gamepad playtesting remain required for 1:1 acceptance.

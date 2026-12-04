@@ -421,3 +421,6 @@
 - Source correction: the modern upgrade pool is used by normal red Mushroom ItemBlocks because `Brick.addObj()` calls `Pickup.generateNextUpgrade()`. The final resolver now matches that original call chain; the intermediate change that left modern duplicate Mushrooms unchanged was superseded.
 
 - The Sophia QA injector now has a complete documented keyboard map for all original campaign pickup families and Sophia-specific `UPG_*` / `REG_*` items. Regression coverage verifies the complete regular/debug catalog without changing level XML.
+
+
+- CI del commit `f3c9cab89f` (run 47244669730): 261 pruebas aprobadas, TypeScript y build de producción aprobados. La última corrección reproduce la transición `hoverTrans` de 60 ms al desactivar hover; la prueba visual en navegador contra el SWF sigue pendiente.
