@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity, makeEnemy } from '../engine/levels';
 import { spawnSophiaAmmoDrop } from '../engine/enemies';
+import { spawnDebugPickup } from '../engine/physics';
 import { collectPickups } from '../engine/combat';
 import { updateEffects } from '../engine/effects';
 import type { GameState } from '../types';
@@ -12,6 +13,29 @@ function makeState(powerupMode: 'modern' | 'classic' = 'modern'): GameState {
     settingsSnapshot: { powerupMode },
   } as unknown as GameState;
 }
+
+describe('Sophia debug pickup test fixture', () => {
+  it('spawns all Sophia upgrades and ammo pickups without changing campaign level data', () => {
+    const state = makeState();
+    const kinds = [
+      'mushroom', 'fireFlower', 'star', 'oneUp', 'poisonMushroom',
+      'UPG_hover', 'UPG_wallClimb', 'UPG_ceilingClimb', 'UPG_crusher',
+      'UPG_hyper', 'UPG_missile', 'UPG_homingMissile',
+      'REG_missileAmmo', 'REG_homingMissileAmmo',
+    ];
+    for (const kind of kinds) spawnDebugPickup(state, kind);
+    expect(state.pickups.map(pickup => pickup.kind)).toEqual(kinds);
+  });
+
+  it('does not inject Sophia pickups for another character', () => {
+    const state = {
+      ...makeState(),
+      player: createHeroEntity('mario', 0, 100, 100),
+    } as GameState;
+    spawnDebugPickup(state, 'UPG_hover');
+    expect(state.pickups).toHaveLength(0);
+  });
+});
 
 describe('Sophia enemy ammo drops', () => {
   it('uses the original 25% drop chance', () => {

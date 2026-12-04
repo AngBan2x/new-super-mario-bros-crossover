@@ -53,7 +53,9 @@ export function getSophiaRenderPose(
       frontWheelFrame: flame,
       backWheelFrame: flame,
       syncBackWheelFrame: false,
-      baseOffsetY: baseFrame === 'up' ? -12 : 2,
+      // movePartsTmrHandler() offsets the base by -4px per 50ms step;
+      // engaged hover keeps the original +2px falling offset.
+      baseOffsetY: -12 * aimUpProgress + 2,
       wheelOffsetY: 0,
       frontWheelOffsetX: 0,
       backWheelOffsetX: 0,

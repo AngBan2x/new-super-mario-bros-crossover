@@ -11,7 +11,7 @@ import { updateEnemiesAndHazards } from '../engine/enemies';
 import { captureInput, EMPTY_INPUT, InputSnapshot, isJustPressed } from '../engine/input';
 import { buildGameStateFromParsedLevel } from '../engine/levels';
 import { advanceTitleCamera, resolveEffectiveAudioVolumes } from '../engine/menuState';
-import { updatePlayerPhysics } from '../engine/physics';
+import { spawnDebugPickup, updatePlayerPhysics } from '../engine/physics';
 import { renderGame } from '../engine/renderer';
 import { updateGameState, updateLevelClearPresentation } from '../engine/state';
 import {
@@ -39,6 +39,23 @@ export interface LiveRunHud {
   bowserHp: number | null;
   bowserMaxHp: number | null;
 }
+
+const DEBUG_SOPHIA_PICKUPS: Record<string, string> = {
+  Digit1: 'mushroom',
+  Digit2: 'fireFlower',
+  Digit3: 'star',
+  Digit4: 'oneUp',
+  Digit5: 'poisonMushroom',
+  Digit6: 'UPG_hover',
+  Digit7: 'UPG_wallClimb',
+  Digit8: 'UPG_ceilingClimb',
+  Digit9: 'UPG_crusher',
+  Digit0: 'UPG_hyper',
+  Minus: 'UPG_missile',
+  Equal: 'UPG_homingMissile',
+  BracketLeft: 'REG_missileAmmo',
+  BracketRight: 'REG_homingMissileAmmo',
+};
 
 interface GameCanvasProps {
   campaignId: CampaignId;
@@ -168,21 +185,39 @@ export default function GameCanvas({
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) {
         e.preventDefault();
       }
+      const debugPickupKind = DEBUG_SOPHIA_PICKUPS[e.code];
+      const currentState = stateRef.current;
+      if (
+        window.location.hash.includes('debug-pickups') &&
+        !keysPressedRef.current[e.code] &&
+        debugPickupKind &&
+        currentState?.player.type === 'sophia'
+      ) {
+        spawnDebugPickup(currentState, debugPickupKind);
+        e.preventDefault();
+      }
       keysPressedRef.current[e.code] = true;
     };
     const up = (e: KeyboardEvent) => {
       keysPressedRef.current[e.code] = false;
     };
-    const blur = () => {
+    const clearPressedKeys = () => {
       keysPressedRef.current = {};
+    };
+    const visibilityChange = () => {
+      if (document.hidden) clearPressedKeys();
     };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
-    window.addEventListener('blur', blur);
+    window.addEventListener('blur', clearPressedKeys);
+    window.addEventListener('pagehide', clearPressedKeys);
+    document.addEventListener('visibilitychange', visibilityChange);
     return () => {
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
-      window.removeEventListener('blur', blur);
+      window.removeEventListener('blur', clearPressedKeys);
+      window.removeEventListener('pagehide', clearPressedKeys);
+      document.removeEventListener('visibilitychange', visibilityChange);
     };
   }, []);
 

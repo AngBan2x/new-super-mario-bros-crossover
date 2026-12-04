@@ -424,6 +424,31 @@ export function canOccupyBox(
 }
 
 /** Determine exact pickup kind to spawn when hitting a block based on hero state + AS3 PickupInfo. */
+/** Spawn a pickup for the opt-in #debug-pickups QA overlay; never used by normal gameplay. */
+export function spawnDebugPickup(state: GameState, kind: string): void {
+  if (state.player.type !== 'sophia') return;
+  const player = state.player;
+  const moves = kind === 'mushroom' || kind === 'oneUp' || kind === 'poisonMushroom' || kind === 'star';
+  const bounces = kind === 'star' || kind === 'clock' || kind === 'wing';
+  const y = player.y - player.height / 2;
+  state.pickups.push({
+    id: nextUid('pk'),
+    kind,
+    x: player.x + player.facing * 72,
+    y,
+    vx: moves ? player.facing * 85 : 0,
+    vy: bounces ? -240 : 0,
+    width: 26,
+    height: 28,
+    emergeTimer: 0,
+    emergeStartY: y,
+    bounces,
+    gravityScale: moves || bounces ? 1 : 0,
+    age: 0,
+    collected: false,
+  });
+}
+
 export function resolveBlockPickupKind(
   itemName: string,
   player: HeroEntity,
@@ -1143,21 +1168,20 @@ export function updatePlayerPhysics(
     ? 1
     : (directionalInput.right ? 1 : 0) - (directionalInput.left ? 1 : 0);
   if (moveDir !== 0 && !p.wallClinging) {
-    if (
-      p.type === 'sophia' &&
-      (p.sophiaScaleX ?? p.facing) !== moveDir &&
-      !directionalInput.up &&
-      (p.sophiaAimUpProgress ?? 0) === 0
-    ) {
-      // Sophia only turns the chassis from its horizontal pose. While the
-      // up-aim clip is still in its 50ms transition, the original stops
-      // BASE_TURN_TMR rather than playing a displaced turn over the diag pose.
-      p.sophiaTurnTimer = 0.12;
+    if (p.type === 'sophia') {
+      // Sophia.pressLft/RhtBtn() does not change scaleX while aiming up.
+      // Updating it anyway mirrored the base without the matching turn clip.
+      if (!directionalInput.up && (p.sophiaAimUpProgress ?? 0) === 0) {
+        if ((p.sophiaScaleX ?? p.facing) !== moveDir) {
+          // BASE_TURN_TMR advances the two original frames at 60ms each.
+          p.sophiaTurnTimer = 0.12;
+        }
+        p.facing = moveDir as 1 | -1;
+        p.sophiaScaleX = moveDir as 1 | -1;
+      }
+    } else {
+      p.facing = moveDir as 1 | -1;
     }
-    p.facing = moveDir as 1 | -1;
-    // Sophia keeps a local facing scale separate from facing/revScaleX.
-    // Keep it synchronized just as Sophia.movePlayer() updates sophiaScaleX.
-    if (p.type === 'sophia') p.sophiaScaleX = moveDir as 1 | -1;
   }
 
   // Bill 8-way aim (allows diagonal downwards when walking!) & Samus/Sophia upward aim
@@ -1461,11 +1485,13 @@ export function updatePlayerPhysics(
 
       if (p.onGround) {
         p.sophiaHovering = false;
-        p.sophiaJumpReleased = true;
-      } else if (prevInput.jump && !input.jump) {
-        if (!p.sophiaJumpReleased) {
+        // Landing while the button is still held must not count as a release.
+        p.sophiaJumpReleased = !input.jump;
+      } else if (!input.jump) {
+        if (!p.sophiaJumpReleased && prevInput.jump) {
           p.sophiaJumpReleased = true;
         } else if (p.sophiaHovering) {
+          // Do not rely solely on an edge: blur/visibility changes can lose keyup.
           p.sophiaHovering = false;
         }
       }
@@ -1482,6 +1508,8 @@ export function updatePlayerPhysics(
         // Sophia.pressJmpBtn() explicitly ends the fixed jump-rise segment
         // when hover engages; otherwise its old apex clamp can fight hover.
         p.sophiaHovering = true;
+        // LOSE_HOVER_TMR's first tick is 300ms after activation.
+        p.sophiaHoverDrainTimer = 0.3;
         p.jumpRise = false;
         p.jumpTargetY = undefined;
         p.sophiaJumpTargetX = undefined;

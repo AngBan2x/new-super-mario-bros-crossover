@@ -4,6 +4,19 @@ import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophi
 
 
 
+describe('Sophia hover render pose', () => {
+  it('keeps the chassis aligned through the original 50ms up-aim steps while hovering', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.sophiaHovering = true;
+    player.sophiaAimUpProgress = 1 / 3;
+    expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(-2);
+    player.sophiaAimUpProgress = 2 / 3;
+    expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(-6);
+    player.sophiaAimUpProgress = 1;
+    expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(-10);
+  });
+});
+
 describe('Sophia wheel timer', () => {
   it('uses the original 100/70/45ms speed thresholds and 60/30ms water thresholds', () => {
     expect(getSophiaWheelFrameDelay(39.9)).toBe(0.1);

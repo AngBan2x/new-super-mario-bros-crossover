@@ -1101,7 +1101,8 @@ export function updateProjectiles(state: GameState, dt: number): void {
       pr.kind === 'enemy_hammer';
 
     if (pr.kind === 'sophia_missile') {
-      // Triple missiles register HT_BRICK in the original, not ordinary ground/platforms.
+      // SophiaBullet registers HT_BRICK for Triple Missiles too. Brick hits
+      // activate ItemBlocks, damage plain bricks, explode and consume the shot.
       const boxLeft = pr.x - pr.width / 2;
       const boxTop = pr.y - pr.height / 2;
       const brickHits = findOverlappingSolidTiles(state, boxLeft, boxTop, pr.width, pr.height)
@@ -1109,14 +1110,17 @@ export function updateProjectiles(state: GameState, dt: number): void {
           const tile = state.tiles[hit.row]?.[hit.col];
           return tile?.kind === 'brick' || tile?.kind === 'qblock';
         });
-      for (const hit of brickHits) hitBlockFromBelow(state, hit.col, hit.row, true);
+      if (brickHits.length > 0) {
+        for (const hit of brickHits) hitBlockFromBelow(state, hit.col, hit.row, true);
+        spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
+        state.projectiles.splice(i, 1);
+        continue;
+      }
     } else if (
       (pr.kind === 'sophia_bullet' || pr.kind === 'sophia_hyper' || pr.kind === 'sophia_crusher') &&
       !isPassThrough
     ) {
-      // SophiaBullet registers HT_BRICK as well as ordinary terrain. ItemBlock
-      // receives confirmed projectile hits in the original, so activate its
-      // contained item and consume the shot instead of letting it pass through.
+      // Original SophiaBullet registers HT_BRICK and HT_GROUND_NON_BRICK.
       const boxLeft = pr.x - pr.width / 2;
       const boxTop = pr.y - pr.height / 2;
       const tileHits = findOverlappingSolidTiles(state, boxLeft, boxTop, pr.width, pr.height);
@@ -1124,14 +1128,17 @@ export function updateProjectiles(state: GameState, dt: number): void {
         const tile = state.tiles[hit.row]?.[hit.col];
         return tile?.kind === 'brick' || tile?.kind === 'qblock';
       });
-      for (const hit of blockHits) {
-        hitBlockFromBelow(state, hit.col, hit.row, false);
+      if (blockHits.length > 0) {
+        for (const hit of blockHits) hitBlockFromBelow(state, hit.col, hit.row, true);
+        spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
+        state.projectiles.splice(i, 1);
+        continue;
       }
       const hitTerrain = tileHits.some(hit => {
         const tile = state.tiles[hit.row]?.[hit.col];
         return tile?.kind !== 'brick' && tile?.kind !== 'qblock';
       });
-      if (blockHits.length > 0 || hitTerrain) {
+      if (hitTerrain) {
         spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
         state.projectiles.splice(i, 1);
         continue;
