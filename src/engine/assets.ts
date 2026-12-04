@@ -813,10 +813,13 @@ class AssetRegistry {
 
     ctx.save();
     ctx.translate(Math.round(worldX), Math.round(worldY));
+    // Flash composes a DisplayObject transform as translate * rotate * scale.
+    // Canvas calls post-multiply, so rotation must be applied before scale;
+    // the previous order mirrored rotated shots vertically when facing left.
+    if (opts.rotationDeg) ctx.rotate((opts.rotationDeg * Math.PI) / 180);
     const sx = (opts.facing ?? 1) * (opts.scaleX ?? 1);
     const sy = opts.scaleY ?? 1;
     if (sx !== 1 || sy !== 1) ctx.scale(sx, sy);
-    if (opts.rotationDeg) ctx.rotate((opts.rotationDeg * Math.PI) / 180);
     if (opts.alpha !== undefined && opts.alpha < 1) ctx.globalAlpha *= opts.alpha;
 
     let drewAny = false;

@@ -27,6 +27,28 @@ describe('Sophia wheel timer', () => {
   });
 });
 
+describe('Sophia cannon shot rotation', () => {
+  it('uses the mirrored 90-degree up-shot rotation for a left-facing chassis', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    setSophiaGeometry(player, 'floor', 'floor', -1, false);
+    expect(getSophiaBulletRotation(player, {
+      x: 0, y: -1, originX: 0, originY: 0, facing: -1, vertical: true,
+    })).toBe(90);
+  });
+
+  it('keeps the original 90-degree local shot rotation on either vertical wall', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    setSophiaGeometry(player, 'left-wall', 'left-wall', 1, false);
+    expect(getSophiaBulletRotation(player, {
+      x: 0, y: 1, originX: 0, originY: 0, facing: 1, vertical: true,
+    })).toBe(90);
+    setSophiaGeometry(player, 'right-wall', 'right-wall', 1, false);
+    expect(getSophiaBulletRotation(player, {
+      x: 0, y: 1, originX: 0, originY: 0, facing: 1, vertical: true,
+    })).toBe(90);
+  });
+});
+
 describe('Sophia Triple Missile launch rotation', () => {
   it('keeps horizontal floor shots unrotated', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
