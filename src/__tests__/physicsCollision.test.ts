@@ -2338,6 +2338,25 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(player.sophiaJumpReleased).toBe(true);
   });
 
+  it('releases a stuck Sophia jump after focus loss clears the input edge', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.y = 300;
+    player.onGround = false;
+    player.sophiaJumpReleased = false;
+    player.sophiaHovering = true;
+    player.sophiaHoverEngaged = true;
+    player.upgrades.push('UPG_hover');
+
+    // Blur clears both current and previous keyboard snapshots.
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(player.sophiaJumpReleased).toBe(true);
+    expect(player.sophiaHovering).toBe(false);
+
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(player.sophiaHovering).toBe(true);
+  });
+
   it('does not jump or engage hover while Sophia is climbing a vine', () => {
     const state = createTestState('sophia');
     const player = state.player;
