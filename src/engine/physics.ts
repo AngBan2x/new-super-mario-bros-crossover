@@ -1136,8 +1136,15 @@ export function updatePlayerPhysics(
     ? 1
     : (directionalInput.right ? 1 : 0) - (directionalInput.left ? 1 : 0);
   if (moveDir !== 0 && !p.wallClinging) {
-    if (p.type === 'sophia' && p.facing !== moveDir && !directionalInput.up) {
-      // Sophia.pressLft/RhtBtn() starts BASE_TURN_TMR (two 60ms frames).
+    if (
+      p.type === 'sophia' &&
+      (p.sophiaScaleX ?? p.facing) !== moveDir &&
+      !directionalInput.up &&
+      (p.sophiaAimUpProgress ?? 0) === 0
+    ) {
+      // Sophia only turns the chassis from its horizontal pose. While the
+      // up-aim clip is still in its 50ms transition, the original stops
+      // BASE_TURN_TMR rather than playing a displaced turn over the diag pose.
       p.sophiaTurnTimer = 0.12;
     }
     p.facing = moveDir as 1 | -1;
@@ -1465,7 +1472,12 @@ export function updatePlayerPhysics(
         !springActive &&
         (p.hoverFuel > 0 || starPowered || infiniteAmmo)
       ) {
+        // Sophia.pressJmpBtn() explicitly ends the fixed jump-rise segment
+        // when hover engages; otherwise its old apex clamp can fight hover.
         p.sophiaHovering = true;
+        p.jumpRise = false;
+        p.jumpTargetY = undefined;
+        p.sophiaJumpTargetX = undefined;
       }
 
       if (p.sophiaHovering && p.inWater) {
