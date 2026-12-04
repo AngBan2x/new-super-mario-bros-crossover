@@ -1066,6 +1066,12 @@ describe('SWF hRect hitboxes & collision physics', () => {
   it('waits the original 300ms after the flagpole slide before walking', () => {
     const state = createTestState('mario');
     const p = state.player;
+    // This fixture needs a real floor: the original resumes gravity after the
+    // flag delay, so an empty test map would let the player fall out of the stage.
+    for (const tile of state.tiles[state.rows - 1]) {
+      tile.kind = 'ground';
+      tile.broken = false;
+    }
     const initialX = p.x;
     const flagStopY = state.worldHeight - TILE_SIZE * 1.25;
     p.y = flagStopY + p.height - TILE_SIZE / 2;
