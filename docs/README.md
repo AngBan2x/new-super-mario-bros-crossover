@@ -16,7 +16,9 @@ This folder tracks the design, ActionScript 3 parity audits, bug root causes, an
 8. **[Progress Report — 2026-12-02](./progress-report-2026-12-02.md)** — Camera, movement, depth, Bass, audio, and title banner changes.
 9. **[Sophia Playtest Findings — 2026-12-03](./sophia-playtest-findings-2026-12-03.md)** — Original-AS3 comparisons, bug findings, corrections and remaining manual acceptance cases.
 10. **[Review Report — 2026-12-04](./review-report-2026-12-04.md)** — Consolidated status, parity gaps, CI evidence boundaries, risks and next priority.
-11. **[Sophia AS3 ↔ TypeScript Review — 2026-12-04](./sophia-as3-typescript-review-2026-12-04.md)** — Source-to-port contract matrix, untested behavior gaps, correction evidence and verification limits.\n12. **[Development Rules](./development-rules.md)** — Mandatory rules for evidence-led implementation, original-game parity, tests, CI, manual validation, repository hygiene and reporting.
+11. **[Sophia AS3 ↔ TypeScript Review — 2026-12-04](./sophia-as3-typescript-review-2026-12-04.md)** — Source-to-port contract matrix, untested behavior gaps, correction evidence and verification limits.
+12. **[Comparative Research: 3.1.21 vs 4.0 — 2026-12-04](./research-3.1.21-vs-4.0-2026-12-04.md)** — Binary/build inspection, AS3 source contracts, Unity architecture findings, certainty levels and safe takeaways for the 1:1 port.
+13. **[Development Rules](./development-rules.md)** — Mandatory rules for evidence-led implementation, original-game parity, tests, CI, manual validation, repository hygiene and reporting.
 
 ## Mandatory engineering rules
 
