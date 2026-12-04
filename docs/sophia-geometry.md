@@ -336,3 +336,10 @@ La prueba de integración añadida para el commit `6b82512` confirma que cambiar
 - Los pickups originales `UPG_crusher`, `UPG_hyper`, `UPG_missile`, `UPG_homingMissile`, `REG_missileAmmo` y `REG_homingMissileAmmo` se traducen a las claves/armas internas del port.
 - El triple misil usa tres trayectorias (central y dos laterales); el homing usa selección de objetivo visible por distancia, aceleración, retarget y expiración sin objetivo.
 - Verificación remota en `fd3e962`: 164 pruebas aprobadas; TypeScript y build correctos. La comparación visual y la paridad exacta de colisiones/animaciones siguen pendientes.
+
+
+## Movimiento acuático vertical de Sophia (4 de diciembre de 2026)
+
+La comparación de `Sophia.movePlayer()` (AS3) con `updatePlayerPhysics()` detectó que el port anulaba la gravedad en agua, pero no implementaba el control vertical de nado. Se añadió la aceleración vertical original de 900 px/s², el límite de ±190 px/s, la fricción exponencial asimétrica (`FY_WATER_PSV = 0.0000001` al descender y `FY_WATER_NGV = 0.01` al ascender) y el desplazamiento neutral de un píxel por actualización. El comportamiento solo se aplica en agua, sin apoyo en suelo y fuera del tramo fijo de salto (`jumpRise`), respetando los controles ya remapeados por orientación.
+
+Las pruebas cubren aceleración y límite, fricción y deriva neutral, y las exclusiones de suelo/salto. Este cambio corrige el movimiento vertical de nado; no certifica todavía toda la física acuática (entrada/salida del agua, límites de velocidad horizontal, colisiones ni animación de ruedas).

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
+import { updateSophiaWaterMovement } from '../engine/physics';
+import { EMPTY_INPUT } from '../engine/input';
 import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaGroundContact, getSophiaRenderTransform, getSophiaBackWheelFrame, getSophiaRenderPose, getSophiaHoverBarFrame, getSophiaWheelFrameDelay, getSophiaBulletRotation, getSophiaCannonAim, getSophiaTripleMissileRotation, startSophiaWallTransition, attachSophiaToSurfaceImmediately, detachSophiaFromCeiling, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, detachSophiaFromSurface, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset, getSophiaWallJumpMotion } from '../engine/sophia';
 
 
@@ -1185,5 +1187,46 @@ describe('Sophia wheel phase synchronization', () => {
     ['roll-4', 'roll-3'],
   ])('maps front frame %s to the previous back-wheel frame %s', (front, back) => {
     expect(getSophiaBackWheelFrame(front)).toBe(back);
+  });
+});
+
+
+describe('Sophia underwater movement', () => {
+  it('accelerates vertically at the original 900px/s² and caps swim speed at 190px/s', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.inWater = true;
+    player.vy = 180;
+
+    updateSophiaWaterMovement(player, { ...EMPTY_INPUT, down: true }, 1 / 60);
+
+    expect(player.vy).toBe(190);
+    updateSophiaWaterMovement(player, { ...EMPTY_INPUT, up: true }, 1 / 60);
+    expect(player.vy).toBeCloseTo(175);
+  });
+
+  it('applies direction-specific water friction and the one-pixel neutral drift', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.inWater = true;
+    player.vy = 100;
+    const initialY = player.y;
+
+    updateSophiaWaterMovement(player, EMPTY_INPUT, 1 / 60);
+
+    expect(player.vy).toBeCloseTo(100 * Math.pow(0.0000001, 1 / 60));
+    expect(player.y).toBe(initialY + 1);
+  });
+
+  it('does not swim while grounded or during the fixed jump-rise segment', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.inWater = true;
+    player.vy = 40;
+    player.onGround = true;
+    updateSophiaWaterMovement(player, { ...EMPTY_INPUT, up: true }, 1 / 60);
+    expect(player.vy).toBe(40);
+
+    player.onGround = false;
+    player.jumpRise = true;
+    updateSophiaWaterMovement(player, { ...EMPTY_INPUT, up: true }, 1 / 60);
+    expect(player.vy).toBe(40);
   });
 });

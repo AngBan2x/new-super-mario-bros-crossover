@@ -26,6 +26,24 @@ export interface PhysicsCallbacks {
   onPlayerDeath: () => void;
 }
 
+export function updateSophiaWaterMovement(player: HeroEntity, input: Pick<InputSnapshot, 'up' | 'down'>, dt: number): void {
+  if (player.type !== 'sophia' || !player.inWater || player.onGround || player.jumpRise) return;
+
+  if (input.up && !input.down) {
+    player.vy -= 900 * dt;
+  } else if (input.down && !input.up) {
+    player.vy += 900 * dt;
+  } else {
+    if (player.vy > 0) player.vy *= Math.pow(0.0000001, dt);
+    else if (player.vy < 0) player.vy *= Math.pow(0.01, dt);
+    if (player.vy < 5 && player.vy > -5) player.vy = 0;
+    // Sophia.movePlayer() adds one world pixel while neutrally swimming.
+    player.y += 1;
+  }
+
+  player.vy = Math.max(-190, Math.min(190, player.vy));
+}
+
 export function aabbOverlap(
   ax: number,
   ay: number,
@@ -1385,24 +1403,22 @@ export function updatePlayerPhysics(
   // Sophia's AS3 movePlayer() and directional handlers return during ST_WALL_TRANS.
   if (!p.wallClinging && !(p.type === 'sophia' && p.sophiaWallTransitionActive)) {
     if (p.type === 'sophia') {
-      // Sophia's source handlers react to button-down edges, not to a held
-      // direction being re-evaluated after up-aim has finished.
-      const pressedDirection = directionalInput.right && !previousDirectionalInput.right
+      // Sophia.movePlayer() evaluates the held tangential buttons every
+      // frame; relying only on key-down edges leaves orientation stale when
+      // a direction remains held through an aim/surface-state transition.
+      const heldDirection = directionalInput.right && !directionalInput.left
         ? 1
-        : directionalInput.left && !previousDirectionalInput.left ? -1 : 0;
+        : directionalInput.left && !directionalInput.right ? -1 : 0;
       if (directionalInput.up && !previousDirectionalInput.up) {
         // sophiaPressUpBtn() stops BASE_TURN_TMR while entering the diag pose.
         p.sophiaTurnTimer = 0;
-      } else if (
-        pressedDirection !== 0 &&
-        !directionalInput.up &&
-        // A fully raised base still has label "up"; SophiaPressLft/RhtBtn()
-        // deliberately leaves facing unchanged until the base reaches "diag".
-        (p.sophiaAimUpProgress ?? 0) < 1 &&
-        (p.sophiaScaleX ?? p.facing) !== pressedDirection
+      }
+      if (
+        heldDirection !== 0 &&
+        (p.sophiaScaleX ?? p.facing) !== heldDirection
       ) {
-        p.facing = pressedDirection as 1 | -1;
-        p.sophiaScaleX = pressedDirection as 1 | -1;
+        p.facing = heldDirection as 1 | -1;
+        p.sophiaScaleX = heldDirection as 1 | -1;
         // If the base is still "diag", BASE_TURN_TMR advances while its clip
         // is held. The renderer reveals the remaining turn frame only after
         // MOVE_PARTS_TMR has restored the horizontal pose.
@@ -1860,6 +1876,7 @@ export function updatePlayerPhysics(
       const maxFallSpeed = p.inWater ? (p.type === 'sophia' ? 250 : 260) : (meta.maxFallSpeed ?? 720);
       p.vy = Math.min(maxFallSpeed, p.vy + grav * dt);
     }
+    updateSophiaWaterMovement(p, directionalInput, dt);
 
     // Move & Collide X
     const prevX = p.x;
