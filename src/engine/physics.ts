@@ -1137,19 +1137,17 @@ export function updatePlayerPhysics(
       // inherits Character's left-edge anchor and does not flip when the slide ends.
       p.x = state.flagpole.x - (p.type === 'mario' || p.type === 'luigi' ? 0 : 6); // FlagPole's original 12px hitbox half-width.
       p.facing = 1;
+      // FlagPole.updateStats() and Character.slideDownFlagPole() both move
+      // independently at FLAG_DROP_SPEED=220. The flag always starts at the
+      // pole's initial top; Sophia can reach the floor before the flag stops.
+      const floorY = state.worldHeight - TILE_SIZE;
+      p.y = Math.min(floorY, p.y + 220 * dt);
       state.flagpole.flagY = Math.min(flagStopY, state.flagpole.flagY + 220 * dt);
-      // FlagPole.rcvFlag() keeps the flag at player.ny - player.height + TILE_SIZE/2.
-      // StopFlagPoleSlide() is triggered by the flag reaching flagStopLoc, not by
-      // the player's feet reaching that same Y coordinate.
-      p.y = state.flagpole.flagY + p.height - TILE_SIZE / 2;
       if (state.flagpole.flagY >= flagStopY) {
-        // The original resumes gravity only after the flag reaches its stop
-        // point. Resolve the final overlap against the flagpole's ground tile
-        // now, so a wide vehicle cannot begin the gravity phase below the floor.
-        p.y = Math.min(p.y, state.worldHeight - TILE_SIZE);
+        p.y = Math.min(p.y, floorY);
         p.vx = 0;
         p.vy = 0;
-        p.onGround = false;
+        p.onGround = p.y >= floorY - 0.01;
         p.crouching = false;
         // Only MarioBase flips here; Sophia inherits Character.stopFlagPoleSlide().
         p.facing = p.type === 'mario' || p.type === 'luigi' ? -1 : 1;
@@ -1167,7 +1165,8 @@ export function updatePlayerPhysics(
         state.cameraRightScrollOverride = p.x - state.cameraX;
       }
       p.facing = 1;
-      p.onGround = false;
+      // Character.flagDelayTmrLsr() preserves onGround; airborne characters
+      // resume in the jump state, while characters already on the floor stay grounded.
       p.vy = 0;
       p.goalState.phase = 'walking';
       p.goalState.timer = 0;
@@ -2382,9 +2381,8 @@ export function updatePlayerPhysics(
       soundManager.playSound('flagpole');
       p.vx = 0;
       p.vy = 0;
-      // FlagPole.rcvFlag() anchors the flag to the player's top plus half a tile.
-      // The flag, not the player's feet, is what FlagPole.updateStats() moves to flagStopLoc.
-      state.flagpole.flagY = p.y - p.height + TILE_SIZE / 2;
+      // FlagPole.rcvFlag() initializes the flag at the pole top when the level loads.
+      // Touching the pole activates that existing flag; it does not reposition it.
       p.goalState = { phase: 'sliding', timer: 0, flagY: state.flagpole.flagY };
       return;
     }
