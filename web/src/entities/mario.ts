@@ -38,10 +38,13 @@ export const DIE_GRAVITY = 1200;      // DIE_GRAVITY
 export const DIE_VY_MAX = 540;        // DIE_VY_MAX_PSV
 export const DIE_RESPAWN = 3.0;       // DIE_TMR_DEL_NORMAL / _PIT
 export const INVULN_TIME = 1.25;      // noDamageTmrDur
+/** Freeze while big Mario powers up to fire (Character.FREEZE_GAME_TMR_DEL) and palette flash period (ANIM_FAST_TMR approx). */
+export const POWER_UP_FREEZE = 1;
+export const POWER_FLASH_TIME = 0.05;
 export const GROW_FRAME_TIME = 0.05;  // ANIM_MIN_FAST_TMR (50 ms) por frame de growStart..growEnd
 export const HURT_FRAME_TIME = 0.075; // ANIM_MODERATE_TMR (75 ms) por frame de takeDamageStart..End
 export type Power = 'small' | 'big';
-export type Phase = 'normal' | 'growing' | 'shrinking' | 'dying' | 'flagSlide' | 'pipe';
+export type Phase = 'normal' | 'powering' | 'growing' | 'shrinking' | 'dying' | 'flagSlide' | 'pipe';
 export type PipeMode = 'enterV' | 'enterH' | 'exitV';
 /** Character.vertPipeSpeed / horzPipeSpeed (px/s). */
 const PIPE_SPEED = 50;
@@ -118,7 +121,9 @@ export class Mario {
   get hitW(): number { return this.currentHit().w; }
   get hitH(): number { return this.currentHit().h; }
   /** true mientras una transicion congela el resto del mundo (como freezeGame() del original) */
-  get freezesWorld(): boolean { return this.phase === 'growing' || this.phase === 'shrinking'; }
+  get freezesWorld(): boolean { return this.phase === 'growing' || this.phase === 'shrinking' || this.phase === 'powering'; }
+  /** Whether Mario is drawn with the fire palette (it flickers with the normal one while powering up to fire). */
+  get firePaletteOn(): boolean { return this.fire && (this.phase !== 'powering' || Math.floor(this.phaseTime / POWER_FLASH_TIME) % 2 === 1); }
   get alive(): boolean { return this.phase !== 'dying'; }
   /** How Mario treats bricks: small bounces them, big breaks them (MarioBase brickState). */
   get brickState(): BrickState { return this.phase === 'dying' ? 'none' : this.power === 'big' ? 'breaker' : 'bouncer'; }
@@ -142,8 +147,8 @@ export class Mario {
     // MarioBase.hitPickup: a flower picked up by small Mario only works as a mushroom.
     if (this.power === 'small') { this.fireAfterGrow = false; this.grow(); }
     else if (kind === 'fireFlower' && !this.fire) {
-      // Big -> fire: same freeze + grow animation (Character.getMushroom), already drawn with the fire palette.
-      this.fire = true; this.fireAfterGrow = true; this.phase = 'growing'; this.phaseTime = 0;
+      // Big -> fire (Character.getMushroom): 1 s freeze on the current frame, palette flashing; no grow frames.
+      this.fire = true; this.fireAfterGrow = false; this.phase = 'powering'; this.phaseTime = 0;
     }
   }
 
@@ -161,7 +166,7 @@ export class Mario {
   /** Recibe un golpe: grande -> chico (con animacion e invulnerabilidad); chico -> muere. */
   hit(): void {
     if (this.phase !== 'normal' || this.invuln > 0) return;
-    if (this.power === 'big') { this.phase = 'shrinking'; this.phaseTime = 0; this.crouching = false; this.forcedCrouch = false; }
+    if (this.power === 'big') { this.fire = false; this.phase = 'shrinking'; this.phaseTime = 0; this.crouching = false; this.forcedCrouch = false; }
     else this.die();
   }
 
@@ -182,6 +187,10 @@ export class Mario {
 
   private stepPhase(dt: number): boolean {
     this.phaseTime += dt;
+    if (this.phase === 'powering') {
+      if (this.phaseTime >= POWER_UP_FREEZE) this.phase = 'normal';
+      return true;
+    }
     if (this.phase === 'growing') {
       if (this.phaseTime >= this.growDuration) { this.phase = 'normal'; this.power = 'big'; this.fire = this.fireAfterGrow; this.fireAfterGrow = false; this.settleHitbox(); }
       return true;

@@ -131,7 +131,7 @@ export class PlayScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, this.area.cols * TILE, VIEW_H);
     this.useSkin(this.skin);
     // Depuracion/pruebas automaticas: estado legible desde la consola o Playwright.
-    if (this.debug) Object.defineProperty(window, '__smbc', { configurable: true, get: () => ({ x: this.mario.x, y: this.mario.y, vx: this.mario.vx, world: this.worldTime, sim: this.simTime, atlas: this.atlas, group: this.group?.name, cam: this.cameraX, power: this.mario.power, phase: this.mario.phase, w: this.world, state: this.play.state, game: this.play }) });
+    if (this.debug) Object.defineProperty(window, '__smbc', { configurable: true, get: () => ({ x: this.mario.x, y: this.mario.y, vx: this.mario.vx, world: this.worldTime, sim: this.simTime, atlas: this.atlas, group: this.group?.name, cam: this.cameraX, power: this.mario.power, phase: this.mario.phase, w: this.world, state: this.play.state, game: this.play, missing: [...this.view.missing] }) });
   }
 
   /** Color de cielo provisional segun el grupo de tema (los fondos reales `bg_*` llegan en 2C.4). */
@@ -169,7 +169,7 @@ export class PlayScene extends Phaser.Scene {
   private marioPal?: PaletteSheet;
   /** Recolors Mario's sheet to match his power (fire flower palette = column 3 of the character palette). */
   private applyMarioPalette(): void {
-    const fire = this.mario.fire;
+    const fire = this.mario.firePaletteOn;
     this.marioFire = fire;
     const raw = this.raws.get(`src:mario${this.skin}`), pr = this.raws.get('src:mpal');
     if (!raw || !pr) return;
@@ -403,7 +403,7 @@ export class PlayScene extends Phaser.Scene {
       }
       this.marioSprite.update(dt);
     });
-    if (this.mario.fire !== this.marioFire) this.applyMarioPalette();
+    if (this.mario.firePaletteOn !== this.marioFire) this.applyMarioPalette();
     if (this.play.stage === 'complete' && !this.completeHandled) this.onLevelComplete();
     if (this.play.warpTo && !this.completeHandled) this.onWarp(this.play.warpTo);
 

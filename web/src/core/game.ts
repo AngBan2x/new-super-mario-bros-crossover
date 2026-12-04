@@ -9,7 +9,7 @@ import { Mario, type Input } from '../entities/mario.ts';
 import { processHeadHits } from './blocks.ts';
 import { Pickup, pickupKindFor, PICKUP_W, PICKUP_H } from './pickups.ts';
 import { ScorePop, Fireball, MAX_FIREBALLS } from './actors.ts';
-import { FLAG_DROP_SPEED, FLAG_DELAY, WIN_END_DELAY, TIME_SCORE_VALUE } from './flag.ts';
+import { CastleFlag, FLAG_DROP_SPEED, FLAG_DELAY, WIN_END_DELAY, TIME_SCORE_VALUE } from './flag.ts';
 import { SIM_DT } from './fixedStep.ts';
 import { TILE } from './tiles.ts';
 import type { LevelEntity } from './levelEntities.ts';
@@ -209,7 +209,9 @@ export class Game {
       const exit = this.world.byKind('levelExit')[0];
       // LevelExit's hit box is the whole 32 px cell (HRect 4x scale centred on the cell), so touching it with Mario's front edge is enough.
       const inDoor = exit ? m.x + m.hitW / 2 >= exit.x : false;
-      if (inDoor || this.stageTime > WALK_TIMEOUT) { m.visible = false; this.stage = 'timeScore'; this.stageTime = 0; this.scoreTimer = 0; }
+      if (inDoor || this.stageTime > WALK_TIMEOUT) {
+        // Character.touchLevelExit (flag pole levels): hidden and stopped dead (vx = vy = 0, stopUpdate), no sliding.
+        m.visible = false; m.vx = 0; m.vy = 0; this.stage = 'timeScore'; this.stageTime = 0; this.scoreTimer = 0; }
     } else if (this.stage === 'timeScore') {
       // StatManager.timeScoreConverterTmr: a 10 ms timer; faster than one frame, so one time unit per simulation step.
       this.scoreTimer += dt;
@@ -291,6 +293,10 @@ export class Game {
     const area = this.areas.get(id)!;
     let world = this.worlds.get(id);
     if (!world) { world = new World(area, this.state); this.hookWorld(world); this.worlds.set(id, world); }
+    else if (world.castle) {
+      const ex = world.byKind('levelExit')[0];
+      if (ex) world.castle = new CastleFlag(ex.x, ex.y, area.rows);
+    }
     this.area = area; this.areaId = id; this.world = world;
     this.mario.attach(world, area);
     const m = this.mario;

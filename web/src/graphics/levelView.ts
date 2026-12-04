@@ -194,6 +194,17 @@ export class LevelView {
         const label = groundLabel(n, this.neighbors(r, c, n));
         s = this.atlas.spriteByLabel('GroundThemeMc', label) ?? this.sprite('GroundThemeMc', n === 'groundBlock' ? 'groundBlock' : label);
         if (s) this.put(s, x, y, DEPTH.ground);
+      } else if (n === 'groundWideNormal') {
+        // SimpleGround.getWideGround: 2x2 checkerboard of Lft/Rht halves; an end without a neighbour becomes Sin.
+        const has = (cc: number) => this.sameGround(this.area.cells[r]![cc], n);
+        const xEven = c % 2 === 0, yEven = r % 2 === 0;
+        let suffix = xEven === yEven ? 'Rht' : 'Lft';
+        if ((suffix === 'Lft' && !has(c + 1)) || (suffix === 'Rht' && !has(c - 1))) suffix = 'Sin';
+        s = this.atlas.spriteByLabel('GroundThemeMc', `groundWide${suffix}`);
+        if (s) this.put(s, x, y, DEPTH.ground); else this.missing.add(`GroundThemeMc:groundWide${suffix}`);
+      } else if (n === 'boxGray') {
+        s = this.atlas.spriteByLabel('GroundThemeMc', n);
+        if (s) this.put(s, x, y, DEPTH.ground); else this.missing.add(`GroundThemeMc:${n}`);
       } else if (n === 'groundMushroom') {
         // HORIZONTAL_ONLY ground: only left/right neighbours pick the label (groundMushroomSin{Lft,Mid,Rht,Sin}).
         const nb = this.neighbors(r, c, n);

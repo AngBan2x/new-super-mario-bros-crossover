@@ -17,7 +17,8 @@ export class World {
   readonly state: GameState;
   /** Flag pole and castle flag (null when the area has none). */
   readonly pole: FlagPole | null;
-  readonly castle: CastleFlag | null;
+  /** Replaced with the Level.rebuildLevel flag position when the area is entered again. */
+  castle: CastleFlag | null;
   /** Called when a block releases a non-coin item (Phase 3D plugs the pickups in here). */
   itemSpawner?: (item: string, block: LevelEntity) => void;
   private readonly solidCount: Uint8Array;

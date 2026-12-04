@@ -71,8 +71,14 @@ export class CastleFlag {
   readonly endY: number;
   y: number;
   raising = false;
-  constructor(exitX: number, exitY: number) {
-    this.x = exitX - TILE; this.startY = exitY - TILE * 4; this.endY = exitY - TILE * 4.85; this.y = this.startY;
+  constructor(exitX: number, exitY: number, rebuiltRows?: number) {
+    this.x = exitX - TILE;
+    if (rebuiltRows === undefined) { this.startY = exitY - TILE * 4; this.endY = exitY - TILE * 4.85; }
+    else {
+      // Level.rebuildLevel (area visited before): y is fixed from the stage bottom instead of the exit row.
+      this.startY = rebuiltRows * TILE - TILE * 7; this.endY = this.startY - TILE * 0.85;
+    }
+    this.y = this.startY;
   }
   step(dt: number): void { if (this.raising) { this.y = Math.max(this.endY, this.y - CASTLE_FLAG_SPEED * dt); if (this.y <= this.endY) this.raising = false; } }
 }

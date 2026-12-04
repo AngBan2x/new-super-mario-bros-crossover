@@ -33,3 +33,10 @@ Mismo formato que `PHASE2_LOG.md`. Observaciones del usuario (Brave, Windows) de
 - **Grande -> fuego:** al recoger la flor siendo grande se reproduce la animacion de crecer con la paleta de fuego (`Character.getMushroom`). Siendo pequeno, la flor actua solo como hongo (`MarioBase.hitPickup`).
 - **Lanzar bola:** pose `shoot_2` / `walkShoot-n_2` durante 75 ms (`SHOOT_TMR`).
 - **Angulo/origen de la bola:** las constantes coinciden con `MarioFireBall.as` (x +-10, 42 px sobre los pies, vy inicial 300 hacia abajo); la diferencia percibida era la falta de la pose de lanzar. Pendiente que el usuario confirme.
+
+## L8. Tercera tanda de pruebas (2026-12-03 22:16)
+- **Tiles invisibles en 1-4:** no se dibujaban `groundWideNormal` (techo del castillo; `SimpleGround.getWideGround`: damero Lft/Rht, extremo sin vecino = Sin) ni `boxGray`, pero si eran solidos. Ahora se dibujan.
+- **Grande -> fuego:** el original (`Character.getMushroom`, sin `MarioBase.getMushroom`) NO usa los frames de crecer: congela 1 s en el frame actual con la paleta parpadeando. Nueva fase `powering` (1 s, parpadeo normal/fuego cada 50 ms; el patron exacto de colores `FLASH_POWERING_UP` es aproximado).
+- **Fuego -> pequeno:** `takeDamageStart` quita el poder y `startAndDamageFcts` cambia la apariencia al inicio, asi que la paleta de fuego se pierde al empezar el golpe (antes al terminar el encogimiento).
+- **Bandera en castillo pequeno:** `Level.rebuildLevel` (area ya visitada, p. ej. 1-1 tras la zona bonus) coloca la bandera con otra formula: y = GLOB_STG_BOT - 7 tiles, destino 0,85 tiles mas arriba, en vez de depender de la fila de la salida. Ahora se aplica al volver a un area visitada.
+- **Frenada al entrar al castillo:** `touchLevelExit` (niveles con asta) oculta a Mario y pone vx = vy = 0 (`stopUpdate`); yo solo lo ocultaba y seguia deslizando con friccion. Corregido.

@@ -51,6 +51,23 @@ function runUntil(g: Game, cond: () => boolean, maxSecs: number, inp = idle): nu
   ok(pop.y < y0 && p.flagY > f0, 'the points text rises while the flag drops');
   ok(Math.abs(p.flagY - f0 - FLAG_DROP_SPEED * 20 * SIM_DT) < 0.01, 'the flag drops at 220 px/s');
 }
+// Touching the level exit stops Mario dead (Character.touchLevelExit): no sliding after he disappears
+{
+  const g = new Game(area, { time: lv.time }); const ex = g.world.byKind('levelExit')[0]!;
+  g.mario.reset(ex.x - 160, ex.y + TILE); g.stage = 'walk';
+  runUntil(g, () => g.stage === 'timeScore', 5);
+  const x0 = g.mario.x; for (let i = 0; i < 30; i++) g.step(SIM_DT, idle);
+  ok(g.mario.vx === 0 && g.mario.x === x0 && !g.mario.visible, 'Mario stops dead at the exit');
+}
+// Castle flag position: first visit (exit row) vs area entered again (Level.rebuildLevel, from the stage bottom)
+{
+  const g = new Game(area, { time: lv.time }); const ex = g.world.byKind('levelExit')[0]!;
+  const first = g.world.castle!;
+  ok(first.startY === ex.y - TILE * 4 && first.endY === ex.y - TILE * 4.85, 'first visit: flag from the exit row');
+  g.changeArea(g.areaId, 0);
+  const again = g.world.castle!;
+  ok(again.startY === area.rows * TILE - TILE * 7 && again.endY === again.startY - TILE * 0.85 && again.x === first.x, 'revisited area: flag from the stage bottom');
+}
 // Dying resets the sequence
 {
   const g = new Game(area, { time: lv.time }); const p = g.world.pole!;

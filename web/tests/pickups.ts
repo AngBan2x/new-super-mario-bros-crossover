@@ -43,8 +43,8 @@ function hit(g: Game, x: number, big = false, secs = 1.0): void {
   ok(p.x === x0 && p.vx === 0, 'the fire flower does not move');
   g.mario.reset(x0 + 40, 7 * TILE); g.mario.power = 'big'; g.step(SIM_DT, idle);
   const p2 = p; p2.x = g.mario.x; p2.y = 7 * TILE; g.step(SIM_DT, idle);
-  ok(g.mario.phase === 'growing' && g.mario.fire, 'big -> fire plays the grow animation');
-  run(g, 1);
+  ok((g.mario.phase as string) === 'powering' && g.mario.fire, 'big -> fire freezes with a palette flash (no grow)');
+  run(g, 1.2);
   ok(g.mario.fire && (g.mario.power as string) === 'big' && p.removed, 'collecting the flower gives fire power');
   g.mario.hit(); run(g, 2);
   ok(!g.mario.fire && (g.mario.power as string) === 'small', 'getting hit removes fire power');
