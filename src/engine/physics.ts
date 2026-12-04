@@ -1531,9 +1531,10 @@ export function updatePlayerPhysics(
         // Landing while the button is still held must not count as a release.
         p.sophiaJumpReleased = !input.jump;
       } else if (!input.jump) {
-        if (!p.sophiaJumpReleased && prevInput.jump) {
-          p.sophiaJumpReleased = true;
-        } else if (p.sophiaHovering) {
+        // Treat an unheld button as released even if blur/visibility loss
+        // erased the previous input edge before this simulation tick.
+        p.sophiaJumpReleased = true;
+        if (p.sophiaHovering) {
           // Releasing jump stops hover, but engagedHover remains true until landing.
           p.sophiaHovering = false;
           p.sophiaHoverTransitionTimer = 0;
