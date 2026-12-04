@@ -278,3 +278,18 @@ La lectura completa de `SophiaBullet.setDir()` y `updateStats()` confirma:
 - En el port, el Homing Missile mantiene adquisición/re-adquisición y expiración inactiva de 2 s. Su `maxAge` no se aplica mientras es homing; no debe añadirse un límite fijo de vida activa.
 
 CI de la regresión `ed4cd7b`: 8/8 archivos, 283/283 pruebas, TypeScript y build de producción aprobados (run 47373026716).
+
+
+### Temporizador de recarga del hover: cobertura de pausa y reanudación
+
+La implementación TS conserva por separado el tiempo restante de drenaje (300 ms) y de recarga (2000 ms). La comparación con `activateLoseHoverTmr()` y `activateGainHoverTmr()` en AS3 confirma que cada temporizador pausa al activar el proceso contrario y reanuda su intervalo parcial, en vez de reiniciarlo.
+
+Se añadió una regresión que:
+- avanza parcialmente el temporizador de recarga;
+- activa hover y comprueba que el tiempo restante de recarga queda congelado;
+- mantiene hover durante otro paso y vuelve a comprobarlo;
+- suelta el botón y verifica que la recarga continúa desde el tiempo restante previo.
+
+Commit de prueba: `a7ccf99` — `test: cover Sophia hover recharge timer pause`.
+
+Esta modificación amplía la cobertura; no altera el runtime porque la lógica ya conservaba el intervalo parcial. La comprobación automatizada de esta nueva regresión queda pendiente de CI.
