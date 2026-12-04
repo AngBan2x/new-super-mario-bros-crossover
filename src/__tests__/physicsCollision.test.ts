@@ -2157,6 +2157,41 @@ describe('Sophia hover and projectile parity regressions', () => {
     updatePlayerPhysics(state, emptyInput({ left: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
 
     expect(player.sophiaTurnTimer).toBe(0);
+    expect(player.facing).toBe(-1);
+    expect(player.sophiaScaleX).toBe(-1);
+  });
+
+  it('does not change facing while the up-aim button remains held', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.sophiaAimUpProgress = 1;
+    player.sophiaScaleX = 1;
+    player.facing = 1;
+
+    updatePlayerPhysics(state, emptyInput({ left: true, up: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.facing).toBe(1);
+    expect(player.sophiaScaleX).toBe(1);
+    expect(player.sophiaTurnTimer).toBe(0);
+  });
+
+  it('stops hover on jump-button release and does not spend fuel immediately on activation', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.onGround = false;
+    player.jumpsRemaining = 0;
+    player.sophiaJumpReleased = true;
+    player.upgrades.push('UPG_hover');
+    player.hoverFuel = 8;
+    player.sophiaHoverDrainTimer = 0;
+
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(player.sophiaHovering).toBe(true);
+    expect(player.hoverFuel).toBe(8);
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput({ jump: true }), 1 / 60, NOOP_CALLBACKS);
+    expect(player.sophiaHovering).toBe(false);
+    expect(player.hoverFuel).toBe(8);
   });
 
   it('advances Sophia from a duplicate Mushroom to the classic Fire Flower upgrade set', () => {

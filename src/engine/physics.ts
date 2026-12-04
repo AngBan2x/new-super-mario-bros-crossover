@@ -1171,10 +1171,11 @@ export function updatePlayerPhysics(
     if (p.type === 'sophia') {
       // Sophia.pressLft/RhtBtn() does not change scaleX while aiming up.
       // Updating it anyway mirrored the base without the matching turn clip.
-      if (!directionalInput.up && (p.sophiaAimUpProgress ?? 0) === 0) {
+      if (!directionalInput.up) {
         if ((p.sophiaScaleX ?? p.facing) !== moveDir) {
-          // BASE_TURN_TMR advances the two original frames at 60ms each.
-          p.sophiaTurnTimer = 0.12;
+          // The original changes facing immediately, but only plays turnStart
+          // when the base is horizontal; a diag/up pose is held in place.
+          p.sophiaTurnTimer = (p.sophiaAimUpProgress ?? 0) === 0 ? 0.12 : 0;
         }
         p.facing = moveDir as 1 | -1;
         p.sophiaScaleX = moveDir as 1 | -1;
