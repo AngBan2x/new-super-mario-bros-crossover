@@ -132,11 +132,11 @@ The goal is behavioral parity, not a visual approximation. The original source r
 - Regression coverage verifies the frozen `diag` pose, deferred turn frame, full-`up` no-turn case, and the absence of a synthetic position offset.
 
 
-### Modern Sophia ItemBlock progression
+### Mushroom blocks versus random/full-powerup upgrades
 
-- In modern-upgrades mode, a second Mushroom now resolves through Sophia's original available-upgrade pool: hover, crusher, wall climb (then its replaceable ceiling-climb upgrade). Once those are owned, further Mushroom blocks grant missile or homing-missile ammunition, matching `StatManager.getRandomUpgrade()` / `maxTierUpgrades()`.
-- Classic-upgrades mode remains unchanged: the second Mushroom becomes Fire Flower and grants the classic Crusher / Wall Climb / Ceiling Climb / configured weapon bundle.
-- A deterministic regression test covers every stage and both ammo outcomes. Random choice remains injected through the resolver's default `Math.random`, matching the original random selection while keeping tests repeatable.
+- Re-reading `Character.hitPickup()`, `Mushroom.transferStoredUpgrades()`, and `StatManager.getRandomUpgrade()` corrected the earlier assumption: an ordinary modern Mushroom block does not call `getRandomUpgrade()` for each duplicate pickup. It restores stored upgrades after damage when present, then performs the Mushroom power-state transition.
+- `getRandomUpgrade()` is used by `Character.hitRandomUpgrade()` in full-powerup flows. The port therefore keeps ordinary modern duplicate Mushrooms as Mushrooms; classic Sophia's duplicate Mushroom becomes Fire Flower only under the classic-upgrade rules.
+- The debug pickup fixture exposes `UPG_*` and `REG_*` items directly for QA without changing original campaign block contents.
 
 
 ### Hover meter frame indexing correction
@@ -145,3 +145,12 @@ The goal is behavioral parity, not a visual approximation. The original source r
 
 
 - The global `powerupMode: classic` now also activates Sophia's classic Mushroom/Fire Flower progression and pickup bundles, even when the optional `classicUpgrades` override is disabled. This matches the original `StatManager.addCharUpgrade()` powerup-mode gate; the override can still enable the classic Sophia bundle independently.
+
+
+### Original non-Sophia-specific pickups restored
+
+- `Clock` adds `Clock.TIME_TO_ADD = 100` seconds; it does not activate the stopwatch freeze.
+- `Wing` forces water stats for the original 10-second timer; it is not a high-jump upgrade. The port tracks the temporary effect on the hero and includes it in the water-state calculation.
+- `Atom` kills enemies in the current viewport, matching `Level.killAllEnemiesOnScreen()`; it is not a short-radius four-damage explosion.
+- `ExplodingRabbit` invokes the full-powerup path, distinct from Atom. The port now grants the corresponding character upgrade/weapon bundle and restores Sophia's hover and missile resources.
+- Regression tests cover Clock, Wing, Atom, Exploding Rabbit, and ordinary modern duplicate Mushroom behavior.
