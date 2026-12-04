@@ -1111,10 +1111,9 @@ export function updateProjectiles(state: GameState, dt: number): void {
           return tile?.kind === 'brick' || tile?.kind === 'qblock';
         });
       if (brickHits.length > 0) {
+        // Triple Missiles can hit multiple bricks: the original keeps them
+        // alive after a brick hit instead of consuming them like cannon shots.
         for (const hit of brickHits) hitBlockFromBelow(state, hit.col, hit.row, true);
-        spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
-        state.projectiles.splice(i, 1);
-        continue;
       }
     } else if (
       (pr.kind === 'sophia_bullet' || pr.kind === 'sophia_hyper' || pr.kind === 'sophia_crusher') &&
