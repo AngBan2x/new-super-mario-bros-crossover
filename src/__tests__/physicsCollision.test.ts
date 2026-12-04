@@ -2113,3 +2113,57 @@ describe('Sophia automatic flagpole walk', () => {
     expect(player.facing).toBe(1);
   });
 });
+
+
+describe('Sophia hover and projectile parity regressions', () => {
+  it('ends the fixed jump-rise phase when the second jump press engages hover', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.y = 300;
+    player.onGround = false;
+    player.jumpsRemaining = 0;
+    player.sophiaJumpReleased = true;
+    player.upgrades.push('UPG_hover');
+    player.jumpRise = true;
+    player.jumpTargetY = 218;
+    player.vy = -200;
+
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.sophiaHovering).toBe(true);
+    expect(player.jumpRise).toBe(false);
+    expect(player.jumpTargetY).toBeUndefined();
+    expect(player.vy).toBe(-100);
+  });
+
+  it('does not play a horizontal direction-turn clip over the up-aim transition', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.sophiaAimUpProgress = 1 / 3;
+    player.sophiaScaleX = 1;
+    player.facing = 1;
+
+    updatePlayerPhysics(state, emptyInput({ left: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.sophiaTurnTimer).toBe(0);
+  });
+
+  it('makes Sophia cannon shots activate contained items in interactive blocks', () => {
+    const state = createTestState('sophia');
+    const block = makeTile('qblock', { item: 'UPG_hover', coinsLeft: 1 });
+    state.tiles[5][6] = block;
+    state.projectiles.push({
+      id: 'sophia-shot', owner: 'player', kind: 'sophia_bullet',
+      x: 200, y: 176, vx: 450, vy: 0, width: 18, height: 14,
+      damage: 1, facing: 1, age: 0, maxAge: 1, bounces: 0,
+      gravityScale: 0, properties: [],
+    });
+
+    updateProjectiles(state, 1 / 60);
+
+    expect(state.projectiles).toHaveLength(0);
+    expect(block.kind).toBe('hard');
+    expect(block.used).toBe(true);
+    expect(state.pickups.map(pickup => pickup.kind)).toContain('UPG_hover');
+  });
+});
