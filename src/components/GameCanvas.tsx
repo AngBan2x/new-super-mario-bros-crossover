@@ -259,6 +259,7 @@ export default function GameCanvas({
               subWeapon: prevState.player.subWeapon,
               unlockedWeapons: prevState.player.unlockedWeapons,
               upgrades: prevState.player.upgrades,
+              sophiaViewedUpgrades: prevState.player.sophiaViewedUpgrades,
             }
           : undefined,
       isPlaytestingEditor,
