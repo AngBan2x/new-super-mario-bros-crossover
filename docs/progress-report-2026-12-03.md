@@ -402,9 +402,11 @@
 ## Sophia: latest playtest regressions addressed
 
 - Cancel the horizontal `BASE_TURN_TMR` when up-aim starts, matching `Sophia.sophiaPressUpBtn()`; a stale turn pose can no longer reappear after aim transition.
-- Restore the base's default vertical registration when airborne. The original stops `BASE_VERT_TMR` and resets `BASE_DEF_Y` after leaving support; the renderer no longer adds a permanent +2px fall offset.
+- Rechecked the original `Sophia.checkState()/moveWheelsUp()`: the +2px `BASE_VERT_OFS_FALL` is intentional only while descending on the floor after a jump. The renderer applies it in that state, not during ascent or on wall/ceiling orientations; the separate landing bounce is +4px for 60ms.
 - Clear both held-key and previous-input state on blur/pagehide/hidden-tab transitions. If a browser loses keyup, Sophia now treats an unheld jump as released, stops hover, and can accept a new press after focus recovery.
 - The original level XML contains multiple pickup families, but Fire Flower and Sophia `UPG_*` / `REG_*` items are not standard contained items in the supplied SMB/Lost Levels/Special maps. The existing `#debug-pickups` QA injector exposes the complete Sophia pickup catalog without changing level data.
 - Regression tests cover turn cancellation, airborne base registration, focus-loss recovery, block impacts, projectile rotation, and pickup application. Latest branch changes are committed; a fresh CI run for the current head is still required before calling the revision verified. Manual visual comparison against the original SWF remains mandatory for 1:1 acceptance.
 
 - Follow-up to jump audit: landing now immediately deactivates Sophia hover, clears the fixed jump-rise target, restores the released-jump state, and runs the original one-shot +4px base bounce for 60ms before returning to the normal +2px movement bounce. Added a landing integration regression and pose-priority regression.
+
+- Correction: the +2px falling offset was initially classified as extraneous; source tracing confirmed it is part of `moveWheelsUp()` on descent. The code and regression test now preserve it only under the original condition.
