@@ -1095,11 +1095,8 @@ describe('Sophia cannon projectile orientation', () => {
 
 
 describe('Sophia wall-jump impulse', () => {
-  it('replaces the previous vertical surface velocity when jumping from the left wall', () => {
-    expect(getSophiaWallJumpMotion('left-wall', 200)).toEqual({ vx: 400, vy: 0, targetX: 330 });
-  });
-
-  it('replaces the previous vertical surface velocity when jumping from the right wall', () => {
-    expect(getSophiaWallJumpMotion('right-wall', 200)).toEqual({ vx: -400, vy: 0, targetX: 70 });
+  it('sets the normal impulse and target while preserving vertical wall velocity', () => {
+    expect(getSophiaWallJumpMotion('left-wall', 200)).toEqual({ vx: 400, targetX: 330 });
+    expect(getSophiaWallJumpMotion('right-wall', 200)).toEqual({ vx: -400, targetX: 70 });
   });
 });
