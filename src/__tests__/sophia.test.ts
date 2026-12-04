@@ -517,12 +517,15 @@ describe('Sophia chassis bounce and aiming pose', () => {
     expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(4);
   });
 
-  it('restores the default chassis position when airborne instead of adding a fall offset', () => {
+  it('applies BASE_VERT_OFS_FALL only while descending on the floor', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
     player.onGround = false;
     player.vy = 180;
     player.sophiaBaseBounceOffsetY = 2;
 
+    expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(2);
+
+    player.vy = -180;
     expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(0);
   });
 
