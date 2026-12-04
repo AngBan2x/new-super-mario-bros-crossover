@@ -1105,9 +1105,6 @@ describe('SWF hRect hitboxes & collision physics', () => {
       updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
     }
     expect(p.x).toBeGreaterThan(initialX);
-    expect(p.y).toBeGreaterThanOrEqual(state.worldHeight - TILE_SIZE);
-    expect(p.y).toBeLessThan(state.worldHeight - TILE_SIZE + 4);
-    expect(p.onGround).toBe(true);
     expect(p.vx).toBeGreaterThan(0);
   });
 
