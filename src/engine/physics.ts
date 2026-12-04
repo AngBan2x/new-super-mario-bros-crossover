@@ -1193,9 +1193,6 @@ export function updatePlayerPhysics(
         p.sophiaScaleX = 1;
         p.aimX = 1;
         p.aimY = 0;
-        deactivateSophiaHover(p);
-        p.sophiaWheelTimer = 0;
-        p.walkFrame = 0;
       }
       // FlagPole.initiate(): ny = GLOB_STG_BOT - 3 tiles.
       // Its hRect is 12x300px, so flagStopLoc = hBot - 1.25 tiles.
@@ -2506,9 +2503,23 @@ export function updatePlayerPhysics(
       soundManager.playSound('flagpole');
       p.vx = 0;
       p.vy = 0;
-      // Sophia.slideDownFlagPole() deactivates engaged hover immediately,
-      // before the next frame begins the vehicle reset and pole descent.
-      if (p.type === 'sophia') deactivateSophiaHover(p);
+      // Sophia.slideDownFlagPole() resets the vehicle once, at pole contact.
+      if (p.type === 'sophia') {
+        const wasHoverEngaged = p.sophiaHovering || p.sophiaHoverEngaged;
+        deactivateSophiaHover(p);
+        // The original immediately calls setUpWheelsForLand() after
+        // deactivateHoverMode(), replacing hoverTrans rather than displaying it.
+        p.sophiaHoverExitTimer = 0;
+        if (wasHoverEngaged) p.walkFrame = 0;
+        p.sophiaWheelTimer = 0;
+        p.sophiaAimUpProgress = 0;
+        p.sophiaAimPoseTimer = 0;
+        p.sophiaTurnTimer = 0;
+        p.sophiaBaseBounceTimer = 0;
+        p.sophiaBaseBounceOffsetY = 0;
+        p.sophiaLandingBounceTimer = 0;
+        p.sophiaJumpStartTimer = 0;
+      }
       // FlagPole.rcvFlag() initializes the flag at the pole top when the level loads.
       // Touching the pole activates that existing flag; it does not reposition it.
       p.goalState = { phase: 'sliding', timer: 0, flagY: state.flagpole.flagY };

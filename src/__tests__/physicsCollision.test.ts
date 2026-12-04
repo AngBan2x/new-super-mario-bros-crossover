@@ -1071,7 +1071,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(p.sophiaHovering).toBe(false);
     expect(p.sophiaHoverEngaged).toBe(false);
     expect(p.sophiaHoverTransitionTimer).toBe(0);
-    expect(p.sophiaHoverExitTimer).toBeCloseTo(0.06, 8);
+    expect(p.sophiaHoverExitTimer).toBe(0);
   });
 
   it('keeps the flag moving from the pole top while Sophia lands before it stops', () => {
@@ -2636,6 +2636,59 @@ describe('Sophia wheel animation pause', () => {
 
     expect(player.walkFrame).toBe(2);
     expect(player.sophiaWheelTimer).toBe(0);
+  });
+});
+
+describe('Sophia flagpole pose reset', () => {
+  function makeFlagpoleContactState() {
+    const state = createTestState('sophia');
+    state.flagpole = { x: 160, topY: 100, bottomY: 384, flagY: 100, triggered: false };
+    state.player.x = 160;
+    state.player.y = 200;
+    state.player.onGround = false;
+    state.player.upgrades.push('UPG_hover');
+    state.player.vx = 0;
+    state.player.vy = 0;
+    return state;
+  }
+
+  it('forces the chassis horizontal and freezes the existing wheel frame when hover was not engaged', () => {
+    const state = makeFlagpoleContactState();
+    const player = state.player;
+    player.sophiaAimUpProgress = 1;
+    player.sophiaAimPoseTimer = 0.04;
+    player.sophiaTurnTimer = 0.08;
+    player.sophiaBaseBounceTimer = 0.03;
+    player.sophiaBaseBounceOffsetY = 2;
+    player.walkFrame = 2;
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.goalState?.phase).toBe('sliding');
+    expect(player.sophiaAimUpProgress).toBe(0);
+    expect(player.sophiaAimPoseTimer).toBe(0);
+    expect(player.sophiaTurnTimer).toBe(0);
+    expect(player.sophiaBaseBounceOffsetY).toBe(0);
+    expect(player.walkFrame).toBe(2);
+    expect(player.sophiaHoverExitTimer).toBe(0);
+    expect(getSophiaRenderPose(player, 0).baseFrame).toBe('horz');
+  });
+
+  it('replaces the hover-exit frame immediately when engaged hover is interrupted', () => {
+    const state = makeFlagpoleContactState();
+    const player = state.player;
+    player.sophiaHovering = true;
+    player.sophiaHoverEngaged = true;
+    player.walkFrame = 3;
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.goalState?.phase).toBe('sliding');
+    expect(player.sophiaHovering).toBe(false);
+    expect(player.sophiaHoverEngaged).toBe(false);
+    expect(player.sophiaHoverExitTimer).toBe(0);
+    expect(player.walkFrame).toBe(0);
+    expect(getSophiaRenderPose(player, 0).frontWheelFrame).toBe('start');
   });
 });
 
