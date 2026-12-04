@@ -2437,6 +2437,28 @@ describe('Sophia automatic flagpole walk', () => {
 
 
 describe('Sophia hover and projectile parity regressions', () => {
+  it('detaches Sophia from a wall into an airborne floor pose when hover engages', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    setSophiaGeometry(player, 'left-wall', 'left-wall', 1, false);
+    player.x = 100;
+    player.y = 100;
+    player.onGround = false;
+    player.sophiaJumpReleased = true;
+    player.upgrades.push('UPG_hover');
+
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.sophiaHovering).toBe(true);
+    expect(player.sophiaHoverEngaged).toBe(true);
+    expect(getSophiaGeometry(player)).toMatchObject({
+      orientation: 'floor',
+      support: 'none',
+      vertical: false,
+    });
+    expect(player.onGround).toBe(false);
+  });
+
   it('ends the fixed jump-rise phase when the second jump press engages hover', () => {
     const state = createTestState('sophia');
     const player = state.player;

@@ -1667,6 +1667,12 @@ export function updatePlayerPhysics(
         p.sophiaHoverTransitionTimer = firstEngagement ? 0.06 : 0;
         p.sophiaHoverExitTimer = 0;
         p.sophiaSupport = 'none';
+        // pressJmpBtn() detaches Sophia from a wall/ceiling when hover engages.
+        // Preserve airborne state; a floor-supported pose would immediately
+        // deactivate hover on the following simulation step.
+        if (getSophiaGeometry(p).orientation !== 'floor') {
+          detachSophiaFromSurface(p, { onGround: false });
+        }
         // LOSE_HOVER_TMR pauses while hover is released and resumes its
         // remaining interval. Only initialize an exhausted timer at the cycle boundary.
         if (p.sophiaHoverDrainTimer <= 0) p.sophiaHoverDrainTimer = 0.3;

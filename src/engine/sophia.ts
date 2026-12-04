@@ -1508,8 +1508,9 @@ export function detachSophiaFromSurface(
     }
   }
 
-  setSophiaGeometry(player, 'floor', 'floor', scaleX, false);
-  player.onGround = options.onGround ?? true;
+  const onGround = options.onGround ?? true;
+  setSophiaGeometry(player, 'floor', onGround ? 'floor' : 'none', scaleX, false);
+  player.onGround = onGround;
   player.onPlatform = false;
   player.standingPlatformId = undefined;
   player.standingPlatformX = undefined;
