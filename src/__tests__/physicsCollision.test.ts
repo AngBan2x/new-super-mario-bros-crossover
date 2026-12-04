@@ -2759,7 +2759,7 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(brick.kind).toBe('empty');
     expect(brick.broken).toBe(true);
     expect(brick.hitCount).toBe(400);
-    expect(state.projectiles).toHaveLength(1);
+    expect(state.projectiles).toHaveLength(0);
   });
 
   it('makes Sophia cannon shots bounce and disable item blocks without releasing the contained pickup', () => {

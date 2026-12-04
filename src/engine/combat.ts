@@ -1110,7 +1110,14 @@ export function updateProjectiles(state: GameState, dt: number): void {
           const tile = state.tiles[hit.row]?.[hit.col];
           return tile?.kind === 'brick' || tile?.kind === 'qblock';
         });
-      for (const hit of brickHits) hitBlockWithProjectile(state, hit.col, hit.row, 400);
+      if (brickHits.length > 0) {
+        for (const hit of brickHits) hitBlockWithProjectile(state, hit.col, hit.row, 400);
+        // A disabled Brick changes to HT_GROUND_NON_BRICK; the original
+        // SophiaBullet.hitGround() then creates its explosion and ends it.
+        spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
+        state.projectiles.splice(i, 1);
+        continue;
+      }
     } else if (
       (pr.kind === 'sophia_bullet' || pr.kind === 'sophia_hyper' || pr.kind === 'sophia_crusher') &&
       !isPassThrough
