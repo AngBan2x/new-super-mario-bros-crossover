@@ -2270,13 +2270,14 @@ describe('Sophia hover and projectile parity regressions', () => {
     const state = createTestState('sophia');
     const player = state.player;
     player.sophiaTurnTimer = 0.08;
+    player.sophiaAimUpProgress = 1 / 3;
     player.sophiaScaleX = 1;
     player.facing = 1;
 
     updatePlayerPhysics(state, emptyInput({ up: true, left: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
 
     expect(player.sophiaTurnTimer).toBe(0);
-    expect(player.sophiaAimUpProgress).toBeGreaterThan(0);
+    expect(player.sophiaAimUpProgress).toBe(1 / 3);
   });
 
   it('does not play a horizontal direction-turn clip over the up-aim transition', () => {
