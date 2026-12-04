@@ -1314,7 +1314,10 @@ function triggerBombExplosion(state: GameState, pr: ProjectileEntity): void {
 
 function fullyPowerupPlayer(state: GameState): void {
   const p = state.player;
-  p.powerTier = 2;
+  const classicUpgrades = Boolean(
+    state.settingsSnapshot?.classicUpgrades || state.settingsSnapshot?.powerupMode === 'classic'
+  );
+  p.powerTier = p.type === 'sophia' && !classicUpgrades ? 1 : 2;
   p.hp = p.maxHp;
   p.height = CHAR_META[p.type].tallHeight;
   p.ammo = p.maxAmmo;
@@ -1383,8 +1386,8 @@ function fullyPowerupPlayer(state: GameState): void {
       p.hoverFuel = p.maxHoverFuel;
       p.sophiaMissileAmmo = 60;
       p.sophiaHomingMissileAmmo = 20;
-      if (state.settingsSnapshot?.classicUpgrades) {
-        const weapon = state.settingsSnapshot.sophiaWeapon === 'homing_missile'
+      if (classicUpgrades) {
+        const weapon = state.settingsSnapshot?.sophiaWeapon === 'homing_missile'
           ? 'homing_missile'
           : 'sophia_missile';
         unlockWeapon(p, weapon);
