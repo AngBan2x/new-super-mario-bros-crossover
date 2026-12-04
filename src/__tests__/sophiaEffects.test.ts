@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { assets } from '../engine/assets';
 import { damageEnemy } from '../engine/enemies';
+import { updateProjectiles } from '../engine/combat';
 import { spawnSophiaExplosion, updateEffects } from '../engine/effects';
 import { makeEnemy, createHeroEntity } from '../engine/levels';
 import { damagePlayer } from '../engine/physics';
@@ -23,6 +24,55 @@ function installExplosionManifest(): void {
     },
   } as unknown as typeof assets.spritesManifest;
 }
+
+describe('Sophia homing missile orientation', () => {
+  it('keeps scaleX positive while rotation tracks a target behind the missile', () => {
+    const projectile = {
+      id: 'homing-test',
+      kind: 'homing_missile',
+      x: 100,
+      y: 100,
+      vx: -10,
+      vy: 0,
+      width: 18,
+      height: 18,
+      facing: 1,
+      rotationDeg: 0,
+      age: 0,
+      maxAge: 5,
+      damage: 1,
+      properties: [],
+      targetEnemyId: 'target',
+      missileSpeed: 0,
+      inactiveTimer: 0,
+    };
+    const state = {
+      player: createHeroEntity('sophia', 100, 100),
+      enemies: [{
+        id: 'target',
+        kind: 'goomba',
+        x: 40,
+        y: 100,
+        width: 32,
+        height: 32,
+        state: 'active',
+        armored: false,
+      }],
+      projectiles: [projectile],
+      cameraX: 0,
+      cameraY: 0,
+      worldWidth: 640,
+      worldHeight: 480,
+      effects: [],
+      tiles: [],
+    } as unknown as GameState;
+
+    updateProjectiles(state, 1 / 60);
+
+    expect(state.projectiles[0].facing).toBe(1);
+    expect(state.projectiles[0].rotationDeg).toBeCloseTo(180, 0);
+  });
+});
 
 describe('SophiaExplosion timeline', () => {
   const originalManifest = previousManifest();
