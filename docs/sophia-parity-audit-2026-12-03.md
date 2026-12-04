@@ -48,7 +48,7 @@ The goal is behavioral parity, not a visual approximation. The original source r
 - Original `Projectile` registers `HT_BRICK`; Sophia shots therefore participate in block collision rather than passing through ItemBlocks.
 - The port's Sophia-specific branch previously ignored both `brick` and `qblock` hits. It now sends those hits through `hitBlockFromBelow()`, activates contained items, and consumes the shot with Sophia's bullet explosion.
 - The existing block pickup resolver and Sophia pickup collection paths support the original item identifiers, including coins, stars, mushrooms, Fire Flowers, one-ups, vines, and Sophia `UPG_*` / `REG_*` pickups. This pass adds a direct regression test for a Sophia cannon shot activating an `UPG_hover` ItemBlock.
-- A further progression mismatch was found: the port converted a duplicate Mushroom to Fire Flower only for Mario/Luigi, but original `Character.hitPickup()` applies that conversion to every character in classic mode. The block resolver now also converts a second Sophia Mushroom to Fire Flower when `classicUpgrades` is enabled, exposing the classic Crusher / wall-climb / ceiling-climb / missile upgrade set. Modern mode retains Mushroom behavior.
+- Classic-upgrades mode converts a duplicate Sophia Mushroom to Fire Flower and grants the classic Crusher / Wall Climb / Ceiling Climb / configured-weapon bundle. Modern mode follows the ordinary ItemBlock path: `Brick.addObj(IT_MUSHROOM_RED)` calls `Pickup.generateNextUpgrade()`, which uses `StatManager.getRandomUpgrade()` to select hover, crusher, wall climb, ceiling climb, then missile ammunition. Generated upgrades are tracked immediately in `sophiaViewedUpgrades`, so consecutive blocks do not repeat a pickup before it is collected.
 - The full SMB, Lost Levels, and Special XML datasets contain several distinct regular pickups (e.g. Star, OneUpMushroom, PoisonMushroom, Clock, Vine, Wing, Hammer, Atom, HudsonBee, ExplodingRabbit), and the resolver has corresponding handling. The default first stage does not contain every pickup, so manual testing should use the relevant later stages rather than treating 1-1's contents as the complete catalog.
 - Enemy drops for Sophia intentionally remain the original 25% missile-ammunition drops selected by `Sophia.updDrops()`; arbitrary upgrade drops from enemies would not be faithful to the source.
 
@@ -73,7 +73,7 @@ The goal is behavioral parity, not a visual approximation. The original source r
 - Se corrigió la composición de transformaciones de los MovieClips: Canvas ahora reproduce translate * rotate * scale de Flash. Añadidas pruebas de ángulos de disparo en orientación horizontal y sobre paredes.
 - La transición de dirección ahora respeta el estado diag/up: el facing se actualiza al soltar el apuntado, sin forzar un frame turnStart sobre el clip intermedio.
 - El botón de salto/hover se libera de forma robusta, incluyendo cambios de foco/pestaña; el primer consumo de hover espera 300 ms.
-- SophiaHoverBar ya se dibuja con su clip/frame original.
+- SophiaHoverBar ya se dibuja con su clip/frame original y el fotograma AS3 de base 1 (`hoverRemaining + 1`).
 - Los disparos normales de Sophia se detienen al tocar ladrillos/ItemBlocks, activan los pickups contenidos o rompen ladrillos vacíos y generan la explosión. Triple Missiles interactúan con bloques pero mantienen la penetración original; Homing Missiles siguen ignorando ladrillos.
 - Se añadió el modo de QA #debug-pickups para probar Mushroom, Fire Flower, Star, OneUp, Poison Mushroom, upgrades Sophia y munición sin modificar los niveles originales.
 - La paridad visual completa sigue sin certificarse: falta que el usuario valide en navegador y comparar los frames reales de cada clip con el SWF en movimiento.
@@ -108,18 +108,18 @@ The goal is behavioral parity, not a visual approximation. The original source r
 
 ### Deactivación por daño y restricciones de contexto
 
-- Daño recibido por Sophia ahora ejecuta la misma desactivación de hover que `landOnGround()`: apaga hover activo, limpia `engagedHover` y la transición de ruedas, y marca el botón de salto como liberado. El temporizador de drenaje conserva su tiempo restante.
+- Daño recibido por Sophia ahora ejecuta la misma desactivación de hover que `landOnGround()`: apaga hover activo, limpia `engagedHover`, reproduce `hoverTrans` durante los 60 ms originales y marca el botón de salto como liberado. También cancela el tramo de salto fijo y limpia su objetivo. El temporizador de drenaje conserva su tiempo restante.
 - Al entrar en una enredadera, Sophia desactiva hover y no puede saltar ni activar hover desde el estado de vine; el original ignora `pressJmpBtn()` en `ST_VINE`.
 - El inicio de salto y hover se ignora durante `ST_WALL_TRANS`, igual que el retorno temprano de `Sophia.pressJmpBtn()`.
 
 ### CI
 
-- La última ejecución de CI disponible ejecutó 239 pruebas unitarias y todas pasaron. TypeScript detectó además una asignación a `sophiaJumpReleased` dentro de la rama genérica, inalcanzable para Sophia; se eliminó en el commit posterior.
-- El commit posterior a esa corrección aún necesita una ejecución completa de TypeScript y build. La paridad visual también sigue pendiente de la prueba manual contra el SWF.
+- CI del commit `716b44a` (run `47245095661`) pasó: 261 pruebas unitarias, `tsc --noEmit` y `vite build`.
+- CI del commit `e22efd1` también pasó tras añadir validación de clips y etiquetas Sophia al extractor de assets. La paridad visual completa sigue pendiente de la prueba manual en navegador contra el SWF.
 
 - Keyboard blur/visibility loss now clears both the pressed-key snapshot and previous-input edge state. Sophia also treats an unheld jump button as released even when the corresponding keyup edge was lost; a regression test confirms hover can be engaged again after focus recovery.
 - Additional regression coverage now includes Sophia damage deactivation, vine restrictions, the moving-platform jump windup, and focus-loss recovery.
-- The final branch head contains these follow-up tests and the TypeScript narrowing fix, but has not yet produced a new CI run. The 239-test result above belongs to the preceding code revision, not this final head.
+- El head actual ya cuenta con una ejecución completa de CI satisfactoria: 261 pruebas, TypeScript y build de producción.
 
 
 - The QA injector now covers every distinct regular pickup family present in the supplied campaign XML, in addition to Sophia's own upgrades and ammunition. A table-driven regression test verifies all original `ContainedItem` identifiers normalize to the runtime kinds used by rendering and collection.
@@ -192,3 +192,16 @@ The goal is behavioral parity, not a visual approximation. The original source r
 - Automated suite: 8 files, 261 tests passed; TypeScript and production build passed (1,693 modules transformed).
 - The latest change restores the original 60ms `hoverTrans` wheel exit sequence on landing, damage, water entry, vine attachment, and flagpole completion. Releasing jump remains distinct: it holds the static `hover` wheel pose until the original deactivation event.
 - Manual visual comparison against the supplied SWF and real browser/gamepad playtesting remain required for 1:1 acceptance.
+
+
+### SWF clip verification and extraction contract
+
+The supplied SMBC4 SWF was inspected at the timeline level; the extraction check now requires these original clips and labels before treating the Sophia asset set as valid:
+
+- `SophiaHoverBar`: 9 frames (fuel 0–8 maps to Flash frames 1–9).
+- `SophiaBase`: 7 frames; labels `horz`, `turnStart`, `turn-2`, `turnEnd`, `diag`, `up`, `open`.
+- `SophiaFrontWheel` / `SophiaBackWheel`: 11 frames each; labels `start`, `roll-1`, `roll-3`, `roll-4`, `end`, `water-1`, `water-2`, `hoverTrans`, `hover`, `hoverBigFlame`, `hoverSmallFlame`.
+- `SophiaPickup`: 13 labels, including `hyper`, `crusher`, `hover`, `wallClimb`, `ceilingClimb`, `homingMissile`, `missile`, `thunder`, `homingMissileAmmo`, `missileAmmo`, `thunderAmmo`, `hoverAmmo`, `power`.
+- `SophiaBullet` and `SophiaExplosion`: their original projectile/explosion labels are now required by the extraction check as well.
+
+The required-clip validation prevents a missing interface or Sophia subclip from silently falling back to placeholder rendering.
