@@ -1137,9 +1137,12 @@ export function updatePlayerPhysics(
       // inherits Character's left-edge anchor and does not flip when the slide ends.
       p.x = state.flagpole.x - (p.type === 'mario' || p.type === 'luigi' ? 0 : 6); // FlagPole's original 12px hitbox half-width.
       p.facing = 1;
-      p.y = Math.min(flagStopY, p.y + 220 * dt);
       state.flagpole.flagY = Math.min(flagStopY, state.flagpole.flagY + 220 * dt);
-      if (p.y >= flagStopY) {
+      // FlagPole.rcvFlag() keeps the flag at player.ny - player.height + TILE_SIZE/2.
+      // StopFlagPoleSlide() is triggered by the flag reaching flagStopLoc, not by
+      // the player's feet reaching that same Y coordinate.
+      p.y = state.flagpole.flagY + p.height - TILE_SIZE / 2;
+      if (state.flagpole.flagY >= flagStopY) {
         p.vx = 0;
         p.vy = 0;
         p.onGround = false;
@@ -2353,6 +2356,9 @@ export function updatePlayerPhysics(
       soundManager.playSound('flagpole');
       p.vx = 0;
       p.vy = 0;
+      // FlagPole.rcvFlag() anchors the flag to the player's top plus half a tile.
+      // The flag, not the player's feet, is what FlagPole.updateStats() moves to flagStopLoc.
+      state.flagpole.flagY = p.y - p.height + TILE_SIZE / 2;
       p.goalState = { phase: 'sliding', timer: 0, flagY: state.flagpole.flagY };
       return;
     }
