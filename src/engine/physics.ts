@@ -1143,6 +1143,10 @@ export function updatePlayerPhysics(
       // the player's feet reaching that same Y coordinate.
       p.y = state.flagpole.flagY + p.height - TILE_SIZE / 2;
       if (state.flagpole.flagY >= flagStopY) {
+        // The original resumes gravity only after the flag reaches its stop
+        // point. Resolve the final overlap against the flagpole's ground tile
+        // now, so a wide vehicle cannot begin the gravity phase below the floor.
+        p.y = Math.min(p.y, state.worldHeight - TILE_SIZE);
         p.vx = 0;
         p.vy = 0;
         p.onGround = false;
