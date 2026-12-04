@@ -151,3 +151,5 @@ No declarar la animación 1:1 hasta completar esos pasos y hacer validación vis
 - A frame-registration audit found an extra +2px chassis offset applied for the entire airborne falling phase. The original `BASE_VERT_TMR` restores `BASE_DEF_Y` and stops once Sophia leaves support; the renderer now applies the +2px bounce only while supported. Added a regression for the airborne default position. This directly targets the displaced intermediate/turn poses reported during playtesting.
 
 - Ported the landing-specific `BASE_VERT_TMR` bounce: `Sophia.landOnGround()` sets the base to `BASE_JUMP_BOUNCE_Y` (+4px relative to the default base) for 60ms, then returns to the ordinary surface bounce cycle. This is distinct from the periodic +2px walking bounce and the +2px airborne hover offset. Added physics and render-pose regressions.
+
+- Landing now mirrors `Sophia.landOnGround()` in the same simulation step: immediately deactivates hover/engagedHover, clears jump-rise targets, marks the jump cycle released, and starts the 60ms +4px chassis bounce. A held button still cannot trigger hover again without a new press edge.
