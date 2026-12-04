@@ -55,6 +55,13 @@ const DEBUG_SOPHIA_PICKUPS: Record<string, string> = {
   Equal: 'UPG_homingMissile',
   BracketLeft: 'REG_missileAmmo',
   BracketRight: 'REG_homingMissileAmmo',
+  F1: 'coin',
+  F2: 'hammer',
+  F3: 'wing',
+  F4: 'clock',
+  F5: 'atom',
+  F6: 'hudsonBee',
+  F7: 'explodingRabbit',
 };
 
 interface GameCanvasProps {

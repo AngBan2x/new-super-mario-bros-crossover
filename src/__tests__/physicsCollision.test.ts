@@ -2448,6 +2448,29 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(player.sophiaHoverDrainTimer).toBeCloseTo(0.1 - 2 / 60, 5);
   });
 
+  it('maps every original campaign ItemBlock pickup identifier to its runtime pickup kind', () => {
+    const player = createTestState('sophia').player;
+    const cases: Array<[string, string]> = [
+      ['Mushroom', 'mushroom'],
+      ['PoisonMushroom', 'poisonMushroom'],
+      ['OneUpMushroom', 'oneUp'],
+      ['MultiCoin', 'coin'],
+      ['Coin', 'coin'],
+      ['Star', 'star'],
+      ['Clock', 'clock'],
+      ['HudsonBee', 'hudsonBee'],
+      ['Vine', 'vine'],
+      ['Wing', 'wing'],
+      ['Hammer', 'hammer'],
+      ['Atom', 'atom'],
+      ['ExplodingRabbit', 'explodingRabbit'],
+    ];
+
+    for (const [sourceId, runtimeKind] of cases) {
+      expect(resolveBlockPickupKind(sourceId, player, true), sourceId).toBe(runtimeKind);
+    }
+  });
+
   it('advances Sophia from a duplicate Mushroom to the classic Fire Flower upgrade set', () => {
     const state = createTestState('sophia');
     state.player.powerTier = 1;

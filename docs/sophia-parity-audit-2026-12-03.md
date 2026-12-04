@@ -101,6 +101,7 @@ The goal is behavioral parity, not a visual approximation. The original source r
 | 6 / 7 / 8 / 9 / 0 | Hover / Wall Climb / Ceiling Climb / Crusher / Hyper |
 | - / = | Missile upgrade / Homing Missile upgrade |
 | [ / ] | Missile ammo / Homing Missile ammo |
+| F1–F7 | Coin / Hammer / Wing / Clock / Atom / Hudson Bee / Exploding Rabbit |
 
 - Use this overlay to validate pickup appearance, collection, sounds, upgrade effects, and ammo HUD without adding non-original items to campaign maps.
 
@@ -119,3 +120,6 @@ The goal is behavioral parity, not a visual approximation. The original source r
 - Keyboard blur/visibility loss now clears both the pressed-key snapshot and previous-input edge state. Sophia also treats an unheld jump button as released even when the corresponding keyup edge was lost; a regression test confirms hover can be engaged again after focus recovery.
 - Additional regression coverage now includes Sophia damage deactivation, vine restrictions, the moving-platform jump windup, and focus-loss recovery.
 - The final branch head contains these follow-up tests and the TypeScript narrowing fix, but has not yet produced a new CI run. The 239-test result above belongs to the preceding code revision, not this final head.
+
+
+- The QA injector now covers every distinct regular pickup family present in the supplied campaign XML, in addition to Sophia's own upgrades and ammunition. A table-driven regression test verifies all original `ContainedItem` identifiers normalize to the runtime kinds used by rendering and collection.
