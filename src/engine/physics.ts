@@ -2429,13 +2429,13 @@ export function updatePlayerPhysics(
       playerBounds.top <= state.flagpole.bottomY;
     if (touchesPole) {
       state.flagpole.triggered = true;
-      const playerMidY = p.y - p.height / 2;
+      const playerMidY = (playerBounds.top + playerBounds.bottom) / 2;
       const ratio = Math.max(
         0,
         Math.min(1, (state.flagpole.bottomY - playerMidY) / Math.max(1, state.flagpole.bottomY - state.flagpole.topY))
       );
       const bonus = findGoalBonus(ratio);
-      spawnScoreEffect(state, state.flagpole.x, p.y - 32, bonus);
+      spawnScoreEffect(state, state.flagpole.x, playerMidY, bonus);
       soundManager.stopBgm();
       soundManager.playSound('flagpole');
       p.vx = 0;
