@@ -156,6 +156,22 @@ describe('original pickup behavior', () => {
     expect(offscreenEnemy.state).not.toBe('dead');
   });
 
+  it('full-powers modern Sophia without applying the classic Fire Flower tier', () => {
+    const state = createTestState('sophia');
+    state.settingsSnapshot = { ...DEFAULT_SETTINGS, classicUpgrades: false, powerupMode: 'modern' };
+
+    applyPickupToHero(state, 'explodingRabbit');
+
+    expect(state.player.powerTier).toBe(1);
+    expect(state.player.upgrades).toEqual(expect.arrayContaining([
+      'hyper', 'UPG_hover', 'crusher', 'UPG_wallClimb', 'UPG_ceilingClimb',
+    ]));
+    expect(state.player.unlockedWeapons).not.toContain('sophia_missile');
+    expect(state.player.hoverFuel).toBe(state.player.maxHoverFuel);
+    expect(state.player.sophiaMissileAmmo).toBe(60);
+    expect(state.player.sophiaHomingMissileAmmo).toBe(20);
+  });
+
   it('does not turn modern duplicate Sophia Mushrooms into random upgrade drops', () => {
     const player = createTestState('sophia').player;
     player.powerTier = 1;
