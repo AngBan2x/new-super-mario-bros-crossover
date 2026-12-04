@@ -1116,11 +1116,10 @@ export function updateProjectiles(state: GameState, dt: number): void {
       pr.kind === 'bowser_fire' ||
       pr.kind === 'enemy_hammer';
 
-    if (
-      pr.kind === 'sophia_missile' ||
-      (pr.kind === 'homing_missile' && (pr.inactiveTimer ?? 0) <= 0)
-    ) {
-      // All active SophiaBullet variants collide with HT_GROUND_NON_BRICK. Homing
+    if (pr.kind === 'sophia_missile' || pr.kind === 'homing_missile') {
+      // SophiaBullet.hitGround() destroys the projectile in both active and
+      // inactive states; deactivation only changes homing and off-screen updates.
+      // All SophiaBullet variants collide with HT_GROUND_NON_BRICK. Homing
       // Missiles alone remove HT_BRICK, while Triple Missiles still damage it.
       const boxLeft = pr.x - pr.width / 2;
       const boxTop = pr.y - pr.height / 2;

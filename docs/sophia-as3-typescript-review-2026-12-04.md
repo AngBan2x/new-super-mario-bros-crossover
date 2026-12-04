@@ -49,7 +49,7 @@ These are coverage gaps, not assertions that the implementation is necessarily w
 
 A second inspection of `SophiaBullet.as` together with `AnimatedObject.updateObj()` and `LevObj.updateLoc()` corrects the earlier interpretation in this document. `deactivateMissile()` sets `updateOffScreen=false`, not a global update freeze. On-screen `updateObj()` continues to run and `updateLoc()` integrates `nx += vx*dt; ny += vy*dt`; only off-screen updates are disabled. The 2,000 ms timer controls expiry, and `reactivateMissile()` restores active homing if a target becomes available.
 
-The previous TypeScript implementation incorrectly kept the missile stationary throughout the inactive window. It now preserves the last velocity and continues integrating position while on-screen, skips active-only terrain collision while inactive, and expires after the original two-second window. This matches the source's distinction between on-screen movement and off-screen update suppression.
+The previous TypeScript implementation incorrectly kept the missile stationary throughout the inactive window. It now preserves the last velocity and continues integrating position while on-screen, retains the original ground-collision callback in both active and inactive states, and expires after the original two-second window. This matches the source's distinction between on-screen movement and off-screen update suppression; `hitGround()` is not gated by missile state.
 
 Regression: the inactive-missile test now asserts retained velocity, cleared target, advancing timer, and on-screen coasting.
 
@@ -61,9 +61,9 @@ Regression: a three-enemy case verifies that a later candidate can replace the t
 
 ### Underwater movement — source comparison and correction
 
-The original `Sophia.movePlayer()` contains vertical swim acceleration (`AY_WATER=900`), signed exponential drag, and a one-pixel neutral sink. The earlier TypeScript port only disabled gravity in water and did not implement this control branch. This pass added `updateSophiaWaterMovement()` and invokes it after gravity handling with the orientation-remapped controls. The source's `VY_MAX_WATER=190` is assigned in vertical-wall/jump paths, not as a global cap for ordinary floor swimming; the port therefore applies the cap only when `player.sophiaVertical` is true. Floor swimming retains the passive-fall limit and then applies the source's positive-velocity drag.
+The original `Sophia.movePlayer()` contains vertical swim acceleration (`AY_WATER=900`), signed exponential drag, and a one-pixel neutral sink. This pass added the missing TypeScript `updateSophiaWaterMovement()` branch (commit `c96d90e`). A follow-up inspection refined the speed-cap behavior: `Sophia.enterWater()` assigns `VY_MAX_WATER=190` in normal water regardless of surface orientation, and assigns `MAX_SPEED_CLIMB_WATER=80` only while `cState == ST_CLIMB`. The port now uses `player.wallClinging` as the TypeScript representation of `cState == ST_CLIMB` for the 80 px/s exception and 190 px/s otherwise. `player.climbingVine` represents the distinct AS3 `ST_VINE` state and must not select the 80 px/s cap.
 
-The integration tests account for update order: neutral sink and Down acceleration may affect the player before the delayed jump segment begins. Coverage verifies acceleration, directional drag, neutral sink, the vertical-wall-only cap, and grounded/jump-rise exclusions. The earlier claim that water movement was already fully implemented is superseded; this pass added the missing runtime behavior.
+The integration tests account for update order: neutral sink and Down acceleration may affect the player before the delayed jump segment begins. Coverage verifies the normal-water cap (190), wall-climb cap (80), directional drag, neutral sink, and grounded/jump-rise exclusions. The previous report that water movement was absent, and the later claim that the 190 cap was wall-only, are both superseded by this source comparison.
 
 The previous statement that inactive homing missiles freeze is also superseded by the source-based correction above.
 
