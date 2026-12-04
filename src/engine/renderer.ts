@@ -1179,8 +1179,21 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
       pr.kind === 'homing_missile'
         ? pr.y
         : pr.y + pr.height / 2;
+    const isSophiaProjectile =
+      pr.kind === 'sophia_bullet' || pr.kind === 'sophia_hyper' ||
+      pr.kind === 'sophia_crusher' || pr.kind === 'sophia_missile' ||
+      pr.kind === 'homing_missile';
+    // Sophia.DEFAULT_PROPS_DCT gives each SophiaBullet StatFxFlash(34ms, 400ms).
+    // Reproduce its three-frame general flash on the projectile only; it is not
+    // a permanent Fire Flower recolor and does not affect Sophia or the hover HUD.
+    const projectileEnv = isSophiaProjectile
+      ? {
+          ...env,
+          charVariantCol: pr.age < 0.4 ? 2 + (Math.floor(pr.age * 30) % 3) : 0,
+        }
+      : env;
     drew = assets.drawClipFrame(ctx, clip, label, pr.x, renderY, {
-      ...env,
+      ...projectileEnv,
       // SophiaBullet.setDir() explicitly forces scaleX=1 for homing missiles;
       // their left/right direction is expressed by rotation, never mirroring.
       facing: pr.kind === 'homing_missile' ? 1 : pr.facing,
