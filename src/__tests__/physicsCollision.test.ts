@@ -2660,6 +2660,7 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(player.sophiaJumpTargetX).toBeUndefined();
     expect(player.sophiaJumpReleased).toBe(true);
     expect(player.sophiaLandingBounceTimer).toBe(0.06);
+    expect(player.sophiaHoverExitTimer).toBe(0.06);
   });
 
   it('uses classic Sophia pickup bundles whenever the global powerup mode is classic', () => {

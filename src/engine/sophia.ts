@@ -65,6 +65,22 @@ export function getSophiaRenderPose(
     };
   }
 
+  // deactivateHoverMode() holds both wheels on hoverTrans for 60ms before
+  // the wheel timer resumes its normal rolling frames.
+  if ((player.sophiaHoverExitTimer ?? 0) > 0) {
+    return {
+      baseFrame,
+      frontWheelFrame: 'hoverTrans',
+      backWheelFrame: 'hoverTrans',
+      syncBackWheelFrame: false,
+      baseOffsetY: -12 * aimUpProgress +
+        ((player.sophiaJumpStartTimer ?? 0) > 0 || (player.sophiaLandingBounceTimer ?? 0) > 0 ? 4 : 0),
+      wheelOffsetY: 0,
+      frontWheelOffsetX: -6 * aimUpProgress,
+      backWheelOffsetX: 6 * aimUpProgress,
+    };
+  }
+
   // relJmpBtn() stops both wheels on FL_WHEEL_HOVER; engagedHover remains
   // true until landing/deactivation, so the wheels do not return to the roll cycle.
   if (player.sophiaHoverEngaged) {

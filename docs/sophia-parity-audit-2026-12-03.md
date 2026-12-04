@@ -178,3 +178,8 @@ The goal is behavioral parity, not a visual approximation. The original source r
 - The original `Sophia.pressJmpBtn()` marks the jump button unreleased immediately when the first press arms `BASE_VERT_TMR`, before the 60ms takeoff delay. The port now clears `sophiaJumpReleased` at that same edge; releasing during the delay restores it, and hover still requires a distinct second press after takeoff.
 
 - `HammerPickup` creates an attached `HammerWeapon` for 10 seconds; it alternates `above` / `side` poses every 75ms, follows the player, and kills enemies touching its hitbox. The port now models the persistent weapon state, pose, hitbox, and render clip instead of treating the pickup as a permanent hammer subweapon or a thrown projectile.
+
+
+### Hover deactivation transition
+
+- Original `deactivateHoverMode()` sets both wheel clips to `hoverTrans` and runs `WHEEL_TMR` for exactly 60ms before normal rolling resumes. The port now preserves this exit transition on floor landing, damage, water entry, vine attachment, and flagpole completion. Releasing the jump button is intentionally different: original `relJmpBtn()` leaves `engagedHover` true and holds the wheels on the static `hover` frame until deactivation.

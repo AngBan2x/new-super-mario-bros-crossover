@@ -629,6 +629,16 @@ export function hitBlockFromBelow(state: GameState, col: number, row: number, ca
   return false;
 }
 
+function deactivateSophiaHover(player: HeroEntity): void {
+  const wasEngaged = player.sophiaHovering || player.sophiaHoverEngaged;
+  if (wasEngaged && (player.sophiaHoverExitTimer ?? 0) <= 0) {
+    player.sophiaHoverExitTimer = 0.06;
+  }
+  player.sophiaHovering = false;
+  player.sophiaHoverEngaged = false;
+  player.sophiaHoverTransitionTimer = 0;
+}
+
 export function damagePlayer(state: GameState, sourceX?: number, forceKill = false): void {
   const p = state.player;
   if (p.dead || p.goalState || p.pipeState) return;
@@ -637,9 +647,7 @@ export function damagePlayer(state: GameState, sourceX?: number, forceKill = fal
   if (p.type === 'sophia') {
     // Sophia.takeDamageStart() calls landOnGround(): stop the fixed jump
     // segment, clear its target, deactivate hover, and start the 60ms base bounce.
-    p.sophiaHovering = false;
-    p.sophiaHoverEngaged = false;
-    p.sophiaHoverTransitionTimer = 0;
+    deactivateSophiaHover(p);
     p.sophiaJumpReleased = true;
     p.jumpRise = false;
     p.jumpTargetY = undefined;
@@ -912,8 +920,13 @@ export function updatePlayerPhysics(
   const p = state.player;
   const meta = CHAR_META[p.type];
   const wasGrounded = p.onGround || p.onPlatform;
-  if (p.type === 'sophia' && (p.sophiaLandingBounceTimer ?? 0) > 0) {
-    p.sophiaLandingBounceTimer = Math.max(0, (p.sophiaLandingBounceTimer ?? 0) - dt);
+  if (p.type === 'sophia') {
+    if ((p.sophiaLandingBounceTimer ?? 0) > 0) {
+      p.sophiaLandingBounceTimer = Math.max(0, (p.sophiaLandingBounceTimer ?? 0) - dt);
+    }
+    if ((p.sophiaHoverExitTimer ?? 0) > 0) {
+      p.sophiaHoverExitTimer = Math.max(0, (p.sophiaHoverExitTimer ?? 0) - dt);
+    }
   }
 
   // Update block bump animations & bridge collapse
@@ -1029,9 +1042,7 @@ export function updatePlayerPhysics(
         p.sophiaScaleX = 1;
         p.aimX = 1;
         p.aimY = 0;
-        p.sophiaHovering = false;
-        p.sophiaHoverEngaged = false;
-        p.sophiaHoverTransitionTimer = 0;
+        deactivateSophiaHover(p);
         p.sophiaWheelTimer = 0;
         p.walkFrame = 0;
       }
@@ -1339,9 +1350,7 @@ export function updatePlayerPhysics(
     if (p.type === 'sophia') {
       // Sophia.getOnVine() calls deactivateHoverMode() and pressJmpBtn()
       // ignores jump input while the vine state is active.
-      p.sophiaHovering = false;
-      p.sophiaHoverEngaged = false;
-      p.sophiaHoverTransitionTimer = 0;
+      deactivateSophiaHover(p);
       p.sophiaJumpStartTimer = 0;
     }
     p.vy = (input.down ? 1 : input.up ? -1 : 0) * 140;
@@ -1568,9 +1577,7 @@ export function updatePlayerPhysics(
       const sophiaSupported = sophiaGeometry?.orientation === 'floor' &&
         (p.onGround || p.onPlatform || sophiaGeometry.support === 'floor');
       if (sophiaSupported) {
-        p.sophiaHovering = false;
-        p.sophiaHoverEngaged = false;
-        p.sophiaHoverTransitionTimer = 0;
+        deactivateSophiaHover(p);
         // landOnGround() marks the first jump cycle released even if jump is
         // still held; the next hover still requires a fresh press edge.
         if (!input.jump) p.sophiaJumpReleased = true;
@@ -1603,6 +1610,7 @@ export function updatePlayerPhysics(
         p.sophiaHovering = true;
         p.sophiaHoverEngaged = true;
         p.sophiaHoverTransitionTimer = firstEngagement ? 0.06 : 0;
+        p.sophiaHoverExitTimer = 0;
         p.sophiaSupport = 'none';
         // LOSE_HOVER_TMR pauses while hover is released and resumes its
         // remaining interval. Only initialize an exhausted timer at the cycle boundary.
@@ -1614,9 +1622,7 @@ export function updatePlayerPhysics(
 
       if (p.inWater && (p.sophiaHovering || p.sophiaHoverEngaged)) {
         // enterWater() calls deactivateHoverMode(), even after the button was released.
-        p.sophiaHovering = false;
-        p.sophiaHoverEngaged = false;
-        p.sophiaHoverTransitionTimer = 0;
+        deactivateSophiaHover(p);
       }
       if (p.sophiaHovering && (p.sophiaHoverTransitionTimer ?? 0) > 0) {
         p.sophiaHoverTransitionTimer = Math.max(0, (p.sophiaHoverTransitionTimer ?? 0) - dt);
@@ -2091,9 +2097,7 @@ export function updatePlayerPhysics(
     if (p.type === 'sophia' && !wasGrounded && (p.onGround || p.onPlatform)) {
       // Sophia.landOnGround() immediately deactivates hover and starts a
       // one-shot BASE_JUMP_BOUNCE_Y pose for 60ms.
-      p.sophiaHovering = false;
-      p.sophiaHoverEngaged = false;
-      p.sophiaHoverTransitionTimer = 0;
+      deactivateSophiaHover(p);
       p.sophiaJumpReleased = true;
       p.jumpRise = false;
       p.jumpTargetY = undefined;

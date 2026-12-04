@@ -437,6 +437,8 @@ export interface HeroEntity {
   sophiaHoverEngaged?: boolean;
   /** 60ms hoverTrans wheel transition on the first hover engagement. */
   sophiaHoverTransitionTimer?: number;
+  /** 60ms wheel hoverTrans after Sophia deactivates hover on landing/water/damage. */
+  sophiaHoverExitTimer?: number;
   sophiaJumpReleased: boolean;
   sophiaWheelTimer?: number;
   /** SophiaBase bounce timer/offset from BASE_VERT_TMR while moving on a surface. */

@@ -23,6 +23,18 @@ describe('Sophia jump startup pose', () => {
   });
 });
 
+describe('Sophia hover exit transition', () => {
+  it('plays the original 60ms hoverTrans wheel frame after deactivation', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.sophiaHoverExitTimer = 0.03;
+    expect(getSophiaRenderPose(player, 0).frontWheelFrame).toBe('hoverTrans');
+    expect(getSophiaRenderPose(player, 0).backWheelFrame).toBe('hoverTrans');
+
+    player.sophiaHoverExitTimer = 0;
+    expect(getSophiaRenderPose(player, 0).frontWheelFrame).toBe('start');
+  });
+});
+
 describe('Sophia engaged hover pose', () => {
   it('uses hoverTrans once, then static hover wheels after releasing jump', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);

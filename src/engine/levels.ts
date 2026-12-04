@@ -103,6 +103,7 @@ export function createHeroEntity(
     sophiaHovering: false,
     sophiaHoverEngaged: false,
     sophiaHoverTransitionTimer: 0,
+    sophiaHoverExitTimer: 0,
     sophiaJumpReleased: true,
     sophiaWheelTimer: 0,
     sophiaBaseBounceTimer: 0,
