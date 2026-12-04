@@ -414,6 +414,8 @@
 
 ## Pickup behavior correction
 
-- Corrected the distinction between ordinary Mushroom blocks and the original random/full-powerup flow: modern duplicate Mushrooms remain Mushroom pickups; random upgrade selection belongs to `hitRandomUpgrade()/fullyPowerup()`, not every ItemBlock.
+- Verified `Brick.addObj(IT_MUSHROOM_RED) → Pickup.generateNextUpgrade() → StatManager.getRandomUpgrade()`: modern Sophia's ordinary red Mushroom blocks must progress through its available upgrade pool and then missile ammunition. The port restores that sequence; classic-upgrades mode still uses the Fire Flower bundle.
 - Clock now adds 100 seconds, Wing applies the original 10-second water-state effect, Atom clears visible enemies, and Exploding Rabbit performs full-powerup instead of sharing Atom's explosion behavior.
 - Added regression tests for these effects and documented the original AS3 call paths in `docs/sophia-parity-audit-2026-12-03.md`.
+
+- Source correction: the modern upgrade pool is used by normal red Mushroom ItemBlocks because `Brick.addObj()` calls `Pickup.generateNextUpgrade()`. The final resolver now matches that original call chain; the intermediate change that left modern duplicate Mushrooms unchanged was superseded.
