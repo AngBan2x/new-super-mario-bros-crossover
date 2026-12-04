@@ -2055,6 +2055,9 @@ export function updatePlayerPhysics(
       p.sophiaHoverEngaged = false;
       p.sophiaHoverTransitionTimer = 0;
       p.sophiaJumpReleased = true;
+      p.jumpRise = false;
+      p.jumpTargetY = undefined;
+      p.sophiaJumpTargetX = undefined;
       p.sophiaLandingBounceTimer = 0.06;
       p.sophiaBaseBounceTimer = 0;
       p.sophiaBaseBounceOffsetY = 0;
