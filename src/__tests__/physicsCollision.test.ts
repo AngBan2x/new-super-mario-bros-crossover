@@ -1796,8 +1796,11 @@ describe('Sophia oriented jump integration', () => {
     const state = createTestState('sophia');
     const player = state.player;
     player.onGround = false;
-    player.y = 430;
-    player.vy = 400;
+    player.onPlatform = false;
+    player.sophiaSupport = 'none';
+    player.sophiaOrientation = 'floor';
+    player.y = 435;
+    player.vy = 500;
     player.upgrades.push('UPG_hover');
     player.sophiaHovering = true;
     player.sophiaHoverEngaged = true;
