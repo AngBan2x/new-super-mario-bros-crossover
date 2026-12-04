@@ -2338,6 +2338,31 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(player.sophiaJumpReleased).toBe(true);
   });
 
+  it('does not jump or engage hover while Sophia is climbing a vine', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.x = 160;
+    player.y = 240;
+    player.onGround = false;
+    player.climbingVine = true;
+    player.sophiaJumpReleased = true;
+    player.upgrades.push('UPG_hover');
+    state.vines.push({
+      id: 'sophia-vine',
+      x: 160,
+      y: 300,
+      topY: 200,
+      targetTopY: 200,
+      active: true,
+    });
+
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.climbingVine).toBe(true);
+    expect(player.sophiaHovering).toBe(false);
+    expect(player.sophiaJumpStartTimer).toBe(0);
+  });
+
   it('does not re-engage hover on a wall before landing after the first engagement', () => {
     const state = createTestState('sophia');
     const player = state.player;
