@@ -2597,6 +2597,7 @@ describe('Sophia hover and projectile parity regressions', () => {
     const state = createTestState('sophia');
     const player = state.player;
     player.onGround = false;
+    player.y = 240;
     player.sophiaOrientation = 'left-wall';
     player.sophiaSupport = 'none';
     player.sophiaHoverEngaged = true;
