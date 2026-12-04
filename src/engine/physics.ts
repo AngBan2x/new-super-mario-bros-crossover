@@ -2077,10 +2077,17 @@ export function updatePlayerPhysics(
         ceilingJump && p.onGround && !p.onPlatform &&
         getSophiaGeometry(p).orientation === 'ceiling'
       ) {
-        // A downward ceiling jump interrupted by a block is a landing, not
-        // an endless jumpRise with zero vertical velocity. Restore floor pose
-        // so checkWallsForClimb can immediately probe the block's side.
+        // Sophia.jump() ends its ceiling jump when the vehicle contacts the
+        // first solid surface below it. The original then resolves the normal
+        // floor state; retaining jumpRise/jumpTargetY leaves the fixed jump
+        // segment alive with vy=0 and can make Sophia appear to climb in air.
         detachSophiaFromSurface(p, { onGround: true });
+        p.jumpRise = false;
+        p.jumpTargetY = undefined;
+        p.sophiaJumpTargetX = undefined;
+        p.sophiaJumpStartTimer = 0;
+        p.sophiaJumpReleased = true;
+        p.vy = 0;
       }
     } else if (p.vy < 0) {
       p.standingPlatformId = undefined;
