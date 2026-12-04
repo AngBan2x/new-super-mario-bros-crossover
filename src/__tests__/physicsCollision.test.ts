@@ -1010,22 +1010,23 @@ describe('SWF hRect hitboxes & collision physics', () => {
     const state = createTestState('mario');
     const p = state.player;
     const initialX = p.x;
-    p.y = 440;
+    const flagStopY = state.worldHeight - TILE_SIZE * 1.25;
+    p.y = flagStopY + p.height - TILE_SIZE / 2;
     p.vy = 0;
     state.flagpole = {
       x: initialX,
       topY: 200,
       bottomY: 400,
-      flagY: 300,
+      flagY: flagStopY,
       triggered: true,
     };
     state.castleDoor = { x: initialX + 200, y: 0 };
-    p.goalState = { phase: 'sliding', timer: 0, flagY: 300 };
+    p.goalState = { phase: 'sliding', timer: 0, flagY: flagStopY };
 
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
     expect(p.goalState?.phase).toBe('flag_delay');
     expect(p.x).toBe(initialX);
-    expect(p.y).toBe(440);
+    expect(p.y).toBe(flagStopY + p.height - TILE_SIZE / 2);
     expect(p.facing).toBe(-1);
 
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.15, NOOP_CALLBACKS);
@@ -2386,19 +2387,20 @@ describe('Sophia missile infinite-ammo cheat', () => {
 describe('Sophia flagpole sequence', () => {
   it('keeps the inherited left-edge pole anchor and right-facing pose', () => {
     const state = createTestState('sophia');
+    const flagStopY = state.worldHeight - TILE_SIZE * 1.25;
+    const player = state.player;
     state.flagpole = {
       x: 240,
       topY: 32,
       bottomY: state.worldHeight,
-      flagY: 48,
+      flagY: flagStopY,
       triggered: true,
     };
-    const player = state.player;
     setSophiaGeometry(player, 'left-wall', 'left-wall');
     player.sophiaScaleX = -1;
     player.aimY = -1;
-    player.goalState = { phase: 'sliding', timer: 0, flagY: 48 };
-    player.y = state.worldHeight - TILE_SIZE * 1.25;
+    player.goalState = { phase: 'sliding', timer: 0, flagY: flagStopY };
+    player.y = flagStopY + player.height - TILE_SIZE / 2;
 
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
 
