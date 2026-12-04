@@ -153,3 +153,16 @@ CI de GitHub para `526bc52` completada correctamente: ejecución `47412571840` (
 En la secuencia final también se corrigió el reset visual de Sophia al tocar la bandera: el original resetea el vehículo una sola vez, fuerza el chasis horizontal y, si el hover estaba comprometido, sustituye inmediatamente `hoverTrans` por la pose de ruedas de aterrizaje. El port conservaba el progreso de apuntado y los timers de giro/rebote, y reiniciaba las ruedas en cada frame de descenso. Ahora limpia esos estados al contacto, conserva la fase de rueda si no había hover y solo la reinicia cuando corresponde a `setUpWheelsForLand()`. Dos regresiones cubren ambas rutas.
 
 CI del reset visual de bandera: ejecución `47413924610` para `54116e1`, completada correctamente en los pasos de tests, type-check y build. Validación local de esta revisión: 312 pruebas, lint, build, `extract:check` (573 imágenes, 189 clips, 12 sonidos, 3 campañas) y `git diff --check` correctos.
+
+
+## Rectificación de la auditoría AS3/TS — Sophia (segunda inspección, 2026-12-04)
+
+La revisión profunda de esta sesión encontró dos conclusiones anteriores incorrectas y las rectificó con lectura conjunta de las clases originales:
+
+- **Homing Missile:** `SophiaBullet.deactivateMissile()` desactiva la actualización fuera de pantalla, no la integración mientras el misil permanece visible. `AnimatedObject.updateObj()` y `LevObj.updateLoc()` mantienen el avance de posición con la velocidad retenida durante el estado inactivo. El port ahora reproduce ese desplazamiento visible, evita colisiones de terreno que solo aplican al estado activo y conserva el vencimiento de 2.000 ms. Se corrigió la prueba de regresión para verificar el desplazamiento.
+- **Selección de objetivo:** `SophiaBullet.getEnemyToTrack()` no actualiza `cDist` al sustituir el objetivo. El port ahora conserva este comportamiento dependiente del orden de iteración tanto al disparar como al buscar un nuevo objetivo.
+- **Movimiento en agua:** `updateSophiaWaterMovement()` ya implementaba aceleración vertical 900, rozamiento exponencial y hundimiento neutral; la afirmación anterior de que faltaba esta rama fue errónea. Sí había una divergencia: el límite `VY_MAX_WATER=190` se aplicaba solo cuando `sophiaVertical` era verdadero. Se eliminó esa condición para aplicar el límite en todas las orientaciones acuáticas, de acuerdo con el límite de velocidad del vehículo en `Sophia.as`. Las pruebas también reflejan la deriva neutral durante el retardo de salto y verifican el límite directamente en el helper.
+
+Pruebas focalizadas de Sophia, geometría y efectos: 269/269 aprobadas; suite completa: 316/316 aprobadas. TypeScript (`npm run lint`) y build de producción (`npm run build`) completados correctamente tras las correcciones de agua y proyectiles. La validación cubre el código automatizado; la comparación visual y manual en navegador sigue pendiente.
+
+Informe técnico actualizado: `docs/sophia-as3-typescript-review-2026-12-04.md`.
