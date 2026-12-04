@@ -419,3 +419,5 @@
 - Added regression tests for these effects and documented the original AS3 call paths in `docs/sophia-parity-audit-2026-12-03.md`.
 
 - Source correction: the modern upgrade pool is used by normal red Mushroom ItemBlocks because `Brick.addObj()` calls `Pickup.generateNextUpgrade()`. The final resolver now matches that original call chain; the intermediate change that left modern duplicate Mushrooms unchanged was superseded.
+
+- The Sophia QA injector now has a complete documented keyboard map for all original campaign pickup families and Sophia-specific `UPG_*` / `REG_*` items. Regression coverage verifies the complete regular/debug catalog without changing level XML.
