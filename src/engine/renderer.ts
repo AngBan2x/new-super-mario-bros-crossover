@@ -376,7 +376,7 @@ export function renderGame(
     state.mode !== 'title' &&
     state.mode !== 'editor'
   ) {
-    assets.drawClipFrame(ctx, 'SophiaHoverBar', Math.max(0, Math.min(8, Math.round(p.hoverFuel))) + 1, 30, 100, env);
+    assets.drawClipFrame(ctx, 'SophiaHoverBar', Math.max(0, Math.min(8, Math.round(p.hoverFuel))), 30, 100, env);
   }
 
   // 16. Game Boy tint / CRT Scanline overlay
