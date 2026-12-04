@@ -80,3 +80,5 @@ The goal is behavioral parity, not a visual approximation. The original source r
 
 - El salto de Sophia respeta el retardo original de 60 ms de BASE_VERT_TMR, el rebote previo de 4 px y los impulsos/segmentos por orientación; no se hereda el doble salto o swim-jump genérico.
 - SophiaHoverBar permanece oculta hasta desbloquear UPG_hover; el índice cero-based del renderer corresponde al frame AS3 hoverRemaining + 1.
+
+- Se reproduce engagedHover: frame estático hover tras soltar, transición inicial hoverTrans de 60 ms, ruedas sin desplazamiento horizontal durante aim-up y reactivación limitada por orientación (suelo sí; pared/techo requiere desactivar/aterrizar).

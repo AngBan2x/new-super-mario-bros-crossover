@@ -135,3 +135,5 @@ No declarar la animación 1:1 hasta completar esos pasos y hacer validación vis
 - El salto inicial de Sophia se ha alineado con BASE_VERT_TMR: 60 ms de rebote previo antes del impulso. Durante ese intervalo el chasis sube 4 px; el impulso mantiene los valores originales (400, 82 px en suelo/techo y 130 px al saltar desde pared; bajo agua conserva 130/82 según Down).
 - Sophia no recibe doble salto ni swim-jump genérico mientras está en el aire; el segundo toque solo activa hover si está desbloqueado y hay combustible.
 - La barra de hover permanece oculta hasta obtener UPG_hover; su índice cero-based corresponde al frame AS3 hoverRemaining + 1. El atajo QA 6 desbloquea hover y permite comprobarla.
+
+- engagedHover persiste después de soltar el botón: las ruedas quedan detenidas en hover, conservan el offset de base y no vuelven al ciclo de rodadura hasta aterrizar/desactivar. La primera activación usa hoverTrans 60 ms; apuntar arriba no acerca las ruedas si engagedHover está activo. Se respeta la restricción de reactivación en paredes/techo.
