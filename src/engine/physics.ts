@@ -2408,12 +2408,12 @@ export function updatePlayerPhysics(
 
   // Check Flagpole Goal
   if (state.flagpole && !state.flagpole.triggered) {
-    // FlagPole is a 12px-wide trigger in the AS3 hit-test. Test the actual
-    // character HRect rather than its registration point; Sophia is wide and
-    // can be stopped by the base block before her center reaches the pole.
+    // FlagPole inherits its one-tile clip hitbox (the 12px override in AS3
+    // is commented out). Test the actual character HRect, not its registration
+    // point; Sophia can contact the pole before her center reaches it.
     const playerBounds = getHeroCollisionBounds(p);
-    const poleLeft = state.flagpole.x - 6;
-    const poleRight = state.flagpole.x + 6;
+    const poleLeft = state.flagpole.x - TILE_SIZE / 2;
+    const poleRight = state.flagpole.x + TILE_SIZE / 2;
     const touchesPole =
       playerBounds.right >= poleLeft &&
       playerBounds.left <= poleRight &&
