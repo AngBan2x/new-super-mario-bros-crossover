@@ -2381,6 +2381,42 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(state.player.unlockedWeapons).toContain('sophia_missile');
   });
 
+  it('breaks plain bricks and consumes standard Sophia cannon shots', () => {
+    const state = createTestState('sophia');
+    const brick = makeTile('brick');
+    state.tiles[5][6] = brick;
+    state.projectiles.push({
+      id: 'sophia-shot-brick', owner: 'player', kind: 'sophia_bullet',
+      x: 200, y: 176, vx: 450, vy: 0, width: 18, height: 14,
+      damage: 1, facing: 1, age: 0, maxAge: 1, bounces: 0,
+      gravityScale: 0, properties: [],
+    });
+
+    updateProjectiles(state, 1 / 60);
+
+    expect(brick.kind).toBe('empty');
+    expect(brick.broken).toBe(true);
+    expect(state.projectiles).toHaveLength(0);
+  });
+
+  it('lets Triple Missiles damage bricks while preserving their original penetration', () => {
+    const state = createTestState('sophia');
+    const brick = makeTile('brick');
+    state.tiles[5][6] = brick;
+    state.projectiles.push({
+      id: 'sophia-triple-brick', owner: 'player', kind: 'sophia_missile',
+      x: 200, y: 176, vx: 425, vy: 0, width: 24, height: 18,
+      damage: 1, facing: 1, age: 0, maxAge: 1, bounces: 0,
+      gravityScale: 0, properties: [],
+    });
+
+    updateProjectiles(state, 1 / 60);
+
+    expect(brick.kind).toBe('empty');
+    expect(brick.broken).toBe(true);
+    expect(state.projectiles).toHaveLength(1);
+  });
+
   it('makes Sophia cannon shots activate contained items in interactive blocks', () => {
     const state = createTestState('sophia');
     const block = makeTile('qblock', { item: 'UPG_hover', coinsLeft: 1 });
