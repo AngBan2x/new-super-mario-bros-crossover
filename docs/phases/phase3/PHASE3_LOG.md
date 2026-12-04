@@ -24,3 +24,12 @@ Mismo formato que `PHASE2_LOG.md`. Observaciones del usuario (Brave, Windows) de
 
 ## L6. La flor de fuego "no hace nada"
 - Faltaban la paleta de fuego y las bolas de fuego (ver 3D.4 y 3D.5). Mario sigue grande al perder el poder (el golpe lo encoge; sin enemigos aun no se puede probar hasta la Fase 4).
+
+## L7. Segunda tanda de pruebas (2026-12-03 09:39)
+- **Pose al caer tras cambiar de area / empezar nivel:** el frame "sostenido" inicial era el 0 (pequeno, sin etiqueta). En el original (`MarioBase.checkState`) salir del suelo desde la pose `stand` cambia a `jumpStart`; ahora se usa `jumpStart_x` (tamano correcto, grande o chico). En tuberias verticales se usa el frame `pipe` si el skin lo dibuja.
+- **Sprite pequeno en 1-2:** era el mismo frame 0 (el poder si se conservaba); corregido con lo anterior.
+- **Tiles inexistentes en 1-3:** no se dibujaban `groundMushroom*` (plataformas de hongo, solo vecinos horizontales) ni `standardPlatformStem*` (clip `SceneryThemeMc`); Mario pisaba suelo invisible. Los `movingPlatform` siguen pendientes (3H).
+- **Bandera del castillo:** `Level.raiseFlag` no la sube si hay un castillo grande (`castleBig`) en el nivel; ahora tampoco aqui.
+- **Grande -> fuego:** al recoger la flor siendo grande se reproduce la animacion de crecer con la paleta de fuego (`Character.getMushroom`). Siendo pequeno, la flor actua solo como hongo (`MarioBase.hitPickup`).
+- **Lanzar bola:** pose `shoot_2` / `walkShoot-n_2` durante 75 ms (`SHOOT_TMR`).
+- **Angulo/origen de la bola:** las constantes coinciden con `MarioFireBall.as` (x +-10, 42 px sobre los pies, vy inicial 300 hacia abajo); la diferencia percibida era la falta de la pose de lanzar. Pendiente que el usuario confirme.

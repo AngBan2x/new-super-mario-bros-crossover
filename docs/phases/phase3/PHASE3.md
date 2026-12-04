@@ -116,3 +116,4 @@ Resultado de la primera tanda de pruebas en Brave. Detalle de causas en `PHASE3_
 - Trozos de ladrillo: ahora usan el clip real `BrickPiece` (L2).
 - Tuberias: animacion de caminar en las horizontales (L3); la velocidad (50 px/s) coincide con el AS3, pendiente de confirmar con el usuario.
 - Salida de nivel y conversion de tiempo (L4); game over con pantalla y reinicio (L5); flor de fuego (L6).
+- Segunda tanda (09:39): poses, plataformas de hongo, bandera de castillo, transicion a fuego, pose de lanzar (L7).

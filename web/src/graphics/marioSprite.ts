@@ -88,13 +88,20 @@ export class MarioSprite {
     if (crouch) this.mario.hitboxes.crouch = crouch;
   }
 
+  private heldWasStand = true; // before touching ground the held pose is the stand pose (relocated Mario falls with the jump frame)
+  /** Vertical pipe pose (`pipe` frame, MarioBase.enterPipeVert); skins that do not draw it keep the stand pose. */
+  private pipePose(suf: string): number {
+    const i = this.atlas.indexOf(CLIP, `pipe${suf}`);
+    return i >= 0 && !this.atlas.frameIsEmpty(CLIP, i, MarioSprite.FEATHER_LAYER) ? i : this.atlas.indexOf(CLIP, `stand${suf}`);
+  }
+
   /** Indice de frame del atlas para el estado actual. */
   frameIndex(): number {
     const m = this.mario, a = this.atlas, suf = m.power === 'big' ? '_2' : '_1';
     const by = (l: string) => { const i = a.indexOf(CLIP, l); return i >= 0 ? i : a.indexOf(CLIP, `stand${suf}`); };
     if (m.phase === 'dying') return by('die_1');
     if (m.phase === 'flagSlide') return by(`climbStart${suf}`);
-    if (m.phase === 'pipe') return m.pipeMode === 'enterH' ? by(`walk-${(Math.floor(this.walkPhase) % this.walkLen) + 1}${suf}`) : by(`stand${suf}`);
+    if (m.phase === 'pipe') return m.pipeMode === 'enterH' ? by(`walk-${(Math.floor(this.walkPhase) % this.walkLen) + 1}${suf}`) : this.pipePose(suf);
     if (m.phase === 'growing') {
       const [s, e] = this.growRange;
       return Math.min(e, s + Math.floor(m.phaseTime / GROW_FRAME_TIME));
@@ -105,12 +112,16 @@ export class MarioSprite {
     }
     if (m.crouching || (m.power === 'big' && m.hitH === m.hitboxes.crouch.h && m.hitboxes.crouch.h < m.hitboxes.big.h)) return by(`crouch${suf}`);
     if (!m.onGround) {
+      if (m.fire && m.shootTime > 0) return by('shoot_2');
       if (this.hasFall) return by(m.vy < 0 ? `jumpStart${suf}` : `fallStart${suf}`);
       // Sin frame de caida: tras saltar se queda jumpStart; al caer de un borde se mantiene el frame que tenia.
-      return this.leftByJump ? by(`jumpStart${suf}`) : this.heldFrame;
+      // MarioBase.checkState: leaving the ground from the stand pose switches to the jump frame.
+      return this.leftByJump || this.heldWasStand ? by(`jumpStart${suf}`) : this.heldFrame;
     }
+    const throwing = m.fire && m.shootTime > 0;
     if (m.skidding) return by(`skid${suf}`);
-    if (Math.abs(m.vx) < 1) return by(`stand${suf}`);
+    if (Math.abs(m.vx) < 1) return by(throwing ? 'shoot_2' : `stand${suf}`);
+    if (throwing) { const w = a.indexOf(CLIP, `walkShoot-${(Math.floor(this.walkPhase) % this.walkLen) + 1}_2`); if (w >= 0) return w; }
     return by(`walk-${(Math.floor(this.walkPhase) % this.walkLen) + 1}${suf}`);
   }
 
@@ -124,7 +135,7 @@ export class MarioSprite {
     if (this.wasOnGround && !m.onGround) this.leftByJump = m.vy < 0;
     this.wasOnGround = m.onGround;
     const fi = this.frameIndex();
-    if (m.onGround) this.heldFrame = fi;
+    if (m.onGround) { this.heldFrame = fi; this.heldWasStand = fi === this.atlas.indexOf(CLIP, `stand${m.power === 'big' ? '_2' : '_1'}`) || (m.phase === 'pipe' && m.pipeMode !== 'enterH'); }
     // La pluma solo aparece con la flor de fuego (y solo en los skins que la dibujan).
     const s = this.atlas.sprite(CLIP, fi, m.fire ? [] : MarioSprite.FEATHER_LAYER);
     if (!s) return;

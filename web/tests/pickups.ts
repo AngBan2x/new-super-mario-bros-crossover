@@ -43,17 +43,19 @@ function hit(g: Game, x: number, big = false, secs = 1.0): void {
   ok(p.x === x0 && p.vx === 0, 'the fire flower does not move');
   g.mario.reset(x0 + 40, 7 * TILE); g.mario.power = 'big'; g.step(SIM_DT, idle);
   const p2 = p; p2.x = g.mario.x; p2.y = 7 * TILE; g.step(SIM_DT, idle);
+  ok(g.mario.phase === 'growing' && g.mario.fire, 'big -> fire plays the grow animation');
+  run(g, 1);
   ok(g.mario.fire && (g.mario.power as string) === 'big' && p.removed, 'collecting the flower gives fire power');
   g.mario.hit(); run(g, 2);
   ok(!g.mario.fire && (g.mario.power as string) === 'small', 'getting hit removes fire power');
 }
-// 4. Small Mario collecting a flower: big + fire
+// 4. Small Mario collecting a flower: only a mushroom (MarioBase.hitPickup)
 {
   const g = new Game(mkArea([[5, 4, 'itemBlock&&ContainedItem=Mushroom']]));
   hit(g, 5 * TILE + 16, true, 1.8);
   g.mario.power = 'small'; const p = pickups(g)[0]!;
   p.x = g.mario.x; p.y = g.mario.y; g.step(SIM_DT, idle); run(g, 1.5);
-  ok((g.mario.power as string) === 'big' && g.mario.fire, 'small Mario with a flower ends big with fire');
+  ok((g.mario.power as string) === 'big' && !g.mario.fire, 'small Mario with a flower ends big without fire');
 }
 // 5. 1UP
 {

@@ -46,6 +46,9 @@ export type PipeMode = 'enterV' | 'enterH' | 'exitV';
 /** Character.vertPipeSpeed / horzPipeSpeed (px/s). */
 const PIPE_SPEED = 50;
 
+/** Duration of the throwing pose after a fireball (SHOOT_TMR = CustomTimer(75, 1)). */
+export const SHOOT_POSE_TIME = 0.075;
+
 export class Mario {
   x = 0; y = 0; vx = 0; vy = 0;
   facing: 1 | -1 = 1;
@@ -82,6 +85,10 @@ export class Mario {
   /** Poder de flor de fuego (la pluma de algunos skins solo se muestra con el). Los proyectiles son de la Fase 4. */
   fire = false;
   private fireAfterGrow = false;
+  /** Seconds left of the throwing pose (MarioBase.SHOOT_TMR, 75 ms). */
+  shootTime = 0;
+  /** Called when a fireball is thrown. */
+  shoot(): void { this.shootTime = SHOOT_POSE_TIME; }
   /** False once Mario has entered the castle (end of level). */
   visible = true;
 
@@ -132,8 +139,12 @@ export class Mario {
   /** Hongo o flor de fuego recogidos (3D): el hongo agranda; la flor agranda y da el poder de fuego. */
   collect(kind: 'mushroom' | 'fireFlower'): void {
     if (this.phase !== 'normal') return;
-    if (this.power === 'small') { this.fireAfterGrow = kind === 'fireFlower'; this.grow(); }
-    else if (kind === 'fireFlower') this.fire = true;
+    // MarioBase.hitPickup: a flower picked up by small Mario only works as a mushroom.
+    if (this.power === 'small') { this.fireAfterGrow = false; this.grow(); }
+    else if (kind === 'fireFlower' && !this.fire) {
+      // Big -> fire: same freeze + grow animation (Character.getMushroom), already drawn with the fire palette.
+      this.fire = true; this.fireAfterGrow = true; this.phase = 'growing'; this.phaseTime = 0;
+    }
   }
 
   /** Flag pole (3E): Mario hangs on the pole at `x` and slides down at `speed`; input is ignored. */
@@ -164,7 +175,7 @@ export class Mario {
 
   /** Vuelve al estado inicial (reaparicion). */
   reset(x: number, y: number): void {
-    Object.assign(this, { x, y, vx: 0, vy: 0, power: 'small', fire: false, visible: true, fireAfterGrow: false, phase: 'normal', phaseTime: 0, pipeMode: null, pipeDone: false, invuln: 0, crouching: false,
+    Object.assign(this, { x, y, vx: 0, vy: 0, power: 'small', fire: false, visible: true, fireAfterGrow: false, shootTime: 0, phase: 'normal', phaseTime: 0, pipeMode: null, pipeDone: false, invuln: 0, crouching: false,
       skidding: false, needsRespawn: false, forcedCrouch: false, onGround: false });
     this.jumpRise = false; this.frictionY = false; this.releasedJump = true; this.jumpHeld = false; this.vxMax = MAX_WALK;
   }
@@ -214,6 +225,7 @@ export class Mario {
     this.headHits.length = 0;
     if (this.stepPhase(dt)) return;
     if (this.invuln > 0) this.invuln = Math.max(0, this.invuln - dt);
+    if (this.shootTime > 0) this.shootTime = Math.max(0, this.shootTime - dt);
     this.updateCrouch(inp);
     if (this.crouching && this.onGround) inp = { ...inp, left: false, right: false };
     this.horizontal(dt, inp);

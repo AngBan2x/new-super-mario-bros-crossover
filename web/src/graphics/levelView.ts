@@ -194,6 +194,15 @@ export class LevelView {
         const label = groundLabel(n, this.neighbors(r, c, n));
         s = this.atlas.spriteByLabel('GroundThemeMc', label) ?? this.sprite('GroundThemeMc', n === 'groundBlock' ? 'groundBlock' : label);
         if (s) this.put(s, x, y, DEPTH.ground);
+      } else if (n === 'groundMushroom') {
+        // HORIZONTAL_ONLY ground: only left/right neighbours pick the label (groundMushroomSin{Lft,Mid,Rht,Sin}).
+        const nb = this.neighbors(r, c, n);
+        const label = groundLabel(n, { ...nb, above: false, below: false, aboveLeft: false, aboveRight: false, belowLeft: false, belowRight: false });
+        s = this.atlas.spriteByLabel('GroundThemeMc', label);
+        if (s) this.put(s, x, y, DEPTH.ground); else this.missing.add(`GroundThemeMc:${label}`);
+      } else if (n.startsWith('standardPlatformStem')) {
+        s = this.atlas.spriteByLabel('SceneryThemeMc', n);
+        if (s) this.put(s, x, y, DEPTH.scenery); else this.missing.add(`SceneryThemeMc:${n}`);
       } else if (n === 'groundFlagPoleBlock') {
         s = this.sprite('GroundThemeMc', n); if (s) this.put(s, x, y, DEPTH.ground);
       } else if (n.startsWith('groundPipe') || n.startsWith('groundBillBlaster') || n === 'groundUnbreakableBrick') {

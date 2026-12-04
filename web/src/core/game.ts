@@ -233,7 +233,7 @@ export class Game {
     if (!pressed || !m.fire || !m.alive || m.phase !== 'normal' || m.crouching || this.stage !== 'play' || this.transfer) return;
     let n = 0;
     for (const a of this.world.actors) if (a instanceof Fireball && !a.removed) n++;
-    if (n < MAX_FIREBALLS) this.world.add(new Fireball(m.x, m.y, m.facing));
+    if (n < MAX_FIREBALLS) { this.world.add(new Fireball(m.x, m.y, m.facing)); m.shoot(); }
   }
 
   /** True while Mario is in a pipe or waiting to change area (StatManager.stopTimeLeft). */

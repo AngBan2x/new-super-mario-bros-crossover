@@ -87,5 +87,7 @@ export function buildFlag(world: World): { pole: FlagPole | null; castle: Castle
   const flag = world.entities.find((e) => e.name === 'flag');
   const pole = new FlagPole(first.col * TILE + TILE / 2, base, flag ? flag.y : base - POLE_HEIGHT + TILE / 2);
   const exit = world.byKind('levelExit')[0];
-  return { pole, castle: exit ? new CastleFlag(exit.x, exit.y) : null };
+  // Level.raiseFlag: the castle flag is not raised when a big castle (scenery `castleBig`) is on screen.
+  const bigCastle = world.area.cells.some((row) => row.some((cell) => cell.some((o) => o.name === 'castleBig')));
+  return { pole, castle: exit && !bigCastle ? new CastleFlag(exit.x, exit.y) : null };
 }
