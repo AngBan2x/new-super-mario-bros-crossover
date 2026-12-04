@@ -424,7 +424,11 @@ export function canOccupyBox(
 }
 
 /** Determine exact pickup kind to spawn when hitting a block based on hero state + AS3 PickupInfo. */
-export function resolveBlockPickupKind(itemName: string, player: HeroEntity): string {
+export function resolveBlockPickupKind(
+  itemName: string,
+  player: HeroEntity,
+  classicUpgrades = false
+): string {
   const lower = itemName.toLowerCase();
   // Level XML stores pickup identifiers with their original UPG_ prefix.
   const normalized = lower.startsWith('upg_') ? lower.slice(4) : lower;
@@ -444,6 +448,9 @@ export function resolveBlockPickupKind(itemName: string, player: HeroEntity): st
     if (player.type === 'mario' || player.type === 'luigi') {
       return player.powerTier === 0 ? 'mushroom' : 'fireFlower';
     }
+    // Character.hitPickup() converts a second Mushroom to Fire Flower for
+    // every character in classic mode, not only Mario and Luigi.
+    if (classicUpgrades && player.powerTier > 0) return 'fireFlower';
     return 'mushroom';
   }
   if (normalized === 'fireflower') {
@@ -456,7 +463,7 @@ export function resolveBlockPickupKind(itemName: string, player: HeroEntity): st
 }
 
 export function spawnPickupFromBlock(state: GameState, itemName: string, col: number, row: number): void {
-  const resolved = resolveBlockPickupKind(itemName, state.player);
+  const resolved = resolveBlockPickupKind(itemName, state.player, Boolean(state.settingsSnapshot?.classicUpgrades));
   const cx = col * TILE_SIZE + TILE_SIZE / 2;
   const topY = row * TILE_SIZE;
 
