@@ -1059,9 +1059,9 @@ export function updateProjectiles(state: GameState, dt: number): void {
         const friction = Math.pow(0.1, dt);
         pr.vx = Math.max(-425, Math.min(425, pr.vx * friction));
         pr.vy = Math.max(-425, Math.min(425, pr.vy * friction));
-        // SophiaBullet rotates toward the target bearing, not its momentum vector.
+        // SophiaBullet.setDir() fixes scaleX=1 for homing missiles; only
+        // rotation follows the target, never mirror the sprite with its velocity.
         pr.rotationDeg = Math.atan2(dy, dx) * 180 / Math.PI;
-        pr.facing = pr.vx < 0 ? -1 : 1;
       } else {
         pr.targetEnemyId = undefined;
         pr.inactiveTimer = (pr.inactiveTimer ?? 0) + dt;
