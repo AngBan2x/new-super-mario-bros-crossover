@@ -155,3 +155,14 @@ No declarar la animación 1:1 hasta completar esos pasos y hacer validación vis
 - Landing now mirrors `Sophia.landOnGround()` in the same simulation step: immediately deactivates hover/engagedHover, clears jump-rise targets, marks the jump cycle released, and starts the 60ms +4px chassis bounce. A held button still cannot trigger hover again without a new press edge.
 
 - Correction note: the first frame-registration hypothesis treated the falling +2px as extraneous. Re-reading the original `checkState()/moveWheelsUp()` showed that it is intentional on descent from a floor jump. The port now matches the original condition and has a test for both descending (+2px) and rising (0px) states.
+
+### Pickup QA controls
+
+Open the game with `#debug-pickups` in the URL hash. While playing as Sophia:
+
+- `1`–`0`: Mushroom, Fire Flower, Star, 1-Up, Poison Mushroom, Hover, Wall Climb, Ceiling Climb, Crusher, Hyper
+- `-` / `=`: Missile / Homing Missile unlocks
+- `[` / `]`: Missile / Homing Missile ammunition
+- `F1`–`F7`: Coin, Hammer, Wing, Clock, Atom, Hudson Bee, Exploding Rabbit
+
+This injector is a QA-only tool; it does not add pickups to campaign levels or alter original level data.
