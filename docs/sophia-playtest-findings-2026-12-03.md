@@ -268,3 +268,8 @@ This injector is a QA-only tool; it does not add pickups to campaign levels or a
 - El SWF exporta `SkinMask` como subclip del símbolo `SophiaBullet`. `CustomMovieClip.as` asigna ese objeto como `DisplayObject.mask` del sibling anterior; Flash no lo dibuja como contenido. El renderer web estaba dibujándolo como un cuadrado al rotar misiles. Ahora `SkinMask` se excluye globalmente del renderizado, como exige la semántica de máscaras de Flash, con regresión para `SophiaBullet`.
 
 - La misma revisión del SWF confirmó que `HRect` es geometría de colisión (CustomMovieClip.as lo convierte en `HitRectangle` y no lo rasteriza). También se excluye del dibujo; ambos subclips (`SkinMask` y `HRect`) quedan fuera de la escena visible.
+
+
+### Remapeo lateral de controles Sophia
+
+- Comparación de `pressLftBtn()`/`pressRhtBtn()` en `Sophia.as` detectó que el port tenía invertido el remapeo interno `sophiaUpBtn/sophiaDwnBtn` al pulsar izquierda/derecha sobre paredes laterales. Se corrigieron ambas orientaciones y se añadieron pruebas para los cuatro casos.

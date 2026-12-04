@@ -172,13 +172,15 @@ export function mapSophiaDirectionalInput(
   let mapped: SophiaDirectionalInput;
   switch (orientation) {
     case 'left-wall':
-      mapped = { up: input.left, down: input.right, left: input.up, right: input.down };
+      // Sophia.pressLftBtn -> sophiaDwnBtn; pressRhtBtn -> sophiaUpBtn.
+      mapped = { up: input.right, down: input.left, left: input.up, right: input.down };
       break;
     case 'ceiling':
       mapped = { up: input.down, down: input.up, left: input.left, right: input.right };
       break;
     case 'right-wall':
-      mapped = { up: input.right, down: input.left, left: input.up, right: input.down };
+      // Sophia.pressLftBtn -> sophiaUpBtn; pressRhtBtn -> sophiaDwnBtn.
+      mapped = { up: input.left, down: input.right, left: input.up, right: input.down };
       break;
     default:
       mapped = { ...input };

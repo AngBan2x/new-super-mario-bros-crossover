@@ -333,6 +333,17 @@ describe('Sophia geometry and directional mapping', () => {
     expect(updateSophiaTangentialVelocity(180, { left: false, right: true }, false, 0.1, 185)).toBe(185);
   });
 
+  it('maps horizontal aim controls on side walls exactly like Sophia.pressLftBtn/pressRhtBtn', () => {
+    expect(mapSophiaDirectionalInput({ up: false, down: false, left: true, right: false }, 'left-wall'))
+      .toMatchObject({ up: false, down: true });
+    expect(mapSophiaDirectionalInput({ up: false, down: false, left: false, right: true }, 'left-wall'))
+      .toMatchObject({ up: true, down: false });
+    expect(mapSophiaDirectionalInput({ up: false, down: false, left: true, right: false }, 'right-wall'))
+      .toMatchObject({ up: true, down: false });
+    expect(mapSophiaDirectionalInput({ up: false, down: false, left: false, right: true }, 'right-wall'))
+      .toMatchObject({ up: false, down: true });
+  });
+
   it('uses the surface tangent axis for directional movement', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
     setSophiaGeometry(player, 'left-wall', 'left-wall');
