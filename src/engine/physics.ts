@@ -1180,6 +1180,9 @@ export function updatePlayerPhysics(
         }
         p.facing = moveDir as 1 | -1;
         p.sophiaScaleX = moveDir as 1 | -1;
+      } else {
+        // SophiaPressUpBtn() stops BASE_TURN_TMR before entering diag/up.
+        p.sophiaTurnTimer = 0;
       }
     } else {
       p.facing = moveDir as 1 | -1;

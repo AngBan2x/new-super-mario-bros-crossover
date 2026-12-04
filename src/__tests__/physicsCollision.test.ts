@@ -2262,6 +2262,7 @@ describe('Sophia hover and projectile parity regressions', () => {
     player.sophiaAimUpProgress = 1;
     player.sophiaScaleX = 1;
     player.facing = 1;
+    player.sophiaTurnTimer = 0.08;
 
     updatePlayerPhysics(state, emptyInput({ left: true, up: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
 
