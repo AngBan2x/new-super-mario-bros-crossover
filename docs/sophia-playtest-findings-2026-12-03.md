@@ -117,3 +117,17 @@ No declarar la animación 1:1 hasta completar esos pasos y hacer validación vis
 - Se incorporó el temporizador de giro y la selección de los labels `turnStart`/`turn-2` al cambiar de dirección; prueba unitaria para ambos pasos. CI de este último cambio pendiente.
 
 - Implementada la transición progresiva de apuntado arriba/abajo en tres pasos de 50 ms y su reversión, con offsets de chasis y ruedas interpolados en pasos discretos. Pruebas deterministas cubren los tres estados. CI run 47228404914: tests, TypeScript y build aprobados. CI run 47228492179 para la documentación: también aprobada.
+
+### Revisión adicional: dirección, salto/hover, proyectiles y pickups
+
+- La inspección de Sophia.sophiaPressLftBtn/RhtBtn() confirma que el cambio de scaleX es inmediato al soltar arriba, pero el clip de giro solo se reproduce si el label actual es horizontal/turn. En diag o up, el original detiene la animación del chasis; el port ahora cambia facing sin desplazar un clip de giro encima de esa pose.
+- El estado de salto distingue la primera liberación (habilita el segundo toque) de la liberación del botón durante hover (lo desactiva). Al aterrizar con el botón aún pulsado no se marca una liberación ficticia. Las teclas se limpian también en blur, pagehide y visibilitychange.
+- drawClipFrame ahora aplica rotación antes de escala, reproduciendo la composición matricial de Flash. Este orden es esencial cuando un disparo tiene simultáneamente rotation y scaleX=-1.
+- Los proyectiles normales, Hyper/Crusher y Triple Missiles ya no atraviesan bloques interactivos: al tocar HT_BRICK activan el item o rompen el ladrillo y el disparo termina con su explosión. Homing Missile no colisiona con ladrillos en el original y conserva ese comportamiento.
+- El HUD usa el clip SophiaHoverBar original en (30,100), seleccionando el frame según las ocho unidades de hover.
+- El dataset SMB/Lost Levels/Special no contiene FireFlower ni identificadores UPG_ / REG_ en sus bloques; no es posible obtener todo el catálogo jugando únicamente el primer nivel. Para probar variantes sin alterar niveles originales, abrir la partida de Sophia con #debug-pickups:
+  - 1 Mushroom; 2 Fire Flower; 3 Star; 4 OneUp; 5 Poison Mushroom.
+  - 6 Hover; 7 Wall Climb; 8 Ceiling Climb; 9 Crusher; 0 Hyper.
+  - - Missile; = Homing Missile; [ Missile Ammo; ] Homing Missile Ammo.
+  - Los objetos aparecen delante de Sophia; recogerlos normalmente para probar la lógica de aplicación.
+- Pendiente de prueba manual: revisar el giro desde ambas orientaciones, saltos cortos/largos, segundo toque de hover y liberación con teclado/gamepad; confirmar la barra de hover y cada pickup en navegador. La automatización no sustituye esa comparación visual.

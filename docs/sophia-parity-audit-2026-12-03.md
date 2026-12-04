@@ -67,3 +67,13 @@ The goal is behavioral parity, not a visual approximation. The original source r
 - Exercise jump/hover with keyboard and gamepad, including press/release sequences, landing, wall detachment, water entry, and damage.
 - Confirm pickup availability in every campaign/area. The current automated checks verify item resolution paths, not that every original pickup appears in a particular level's layout.
 - Do not mark Sophia 1:1 until the manual comparison is complete and any discrepancies are corrected.
+
+## Resultados de la revisión del 3 de diciembre (última pasada)
+
+- Se corrigió la composición de transformaciones de los MovieClips: Canvas ahora reproduce translate * rotate * scale de Flash. Añadidas pruebas de ángulos de disparo en orientación horizontal y sobre paredes.
+- La transición de dirección ahora respeta el estado diag/up: el facing se actualiza al soltar el apuntado, sin forzar un frame turnStart sobre el clip intermedio.
+- El botón de salto/hover se libera de forma robusta, incluyendo cambios de foco/pestaña; el primer consumo de hover espera 300 ms.
+- SophiaHoverBar ya se dibuja con su clip/frame original.
+- Los disparos normales de Sophia y los Triple Missiles ahora se detienen al tocar ladrillos/ItemBlocks, activan los pickups contenidos o rompen ladrillos vacíos y generan la explosión de impacto. Homing Missiles siguen ignorando ladrillos.
+- Se añadió el modo de QA #debug-pickups para probar Mushroom, Fire Flower, Star, OneUp, Poison Mushroom, upgrades Sophia y munición sin modificar los niveles originales.
+- La paridad visual completa sigue sin certificarse: falta que el usuario valide en navegador y comparar los frames reales de cada clip con el SWF en movimiento.
