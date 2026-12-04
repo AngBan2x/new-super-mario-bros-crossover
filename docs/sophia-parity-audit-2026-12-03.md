@@ -115,3 +115,7 @@ The goal is behavioral parity, not a visual approximation. The original source r
 
 - La última ejecución de CI disponible ejecutó 239 pruebas unitarias y todas pasaron. TypeScript detectó además una asignación a `sophiaJumpReleased` dentro de la rama genérica, inalcanzable para Sophia; se eliminó en el commit posterior.
 - El commit posterior a esa corrección aún necesita una ejecución completa de TypeScript y build. La paridad visual también sigue pendiente de la prueba manual contra el SWF.
+
+- Keyboard blur/visibility loss now clears both the pressed-key snapshot and previous-input edge state. Sophia also treats an unheld jump button as released even when the corresponding keyup edge was lost; a regression test confirms hover can be engaged again after focus recovery.
+- Additional regression coverage now includes Sophia damage deactivation, vine restrictions, the moving-platform jump windup, and focus-loss recovery.
+- The final branch head contains these follow-up tests and the TypeScript narrowing fix, but has not yet produced a new CI run. The 239-test result above belongs to the preceding code revision, not this final head.
