@@ -3024,6 +3024,32 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(state.projectiles).toHaveLength(0);
   });
 
+  it('ends Sophia ceiling jump immediately when the downward jump lands on a solid block', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.x = 176;
+    player.y = 160;
+    player.onGround = false;
+    setSophiaGeometry(player, 'ceiling', 'ceiling');
+    player.jumpRise = true;
+    player.jumpTargetY = 242;
+    player.sophiaJumpReleased = false;
+    player.vy = 400;
+    // The ceiling jump's rotated hitbox lands on the top of this solid tile.
+    state.tiles[6][5] = makeTile('ground');
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.1, NOOP_CALLBACKS);
+
+    expect(player.sophiaOrientation).toBe('floor');
+    expect(player.onGround).toBe(true);
+    expect(player.jumpRise).toBe(false);
+    expect(player.jumpTargetY).toBeUndefined();
+    expect(player.sophiaJumpTargetX).toBeUndefined();
+    expect(player.sophiaJumpStartTimer).toBe(0);
+    expect(player.sophiaJumpReleased).toBe(true);
+    expect(player.vy).toBe(0);
+  });
+
   it('makes Sophia cannon shots bounce and disable item blocks without releasing the contained pickup', () => {
     const state = createTestState('sophia');
     const block = makeTile('qblock', { item: 'UPG_hover', coinsLeft: 1 });
