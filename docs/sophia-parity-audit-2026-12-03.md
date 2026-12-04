@@ -84,3 +84,22 @@ The goal is behavioral parity, not a visual approximation. The original source r
 - Se reproduce engagedHover: frame estático hover tras soltar, transición inicial hoverTrans de 60 ms, ruedas sin desplazamiento horizontal durante aim-up y reactivación limitada por orientación (suelo sí; pared/techo requiere desactivar/aterrizar).
 
 - Tests de regresión distinguen la bala normal (impacta y se consume), Triple Missile (impacta y conserva penetración) e ItemBlock (activa el pickup contenido).
+
+
+### Jump, hover engagement and pickup QA (revisión adicional)
+
+- Sophia's grounded jump now waits for the original 60ms `BASE_VERT_TMR` startup and uses the matching 4px chassis bounce pose. Releasing jump during that startup does not cancel the jump; it only sets the released-button state used after the fixed jump-rise segment.
+- Airborne jump input no longer falls through to the generic character double-jump or swim-jump path. Surface-supported jumps retain the original horizontal/vertical jump segments.
+- `sophiaHovering` (button currently held) and `sophiaHoverEngaged` (hover mode entered this airborne phase) are modeled separately. The first engagement plays the original 60ms `hoverTrans` wheel clip; releasing the button stops the flames but keeps the hover wheel pose and engagement state until landing/deactivation.
+- Releasing and pressing again on floor orientation can re-engage hover without replaying `hoverTrans`; wall-supported states cannot incorrectly re-engage after engagement. Entering water, landing, goal slide, and detaching/jump transitions clear the corresponding support/engagement state.
+- The 300ms hover drain timer pauses on release and resumes its remaining interval; it is not reset to a fresh 300ms on every press. Gravity is suspended while active hover applies its -100px/s upward cap.
+- The opt-in QA overlay is available at `#debug-pickups` while playing Sophia. Keyboard keys spawn test pickups in front of the character; this does not alter level data or normal gameplay:
+
+| Key | Pickup |
+|---|---|
+| 1 / 2 / 3 / 4 / 5 | Mushroom / Fire Flower / Star / 1-Up / Poison Mushroom |
+| 6 / 7 / 8 / 9 / 0 | Hover / Wall Climb / Ceiling Climb / Crusher / Hyper |
+| - / = | Missile upgrade / Homing Missile upgrade |
+| [ / ] | Missile ammo / Homing Missile ammo |
+
+- Use this overlay to validate pickup appearance, collection, sounds, upgrade effects, and ammo HUD without adding non-original items to campaign maps.
