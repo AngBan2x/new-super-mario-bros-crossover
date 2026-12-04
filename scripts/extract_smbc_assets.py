@@ -608,7 +608,11 @@ def check_extracted_assets() -> bool:
     has_clips = isinstance(sm, dict) and len(sm) >= 100
     has_campaigns = isinstance(ci, list) and len(ci) >= 3
     has_sfx = isinstance(sfx, dict) and len(sfx) >= 1
-    required_direct_clips = ["HammerBro", "Lakitu", "BulletBill", "Bloopa"]
+    required_direct_clips = [
+        "HammerBro", "Lakitu", "BulletBill", "Bloopa",
+        "Sophia", "SophiaBase", "SophiaFrontWheel", "SophiaBackWheel",
+        "SophiaBullet", "SophiaExplosion", "SophiaPickup", "SophiaHoverBar",
+    ]
     missing_direct = [name for name in required_direct_clips if name not in sm or not sm[name].get("frames")]
     if not (has_core_bmd and has_clips and has_campaigns and has_sfx) or missing_direct:
         print(f"Extracted SMBC manifests failed structural validation. Missing clips: {missing_direct}")
