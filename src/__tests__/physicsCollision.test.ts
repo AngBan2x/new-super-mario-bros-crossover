@@ -1666,7 +1666,9 @@ describe('Sophia oriented jump integration', () => {
     );
 
     expect(player.vy).toBe(-400);
-    expect(player.jumpTargetY).toBeCloseTo(takeoffY - 82, 5);
+    // The platform advances once more during the final 25ms startup frame;
+    // the player then rises 10px in that same frame before this assertion.
+    expect(player.jumpTargetY).toBeCloseTo(player.y - 72, 5);
     expect(player.onPlatform).toBe(false);
     expect(player.standingPlatformId).toBeUndefined();
     expect(player.standingPlatformX).toBeUndefined();
