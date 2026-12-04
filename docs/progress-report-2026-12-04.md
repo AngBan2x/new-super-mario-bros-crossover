@@ -60,7 +60,7 @@ Commits atómicos:
 
 ## Estado de validación
 
-El cambio de runtime y su regresión fueron publicados. CI del commit `ed4cd7b` aprobada: 8 archivos de prueba, 283 pruebas, TypeScript (`tsc --noEmit`) y build de producción (`vite`) correctos. El siguiente trabajo se mantiene en curso.
+La corrección de aterrizaje desde techo y su regresión pasaron CI en el commit `ed4cd7b` (8 archivos de prueba, 283 pruebas, TypeScript y build). La nueva corrección de misil homing también pasó CI en el commit `260c0bf`: `Run tests`, `Type-check` y `Build` completados correctamente. [Ejecución CI #616](https://github.com/AngBan2x/new-super-mario-bros-crossover/actions/runs/47377469203). El siguiente trabajo de paridad se mantiene en curso.
 
 ## Pendientes de paridad
 
