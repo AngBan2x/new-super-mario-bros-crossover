@@ -3144,4 +3144,27 @@ describe('Sophia hover recharge timer parity', () => {
     expect(player.hoverFuel, `recharge timer=${player.sophiaHoverRechargeTimer}, y=${player.y}, dead=${player.dead}`).toBe(player.maxHoverFuel);
     expect(player.sophiaHoverRechargeTimer).toBeCloseTo(2, 5);
   });
+
+  it('fully deactivates Sophia hover and starts the exit pose on water entry', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.x = 200;
+    player.y = 100;
+    player.onGround = false;
+    player.sophiaSupport = 'none';
+    player.sophiaOrientation = 'floor';
+    state.areaType = 'water';
+    player.sophiaHovering = true;
+    player.sophiaHoverEngaged = true;
+    player.sophiaHoverTransitionTimer = 0.02;
+    player.sophiaHoverDrainTimer = 0.12;
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.sophiaHovering).toBe(false);
+    expect(player.sophiaHoverEngaged).toBe(false);
+    expect(player.sophiaHoverTransitionTimer).toBe(0);
+    expect(player.sophiaHoverExitTimer).toBe(0.06);
+    expect(player.sophiaHoverDrainTimer).toBeCloseTo(0.12, 5);
+  });
 });
