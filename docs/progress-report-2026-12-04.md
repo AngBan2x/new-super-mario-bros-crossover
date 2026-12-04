@@ -97,3 +97,15 @@ Commits:
 Se contrastó el ciclo de `LOSE_HOVER_TMR` y `GAIN_HOVER_TMR` del original con los dos acumuladores del port. El comportamiento relevante es conservar el tiempo parcial: al activar hover se pausa la recarga; al soltar el botón se pausa el drenaje y se reanuda la recarga desde el punto donde quedó.
 
 Se añadió una regresión de física para comprobar ambos lados del ciclo, incluida la reanudación tras mantener hover. No fue necesario modificar runtime: la lógica existente ya conserva ambos intervalos. La primera ejecución detectó que faltaba desbloquear `UPG_hover` en el fixture; se corrigió la prueba y CI `47391314698` pasó en `336bfec` (tests, TypeScript y build).
+
+## Ciclo completo del hover de Sophia — agotamiento y recarga máxima
+
+Se amplió la comparación AS3/TS desde la pausa y reanudación parcial hasta el agotamiento del combustible y la recarga completa. El original detiene `hover` al llegar a cero, activa `frictionY`, inicia la recarga y mantiene `engagedHover` para conservar la pose de ruedas; solo una desactivación explícita (por ejemplo, al entrar en agua) termina el modo comprometido.
+
+Se añadieron dos pruebas: agotamiento del último punto sin borrar el estado comprometido y recarga desde cero hasta el máximo, verificando que el intervalo vuelva a 2000 ms. No se modificó runtime porque el comportamiento existente coincide con la secuencia AS3 contrastada.
+
+- Commit: `382a174` — `test: cover Sophia hover exhaustion and full recharge`.
+- Validación local: 8/8 archivos, 294/294 pruebas; TypeScript, build de producción y verificación de assets correctos.
+- Auditoría detallada: `docs/sophia-hover-lifecycle-audit-2026-12-04.md`.
+
+La transición visual exacta de ruedas/sonido, daño, agua, tuberías y cambio de nivel siguen pendientes de comprobación visual y de secuencia completa; no se declara paridad total.

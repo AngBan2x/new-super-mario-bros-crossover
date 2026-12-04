@@ -1,0 +1,38 @@
+# Auditoría del ciclo completo de hover de Sophia — 2026-12-04
+
+## Alcance y fuentes
+
+Se contrastó el ciclo de combustible del original AS3 con el port TypeScript:
+
+- `src/com/smbc/characters/Sophia.as`: `activateGainHoverTmr()` y `activateLoseHoverTmr()` (aprox. líneas 1626–1645); `gainHoverTmrHandler()` y `loseHoverTmrHandler()` (aprox. líneas 3050–3074); `enterWater()` y `deactivateHoverMode()`.
+- `src/engine/physics.ts`: acumuladores `sophiaHoverDrainTimer` y `sophiaHoverRechargeTimer`, activación, agotamiento y recarga (aprox. líneas 1740–1811).
+- `src/engine/sophia.ts`: presentación basada en `sophiaHoverEngaged`.
+
+## Comportamiento confirmado en el original
+
+1. El drenaje consume una unidad cada 300 ms; la recarga recupera una unidad cada 2000 ms.
+2. `activateLoseHoverTmr()` pausa el temporizador de recarga y reanuda el drenaje conservando el tiempo parcial. `activateGainHoverTmr()` hace lo inverso. No reinician el intervalo al cambiar de actividad.
+3. Al llegar a cero, `loseHoverTmrHandler()` activa `frictionY`, deja `hover=false`, inicia la recarga, fija ambas ruedas en `FL_WHEEL_HOVER`, detiene el sonido y para el temporizador de drenaje. No llama a `deactivateHoverMode()` en ese punto: `engagedHover` se conserva, por lo que la pose de hover no se confunde con el estado de propulsión activa.
+4. La recarga se detiene al alcanzar `HOVER_MAX`. Entrar en agua sí ejecuta `deactivateHoverMode()`, que termina el modo de hover por completo.
+
+## Estado del port y pruebas añadidas
+
+La implementación TS ya conservaba los intervalos parciales y separaba `sophiaHovering` (propulsión activa) de `sophiaHoverEngaged` (pose/estado de hover). La rama de agotamiento pone `sophiaHovering=false` sin borrar `sophiaHoverEngaged`; el renderer utiliza el segundo estado para la presentación. La entrada en agua pasa por `deactivateSophiaHover()`.
+
+Se añadieron dos regresiones deterministas en `src/__tests__/physicsCollision.test.ts`:
+
+- Agotar el último punto de combustible: verifica que se detenga la propulsión, el combustible llegue a cero, el estado de hover comprometido se conserve y el temporizador de drenaje quede preparado para el siguiente ciclo.
+- Recargar desde cero: verifica que el combustible llegue exactamente a `maxHoverFuel` y que el intervalo de recarga vuelva a 2 segundos.
+
+Commit: `382a174` — `test: cover Sophia hover exhaustion and full recharge`.
+
+## Resultado y límites
+
+No se encontró una discrepancia de runtime demostrable en el agotamiento ni en la recarga máxima; por eso no se alteró `physics.ts`. Esta tanda aumenta la cobertura a 294 pruebas. El resultado automatizado no valida por sí solo el sonido, el frame real de las ruedas ni la temporización audiovisual exacta del SWF: esos puntos siguen requiriendo comparación visual en navegador.
+
+## Siguientes verificaciones
+
+- Reproducir agotamiento con el botón de salto mantenido y liberado en distintos frames.
+- Verificar transición de rueda y sonido al entrar/salir de hover, agotarse el combustible y entrar en agua.
+- Comprobar interrupciones por daño, muerte, tuberías, cambio de nivel y fin de nivel, verificando pausa/reinicio de ambos temporizadores.
+- Comparar el indicador visual de combustible con `SophiaHoverBar.updateDisplay()` en cada evento de 300/2000 ms.
