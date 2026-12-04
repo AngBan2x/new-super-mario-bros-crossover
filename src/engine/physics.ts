@@ -1815,7 +1815,7 @@ export function updatePlayerPhysics(
       : p.inWater
         ? (p.type === 'sophia' ? 0 : meta.gravity * 0.34)
         : p.wallClinging ? 140 : meta.gravity;
-    if (!p.jumpRise && !p.sophiaHovering && !sophiaAttached) {
+    if ((!p.jumpRise || p.type === 'sophia') && !p.sophiaHovering && !sophiaAttached) {
       const maxFallSpeed = p.inWater ? (p.type === 'sophia' ? 250 : 260) : (meta.maxFallSpeed ?? 720);
       p.vy = Math.min(maxFallSpeed, p.vy + grav * dt);
     }
