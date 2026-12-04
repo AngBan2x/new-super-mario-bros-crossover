@@ -1509,8 +1509,9 @@ export function updatePlayerPhysics(
         // Sophia.pressJmpBtn() explicitly ends the fixed jump-rise segment
         // when hover engages; otherwise its old apex clamp can fight hover.
         p.sophiaHovering = true;
-        // LOSE_HOVER_TMR's first tick is 300ms after activation.
-        p.sophiaHoverDrainTimer = 0.3;
+        // LOSE_HOVER_TMR pauses while hover is released and resumes its
+        // remaining interval. Only initialize an exhausted timer at the cycle boundary.
+        if (p.sophiaHoverDrainTimer <= 0) p.sophiaHoverDrainTimer = 0.3;
         p.jumpRise = false;
         p.jumpTargetY = undefined;
         p.sophiaJumpTargetX = undefined;
