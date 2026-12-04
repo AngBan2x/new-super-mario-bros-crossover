@@ -1006,6 +1006,32 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(findGoalBonus(0.199)).toBe(100);
   });
 
+  it('triggers Sophia flagpole contact from the vehicle hitbox before its center reaches the pole', () => {
+    const state = createTestState('sophia');
+    const p = state.player;
+    state.flagpole = {
+      x: 240,
+      topY: 32,
+      bottomY: state.worldHeight,
+      flagY: 100,
+      triggered: false,
+    };
+    p.x = 220;
+    p.y = 400;
+    p.vx = 0;
+    p.vy = 0;
+    p.onGround = true;
+
+    const bounds = getHeroCollisionBounds(p);
+    expect(p.x).toBe(state.flagpole.x - 20);
+    expect(bounds.right).toBeGreaterThan(state.flagpole.x - 6);
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(state.flagpole.triggered).toBe(true);
+    expect(p.goalState?.phase).toBe('sliding');
+  });
+
   it('waits the original 300ms after the flagpole slide before walking', () => {
     const state = createTestState('mario');
     const p = state.player;
