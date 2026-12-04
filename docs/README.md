@@ -11,12 +11,25 @@ This folder tracks the design, ActionScript 3 parity audits, bug root causes, an
 3. **[Sprites & Hitboxes](./sprites-and-hitboxes.md)** — Exact `SkinMask` UV extraction rules, `CustomMovieClip.removeObjsFromFrames` visibility rules, and Flash `hRect` hitbox synchronization.
 4. **[Collision & Physics](./collision-and-physics.md)** — Tile corner rounding, headroom crouch-lock checks, enemy multi-row wall checks, shell physics, and melee/projectile AABB collision.
 5. **[Boot Flow & Menus](./menus-and-boot-flow.md)** — `ExplodingRabbitLogo` boot splash, `DisclaimerMessageBox`, `TitleLevel` auto-demo, `StartMenu`, grouped `OptionsMenu`, `NewGameOptionsMenu`, 2×6 `CharacterSelect`, Konami cheat hooks, and `InformativeBlackScreen`.
-6. **[Testing Strategy](./testing.md)** — Automated `vitest` suite (27 tests across 5 files), SWF extractor verification (`--check`), TypeScript strict checks, and verification matrix.
+6. **[Testing Strategy](./testing.md)** — Automated Vitest suite, SWF extractor verification (`--check`), TypeScript checks, and verification matrix.
 7. **[Progress Report — 2026-12-01](./progress-report-2026-12-01.md)** — Initial extraction and validation baseline.
 8. **[Progress Report — 2026-12-02](./progress-report-2026-12-02.md)** — Camera, movement, depth, Bass, audio, and title banner changes.
+9. **[Sophia Playtest Findings — 2026-12-03](./sophia-playtest-findings-2026-12-03.md)** — Original-AS3 comparisons, bug findings, corrections and remaining manual acceptance cases.
+10. **[Review Report — 2026-12-04](./review-report-2026-12-04.md)** — Consolidated status, parity gaps, CI evidence boundaries, risks and next priority.
+11. **[Development Rules](./development-rules.md)** — Mandatory rules for evidence-led implementation, original-game parity, tests, CI, manual validation, repository hygiene and reporting.
 
-## Engineering Rules on `gpt/web-port`
+## Mandatory engineering rules
 
-- **Copyright & Repository Hygiene**: Never commit extracted PNGs, WAV/MP3s, XMLs under `public/assets/extracted/`, Flash binaries (`.exe`, `.swf`, `.zip`), or user secrets. Every contributor runs `bun run extract -- <path-to-smbc-swf-or-exe>` locally.
-- **Original AS3 Reference Read-Only**: Files under `src/com/`, `assets/`, and `Info Files/` serve strictly as canonical behavior references and are never altered.
-- **Atomic Commits & Continuous Testing**: Every logical milestone is backed by automated unit tests, `bun run lint`, and `bun run build` before committing cleanly to `gpt/web-port`.
+The complete and authoritative rules for this branch are in **[development-rules.md](./development-rules.md)**. They take precedence over informal workflow suggestions in older notes.
+
+At minimum:
+
+- **Original behavior is the source of truth:** inspect the relevant AS3 implementation and document the reference before changing gameplay semantics.
+- **Parity before expansion:** fix known discrepancies before adding features; never claim 1:1 parity without automated and manual acceptance evidence.
+- **Small, evidence-led changes:** fix root causes with focused diffs; avoid speculative abstractions and unrelated refactors.
+- **Regression-first:** add deterministic regression tests for reproducible bugs and run `bun run test`, `bun run lint`, and `bun run build` before integration.
+- **CI must match the exact commit:** a green run on an earlier SHA does not validate the current HEAD.
+- **Manual validation remains mandatory where appropriate:** rendering, animation timing, audio, controls and full gameplay flows must be compared in-browser against the original.
+- **Protect assets and references:** do not commit extracted copyrighted assets, secrets, or modify canonical source/reference files without explicit authorization.
+- **Report evidence honestly:** distinguish inspected code, recorded CI results, local execution and unverified/manual work.
+
