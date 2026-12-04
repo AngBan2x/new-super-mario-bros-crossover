@@ -376,7 +376,7 @@ export function renderGame(
     state.mode !== 'title' &&
     state.mode !== 'editor'
   ) {
-    assets.drawClipFrame(ctx, 'SophiaHoverBar', p.hoverFuel, 30, 100, env);
+    assets.drawClipFrame(ctx, 'SophiaHoverBar', Math.max(0, Math.min(8, Math.round(p.hoverFuel))) + 1, 30, 100, env);
   }
 
   // 16. Game Boy tint / CRT Scanline overlay
@@ -389,7 +389,7 @@ export function renderGame(
 
   // 17. Authentic Retro Top HUD (suppressed on TitleLevel demo matching AS3)
   if (state.mode !== 'title') {
-    drawTopHud(ctx, state, env);
+    drawTopHud(ctx, state);
   }
 }
 
@@ -1171,7 +1171,7 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
   }
 }
 
-function drawTopHud(ctx: CanvasRenderingContext2D, state: GameState, env: DrawEnv): void {
+function drawTopHud(ctx: CanvasRenderingContext2D, state: GameState): void {
   const p = state.player;
   const meta = CHAR_META[p.type];
 
@@ -1213,24 +1213,6 @@ function drawTopHud(ctx: CanvasRenderingContext2D, state: GameState, env: DrawEn
   ctx.fillText(resText, 376, 6);
   ctx.fillStyle = '#FDBA74';
   ctx.fillText(p.subWeapon === 'none' ? meta.consoleTag : p.subWeapon.replace('_', ' ').toUpperCase().slice(0, 14), 376, 21);
-
-  // SophiaHoverBar is a LevelForeground HUD element in the original (30,100).
-  if (p.type === 'sophia') {
-    const fuel = Math.max(0, Math.min(8, Math.round(p.hoverFuel)));
-    const drew = assets.drawClipFrame(ctx, 'SophiaHoverBar', fuel + 1, 30, 100, env);
-    if (!drew) {
-      ctx.fillStyle = 'rgba(8, 11, 18, 0.78)';
-      ctx.fillRect(24, 88, 78, 24);
-      ctx.font = 'bold 8px monospace';
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillText('HOVER', 29, 91);
-      for (let i = 0; i < 8; i++) {
-        ctx.fillStyle = i < fuel ? '#4ADE80' : '#475569';
-        ctx.fillRect(29 + i * 8, 103, 6, 5);
-      }
-    }
-  }
 
   // Time
   ctx.textAlign = 'right';
