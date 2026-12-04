@@ -142,3 +142,6 @@ The goal is behavioral parity, not a visual approximation. The original source r
 ### Hover meter frame indexing correction
 
 - The asset renderer accepts one-based Flash frame numbers (`getFrame()` indexes `frames[frameNum - 1]`). `SophiaHoverBar.updateDisplay()` selects `hoverRemaining + 1`; the renderer now applies the same conversion and clamps to the nine original states (empty through full). Regression coverage checks all endpoints and an intermediate value.
+
+
+- The global `powerupMode: classic` now also activates Sophia's classic Mushroom/Fire Flower progression and pickup bundles, even when the optional `classicUpgrades` override is disabled. This matches the original `StatManager.addCharUpgrade()` powerup-mode gate; the override can still enable the classic Sophia bundle independently.

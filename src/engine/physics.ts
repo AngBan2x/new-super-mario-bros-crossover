@@ -505,7 +505,8 @@ export function resolveBlockPickupKind(
 }
 
 export function spawnPickupFromBlock(state: GameState, itemName: string, col: number, row: number): void {
-  const resolved = resolveBlockPickupKind(itemName, state.player, Boolean(state.settingsSnapshot?.classicUpgrades));
+  const classicSophiaUpgrades = Boolean(state.settingsSnapshot?.classicUpgrades || state.settingsSnapshot?.powerupMode === 'classic');
+  const resolved = resolveBlockPickupKind(itemName, state.player, classicSophiaUpgrades);
   const cx = col * TILE_SIZE + TILE_SIZE / 2;
   const topY = row * TILE_SIZE;
 

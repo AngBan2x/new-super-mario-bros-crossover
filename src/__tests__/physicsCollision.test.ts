@@ -6,7 +6,7 @@ import { updateEnemiesAndHazards } from '../engine/enemies';
 import { updateLevelClearPresentation } from '../engine/state';
 import { InputSnapshot } from '../engine/input';
 import { createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
-import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, getHeroCollisionBounds, getSophiaVisibleGridGround, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
+import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, getHeroCollisionBounds, getSophiaVisibleGridGround, hitBlockFromBelow, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
 import { getSophiaGeometry, getSophiaRenderPose, getSophiaRenderTransform, setSophiaGeometry, startSophiaWallTransition } from '../engine/sophia';
 import { assets } from '../engine/assets';
 import { CharacterId, GameState, TileData, TileKind } from '../types';
@@ -2481,6 +2481,23 @@ describe('Sophia hover and projectile parity regressions', () => {
     updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
     expect(player.sophiaHovering).toBe(true);
     expect(player.sophiaHoverDrainTimer).toBeCloseTo(0.1 - 2 / 60, 5);
+  });
+
+  it('uses classic Sophia pickup bundles whenever the global powerup mode is classic', () => {
+    const state = createTestState('sophia');
+    state.settingsSnapshot = { ...DEFAULT_SETTINGS, classicUpgrades: false, powerupMode: 'classic' };
+    state.player.powerTier = 1;
+    const block = makeTile('qblock', { item: 'Mushroom', coinsLeft: 1 });
+    state.tiles[5][6] = block;
+
+    hitBlockFromBelow(state, 6, 5, false);
+
+    expect(state.pickups[0]?.kind).toBe('fireFlower');
+    applyPickupToHero(state, 'fireFlower');
+    expect(state.player.upgrades).toEqual(expect.arrayContaining([
+      'crusher', 'UPG_wallClimb', 'UPG_ceilingClimb',
+    ]));
+    expect(state.player.unlockedWeapons).toContain('sophia_missile');
   });
 
   it('progresses modern Sophia Mushroom blocks through available upgrades and then ammo', () => {

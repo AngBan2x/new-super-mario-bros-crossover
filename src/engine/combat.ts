@@ -1314,6 +1314,7 @@ function triggerBombExplosion(state: GameState, pr: ProjectileEntity): void {
 
 export function applyPickupToHero(state: GameState, kind: string): void {
   const p = state.player;
+  const classicSophiaUpgrades = Boolean(state.settingsSnapshot?.classicUpgrades || state.settingsSnapshot?.powerupMode === 'classic');
 
   switch (kind) {
     case 'coin': {
@@ -1371,7 +1372,7 @@ export function applyPickupToHero(state: GameState, kind: string): void {
         addUpgrade(p, 'jumpSlash');
       } else if (p.type === 'sophia') {
         addUpgrade(p, 'hyper');
-        if (state.settingsSnapshot?.classicUpgrades) addUpgrade(p, 'UPG_hover');
+        if (classicSophiaUpgrades) addUpgrade(p, 'UPG_hover');
       }
       soundManager.playSound('powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
@@ -1420,7 +1421,7 @@ export function applyPickupToHero(state: GameState, kind: string): void {
         unlockWeapon(p, 'fire_wheel');
         unlockWeapon(p, 'windmill_shuriken');
       } else if (p.type === 'sophia') {
-        if (state.settingsSnapshot?.classicUpgrades) {
+        if (classicSophiaUpgrades) {
           addUpgrade(p, 'crusher');
           addUpgrade(p, 'UPG_wallClimb');
           addUpgrade(p, 'UPG_ceilingClimb');
