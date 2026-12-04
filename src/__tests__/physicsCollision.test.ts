@@ -132,6 +132,18 @@ describe('original pickup behavior', () => {
     expect(state.player.upgrades).not.toContain('highJump');
   });
 
+  it('restores normal movement after the 10-second Wing water timer expires', () => {
+    const state = createTestState('sophia');
+    state.player.wingTimer = 0.05;
+    state.player.inWater = true;
+    state.areaType = 'normal';
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.1, NOOP_CALLBACKS);
+
+    expect(state.player.wingTimer).toBe(0);
+    expect(state.player.inWater).toBe(false);
+  });
+
   it('distinguishes Exploding Rabbit full-powerup from Atom screen-clear', () => {
     const state = createTestState('sophia');
     state.settingsSnapshot = { ...DEFAULT_SETTINGS, classicUpgrades: true, sophiaWeapon: 'triple_missile' };
