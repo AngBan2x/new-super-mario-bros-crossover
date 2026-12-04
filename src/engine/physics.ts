@@ -1562,8 +1562,10 @@ export function updatePlayerPhysics(
         p.y > spring.y - spring.height - 8
       );
 
-      const sophiaSupported = p.onGround || p.onPlatform ||
-        (sophiaGeometry?.support !== undefined && sophiaGeometry.support !== 'none');
+      // Sophia's onGround flag is also used during wall/ceiling attachment.
+      // Only floor/platform contact runs landOnGround() and clears engagedHover.
+      const sophiaSupported = sophiaGeometry?.orientation === 'floor' &&
+        (p.onGround || p.onPlatform || sophiaGeometry.support === 'floor');
       if (sophiaSupported) {
         p.sophiaHovering = false;
         p.sophiaHoverEngaged = false;

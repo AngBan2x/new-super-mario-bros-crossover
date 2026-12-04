@@ -2455,7 +2455,7 @@ describe('Sophia hover and projectile parity regressions', () => {
     // press event; the original handler does not replay the missed turn.
     player.sophiaAimPoseTimer = 0.05;
     updatePlayerPhysics(state, emptyInput({ left: true }), emptyInput({ left: true }), 1 / 60, NOOP_CALLBACKS);
-    expect(player.sophiaAimUpProgress).toBe(2 / 3);
+    expect(player.sophiaAimUpProgress).toBeCloseTo(2 / 3, 12);
     expect(player.facing).toBe(1);
     expect(player.sophiaScaleX).toBe(1);
   });

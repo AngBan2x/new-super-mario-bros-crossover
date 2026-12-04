@@ -165,3 +165,8 @@ The goal is behavioral parity, not a visual approximation. The original source r
 
 - Original `Sophia.takeDamageStart()` calls `landOnGround()` even when the hit occurs during a jump. The Sophia override deactivates hover, stops `jumpRise`, clears the fixed jump target, and starts the same 60ms chassis bounce. The port now performs that state reset on damage instead of leaving the previous jump apex active behind the damage animation.
 - Regression coverage verifies damage while jump-rise and hover states are active, including the released-jump state needed for the next fresh press.
+
+
+### Hover engagement across wall and ceiling attachments
+
+- Sophia's generic `onGround` flag is also used during wall/ceiling attachment; only the floor landing path invokes the original `landOnGround()` reset for `engagedHover`. Support detection now treats only floor/platform contact as landing. This prevents a first hover engagement from being cleared on a wall and then re-engaged before returning to the floor.
