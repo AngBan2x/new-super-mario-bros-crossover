@@ -395,3 +395,5 @@
 - SophiaHoverBar solo se muestra cuando UPG_hover está activo, igual que updHoverBarVisibility(). El renderer usa índice cero-based hoverFuel, equivalente al frame AS3 one-based hoverRemaining + 1.
 
 - Se modeló también engagedHover: al soltar salto, Sophia conserva las ruedas en el frame hover y la base en el offset vertical de hover; el primer uso pasa por hoverTrans durante 60 ms. Las ruedas permanecen en su X original al apuntar arriba mientras engagedHover está activo. En suelo puede reactivarse; en pared/techo no hasta aterrizar o desactivar el modo.
+
+- Regresión de bloques: prueba de bala normal que destruye ladrillo vacío y se consume; Triple Missile rompe el mismo bloque y permanece en vuelo por su penetración original. La prueba de ItemBlock verifica la activación de UPG_hover.

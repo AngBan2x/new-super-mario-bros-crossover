@@ -82,3 +82,5 @@ The goal is behavioral parity, not a visual approximation. The original source r
 - SophiaHoverBar permanece oculta hasta desbloquear UPG_hover; el índice cero-based del renderer corresponde al frame AS3 hoverRemaining + 1.
 
 - Se reproduce engagedHover: frame estático hover tras soltar, transición inicial hoverTrans de 60 ms, ruedas sin desplazamiento horizontal durante aim-up y reactivación limitada por orientación (suelo sí; pared/techo requiere desactivar/aterrizar).
+
+- Tests de regresión distinguen la bala normal (impacta y se consume), Triple Missile (impacta y conserva penetración) e ItemBlock (activa el pickup contenido).

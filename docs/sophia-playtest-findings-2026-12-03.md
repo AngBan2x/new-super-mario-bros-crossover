@@ -137,3 +137,5 @@ No declarar la animación 1:1 hasta completar esos pasos y hacer validación vis
 - La barra de hover permanece oculta hasta obtener UPG_hover; su índice cero-based corresponde al frame AS3 hoverRemaining + 1. El atajo QA 6 desbloquea hover y permite comprobarla.
 
 - engagedHover persiste después de soltar el botón: las ruedas quedan detenidas en hover, conservan el offset de base y no vuelven al ciclo de rodadura hasta aterrizar/desactivar. La primera activación usa hoverTrans 60 ms; apuntar arriba no acerca las ruedas si engagedHover está activo. Se respeta la restricción de reactivación en paredes/techo.
+
+- Se añadieron regresiones de impacto: bala normal rompe ladrillo vacío y desaparece; Triple Missile rompe el ladrillo y sigue atravesándolo; la prueba de ItemBlock comprueba que se active el upgrade contenido.
