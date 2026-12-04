@@ -1439,6 +1439,10 @@ export function applyPickupToHero(state: GameState, kind: string): void {
     case 'clock': {
       // Clock.TIME_TO_ADD is 100 seconds in the original.
       state.timeLeft += 100;
+      if (state.hurryUp && state.timeLeft > 100) {
+        state.hurryUp = false;
+        soundManager.setBgm(p.starTimer > 0 ? 'star' : state.areaType, false);
+      }
       soundManager.playSound('powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000, '100 SEC');
       break;
