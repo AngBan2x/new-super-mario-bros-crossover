@@ -385,7 +385,11 @@
 - Sophia.as / SophiaBase.as se volvieron a contrastar con el port. El cambio de dirección actualiza el facing al soltar el apuntado, pero no superpone turnStart sobre los labels diag/up; el clip de giro de dos pasos (60 ms por paso) solo se reproduce desde la pose horizontal.
 - El salto/hover ahora conserva el estado de botón: aterrizar mientras salto sigue pulsado no se considera una liberación; el hover se corta al soltar; la pérdida de foco, pagehide y el cambio a pestaña oculta limpian las teclas retenidas. El primer consumo del hover ocurre tras el intervalo original de 300 ms.
 - Se corrigió el orden de transformación de drawClipFrame para reproducir la matriz Flash translate * rotate * scale. Antes, la combinación de facing=-1 y rotación espejaba los disparos después de rotarlos y podía invertir su orientación.
-- Los disparos de Sophia y los Triple Missiles ahora consumen el proyectil al colisionar con HT_BRICK, activan el contenido de ItemBlocks y dañan/destruyen ladrillos sin contenido. Los Homing Missiles mantienen la exclusión de ladrillos que hace el original.
+- Los disparos normales de Sophia (bullet/Hyper/Crusher) consumen el proyectil al tocar HT_BRICK, activan ItemBlocks y rompen ladrillos vacíos. Triple Missiles también interactúan con bloques, pero conservan la penetración original; Homing Missiles no registran HT_BRICK.
 - Se restauró el clip original SophiaHoverBar en la posición fija (30,100), con frame hoverFuel + 1.
 - Se añadió un inyector de pickups exclusivamente de QA: #debug-pickups y teclas 1–0, -, =, [ y ]. No altera el XML ni el comportamiento de campañas normales.
 - Pruebas nuevas cubren offsets de hover en los tres pasos de apuntado, cambio de facing durante/después de apuntar, liberación del botón y catálogo de pickups de QA. La validación visual manual contra el SWF sigue pendiente; no declarar todavía paridad completa.
+
+- Nueva comparación de salto: Sophia.as espera DEL_BASE_JUMP_BOUNCE_TMR = 60 ms entre pressJmpBtn() y jump(); el port ahora reproduce el retardo y el rebote previo de +4 px, no salta en el mismo frame.
+- Sophia no tiene doble salto ni swim-jump genérico en el aire. El primer toque inicia el salto; una liberación permite el segundo toque de hover, que se mantiene solo mientras el botón siga pulsado.
+- SophiaHoverBar solo se muestra cuando UPG_hover está activo, igual que updHoverBarVisibility(). El renderer usa índice cero-based hoverFuel, equivalente al frame AS3 one-based hoverRemaining + 1.

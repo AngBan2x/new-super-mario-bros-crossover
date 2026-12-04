@@ -74,6 +74,9 @@ The goal is behavioral parity, not a visual approximation. The original source r
 - La transición de dirección ahora respeta el estado diag/up: el facing se actualiza al soltar el apuntado, sin forzar un frame turnStart sobre el clip intermedio.
 - El botón de salto/hover se libera de forma robusta, incluyendo cambios de foco/pestaña; el primer consumo de hover espera 300 ms.
 - SophiaHoverBar ya se dibuja con su clip/frame original.
-- Los disparos normales de Sophia y los Triple Missiles ahora se detienen al tocar ladrillos/ItemBlocks, activan los pickups contenidos o rompen ladrillos vacíos y generan la explosión de impacto. Homing Missiles siguen ignorando ladrillos.
+- Los disparos normales de Sophia se detienen al tocar ladrillos/ItemBlocks, activan los pickups contenidos o rompen ladrillos vacíos y generan la explosión. Triple Missiles interactúan con bloques pero mantienen la penetración original; Homing Missiles siguen ignorando ladrillos.
 - Se añadió el modo de QA #debug-pickups para probar Mushroom, Fire Flower, Star, OneUp, Poison Mushroom, upgrades Sophia y munición sin modificar los niveles originales.
 - La paridad visual completa sigue sin certificarse: falta que el usuario valide en navegador y comparar los frames reales de cada clip con el SWF en movimiento.
+
+- El salto de Sophia respeta el retardo original de 60 ms de BASE_VERT_TMR, el rebote previo de 4 px y los impulsos/segmentos por orientación; no se hereda el doble salto o swim-jump genérico.
+- SophiaHoverBar permanece oculta hasta desbloquear UPG_hover; el índice cero-based del renderer corresponde al frame AS3 hoverRemaining + 1.

@@ -123,7 +123,7 @@ No declarar la animación 1:1 hasta completar esos pasos y hacer validación vis
 - La inspección de Sophia.sophiaPressLftBtn/RhtBtn() confirma que el cambio de scaleX es inmediato al soltar arriba, pero el clip de giro solo se reproduce si el label actual es horizontal/turn. En diag o up, el original detiene la animación del chasis; el port ahora cambia facing sin desplazar un clip de giro encima de esa pose.
 - El estado de salto distingue la primera liberación (habilita el segundo toque) de la liberación del botón durante hover (lo desactiva). Al aterrizar con el botón aún pulsado no se marca una liberación ficticia. Las teclas se limpian también en blur, pagehide y visibilitychange.
 - drawClipFrame ahora aplica rotación antes de escala, reproduciendo la composición matricial de Flash. Este orden es esencial cuando un disparo tiene simultáneamente rotation y scaleX=-1.
-- Los proyectiles normales, Hyper/Crusher y Triple Missiles ya no atraviesan bloques interactivos: al tocar HT_BRICK activan el item o rompen el ladrillo y el disparo termina con su explosión. Homing Missile no colisiona con ladrillos en el original y conserva ese comportamiento.
+- Los proyectiles normales, Hyper y Crusher activan ItemBlocks o rompen ladrillos y terminan con su explosión. Triple Missiles activan/rompen los bloques pero mantienen su penetración original; Homing Missile no colisiona con ladrillos.
 - El HUD usa el clip SophiaHoverBar original en (30,100), seleccionando el frame según las ocho unidades de hover.
 - El dataset SMB/Lost Levels/Special no contiene FireFlower ni identificadores UPG_ / REG_ en sus bloques; no es posible obtener todo el catálogo jugando únicamente el primer nivel. Para probar variantes sin alterar niveles originales, abrir la partida de Sophia con #debug-pickups:
   - 1 Mushroom; 2 Fire Flower; 3 Star; 4 OneUp; 5 Poison Mushroom.
@@ -131,3 +131,7 @@ No declarar la animación 1:1 hasta completar esos pasos y hacer validación vis
   - - Missile; = Homing Missile; [ Missile Ammo; ] Homing Missile Ammo.
   - Los objetos aparecen delante de Sophia; recogerlos normalmente para probar la lógica de aplicación.
 - Pendiente de prueba manual: revisar el giro desde ambas orientaciones, saltos cortos/largos, segundo toque de hover y liberación con teclado/gamepad; confirmar la barra de hover y cada pickup en navegador. La automatización no sustituye esa comparación visual.
+
+- El salto inicial de Sophia se ha alineado con BASE_VERT_TMR: 60 ms de rebote previo antes del impulso. Durante ese intervalo el chasis sube 4 px; el impulso mantiene los valores originales (400, 82 px en suelo/techo y 130 px al saltar desde pared; bajo agua conserva 130/82 según Down).
+- Sophia no recibe doble salto ni swim-jump genérico mientras está en el aire; el segundo toque solo activa hover si está desbloqueado y hay combustible.
+- La barra de hover permanece oculta hasta obtener UPG_hover; su índice cero-based corresponde al frame AS3 hoverRemaining + 1. El atajo QA 6 desbloquea hover y permite comprobarla.
