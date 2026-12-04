@@ -1531,8 +1531,9 @@ export function updatePlayerPhysics(
         p.sophiaHovering = false;
         p.sophiaHoverEngaged = false;
         p.sophiaHoverTransitionTimer = 0;
-        // Landing while the button is still held must not count as a release.
-        p.sophiaJumpReleased = !input.jump;
+        // landOnGround() marks the first jump cycle released even if jump is
+        // still held; the next hover still requires a fresh press edge.
+        if (!input.jump) p.sophiaJumpReleased = true;
       } else if (!input.jump) {
         // Treat an unheld button as released even if blur/visibility loss
         // erased the previous input edge before this simulation tick.
@@ -2048,7 +2049,12 @@ export function updatePlayerPhysics(
     }
 
     if (p.type === 'sophia' && !wasGrounded && (p.onGround || p.onPlatform)) {
-      // Sophia.landOnGround() places the base at BASE_JUMP_BOUNCE_Y for 60ms.
+      // Sophia.landOnGround() immediately deactivates hover and starts a
+      // one-shot BASE_JUMP_BOUNCE_Y pose for 60ms.
+      p.sophiaHovering = false;
+      p.sophiaHoverEngaged = false;
+      p.sophiaHoverTransitionTimer = 0;
+      p.sophiaJumpReleased = true;
       p.sophiaLandingBounceTimer = 0.06;
       p.sophiaBaseBounceTimer = 0;
       p.sophiaBaseBounceOffsetY = 0;
