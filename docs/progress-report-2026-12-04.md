@@ -1,0 +1,64 @@
+# Informe de progreso — Sophia — 2026-12-04
+
+## Trabajo realizado
+
+### Contraste con el original
+
+Se revisaron los fuentes AS3 versionados en el repositorio:
+
+- `Sophia.as`: física, temporizadores, controles, transición y salto entre superficies, aterrizaje, hover, final de nivel.
+- `Character.as`: secuencia genérica del mástil, delay, auto-walk y transición de música.
+- `SophiaBase.as`, `SophiaWheel.as`: animación de chasis/ruedas y recolor.
+- `SophiaHoverBar.as`: posición (30,100) y frame `hoverRemaining + 1`.
+- `SophiaPickup.as`: sonido específico de recogida.
+- `SophiaBullet.as`: muzzle offsets, direcciones, triples, homing, velocidad y animación.
+- `FlagPole.as`, `CastleFlag.as`: soporte del mástil y bandera del castillo.
+
+### Corrección de runtime
+
+Se corrigió un estado incompleto al aterrizar durante un salto descendente desde el techo. La colisión ya convertía la geometría a orientación de suelo, pero dejaba activo `jumpRise` y el objetivo fijo. Eso podía conservar el estado de salto sin velocidad y producir el desplazamiento vertical en el aire reportado.
+
+La resolución ahora cancela el salto fijo, limpia objetivos/timer, marca el salto como liberado y fija la velocidad vertical a cero tras el contacto.
+
+Commits:
+- `5c9ace1` — fix: end Sophia ceiling jump on solid contact.
+- `878b63e` — test: cover Sophia ceiling jump landing collision.
+- `0d7c59d` — docs: record deep Sophia source parity audit.
+
+## Parámetros originales verificados
+
+| Sistema | Valor/ciclo original |
+|---|---|
+| Impulso de salto | 400 |
+| Altura normal vertical | 82 px |
+| Recorrido de salto horizontal | 130 px |
+| Ruedas | 45 ms rápido |
+| Rebote del chasis | 100 ms rápido |
+| Giro del chasis | 60 ms |
+| Recolocación chasis/ruedas | 50 ms por paso |
+| Transición de pared | 25 ms por frame |
+| Rebote al aterrizar | 60 ms |
+| Consumo hover | 300 ms por unidad |
+| Recarga hover | 2000 ms por unidad |
+| Pickup Triple Missile | +6 |
+| Pickup Homing Missile | +2 |
+| HoverBar | (30,100), frame = combustible restante + 1 |
+
+## Estado de validación
+
+El cambio de runtime y su regresión fueron publicados. La ejecución de CI del commit de prueba se está verificando; hasta confirmar su resultado no se declara validado el cambio. El siguiente trabajo se mantiene en curso.
+
+## Pendientes de paridad
+
+1. Completar matriz de contacto/adhesión de pared, techo, bloques, plataformas, esquinas y huecos contra `Sophia.checkWallsForClimb()`.
+2. Alinear salto desde las cuatro orientaciones, incluido el corte del segmento al contactar otra superficie.
+3. Verificar inversión de movimiento, orientación del chasis y transición animada de dirección cuando se apunta arriba.
+4. Comparar hover y barra por eventos de 300/2000 ms, sin corrección visual arbitraria.
+5. Aislar recolor de chasis/ruedas/HUD del flash propio de proyectiles.
+6. Replicar offsets, ángulos y selección de sprites de cada orientación en proyectiles normales, Triple y Homing; Triple conserva su orientación inicial, Homing actualiza rotación hacia objetivo.
+7. Verificar generación, recogida, selección y recarga de munición en modos moderno y clásico.
+8. Replicar fin de nivel con Sophia desde suelo, pared, techo y hover: slide, bandera, pausa, auto-walk y castillo.
+
+## Criterio de cierre
+
+No se declarará paridad 1:1 solo por compilar o pasar pruebas unitarias. Cada sistema debe compararse contra el código AS3, los clips/frames originales y el comportamiento en navegador. La próxima ronda de pruebas del usuario queda pendiente hasta publicar una tanda coherente de correcciones.
