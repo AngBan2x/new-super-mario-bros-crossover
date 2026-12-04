@@ -76,3 +76,17 @@ La corrección de aterrizaje desde techo y su regresión pasaron CI en el commit
 ## Criterio de cierre
 
 No se declarará paridad 1:1 solo por compilar o pasar pruebas unitarias. Cada sistema debe compararse contra el código AS3, los clips/frames originales y el comportamiento en navegador. La próxima ronda de pruebas del usuario queda pendiente hasta publicar una tanda coherente de correcciones.
+
+
+## Fase siguiente — matriz de transiciones de paredes
+
+Se volvió a contrastar la rama vertical de `Sophia.checkWallsForClimb()`: el original separa las sondas normales (24 px) e invertidas (8 px), comprueba soporte y espacio libre, y selecciona suelo/techo según el sentido tangencial. El port ya modelaba estas ramas, pero la cobertura automatizada estaba concentrada en casos de pared izquierda y movimiento ascendente.
+
+Se añadió una matriz de regresión basada en la hitbox orientada extraída del SWF, para ambas paredes, ambos sentidos verticales y las rutas normal e invertida. Las coordenadas de prueba se derivan de los planes geométricos, evitando fijar manualmente una única configuración.
+
+No se detectó una divergencia de runtime demostrable en esta comparación, por lo que no se alteró la física. Esta tanda amplía cobertura y deja más protegidas las transiciones que habían presentado problemas.
+
+Commits:
+- `8454d63` — primera incorporación de la matriz de transición.
+- `fc4580b` — ajuste de la matriz para derivar coordenadas de la hitbox real orientada.
+- `b413b23` — documentación de la fase.
