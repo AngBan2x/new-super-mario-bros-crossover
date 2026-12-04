@@ -2485,6 +2485,35 @@ describe('Sophia wall-transition input lock', () => {
     expect(player.aimX).toBe(before.aimX);
     expect(player.aimY).toBe(before.aimY);
   });
+
+  it('ends a ceiling jump when the rotated vehicle hitbox lands on a block', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    setSophiaGeometry(player, 'ceiling', 'none', 1, true);
+    player.x = 176;
+    player.y = 200;
+    player.vx = 0;
+    player.vy = 400;
+    player.onGround = false;
+    player.jumpRise = true;
+    player.jumpTargetY = player.y + 82;
+
+    const before = getHeroCollisionBounds(player);
+    const contactRow = Math.floor((before.bottom + 20 + 0.01) / TILE_SIZE);
+    const firstCol = Math.floor((before.left + 2) / TILE_SIZE);
+    const lastCol = Math.floor((before.right - 2) / TILE_SIZE);
+    for (let col = firstCol; col <= lastCol; col++) {
+      state.tiles[contactRow][col].kind = 'ground';
+    }
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+
+    expect(player.jumpRise).toBe(false);
+    expect(player.jumpTargetY).toBeUndefined();
+    expect(player.sophiaOrientation).toBe('floor');
+    expect(player.sophiaSupport).toBe('floor');
+    expect(player.onGround).toBe(true);
+  });
 });
 
 describe('Sophia flagpole sequence', () => {
