@@ -124,3 +124,5 @@ La auditoría también identificó una dependencia de audio sin resolver: el ori
 La revisión de `Sophia.slideDownFlagPole()` detectó que el original desactiva el hover comprometido en el mismo evento que inicia el descenso, mientras que el port esperaba al siguiente frame para limpiar `sophiaHovering` y `sophiaHoverEngaged`. Se adelantó la desactivación al bloque que detecta el contacto con la bandera; la configuración geométrica y el desplazamiento de la secuencia siguen ejecutándose en la fase de descenso.
 
 La regresión existente de contacto con bandera ahora inicia con Sophia en hover y comprueba la limpieza inmediata de ambos estados y el comienzo de la transición de salida de 60 ms.
+
+La validación remota de GitHub Actions para `02b69f5` terminó correctamente: pruebas, TypeScript y build (`47406917691`). La verificación local también pasó: lint, build, extracción de assets (573 imágenes, 189 clips, 12 sonidos, 3 campañas) y `git diff --check`.

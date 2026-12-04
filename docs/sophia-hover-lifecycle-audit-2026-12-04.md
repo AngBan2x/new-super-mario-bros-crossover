@@ -57,3 +57,5 @@ La comparación de `Sophia.slideDownFlagPole()` con `updatePlayerPhysics()` conf
 Se adelantó `deactivateSophiaHover()` al punto exacto en que se detecta el contacto con la bandera. La inicialización geométrica y el movimiento del descenso siguen en la fase `sliding`, sin duplicar ni alterar su temporización. La prueba de contacto ahora comienza con Sophia en hover y verifica que ambos flags se limpien inmediatamente, que la transición de salida comience en 60 ms y que el timer de entrada no permanezca activo.
 
 Validación: 8 archivos, 295 pruebas.
+
+CI para el cambio de bandera: ejecución `47406917691`, concluida con éxito (tests, type-check y build). Validación local adicional: lint, build, `extract:check` y `git diff --check` correctos.
