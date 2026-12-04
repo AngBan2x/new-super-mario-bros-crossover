@@ -1312,6 +1312,92 @@ function triggerBombExplosion(state: GameState, pr: ProjectileEntity): void {
   }
 }
 
+function fullyPowerupPlayer(state: GameState): void {
+  const p = state.player;
+  p.powerTier = 2;
+  p.hp = p.maxHp;
+  p.height = CHAR_META[p.type].tallHeight;
+  p.ammo = p.maxAmmo;
+
+  switch (p.type) {
+    case 'mario':
+    case 'luigi':
+      p.subWeapon = 'fire_flower';
+      unlockWeapon(p, 'fire_flower');
+      break;
+    case 'bill':
+      addUpgrade(p, 'spread_gun');
+      unlockWeapon(p, 'spread_gun');
+      unlockWeapon(p, 'laser_gun');
+      p.subWeapon = 'spread_gun';
+      break;
+    case 'samus':
+      addUpgrade(p, 'morphBall');
+      addUpgrade(p, 'bomb');
+      addUpgrade(p, 'iceBeam');
+      addUpgrade(p, 'waveBeam');
+      addUpgrade(p, 'screwAttack');
+      unlockWeapon(p, 'missile');
+      p.subWeapon = 'missile';
+      break;
+    case 'link':
+      addUpgrade(p, 'magicShield');
+      addUpgrade(p, 'magicSword');
+      unlockWeapon(p, 'magic_boomerang');
+      unlockWeapon(p, 'bow');
+      unlockWeapon(p, 'bomb');
+      p.subWeapon = 'magic_boomerang';
+      break;
+    case 'simon':
+      addUpgrade(p, 'whipLevel3');
+      unlockWeapon(p, 'cross');
+      unlockWeapon(p, 'axe');
+      unlockWeapon(p, 'holy_water');
+      unlockWeapon(p, 'stopwatch');
+      p.subWeapon = 'cross';
+      break;
+    case 'megaman':
+    case 'bass':
+      addUpgrade(p, 'pharaoh_shot');
+      addUpgrade(p, 'water_shield');
+      addUpgrade(p, 'screw_crusher');
+      addUpgrade(p, 'rush_coil');
+      unlockWeapon(p, 'pharaoh_shot');
+      unlockWeapon(p, 'water_shield');
+      unlockWeapon(p, 'screw_crusher');
+      unlockWeapon(p, 'rush_coil');
+      p.subWeapon = 'pharaoh_shot';
+      break;
+    case 'ryu':
+      addUpgrade(p, 'jumpSlash');
+      unlockWeapon(p, 'fire_wheel');
+      unlockWeapon(p, 'windmill_shuriken');
+      p.subWeapon = 'fire_wheel';
+      break;
+    case 'sophia': {
+      addUpgrade(p, 'hyper');
+      addUpgrade(p, 'UPG_hover');
+      addUpgrade(p, 'crusher');
+      addUpgrade(p, 'UPG_wallClimb');
+      addUpgrade(p, 'UPG_ceilingClimb');
+      p.hoverFuel = p.maxHoverFuel;
+      p.sophiaMissileAmmo = 60;
+      p.sophiaHomingMissileAmmo = 20;
+      if (state.settingsSnapshot?.classicUpgrades) {
+        const weapon = state.settingsSnapshot.sophiaWeapon === 'homing_missile'
+          ? 'homing_missile'
+          : 'sophia_missile';
+        unlockWeapon(p, weapon);
+        p.subWeapon = weapon;
+      }
+      break;
+    }
+  }
+
+  soundManager.playSound('powerup');
+  spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+}
+
 export function applyPickupToHero(state: GameState, kind: string): void {
   const p = state.player;
   const classicSophiaUpgrades = Boolean(state.settingsSnapshot?.classicUpgrades || state.settingsSnapshot?.powerupMode === 'classic');
@@ -1348,9 +1434,10 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       break;
     }
     case 'clock': {
-      state.stopwatchTimer = 6.0;
-      soundManager.playSound('stopwatch');
-      spawnScoreEffect(state, p.x, p.y - p.height, 1000, 'STOP TIME');
+      // Clock.TIME_TO_ADD is 100 seconds in the original.
+      state.timeLeft += 100;
+      soundManager.playSound('powerup');
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000, '100 SEC');
       break;
     }
     case 'mushroom': {
@@ -1500,9 +1587,9 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       break;
     }
     case 'wing': {
-      addUpgrade(p, 'highJump');
-      p.maxJumps = Math.max(p.maxJumps, 2);
-      p.jumpsRemaining = p.maxJumps;
+      // Character.wingTimerHandler() restores non-water stats after 10 seconds.
+      p.wingTimer = 10;
+      p.inWater = true;
       soundManager.playSound('powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000, 'WING');
       break;
@@ -1512,14 +1599,29 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       spawnScoreEffect(state, p.x, p.y - p.height, 8000, '8000');
       break;
     }
-    case 'atom':
     case 'explodingRabbit': {
-      soundManager.playSound('bomb');
-      for (const en of state.enemies) {
-        if (en.state !== 'dead' && Math.abs(en.x - p.x) < 320) {
-          damageEnemy(state, en, 4, ['explosive', 'pierce_armor'], p.x);
+      // Character.hitPickup() routes Exploding Rabbit to fullyPowerup(), not Atom.
+      fullyPowerupPlayer(state);
+      break;
+    }
+    case 'atom': {
+      // Level.killAllEnemiesOnScreen() kills every active enemy in the viewport.
+      const left = state.cameraX - 48;
+      const right = state.cameraX + 512 + 48;
+      const top = state.cameraY - 48;
+      const bottom = state.cameraY + 480 + 48;
+      for (const enemy of [...state.enemies]) {
+        if (
+          enemy.state !== 'dead' &&
+          enemy.x + enemy.width / 2 >= left &&
+          enemy.x - enemy.width / 2 <= right &&
+          enemy.y + enemy.height / 2 >= top &&
+          enemy.y - enemy.height / 2 <= bottom
+        ) {
+          damageEnemy(state, enemy, enemy.hp + 1, ['explosive', 'pierce_armor'], p.x);
         }
       }
+      soundManager.playSound('bomb');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000, 'POWER BLAST');
       break;
     }
