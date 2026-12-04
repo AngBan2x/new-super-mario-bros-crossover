@@ -265,3 +265,16 @@ La rama tenía un caso concreto incompleto en el salto desde techo: al colisiona
 7. Verificar el sistema de pickups completo (drops, ItemBlocks, catálogo visto/no visto, munición, límites, muerte y cambio de nivel) en modos moderno y clásico.
 
 La CI automatizada no sustituye estas comprobaciones visuales/funcionales. No se declara paridad 1:1 hasta cerrar cada punto y contrastar los clips y coordenadas con los assets originales.
+
+
+### Precisión adicional: proyectiles y paletas
+
+La lectura completa de `SophiaBullet.setDir()` y `updateStats()` confirma:
+
+- Los Triple Missiles se instancian en posiciones `top/mid/bot`. Su velocidad lateral inicial es ±120 px/s, se acelera el eje de avance y se aplica fricción `0.6` al eje lateral. El código original no reorienta continuamente el sprite con el vector de velocidad: conserva la orientación de lanzamiento.
+- El Homing Missile fuerza `scaleX=1`, selecciona un enemigo visible elegible, actualiza su aceleración y aplica `rotation = atan2(yDist, xDist) * 180 / PI` cada actualización. Si pierde objetivo, intenta adquirir otro; si no encuentra ninguno, se desactiva y dispone de un timer de expiración de 2000 ms. Al reaparecer un objetivo, puede reactivarse antes de expirar.
+- Los offsets de boca y orientación se calculan según `vertical`, `rotation`, `sophiaScaleX` y si el chasis está en el frame `up`: horizontal (12,25), apuntado arriba (8,50), con transformaciones distintas en paredes.
+- `SophiaBullet.PAL_ORDER_ARR` usa `FLASH_GENERAL`; el flash pertenece al proyectil. `SophiaWheel.recolorBmps()` preserva el bitmap de la llama al recolorear. En el port, el renderizador ya fuerza paleta base para el vehículo Sophia y para `SophiaHoverBar` cuando se tiene Fire Flower; si el usuario observa lo contrario, queda como regresión visual pendiente de reproducir con el SWF y el mismo skin/configuración.
+- En el port, el Homing Missile mantiene adquisición/re-adquisición y expiración inactiva de 2 s. Su `maxAge` no se aplica mientras es homing; no debe añadirse un límite fijo de vida activa.
+
+CI de la regresión `ed4cd7b`: 8/8 archivos, 283/283 pruebas, TypeScript y build de producción aprobados (run 47373026716).
