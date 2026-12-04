@@ -1092,9 +1092,11 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(p.y).toBe(state.worldHeight - TILE_SIZE);
     expect(p.facing).toBe(-1);
 
-    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.15, NOOP_CALLBACKS);
+    for (let frame = 0; frame < 5; frame++) {
+      updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+    }
     expect(p.goalState?.phase).toBe('flag_delay');
-    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.15, NOOP_CALLBACKS);
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
     expect(p.goalState?.phase).toBe('walking');
     expect(p.goalState?.winMusicDelay).toBe(0.25);
     expect(p.facing).toBe(1);
