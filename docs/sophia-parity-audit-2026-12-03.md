@@ -48,6 +48,8 @@ The goal is behavioral parity, not a visual approximation. The original source r
 - Original `Projectile` registers `HT_BRICK`; Sophia shots therefore participate in block collision rather than passing through ItemBlocks.
 - The port's Sophia-specific branch previously ignored both `brick` and `qblock` hits. It now sends those hits through `hitBlockFromBelow()`, activates contained items, and consumes the shot with Sophia's bullet explosion.
 - The existing block pickup resolver and Sophia pickup collection paths support the original item identifiers, including coins, stars, mushrooms, Fire Flowers, one-ups, vines, and Sophia `UPG_*` / `REG_*` pickups. This pass adds a direct regression test for a Sophia cannon shot activating an `UPG_hover` ItemBlock.
+- A further progression mismatch was found: the port converted a duplicate Mushroom to Fire Flower only for Mario/Luigi, but original `Character.hitPickup()` applies that conversion to every character in classic mode. The block resolver now also converts a second Sophia Mushroom to Fire Flower when `classicUpgrades` is enabled, exposing the classic Crusher / wall-climb / ceiling-climb / missile upgrade set. Modern mode retains Mushroom behavior.
+- The full SMB, Lost Levels, and Special XML datasets contain several distinct regular pickups (e.g. Star, OneUpMushroom, PoisonMushroom, Clock, Vine, Wing, Hammer, Atom, HudsonBee, ExplodingRabbit), and the resolver has corresponding handling. The default first stage does not contain every pickup, so manual testing should use the relevant later stages rather than treating 1-1's contents as the complete catalog.
 - Enemy drops for Sophia intentionally remain the original 25% missile-ammunition drops selected by `Sophia.updDrops()`; arbitrary upgrade drops from enemies would not be faithful to the source.
 
 ## Automated regression coverage added
@@ -60,7 +62,7 @@ The goal is behavioral parity, not a visual approximation. The original source r
 
 ## Remaining verification
 
-- Run the automated test, TypeScript, and production-build workflows for this commit.
+- Run the automated test, TypeScript, and production-build workflows for the latest code commit.
 - Manually compare turn frames, wheel/base registration, hover meter art, and all pickup variants against the supplied original SWF in a browser.
 - Exercise jump/hover with keyboard and gamepad, including press/release sequences, landing, wall detachment, water entry, and damage.
 - Confirm pickup availability in every campaign/area. The current automated checks verify item resolution paths, not that every original pickup appears in a particular level's layout.
