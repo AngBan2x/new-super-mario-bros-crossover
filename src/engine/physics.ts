@@ -1822,6 +1822,7 @@ export function updatePlayerPhysics(
     const xBounds = getCollisionBounds();
     const topRow = Math.floor((xBounds.top + 3) / TILE_SIZE);
     const botRow = Math.floor((xBounds.bottom - 3) / TILE_SIZE);
+    let sophiaAttachedDuringXCollision = false;
 
     p.wallClinging = false;
     if (p.vx > 0) {
@@ -1842,6 +1843,7 @@ export function updatePlayerPhysics(
             tryStartSophiaCeilingJumpWallTransition(p, 'right-wall', ground);
           if (attachedToWall || ceilingJumpTransition) {
             p.sophiaJumpTargetX = undefined;
+            sophiaAttachedDuringXCollision = true;
           } else {
             p.vx = 0;
           }
@@ -1895,6 +1897,9 @@ export function updatePlayerPhysics(
       p.x -= worldBounds.right - (state.worldWidth - SCREEN_UNWALKABLE_BUFFER);
       if (p.vx > 0) p.vx = 0;
     }
+    // A new surface attach/transition has already positioned the rotated HRect.
+    // Do not run the old orientation's vertical collision pass on that pose.
+    if (sophiaAttachedDuringXCollision) return;
     if (
       p.type === 'sophia' && p.jumpRise && p.sophiaJumpTargetX !== undefined &&
       (getSophiaGeometry(p).orientation === 'left-wall' || getSophiaGeometry(p).orientation === 'right-wall')
