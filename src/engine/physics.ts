@@ -1511,9 +1511,12 @@ export function updatePlayerPhysics(
         const maxSophiaSpeed = p.inWater ? (input.jump ? 200 : 130) : 185;
         const groundedOnSurface = p.onGround || p.onPlatform || sophiaGeometry?.support !== 'none';
         if (movementAxis === 'y') {
-          p.vy = updateSophiaTangentialVelocity(p.vy, directionalInput, groundedOnSurface, dt, maxSophiaSpeed);
-          // A wall jump uses vx as its normal impulse until jumpEnd detaches Sophia.
-          if (!(p.jumpRise && p.sophiaJumpTargetX !== undefined)) p.vx = 0;
+          // During the fixed wall-jump segment, the former wall's tangent
+          // controls must not keep accelerating vy after the normal impulse.
+          const wallJumping = p.jumpRise && p.sophiaJumpTargetX !== undefined;
+          if (wallJumping) p.vy = 0;
+          else p.vy = updateSophiaTangentialVelocity(p.vy, directionalInput, groundedOnSurface, dt, maxSophiaSpeed);
+          if (!wallJumping) p.vx = 0;
         } else {
           p.vx = updateSophiaTangentialVelocity(p.vx, directionalInput, groundedOnSurface, dt, maxSophiaSpeed);
         }
