@@ -342,6 +342,11 @@ describe('Sophia geometry and directional mapping', () => {
     expect(getSophiaGeometry(player).vertical).toBe(true);
   });
 
+  it('continues applying wall-tangent input during the original wall-jump segment', () => {
+    const mapped = mapSophiaDirectionalInput({ up: true, down: false, left: false, right: false }, 'left-wall');
+    expect(updateSophiaTangentialVelocity(0, mapped, false, 0.1, 185)).toBe(-80);
+  });
+
   it('defaults legacy entities to floor orientation while preserving airborne support state', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
     expect(getSophiaGeometry(player)).toMatchObject({

@@ -256,3 +256,8 @@ This injector is a QA-only tool; it does not add pickups to campaign levels or a
 - El símbolo exportado `FlagPole` tiene bounds locales X=[-6,6], Y=[-300,0], confirmados desde el SWF 3.1.21. `FlagPole.initiate()` fija `ny = GLOB_STG_BOT - TILE_SIZE*3`; por tanto, en el escenario de 480px su hitbox va de Y=84 a Y=384, no hasta 480.
 - `flagStopLoc = hBot - TILE_SIZE*1.25` da Y=344. La implementación anterior detenía la bandera en Y=440 (96px demasiado abajo), causando el hundimiento reportado.
 - El port ahora usa el bottom real del mástil para el stop y el hitbox; además, `flagPole` y `flagPoleTop` vuelven a dibujarse como clips `Scenery` originales. El clip `FlagPole` es el objetivo de colisión, no el sustituto visual de las piezas de escenario.
+
+
+### Fidelidad del impulso de salto en paredes
+
+- Revisión directa de `Sophia.movePlayer()` confirma que la entrada tangencial sigue acelerando `vy` durante `jumpRise`; el salto solo mantiene el impulso normal en `vx` hasta completar el segmento horizontal. Se eliminó una supresión añadida en el port que congelaba el movimiento vertical durante ese segmento y se añadió regresión de aceleración tangencial.
