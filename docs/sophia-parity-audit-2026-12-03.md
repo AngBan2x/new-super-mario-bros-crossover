@@ -103,3 +103,15 @@ The goal is behavioral parity, not a visual approximation. The original source r
 | [ / ] | Missile ammo / Homing Missile ammo |
 
 - Use this overlay to validate pickup appearance, collection, sounds, upgrade effects, and ammo HUD without adding non-original items to campaign maps.
+
+
+### Deactivación por daño y restricciones de contexto
+
+- Daño recibido por Sophia ahora ejecuta la misma desactivación de hover que `landOnGround()`: apaga hover activo, limpia `engagedHover` y la transición de ruedas, y marca el botón de salto como liberado. El temporizador de drenaje conserva su tiempo restante.
+- Al entrar en una enredadera, Sophia desactiva hover y no puede saltar ni activar hover desde el estado de vine; el original ignora `pressJmpBtn()` en `ST_VINE`.
+- El inicio de salto y hover se ignora durante `ST_WALL_TRANS`, igual que el retorno temprano de `Sophia.pressJmpBtn()`.
+
+### CI
+
+- La última ejecución de CI disponible ejecutó 239 pruebas unitarias y todas pasaron. TypeScript detectó además una asignación a `sophiaJumpReleased` dentro de la rama genérica, inalcanzable para Sophia; se eliminó en el commit posterior.
+- El commit posterior a esa corrección aún necesita una ejecución completa de TypeScript y build. La paridad visual también sigue pendiente de la prueba manual contra el SWF.
