@@ -237,3 +237,6 @@ This injector is a QA-only tool; it does not add pickups to campaign levels or a
 
 - Nueva comparación de `SophiaBullet.setDir()`: Normal/Hyper/Crusher comparten la orientación del cañón; Triple conserva la orientación inicial y sus proyectiles laterales aceleran hacia el eje principal sin rotar durante el vuelo; Homing usa `scaleX=1` y rota hacia el objetivo. El port conserva estas reglas.
 - `drawProjectile()` no dibuja un rectángulo de debug para misiles (su fallback es circular). Si la caja visual sigue apareciendo tras el cambio de `scaleX` del Homing Missile, queda pendiente inspeccionar el alpha/mask del clip `SophiaBullet` extraído; no se declara resuelto sin la prueba visual.
+
+- Corrección final del Homing Missile: `SophiaBullet.setDir()` fija `scaleX=1`; `updateStats()` solo actualiza `rotation` hacia el objetivo. El port ya no cambia `facing` según el signo de `vx`, que era lo que espejaba el sprite incorrectamente. Una regresión mueve el objetivo detrás del misil y verifica que la rotación llega a 180° sin invertir `facing`.
+- CI 47347891324 para `79ea935`: 8 archivos de pruebas, 276 tests aprobados, TypeScript y build aprobados.
