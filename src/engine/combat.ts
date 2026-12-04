@@ -1062,18 +1062,20 @@ export function updateProjectiles(state: GameState, dt: number): void {
         // SophiaBullet.setDir() fixes scaleX=1 for homing missiles; only
         // rotation follows the target, never mirror the sprite with its velocity.
         pr.rotationDeg = Math.atan2(dy, dx) * 180 / Math.PI;
+        pr.x += pr.vx * dt;
+        pr.y += pr.vy * dt;
       } else {
         pr.targetEnemyId = undefined;
         pr.inactiveTimer = (pr.inactiveTimer ?? 0) + dt;
-        // Inactive missiles keep their last velocity until reacquired or expired.
+        // SophiaBullet.deactivateMissile() stops updates while inactive. Keep
+        // the last velocity so a reacquired target can reactivate the missile,
+        // but do not integrate its position during the 2-second expiry window.
         if (pr.inactiveTimer >= 2) {
           spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
           state.projectiles.splice(i, 1);
           continue;
         }
       }
-      pr.x += pr.vx * dt;
-      pr.y += pr.vy * dt;
     } else {
       if (pr.gravityScale > 0) {
         pr.vy += 1200 * pr.gravityScale * dt;
