@@ -1100,20 +1100,29 @@ export function updateProjectiles(state: GameState, dt: number): void {
       pr.kind === 'bowser_fire' ||
       pr.kind === 'enemy_hammer';
 
-    if (pr.kind === 'sophia_missile') {
-      // Triple Missiles register HT_BRICK and apply the original 400 damage.
-      // The active Brick collision path does not release its contained pickup.
+    if (pr.kind === 'sophia_missile' || pr.kind === 'homing_missile') {
+      // All SophiaBullet variants collide with HT_GROUND_NON_BRICK. Homing
+      // Missiles alone remove HT_BRICK, while Triple Missiles still damage it.
       const boxLeft = pr.x - pr.width / 2;
       const boxTop = pr.y - pr.height / 2;
-      const brickHits = findOverlappingSolidTiles(state, boxLeft, boxTop, pr.width, pr.height)
-        .filter(hit => {
-          const tile = state.tiles[hit.row]?.[hit.col];
-          return tile?.kind === 'brick' || tile?.kind === 'qblock';
-        });
+      const tileHits = findOverlappingSolidTiles(state, boxLeft, boxTop, pr.width, pr.height);
+      const brickHits = pr.kind === 'sophia_missile'
+        ? tileHits.filter(hit => {
+            const tile = state.tiles[hit.row]?.[hit.col];
+            return tile?.kind === 'brick' || tile?.kind === 'qblock';
+          })
+        : [];
+      const hitNonBrickGround = tileHits.some(hit => {
+        const tile = state.tiles[hit.row]?.[hit.col];
+        return tile?.kind !== 'brick' && (tile?.kind !== 'qblock' || tile.used);
+      });
       if (brickHits.length > 0) {
         for (const hit of brickHits) hitBlockWithProjectile(state, hit.col, hit.row, 400);
-        // A disabled Brick changes to HT_GROUND_NON_BRICK; the original
-        // SophiaBullet.hitGround() then creates its explosion and ends it.
+        spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
+        state.projectiles.splice(i, 1);
+        continue;
+      }
+      if (hitNonBrickGround) {
         spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
         state.projectiles.splice(i, 1);
         continue;
