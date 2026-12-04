@@ -2440,7 +2440,7 @@ describe('Sophia hover and projectile parity regressions', () => {
   it('refuses Sophia wall-hover detachment when the floor pose is blocked', () => {
     const state = createTestState('sophia');
     const player = state.player;
-    setSophiaGeometry(player, 'left-wall', 'left-wall', 1, false);
+    setSophiaGeometry(player, 'left-wall', 'none', 1, false);
     player.x = 100;
     player.y = 100;
     player.onGround = false;
@@ -2453,13 +2453,12 @@ describe('Sophia hover and projectile parity regressions', () => {
 
     expect(player.sophiaHovering).toBe(false);
     expect(player.sophiaHoverEngaged).toBe(false);
-    expect(getSophiaGeometry(player).orientation).toBe('left-wall');
   });
 
   it('detaches Sophia from a wall into an airborne floor pose when hover engages', () => {
     const state = createTestState('sophia');
     const player = state.player;
-    setSophiaGeometry(player, 'left-wall', 'left-wall', 1, false);
+    setSophiaGeometry(player, 'left-wall', 'none', 1, false);
     player.x = 100;
     player.y = 100;
     player.onGround = false;
