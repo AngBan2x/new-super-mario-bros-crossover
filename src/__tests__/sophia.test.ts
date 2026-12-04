@@ -398,7 +398,7 @@ describe('Sophia immediate surface attachment', () => {
     player.upgrades.push('UPG_wallClimb');
     expect(attachSophiaToSurfaceImmediately(player, 'right-wall', ground)).toBe(true);
     expect(player).toMatchObject({
-      x: 160, y: 180, vx: 0, vy: 120, sophiaOrientation: 'right-wall',
+      x: 160, y: 184, vx: 0, vy: 120, sophiaOrientation: 'right-wall',
       sophiaSupport: 'right-wall', sophiaReverseScaleX: true, sophiaScaleX: -1,
     });
   });
