@@ -480,3 +480,6 @@
 - CI 47346958220 for `f0df584`: 8 test files, 275 tests passed; TypeScript and production build passed.
 
 - Se revalidó `SophiaBullet.setDir()`: los disparos Normal/Hyper/Crusher comparten orientación por superficie; Triple conserva su orientación de lanzamiento y Homing fuerza `scaleX=1` y rota hacia el objetivo. El renderizador no dibuja cajas de depuración para misiles; cualquier caja que persista necesita inspección visual del alpha/mask de `SophiaBullet`.
+
+- Homing Missile ya no cambia `facing` con la velocidad: mantiene `scaleX=1` y actualiza exclusivamente la rotación hacia el objetivo, como `SophiaBullet.updateStats()`. Regresión de rotación hacia atrás aprobada.
+- CI 47347891324 para `79ea935`: 8 test files, 276 tests passed; TypeScript and production build passed.
