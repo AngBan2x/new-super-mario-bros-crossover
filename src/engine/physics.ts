@@ -119,6 +119,30 @@ export function getSophiaVisibleGridGround(
 }
 
 /** Collision bounds shared by combat, hazards and the physics solver. */
+/** Resolve the vertical landing that still occurs while Character is in ST_FLAG_SLIDE. */
+function getFlagpoleSlideLandingY(
+  state: GameState,
+  player: HeroEntity,
+  previousY: number,
+  nextY: number
+): number | null {
+  const bounds = getHeroCollisionBounds(player);
+  const leftCol = Math.max(0, Math.floor((bounds.left + 0.01) / TILE_SIZE));
+  const rightCol = Math.min(state.cols - 1, Math.floor((bounds.right - 0.01) / TILE_SIZE));
+  let landingY = Number.POSITIVE_INFINITY;
+
+  for (let row = 0; row < state.rows; row++) {
+    const top = row * TILE_SIZE;
+    const bottom = top + TILE_SIZE;
+    if (top > nextY + 0.01 || bottom < previousY - 0.01) continue;
+    for (let col = leftCol; col <= rightCol; col++) {
+      if (isSolidAt(state, col, row)) landingY = Math.min(landingY, top);
+    }
+  }
+
+  return Number.isFinite(landingY) ? landingY : null;
+}
+
 export function getHeroCollisionBounds(player: HeroEntity): {
   left: number; top: number; right: number; bottom: number;
 } {
@@ -1180,18 +1204,26 @@ export function updatePlayerPhysics(
       // inherits Character's left-edge anchor and does not flip when the slide ends.
       p.x = state.flagpole.x - (p.type === 'mario' || p.type === 'luigi' ? 0 : 6); // FlagPole's original 12px hitbox half-width.
       p.facing = 1;
-      // FlagPole.updateStats() and Character.slideDownFlagPole() both move
-      // independently at FLAG_DROP_SPEED=220. The flag always starts at the
-      // pole's initial top; Sophia can reach the floor before the flag stops.
-      const floorY = state.worldHeight - TILE_SIZE;
-      p.y = Math.min(floorY, p.y + 220 * dt);
-      p.onGround = p.y >= floorY - 0.01;
+      // FlagPole.updateStats() and Character.slideDownFlagPole() descend
+      // independently at FLAG_DROP_SPEED=220. Character still collides with
+      // the pole-base block/floor while ST_FLAG_SLIDE is active; do not clamp
+      // to worldHeight - one tile, which embeds the player in the two-row floor.
+      const previousY = p.y;
+      const nextY = previousY + 220 * dt;
+      const landingY = getFlagpoleSlideLandingY(state, p, previousY, nextY);
+      if (landingY !== null) {
+        p.y = landingY;
+        p.onGround = true;
+        p.vy = 0;
+      } else {
+        p.y = nextY;
+        p.onGround = false;
+        p.vy = 220;
+      }
       state.flagpole.flagY = Math.min(flagStopY, state.flagpole.flagY + 220 * dt);
       if (state.flagpole.flagY >= flagStopY) {
-        p.y = Math.min(p.y, floorY);
         p.vx = 0;
         p.vy = 0;
-        p.onGround = p.y >= floorY - 0.01;
         p.crouching = false;
         // Only MarioBase flips here; Sophia inherits Character.stopFlagPoleSlide().
         p.facing = p.type === 'mario' || p.type === 'luigi' ? -1 : 1;
@@ -2350,9 +2382,9 @@ export function updatePlayerPhysics(
         if (steps > 0) p.walkFrame = (p.walkFrame + steps) % 4;
         p.sophiaWheelTimer = elapsed - steps * delay;
       } else {
-        // SophiaWheel.stopAnim() returns both wheel clips to their start pose.
+        // SophiaWheel.stopAnim() freezes the current MovieClip frame; it does
+        // not rewind to FL_WHEEL_START. Resume that phase when movement restarts.
         p.sophiaWheelTimer = 0;
-        p.walkFrame = 0;
       }
     } else if (p.onGround && Math.abs(p.vx) > 15) {
       p.animTimer += dt * (Math.abs(p.vx) / 140);

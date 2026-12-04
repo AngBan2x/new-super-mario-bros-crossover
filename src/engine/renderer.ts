@@ -15,7 +15,7 @@ import {
   TileData,
 } from '../types';
 import { assets } from './assets';
-import { getSophiaHoverBarFrame, getSophiaRenderPose, getSophiaRenderTransform } from './sophia';
+import { getSophiaBackWheelFrame, getSophiaHoverBarFrame, getSophiaRenderPose, getSophiaRenderTransform } from './sophia';
 
 interface DrawEnv {
   charId: HeroEntity['type'];
@@ -1043,10 +1043,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
     const transform = getSophiaRenderTransform(p);
     let backWheelFrame: string | number = pose.backWheelFrame;
     if (pose.syncBackWheelFrame) {
-      const backWheel = assets.getClip('SophiaBackWheel');
-      const frameLabel = pose.backWheelFrame === 'start' ? 'end' : pose.backWheelFrame;
-      const frameNumber = backWheel?.labels[frameLabel];
-      if (frameNumber !== undefined) backWheelFrame = Math.max(0, frameNumber - 2);
+      backWheelFrame = getSophiaBackWheelFrame(pose.frontWheelFrame);
     }
     drew = assets.drawClipFrame(ctx, 'Sophia', p.sophiaWallTransitionActive && p.sophiaWallTransitionFrameIndex !== undefined ? p.sophiaWallTransitionFrameIndex : 'main', p.x, p.y, {
       ...playerEnv,

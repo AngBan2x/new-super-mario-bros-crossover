@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
-import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaGroundContact, getSophiaRenderTransform, getSophiaRenderPose, getSophiaHoverBarFrame, getSophiaWheelFrameDelay, getSophiaBulletRotation, getSophiaCannonAim, getSophiaTripleMissileRotation, startSophiaWallTransition, attachSophiaToSurfaceImmediately, detachSophiaFromCeiling, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, detachSophiaFromSurface, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset, getSophiaWallJumpMotion } from '../engine/sophia';
+import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaGroundContact, getSophiaRenderTransform, getSophiaBackWheelFrame, getSophiaRenderPose, getSophiaHoverBarFrame, getSophiaWheelFrameDelay, getSophiaBulletRotation, getSophiaCannonAim, getSophiaTripleMissileRotation, startSophiaWallTransition, attachSophiaToSurfaceImmediately, detachSophiaFromCeiling, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, detachSophiaFromSurface, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset, getSophiaWallJumpMotion } from '../engine/sophia';
 
 
 
@@ -351,6 +351,16 @@ describe('Sophia geometry and directional mapping', () => {
     expect(mapped.movementAxis).toBe('y');
     expect(mapped.movementDirection).toBe(-1);
     expect(getSophiaGeometry(player).vertical).toBe(true);
+  });
+
+  it('restores floor support after landing when the airborne detach marker is none', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    setSophiaGeometry(player, 'floor', 'none');
+    player.onGround = false;
+    expect(getSophiaGeometry(player).support).toBe('none');
+
+    player.onGround = true;
+    expect(getSophiaGeometry(player).support).toBe('floor');
   });
 
   it('continues applying wall-tangent input during the original wall-jump segment', () => {
@@ -1165,4 +1175,15 @@ describe('Sophia vertical wall transition parity matrix', () => {
       expect(result).toMatchObject({ transition: target, path: 'normal' });
     }
   );
+});
+
+describe('Sophia wheel phase synchronization', () => {
+  it.each([
+    ['start', 'roll-4'],
+    ['roll-1', 'start'],
+    ['roll-3', 'roll-1'],
+    ['roll-4', 'roll-3'],
+  ])('maps front frame %s to the previous back-wheel frame %s', (front, back) => {
+    expect(getSophiaBackWheelFrame(front)).toBe(back);
+  });
 });

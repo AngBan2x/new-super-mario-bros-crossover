@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CHAR_META, DEFAULT_SETTINGS, TILE_SIZE } from '../data/catalog';
 import { applyPickupToHero, handlePlayerCombat, updateProjectiles } from '../engine/combat';
@@ -5,7 +6,8 @@ import { updateCamera } from '../engine/camera';
 import { updateEnemiesAndHazards } from '../engine/enemies';
 import { updateLevelClearPresentation } from '../engine/state';
 import { InputSnapshot } from '../engine/input';
-import { createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
+import { buildGameStateFromParsedLevel, createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
+import { parseLevelDataXml } from '../engine/levelData';
 import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, getSophiaVisibleGridGround, hitBlockFromBelow, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
 import { getSophiaGeometry, getSophiaRenderPose, getSophiaRenderTransform, setSophiaGeometry, startSophiaWallTransition } from '../engine/sophia';
 import { assets } from '../engine/assets';
@@ -539,6 +541,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(player.sophiaReverseScaleX).toBe(false);
     expect(player.y).toBe(231);
     expect(player.onGround).toBe(true);
+    expect(getSophiaGeometry(player).support).toBe('floor');
   });
 
   it('starts and advances a real Sophia floor-to-wall transition from the physics loop', () => {
@@ -2619,6 +2622,22 @@ describe('Sophia pipe-entry eligibility', () => {
   });
 });
 
+describe('Sophia wheel animation pause', () => {
+  it('freezes the current wheel frame while stationary instead of rewinding', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.onGround = true;
+    player.vx = 0;
+    player.walkFrame = 2;
+    player.sophiaWheelTimer = 0.03;
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.walkFrame).toBe(2);
+    expect(player.sophiaWheelTimer).toBe(0);
+  });
+});
+
 describe('Sophia flagpole sequence', () => {
   it('keeps the inherited left-edge pole anchor and right-facing pose', () => {
     const state = createTestState('sophia');
@@ -2656,6 +2675,72 @@ describe('Sophia flagpole sequence', () => {
   });
 });
 
+
+describe('Sophia full flagpole progression', () => {
+  it('descends, resumes its automatic walk, and reaches the castle sequence', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    for (const tile of state.tiles[state.rows - 1]) {
+      tile.kind = 'ground';
+      tile.broken = false;
+    }
+    const poleBottomY = state.worldHeight - TILE_SIZE * 3;
+    const flagStopY = poleBottomY - TILE_SIZE * 1.25;
+    const startX = 160;
+    player.x = startX;
+    player.y = state.worldHeight - TILE_SIZE;
+    player.onGround = true;
+    state.flagpole = {
+      x: startX + 6,
+      topY: poleBottomY - 300,
+      bottomY: poleBottomY,
+      flagY: 100,
+      triggered: true,
+    };
+    state.castleDoor = { x: startX + 180, y: player.y };
+    player.goalState = { phase: 'sliding', timer: 0, flagY: 100 };
+    state.timeLeft = 1;
+    let cleared = 0;
+    const callbacks = { ...NOOP_CALLBACKS, onLevelClear: () => { cleared++; } };
+
+    for (let frame = 0; frame < 1800 && cleared === 0; frame++) {
+      updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, callbacks);
+    }
+
+    expect(state.flagpole.flagY).toBe(flagStopY);
+    expect(player.x).toBeGreaterThan(state.flagpole.x);
+    expect(player.goalState?.phase).toBe('done');
+    expect(cleared).toBe(1);
+  });
+});
+
+describe('Sophia original SMB 1-1 flagpole progression', () => {
+  it('completes the flagpole walk and level-clear callback on the real 1-1 map', () => {
+    const xml = readFileSync('public/assets/extracted/campaigns/levelDataSmb.xml', 'utf8');
+    const level = parseLevelDataXml(xml).get('1-1');
+    expect(level).toBeDefined();
+    const state = buildGameStateFromParsedLevel({
+      campaignId: 'smb', level: level!, areaId: 'a', charId: 'sophia', settings: DEFAULT_SETTINGS,
+    });
+    const player = state.player;
+    expect(state.flagpole).not.toBeNull();
+    player.x = state.flagpole!.x - 6;
+    player.y = state.playerStart.y;
+    player.onGround = true;
+    player.goalState = { phase: 'sliding', timer: 0, flagY: state.flagpole!.flagY };
+    state.timeLeft = 1;
+    let cleared = 0;
+    const callbacks = { ...NOOP_CALLBACKS, onLevelClear: () => { cleared++; } };
+
+    for (let frame = 0; frame < 1800 && cleared === 0; frame++) {
+      updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, callbacks);
+    }
+
+    expect(player.x).toBeGreaterThan(state.flagpole!.x + 100);
+    expect(player.goalState?.phase).toBe('done');
+    expect(cleared).toBe(1);
+  });
+});
 
 describe('Sophia automatic flagpole walk', () => {
   it('moves right after the flagpole delay without physical input', () => {

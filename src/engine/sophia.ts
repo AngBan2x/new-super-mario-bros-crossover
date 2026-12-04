@@ -19,6 +19,17 @@ export function getSophiaHoverBarFrame(hoverFuel: number): number {
   return Math.max(0, Math.min(8, Math.floor(hoverFuel))) + 1;
 }
 
+/** Back-wheel phase from SophiaWheel.checkFrame(): copy the front label, then rewind one frame. */
+export function getSophiaBackWheelFrame(frontFrame: string): string {
+  const previousFrame: Record<string, string> = {
+    start: 'roll-4',
+    'roll-1': 'start',
+    'roll-3': 'roll-1',
+    'roll-4': 'roll-3',
+  };
+  return previousFrame[frontFrame] ?? frontFrame;
+}
+
 export interface SophiaRenderPose {
   baseFrame: string;
   frontWheelFrame: string;
@@ -226,9 +237,14 @@ export function getSophiaGeometry(player: HeroEntity): {
   scaleX: 1 | -1;
 } {
   const orientation = player.sophiaOrientation ?? 'floor';
+  // A landing restores floor support even if a previous ceiling detach left
+  // the explicit support marker at 'none' while Sophia was airborne.
+  const support: SophiaSupport = orientation === 'floor' && (player.onGround || player.onPlatform)
+    ? 'floor'
+    : player.sophiaSupport ?? 'none';
   return {
     orientation,
-    support: player.sophiaSupport ?? (player.onGround || player.onPlatform ? 'floor' : 'none'),
+    support,
     vertical: player.sophiaVertical ?? (orientation === 'left-wall' || orientation === 'right-wall'),
     reverseScaleX: player.sophiaReverseScaleX ?? false,
     scaleX: player.sophiaScaleX ?? player.facing,
