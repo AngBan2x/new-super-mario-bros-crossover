@@ -2198,7 +2198,7 @@ describe('Sophia secondary missile behavior', () => {
     expect(state.tiles[12][6].broken).toBeUndefined();
   });
 
-  it('lets triple missiles pass through ordinary ground while damaging brick blocks', () => {
+  it('lets Triple Missiles pass through ordinary ground but ends them when they break a brick', () => {
     const state = createTestState('sophia');
     state.tiles[12][5] = makeTile('ground');
     state.tiles[12][6] = makeTile('brick');
@@ -2212,7 +2212,7 @@ describe('Sophia secondary missile behavior', () => {
 
     updateProjectiles(state, 1 / 60);
 
-    expect(state.projectiles).toHaveLength(1);
+    expect(state.projectiles).toHaveLength(0);
     expect(state.tiles[12][5].broken).toBeUndefined();
     expect(state.tiles[12][6].broken).toBe(true);
   });
