@@ -203,6 +203,9 @@ export default function GameCanvas({
     };
     const clearPressedKeys = () => {
       keysPressedRef.current = {};
+      // A blur can happen without a matching keyup. Reset edge detection too,
+      // otherwise the next physical press may look continuously held.
+      prevInputRef.current = EMPTY_INPUT;
     };
     const visibilityChange = () => {
       if (document.hidden) clearPressedKeys();
