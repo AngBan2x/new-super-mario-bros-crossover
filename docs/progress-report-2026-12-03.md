@@ -424,3 +424,12 @@
 
 
 - CI del commit `f3c9cab89f` (run 47244669730): 261 pruebas aprobadas, TypeScript y build de producción aprobados. La última corrección reproduce la transición `hoverTrans` de 60 ms al desactivar hover; la prueba visual en navegador contra el SWF sigue pendiente.
+
+
+## Corrección de colisiones de proyectiles Sophia contra bloques
+
+- Relectura de `Brick.hitProj()`, `Brick.confirmedHitProj()` y `Brick.bounce()`: un proyectil que golpea un ItemBlock normal no recoge ni libera el objeto; el bloque rebota y queda deshabilitado. Solo las variantes de bloque de monedas entregan monedas por impacto.
+- Se sustituyó la ruta incorrecta que llamaba `hitBlockFromBelow()` (colisión de cabeza del personaje) por `hitBlockWithProjectile()`, separando ambos comportamientos.
+- Se aplicó `HealthValue.BRICK = 125` y el daño de `DamageValue.as`: normal 100, Hyper 200, Crusher 300, Triple Missile 400. Los disparos normales consumen el proyectil y muestran la explosión al impactar; Triple Missile aplica su daño de proyectil y conserva el comportamiento de vuelo definido por su clip/colisión.
+- Se actualizaron regresiones: dos impactos normales para romper un ladrillo (100 + 100), ItemBlock se desactiva sin entregar el pickup, y Triple Missile aplica 400 de daño.
+- Se corrigió también la prueba de progresión de Fire Flower para obtener el objeto por la ruta real de golpe de cabeza al bloque, no disparándole.

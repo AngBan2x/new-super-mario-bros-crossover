@@ -46,8 +46,9 @@ The goal is behavioral parity, not a visual approximation. The original source r
 ### Interactive blocks and pickups
 
 - Original `Projectile` registers `HT_BRICK`; Sophia shots therefore participate in block collision rather than passing through ItemBlocks.
-- The port's Sophia-specific branch previously ignored both `brick` and `qblock` hits. It now sends those hits through `hitBlockFromBelow()`, activates contained items, and consumes the shot with Sophia's bullet explosion.
-- The existing block pickup resolver and Sophia pickup collection paths support the original item identifiers, including coins, stars, mushrooms, Fire Flowers, one-ups, vines, and Sophia `UPG_*` / `REG_*` pickups. This pass adds a direct regression test for a Sophia cannon shot activating an `UPG_hover` ItemBlock.
+- The original `Brick.confirmedHitProj()` calls `bounce()` for a block with a contained item; it does not call `addObj()` for ordinary Mushroom/upgrade blocks. The port now reproduces that: a Sophia shot bumps and disables the ItemBlock without releasing its contained pickup. Coin blocks are handled separately.
+- Empty bricks use the original 125 health threshold (`HealthValue.BRICK`). Sophia normal / Hyper / Crusher / Triple Missile shots deal 100 / 200 / 300 / 400 damage respectively. Normal shots are consumed on impact; Triple Missiles retain their source-defined brick interaction. Homing Missiles explicitly remove `HT_BRICK` and ignore blocks.
+- Pickup resolution remains tied to player head-hits / ordinary ItemBlock activation, not cannon impacts. The block pickup resolver and Sophia collection paths cover coins, stars, mushrooms, Fire Flowers, one-ups, vines, and Sophia `UPG_*` / `REG_*` pickups.
 - Classic-upgrades mode converts a duplicate Sophia Mushroom to Fire Flower and grants the classic Crusher / Wall Climb / Ceiling Climb / configured-weapon bundle. Modern mode follows the ordinary ItemBlock path: `Brick.addObj(IT_MUSHROOM_RED)` calls `Pickup.generateNextUpgrade()`, which uses `StatManager.getRandomUpgrade()` to select hover, crusher, wall climb, ceiling climb, then missile ammunition. Generated upgrades are tracked immediately in `sophiaViewedUpgrades`, so consecutive blocks do not repeat a pickup before it is collected.
 - The full SMB, Lost Levels, and Special XML datasets contain several distinct regular pickups (e.g. Star, OneUpMushroom, PoisonMushroom, Clock, Vine, Wing, Hammer, Atom, HudsonBee, ExplodingRabbit), and the resolver has corresponding handling. The default first stage does not contain every pickup, so manual testing should use the relevant later stages rather than treating 1-1's contents as the complete catalog.
 - Enemy drops for Sophia intentionally remain the original 25% missile-ammunition drops selected by `Sophia.updDrops()`; arbitrary upgrade drops from enemies would not be faithful to the source.
@@ -58,7 +59,7 @@ The goal is behavioral parity, not a visual approximation. The original source r
 - Second-press hover ends the fixed jump-rise segment.
 - Gravity is suspended while hover is active; vertical speed remains clamped to -100.
 - Direction changes during the up-aim transition do not start the horizontal turn clip.
-- Sophia cannon shots activate contained items in interactive ItemBlocks.
+- Sophia cannon shots now bump/disable ordinary ItemBlocks without releasing the contained item, matching `Brick.bounce()`; a dedicated regression verifies this.
 
 ## Remaining verification
 
@@ -74,7 +75,7 @@ The goal is behavioral parity, not a visual approximation. The original source r
 - La transición de dirección ahora respeta el estado diag/up: el facing se actualiza al soltar el apuntado, sin forzar un frame turnStart sobre el clip intermedio.
 - El botón de salto/hover se libera de forma robusta, incluyendo cambios de foco/pestaña; el primer consumo de hover espera 300 ms.
 - SophiaHoverBar ya se dibuja con su clip/frame original y el fotograma AS3 de base 1 (`hoverRemaining + 1`).
-- Los disparos normales de Sophia se detienen al tocar ladrillos/ItemBlocks, activan los pickups contenidos o rompen ladrillos vacíos y generan la explosión. Triple Missiles interactúan con bloques pero mantienen la penetración original; Homing Missiles siguen ignorando ladrillos.
+- Los disparos normales de Sophia se consumen al tocar ladrillos/ItemBlocks. Los ItemBlocks hacen bounce y quedan deshabilitados, pero no liberan el objeto contenido al recibir un proyectil (el original `Brick.confirmedHitProj()` llama `bounce()`, no `addObj()`). Los ladrillos vacíos acumulan el daño original: 100 normal, 200 Hyper, 300 Crusher y 400 Triple Missile frente a 125 de salud. Homing Missiles ignoran ladrillos.
 - Se añadió el modo de QA #debug-pickups para probar Mushroom, Fire Flower, Star, OneUp, Poison Mushroom, upgrades Sophia y munición sin modificar los niveles originales.
 - La paridad visual completa sigue sin certificarse: falta que el usuario valide en navegador y comparar los frames reales de cada clip con el SWF en movimiento.
 
@@ -83,7 +84,7 @@ The goal is behavioral parity, not a visual approximation. The original source r
 
 - Se reproduce engagedHover: frame estático hover tras soltar, transición inicial hoverTrans de 60 ms, ruedas sin desplazamiento horizontal durante aim-up y reactivación limitada por orientación (suelo sí; pared/techo requiere desactivar/aterrizar).
 
-- Tests de regresión distinguen la bala normal (impacta y se consume), Triple Missile (impacta y conserva penetración) e ItemBlock (activa el pickup contenido).
+- Tests de regresión distinguen el daño acumulado de la bala normal, el impacto de Triple Missile y el bounce/desactivación de ItemBlock sin liberar su contenido.
 
 
 ### Jump, hover engagement and pickup QA (revisión adicional)

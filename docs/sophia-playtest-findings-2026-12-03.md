@@ -166,3 +166,10 @@ Open the game with `#debug-pickups` in the URL hash. While playing as Sophia:
 - `F1`–`F7`: Coin, Hammer, Wing, Clock, Atom, Hudson Bee, Exploding Rabbit
 
 This injector is a QA-only tool; it does not add pickups to campaign levels or alter original level data.
+
+
+### Corrección de colisión de proyectiles con ItemBlocks
+
+- El código original `Brick.confirmedHitProj()` distingue bloque con objeto y ladrillo vacío: si `item` existe llama `bounce()`; de lo contrario llama `takeDamage(proj.damageAmt)`. `Brick.bounce()` no llama `addObj()` para Mushroom/upgrade ItemBlocks, por lo que dispararles no debe entregar el pickup.
+- La implementación web separa ahora `hitBlockWithProjectile()` de `hitBlockFromBelow()`, que representa el golpe de cabeza del personaje y sí puede revelar/entregar el objeto.
+- La salud original de ladrillo es 125; daños Sophia: normal 100, Hyper 200, Crusher 300, Triple Missile 400. Las pruebas verifican el umbral y que un ItemBlock alcanzado por bala queda usado sin crear pickup.
