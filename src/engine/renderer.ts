@@ -144,18 +144,11 @@ export function renderGame(
     }
   }
 
-  // 5. Flagpole: original AS3 uses a bottom-center pole anchor and a flag one tile left.
+  // The original FlagPole pickup is only the 12x300px hit target.
+  // The visible pole pieces are Scenery.flagPole/flagPoleTop, already drawn
+  // through the normal scenery pass; only its separately attached flag is here.
   if (state.flagpole) {
     const fp = state.flagpole;
-    const drewPole = assets.drawClipFrame(ctx, 'FlagPole', 0, fp.x, fp.bottomY, env);
-    if (!drewPole) {
-      ctx.fillStyle = '#22C55E';
-      ctx.fillRect(fp.x - 2, fp.topY, 4, fp.bottomY - fp.topY);
-      ctx.fillStyle = '#FACC15';
-      ctx.beginPath();
-      ctx.arc(fp.x, fp.topY, 7, 0, Math.PI * 2);
-      ctx.fill();
-    }
     const drewFlag = assets.drawClipFrame(ctx, 'Scenery', getFlagpoleFlagFrame(state.elapsedTime), fp.x - TILE_SIZE, fp.flagY, env);
     if (!drewFlag) {
       ctx.fillStyle = '#EF4444';

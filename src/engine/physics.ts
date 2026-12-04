@@ -1159,9 +1159,9 @@ export function updatePlayerPhysics(
         p.sophiaWheelTimer = 0;
         p.walkFrame = 0;
       }
-      // AS3 FlagPole.hBot is GLOB_STG_BOT (the 480px stage bottom),
-      // and flagStopLoc = hBot - TILE_SIZE * 1.25.
-      const flagStopY = state.worldHeight - TILE_SIZE * 1.25;
+      // FlagPole.initiate(): ny = GLOB_STG_BOT - 3 tiles.
+      // Its hRect is 12x300px, so flagStopLoc = hBot - 1.25 tiles.
+      const flagStopY = state.flagpole.bottomY - TILE_SIZE * 1.25;
       // MarioBase overrides slideDownFlagPole() to center on the pole; Sophia
       // inherits Character's left-edge anchor and does not flip when the slide ends.
       p.x = state.flagpole.x - (p.type === 'mario' || p.type === 'luigi' ? 0 : 6); // FlagPole's original 12px hitbox half-width.

@@ -487,3 +487,6 @@
 - Seguimiento de Homing Missile: `updateProjectiles()` aún sobrescribía `facing` con el signo de `vx` pese al `scaleX=1` original. Se eliminó; una prueba verifica `facing=1` y rotación de 180° al seguir un objetivo situado detrás.
 - CI 47347891324 para `79ea935`: 8 test files, 276 tests passed; TypeScript and production build passed.
 - El posible rectángulo visible no procede de un `strokeRect` en `drawProjectile()`; queda pendiente inspeccionar el alpha/mask del asset si la validación visual aún lo muestra.
+
+
+- Fin de nivel Sophia: geometría de `FlagPole` verificada desde el SWF: bounds 12x300px y anclaje `GLOB_STG_BOT - 3 tiles`. El descenso de bandera termina a 1.25 tiles sobre esa base (Y=344 en escenario 480px). Se corrigió el stop que antes estaba 96px por debajo y se recuperaron los clips de escenario `flagPole`/`flagPoleTop`.

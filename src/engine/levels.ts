@@ -402,22 +402,27 @@ export function buildGameStateFromParsedLevel(params: {
       } else if (t === 'halfwayPoint') {
         checkpoint = { col: c, row: r, areaId: area.id, reached: false };
       } else if (t === 'flagPole' || t === 'flagPoleTop') {
+        // FlagPole.as anchors its 12x300px hitbox at SCREEN_HEIGHT - 3 tiles.
+        // These map tokens are also Scenery clips in the original level.
+        const poleBottomY = SCREEN_HEIGHT - TILE_SIZE * 3;
+        const poleTopY = poleBottomY - 300;
         if (!flagpole) {
           flagpole = {
             x: c * TILE_SIZE + TILE_SIZE / 2,
-            topY: r * TILE_SIZE,
-            bottomY: (rows - 3) * TILE_SIZE,
-            flagY: r * TILE_SIZE + 16,
+            topY: poleTopY,
+            bottomY: poleBottomY,
+            flagY: poleTopY + TILE_SIZE / 2,
             triggered: false,
           };
-        } else {
-          flagpole.topY = Math.min(flagpole.topY, r * TILE_SIZE);
-          flagpole.bottomY = Math.max(flagpole.bottomY, (r + 1) * TILE_SIZE);
         }
-        if (t === 'flagPoleTop') {
-          flagpole.topY = r * TILE_SIZE;
-          flagpole.flagY = r * TILE_SIZE + 16;
-        }
+        scenery.push({
+          token: t,
+          col: c,
+          row: r,
+          x: c * TILE_SIZE + shiftX,
+          y: r * TILE_SIZE + shiftY,
+          mods: item.mods,
+        });
       } else if (t === 'bowserAxe') {
         axe = { x: centerX, y: bottomY, triggered: false };
       } else if (t === 'levelExit' || t === 'castleSmall' || t === 'castleBig' || t === 'peach' || t === 'toad') {

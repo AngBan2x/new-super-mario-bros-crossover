@@ -1041,8 +1041,8 @@ describe('SWF hRect hitboxes & collision physics', () => {
     const p = state.player;
     state.flagpole = {
       x: 240,
-      topY: 32,
-      bottomY: state.worldHeight,
+      topY: state.worldHeight - TILE_SIZE * 3 - 300,
+      bottomY: state.worldHeight - TILE_SIZE * 3,
       flagY: 100,
       triggered: false,
     };
@@ -1066,11 +1066,12 @@ describe('SWF hRect hitboxes & collision physics', () => {
   it('keeps the flag moving from the pole top while Sophia lands before it stops', () => {
     const state = createTestState('sophia');
     const p = state.player;
-    const flagStopY = state.worldHeight - TILE_SIZE * 1.25;
+    const poleBottomY = state.worldHeight - TILE_SIZE * 3;
+    const flagStopY = poleBottomY - TILE_SIZE * 1.25;
     state.flagpole = {
       x: p.x,
-      topY: 32,
-      bottomY: state.worldHeight,
+      topY: poleBottomY - 300,
+      bottomY: poleBottomY,
       flagY: 200,
       triggered: true,
     };
@@ -1078,14 +1079,14 @@ describe('SWF hRect hitboxes & collision physics', () => {
     p.onGround = false;
     p.goalState = { phase: 'sliding', timer: 0, flagY: 200 };
 
-    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1, NOOP_CALLBACKS);
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.1, NOOP_CALLBACKS);
 
-    expect(state.flagpole.flagY).toBe(420);
+    expect(state.flagpole.flagY).toBe(222);
     expect(p.y).toBe(state.worldHeight - TILE_SIZE);
     expect(p.onGround).toBe(true);
     expect(p.goalState?.phase).toBe('sliding');
 
-    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.1, NOOP_CALLBACKS);
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.6, NOOP_CALLBACKS);
 
     expect(state.flagpole.flagY).toBe(flagStopY);
     expect(p.y).toBe(state.worldHeight - TILE_SIZE);
@@ -1103,8 +1104,9 @@ describe('SWF hRect hitboxes & collision physics', () => {
       tile.broken = false;
     }
     const initialX = p.x;
-    const flagStopY = state.worldHeight - TILE_SIZE * 1.25;
-    p.y = flagStopY + p.height - TILE_SIZE / 2;
+    const poleBottomY = state.worldHeight - TILE_SIZE * 3;
+    const flagStopY = poleBottomY - TILE_SIZE * 1.25;
+    p.y = state.worldHeight - TILE_SIZE;
     p.vy = 0;
     state.flagpole = {
       x: initialX,
@@ -2549,12 +2551,13 @@ describe('Sophia wall-transition input lock', () => {
 describe('Sophia flagpole sequence', () => {
   it('keeps the inherited left-edge pole anchor and right-facing pose', () => {
     const state = createTestState('sophia');
-    const flagStopY = state.worldHeight - TILE_SIZE * 1.25;
+    const poleBottomY = state.worldHeight - TILE_SIZE * 3;
+    const flagStopY = poleBottomY - TILE_SIZE * 1.25;
     const player = state.player;
     state.flagpole = {
       x: 240,
-      topY: 32,
-      bottomY: state.worldHeight,
+      topY: poleBottomY - 300,
+      bottomY: poleBottomY,
       flagY: flagStopY,
       triggered: true,
     };
@@ -2562,7 +2565,7 @@ describe('Sophia flagpole sequence', () => {
     player.sophiaScaleX = -1;
     player.aimY = -1;
     player.goalState = { phase: 'sliding', timer: 0, flagY: flagStopY };
-    player.y = flagStopY + player.height - TILE_SIZE / 2;
+    player.y = state.worldHeight - TILE_SIZE;
 
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
 

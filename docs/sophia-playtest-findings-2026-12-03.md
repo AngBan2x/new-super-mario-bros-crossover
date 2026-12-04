@@ -249,3 +249,10 @@ This injector is a QA-only tool; it does not add pickups to campaign levels or a
 ### Animación de la bandera del mástil
 
 - `Scenery` original asigna `ANIM_SLOWEST_TMR` a `flag` y alterna `flag → flagEnd` cada 130 ms en `animate()`. El renderizador ya no deja el frame `flag` estático: usa ambos labels con esa cadencia. Regresión determinista añadida.
+
+
+### Geometría real del mástil (SWF + FlagPole.as)
+
+- El símbolo exportado `FlagPole` tiene bounds locales X=[-6,6], Y=[-300,0], confirmados desde el SWF 3.1.21. `FlagPole.initiate()` fija `ny = GLOB_STG_BOT - TILE_SIZE*3`; por tanto, en el escenario de 480px su hitbox va de Y=84 a Y=384, no hasta 480.
+- `flagStopLoc = hBot - TILE_SIZE*1.25` da Y=344. La implementación anterior detenía la bandera en Y=440 (96px demasiado abajo), causando el hundimiento reportado.
+- El port ahora usa el bottom real del mástil para el stop y el hitbox; además, `flagPole` y `flagPoleTop` vuelven a dibujarse como clips `Scenery` originales. El clip `FlagPole` es el objetivo de colisión, no el sustituto visual de las piezas de escenario.
