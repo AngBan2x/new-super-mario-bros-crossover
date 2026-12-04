@@ -52,7 +52,7 @@ describe('Sophia homing missile orientation', () => {
         id: 'target',
         kind: 'goomba',
         x: 40,
-        y: 100,
+        y: 116,
         width: 32,
         height: 32,
         state: 'active',
