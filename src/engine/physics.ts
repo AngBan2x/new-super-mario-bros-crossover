@@ -1843,7 +1843,10 @@ export function updatePlayerPhysics(
           const wallJumpImpact = p.type === 'sophia' && p.jumpRise &&
             p.sophiaJumpTargetX !== undefined &&
             getSophiaGeometry(p).orientation === 'left-wall';
-          const attachedToWall = wallJumpImpact &&
+          const adjacentGround = getSophiaVisibleGridGround(state, {
+            x: (rightCol - 1) * TILE_SIZE, y: r * TILE_SIZE,
+          });
+          const attachedToWall = wallJumpImpact && !adjacentGround &&
             attachSophiaToSurfaceImmediately(p, 'right-wall', ground);
           const ceilingJumpTransition = !attachedToWall &&
             tryStartSophiaCeilingJumpWallTransition(p, 'right-wall', ground);
@@ -1873,7 +1876,10 @@ export function updatePlayerPhysics(
           const wallJumpImpact = p.type === 'sophia' && p.jumpRise &&
             p.sophiaJumpTargetX !== undefined &&
             getSophiaGeometry(p).orientation === 'right-wall';
-          const attachedToWall = wallJumpImpact &&
+          const adjacentGround = getSophiaVisibleGridGround(state, {
+            x: (leftCol + 1) * TILE_SIZE, y: r * TILE_SIZE,
+          });
+          const attachedToWall = wallJumpImpact && !adjacentGround &&
             attachSophiaToSurfaceImmediately(p, 'left-wall', ground);
           const ceilingJumpTransition = !attachedToWall &&
             tryStartSophiaCeilingJumpWallTransition(p, 'left-wall', ground);
