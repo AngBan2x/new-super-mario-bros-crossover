@@ -491,6 +491,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(player.sophiaSupport).toBe('right-wall');
     expect(player.sophiaReverseScaleX).toBe(true);
     expect(player.x).toBe(128);
+    expect(player.y).toBe(184);
   });
 
   it('reattaches a wall-jumping Sophia to the opposite block wall only across an open gap', () => {
@@ -511,6 +512,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
 
     expect(player.sophiaOrientation).toBe('right-wall');
     expect(player.sophiaSupport).toBe('right-wall');
+    expect(player.y).toBe(184);
     expect(player.jumpRise).toBe(false);
     expect(player.sophiaJumpTargetX).toBeUndefined();
     expect(player.vx).toBe(0);
