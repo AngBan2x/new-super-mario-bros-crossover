@@ -261,3 +261,8 @@ This injector is a QA-only tool; it does not add pickups to campaign levels or a
 ### Fidelidad del impulso de salto en paredes
 
 - Revisión directa de `Sophia.movePlayer()` confirma que la entrada tangencial sigue acelerando `vy` durante `jumpRise`; el salto solo mantiene el impulso normal en `vx` hasta completar el segmento horizontal. Se eliminó una supresión añadida en el port que congelaba el movimiento vertical durante ese segmento y se añadió regresión de aceleración tangencial.
+
+
+### Máscara invisible de los proyectiles Sophia
+
+- El SWF exporta `SkinMask` como subclip del símbolo `SophiaBullet`. `CustomMovieClip.as` asigna ese objeto como `DisplayObject.mask` del sibling anterior; Flash no lo dibuja como contenido. El renderer web estaba dibujándolo como un cuadrado al rotar misiles. Ahora `SkinMask` se excluye globalmente del renderizado, como exige la semántica de máscaras de Flash, con regresión para `SophiaBullet`.

@@ -3,6 +3,11 @@ import { resolveEffectiveFrameLabel, resolveVisibleLayersForClip, SpriteClipDef 
 import { getFlagpoleFlagFrame } from '../engine/renderer';
 
 describe('AS3 CustomMovieClip layer & subClip visibility parity', () => {
+  it('does not render the SkinMask subclip used only as a Flash display mask', () => {
+    expect(resolveVisibleLayersForClip('SophiaBullet', 'missile').hiddenSubClips.has('SkinMask')).toBe(true);
+  });
+
+
   it('hides Mario featherStg unless capeFeather is active on a valid feather frame', () => {
     expect(resolveVisibleLayersForClip('Mario', 'stand_2', { hasFeather: false }).hiddenLayers.has('featherStg')).toBe(true);
     expect(resolveVisibleLayersForClip('Mario', 'crouch_2', { hasFeather: true }).hiddenLayers.has('featherStg')).toBe(true);
