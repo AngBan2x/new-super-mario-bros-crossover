@@ -840,6 +840,11 @@ function drawFrozenOverlay(ctx: CanvasRenderingContext2D, en: EnemyEntity): void
 }
 
 function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: number, env: DrawEnv, classicMode: boolean): void {
+  // Sophia's Fire Flower palette belongs to SophiaBullet, not the vehicle.
+  // Keep the vehicle on its base palette unless Star invulnerability is active.
+  const playerEnv = p.type === 'sophia' && p.powerTier >= 2 && p.starTimer <= 0
+    ? { ...env, charVariantCol: 0 }
+    : env;
   const walking = p.onGround && Math.abs(p.vx) > 12;
   const shooting = p.shootAnimTimer > 0;
   let drew = false;
@@ -1041,7 +1046,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
       if (frameNumber !== undefined) backWheelFrame = Math.max(0, frameNumber - 2);
     }
     drew = assets.drawClipFrame(ctx, 'Sophia', p.sophiaWallTransitionActive && p.sophiaWallTransitionFrameIndex !== undefined ? p.sophiaWallTransitionFrameIndex : 'main', p.x, p.y, {
-      ...env,
+      ...playerEnv,
       facing: transform.facing,
       scaleX: transform.scaleX,
       rotationDeg: transform.rotationDeg,
