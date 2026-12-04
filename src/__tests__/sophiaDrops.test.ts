@@ -18,7 +18,8 @@ describe('Sophia debug pickup test fixture', () => {
   it('spawns all Sophia upgrades and ammo pickups without changing campaign level data', () => {
     const state = makeState();
     const kinds = [
-      'mushroom', 'fireFlower', 'star', 'oneUp', 'poisonMushroom',
+      'mushroom', 'fireFlower', 'star', 'oneUp', 'poisonMushroom', 'coin',
+      'hammer', 'wing', 'clock', 'atom', 'hudsonBee', 'explodingRabbit',
       'UPG_hover', 'UPG_wallClimb', 'UPG_ceilingClimb', 'UPG_crusher',
       'UPG_hyper', 'UPG_missile', 'UPG_homingMissile',
       'REG_missileAmmo', 'REG_homingMissileAmmo',
