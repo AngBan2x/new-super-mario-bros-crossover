@@ -96,4 +96,4 @@ Commits:
 
 Se contrastó el ciclo de `LOSE_HOVER_TMR` y `GAIN_HOVER_TMR` del original con los dos acumuladores del port. El comportamiento relevante es conservar el tiempo parcial: al activar hover se pausa la recarga; al soltar el botón se pausa el drenaje y se reanuda la recarga desde el punto donde quedó.
 
-Se añadió una regresión de física para comprobar ambos lados del ciclo, incluida la reanudación tras mantener hover. No fue necesario modificar runtime: la lógica existente ya conserva ambos intervalos. La validación CI de esta prueba está en curso en el commit `a7ccf99`.
+Se añadió una regresión de física para comprobar ambos lados del ciclo, incluida la reanudación tras mantener hover. No fue necesario modificar runtime: la lógica existente ya conserva ambos intervalos. La primera ejecución detectó que faltaba desbloquear `UPG_hover` en el fixture; se corrigió la prueba y CI `47391314698` pasó en `336bfec` (tests, TypeScript y build).
