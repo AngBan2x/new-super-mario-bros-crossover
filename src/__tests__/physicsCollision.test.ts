@@ -1656,7 +1656,6 @@ describe('Sophia oriented jump integration', () => {
         NOOP_CALLBACKS
       );
     }
-    const takeoffY = player.y;
     updatePlayerPhysics(
       state,
       emptyInput({ jump: true }),
