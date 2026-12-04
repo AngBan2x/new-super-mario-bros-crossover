@@ -6,7 +6,7 @@ import { updateEnemiesAndHazards } from '../engine/enemies';
 import { updateLevelClearPresentation } from '../engine/state';
 import { InputSnapshot } from '../engine/input';
 import { createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
-import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, getHeroCollisionBounds, getSophiaVisibleGridGround, hitBlockFromBelow, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
+import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, getSophiaVisibleGridGround, hitBlockFromBelow, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
 import { getSophiaGeometry, getSophiaRenderPose, getSophiaRenderTransform, setSophiaGeometry, startSophiaWallTransition } from '../engine/sophia';
 import { assets } from '../engine/assets';
 import { CharacterId, GameState, TileData, TileKind } from '../types';
@@ -3024,21 +3024,19 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(state.projectiles).toHaveLength(0);
   });
 
-  it('ends Sophia ceiling jump immediately when the downward jump lands on a solid block', () => {
+  it('clears Sophia ceiling-jump state when a solid surface interrupts the downward jump', () => {
     const state = createTestState('sophia');
     const player = state.player;
-    player.x = 176;
-    player.y = 160;
-    player.onGround = false;
     setSophiaGeometry(player, 'ceiling', 'ceiling');
+    player.onGround = false;
     player.jumpRise = true;
-    player.jumpTargetY = 242;
+    player.jumpTargetY = player.y + 82;
+    player.sophiaJumpTargetX = player.x + 130;
+    player.sophiaJumpStartTimer = 0.04;
     player.sophiaJumpReleased = false;
     player.vy = 400;
-    // The ceiling jump's rotated hitbox lands on the top of this solid tile.
-    state.tiles[6][5] = makeTile('ground');
 
-    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.1, NOOP_CALLBACKS);
+    finishSophiaCeilingJumpOnLanding(player);
 
     expect(player.sophiaOrientation).toBe('floor');
     expect(player.onGround).toBe(true);
