@@ -454,3 +454,24 @@
 - `sophiaViewedUpgrades` se conserva entre áreas por tubería y entre niveles de una misma campaña. Los ItemBlocks no repiten una mejora que ya fue generada antes de ser recogida.
 - La colisión de bloques usa `pr.damage * 100` para los disparos normales/Hyper/Crusher, ya que el original representa los tres con el mismo tipo de proyectil y cambia su daño.
 - CI 47247471965: 268 pruebas aprobadas, TypeScript y build aprobados.
+
+## Revisión de observaciones manuales de Sophia (4 de diciembre)
+
+### Física y animaciones
+- `ST_WALL_TRANS` ahora bloquea movimiento tangencial, cambios de facing y actualización del apuntado hasta completar la transición, siguiendo los retornos tempranos del AS3.
+- Los saltos de pared conservan la velocidad tangencial existente: `Sophia.jump()` solo aplica el impulso normal y el objetivo horizontal de 130px.
+- La pose `turnStart → turn-2 → horz` puede ejecutarse durante el retorno progresivo de `diag`; el renderer no espera a que `sophiaAimUpProgress` llegue a cero.
+- Las colisiones durante saltos de Sophia desde techo ya terminan el estado de salto: contacto lateral inicia la transición de pared; aterrizaje sobre bloque restablece orientación y soporte de suelo para continuar `checkWallsForClimb`.
+
+### Armas, pickups y fin de nivel
+- Fire Flower no altera la paleta de Sophia ni la de `SophiaHoverBar`. Los proyectiles Sophia reproducen el `StatFxFlash` original (34ms, 400ms) solo en el proyectil.
+- Homing Missile conserva `scaleX=1`; la orientación se representa mediante rotación, como en `SophiaBullet.setDir()`. No requiere un sprite espejado independiente.
+- Se añadió cobertura de recogida para recarga de munición: Missile +6, Homing Missile +2. Los drops de enemigo conservan el 25% original y las restricciones de desbloqueo del modo clásico.
+- El mástil mantiene la posición inicial de la bandera al tocarlo. Personaje y bandera descienden independientemente a 220px/s; Sophia aterriza en el suelo si llega antes que la bandera, y el retraso de 300ms conserva el estado `onGround`.
+- La detección del mástil usa el HRect del personaje contra el trigger original de 12px. El bonus se calcula con el centro vertical del HRect, también cuando Sophia llega desde pared/techo.
+
+### Validación
+- CI 47345872970 para `e61772e`: tests, TypeScript y build aprobados.
+- Se añadió una regresión de contacto de bandera desde el HRect de Sophia, otra de descenso independiente de personaje/bandera, y cobertura para interrupción del salto desde techo y turn frames durante retorno de apuntado.
+- El commit posterior `ca8ff5b` ajusta el ancho del trigger a 12px; pendiente confirmar su CI.
+- La inversión de movimiento mientras se apunta arriba se conserva deliberadamente: el AS3 establece el botón tangencial antes de ignorar el cambio de facing, y `movePlayer()` sigue moviendo el vehículo en esa dirección. No se cambia ese comportamiento porque sería una desviación del original.
