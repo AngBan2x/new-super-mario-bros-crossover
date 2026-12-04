@@ -147,3 +147,5 @@ No declarar la animación 1:1 hasta completar esos pasos y hacer validación vis
 - The keyboard focus-loss path now clears both pressed keys and the previous input snapshot. Sophia also treats a non-held jump button as released even if the browser lost the corresponding keyup event; this stops hover and allows a fresh second press after focus returns.
 - Regression coverage includes turn cancellation during up-aim and hover release/re-engagement after focus loss.
 - Latest code changes require a fresh complete CI run and browser comparison. The visual placement of the turn frames and wheel/base registration remains an explicit manual acceptance item; no 1:1 claim is made before that check.
+
+- A frame-registration audit found an extra +2px chassis offset applied for the entire airborne falling phase. The original `BASE_VERT_TMR` restores `BASE_DEF_Y` and stops once Sophia leaves support; the renderer now applies the +2px bounce only while supported. Added a regression for the airborne default position. This directly targets the displaced intermediate/turn poses reported during playtesting.
