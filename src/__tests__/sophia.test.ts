@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
-import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaGroundContact, getSophiaRenderTransform, getSophiaRenderPose, getSophiaHoverBarFrame, getSophiaWheelFrameDelay, getSophiaBulletRotation, getSophiaCannonAim, getSophiaTripleMissileRotation, startSophiaWallTransition, attachSophiaToSurfaceImmediately, detachSophiaFromCeiling, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, detachSophiaFromSurface, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
+import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaGroundContact, getSophiaRenderTransform, getSophiaRenderPose, getSophiaHoverBarFrame, getSophiaWheelFrameDelay, getSophiaBulletRotation, getSophiaCannonAim, getSophiaTripleMissileRotation, startSophiaWallTransition, attachSophiaToSurfaceImmediately, detachSophiaFromCeiling, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, detachSophiaFromSurface, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset, getSophiaWallJumpMotion } from '../engine/sophia';
 
 
 
@@ -1079,5 +1079,16 @@ describe('Sophia cannon projectile orientation', () => {
     expect(getSophiaBulletRotation(player, {
       x: 0, y: 1, originX: 0, originY: 0, facing: 1, vertical: true,
     })).toBe(90);
+  });
+});
+
+
+describe('Sophia wall-jump impulse', () => {
+  it('replaces the previous vertical surface velocity when jumping from the left wall', () => {
+    expect(getSophiaWallJumpMotion('left-wall', 200)).toEqual({ vx: 400, vy: 0, targetX: 330 });
+  });
+
+  it('replaces the previous vertical surface velocity when jumping from the right wall', () => {
+    expect(getSophiaWallJumpMotion('right-wall', 200)).toEqual({ vx: -400, vy: 0, targetX: 70 });
   });
 });

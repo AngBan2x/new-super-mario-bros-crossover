@@ -1670,9 +1670,12 @@ export function updatePlayerPhysics(
         p.jumpRise = true;
         p.jumpMinY = undefined;
         if (orientation === 'left-wall' || orientation === 'right-wall') {
-          const direction = orientation === 'left-wall' ? -1 : 1;
-          p.vx = -400 * direction;
-          p.sophiaJumpTargetX = p.x - 130 * direction;
+          // A wall jump replaces the previous surface-tangent motion. Keeping
+          // the climb velocity would carry Sophia vertically after detaching.
+          const jump = getSophiaWallJumpMotion(orientation, p.x);
+          p.vx = jump.vx;
+          p.vy = jump.vy;
+          p.sophiaJumpTargetX = jump.targetX;
           p.jumpTargetY = undefined;
         } else {
           const direction = orientation === 'floor' ? 1 : -1;

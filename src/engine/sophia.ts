@@ -141,6 +141,15 @@ export function getSophiaRenderPose(
 export type SophiaOrientation = 'floor' | 'left-wall' | 'ceiling' | 'right-wall';
 export type SophiaSupport = 'none' | SophiaOrientation;
 
+/** Resolve the original normal impulse for a jump launched from a side wall. */
+export function getSophiaWallJumpMotion(
+  orientation: 'left-wall' | 'right-wall',
+  x: number
+): { vx: number; vy: 0; targetX: number } {
+  const direction = orientation === 'left-wall' ? -1 : 1;
+  return { vx: -400 * direction, vy: 0, targetX: x - 130 * direction };
+}
+
 export interface SophiaDirectionalInput {
   up: boolean;
   down: boolean;
