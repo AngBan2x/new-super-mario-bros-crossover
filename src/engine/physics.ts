@@ -212,6 +212,20 @@ function resolveSophiaSideContact(state: GameState, player: HeroEntity): boolean
   return false;
 }
 
+/**
+ * End Sophia's fixed downward ceiling-jump segment when a solid surface
+ * interrupts it. Kept separate so this state transition can be regression-tested.
+ */
+export function finishSophiaCeilingJumpOnLanding(player: HeroEntity): void {
+  detachSophiaFromSurface(player, { onGround: true });
+  player.jumpRise = false;
+  player.jumpTargetY = undefined;
+  player.sophiaJumpTargetX = undefined;
+  player.sophiaJumpStartTimer = 0;
+  player.sophiaJumpReleased = true;
+  player.vy = 0;
+}
+
 /** Attach a ceiling-jumping Sophia to the side of a block she hits mid-flight. */
 function tryStartSophiaCeilingJumpWallTransition(
   player: HeroEntity,
@@ -2081,13 +2095,7 @@ export function updatePlayerPhysics(
         // first solid surface below it. The original then resolves the normal
         // floor state; retaining jumpRise/jumpTargetY leaves the fixed jump
         // segment alive with vy=0 and can make Sophia appear to climb in air.
-        detachSophiaFromSurface(p, { onGround: true });
-        p.jumpRise = false;
-        p.jumpTargetY = undefined;
-        p.sophiaJumpTargetX = undefined;
-        p.sophiaJumpStartTimer = 0;
-        p.sophiaJumpReleased = true;
-        p.vy = 0;
+        finishSophiaCeilingJumpOnLanding(p);
       }
     } else if (p.vy < 0) {
       p.standingPlatformId = undefined;
