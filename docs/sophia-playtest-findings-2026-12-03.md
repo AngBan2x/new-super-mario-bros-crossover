@@ -148,8 +148,10 @@ No declarar la animación 1:1 hasta completar esos pasos y hacer validación vis
 - Regression coverage includes turn cancellation during up-aim and hover release/re-engagement after focus loss.
 - Latest code changes require a fresh complete CI run and browser comparison. The visual placement of the turn frames and wheel/base registration remains an explicit manual acceptance item; no 1:1 claim is made before that check.
 
-- A frame-registration audit found an extra +2px chassis offset applied for the entire airborne falling phase. The original `BASE_VERT_TMR` restores `BASE_DEF_Y` and stops once Sophia leaves support; the renderer now applies the +2px bounce only while supported. Added a regression for the airborne default position. This directly targets the displaced intermediate/turn poses reported during playtesting.
+- A follow-up trace of `Sophia.checkState()` corrected the airborne interpretation: on the descending floor jump, `moveWheelsUp()` sets `BASE_VERT_OFS_FALL = 2` and returns both wheels to their default Y. The renderer now applies +2px only in that descending floor state, not during ascent or on walls/ceiling. The separate 60ms landing bounce remains +4px.
 
 - Ported the landing-specific `BASE_VERT_TMR` bounce: `Sophia.landOnGround()` sets the base to `BASE_JUMP_BOUNCE_Y` (+4px relative to the default base) for 60ms, then returns to the ordinary surface bounce cycle. This is distinct from the periodic +2px walking bounce and the +2px airborne hover offset. Added physics and render-pose regressions.
 
 - Landing now mirrors `Sophia.landOnGround()` in the same simulation step: immediately deactivates hover/engagedHover, clears jump-rise targets, marks the jump cycle released, and starts the 60ms +4px chassis bounce. A held button still cannot trigger hover again without a new press edge.
+
+- Correction note: the first frame-registration hypothesis treated the falling +2px as extraneous. Re-reading the original `checkState()/moveWheelsUp()` showed that it is intentional on descent from a floor jump. The port now matches the original condition and has a test for both descending (+2px) and rising (0px) states.
