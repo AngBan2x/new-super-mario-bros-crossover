@@ -47,6 +47,17 @@ Commits:
 | Pickup Homing Missile | +2 |
 | HoverBar | (30,100), frame = combustible restante + 1 |
 
+## Corrección adicional — misiles teledirigidos
+
+La comparación directa de `SophiaBullet.as` con `combat.ts` reveló que el port dejaba avanzar los misiles teledirigidos durante el estado inactivo. En AS3, al perder el objetivo, `deactivateMissile()` detiene la animación y la actualización de movimiento, conserva el misil durante 2.000 ms y permite reactivarlo si aparece otro enemigo. El port conservaba la velocidad, pero también integraba la posición, por lo que el misil seguía desplazándose sin objetivo.
+
+Se corrigió el ciclo: conserva la última velocidad, queda inmóvil mientras busca un nuevo objetivo y expira al cumplirse los 2.000 ms. Si recupera un objetivo, vuelve a moverse siguiendo el cálculo de homing.
+
+Commits atómicos:
+- `291c1ca` — regresión: exigir que el misil inactivo permanezca inmóvil.
+- `a6c81a5` — corrección: congelar el misil homing inactivo.
+- `9d8b80c` — documentar la discrepancia y su resolución.
+
 ## Estado de validación
 
 El cambio de runtime y su regresión fueron publicados. CI del commit `ed4cd7b` aprobada: 8 archivos de prueba, 283 pruebas, TypeScript (`tsc --noEmit`) y build de producción (`vite`) correctos. El siguiente trabajo se mantiene en curso.
