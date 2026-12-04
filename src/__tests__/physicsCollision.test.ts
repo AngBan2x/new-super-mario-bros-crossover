@@ -2596,10 +2596,11 @@ describe('Sophia hover and projectile parity regressions', () => {
   it('does not re-engage hover on a wall before landing after the first engagement', () => {
     const state = createTestState('sophia');
     const player = state.player;
+    player.x = 176;
+    player.y = 200;
     player.onGround = false;
-    player.y = 240;
-    player.sophiaOrientation = 'left-wall';
-    player.sophiaSupport = 'none';
+    setSophiaGeometry(player, 'left-wall', 'left-wall');
+    state.tiles[5][4] = makeTile('ground');
     player.sophiaHoverEngaged = true;
     player.sophiaJumpReleased = true;
     player.upgrades.push('UPG_hover');
