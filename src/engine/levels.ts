@@ -74,6 +74,7 @@ export function createHeroEntity(
     aimY: 0,
     onGround: false,
     inWater: false,
+    wingTimer: 0,
     crouching: false,
     morphBall: false,
     climbingVine: false,

@@ -1164,7 +1164,8 @@ export function updatePlayerPhysics(
   if (p.dashTimer > 0) p.dashTimer = Math.max(0, p.dashTimer - dt);
   if (p.jumpSpinTimer > 0) p.jumpSpinTimer = Math.max(0, p.jumpSpinTimer - dt);
 
-  p.inWater = state.areaType === 'water' || Boolean(state.activeCheats?.waterMode);
+  if ((p.wingTimer ?? 0) > 0) p.wingTimer = Math.max(0, (p.wingTimer ?? 0) - dt);
+  p.inWater = state.areaType === 'water' || (p.wingTimer ?? 0) > 0 || Boolean(state.activeCheats?.waterMode);
 
   // Sophia remaps directional controls to her current surface orientation.
   let sophiaGeometry = p.type === 'sophia' ? getSophiaGeometry(p) : undefined;

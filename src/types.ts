@@ -365,6 +365,8 @@ export interface HeroEntity {
   aimY: number; // -1 (up), 0, 1 (down)
   onGround: boolean;
   inWater: boolean;
+  /** Remaining 10s temporary water-level effect from the original Wing pickup. */
+  wingTimer?: number;
   crouching: boolean;
   /** Mario/Luigi keep their crouch pose and low hitbox during a crouch jump. */
   crouchJump?: boolean;
