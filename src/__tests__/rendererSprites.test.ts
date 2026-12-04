@@ -36,7 +36,7 @@ describe('AS3 CustomMovieClip layer & subClip visibility parity', () => {
     expect(main.hiddenLayers.has('baseSkin')).toBe(true);
     expect(main.hiddenLayers.has('frontWheelSkin')).toBe(true);
     expect(main.hiddenLayers.has('backWheelSkin')).toBe(true);
-    expect(main.hiddenSubClips.size).toBe(0);
+    expect(main.hiddenSubClips.has('SkinMask')).toBe(true);
 
     const trans = resolveVisibleLayersForClip('Sophia', 'wallTransStart');
     expect(trans.hiddenLayers.size).toBe(0);
