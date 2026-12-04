@@ -410,3 +410,10 @@
 - Follow-up to jump audit: landing now immediately deactivates Sophia hover, clears the fixed jump-rise target, restores the released-jump state, and runs the original one-shot +4px base bounce for 60ms before returning to the normal +2px movement bounce. Added a landing integration regression and pose-priority regression.
 
 - Correction: the +2px falling offset was initially classified as extraneous; source tracing confirmed it is part of `moveWheelsUp()` on descent. The code and regression test now preserve it only under the original condition.
+
+
+## Pickup behavior correction
+
+- Corrected the distinction between ordinary Mushroom blocks and the original random/full-powerup flow: modern duplicate Mushrooms remain Mushroom pickups; random upgrade selection belongs to `hitRandomUpgrade()/fullyPowerup()`, not every ItemBlock.
+- Clock now adds 100 seconds, Wing applies the original 10-second water-state effect, Atom clears visible enemies, and Exploding Rabbit performs full-powerup instead of sharing Atom's explosion behavior.
+- Added regression tests for these effects and documented the original AS3 call paths in `docs/sophia-parity-audit-2026-12-03.md`.
