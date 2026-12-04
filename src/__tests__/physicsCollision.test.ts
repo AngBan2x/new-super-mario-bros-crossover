@@ -1691,6 +1691,8 @@ describe('Sophia oriented jump integration', () => {
     expect(player.sophiaHovering).toBe(false);
     expect(player.sophiaHoverEngaged).toBe(false);
     expect(player.sophiaJumpReleased).toBe(true);
+    expect(player.jumpRise).toBe(false);
+    expect(player.jumpTargetY).toBeUndefined();
     expect(player.sophiaLandingBounceTimer).toBeCloseTo(0.06, 6);
   });
 
