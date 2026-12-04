@@ -614,6 +614,21 @@ def check_extracted_assets() -> bool:
         "SophiaBullet", "SophiaExplosion", "SophiaPickup", "SophiaHoverBar",
     ]
     missing_direct = [name for name in required_direct_clips if name not in sm or not sm[name].get("frames")]
+    required_clip_labels = {
+        "SophiaBase": ["horz", "turnStart", "turn-2", "turnEnd", "diag", "up", "open"],
+        "SophiaFrontWheel": ["start", "roll-1", "roll-3", "roll-4", "end", "water-1", "water-2", "hoverTrans", "hover", "hoverBigFlame", "hoverSmallFlame"],
+        "SophiaBackWheel": ["start", "roll-1", "roll-3", "roll-4", "end", "water-1", "water-2", "hoverTrans", "hover", "hoverBigFlame", "hoverSmallFlame"],
+        "SophiaBullet": ["normalStart", "normalEnd", "missile", "missileFlameStart", "missileFlameEnd", "hyperStart", "crusherStart", "crusherEnd"],
+        "SophiaExplosion": ["bulletExplodeStart", "bulletExplodeEnd", "enemyDieStart", "enemyDieEnd", "playerDieStart", "playerDieEnd"],
+        "SophiaPickup": ["hyper", "crusher", "hover", "wallClimb", "ceilingClimb", "homingMissile", "missile", "thunder", "homingMissileAmmo", "missileAmmo", "thunderAmmo", "hoverAmmo", "power"],
+    }
+    for clip_name, labels in required_clip_labels.items():
+        available = sm.get(clip_name, {}).get("labels", {})
+        missing_labels = [label for label in labels if label not in available]
+        if missing_labels:
+            missing_direct.append(f"{clip_name} labels: {', '.join(missing_labels)}")
+    if len(sm.get("SophiaHoverBar", {}).get("frames", [])) < 9:
+        missing_direct.append("SophiaHoverBar (expected 9 hover-meter frames)")
     if not (has_core_bmd and has_clips and has_campaigns and has_sfx) or missing_direct:
         print(f"Extracted SMBC manifests failed structural validation. Missing clips: {missing_direct}")
         return False
