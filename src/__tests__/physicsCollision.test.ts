@@ -108,6 +108,63 @@ const NOOP_CALLBACKS = {
   onPlayerDeath: () => {},
 };
 
+describe('original pickup behavior', () => {
+  it('adds 100 seconds for Clock instead of freezing enemies', () => {
+    const state = createTestState('sophia');
+    state.timeLeft = 42;
+    state.stopwatchTimer = 0;
+
+    applyPickupToHero(state, 'clock');
+
+    expect(state.timeLeft).toBe(142);
+    expect(state.stopwatchTimer).toBe(0);
+  });
+
+  it('forces the player into water for the original 10-second Wing duration', () => {
+    const state = createTestState('sophia');
+    state.areaType = 'normal';
+    state.player.inWater = false;
+
+    applyPickupToHero(state, 'wing');
+
+    expect(state.player.wingTimer).toBe(10);
+    expect(state.player.inWater).toBe(true);
+    expect(state.player.upgrades).not.toContain('highJump');
+  });
+
+  it('distinguishes Exploding Rabbit full-powerup from Atom screen-clear', () => {
+    const state = createTestState('sophia');
+    state.settingsSnapshot = { ...DEFAULT_SETTINGS, classicUpgrades: true, sophiaWeapon: 'triple_missile' };
+
+    applyPickupToHero(state, 'explodingRabbit');
+
+    expect(state.player.powerTier).toBe(2);
+    expect(state.player.upgrades).toEqual(expect.arrayContaining([
+      'hyper', 'UPG_hover', 'crusher', 'UPG_wallClimb', 'UPG_ceilingClimb',
+    ]));
+    expect(state.player.unlockedWeapons).toContain('sophia_missile');
+    expect(state.player.subWeapon).toBe('sophia_missile');
+
+    const atomState = createTestState('sophia');
+    const visibleEnemy = makeEnemy('goomba', 120, 120);
+    const offscreenEnemy = makeEnemy('goomba', 720, 120);
+    atomState.enemies.push(visibleEnemy, offscreenEnemy);
+
+    applyPickupToHero(atomState, 'atom');
+
+    expect(visibleEnemy.state).toBe('dead');
+    expect(offscreenEnemy.state).not.toBe('dead');
+  });
+
+  it('does not turn modern duplicate Sophia Mushrooms into random upgrade drops', () => {
+    const player = createTestState('sophia').player;
+    player.powerTier = 1;
+    player.upgrades.push('hyper');
+
+    expect(resolveBlockPickupKind('Mushroom', player, false)).toBe('mushroom');
+  });
+});
+
 describe('SWF hRect hitboxes & collision physics', () => {
   it('follows the player at the original center threshold and clamps to world bounds', () => {
     const state = createTestState('mario', 32);
