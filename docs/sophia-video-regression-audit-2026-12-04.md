@@ -36,7 +36,7 @@ Also, `SophiaWheel.stopAnim` freezes the current MovieClip frame; it does not re
 
 `getSophiaGeometry()` previously let an explicit `sophiaSupport: 'none'` override `onGround`. A ceiling detach can leave that marker while airborne; after the normal landing sets `onGround=true`, the derived support still remained `none`. `evaluateSophiaSurfaceMovement()` then returned early, preventing subsequent surface checks.
 
-Correction: when Sophia's orientation is floor and she is grounded/on a platform, derived support is `floor`, even if the stale airborne detach marker is `none`. Airborne entities still retain `none`.
+Correction: when Sophia's orientation is floor and she is grounded/on a platform, derived support is `floor`, even if the stale airborne detach marker is `none`. Airborne entities still retain `none`. The floor-to-wall physics regression now starts with that stale `none` marker and verifies that the wall transition starts and advances successfully.
 
 This fixes the state prerequisite for checking surfaces again after landing. It does **not** establish that all wall/ceiling geometry, upgrades, and transitions now have full 1:1 parity; those remain under investigation.
 

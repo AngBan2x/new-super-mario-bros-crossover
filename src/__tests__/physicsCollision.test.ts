@@ -552,7 +552,9 @@ describe('SWF hRect hitboxes & collision physics', () => {
     player.vx = 185;
     player.onGround = true;
     player.upgrades.push('UPG_wallClimb');
-    setSophiaGeometry(player, 'floor', 'floor');
+    // A previous airborne detach may leave the explicit marker at none;
+    // grounded floor support must still permit the next wall check.
+    setSophiaGeometry(player, 'floor', 'none');
 
     state.tiles[13][6] = makeTile('ground');
     const previousManifest = assets.spritesManifest;
