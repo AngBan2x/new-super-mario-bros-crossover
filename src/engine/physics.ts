@@ -212,6 +212,35 @@ function resolveSophiaSideContact(state: GameState, player: HeroEntity): boolean
   return false;
 }
 
+/** Attach a ceiling-jumping Sophia to the side of a block she hits mid-flight. */
+function tryStartSophiaCeilingJumpWallTransition(
+  player: HeroEntity,
+  target: 'left-wall' | 'right-wall',
+  ground: { left: number; top: number; right: number; bottom: number }
+): boolean {
+  if (
+    player.type !== 'sophia' || !player.jumpRise ||
+    player.jumpTargetY === undefined ||
+    getSophiaGeometry(player).orientation !== 'ceiling'
+  ) return false;
+
+  const labels = assets.getClip('Sophia')?.labels;
+  const startFrame = labels?.wallTransStart;
+  const endFrame = labels?.wallTransEnd;
+  if (startFrame === undefined || endFrame === undefined) return false;
+
+  const started = startSophiaWallTransition(
+    player, target, ground, false, startFrame, endFrame
+  );
+  if (!started) return false;
+  // The collision supersedes the fixed 82px ceiling-jump segment.
+  player.jumpRise = false;
+  player.jumpTargetY = undefined;
+  player.sophiaJumpTargetX = undefined;
+  player.sophiaJumpStartTimer = 0;
+  return true;
+}
+
 /** Match Sophia.checkState()'s three-point support scan before detaching. */
 function hasSophiaAttachedGridSupport(state: GameState, player: HeroEntity): boolean {
   const orientation = getSophiaGeometry(player).orientation;
@@ -1800,15 +1829,18 @@ export function updatePlayerPhysics(
       for (let r = topRow; r <= botRow; r++) {
         if (isSolidAt(state, rightCol, r)) {
           p.x -= xBounds.right - rightCol * TILE_SIZE + 0.01;
+          const ground = {
+            left: rightCol * TILE_SIZE, top: r * TILE_SIZE,
+            right: (rightCol + 1) * TILE_SIZE, bottom: (r + 1) * TILE_SIZE,
+          };
           const wallJumpImpact = p.type === 'sophia' && p.jumpRise &&
             p.sophiaJumpTargetX !== undefined &&
             getSophiaGeometry(p).orientation === 'left-wall';
-          const attachedToWall = wallJumpImpact && attachSophiaToSurfaceImmediately(
-            p,
-            'right-wall',
-            { left: rightCol * TILE_SIZE, top: r * TILE_SIZE, right: (rightCol + 1) * TILE_SIZE, bottom: (r + 1) * TILE_SIZE }
-          );
-          if (attachedToWall) {
+          const attachedToWall = wallJumpImpact &&
+            attachSophiaToSurfaceImmediately(p, 'right-wall', ground);
+          const ceilingJumpTransition = !attachedToWall &&
+            tryStartSophiaCeilingJumpWallTransition(p, 'right-wall', ground);
+          if (attachedToWall || ceilingJumpTransition) {
             p.sophiaJumpTargetX = undefined;
           } else {
             p.vx = 0;
@@ -1826,15 +1858,18 @@ export function updatePlayerPhysics(
       for (let r = topRow; r <= botRow; r++) {
         if (isSolidAt(state, leftCol, r)) {
           p.x += (leftCol + 1) * TILE_SIZE - xBounds.left + 0.01;
+          const ground = {
+            left: leftCol * TILE_SIZE, top: r * TILE_SIZE,
+            right: (leftCol + 1) * TILE_SIZE, bottom: (r + 1) * TILE_SIZE,
+          };
           const wallJumpImpact = p.type === 'sophia' && p.jumpRise &&
             p.sophiaJumpTargetX !== undefined &&
             getSophiaGeometry(p).orientation === 'right-wall';
-          const attachedToWall = wallJumpImpact && attachSophiaToSurfaceImmediately(
-            p,
-            'left-wall',
-            { left: leftCol * TILE_SIZE, top: r * TILE_SIZE, right: (leftCol + 1) * TILE_SIZE, bottom: (r + 1) * TILE_SIZE }
-          );
-          if (attachedToWall) {
+          const attachedToWall = wallJumpImpact &&
+            attachSophiaToSurfaceImmediately(p, 'left-wall', ground);
+          const ceilingJumpTransition = !attachedToWall &&
+            tryStartSophiaCeilingJumpWallTransition(p, 'left-wall', ground);
+          if (attachedToWall || ceilingJumpTransition) {
             p.sophiaJumpTargetX = undefined;
           } else {
             p.vx = 0;
@@ -1974,10 +2009,16 @@ export function updatePlayerPhysics(
       p.onGround = false;
       if (!sophiaAttachedPlatform) p.onPlatform = false;
     } else if (p.vy >= 0) {
-      const footRow = Math.floor(p.y / TILE_SIZE);
+      const ceilingJump = p.type === 'sophia' && p.jumpRise &&
+        p.jumpTargetY !== undefined &&
+        getSophiaGeometry(p).orientation === 'ceiling';
+      const footRow = ceilingJump
+        ? Math.floor((yBounds.bottom + 0.01) / TILE_SIZE)
+        : Math.floor(p.y / TILE_SIZE);
       for (let c = leftCol; c <= rightCol; c++) {
         if (isSolidAt(state, c, footRow)) {
-          p.y = footRow * TILE_SIZE;
+          if (ceilingJump) p.y += footRow * TILE_SIZE - yBounds.bottom;
+          else p.y = footRow * TILE_SIZE;
           p.vy = 0;
           p.onGround = true;
           break;
@@ -2016,6 +2057,15 @@ export function updatePlayerPhysics(
         p.standingPlatformId = undefined;
         p.standingPlatformX = undefined;
         p.standingPlatformY = undefined;
+      }
+      if (
+        ceilingJump && p.onGround && !p.onPlatform &&
+        getSophiaGeometry(p).orientation === 'ceiling'
+      ) {
+        // A downward ceiling jump interrupted by a block is a landing, not
+        // an endless jumpRise with zero vertical velocity. Restore floor pose
+        // so checkWallsForClimb can immediately probe the block's side.
+        detachSophiaFromSurface(p, { onGround: true });
       }
     } else if (p.vy < 0) {
       p.standingPlatformId = undefined;
