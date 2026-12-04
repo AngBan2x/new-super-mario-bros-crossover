@@ -1306,7 +1306,8 @@ export function updatePlayerPhysics(
   const moveDir = p.goalState?.phase === 'walking'
     ? 1
     : (directionalInput.right ? 1 : 0) - (directionalInput.left ? 1 : 0);
-  if (!p.wallClinging) {
+  // Sophia's AS3 movePlayer() and directional handlers return during ST_WALL_TRANS.
+  if (!p.wallClinging && !(p.type === 'sophia' && p.sophiaWallTransitionActive)) {
     if (p.type === 'sophia') {
       // Sophia's source handlers react to button-down edges, not to a held
       // direction being re-evaluated after up-aim has finished.
@@ -1336,30 +1337,34 @@ export function updatePlayerPhysics(
     }
   }
 
-  // Bill 8-way aim (allows diagonal downwards when walking!) & Samus/Sophia upward aim
-  p.aimX = moveDir !== 0 ? moveDir : p.facing;
-  if (directionalInput.up && !directionalInput.down) {
-    if (p.type === 'sophia') p.sophiaTurnTimer = 0;
-    p.aimY = -1;
-    if (moveDir === 0) p.aimX = 0; // straight up
-  } else if (directionalInput.down && !directionalInput.up) {
-    if (p.type === 'bill') {
-      // Bill aims diagonally down when walking/airborne with direction, or straight down in air without horiz
-      if (moveDir !== 0 || !p.onGround) {
-        p.aimY = 1;
-        if (moveDir === 0 && !p.onGround) p.aimX = 0;
+  // ST_WALL_TRANS ignores directional handlers in Sophia.as; preserve the
+  // previous aim until the original wall-transfer clip has completed.
+  if (!(p.type === 'sophia' && p.sophiaWallTransitionActive)) {
+    // Bill 8-way aim (allows diagonal downwards when walking!) & Samus/Sophia upward aim
+    p.aimX = moveDir !== 0 ? moveDir : p.facing;
+    if (directionalInput.up && !directionalInput.down) {
+      if (p.type === 'sophia') p.sophiaTurnTimer = 0;
+      p.aimY = -1;
+      if (moveDir === 0) p.aimX = 0; // straight up
+    } else if (directionalInput.down && !directionalInput.up) {
+      if (p.type === 'bill') {
+        // Bill aims diagonally down when walking/airborne with direction, or straight down in air without horiz
+        if (moveDir !== 0 || !p.onGround) {
+          p.aimY = 1;
+          if (moveDir === 0 && !p.onGround) p.aimX = 0;
+        } else {
+          // Prone on ground -> horizontal shot low
+          p.aimY = 0;
+        }
       } else {
-        // Prone on ground -> horizontal shot low
-        p.aimY = 0;
+        p.aimY = 1;
       }
     } else {
-      p.aimY = 1;
+      p.aimY = 0;
     }
-  } else {
-    p.aimY = 0;
   }
 
-  if (p.type === 'sophia') {
+  if (p.type === 'sophia' && !p.sophiaWallTransitionActive) {
     // Sophia.movePartsTmrHandler() shifts the base 4px and each wheel 2px
     // every 50ms, reaching the full up-aim pose after three timer ticks.
     const targetUp = directionalInput.up && (!p.inWater || p.onGround);
@@ -1464,15 +1469,21 @@ export function updatePlayerPhysics(
         : moveDir * maxSpd * waterFactor;
 
     if (p.type === 'sophia' && p.slideTimer <= 0) {
-      // Original Sophia uses ax=800, fx=.001 and a 185px/s cap (130/200 in water).
-      const maxSophiaSpeed = p.inWater ? (input.jump ? 200 : 130) : 185;
-      const groundedOnSurface = p.onGround || p.onPlatform || sophiaGeometry?.support !== 'none';
-      if (movementAxis === 'y') {
-        p.vy = updateSophiaTangentialVelocity(p.vy, directionalInput, groundedOnSurface, dt, maxSophiaSpeed);
-        // A wall jump uses vx as its normal impulse until jumpEnd detaches Sophia.
-        if (!(p.jumpRise && p.sophiaJumpTargetX !== undefined)) p.vx = 0;
+      if (p.sophiaWallTransitionActive) {
+        // Original Sophia.movePlayer() returns while cState == ST_WALL_TRANS.
+        p.vx = 0;
+        p.vy = 0;
       } else {
-        p.vx = updateSophiaTangentialVelocity(p.vx, directionalInput, groundedOnSurface, dt, maxSophiaSpeed);
+        // Original Sophia uses ax=800, fx=.001 and a 185px/s cap (130/200 in water).
+        const maxSophiaSpeed = p.inWater ? (input.jump ? 200 : 130) : 185;
+        const groundedOnSurface = p.onGround || p.onPlatform || sophiaGeometry?.support !== 'none';
+        if (movementAxis === 'y') {
+          p.vy = updateSophiaTangentialVelocity(p.vy, directionalInput, groundedOnSurface, dt, maxSophiaSpeed);
+          // A wall jump uses vx as its normal impulse until jumpEnd detaches Sophia.
+          if (!(p.jumpRise && p.sophiaJumpTargetX !== undefined)) p.vx = 0;
+        } else {
+          p.vx = updateSophiaTangentialVelocity(p.vx, directionalInput, groundedOnSurface, dt, maxSophiaSpeed);
+        }
       }
     } else if (p.slideTimer <= 0) {
       if (meta.acceleration !== undefined) {
