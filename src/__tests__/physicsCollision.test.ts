@@ -2194,6 +2194,28 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(player.hoverFuel).toBe(8);
   });
 
+  it('pauses and resumes the partially elapsed Sophia hover drain interval', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.onGround = false;
+    player.jumpsRemaining = 0;
+    player.sophiaJumpReleased = true;
+    player.upgrades.push('UPG_hover');
+    player.sophiaHoverDrainTimer = 0.1;
+
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(player.sophiaHovering).toBe(true);
+    expect(player.sophiaHoverDrainTimer).toBeCloseTo(0.1 - 1 / 60, 5);
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput({ jump: true }), 1 / 60, NOOP_CALLBACKS);
+    expect(player.sophiaHovering).toBe(false);
+    expect(player.sophiaHoverDrainTimer).toBeCloseTo(0.1 - 1 / 60, 5);
+
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(player.sophiaHovering).toBe(true);
+    expect(player.sophiaHoverDrainTimer).toBeCloseTo(0.1 - 2 / 60, 5);
+  });
+
   it('advances Sophia from a duplicate Mushroom to the classic Fire Flower upgrade set', () => {
     const state = createTestState('sophia');
     state.player.powerTier = 1;
