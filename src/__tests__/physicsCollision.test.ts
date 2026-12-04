@@ -2726,19 +2726,25 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(state.player.unlockedWeapons).toContain('sophia_missile');
   });
 
-  it('breaks plain bricks and consumes standard Sophia cannon shots', () => {
+  it('applies Sophia normal-shot brick damage using the original 125 health threshold', () => {
     const state = createTestState('sophia');
     const brick = makeTile('brick');
     state.tiles[5][6] = brick;
-    state.projectiles.push({
-      id: 'sophia-shot-brick', owner: 'player', kind: 'sophia_bullet',
+    const shot = () => ({
+      id: `sophia-shot-brick-${state.elapsedTime}`, owner: 'player' as const, kind: 'sophia_bullet' as const,
       x: 200, y: 176, vx: 450, vy: 0, width: 18, height: 14,
-      damage: 1, facing: 1, age: 0, maxAge: 1, bounces: 0,
+      damage: 1, facing: 1 as const, age: 0, maxAge: 1, bounces: 0,
       gravityScale: 0, properties: [],
     });
 
+    state.projectiles.push(shot());
     updateProjectiles(state, 1 / 60);
+    expect(brick.kind).toBe('brick');
+    expect(brick.hitCount).toBe(100);
+    expect(state.projectiles).toHaveLength(0);
 
+    state.projectiles.push(shot());
+    updateProjectiles(state, 1 / 60);
     expect(brick.kind).toBe('empty');
     expect(brick.broken).toBe(true);
     expect(state.projectiles).toHaveLength(0);
@@ -2759,10 +2765,11 @@ describe('Sophia hover and projectile parity regressions', () => {
 
     expect(brick.kind).toBe('empty');
     expect(brick.broken).toBe(true);
+    expect(brick.hitCount).toBe(400);
     expect(state.projectiles).toHaveLength(1);
   });
 
-  it('makes Sophia cannon shots activate contained items in interactive blocks', () => {
+  it('makes Sophia cannon shots bounce and disable item blocks without releasing the contained pickup', () => {
     const state = createTestState('sophia');
     const block = makeTile('qblock', { item: 'UPG_hover', coinsLeft: 1 });
     state.tiles[5][6] = block;
@@ -2776,8 +2783,9 @@ describe('Sophia hover and projectile parity regressions', () => {
     updateProjectiles(state, 1 / 60);
 
     expect(state.projectiles).toHaveLength(0);
-    expect(block.kind).toBe('hard');
+    expect(block.kind).toBe('qblock');
     expect(block.used).toBe(true);
-    expect(state.pickups.map(pickup => pickup.kind)).toContain('UPG_hover');
+    expect(block.item).toBe('UPG_hover');
+    expect(state.pickups).toHaveLength(0);
   });
 });

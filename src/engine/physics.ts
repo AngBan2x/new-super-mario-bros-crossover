@@ -577,6 +577,48 @@ export function spawnPickupFromBlock(state: GameState, itemName: string, col: nu
   state.pickups.push(pickup);
 }
 
+/** Apply the original Brick.confirmedHitProj() behavior for Sophia cannon shots. */
+export function hitBlockWithProjectile(state: GameState, col: number, row: number, damageAmount: number): boolean {
+  if (row < 0 || row >= state.rows || col < 0 || col >= state.cols) return false;
+  const tile = state.tiles[row]?.[col];
+  if (!tile || tile.broken || tile.used || (tile.kind !== 'brick' && tile.kind !== 'qblock')) return false;
+
+  if (tile.item) {
+    // Brick.bounce() disables an ordinary item block but does not call addObj().
+    // Only coin blocks dispense their coin on a projectile hit.
+    tile.bumpOffset = -10;
+    tile.bumpVel = 80;
+    const item = tile.item.toLowerCase().replace(/^upg_/, '');
+    if (item === 'coin' || item === 'multicoin') {
+      spawnPickupFromBlock(state, tile.item, col, row);
+      if (item === 'multicoin' && (tile.coinsLeft ?? 1) > 1) {
+        tile.coinsLeft = (tile.coinsLeft ?? 1) - 1;
+      } else {
+        tile.used = true;
+      }
+    } else {
+      tile.used = true;
+    }
+    soundManager.playSound('bump');
+    return true;
+  }
+
+  if (tile.kind === 'brick') {
+    // Original HealthValue.BRICK is 125; Sophia deals 100/200/300/400.
+    tile.hitCount = (tile.hitCount ?? 0) + damageAmount;
+    if (tile.hitCount >= 125) {
+      tile.kind = 'empty';
+      tile.broken = true;
+      soundManager.playSound('brickBreak');
+      spawnBrickDebris(state, col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE + TILE_SIZE / 2);
+      state.score += 50;
+    }
+    return true;
+  }
+
+  return false;
+}
+
 export function hitBlockFromBelow(state: GameState, col: number, row: number, canBreakBrick: boolean): boolean {
   if (row < 0 || row >= state.rows || col < 0 || col >= state.cols) return false;
   const tile = state.tiles[row][col];

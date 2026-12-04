@@ -17,7 +17,7 @@ import {
 import { damageEnemy } from './enemies';
 import { InputSnapshot, isJustPressed } from './input';
 import { nextUid } from './levels';
-import { aabbOverlap, getHeroCollisionBounds, damagePlayer, hitBlockFromBelow, isSolidAt } from './physics';
+import { aabbOverlap, getHeroCollisionBounds, damagePlayer, hitBlockFromBelow, hitBlockWithProjectile, isSolidAt } from './physics';
 import { getSophiaBulletRotation, getSophiaCannonAim, getSophiaTripleMissileRotation } from './sophia';
 
 function isSophiaHomingTargetEligible(state: GameState, enemy: GameState['enemies'][number]): boolean {
@@ -1101,8 +1101,8 @@ export function updateProjectiles(state: GameState, dt: number): void {
       pr.kind === 'enemy_hammer';
 
     if (pr.kind === 'sophia_missile') {
-      // SophiaBullet registers HT_BRICK for Triple Missiles too. Brick hits
-      // activate ItemBlocks, damage plain bricks, explode and consume the shot.
+      // Triple Missiles register HT_BRICK and apply the original 400 damage.
+      // The active Brick collision path does not release its contained pickup.
       const boxLeft = pr.x - pr.width / 2;
       const boxTop = pr.y - pr.height / 2;
       const brickHits = findOverlappingSolidTiles(state, boxLeft, boxTop, pr.width, pr.height)
@@ -1110,11 +1110,7 @@ export function updateProjectiles(state: GameState, dt: number): void {
           const tile = state.tiles[hit.row]?.[hit.col];
           return tile?.kind === 'brick' || tile?.kind === 'qblock';
         });
-      if (brickHits.length > 0) {
-        // Triple Missiles can hit multiple bricks: the original keeps them
-        // alive after a brick hit instead of consuming them like cannon shots.
-        for (const hit of brickHits) hitBlockFromBelow(state, hit.col, hit.row, true);
-      }
+      for (const hit of brickHits) hitBlockWithProjectile(state, hit.col, hit.row, 400);
     } else if (
       (pr.kind === 'sophia_bullet' || pr.kind === 'sophia_hyper' || pr.kind === 'sophia_crusher') &&
       !isPassThrough
@@ -1128,7 +1124,9 @@ export function updateProjectiles(state: GameState, dt: number): void {
         return tile?.kind === 'brick' || tile?.kind === 'qblock';
       });
       if (blockHits.length > 0) {
-        for (const hit of blockHits) hitBlockFromBelow(state, hit.col, hit.row, true);
+        const blockDamage = pr.kind === 'sophia_crusher' ? 300
+          : pr.kind === 'sophia_hyper' ? 200 : 100;
+        for (const hit of blockHits) hitBlockWithProjectile(state, hit.col, hit.row, blockDamage);
         spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
         state.projectiles.splice(i, 1);
         continue;
