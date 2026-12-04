@@ -357,6 +357,18 @@ export function renderGame(
       drawPlayer(ctx, p, state.elapsedTime, env, state.settingsSnapshot?.powerupMode === 'classic');
     }
   }
+  if (p.hammerWeaponTimer && p.hammerWeaponTimer > 0) {
+    const hammerX = p.hammerWeaponPose === 'above'
+      ? p.x
+      : p.x + p.facing * p.width / 2;
+    const hammerY = p.hammerWeaponPose === 'above'
+      ? p.y - p.height
+      : p.y - 16;
+    assets.drawClipFrame(ctx, 'HammerWeapon', p.hammerWeaponPose ?? 'above', hammerX, hammerY, {
+      ...env,
+      facing: p.facing,
+    });
+  }
 
   // Temporary coordinate diagnostics: enable with #debug-anchors in the URL.
   if (window.location.hash.includes('debug-anchors')) {
