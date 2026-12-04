@@ -583,6 +583,17 @@ describe('Sophia chassis bounce and aiming pose', () => {
     expect(getSophiaRenderPose(player, 0).baseFrame).toBe('turnStart');
     player.sophiaTurnTimer = 0.04;
     expect(getSophiaRenderPose(player, 0).baseFrame).toBe('turn-2');
+
+    // Releasing up-aim immediately returns the base clip to diag in AS3;
+    // direction changes can play turnStart/turn-2 while the chassis is still
+    // moving back to its horizontal position.
+    player.sophiaAimUpProgress = 0.5;
+    player.sophiaTurnTimer = 0.1;
+    expect(getSophiaRenderPose(player, 0).baseFrame).toBe('turnStart');
+    player.sophiaTurnTimer = 0.04;
+    expect(getSophiaRenderPose(player, 0).baseFrame).toBe('turn-2');
+
+    player.sophiaAimUpProgress = 0;
     player.sophiaTurnTimer = 0;
     expect(getSophiaRenderPose(player, 0).baseFrame).toBe('horz');
   });
