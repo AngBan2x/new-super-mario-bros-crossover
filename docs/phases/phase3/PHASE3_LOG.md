@@ -36,7 +36,13 @@ Mismo formato que `PHASE2_LOG.md`. Observaciones del usuario (Brave, Windows) de
 
 ## L8. Tercera tanda de pruebas (2026-12-03 22:16)
 - **Tiles invisibles en 1-4:** no se dibujaban `groundWideNormal` (techo del castillo; `SimpleGround.getWideGround`: damero Lft/Rht, extremo sin vecino = Sin) ni `boxGray`, pero si eran solidos. Ahora se dibujan.
-- **Grande -> fuego:** el original (`Character.getMushroom`, sin `MarioBase.getMushroom`) NO usa los frames de crecer: congela 1 s en el frame actual con la paleta parpadeando. Nueva fase `powering` (1 s, parpadeo normal/fuego cada 50 ms; el patron exacto de colores `FLASH_POWERING_UP` es aproximado).
+- **Grande -> fuego:** el original (`Character.getMushroom`, sin `MarioBase.getMushroom`) NO usa los frames de crecer: congela 1 s en el frame actual con la paleta parpadeando. Nueva fase `powering` (1 s). Ver L9 para el parpadeo de paleta.
 - **Fuego -> pequeno:** `takeDamageStart` quita el poder y `startAndDamageFcts` cambia la apariencia al inicio, asi que la paleta de fuego se pierde al empezar el golpe (antes al terminar el encogimiento).
 - **Bandera en castillo pequeno:** `Level.rebuildLevel` (area ya visitada, p. ej. 1-1 tras la zona bonus) coloca la bandera con otra formula: y = GLOB_STG_BOT - 7 tiles, destino 0,85 tiles mas arriba, en vez de depender de la fila de la salida. Ahora se aplica al volver a un area visitada.
 - **Frenada al entrar al castillo:** `touchLevelExit` (niveles con asta) oculta a Mario y pone vx = vy = 0 (`stopUpdate`); yo solo lo ocultaba y seguia deslizando con friccion. Corregido.
+
+## L9. Cuarta tanda de pruebas (2026-12-03 22:55)
+- **Parpadeo grande -> fuego:** debe ciclar la paleta, no el Mario completo. `Character.flash`: cada tick de `ANIM_FAST_TMR` (~33 ms) recolorea los colores por defecto (columna 0 del item 1 de la hoja de paletas de personaje) con la fila `1 + flashCtr` de la paleta power-up (item 2, columnas 1..n del set del skin). Implementado en `recolor.ts` (`marioFlashRows`, `recolorMarioFlash`) y `PlayScene` (clave de paleta normal / fuego / `f<paso>`, con cache de hojas). Al terminar la fase queda la paleta de fuego.
+- **Bandera del castillo por encima del castillo:** `addChildAt(castleFlag, 1)` la deja detras de todo; ahora se dibuja detras de la escenografia.
+- **Derrape en el aire:** `checkState` cambia el frame `skid` por `walkEndLab` (`walk-3` en skins de 3 frames, `walk-4` en los de 4) al estar en el aire; antes se conservaba el de derrape.
+- **Salto agachado:** el frame `crouch` es un stop frame (`MarioBase.jump`); soltar abajo en el aire no levanta a Mario hasta aterrizar (`checkState` solo reevalua en el suelo). Antes se ponia de pie (y cambiaba la caja de colision) al soltar.

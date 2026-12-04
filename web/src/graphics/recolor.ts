@@ -67,3 +67,22 @@ export function recolorMario(img: { data: Uint8ClampedArray | Uint8Array; width:
   for (const { from, to } of pairs) for (const r of MARIO_RECTS) replaceInRect(img, r[0]!, r[1]!, r[2]!, r[3]!, from, to);
   return true;
 }
+
+/** Flash palette rows of the power-up (item 2 of the character sheet, columns 1..n; Character.flash cycles them). */
+export function marioFlashRows(pal: PaletteSheet, skin: number): number[][] {
+  const rows: number[][] = [];
+  for (let col = 1; col < pal.numCols; col++) { const r = pal.box(2, skin, col, 0); if (!r) break; rows.push(r); }
+  return rows;
+}
+
+/** Recolors the normal Mario sheet with flash step `step` (Character.flash: default colors -> flash row `1 + step`). */
+export function recolorMarioFlash(img: { data: Uint8ClampedArray | Uint8Array; width: number; height: number },
+  pal: PaletteSheet, skin: number, step: number): boolean {
+  const flash = marioFlashRows(pal, skin)[step];
+  const inRow = pal.box(MARIO_ITEM, skin, 0, 0);
+  if (!flash || !inRow) return false;
+  const pairs = replacementsFor([inRow, flash]);
+  if (!pairs) return false;
+  for (const { from, to } of pairs) for (const r of MARIO_RECTS) replaceInRect(img, r[0]!, r[1]!, r[2]!, r[3]!, from, to);
+  return true;
+}

@@ -116,6 +116,7 @@ export class MarioSprite {
       if (this.hasFall) return by(m.vy < 0 ? `jumpStart${suf}` : `fallStart${suf}`);
       // Sin frame de caida: tras saltar se queda jumpStart; al caer de un borde se mantiene el frame que tenia.
       // MarioBase.checkState: leaving the ground from the stand pose switches to the jump frame.
+      if (this.heldFrame === a.indexOf(CLIP, `skid${suf}`)) this.heldFrame = by(`walk-${this.walkLen}${suf}`); // MarioBase.checkState: skid -> walkEndLab in the air
       return this.leftByJump || this.heldWasStand ? by(`jumpStart${suf}`) : this.heldFrame;
     }
     const throwing = m.fire && m.shootTime > 0;

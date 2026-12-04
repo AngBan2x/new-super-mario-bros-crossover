@@ -59,7 +59,9 @@ ok(DEFAULT_HITBOXES.small.h === 30 && DEFAULT_HITBOXES.big.h === 56 && DEFAULT_H
   run(m, 0.2, { ...idle, down: true, jump: true });
   ok(m.crouching, 'sigue agachado durante el ascenso');
   run(m, 0.1, { ...idle, jump: true });
-  ok(!m.crouching && m.hitH === 56, 'al soltar abajo en el aire se pone de pie');
+  ok(m.crouching && m.hitH === 30, 'al soltar abajo en el aire sigue agachado (frame fijo, como el original)');
+  run(m, 3, { ...idle });
+  ok(m.onGround && !m.crouching && m.hitH === 56, 'al aterrizar sin abajo se pone de pie');
   const k = fresh(); k.growDuration = 0.2; k.grow(); run(k, 0.4);
   run(k, 0.05, { ...idle, jump: true }); run(k, 0.1, { ...idle, jump: true, down: true });
   ok(!k.crouching, 'abajo pulsado ya en el aire (sin agacharse antes) no agacha');

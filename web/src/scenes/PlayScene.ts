@@ -15,7 +15,7 @@ import { LevelView } from '../graphics/levelView.ts';
 import { themeShift } from '../graphics/themes.ts';
 import { PaletteSheet, frameDelay } from '../core/paletteSheet.ts';
 import { decodePng, type RawImage } from '../core/png.ts';
-import { recolorSheet, recolorMario, MARIO_PAL_COL } from '../graphics/recolor.ts';
+import { recolorSheet, recolorMario, recolorMarioFlash, marioFlashRows, MARIO_PAL_COL } from '../graphics/recolor.ts';
 import { gameOfSkin, themeFor, themeGroupsOfSkin, NUM_SKINS, type ThemeGroup } from '../core/themes.ts';
 
 export const VIEW_W = 512, VIEW_H = 480;
@@ -150,7 +150,7 @@ export class PlayScene extends Phaser.Scene {
       await this.raw('src:mpal');
       this.skin = n; this.loadingSkin = false;
       this.atlas.swapSheet('mario', `src:mario${n}`, this.raws.get(`src:mario${n}`));
-      this.marioFire = false; this.applyMarioPalette();
+      this.marioPalKey = 'normal'; this.marioFlashCache.clear(); this.applyMarioPalette();
       this.groupsOfSkin = themeGroupsOfSkin(n);
       const g = themeFor(n, this.levelFullId, this.area.type);
       this.groupIdx = Math.max(0, this.groupsOfSkin.findIndex((x) => x.name === g?.name));
@@ -164,26 +164,53 @@ export class PlayScene extends Phaser.Scene {
     } else void go();
   }
 
-  /** True while the Mario sheet is recolored with the fire-flower palette. */
-  private marioFire = false;
+  /** Palette key currently applied to Mario's sheet: 'normal', 'fire' or `f<step>` (power-up flash). */
+  private marioPalKey = 'normal';
   private marioPal?: PaletteSheet;
-  /** Recolors Mario's sheet to match his power (fire flower palette = column 3 of the character palette). */
-  private applyMarioPalette(): void {
-    const fire = this.mario.firePaletteOn;
-    this.marioFire = fire;
-    const raw = this.raws.get(`src:mario${this.skin}`), pr = this.raws.get('src:mpal');
-    if (!raw || !pr) return;
-    if (!fire) { this.atlas.swapSheet('mario', `src:mario${this.skin}`, raw); this.marioSprite?.refresh(); return; }
-    this.marioPal ??= new PaletteSheet((x, y) => {
+  private marioFlashCache = new Map<string, { c: HTMLCanvasElement; data: { width: number; height: number; data: Uint8ClampedArray } }>();
+
+  private characterPalette(): PaletteSheet | undefined {
+    const pr = this.raws.get('src:mpal');
+    if (!pr) return undefined;
+    return this.marioPal ??= new PaletteSheet((x, y) => {
       if (x < 0 || y < 0 || x >= pr.width || y >= pr.height) return 0;
       const i = (y * pr.width + x) * 4, a = pr.data[i + 3]!;
       return a === 0 ? 0 : ((a << 24) | (pr.data[i]! << 16) | (pr.data[i + 1]! << 8) | pr.data[i + 2]!) >>> 0;
     }, pr.width, pr.height, 1); // character sheet: one theme type per column
-    const img = new ImageData(new Uint8ClampedArray(raw.data), raw.width, raw.height);
-    if (!recolorMario(img, this.marioPal, this.skin, MARIO_PAL_COL.fire)) return;
-    const c = document.createElement('canvas'); c.width = raw.width; c.height = raw.height;
-    c.getContext('2d')!.putImageData(img, 0, 0);
-    this.atlas.swapSheetSource('mario', c, { width: img.width, height: img.height, data: img.data });
+  }
+
+  /** Key of the palette Mario should use now (fire flower = column 3 of the character palette; power-up flash cycles item 2). */
+  private wantedMarioPalKey(): string {
+    const step = this.mario.flashStep;
+    const pal = this.characterPalette();
+    if (step >= 0 && pal) {
+      const n = marioFlashRows(pal, this.skin).length;
+      if (n > 0) return `f${step % n}`;
+    }
+    return this.mario.fire && step < 0 ? 'fire' : 'normal';
+  }
+
+  /** Recolors Mario's sheet to match his power. */
+  private applyMarioPalette(): void {
+    const key = this.wantedMarioPalKey();
+    this.marioPalKey = key;
+    const raw = this.raws.get(`src:mario${this.skin}`), pr = this.raws.get('src:mpal');
+    if (!raw || !pr) return;
+    if (key === 'normal') { this.atlas.swapSheet('mario', `src:mario${this.skin}`, raw); this.marioSprite?.refresh(); return; }
+    const pal = this.characterPalette();
+    if (!pal) return;
+    const cacheKey = `${this.skin}|${key}`;
+    let hit = this.marioFlashCache.get(cacheKey);
+    if (!hit) {
+      const img = new ImageData(new Uint8ClampedArray(raw.data), raw.width, raw.height);
+      const ok = key === 'fire' ? recolorMario(img, pal, this.skin, MARIO_PAL_COL.fire) : recolorMarioFlash(img, pal, this.skin, Number(key.slice(1)));
+      if (!ok) return;
+      const c = document.createElement('canvas'); c.width = raw.width; c.height = raw.height;
+      c.getContext('2d')!.putImageData(img, 0, 0);
+      hit = { c, data: { width: img.width, height: img.height, data: img.data } };
+      this.marioFlashCache.set(cacheKey, hit);
+    }
+    this.atlas.swapSheetSource('mario', hit.c, hit.data);
     this.marioSprite?.refresh();
   }
 
@@ -403,7 +430,7 @@ export class PlayScene extends Phaser.Scene {
       }
       this.marioSprite.update(dt);
     });
-    if (this.mario.firePaletteOn !== this.marioFire) this.applyMarioPalette();
+    if (this.wantedMarioPalKey() !== this.marioPalKey) this.applyMarioPalette();
     if (this.play.stage === 'complete' && !this.completeHandled) this.onLevelComplete();
     if (this.play.warpTo && !this.completeHandled) this.onWarp(this.play.warpTo);
 

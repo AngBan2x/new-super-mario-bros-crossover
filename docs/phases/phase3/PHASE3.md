@@ -118,3 +118,4 @@ Resultado de la primera tanda de pruebas en Brave. Detalle de causas en `PHASE3_
 - Salida de nivel y conversion de tiempo (L4); game over con pantalla y reinicio (L5); flor de fuego (L6).
 - Segunda tanda (09:39): poses, plataformas de hongo, bandera de castillo, transicion a fuego, pose de lanzar (L7).
 - Tercera tanda (22:16): tiles de 1-4, transiciones de fuego, bandera de castillo en areas revisitadas, parada en la salida (L8).
+- Cuarta tanda (22:55): parpadeo de paleta en grande->fuego, bandera detras del castillo, derrape en el aire y salto agachado (L9).

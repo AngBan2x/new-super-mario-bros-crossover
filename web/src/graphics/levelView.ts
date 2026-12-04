@@ -173,7 +173,7 @@ export class LevelView {
     if (!this.castleImgs.length) {
       for (let i = 0; i < 5; i++) {
         const s = this.atlas.sprite('CastleFlagMc', i);
-        this.castleImgs.push(s ? this.put(s, cf.x, cf.y, DEPTH.bush).setVisible(false) : null);
+        this.castleImgs.push(s ? this.put(s, cf.x, cf.y, DEPTH.scenery - 1).setVisible(false) /* addChildAt(castleFlag, 1): behind the castle */ : null);
       }
     }
     const n = this.castleImgs.filter(Boolean).length;

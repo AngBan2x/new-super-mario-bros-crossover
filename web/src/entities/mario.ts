@@ -1,3 +1,4 @@
+import { DEL, timerPeriod } from '../core/animTiming.ts';
 import { TILE } from '../core/tiles.ts';
 import { World } from '../core/world.ts';
 import type { BrickState } from '../core/blocks.ts';
@@ -40,7 +41,7 @@ export const DIE_RESPAWN = 3.0;       // DIE_TMR_DEL_NORMAL / _PIT
 export const INVULN_TIME = 1.25;      // noDamageTmrDur
 /** Freeze while big Mario powers up to fire (Character.FREEZE_GAME_TMR_DEL) and palette flash period (ANIM_FAST_TMR approx). */
 export const POWER_UP_FREEZE = 1;
-export const POWER_FLASH_TIME = 0.05;
+export const POWER_FLASH_TIME = timerPeriod(DEL.FAST) / 1000; // Character.flashAnimTmr = ANIM_FAST_TMR
 export const GROW_FRAME_TIME = 0.05;  // ANIM_MIN_FAST_TMR (50 ms) por frame de growStart..growEnd
 export const HURT_FRAME_TIME = 0.075; // ANIM_MODERATE_TMR (75 ms) por frame de takeDamageStart..End
 export type Power = 'small' | 'big';
@@ -122,8 +123,8 @@ export class Mario {
   get hitH(): number { return this.currentHit().h; }
   /** true mientras una transicion congela el resto del mundo (como freezeGame() del original) */
   get freezesWorld(): boolean { return this.phase === 'growing' || this.phase === 'shrinking' || this.phase === 'powering'; }
-  /** Whether Mario is drawn with the fire palette (it flickers with the normal one while powering up to fire). */
-  get firePaletteOn(): boolean { return this.fire && (this.phase !== 'powering' || Math.floor(this.phaseTime / POWER_FLASH_TIME) % 2 === 1); }
+  /** Tick of the power-up palette flash (Character.flash), or -1 when not powering up. */
+  get flashStep(): number { return this.phase === 'powering' ? Math.floor(this.phaseTime / POWER_FLASH_TIME) : -1; }
   get alive(): boolean { return this.phase !== 'dying'; }
   /** How Mario treats bricks: small bounces them, big breaks them (MarioBase brickState). */
   get brickState(): BrickState { return this.phase === 'dying' ? 'none' : this.power === 'big' ? 'breaker' : 'bouncer'; }
@@ -253,8 +254,9 @@ export class Mario {
       if (this.overlaps(this.x, this.y)) this.forcedCrouch = true; // sigue sin espacio para ponerse de pie
       return;
     }
-    // Salto agachado: la postura se mantiene en el aire mientras siga pulsado abajo (como el original).
-    const want = !!i.down && (this.onGround || this.crouching);
+    // Crouch jump: the crouch frame is a stop frame in the original (MarioBase.jump), so releasing down in the air does not stand Mario up; he does on landing.
+    if (!this.onGround && this.crouching) return;
+    const want = !!i.down && this.onGround;
     if (want) { this.crouching = true; return; }
     if (this.crouching) {
       this.crouching = false;
