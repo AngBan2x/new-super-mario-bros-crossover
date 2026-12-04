@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
-import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaGroundContact, getSophiaRenderTransform, getSophiaRenderPose, getSophiaWheelFrameDelay, getSophiaCannonAim, getSophiaTripleMissileRotation, startSophiaWallTransition, attachSophiaToSurfaceImmediately, detachSophiaFromCeiling, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, detachSophiaFromSurface, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
+import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaGroundContact, getSophiaRenderTransform, getSophiaRenderPose, getSophiaWheelFrameDelay, getSophiaBulletRotation, getSophiaCannonAim, getSophiaTripleMissileRotation, startSophiaWallTransition, attachSophiaToSurfaceImmediately, detachSophiaFromCeiling, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, detachSophiaFromSurface, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from '../engine/sophia';
 
 
 
@@ -932,3 +932,33 @@ describe('Sophia ground contact callback decisions', () => {
   });
 });
 
+
+
+describe('Sophia cannon projectile orientation', () => {
+  it('keeps ordinary floor shots horizontal and rotates up shots using the original 270/90 angles', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    setSophiaGeometry(player, 'floor', 'floor', 1, false);
+    expect(getSophiaBulletRotation(player, {
+      x: 1, y: 0, originX: 0, originY: 0, facing: 1, vertical: false,
+    })).toBeUndefined();
+    expect(getSophiaBulletRotation(player, {
+      x: 0, y: -1, originX: 0, originY: 0, facing: 1, vertical: true,
+    })).toBe(270);
+    expect(getSophiaBulletRotation(player, {
+      x: 0, y: -1, originX: 0, originY: 0, facing: -1, vertical: true,
+    })).toBe(90);
+  });
+
+  it('uses SophiaBullet wall-tangent rotation instead of atan2(velocity)', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    setSophiaGeometry(player, 'left-wall', 'left-wall', 1, false);
+    expect(getSophiaBulletRotation(player, {
+      x: 0, y: 1, originX: 0, originY: 0, facing: 1, vertical: true,
+    })).toBe(90);
+
+    setSophiaGeometry(player, 'right-wall', 'right-wall', 1, false);
+    expect(getSophiaBulletRotation(player, {
+      x: 0, y: 1, originX: 0, originY: 0, facing: 1, vertical: true,
+    })).toBe(90);
+  });
+});
