@@ -1296,9 +1296,17 @@ export function updatePlayerPhysics(
   }
 
   if (p.climbingVine) {
+    if (p.type === 'sophia') {
+      // Sophia.getOnVine() calls deactivateHoverMode() and pressJmpBtn()
+      // ignores jump input while the vine state is active.
+      p.sophiaHovering = false;
+      p.sophiaHoverEngaged = false;
+      p.sophiaHoverTransitionTimer = 0;
+      p.sophiaJumpStartTimer = 0;
+    }
     p.vy = (input.down ? 1 : input.up ? -1 : 0) * 140;
     p.y += p.vy * dt;
-    if (!p.goalState && isJustPressed(input, prevInput, 'jump')) {
+    if (p.type !== 'sophia' && !p.goalState && isJustPressed(input, prevInput, 'jump')) {
       p.climbingVine = false;
       p.vy = -meta.jumpPower * 0.85;
     }
@@ -1388,10 +1396,12 @@ export function updatePlayerPhysics(
         sophiaGeometry?.orientation !== 'floor' && sophiaGeometry?.support !== undefined &&
         sophiaGeometry.support !== 'none';
       if (p.type === 'sophia') {
-        // Sophia.pressJmpBtn() arms BASE_VERT_TMR; jump() runs 60ms later.
-        // She has no generic double-jump/coyote buffer and cannot swim-jump
-        // while already airborne; the second airborne press belongs to hover.
-        if (p.sophiaJumpStartTimer && p.sophiaJumpStartTimer > 0) {
+        // Sophia.pressJmpBtn() ignores input during wall transitions and vines.
+        // Otherwise it arms BASE_VERT_TMR; jump() runs 60ms later.
+        // She has no generic double-jump/coyote buffer or swim-jump.
+        if (p.sophiaWallTransitionActive || p.climbingVine) {
+          p.jumpBufferTimer = 0;
+        } else if (p.sophiaJumpStartTimer && p.sophiaJumpStartTimer > 0) {
           p.jumpBufferTimer = 0;
         } else if (p.onGround || p.onPlatform || sophiaSurfaceJump) {
           p.jumpBufferTimer = 0;
@@ -1537,6 +1547,8 @@ export function updatePlayerPhysics(
         !sophiaSupported &&
         p.sophiaJumpReleased &&
         canReengageHover &&
+        !p.sophiaWallTransitionActive &&
+        !p.climbingVine &&
         p.upgrades.includes('UPG_hover') &&
         !p.inWater &&
         !springActive &&
