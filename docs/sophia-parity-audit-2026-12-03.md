@@ -176,3 +176,5 @@ The goal is behavioral parity, not a visual approximation. The original source r
 ### Jump-button press edge
 
 - The original `Sophia.pressJmpBtn()` marks the jump button unreleased immediately when the first press arms `BASE_VERT_TMR`, before the 60ms takeoff delay. The port now clears `sophiaJumpReleased` at that same edge; releasing during the delay restores it, and hover still requires a distinct second press after takeoff.
+
+- `HammerPickup` creates an attached `HammerWeapon` for 10 seconds; it alternates `above` / `side` poses every 75ms, follows the player, and kills enemies touching its hitbox. The port now models the persistent weapon state, pose, hitbox, and render clip instead of treating the pickup as a permanent hammer subweapon or a thrown projectile.
