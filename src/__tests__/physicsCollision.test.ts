@@ -2838,6 +2838,24 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(state.projectiles).toHaveLength(0);
   });
 
+  it.each([2, 3])('lets Sophia Hyper/Crusher damage %i break a brick in one shot', damage => {
+    const state = createTestState('sophia');
+    const brick = makeTile('brick');
+    state.tiles[5][6] = brick;
+    state.projectiles.push({
+      id: `sophia-enhanced-shot-${damage}`, owner: 'player', kind: 'sophia_bullet',
+      x: 200, y: 176, vx: 450, vy: 0, width: 18, height: 14,
+      damage, facing: 1, age: 0, maxAge: 1, bounces: 0,
+      gravityScale: 0, properties: [],
+    });
+
+    updateProjectiles(state, 1 / 60);
+
+    expect(brick.kind).toBe('empty');
+    expect(brick.hitCount).toBe(damage * 100);
+    expect(state.projectiles).toHaveLength(0);
+  });
+
   it('makes Sophia cannon shots bounce and disable item blocks without releasing the contained pickup', () => {
     const state = createTestState('sophia');
     const block = makeTile('qblock', { item: 'UPG_hover', coinsLeft: 1 });

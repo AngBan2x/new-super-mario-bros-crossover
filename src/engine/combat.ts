@@ -1140,8 +1140,9 @@ export function updateProjectiles(state: GameState, dt: number): void {
         return tile?.kind === 'brick' || tile?.kind === 'qblock';
       });
       if (blockHits.length > 0) {
-        const blockDamage = pr.kind === 'sophia_crusher' ? 300
-          : pr.kind === 'sophia_hyper' ? 200 : 100;
+        // Sophia's standard cannon projectile keeps one kind; its damage
+        // field encodes Normal / Hyper / Crusher as 1 / 2 / 3.
+        const blockDamage = pr.damage * 100;
         for (const hit of blockHits) hitBlockWithProjectile(state, hit.col, hit.row, blockDamage);
         spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
         state.projectiles.splice(i, 1);
