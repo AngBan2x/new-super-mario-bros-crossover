@@ -130,3 +130,10 @@ The goal is behavioral parity, not a visual approximation. The original source r
 - `Sophia.pressLftBtn()` / `pressRhtBtn()` are event-driven: they do not update `sophiaScaleX` while `sophiaUpBtn` is held or while the base label is fully `up`. A held horizontal direction does not replay a missed turn after the base has started returning to `diag`.
 - When a new horizontal press arrives during the return-to-horizontal `diag` pose, the original starts `BASE_TURN_TMR` but holds the base clip until `MOVE_PARTS_TMR` restores the horizontal registration. The port now tracks directional press edges, advances the 120ms turn timer behind the pose transition, and only renders the turn frame after the pose is horizontal.
 - Regression coverage verifies the frozen `diag` pose, deferred turn frame, full-`up` no-turn case, and the absence of a synthetic position offset.
+
+
+### Modern Sophia ItemBlock progression
+
+- In modern-upgrades mode, a second Mushroom now resolves through Sophia's original available-upgrade pool: hover, crusher, wall climb (then its replaceable ceiling-climb upgrade). Once those are owned, further Mushroom blocks grant missile or homing-missile ammunition, matching `StatManager.getRandomUpgrade()` / `maxTierUpgrades()`.
+- Classic-upgrades mode remains unchanged: the second Mushroom becomes Fire Flower and grants the classic Crusher / Wall Climb / Ceiling Climb / configured weapon bundle.
+- A deterministic regression test covers every stage and both ammo outcomes. Random choice remains injected through the resolver's default `Math.random`, matching the original random selection while keeping tests repeatable.
