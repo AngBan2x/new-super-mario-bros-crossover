@@ -132,3 +132,9 @@ La validación remota de GitHub Actions para `02b69f5` terminó correctamente: p
 Se contrastó `Sophia.enterPipeVert()` con el inicio de `pipeState` en el port. El original detiene el movimiento de ruedas, detiene temporizadores, fija la pose de ruedas de aterrizaje y coloca el chasis horizontal. El port conservaba el timer de salida de hover al iniciar la tubería; ahora se limpia esa transición y se detiene el ciclo de ruedas. El temporizador de rebote del chasis mantiene su fracción y se pausa durante `pipeState`.
 
 Se añadió una regresión que verifica la pose al entrar y la pausa del rebote durante el transporte. Validación local: 296 pruebas, TypeScript y build correctos.
+
+## Precondiciones de entrada a tuberías para Sophia
+
+Se alineó el chequeo de tuberías verticales y horizontales con `Sophia.enterPipeVert()`/`enterPipeHorz()` del original: Sophia no puede iniciar la entrada mientras está adherida a una pared/techo ni durante la transición de pared. Se añadieron cuatro casos de regresión que cubren ambas direcciones y ambos estados bloqueantes.
+
+Validación local: 300 pruebas, TypeScript y build correctos.

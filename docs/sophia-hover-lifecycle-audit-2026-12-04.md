@@ -67,3 +67,11 @@ CI para el cambio de bandera: ejecución `47406917691`, concluida con éxito (te
 En el port, el estado de tubería vertical se inicia después de la actualización de la física del frame. Se añadió el reset de `sophiaHoverExitTimer`, `sophiaHoverTransitionTimer`, `sophiaWheelTimer` y `walkFrame` al confirmar la entrada, para no conservar la pose `hoverTrans`/animación de ruedas dentro de la tubería. El temporizador de rebote del chasis conserva su fracción restante y queda pausado mientras `pipeState` está activo, reflejando `stopTimers()`.
 
 Se añadió una prueba que inicia con la transición de salida y rebote activos, comprueba la pose de ruedas al entrar y verifica que el rebote no avance durante el transporte. Validación local: 8 archivos, 296 pruebas; TypeScript y build correctos.
+
+## Elegibilidad para entrar en tuberías
+
+La implementación original de `Sophia.enterPipeVert()` y `Sophia.enterPipeHorz()` exige orientación inferior (`ROT_WALL_BOT`) y rechaza la transición mientras `ST_WALL_TRANS` está activa. El chequeo de tuberías del port solo exigía `onGround`, por lo que no reproducía explícitamente ambas precondiciones de Sophia.
+
+Se añadió una condición compartida para las dos direcciones: Sophia solo puede entrar si `getSophiaGeometry(p).orientation === 'floor'` y no hay transición de pared activa. Los demás personajes conservan su condición previa. Cuatro casos de regresión cubren tubería vertical/horizontal frente a adhesión a pared y frente a transición activa.
+
+Validación local: 8 archivos, 300 pruebas; TypeScript y build correctos.
