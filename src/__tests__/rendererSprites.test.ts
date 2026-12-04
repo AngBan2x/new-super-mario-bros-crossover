@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveEffectiveFrameLabel, resolveVisibleLayersForClip, SpriteClipDef } from '../engine/assets';
+import { getFlagpoleFlagFrame } from '../engine/renderer';
 
 describe('AS3 CustomMovieClip layer & subClip visibility parity', () => {
   it('hides Mario featherStg unless capeFeather is active on a valid feather frame', () => {
@@ -74,5 +75,16 @@ describe('AS3 CustomMovieClip layer & subClip visibility parity', () => {
       ],
     };
     expect(resolveEffectiveFrameLabel(mockClip, mockClip.frames[2])).toBe('crouch');
+  });
+});
+
+
+describe('original flagpole scenery animation', () => {
+  it('alternates Scenery.flag and flagEnd every 130ms', () => {
+    expect(getFlagpoleFlagFrame(0)).toBe('flag');
+    expect(getFlagpoleFlagFrame(0.129)).toBe('flag');
+    expect(getFlagpoleFlagFrame(0.13)).toBe('flagEnd');
+    expect(getFlagpoleFlagFrame(0.259)).toBe('flagEnd');
+    expect(getFlagpoleFlagFrame(0.26)).toBe('flag');
   });
 });

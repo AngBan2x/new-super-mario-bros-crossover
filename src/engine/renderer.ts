@@ -29,6 +29,11 @@ interface DrawEnv {
   gameBoyFilter: boolean;
 }
 
+/** Scenery.flag uses ANIM_SLOWEST_TMR (130ms) and alternates flag/flagEnd. */
+export function getFlagpoleFlagFrame(elapsedTime: number): 'flag' | 'flagEnd' {
+  return Math.floor(Math.max(0, elapsedTime) / 0.13) % 2 === 0 ? 'flag' : 'flagEnd';
+}
+
 export function renderGame(
   ctx: CanvasRenderingContext2D,
   state: GameState,
@@ -151,7 +156,7 @@ export function renderGame(
       ctx.arc(fp.x, fp.topY, 7, 0, Math.PI * 2);
       ctx.fill();
     }
-    const drewFlag = assets.drawClipFrame(ctx, 'Scenery', 'flag', fp.x - TILE_SIZE, fp.flagY, env);
+    const drewFlag = assets.drawClipFrame(ctx, 'Scenery', getFlagpoleFlagFrame(state.elapsedTime), fp.x - TILE_SIZE, fp.flagY, env);
     if (!drewFlag) {
       ctx.fillStyle = '#EF4444';
       ctx.fillRect(fp.x - TILE_SIZE, fp.flagY, 24, 14);

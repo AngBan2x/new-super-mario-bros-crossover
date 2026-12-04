@@ -244,3 +244,8 @@ This injector is a QA-only tool; it does not add pickups to campaign levels or a
 - Auditoría de seguimiento: aunque `SophiaBullet.setDir()` fijaba `scaleX=1`, `updateProjectiles()` volvía a modificar `facing` según `vx`. Se eliminó esa sobrescritura; ahora Homing solo cambia `rotationDeg`. Prueba de regresión: objetivo detrás, rotación 180°, `facing` permanece 1.
 - CI 47347891324 para `79ea935`: 8 archivos, 276 tests aprobados; TypeScript y build aprobados.
 - La caja visual no se dibuja desde `drawProjectile()` ni desde el fallback; si sigue presente en navegador, queda pendiente inspeccionar el alpha/mask de la imagen extraída de `SophiaBullet` con una captura del juego.
+
+
+### Animación de la bandera del mástil
+
+- `Scenery` original asigna `ANIM_SLOWEST_TMR` a `flag` y alterna `flag → flagEnd` cada 130 ms en `animate()`. El renderizador ya no deja el frame `flag` estático: usa ambos labels con esa cadencia. Regresión determinista añadida.
