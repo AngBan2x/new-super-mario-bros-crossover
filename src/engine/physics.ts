@@ -617,6 +617,13 @@ export function damagePlayer(state: GameState, sourceX?: number, forceKill = fal
   if (p.dead || p.goalState || p.pipeState) return;
   if (!forceKill && (p.invulnTimer > 0 || p.starTimer > 0 || state.activeCheats?.invincible)) return;
   p.sophiaJumpStartTimer = 0;
+  if (p.type === 'sophia') {
+    // Sophia.takeDamageStart() calls landOnGround(), which deactivates hover.
+    p.sophiaHovering = false;
+    p.sophiaHoverEngaged = false;
+    p.sophiaHoverTransitionTimer = 0;
+    p.sophiaJumpReleased = true;
+  }
 
   if (!forceKill && (p.powerTier > 0 || p.hp > 1)) {
     const previousPowerTier = p.powerTier;
