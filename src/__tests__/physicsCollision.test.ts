@@ -2175,7 +2175,7 @@ describe('Sophia secondary missile behavior', () => {
     expect(state.projectiles[0].rotationDeg).toBeCloseTo(expectedBearing);
   });
 
-  it('keeps its momentum while a homing missile is inactive and searching for a target', () => {
+  it('freezes an inactive homing missile while searching for a target, as SophiaBullet does', () => {
     const state = createTestState('sophia');
     state.projectiles.push({
       id: 'homing-inactive-coast', owner: 'player', kind: 'homing_missile',
@@ -2191,8 +2191,9 @@ describe('Sophia secondary missile behavior', () => {
     expect(state.projectiles[0].targetEnemyId).toBeUndefined();
     expect(state.projectiles[0].vx).toBe(100);
     expect(state.projectiles[0].vy).toBe(-20);
-    expect(state.projectiles[0].x).toBe(260);
-    expect(state.projectiles[0].y).toBe(398);
+    expect(state.projectiles[0].x).toBe(250);
+    expect(state.projectiles[0].y).toBe(400);
+    expect(state.projectiles[0].inactiveTimer).toBeCloseTo(0.1);
   });
 
   it('keeps a homing missile active beyond the generic projectile lifetime while its target remains valid', () => {
