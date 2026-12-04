@@ -397,3 +397,12 @@
 - Se modeló también engagedHover: al soltar salto, Sophia conserva las ruedas en el frame hover y la base en el offset vertical de hover; el primer uso pasa por hoverTrans durante 60 ms. Las ruedas permanecen en su X original al apuntar arriba mientras engagedHover está activo. En suelo puede reactivarse; en pared/techo no hasta aterrizar o desactivar el modo.
 
 - Regresión de bloques: prueba de bala normal que destruye ladrillo vacío y se consume; Triple Missile rompe el mismo bloque y permanece en vuelo por su penetración original. La prueba de ItemBlock verifica la activación de UPG_hover.
+
+
+## Sophia: latest playtest regressions addressed
+
+- Cancel the horizontal `BASE_TURN_TMR` when up-aim starts, matching `Sophia.sophiaPressUpBtn()`; a stale turn pose can no longer reappear after aim transition.
+- Restore the base's default vertical registration when airborne. The original stops `BASE_VERT_TMR` and resets `BASE_DEF_Y` after leaving support; the renderer no longer adds a permanent +2px fall offset.
+- Clear both held-key and previous-input state on blur/pagehide/hidden-tab transitions. If a browser loses keyup, Sophia now treats an unheld jump as released, stops hover, and can accept a new press after focus recovery.
+- The original level XML contains multiple pickup families, but Fire Flower and Sophia `UPG_*` / `REG_*` items are not standard contained items in the supplied SMB/Lost Levels/Special maps. The existing `#debug-pickups` QA injector exposes the complete Sophia pickup catalog without changing level data.
+- Regression tests cover turn cancellation, airborne base registration, focus-loss recovery, block impacts, projectile rotation, and pickup application. Latest branch changes are committed; a fresh CI run for the current head is still required before calling the revision verified. Manual visual comparison against the original SWF remains mandatory for 1:1 acceptance.
