@@ -1680,10 +1680,17 @@ describe('Sophia oriented jump integration', () => {
     player.onGround = false;
     player.y = 430;
     player.vy = 400;
+    player.upgrades.push('UPG_hover');
+    player.sophiaHovering = true;
+    player.sophiaHoverEngaged = true;
+    player.sophiaJumpReleased = false;
 
-    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput(), 0.05, NOOP_CALLBACKS);
 
     expect(player.onGround).toBe(true);
+    expect(player.sophiaHovering).toBe(false);
+    expect(player.sophiaHoverEngaged).toBe(false);
+    expect(player.sophiaJumpReleased).toBe(true);
     expect(player.sophiaLandingBounceTimer).toBeCloseTo(0.06, 6);
   });
 
