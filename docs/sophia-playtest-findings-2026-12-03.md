@@ -139,3 +139,11 @@ No declarar la animación 1:1 hasta completar esos pasos y hacer validación vis
 - engagedHover persiste después de soltar el botón: las ruedas quedan detenidas en hover, conservan el offset de base y no vuelven al ciclo de rodadura hasta aterrizar/desactivar. La primera activación usa hoverTrans 60 ms; apuntar arriba no acerca las ruedas si engagedHover está activo. Se respeta la restricción de reactivación en paredes/techo.
 
 - Se añadieron regresiones de impacto: bala normal rompe ladrillo vacío y desaparece; Triple Missile rompe el ladrillo y sigue atravesándolo; la prueba de ItemBlock comprueba que se active el upgrade contenido.
+
+
+### Follow-up: direction-change cancellation and focus-loss recovery
+
+- Rechecking `Sophia.sophiaPressUpBtn()` shows it explicitly stops `BASE_TURN_TMR` when up-aim starts. The web port now cancels an in-flight horizontal turn timer at that same transition, preventing a stale turn frame from appearing after the aim pose returns to horizontal.
+- The keyboard focus-loss path now clears both pressed keys and the previous input snapshot. Sophia also treats a non-held jump button as released even if the browser lost the corresponding keyup event; this stops hover and allows a fresh second press after focus returns.
+- Regression coverage includes turn cancellation during up-aim and hover release/re-engagement after focus loss.
+- Latest code changes require a fresh complete CI run and browser comparison. The visual placement of the turn frames and wheel/base registration remains an explicit manual acceptance item; no 1:1 claim is made before that check.
