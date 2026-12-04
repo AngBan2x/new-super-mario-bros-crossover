@@ -137,3 +137,8 @@ The goal is behavioral parity, not a visual approximation. The original source r
 - In modern-upgrades mode, a second Mushroom now resolves through Sophia's original available-upgrade pool: hover, crusher, wall climb (then its replaceable ceiling-climb upgrade). Once those are owned, further Mushroom blocks grant missile or homing-missile ammunition, matching `StatManager.getRandomUpgrade()` / `maxTierUpgrades()`.
 - Classic-upgrades mode remains unchanged: the second Mushroom becomes Fire Flower and grants the classic Crusher / Wall Climb / Ceiling Climb / configured weapon bundle.
 - A deterministic regression test covers every stage and both ammo outcomes. Random choice remains injected through the resolver's default `Math.random`, matching the original random selection while keeping tests repeatable.
+
+
+### Hover meter frame indexing correction
+
+- The asset renderer accepts one-based Flash frame numbers (`getFrame()` indexes `frames[frameNum - 1]`). `SophiaHoverBar.updateDisplay()` selects `hoverRemaining + 1`; the renderer now applies the same conversion and clamps to the nine original states (empty through full). Regression coverage checks all endpoints and an intermediate value.

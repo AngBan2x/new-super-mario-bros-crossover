@@ -14,6 +14,11 @@ export function getSophiaWheelFrameDelay(speed: number, inWater = false): number
   return 0.045;
 }
 
+/** SophiaHoverBar.updateDisplay() selects Flash frame hoverRemaining + 1. */
+export function getSophiaHoverBarFrame(hoverFuel: number): number {
+  return Math.max(0, Math.min(8, Math.floor(hoverFuel))) + 1;
+}
+
 export interface SophiaRenderPose {
   baseFrame: string;
   frontWheelFrame: string;

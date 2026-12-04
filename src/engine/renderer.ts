@@ -15,7 +15,7 @@ import {
   TileData,
 } from '../types';
 import { assets } from './assets';
-import { getSophiaRenderPose, getSophiaRenderTransform } from './sophia';
+import { getSophiaHoverBarFrame, getSophiaRenderPose, getSophiaRenderTransform } from './sophia';
 
 interface DrawEnv {
   charId: HeroEntity['type'];
@@ -376,7 +376,7 @@ export function renderGame(
     state.mode !== 'title' &&
     state.mode !== 'editor'
   ) {
-    assets.drawClipFrame(ctx, 'SophiaHoverBar', Math.max(0, Math.min(8, Math.round(p.hoverFuel))), 30, 100, env);
+    assets.drawClipFrame(ctx, 'SophiaHoverBar', getSophiaHoverBarFrame(p.hoverFuel), 30, 100, env);
   }
 
   // 16. Game Boy tint / CRT Scanline overlay
