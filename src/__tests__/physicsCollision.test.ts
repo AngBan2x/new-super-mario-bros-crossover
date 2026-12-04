@@ -2679,7 +2679,7 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(player.sophiaAimUpProgress).toBe(1 / 3);
   });
 
-  it('holds the diag pose while a direction turn advances behind the up-aim transition', () => {
+  it('keeps the diag pose visible while the stopped base turn timer advances', () => {
     const state = createTestState('sophia');
     const player = state.player;
     player.sophiaAimUpProgress = 1 / 3;
@@ -2691,7 +2691,7 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(player.sophiaTurnTimer).toBeCloseTo(0.12 - 1 / 60, 5);
     expect(player.facing).toBe(-1);
     expect(player.sophiaScaleX).toBe(-1);
-    expect(getSophiaRenderPose(player, 0).baseFrame).toBe('turnStart');
+    expect(getSophiaRenderPose(player, 0).baseFrame).toBe('diag');
 
     player.sophiaAimUpProgress = 0;
     expect(getSophiaRenderPose(player, 0).baseFrame).toBe('turnStart');
