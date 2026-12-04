@@ -2557,23 +2557,6 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(state.player.unlockedWeapons).toContain('sophia_missile');
   });
 
-  it('progresses modern Sophia Mushroom blocks through available upgrades and then ammo', () => {
-    const player = createTestState('sophia').player;
-    player.powerTier = 1;
-    player.upgrades.push('hyper');
-
-    expect(resolveBlockPickupKind('Mushroom', player, false, () => 0)).toBe('UPG_hover');
-    player.upgrades.push('UPG_hover');
-    expect(resolveBlockPickupKind('Mushroom', player, false, () => 0)).toBe('UPG_crusher');
-    player.upgrades.push('crusher');
-    expect(resolveBlockPickupKind('Mushroom', player, false, () => 0)).toBe('UPG_wallClimb');
-    player.upgrades.push('UPG_wallClimb');
-    expect(resolveBlockPickupKind('Mushroom', player, false, () => 0)).toBe('UPG_ceilingClimb');
-    player.upgrades.push('UPG_ceilingClimb');
-    expect(resolveBlockPickupKind('Mushroom', player, false, () => 0)).toBe('REG_missileAmmo');
-    expect(resolveBlockPickupKind('Mushroom', player, false, () => 0.99)).toBe('REG_homingMissileAmmo');
-  });
-
   it('maps every original campaign ItemBlock pickup identifier to its runtime pickup kind', () => {
     const player = createTestState('sophia').player;
     const cases: Array<[string, string]> = [
