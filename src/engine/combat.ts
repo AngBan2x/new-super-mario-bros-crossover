@@ -1004,10 +1004,10 @@ export function updateProjectiles(state: GameState, dt: number): void {
   for (let i = state.projectiles.length - 1; i >= 0; i--) {
     const pr = state.projectiles[i];
     pr.age += dt;
-    if (pr.kind !== 'homing_missile' && pr.age >= pr.maxAge) {
-      if (pr.kind === 'sophia_missile') {
-        spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
-      }
+    // Sophia's normal missile has no source-side age timer; it is destroyed by
+    // brick collision or when it leaves the screen. Only homing missiles use
+    // their dedicated two-second inactive expiry timer.
+    if (pr.kind !== 'homing_missile' && pr.kind !== 'sophia_missile' && pr.age >= pr.maxAge) {
       if (pr.kind === 'morph_bomb' || pr.kind === 'link_bomb') {
         triggerBombExplosion(state, pr);
       }
@@ -1116,32 +1116,20 @@ export function updateProjectiles(state: GameState, dt: number): void {
       pr.kind === 'bowser_fire' ||
       pr.kind === 'enemy_hammer';
 
-    if (pr.kind === 'sophia_missile' || pr.kind === 'homing_missile') {
-      // SophiaBullet.hitGround() destroys the projectile in both active and
-      // inactive states; deactivation only changes homing and off-screen updates.
-      // All SophiaBullet variants collide with HT_GROUND_NON_BRICK. Homing
-      // Missiles alone remove HT_BRICK, while Triple Missiles still damage it.
+    if (pr.kind === 'sophia_missile') {
+      // SH_MISSILE inherits Projectile's HT_BRICK registration, but unlike
+      // non-missile SophiaBullet variants it does not register HT_GROUND_NON_BRICK.
+      // Homing missiles remove HT_BRICK too, so neither missile collides with
+      // ordinary solid terrain; only the triple missile interacts with blocks.
       const boxLeft = pr.x - pr.width / 2;
       const boxTop = pr.y - pr.height / 2;
-      const tileHits = findOverlappingSolidTiles(state, boxLeft, boxTop, pr.width, pr.height);
-      const brickHits = pr.kind === 'sophia_missile'
-        ? tileHits.filter(hit => {
-            const tile = state.tiles[hit.row]?.[hit.col];
-            return tile?.kind === 'brick' || tile?.kind === 'qblock';
-          })
-        : [];
-      const hitNonBrickGround = tileHits.some(hit => {
-        const tile = state.tiles[hit.row]?.[hit.col];
-        return tile?.kind !== 'brick' && (tile?.kind !== 'qblock' || tile.used);
-      });
+      const brickHits = findOverlappingSolidTiles(state, boxLeft, boxTop, pr.width, pr.height)
+        .filter(hit => {
+          const tile = state.tiles[hit.row]?.[hit.col];
+          return tile?.kind === 'brick' || tile?.kind === 'qblock';
+        });
       if (brickHits.length > 0) {
         for (const hit of brickHits) hitBlockWithProjectile(state, hit.col, hit.row, 400);
-        spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
-        state.projectiles.splice(i, 1);
-        continue;
-      }
-      if (hitNonBrickGround) {
-        spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
         state.projectiles.splice(i, 1);
         continue;
       }

@@ -2315,7 +2315,7 @@ describe('Sophia secondary missile behavior', () => {
     expect(state.tiles[12][6].broken).toBeUndefined();
   });
 
-  it('makes homing missiles explode on ordinary non-Brick ground', () => {
+  it('lets homing missiles pass through ordinary non-Brick ground', () => {
     const state = createTestState('sophia');
     const target = makeEnemy('goomba', 400, 420);
     state.enemies.push(target);
@@ -2330,11 +2330,11 @@ describe('Sophia secondary missile behavior', () => {
 
     updateProjectiles(state, 1 / 60);
 
-    expect(state.projectiles).toHaveLength(0);
-    expect(state.effects.some(effect => effect.kind === 'explosion')).toBe(true);
+    expect(state.projectiles).toHaveLength(1);
+    expect(state.effects.some(effect => effect.kind === 'explosion')).toBe(false);
   });
 
-  it('makes Triple Missiles explode on ordinary non-Brick ground', () => {
+  it('lets Triple Missiles pass through ordinary non-Brick ground', () => {
     const state = createTestState('sophia');
     state.tiles[12][5] = makeTile('ground');
     state.projectiles.push({
@@ -2347,9 +2347,9 @@ describe('Sophia secondary missile behavior', () => {
 
     updateProjectiles(state, 1 / 60);
 
-    expect(state.projectiles).toHaveLength(0);
+    expect(state.projectiles).toHaveLength(1);
     expect(state.tiles[12][5].broken).toBeUndefined();
-    expect(state.effects.some(effect => effect.kind === 'explosion')).toBe(true);
+    expect(state.effects.some(effect => effect.kind === 'explosion')).toBe(false);
   });
 
   it('does not spend homing missile ammo when no eligible enemy is visible', () => {

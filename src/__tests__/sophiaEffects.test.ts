@@ -161,3 +161,106 @@ describe('SophiaExplosion timeline', () => {
     expect(state.effects).toHaveLength(0);
   });
 });
+
+
+describe('Sophia normal missile lifetime', () => {
+  it('does not expire an on-screen triple missile by age alone', () => {
+    const projectile = {
+      id: 'triple-missile-lifetime',
+      kind: 'sophia_missile',
+      x: 100,
+      y: 100,
+      vx: 0,
+      vy: 0,
+      width: 24,
+      height: 14,
+      damage: 3,
+      facing: 1,
+      age: 2.7,
+      maxAge: 2.8,
+      bounces: 0,
+      gravityScale: 0,
+      properties: [],
+      missileAxis: 'x',
+      missileDirection: 1,
+    };
+    const state = {
+      player: createHeroEntity('sophia', 0, 500, 400),
+      enemies: [],
+      projectiles: [projectile],
+      cameraX: 0,
+      cameraY: 0,
+      worldWidth: 640,
+      worldHeight: 480,
+      rows: 15,
+      cols: 20,
+      effects: [],
+      tiles: Array.from({ length: 15 }, () =>
+        Array.from({ length: 20 }, () => ({
+          kind: 'empty', broken: false, hidden: false, revealed: false,
+        }))
+      ),
+    } as unknown as GameState;
+
+    updateProjectiles(state, 0.2);
+
+    expect(state.projectiles).toContain(projectile);
+    expect(projectile.age).toBeCloseTo(2.9);
+    expect(projectile.x).toBeGreaterThan(100);
+  });
+});
+
+
+describe('Sophia missile terrain registrations', () => {
+  const makeState = (projectile: Record<string, unknown>) => ({
+    player: createHeroEntity('sophia', 0, 500, 400),
+    enemies: [],
+    projectiles: [projectile],
+    cameraX: 0,
+    cameraY: 0,
+    worldWidth: 640,
+    worldHeight: 480,
+    rows: 15,
+    cols: 20,
+    effects: [],
+    tiles: Array.from({ length: 15 }, (_, row) =>
+      Array.from({ length: 20 }, (_, col) => ({
+        kind: row === 3 && col === 3 ? 'solid' : 'empty',
+        broken: false,
+        hidden: false,
+        revealed: false,
+      }))
+    ),
+  } as unknown as GameState);
+
+  it('lets a triple missile pass through non-brick ground', () => {
+    const projectile = {
+      id: 'triple-missile-solid-ground', kind: 'sophia_missile',
+      x: 110, y: 110, vx: 0, vy: 0, width: 24, height: 14,
+      damage: 3, facing: 1, age: 0, maxAge: 2.8, bounces: 0,
+      gravityScale: 0, properties: [], missileAxis: 'x', missileDirection: 1,
+    };
+    const state = makeState(projectile);
+
+    updateProjectiles(state, 1 / 60);
+
+    expect(state.projectiles).toContain(projectile);
+    expect(projectile.x).toBeGreaterThan(110);
+  });
+
+  it('lets a homing missile pass through non-brick ground', () => {
+    const projectile = {
+      id: 'homing-missile-solid-ground', kind: 'homing_missile',
+      x: 110, y: 110, vx: 0, vy: 0, width: 18, height: 18,
+      damage: 1, facing: 1, age: 0, maxAge: 12, bounces: 0,
+      gravityScale: 0, properties: [], missileSpeed: 0,
+      inactiveTimer: 0,
+    };
+    const state = makeState(projectile);
+
+    updateProjectiles(state, 1 / 60);
+
+    expect(state.projectiles).toContain(projectile);
+    expect(projectile.inactiveTimer).toBeCloseTo(1 / 60);
+  });
+});

@@ -39,7 +39,7 @@ These are coverage gaps, not assertions that the implementation is necessarily w
 3. **Input mapping:** simultaneous opposing inputs, direction change while aiming up, release order, focus loss, and wall/ceiling remapping. Include keyboard and gamepad snapshots.
 4. **Hover timer phase:** partial timer progress across hover activation/deactivation, landing, water, star power, infinite-ammo mode, and game pause; verify no extra unit is drained or gained.
 5. **Rendering lifecycle:** chassis/wheel frame phase, back-wheel one-frame lag, turn transition registration, aim-up 50 ms reposition steps, hover flame alternation, recolor isolation, and foreground HUD visibility.
-6. **Projectile lifecycle:** normal/triple/homing muzzle origins on all four surfaces; target eligibility and reacquisition; inactive 2 s expiry; collisions with enemies, terrain and interactive blocks; projectile clipping/transparent edges.
+6. **Projectile lifecycle:** normal/triple/homing muzzle origins on all four surfaces; target eligibility and reacquisition; inactive 2 s expiry; exact `HT_BRICK`/`HT_GROUND_NON_BRICK` registrations; enemy and interactive-block interactions; projectile clipping/transparent edges.
 7. **Ammo lifecycle:** pickup quantities, maximum caps, random-drop selection, classic-upgrade conversion, weapon switching, and empty-ammo fallback.
 8. **Goal sequence:** flagpole contact at multiple mast heights and from each surface/hover state; detach, slide, flag movement, delay, auto-walk, gravity restoration, and music transition.
 
@@ -49,7 +49,7 @@ These are coverage gaps, not assertions that the implementation is necessarily w
 
 A second inspection of `SophiaBullet.as` together with `AnimatedObject.updateObj()` and `LevObj.updateLoc()` corrects the earlier interpretation in this document. `deactivateMissile()` sets `updateOffScreen=false`, not a global update freeze. On-screen `updateObj()` continues to run and `updateLoc()` integrates `nx += vx*dt; ny += vy*dt`; only off-screen updates are disabled. The 2,000 ms timer controls expiry, and `reactivateMissile()` restores active homing if a target becomes available.
 
-The previous TypeScript implementation incorrectly kept the missile stationary throughout the inactive window. It now preserves the last velocity and continues integrating position while on-screen, retains the original ground-collision callback in both active and inactive states, and expires after the original two-second window. This matches the source's distinction between on-screen movement and off-screen update suppression; `hitGround()` is not gated by missile state.
+The previous TypeScript implementation incorrectly kept the missile stationary throughout the inactive window. It now preserves the last velocity and continues integrating position while on-screen, and expires after the original two-second window. A separate collision-registration check confirmed that homing missiles remove `HT_BRICK` and never register `HT_GROUND_NON_BRICK`; therefore they pass through terrain in both active and inactive states. The port now skips tile collision for homing missiles.
 
 Regression: the inactive-missile test now asserts retained velocity, cleared target, advancing timer, and on-screen coasting.
 
@@ -65,7 +65,11 @@ The original `Sophia.movePlayer()` contains vertical swim acceleration (`AY_WATE
 
 The integration tests account for update order: neutral sink and Down acceleration may affect the player before the delayed jump segment begins. Coverage verifies the normal-water cap (190), wall-climb cap (80), directional drag, neutral sink, and grounded/jump-rise exclusions. The previous report that water movement was absent, and the later claim that the 190 cap was wall-only, are both superseded by this source comparison.
 
-The previous statement that inactive homing missiles freeze is also superseded by the source-based correction above.
+### Triple Missile lifetime — source timer audit
+
+`SophiaBullet` only creates `missileExpireTmr` when a homing missile is deactivated. Normal `SH_MISSILE` projectiles have no age-based expiry; they are removed by ground collision or the inherited off-screen lifecycle. The port previously removed them after the arbitrary `maxAge=2.8s`, which shortened their lifetime on long, unobstructed paths. The age-expiry check now excludes `sophia_missile`; a regression keeps an on-screen missile alive beyond 2.8 seconds while it continues moving.
+
+The previous statement that inactive homing missiles freeze is superseded by the source-based correction above.
 
 
 ### Vertical wall transition matrix — coverage expansion
@@ -87,3 +91,14 @@ Commit:
 ## Exit criteria
 
 Do not claim 1:1 parity until each review gap has either (a) a source-backed implementation comparison plus deterministic regression coverage, or (b) an explicit manual acceptance result against the original game. Keep manual visual/audio/control checks distinct from automated CI evidence.
+
+
+### Missile terrain registrations — collision matrix corrected
+
+`Projectile` registers `HT_ENEMY` and `HT_BRICK` by default. `SophiaBullet` adds `HT_GROUND_NON_BRICK` and `HT_PLATFORM` only when `missile == false`. Thus:
+
+- `SH_MISSILE` (Triple Missile) retains `HT_BRICK`, so it can hit interactive blocks, but it does not register ordinary ground/platform collisions.
+- `SH_HOMING_MISSILE` removes `HT_BRICK` and, because it is a missile, never adds `HT_GROUND_NON_BRICK` or `HT_PLATFORM`; it collides with enemies but passes through all terrain, whether active or inactive.
+- Basic/Hyper/Crusher shots register both brick and non-brick ground interactions and retain their separate impact behavior.
+
+The port previously treated both missile kinds as terrain-colliding projectiles. It now checks only brick/qblock tiles for Triple Missiles and skips tile collision entirely for Homing Missiles. Regressions cover homing-vs-brick, homing-vs-ground, triple-vs-ground, and Triple Missile block damage/penetration.
