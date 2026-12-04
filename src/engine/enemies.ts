@@ -140,6 +140,42 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
     state.stopwatchTimer = Math.max(0, state.stopwatchTimer - dt);
   }
 
+  // HammerWeapon.as is a 10-second attached projectile. It alternates
+  // above/side poses every 75ms and kills any enemy touching its hitbox.
+  if ((p.hammerWeaponTimer ?? 0) > 0) {
+    p.hammerWeaponTimer = Math.max(0, (p.hammerWeaponTimer ?? 0) - dt);
+    p.hammerWeaponFrameTimer = (p.hammerWeaponFrameTimer ?? 0.075) - dt;
+    if (p.hammerWeaponFrameTimer <= 0) {
+      p.hammerWeaponPose = p.hammerWeaponPose === 'above' ? 'side' : 'above';
+      p.hammerWeaponFrameTimer += 0.075;
+    }
+    if (!p.dead && !p.pipeState && p.goalState?.phase !== 'sliding') {
+      const hammerX = p.hammerWeaponPose === 'above'
+        ? p.x
+        : p.x + p.facing * p.width / 2;
+      const hammerY = p.hammerWeaponPose === 'above'
+        ? p.y - p.height
+        : p.y - 16;
+      const hammerLeft = hammerX - 16;
+      const hammerTop = hammerY - 16;
+      for (const enemy of [...state.enemies]) {
+        if (enemy.state === 'dead' || enemy.state === 'squished') continue;
+        const enemyLeft = enemy.x - enemy.width / 2;
+        const enemyTop = enemy.y - enemy.height;
+        if (
+          hammerLeft < enemyLeft + enemy.width &&
+          hammerLeft + 32 > enemyLeft &&
+          hammerTop < enemyTop + enemy.height &&
+          hammerTop + 32 > enemyTop
+        ) {
+          damageEnemy(state, enemy, 999999, ['pierce_always', 'pierce_armor'], p.x);
+        }
+      }
+    }
+  } else {
+    p.hammerWeaponTimer = 0;
+  }
+
   // Update FireBars (active even during stopwatch? AS3 stops enemies only)
   for (const fb of state.fireBars) {
     if (!frozenAll) {
