@@ -132,11 +132,12 @@ The goal is behavioral parity, not a visual approximation. The original source r
 - Regression coverage verifies the frozen `diag` pose, deferred turn frame, full-`up` no-turn case, and the absence of a synthetic position offset.
 
 
-### Mushroom blocks versus random/full-powerup upgrades
+### Modern Sophia Mushroom ItemBlock progression
 
-- Re-reading `Character.hitPickup()`, `Mushroom.transferStoredUpgrades()`, and `StatManager.getRandomUpgrade()` corrected the earlier assumption: an ordinary modern Mushroom block does not call `getRandomUpgrade()` for each duplicate pickup. It restores stored upgrades after damage when present, then performs the Mushroom power-state transition.
-- `getRandomUpgrade()` is used by `Character.hitRandomUpgrade()` in full-powerup flows. The port therefore keeps ordinary modern duplicate Mushrooms as Mushrooms; classic Sophia's duplicate Mushroom becomes Fire Flower only under the classic-upgrade rules.
-- The debug pickup fixture exposes `UPG_*` and `REG_*` items directly for QA without changing original campaign block contents.
+- `Brick.addObj(IT_MUSHROOM_RED)` calls `Pickup.generateNextUpgrade()`, which delegates to `StatManager.getRandomUpgrade()`. This is the ordinary red Mushroom ItemBlock path, not only a stored/full-powerup path.
+- Modern Sophia's available pool is offered without repeats: hover, crusher, wall climb, then the replaceable ceiling-climb upgrade. Once those upgrades are owned, the original max-tier pool returns missile or homing-missile ammunition.
+- Classic-upgrades mode converts a duplicate Mushroom into Fire Flower and grants the classic Crusher / Wall Climb / Ceiling Climb / configured-weapon bundle.
+- The port's resolver accepts an injected random function for deterministic tests while defaulting to `Math.random` in play.
 
 
 ### Hover meter frame indexing correction
