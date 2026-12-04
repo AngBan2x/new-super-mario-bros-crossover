@@ -2017,6 +2017,7 @@ describe('Sophia oriented jump integration', () => {
   it('keeps Sophia gravity disabled and enforces the original 190px/s water speed cap', () => {
     const player = createHeroEntity('sophia', 0, 240, 300);
     player.inWater = true;
+    player.sophiaVertical = false;
     player.onGround = false;
     player.vy = 300;
 

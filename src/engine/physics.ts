@@ -41,7 +41,9 @@ export function updateSophiaWaterMovement(player: HeroEntity, input: Pick<InputS
     player.y += 1;
   }
 
-  player.vy = Math.max(-190, Math.min(190, player.vy));
+  // Sophia.enterWater() assigns VY_MAX_WATER=190, or 80 while ST_CLIMB.
+  const waterSpeedLimit = player.wallClinging ? 80 : 190;
+  player.vy = Math.max(-waterSpeedLimit, Math.min(waterSpeedLimit, player.vy));
 }
 
 export function aabbOverlap(

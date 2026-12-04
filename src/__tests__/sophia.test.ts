@@ -1192,9 +1192,10 @@ describe('Sophia wheel phase synchronization', () => {
 
 
 describe('Sophia underwater movement', () => {
-  it('accelerates vertically at 900px/s² and applies the 190px/s cap on the floor', () => {
+  it('accelerates vertically at 900px/s² and applies the 190px/s cap while swimming on the floor', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
     player.inWater = true;
+    player.sophiaVertical = false;
     player.vy = 180;
 
     updateSophiaWaterMovement(player, { ...EMPTY_INPUT, down: true }, 1 / 60);
@@ -1228,5 +1229,17 @@ describe('Sophia underwater movement', () => {
     player.jumpRise = true;
     updateSophiaWaterMovement(player, { ...EMPTY_INPUT, up: true }, 1 / 60);
     expect(player.vy).toBe(40);
+  });
+
+  it('uses the original 80px/s cap while wall-climbing underwater', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.inWater = true;
+    player.wallClinging = true;
+    player.onGround = false;
+    player.vy = 100;
+
+    updateSophiaWaterMovement(player, { ...EMPTY_INPUT, down: true }, 1 / 60);
+
+    expect(player.vy).toBe(80);
   });
 });
