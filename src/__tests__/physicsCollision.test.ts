@@ -3078,6 +3078,7 @@ describe('Sophia hover recharge timer parity', () => {
     player.jumpsRemaining = 0;
     player.sophiaHoverEngaged = true;
     player.sophiaJumpReleased = true;
+    player.upgrades.push('UPG_hover');
     player.hoverFuel = 4;
     player.sophiaHoverRechargeTimer = 1;
 
