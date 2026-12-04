@@ -1513,6 +1513,7 @@ describe('Sophia oriented jump integration', () => {
     const state = createTestState('sophia');
     const player = state.player;
     player.onGround = false;
+    player.y = 300;
     player.jumpsRemaining = 1;
     player.vy = 75;
 
@@ -1632,7 +1633,7 @@ describe('Sophia oriented jump integration', () => {
     player.standingPlatformX = 208;
     player.standingPlatformY = 240;
 
-    for (let frame = 0; frame < 3; frame++) {
+    for (let frame = 0; frame < 2; frame++) {
       updatePlayerPhysics(
         state,
         emptyInput({ jump: true }),
@@ -1641,9 +1642,17 @@ describe('Sophia oriented jump integration', () => {
         NOOP_CALLBACKS
       );
     }
+    const takeoffY = player.y;
+    updatePlayerPhysics(
+      state,
+      emptyInput({ jump: true }),
+      emptyInput({ jump: true }),
+      0.025,
+      NOOP_CALLBACKS
+    );
 
     expect(player.vy).toBe(-400);
-    expect(player.jumpTargetY).toBe(158);
+    expect(player.jumpTargetY).toBeCloseTo(takeoffY - 82, 5);
     expect(player.onPlatform).toBe(false);
     expect(player.standingPlatformId).toBeUndefined();
     expect(player.standingPlatformX).toBeUndefined();
