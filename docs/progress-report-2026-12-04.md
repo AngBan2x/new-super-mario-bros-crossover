@@ -126,3 +126,9 @@ La revisión de `Sophia.slideDownFlagPole()` detectó que el original desactiva 
 La regresión existente de contacto con bandera ahora inicia con Sophia en hover y comprueba la limpieza inmediata de ambos estados y el comienzo de la transición de salida de 60 ms.
 
 La validación remota de GitHub Actions para `02b69f5` terminó correctamente: pruebas, TypeScript y build (`47406917691`). La verificación local también pasó: lint, build, extracción de assets (573 imágenes, 189 clips, 12 sonidos, 3 campañas) y `git diff --check`.
+
+## Entrada vertical de Sophia en tuberías
+
+Se contrastó `Sophia.enterPipeVert()` con el inicio de `pipeState` en el port. El original detiene el movimiento de ruedas, detiene temporizadores, fija la pose de ruedas de aterrizaje y coloca el chasis horizontal. El port conservaba el timer de salida de hover al iniciar la tubería; ahora se limpia esa transición y se detiene el ciclo de ruedas. El temporizador de rebote del chasis mantiene su fracción y se pausa durante `pipeState`.
+
+Se añadió una regresión que verifica la pose al entrar y la pausa del rebote durante el transporte. Validación local: 296 pruebas, TypeScript y build correctos.

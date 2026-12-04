@@ -59,3 +59,11 @@ Se adelantó `deactivateSophiaHover()` al punto exacto en que se detecta el cont
 Validación: 8 archivos, 295 pruebas.
 
 CI para el cambio de bandera: ejecución `47406917691`, concluida con éxito (tests, type-check y build). Validación local adicional: lint, build, `extract:check` y `git diff --check` correctos.
+
+## Entrada en tubería vertical
+
+`Sophia.enterPipeVert()` en el original rechaza la entrada si Sophia no está en orientación de suelo o está en transición de pared; si la acepta, detiene la animación de ruedas y todos los temporizadores, fija las ruedas en la pose de aterrizaje y fuerza el chasis horizontal antes de delegar el movimiento de tubería a `Character.enterPipeVert()`.
+
+En el port, el estado de tubería vertical se inicia después de la actualización de la física del frame. Se añadió el reset de `sophiaHoverExitTimer`, `sophiaHoverTransitionTimer`, `sophiaWheelTimer` y `walkFrame` al confirmar la entrada, para no conservar la pose `hoverTrans`/animación de ruedas dentro de la tubería. El temporizador de rebote del chasis conserva su fracción restante y queda pausado mientras `pipeState` está activo, reflejando `stopTimers()`.
+
+Se añadió una prueba que inicia con la transición de salida y rebote activos, comprueba la pose de ruedas al entrar y verifica que el rebote no avance durante el transporte. Validación local: 8 archivos, 296 pruebas; TypeScript y build correctos.
