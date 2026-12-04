@@ -2658,7 +2658,7 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(player.sophiaTurnTimer).toBeCloseTo(0.12 - 1 / 60, 5);
     expect(player.facing).toBe(-1);
     expect(player.sophiaScaleX).toBe(-1);
-    expect(getSophiaRenderPose(player, 0).baseFrame).toBe('diag');
+    expect(getSophiaRenderPose(player, 0).baseFrame).toBe('turnStart');
 
     player.sophiaAimUpProgress = 0;
     expect(getSophiaRenderPose(player, 0).baseFrame).toBe('turnStart');
