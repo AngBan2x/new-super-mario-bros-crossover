@@ -1177,6 +1177,11 @@ export function updatePlayerPhysics(
   const moveDir = p.goalState?.phase === 'walking'
     ? 1
     : (directionalInput.right ? 1 : 0) - (directionalInput.left ? 1 : 0);
+  if (p.type === 'sophia' && directionalInput.up && (p.sophiaTurnTimer ?? 0) > 0) {
+    // Sophia.sophiaPressUpBtn() stops BASE_TURN_TMR before holding the diag pose.
+    // Do not let a stale horizontal turn reappear when the aim transition ends.
+    p.sophiaTurnTimer = 0;
+  }
   if (moveDir !== 0 && !p.wallClinging) {
     if (p.type === 'sophia') {
       // Sophia.pressLft/RhtBtn() does not change scaleX while aiming up.
