@@ -10,6 +10,7 @@ function makeState(powerupMode: 'modern' | 'classic' = 'modern'): GameState {
   return {
     player: createHeroEntity('sophia', 0, 100, 100),
     pickups: [],
+    effects: [],
     settingsSnapshot: { powerupMode },
   } as unknown as GameState;
 }
