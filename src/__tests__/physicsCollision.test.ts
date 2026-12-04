@@ -2411,6 +2411,46 @@ describe('Sophia missile infinite-ammo cheat', () => {
 });
 
 
+describe('Sophia wall-transition input lock', () => {
+  it('does not move, turn, or change aim while the original wall-transfer clip is playing', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.upgrades.push('UPG_wallClimb');
+    setSophiaGeometry(player, 'floor', 'floor', 1, false);
+    player.facing = 1;
+    player.aimX = 1;
+    player.aimY = 0;
+
+    const plan = startSophiaWallTransition(
+      player,
+      'left-wall',
+      { left: 100, top: 100, right: 132, bottom: 132 },
+      false,
+      1,
+      8
+    );
+    expect(plan).not.toBeNull();
+    const before = {
+      x: player.x,
+      y: player.y,
+      facing: player.facing,
+      aimX: player.aimX,
+      aimY: player.aimY,
+    };
+
+    updatePlayerPhysics(state, emptyInput({ left: true }), emptyInput(), 0.01, NOOP_CALLBACKS);
+
+    expect(player.sophiaWallTransitionActive).toBe(true);
+    expect(player.x).toBe(before.x);
+    expect(player.y).toBe(before.y);
+    expect(player.vx).toBe(0);
+    expect(player.vy).toBe(0);
+    expect(player.facing).toBe(before.facing);
+    expect(player.aimX).toBe(before.aimX);
+    expect(player.aimY).toBe(before.aimY);
+  });
+});
+
 describe('Sophia flagpole sequence', () => {
   it('keeps the inherited left-edge pole anchor and right-facing pose', () => {
     const state = createTestState('sophia');
