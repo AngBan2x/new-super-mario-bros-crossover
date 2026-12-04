@@ -475,3 +475,6 @@
 - Se añadió una regresión de contacto de bandera desde el HRect de Sophia, otra de descenso independiente de personaje/bandera, y cobertura para interrupción del salto desde techo y turn frames durante retorno de apuntado.
 - El commit posterior `ca8ff5b` ajusta el ancho del trigger a 12px; pendiente confirmar su CI.
 - La inversión de movimiento mientras se apunta arriba se conserva deliberadamente: el AS3 establece el botón tangencial antes de ignorar el cambio de facing, y `movePlayer()` sigue moviendo el vehículo en esa dirección. No se cambia ese comportamiento porque sería una desviación del original.
+
+- Wall-to-wall reattachment now follows `Sophia.activateAttachToWall()`: 8px inverted offset at the target block bottom, preserved tangential velocity, side-specific X anchor and original scale flip; the adjacent tile must be clear. Regression coverage includes the contact geometry.
+- CI 47346958220 for `f0df584`: 8 test files, 275 tests passed; TypeScript and production build passed.
