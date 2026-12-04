@@ -478,3 +478,5 @@
 
 - Wall-to-wall reattachment now follows `Sophia.activateAttachToWall()`: 8px inverted offset at the target block bottom, preserved tangential velocity, side-specific X anchor and original scale flip; the adjacent tile must be clear. Regression coverage includes the contact geometry.
 - CI 47346958220 for `f0df584`: 8 test files, 275 tests passed; TypeScript and production build passed.
+
+- Se revalidó `SophiaBullet.setDir()`: los disparos Normal/Hyper/Crusher comparten orientación por superficie; Triple conserva su orientación de lanzamiento y Homing fuerza `scaleX=1` y rota hacia el objetivo. El renderizador no dibuja cajas de depuración para misiles; cualquier caja que persista necesita inspección visual del alpha/mask de `SophiaBullet`.
