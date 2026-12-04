@@ -443,3 +443,5 @@
 - Homing Missile solo elimina `HT_BRICK`; no elimina `HT_GROUND_NON_BRICK`. Por tanto ignora ladrillos activos, pero impacta suelo y bloques ya deshabilitados.
 - Triple Missile sí registra `HT_BRICK`, aplica 400 de daño y termina al deshabilitar el ladrillo; también termina al tocar suelo normal. Se eliminaron las expectativas anteriores de penetración del terreno.
 - CI run 47246009525 para `a2bd632b8a`: 8 archivos de pruebas, 262 tests aprobados; TypeScript y build aprobados (1,693 módulos).
+
+- Animación de giro: se alineó el temporizador de dos pasos de 60 ms con `MOVE_PARTS_TMR`. Al cambiar de dirección mientras Sophia vuelve de apuntar arriba, el frame se recupera según el `currentCount` original: `turnStart → turn-2 → horz`, sin prolongar un frame extra. CI 47246446383: 263 tests, TypeScript y build aprobados.

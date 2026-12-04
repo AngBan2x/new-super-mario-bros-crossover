@@ -186,3 +186,9 @@ This injector is a QA-only tool; it does not add pickups to campaign levels or a
 - `SophiaBullet.hitGround()` aplica explosión y destrucción si el objeto no es un Brick activo. Homing Missile solo quita `HT_BRICK`, no `HT_GROUND_NON_BRICK`; por tanto no atraviesa suelo normal ni bloques deshabilitados.
 - Triple Missile también colisiona con suelo normal; en Brick activo aplica 400 de daño y termina al romperlo/deshabilitarlo. Se añadieron pruebas para ambos casos y para Homing Missile ignorando únicamente Brick activo.
 - CI run 47246009525: 262 tests aprobados, TypeScript y build de producción aprobados.
+
+
+### Sincronización de los frames de giro
+
+- `BASE_TURN_TMR` tiene dos ciclos de 60 ms. Si el giro empieza mientras la base está en `diag`, el original deja avanzar el temporizador mientras el clip está detenido y, al volver a horizontal, busca el frame `turnStart + currentCount`.
+- La implementación web ahora descuenta el `dt` de inicio y prueba la secuencia `diag → turnStart → turn-2 → horz` con pasos deterministas de 50 ms. CI: 263 tests aprobados.

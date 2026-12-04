@@ -214,3 +214,10 @@ The required-clip validation prevents a missing interface or Sophia subclip from
 - Homing Missiles remove `HT_BRICK` only; they still collide with ordinary non-Brick ground and with blocks that have already been disabled.
 - Triple Missiles collide with ordinary ground, damage active Bricks for 400, and end when that impact disables the Brick. They do not pass through ordinary ground or disabled blocks.
 - Regression tests now distinguish active Brick pass-through for Homing Missiles from non-Brick terrain impacts, and verify Triple Missile terrain/brick termination.
+
+
+### Turn animation timer synchronization
+
+- Original `BASE_TURN_TMR` has two 60ms cycles. When a direction change occurs while the base is still in `diag`, `movePartsTmrHandler()` restores the horizontal pose and seeks to `turnStart + BASE_TURN_TMR.currentCount`.
+- The web port now consumes the current frame's `dt` when starting the 120ms turn timer, so the visible turn sequence is not extended by one simulation frame. A deterministic 50ms-step regression verifies `diag → turnStart → turn-2 → horz` when direction changes during the return from up-aim.
+- CI run 47246446383 for `0931ae2cb2`: 8 test files, 263 tests passed; TypeScript and production build passed (1,693 modules).
