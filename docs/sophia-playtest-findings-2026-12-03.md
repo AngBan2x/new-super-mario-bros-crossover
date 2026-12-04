@@ -230,3 +230,7 @@ This injector is a QA-only tool; it does not add pickups to campaign levels or a
 - Las reservas de munición se recargan al recoger `REG_missileAmmo` (+6) y `REG_homingMissileAmmo` (+2). Los drops de enemigo tienen probabilidad original del 25% y en modo clásico requieren el arma correspondiente desbloqueada. Se añadió una prueba de recogida real para ambas reservas.
 - El hit-test del mástil usa el HRect real del personaje contra el trigger de 12px; ya no depende de que el punto de registro de Sophia llegue a una distancia fija.
 - CI 47345872970 para `e61772e`: tests, TypeScript y build aprobados. El ajuste final del ancho del trigger de mástil está en `ca8ff5b` y requiere su propia ejecución de CI.
+
+- Relectura de `Sophia.activateAttachToWall()`: al saltar de una pared a otra llama a `wallTransStart(..., inverted=true)`, coloca el vehículo en `ground.bottom - 8px`, conserva la velocidad tangencial y cambia el lado de escala. `attachSophiaToSurfaceImmediately()` ahora reproduce esa geometría; no basta con cambiar la orientación y el X.
+- La re-adherencia tras salto comprueba también que el espacio entre la pared anterior y el bloque objetivo esté libre, como el `getGroundAt()` adyacente del original.
+- CI 47346958220 para `f0df584`: 8 archivos de pruebas, 275 tests aprobados, TypeScript y build aprobados.
