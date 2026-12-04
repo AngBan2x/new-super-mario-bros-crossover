@@ -200,3 +200,10 @@ This injector is a QA-only tool; it does not add pickups to campaign levels or a
 - Las mejoras modernas generadas por ItemBlocks se registran en `sophiaViewedUpgrades` antes de recogerlas y se mantienen al pasar de área/nivel. Esto evita que bloques consecutivos generen repetidamente el mismo upgrade pendiente.
 - El daño contra ladrillos para Normal/Hyper/Crusher se toma del valor de daño del proyectil (100/200/300), no de su kind común `sophia_bullet`.
 - CI 47247471965: 268 tests aprobados; TypeScript y build aprobados.
+
+## Revisión de observaciones del 4 de diciembre
+
+- Fire Flower: se separó la paleta del vehículo Sophia de la paleta que reciben los proyectiles. El vehículo conserva la paleta base mientras no esté activa la estrella; la paleta de `SophiaBullet` sigue recibiendo el estado de mejora. Commit `2ef3980`; CI aprobada.
+- Salto desde pared: si Sophia abandona una pared vertical y choca lateralmente con un bloque en la pared opuesta, el contacto ahora intenta adherirla a esa superficie usando la misma compuerta de mejora y la geometría del bloque. Esto evita que el impulso normal quede bloqueado mientras el estado de salto conserva un objetivo inalcanzable. Commit `9fb4c1d`; CI aprobada.
+- Pendiente de validación contra SWF/juego original: cadencia y selección exacta de paleta Fire Flower en proyectiles; contacto/readhesión durante saltos desde techo; animaciones y movimiento en reversa al apuntar; orientación/frames y transparencia de misiles teledirigidos; recarga de munición en campaña; secuencia completa de bandera/castillo para Sophia.
+- Las CI prueban regresiones automatizadas, TypeScript y build. No se afirma paridad visual o funcional completa hasta contrastar los casos pendientes en el juego original y navegador.
