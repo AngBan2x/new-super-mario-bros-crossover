@@ -881,9 +881,12 @@ export function damagePlayer(state: GameState, sourceX?: number, forceKill = fal
         const geometry = getSophiaGeometry(p);
         if (p.sophiaWallTransitionActive) {
           cancelSophiaWallTransition(p);
+          detachSophiaFromSurface(p);
         } else if (geometry.orientation !== 'floor') {
           detachSophiaFromSurface(p);
-        } else if (p.onGround) {
+        } else {
+          // Sophia.takeDamageStart() applies this horizontal impulse in air too;
+          // only the wall/climb/transfer states detach instead of being pushed.
           p.vx = knockbackDir * (p.vx === 0 ? 1000 : 50);
         }
         break;
@@ -2386,8 +2389,13 @@ export function updatePlayerPhysics(
       const wheelSpeed = geometry.vertical ? Math.abs(p.vy) : Math.abs(p.vx);
       const classicMode = state.settingsSnapshot?.powerupMode === 'classic';
       const waterReset = p.inWater && (classicMode || !p.jumpRise);
-      const movingOnSurface = (p.onGround || p.onPlatform || geometry.support !== 'none') && wheelSpeed > 5;
-      if (movingOnSurface && !p.sophiaHovering && !waterReset && (p.sophiaLandingBounceTimer ?? 0) <= 0) {
+      const onSophiaSurface = p.onGround || p.onPlatform || geometry.support !== 'none';
+      const movingOnSurface = onSophiaSurface && wheelSpeed > 0;
+      // In Sophia.checkState(), airborne wheels follow held tangential buttons,
+      // not residual inertia. On a surface, velocity controls the animation.
+      const airborneWheelInput = directionalInput.left !== directionalInput.right;
+      const shouldAnimateWheels = onSophiaSurface ? wheelSpeed > 0 : airborneWheelInput && !p.sophiaHoverEngaged;
+      if (movingOnSurface && !p.sophiaHovering && (p.sophiaLandingBounceTimer ?? 0) <= 0) {
         // Sophia.BASE_VERT_TMR alternates BASE_DEF_Y (-4) and BASE_BOUNCE_Y (-2).
         const baseDelay = wheelSpeed < 40 ? 0.15 : wheelSpeed < 120 ? 0.125 : 0.1;
         const baseElapsed = (p.sophiaBaseBounceTimer ?? 0) + dt;
@@ -2400,18 +2408,24 @@ export function updatePlayerPhysics(
         p.sophiaBaseBounceTimer = 0;
         p.sophiaBaseBounceOffsetY = 0;
       }
-      if (p.sophiaHovering || waterReset) {
+      if (p.sophiaHovering) {
         p.sophiaWheelTimer = 0;
-        p.walkFrame = 0;
-      } else if (wheelSpeed > 5) {
-        const delay = getSophiaWheelFrameDelay(wheelSpeed);
+      } else if (shouldAnimateWheels && wheelSpeed > 0) {
+        // Airborne land wheels always tick at 45ms; surface speed selects
+        // 100/70/45ms. Water's airborne wheel has its own 60/30ms cadence.
+        const delay = onSophiaSurface
+          ? getSophiaWheelFrameDelay(wheelSpeed)
+          : p.inWater ? getSophiaWheelFrameDelay(wheelSpeed, true) : 0.045;
         const elapsed = (p.sophiaWheelTimer ?? 0) + dt;
         const steps = Math.floor(elapsed / delay);
-        if (steps > 0) p.walkFrame = (p.walkFrame + steps) % 4;
+        if (steps > 0) {
+          const frameCount = waterReset && !onSophiaSurface ? 2 : 4;
+          p.walkFrame = (p.walkFrame + steps) % frameCount;
+        }
         p.sophiaWheelTimer = elapsed - steps * delay;
       } else {
-        // SophiaWheel.stopAnim() freezes the current MovieClip frame; it does
-        // not rewind to FL_WHEEL_START. Resume that phase when movement restarts.
+        // stopWheelAnimation() freezes the current MovieClip frame; it does
+        // not rewind. In particular, release input in mid-air must freeze it.
         p.sophiaWheelTimer = 0;
       }
     } else if (p.onGround && Math.abs(p.vx) > 15) {

@@ -351,9 +351,9 @@ export function renderGame(
     }
   }
 
-  // 13. Player (unless flickering out of invuln frames)
+  // Sophia's damage response recolors the vehicle; it does not toggle visibility.
   if (p.type !== 'sophia' || !p.dead) {
-    if (!(p.invulnTimer > 0 && Math.floor(p.invulnTimer * 18) % 2 === 0)) {
+    if (p.type === 'sophia' || !(p.invulnTimer > 0 && Math.floor(p.invulnTimer * 18) % 2 === 0)) {
       drawPlayer(ctx, p, state.elapsedTime, env, state.settingsSnapshot?.powerupMode === 'classic');
     }
   }
@@ -844,9 +844,10 @@ function drawFrozenOverlay(ctx: CanvasRenderingContext2D, en: EnemyEntity): void
 
 function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: number, env: DrawEnv, classicMode: boolean): void {
   // Sophia's Fire Flower palette belongs to SophiaBullet, not the vehicle.
-  // Keep the vehicle on its base palette unless Star invulnerability is active.
-  const playerEnv = p.type === 'sophia' && p.powerTier >= 2 && p.starTimer <= 0
-    ? { ...env, charVariantCol: 0 }
+  // Her damage response does use Character.palettePowerUp via startReplaceColor,
+  // while Star invulnerability retains the animated Star palette from renderGame.
+  const playerEnv = p.type === 'sophia'
+    ? { ...env, charVariantCol: p.starTimer > 0 ? env.charVariantCol : p.invulnTimer > 0 ? 1 : 0 }
     : env;
   const walking = p.onGround && Math.abs(p.vx) > 12;
   const shooting = p.shootAnimTimer > 0;

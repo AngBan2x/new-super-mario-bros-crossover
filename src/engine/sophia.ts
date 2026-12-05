@@ -110,9 +110,7 @@ export function getSophiaRenderPose(
   }
 
   if (waterBaseReset && !player.onGround) {
-    const waterSpeed = getSophiaGeometry(player).vertical ? player.vy : player.vx;
-    const interval = getSophiaWheelFrameDelay(waterSpeed, true);
-    const waterFrame = Math.floor(elapsedTime / interval) % 2 + 1;
+    const waterFrame = (player.walkFrame % 2) + 1;
     return {
       baseFrame,
       frontWheelFrame: 'start',

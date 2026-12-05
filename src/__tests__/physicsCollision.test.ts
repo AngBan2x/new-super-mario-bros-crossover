@@ -1587,6 +1587,83 @@ describe('SWF hRect hitboxes & collision physics', () => {
 });
 
 
+describe('Sophia damage response', () => {
+  it('applies the stationary damage impulse while airborne on the floor orientation', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.y = 260;
+    player.onGround = false;
+    player.hp = 2;
+    player.vx = 0;
+
+    damagePlayer(state, player.x + 20);
+
+    expect(player.vx).toBe(-1000);
+    expect(player.invulnTimer).toBe(1.25);
+    expect(player.sophiaLandingBounceTimer).toBe(0.06);
+  });
+});
+
+describe('Sophia wheel animation state', () => {
+  it('keeps ground wheel animation running while residual surface velocity remains', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.onGround = true;
+    setSophiaGeometry(player, 'floor', 'floor');
+    player.vx = 100;
+    player.walkFrame = 0;
+    player.sophiaWheelTimer = 0;
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.1, NOOP_CALLBACKS);
+
+    expect(player.walkFrame).not.toBe(0);
+  });
+
+  it('freezes airborne wheel frames after tangential input is released', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.y = 260;
+    player.onGround = false;
+    player.vx = 180;
+    player.vy = 0;
+    player.walkFrame = 2;
+    player.sophiaWheelTimer = 0;
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+
+    expect(player.walkFrame).toBe(2);
+  });
+
+  it('animates airborne wheels only while one tangential direction is held', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.y = 260;
+    player.onGround = false;
+    player.vx = 180;
+    player.vy = 0;
+    player.walkFrame = 0;
+    player.sophiaWheelTimer = 0;
+
+    updatePlayerPhysics(state, emptyInput({ right: true }), emptyInput(), 0.05, NOOP_CALLBACKS);
+
+    expect(player.walkFrame).toBe(1);
+  });
+
+  it('advances the airborne water wheel on the original 60ms slow-speed cadence', () => {
+    const state = createTestState('sophia');
+    state.areaType = 'water';
+    state.player.y = 260;
+    state.player.onGround = false;
+    setSophiaGeometry(state.player, 'floor', 'none');
+    state.player.jumpRise = false;
+    state.player.vx = 0;
+
+    updatePlayerPhysics(state, emptyInput({ right: true }), emptyInput(), 0.06, NOOP_CALLBACKS);
+
+    expect(state.player.walkFrame).toBe(1);
+  });
+});
+
 describe('Sophia facing synchronization', () => {
   it('updates the local render scale when movement reverses after surface state initialization', () => {
     const state = createTestState('sophia');

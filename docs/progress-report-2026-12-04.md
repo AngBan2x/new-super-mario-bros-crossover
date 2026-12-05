@@ -49,14 +49,7 @@ Commits:
 
 ## Corrección adicional — misiles teledirigidos
 
-La comparación directa de `SophiaBullet.as` con `combat.ts` reveló que el port dejaba avanzar los misiles teledirigidos durante el estado inactivo. En AS3, al perder el objetivo, `deactivateMissile()` detiene la animación y la actualización de movimiento, conserva el misil durante 2.000 ms y permite reactivarlo si aparece otro enemigo. El port conservaba la velocidad, pero también integraba la posición, por lo que el misil seguía desplazándose sin objetivo.
-
-Se corrigió el ciclo: conserva la última velocidad, queda inmóvil mientras busca un nuevo objetivo y expira al cumplirse los 2.000 ms. Si recupera un objetivo, vuelve a moverse siguiendo el cálculo de homing.
-
-Commits atómicos:
-- `291c1ca` — regresión: exigir que el misil inactivo permanezca inmóvil.
-- `a6c81a5` — corrección: congelar el misil homing inactivo.
-- `9d8b80c` — documentar la discrepancia y su resolución.
+**Rectificación:** esta primera lectura fue incorrecta y queda supersedida por la revisión conjunta de `SophiaBullet.as`, `AnimatedObject.updateObj()` y `LevObj.updateLoc()` documentada más abajo. `deactivateMissile()` desactiva las actualizaciones fuera de pantalla, pero el misil visible sigue integrando su velocidad retenida durante el intervalo de expiración de 2.000 ms. La implementación anterior que lo congelaba en pantalla no era fiel y se corrigió posteriormente para que continúe avanzando mientras está visible. Los commits `291c1ca`, `a6c81a5` y `9d8b80c` registran la hipótesis inicial, no el comportamiento final.
 
 ## Estado de validación
 
@@ -168,3 +161,17 @@ La revisión profunda de esta sesión corrigió varias conclusiones anteriores m
 Pruebas focalizadas de Sophia, geometría y efectos: 273/273 aprobadas; suite completa: 321/321 aprobadas. TypeScript (`npm run lint`) y build de producción (`npm run build`) completados correctamente tras las correcciones de agua y proyectiles. La validación cubre el código automatizado; la comparación visual y manual en navegador sigue pendiente.
 
 Informe técnico actualizado: `docs/sophia-as3-typescript-review-2026-12-04.md`.
+
+
+## Animaciones y estados terrestres/aéreos de Sophia
+
+La comparación de `Sophia.checkState()`, `checkWheelTmrDelay()`, `startWheelAnimation()`/`stopWheelAnimation()` y `takeDamageStart()` detectó y corrigió diferencias que afectaban también al juego fuera del agua:
+
+- En suelo y `ST_CLIMB`, las ruedas siguen la velocidad tangencial y continúan durante la desaceleración por fricción. En el aire, el original solo anima mientras se mantiene exactamente una dirección tangencial; al soltarla o pulsar ambas, congela el fotograma actual. El port mezclaba ambos criterios y ahora los separa.
+- La animación aérea seca usa 45 ms; la rueda trasera en agua usa dos frames y cadencia de 60/30 ms según velocidad. El frame ahora pertenece al estado de simulación, no al tiempo global del render. En agua con apoyo en suelo se recupera el ciclo normal de cuatro frames.
+- El daño de Sophia aplica impulso horizontal también en el aire cuando conserva orientación de suelo; en pared, techo o transición se desprende. El port solo impulsaba cuando `onGround`; se corrigió la condición y se cubrió con regresión.
+- Sophia no usa el parpadeo de visibilidad genérico durante invulnerabilidad: `takeDamageStart()` usa `startReplaceColor()` y `noDamageTmr` de 1.250 ms. El port deja de ocultar el vehículo durante esos frames y selecciona la variante de paleta PowerUp.
+
+**Pendiente visual conocido:** AS3 recorre varias filas de `palettePowerUp` mediante `flash()`. El renderer actual solo expone columnas de variante, por lo que el daño muestra la primera variante PowerUp estática y aún no reproduce el ciclo completo de recolor. Se mantiene explícitamente abierto para evitar declarar paridad que no está demostrada.
+
+Pruebas añadidas para desaceleración terrestre, congelación de ruedas en aire, animación aérea con dirección mantenida, cadencia lenta de agua y knockback de daño en el aire. Validación local final: 8 archivos, 326/326 pruebas, `npm run lint` (TypeScript), `npm run build` y `git diff --check` completados correctamente.

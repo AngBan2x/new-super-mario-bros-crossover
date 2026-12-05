@@ -192,14 +192,14 @@ describe('Sophia base and wheel render pose', () => {
     });
   });
 
-  it('uses the two water wheel frames at the original speed-dependent interval', () => {
+  it('renders the active water wheel frame supplied by the simulation state', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
     player.inWater = true;
     player.onGround = false;
+    player.walkFrame = 0;
     expect(getSophiaRenderPose(player, 0).backWheelFrame).toBe('water-1');
-    expect(getSophiaRenderPose(player, 0.06).backWheelFrame).toBe('water-2');
-    player.vx = 160;
-    expect(getSophiaRenderPose(player, 0.03).backWheelFrame).toBe('water-2');
+    player.walkFrame = 1;
+    expect(getSophiaRenderPose(player, 10).backWheelFrame).toBe('water-2');
   });
 
   it('keeps the back wheel one timeline frame behind the front wheel while rolling', () => {
