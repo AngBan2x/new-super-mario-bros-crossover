@@ -546,6 +546,24 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(player.y).toBe(184);
   });
 
+  it('does not attach Sophia to an opposite wall while hover remains engaged after button release', () => {
+    const state = createTestState('sophia', 20, 15);
+    const player = state.player;
+    player.x = 100;
+    player.y = 200;
+    player.onGround = false;
+    player.upgrades.push('UPG_wallClimb');
+    player.sophiaHovering = false;
+    player.sophiaHoverEngaged = true;
+    setSophiaGeometry(player, 'left-wall', 'left-wall');
+    state.tiles[5][4] = makeTile('ground');
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.sophiaOrientation).not.toBe('right-wall');
+    expect(player.sophiaWallTransitionActive).toBeFalsy();
+  });
+
   it('reattaches a wall-jumping Sophia to the opposite block wall only across an open gap', () => {
     const state = createTestState('sophia', 20, 15);
     const player = state.player;

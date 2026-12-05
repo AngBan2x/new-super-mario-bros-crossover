@@ -260,7 +260,7 @@ function resolveSophiaSideContact(state: GameState, player: HeroEntity, input: I
       groundVisible: true,
       adjacentGroundVisible: Boolean(getSophiaVisibleGridGround(state, adjacent)),
       onGround: player.onGround,
-      engagedHover: player.sophiaHovering,
+      engagedHover: player.sophiaHoverEngaged === true,
       underWater: player.inWater,
       jumpRise: player.jumpRise,
       canAttachToWall: canSophiaTransitionToSurface(player, target),
@@ -299,7 +299,7 @@ function resolveSophiaSideContact(state: GameState, player: HeroEntity, input: I
       groundVisible: true,
       adjacentGroundVisible: Boolean(getSophiaVisibleGridGround(state, { x: adjacentX, y: adjacentY })),
       onGround: player.onGround,
-      engagedHover: player.sophiaHovering,
+      engagedHover: player.sophiaHoverEngaged === true,
       underWater: player.inWater,
       jumpRise: player.jumpRise,
       canAttachToWall: canSophiaTransitionToSurface(player, target),
@@ -445,7 +445,7 @@ function evaluateSophiaSurfaceMovement(
 ): void {
   if (
     player.type !== 'sophia' || player.sophiaWallTransitionActive ||
-    player.climbingVine || player.sophiaHovering || player.jumpRise || player.goalState
+    player.climbingVine || player.sophiaHovering || player.sophiaHoverEngaged || player.jumpRise || player.goalState
   ) return;
 
   const geometry = getSophiaGeometry(player);
@@ -2438,7 +2438,7 @@ export function updatePlayerPhysics(
             jumpRise: p.jumpRise,
             velocityY: p.vy,
             downInput: directionalInput.down,
-            engagedHover: p.sophiaHovering,
+            engagedHover: p.sophiaHoverEngaged === true,
             canAttachToCeiling: canSophiaTransitionToSurface(p, 'ceiling'),
             jumped: p.jumpRise,
             groundBottom: platformBottom,
@@ -2482,7 +2482,7 @@ export function updatePlayerPhysics(
             jumpRise: p.jumpRise,
             velocityY: p.vy,
             downInput: directionalInput.down,
-            engagedHover: p.sophiaHovering,
+            engagedHover: p.sophiaHoverEngaged === true,
             canAttachToCeiling: canSophiaTransitionToSurface(p, 'ceiling'),
             jumped: p.jumpRise,
             groundBottom: point.y + TILE_SIZE,
