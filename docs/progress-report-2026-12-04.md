@@ -300,3 +300,8 @@ Revalidated the four surface detach transforms against `Sophia.detachFromWall()`
 ### Corrección: precondición de viewport para adherencia al techo
 
 Se implementó la guarda omitida de `Sophia.wallTransStart()` para transiciones hacia `WALL_TOP_STR`: se rechazan los bloques cuyo borde inferior coincide con `SCREEN_HEIGHT` y aquellos cuyo borde derecho, transformado con `cameraX`, queda fuera de `SCREEN_WIDTH`. La misma regla se aplica a bloques de cuadrícula y plataformas móviles. Se añadieron cuatro regresiones para límites inferior/derecho, igualdad en el borde visible y desplazamiento de cámara. Validación final: suite completa 8 archivos, 367/367 pruebas; `npm run lint`, build de producción y `git diff --check` correctos. Build conserva la advertencia Vite del bundle principal de 503.55 kB. Commit `4ce94c7` publicado en `gpt/web-port`.
+
+
+## Adherencia inmediata: corrección del facing lógico según orientación
+
+La comparación de `activateAttachToWall()` y `attachToWall()` con `attachSophiaToSurfaceImmediately()` detectó que el port invertía siempre `sophiaScaleX`. En AS3, el resultado depende de `revScaleX` del destino: al adherirse a pared izquierda se invierte el facing lógico; al adherirse a pared derecha o techo se conserva. Se corrigió esa transformación y se añadieron regresiones para los tres destinos. Suite completa: 8 archivos, 368/368 pruebas; `npm run lint`, build de producción y `git diff --check` correctos. El bundle principal queda en 503.56 kB y mantiene la advertencia conocida de Vite. Commit `a1fcfed` publicado.

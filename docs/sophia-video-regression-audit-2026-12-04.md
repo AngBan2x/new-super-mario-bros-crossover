@@ -103,3 +103,11 @@ En salto acuático, `Sophia.checkState()` mantiene la base horizontal y llama `s
 ### Resultado
 
 En estas rutas concretas, los valores temporales y desplazamientos implementados en TS concuerdan con los valores AS3 inspeccionados. No se justifica un cambio de runtime por esta revisión. Quedan pendientes la captura comparativa visual de cada pose (incluidas orientaciones rotadas), la secuencia de aterrizaje/bounce bajo diferentes velocidades y la validación de animación cuando una colisión interrumpe un cambio de orientación.
+
+## Corrección: facing lógico al adherirse inmediatamente a otra superficie
+
+La ruta `activateAttachToWall()` de AS3 realiza dos transformaciones consecutivas: `attachToWall()` aplica primero `revScaleX` según la orientación destino y, después, `activateAttachToWall()` invierte `scaleX` y `sophiaScaleX`. El efecto neto es que el facing lógico se invierte al adherirse a `WALL_LEFT` (sin `revScaleX`), pero se conserva al adherirse a `WALL_RIGHT` o `WALL_TOP` (con `revScaleX`).
+
+`attachSophiaToSurfaceImmediately()` aplicaba antes una inversión incondicional para los tres destinos. Eso invertía indebidamente el facing al engancharse a la pared derecha o al techo, discrepancia que podía manifestarse como marcha/reversa inesperada tras un contacto inmediato. Ahora calcula el resultado según el `reverseScaleX` del destino. Las regresiones de integración verifican el facing conservado en pared derecha y techo; una prueba adicional cubre la inversión al destino pared izquierda.
+
+Validación: suite completa 8 archivos, 368/368 pruebas; `npm run lint` (TypeScript) correcto; `npm run build` correcto; `git diff --check` correcto. Vite conserva el aviso conocido del bundle principal (503.56 kB). Commit `a1fcfed` publicado en `gpt/web-port`.
