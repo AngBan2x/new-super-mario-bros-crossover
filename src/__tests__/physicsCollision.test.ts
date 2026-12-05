@@ -388,6 +388,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(player.sophiaOrientation).toBe('ceiling');
     expect(player.sophiaSupport).toBe('ceiling');
     expect(player.sophiaReverseScaleX).toBe(true);
+    expect(player.sophiaScaleX).toBe(1);
     expect(player.y).toBe(192);
     expect(player.vy).toBe(0);
   });
@@ -472,6 +473,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(player.sophiaOrientation).toBe('ceiling');
     expect(player.sophiaSupport).toBe('ceiling');
     expect(player.sophiaReverseScaleX).toBe(true);
+    expect(player.sophiaScaleX).toBe(1);
     expect(player.y).toBe(192);
     expect(player.vy).toBe(0);
   });
@@ -491,6 +493,9 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(player.sophiaOrientation).toBe('right-wall');
     expect(player.sophiaSupport).toBe('right-wall');
     expect(player.sophiaReverseScaleX).toBe(true);
+    // The original attachToWall() applies reverseScaleX, then the immediate
+    // attach path negates it again: logical facing is preserved on right wall.
+    expect(player.sophiaScaleX).toBe(1);
     expect(player.x).toBe(128);
     expect(player.y).toBe(184);
   });

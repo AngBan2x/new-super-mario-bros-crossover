@@ -1487,7 +1487,11 @@ export function attachSophiaToSurfaceImmediately(
   if (!canSophiaTransitionToSurface(player, target)) return false;
   const current = getSophiaGeometry(player);
   const oldX = player.x;
-  const nextScaleX = current.scaleX === 1 ? -1 : 1;
+  // activateAttachToWall() first lets attachToWall() apply reverseScaleX, then
+  // negates both scaleX and sophiaScaleX. The logical facing therefore flips
+  // only for non-reversed left-wall targets; right-wall/ceiling preserve it.
+  const reverseScaleX = target === 'right-wall' || target === 'ceiling';
+  const nextScaleX = reverseScaleX ? current.scaleX : current.scaleX === 1 ? -1 : 1;
 
   if (target === 'ceiling') {
     if (current.orientation !== 'floor') return false;
@@ -1512,7 +1516,7 @@ export function attachSophiaToSurfaceImmediately(
     target,
     target,
     nextScaleX,
-    target === 'right-wall' || target === 'ceiling'
+    reverseScaleX
   );
   player.onGround = true;
   player.onPlatform = Boolean(platform);

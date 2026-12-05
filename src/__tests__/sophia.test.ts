@@ -452,9 +452,20 @@ describe('Sophia immediate surface attachment', () => {
     )).toBe(true);
     expect(player).toMatchObject({
       x: 120, y: 160, vx: 90, vy: 0, sophiaOrientation: 'ceiling',
-      sophiaSupport: 'ceiling', sophiaReverseScaleX: true, sophiaScaleX: -1,
+      sophiaSupport: 'ceiling', sophiaReverseScaleX: true, sophiaScaleX: 1,
       onGround: true, jumpRise: false,
     });
+  });
+
+  it('flips logical facing when the immediate target wall has no reverseScaleX', () => {
+    const player = createHeroEntity('sophia', 0, 180, 180);
+    player.upgrades.push('UPG_wallClimb');
+    setSophiaGeometry(player, 'right-wall', 'right-wall', 1, true);
+    expect(attachSophiaToSurfaceImmediately(
+      player, 'left-wall', { left: 128, top: 160, right: 160, bottom: 192 }
+    )).toBe(true);
+    expect(player.sophiaReverseScaleX).toBe(false);
+    expect(player.sophiaScaleX).toBe(-1);
   });
 
   it('attaches between opposite walls, preserving tangential velocity and requiring the wall upgrade', () => {
@@ -467,7 +478,7 @@ describe('Sophia immediate surface attachment', () => {
     expect(attachSophiaToSurfaceImmediately(player, 'right-wall', ground)).toBe(true);
     expect(player).toMatchObject({
       x: 160, y: 184, vx: 0, vy: 120, sophiaOrientation: 'right-wall',
-      sophiaSupport: 'right-wall', sophiaReverseScaleX: true, sophiaScaleX: -1,
+      sophiaSupport: 'right-wall', sophiaReverseScaleX: true, sophiaScaleX: 1,
     });
   });
 });
