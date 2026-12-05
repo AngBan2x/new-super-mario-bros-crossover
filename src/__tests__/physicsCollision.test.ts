@@ -3094,6 +3094,23 @@ describe('Sophia aim pose timer parity', () => {
     expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(-12);
   });
 
+  it('starts a direction turn while returning from the raised UP pose', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.onGround = true;
+    player.facing = 1;
+    player.sophiaScaleX = 1;
+    player.sophiaAimUpProgress = 1;
+    player.aimY = -1;
+
+    updatePlayerPhysics(state, emptyInput({ left: true }), emptyInput({ up: true }), 0.016, NOOP_CALLBACKS);
+
+    expect(player.sophiaScaleX).toBe(-1);
+    expect(player.sophiaTurnTimer).toBeCloseTo(0.104, 6);
+    expect(player.sophiaAimPoseTimer).toBeCloseTo(0.016, 6);
+    expect(getSophiaRenderPose(player, 0).baseFrame).toBe('diag');
+  });
+
   it('shows diag immediately on up press and completes a short tap on the first 50ms tick', () => {
     const state = createTestState('sophia');
     const player = state.player;

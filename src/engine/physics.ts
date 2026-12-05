@@ -1481,7 +1481,7 @@ export function updatePlayerPhysics(
       if (
         pressedDirection !== 0 &&
         !directionalInput.up &&
-        (p.sophiaAimUpProgress ?? 0) < 1 &&
+        ((p.sophiaAimUpProgress ?? 0) < 1 || previousDirectionalInput.up || (p.sophiaAimPoseTimer ?? 0) > 0) &&
         facingBeforeInput !== pressedDirection
       ) {
         // Sophia.pressLftBtn()/pressRhtBtn() set facing and start the turn

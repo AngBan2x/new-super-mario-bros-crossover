@@ -199,3 +199,11 @@ Validation for the wall/ceiling jump and fall-offset refinements: full suite 8/8
 ### Ground-stop behavior of BASE_VERT_TMR
 
 `Sophia.checkState()` has three distinct timer paths. While moving on a surface, `BASE_VERT_TMR` keeps toggling. When tangential speed reaches zero, it stops immediately only if the base is already at the bounce coordinate; if it is at the neutral coordinate, the timer remains active for one more event, which produces a final bounce before the next `checkState()` stops it. When airborne, the timer is stopped immediately. The raised `UP` bounce has the additional `sophiaUpBtn` condition. The port now tracks the timer's active state separately from its elapsed phase and reproduces these stop conditions. Integration regressions cover the final neutral tick, immediate stop from the bounce pose, and immediate stop on becoming airborne. Full suite: 8 files, 349/349 passing; TypeScript and production build pass.
+
+
+### Direction change on the UP-to-DIAG release edge
+
+`Sophia.sophiaRelUpBtn()` changes the base clip to `DIAG` immediately when releasing from `UP`, while `MOVE_PARTS_TMR` still has to return the chassis to horizontal. A left/right press on that same update is therefore allowed to start `BASE_TURN_TMR` (`sophiaPressLftBtn()`/`sophiaPressRhtBtn()` only reject the actual `UP` label). The port previously blocked it while `aimUpProgress` remained 1 for the first 50ms. It now recognizes the release edge and starts the turn timer, while `getSophiaRenderPose()` keeps DIAG in priority until the move-parts transition finishes. Integration regression covers simultaneous UP release and direction press.
+
+
+Validation after the UP-release turn-edge correction: full suite 8 files, 350/350 tests; TypeScript and production build pass. Vite reports the existing main bundle at 502.61 kB, slightly above the 500 kB warning threshold.
