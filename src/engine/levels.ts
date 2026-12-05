@@ -538,9 +538,13 @@ export function buildGameStateFromParsedLevel(params: {
           id: nextUid('vine'),
           x: centerX,
           y: bottomY,
-          topY: 0,
-          targetTopY: 0,
+          topY: bottomY,
+          targetTopY: bottomY - TILE_SIZE * 5,
           active: true,
+          autoClimb: true,
+          yStart: bottomY,
+          vineDest: item.mods.pTransDest || '',
+          vineExitNumber: item.mods.number || 0,
         });
       } else if (t === 'coin') {
         pickups.push({
@@ -665,6 +669,7 @@ export function buildGameStateFromParsedLevel(params: {
 
   const charSkin = settings.perCharSkin[charId] ?? 0;
   const player = createHeroEntity(charId, charSkin, spawnX, spawnY, params.carryPlayer);
+  player.vineHidden = vines.some(vine => vine.autoClimb && !vine.autoClimbStarted);
   player.inWater = areaType === 'water' || Boolean(settings.cheats?.waterMode);
   if (exitPipeState) player.pipeState = exitPipeState;
 

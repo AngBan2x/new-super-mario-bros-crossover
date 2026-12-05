@@ -339,6 +339,13 @@ export interface VineEntity {
   topY: number;
   targetTopY: number;
   active: boolean;
+  /** False for a vine spawned from a block; true for a stage-start vine. */
+  autoClimb?: boolean;
+  autoClimbStarted?: boolean;
+  /** Player feet must reach this height before attaching to a block vine. */
+  yStart?: number;
+  vineDest?: string;
+  vineExitNumber?: number;
 }
 
 export interface FireBarEntity {
@@ -411,6 +418,10 @@ export interface HeroEntity {
   sophiaSupport?: 'none' | 'floor' | 'left-wall' | 'ceiling' | 'right-wall';
   morphBall: boolean;
   climbingVine: boolean;
+  vineHidden?: boolean;
+  vineId?: string;
+  vineExitPending?: boolean;
+  vineAutoClimb?: boolean;
   wallClinging: boolean;
   wallSide: -1 | 0 | 1;
   onPlatform: boolean;

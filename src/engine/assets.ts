@@ -789,6 +789,7 @@ class AssetRegistry {
       themeTileOffset?: boolean;
       overrideSubClipFrames?: Record<string, string | number>;
       overrideSubClipOffsets?: Record<string, { x?: number; y?: number }>;
+      overrideSubClipRotations?: Record<string, number>;
       hiddenSubClips?: string[];
       hasFeather?: boolean;
       swordExtension?: boolean;
@@ -887,14 +888,16 @@ class AssetRegistry {
       }
       const targetFrame = opts.overrideSubClipFrames?.[sc.clip] ?? opts.overrideSubClipFrames?.[sc.name || ''] ?? 0;
       const offset = opts.overrideSubClipOffsets?.[sc.clip] ?? opts.overrideSubClipOffsets?.[sc.name || ''];
+      const rotation = opts.overrideSubClipRotations?.[sc.clip] ?? opts.overrideSubClipRotations?.[sc.name || ''] ?? sc.rotation;
       const ok = this.drawClipFrame(ctx, sc.clip, targetFrame, sc.x + (offset?.x ?? 0), sc.y + (offset?.y ?? 0), {
         ...opts,
         overrideSubClipOffsets: undefined,
+        overrideSubClipRotations: undefined,
         hiddenSubClips: undefined, // parent visibility set does not hide child internal layers
         facing: 1, // parent already flipped
         scaleX: sc.scaleX,
         scaleY: sc.scaleY,
-        rotationDeg: sc.rotation,
+        rotationDeg: rotation,
       });
       if (ok) drewAny = true;
     }

@@ -26,6 +26,28 @@ export interface PhysicsCallbacks {
   onPlayerDeath: () => void;
 }
 
+function prepareSophiaForVine(player: HeroEntity): void {
+  if (player.sophiaWallTransitionActive) cancelSophiaWallTransition(player);
+  if (getSophiaGeometry(player).orientation !== 'floor') {
+    detachSophiaFromSurface(player, { onGround: false });
+  }
+  deactivateSophiaHover(player);
+  setSophiaGeometry(player, 'floor', 'none', player.facing, false);
+  player.onGround = false;
+  player.wallClinging = false;
+  player.wallSide = 0;
+  player.walkFrame = 0;
+  player.sophiaWheelTimer = 0;
+  player.sophiaBaseBounceTimer = 0;
+  player.sophiaLandingBounceTimer = 0;
+  player.sophiaTurnTimer = 0;
+  player.sophiaAimPoseTimer = 0;
+  player.sophiaJumpStartTimer = 0;
+  player.sophiaHoverExitTimer = 0;
+  player.sophiaHoverTransitionTimer = 0;
+  player.sophiaHoverFlameTimer = 0;
+}
+
 export function updateSophiaWaterMovement(player: HeroEntity, input: Pick<InputSnapshot, 'up' | 'down'>, dt: number): void {
   if (player.type !== 'sophia' || !player.inWater || player.onGround || player.jumpRise) return;
 
@@ -659,8 +681,10 @@ export function spawnPickupFromBlock(state: GameState, itemName: string, col: nu
       x: cx,
       y: topY,
       topY: topY - 8,
-      targetTopY: Math.max(TILE_SIZE, topY - TILE_SIZE * 7),
+      targetTopY: -TILE_SIZE * 2,
       active: true,
+      autoClimb: false,
+      yStart: topY - TILE_SIZE,
     });
     return;
   }
@@ -1121,11 +1145,29 @@ export function updatePlayerPhysics(
     }
   }
 
-  // Update vines growth
+  // Vine.riseSpeed is 60px/s. Stage-start vines auto-attach the player
+  // after their five-tile growth; block vines remain pickups until touched.
   for (const vine of state.vines) {
-    if (vine.active && vine.topY > vine.targetTopY) {
-      vine.topY = Math.max(vine.targetTopY, vine.topY - 120 * dt);
-    }
+    if (!vine.active || vine.topY <= vine.targetTopY) continue;
+    vine.topY = Math.max(vine.targetTopY, vine.topY - 60 * dt);
+    if (!vine.autoClimb || vine.autoClimbStarted || vine.topY > vine.targetTopY) continue;
+
+    vine.autoClimbStarted = true;
+    const player = state.player;
+    player.vineHidden = false;
+    player.climbingVine = true;
+    player.vineId = vine.id;
+    player.vineAutoClimb = true;
+    player.vineExitPending = false;
+    player.x = vine.x;
+    // Character.checkVinePosition() clamps the starter to GLOB_STG_BOT - 2 tiles.
+    player.y = state.worldHeight - TILE_SIZE * 2;
+    player.vx = 0;
+    player.vy = -130;
+    player.onGround = false;
+    player.wallClinging = false;
+    player.wallSide = 0;
+    if (player.type === 'sophia') prepareSophiaForVine(player);
   }
 
   // Update bridge collapse animation
@@ -1542,29 +1584,79 @@ export function updatePlayerPhysics(
   p.height = dims.height;
 
   // Vine climbing check
-  const nearVine = state.vines.find(
-    (v) => v.active && Math.abs(p.x - v.x) < 16 && p.y <= v.y + 8 && p.y >= v.topY - 8
+  const attachedVine = p.climbingVine
+    ? state.vines.find((vine) => vine.id === p.vineId && vine.active)
+    : undefined;
+  const nearVine = attachedVine ?? state.vines.find(
+    (vine) => vine.active &&
+      p.x + p.width / 2 > vine.x - 7 && p.x - p.width / 2 < vine.x + 7 &&
+      p.y >= vine.topY && p.y - p.height <= vine.y
   );
-  if (nearVine && (input.up || (input.down && !p.onGround))) {
+  if (!p.climbingVine && nearVine && p.y <= (nearVine.yStart ?? nearVine.y)) {
     p.climbingVine = true;
+    p.vineId = nearVine.id;
+    p.vineAutoClimb = false;
+    p.vineExitPending = false;
     p.x = nearVine.x;
+    if (p.y - p.height <= nearVine.topY) p.y = nearVine.topY + p.height;
     p.vx = 0;
-  } else if (!nearVine) {
+    p.vy = 0;
+    if (p.type === 'sophia') prepareSophiaForVine(p);
+  } else if (p.climbingVine && !attachedVine) {
     p.climbingVine = false;
+    p.vineId = undefined;
+    p.vineAutoClimb = false;
+    p.vineExitPending = false;
+  }
+
+  if (p.climbingVine &&
+      ((prevInput.left && !input.left) || (prevInput.right && !input.right))) {
+    p.vineExitPending = true;
+  }
+
+  if (p.climbingVine && p.vineExitPending && input.left !== input.right) {
+    const vine = state.vines.find((candidate) => candidate.id === p.vineId && candidate.active);
+    const direction = input.right ? 1 : -1;
+    if (vine) p.x = vine.x + direction * (7 + p.width / 2);
+    p.climbingVine = false;
+    p.vineId = undefined;
+    p.vineAutoClimb = false;
+    p.vineExitPending = false;
+    p.vx = 0;
+    p.vy = 0;
   }
 
   if (p.climbingVine) {
     if (p.type === 'sophia') {
-      // Sophia.getOnVine() calls deactivateHoverMode() and pressJmpBtn()
-      // ignores jump input while the vine state is active.
+      // Sophia.getOnVine() deactivates hover; jump input is ignored on vines.
       deactivateSophiaHover(p);
       p.sophiaJumpStartTimer = 0;
     }
-    p.vy = (input.down ? 1 : input.up ? -1 : 0) * 140;
-    p.y += p.vy * dt;
-    if (p.type !== 'sophia' && !p.goalState && isJustPressed(input, prevInput, 'jump')) {
+    const vine = state.vines.find((candidate) => candidate.id === p.vineId && candidate.active);
+    if (!vine) {
       p.climbingVine = false;
-      p.vy = -meta.jumpPower * 0.85;
+      p.vineAutoClimb = false;
+      p.vineId = undefined;
+    } else {
+      const climbDirection = p.vineAutoClimb ? -1 : input.down ? 1 : input.up ? -1 : 0;
+      p.vy = climbDirection * 130;
+      const nextY = p.y + p.vy * dt;
+      const nextHeadY = nextY - p.height;
+      p.y = nextY;
+      if (nextY < 0 && vine.vineDest) {
+        p.climbingVine = false;
+        p.vineId = undefined;
+        p.vineAutoClimb = false;
+        p.vineExitPending = false;
+        callbacks.onChangeArea(vine.vineDest, vine.vineExitNumber ?? 0);
+      } else if (nextY >= state.worldHeight - TILE_SIZE * 2 && state.mode === 'playing') {
+        p.y = state.worldHeight - TILE_SIZE * 2;
+        if (p.vy > 0) p.vy = 0;
+      } else if (nextHeadY <= vine.topY && nextHeadY > 0) {
+        p.y = vine.topY + p.height;
+        if (p.vy < 0) p.vy = 0;
+        p.vineAutoClimb = false;
+      }
     }
   } else {
     // Slide / Dash trigger for MegaMan & Bass
@@ -1907,7 +1999,7 @@ export function updatePlayerPhysics(
     const sophiaWallAttached = sophiaAttached && sophiaGeometry?.vertical === true;
     const sophiaCeilingAttached = sophiaAttached && sophiaGeometry?.orientation === 'ceiling';
     const sophiaAttachedPlatform = sophiaAttached && p.onPlatform && Boolean(p.standingPlatformId);
-    const grav = sophiaAttached
+    const grav = p.climbingVine || sophiaAttached
       ? 0
       : p.inWater
         ? (p.type === 'sophia' ? 0 : meta.gravity * 0.34)
@@ -2054,7 +2146,7 @@ export function updatePlayerPhysics(
     // depends on whether Jump was released. FY_DEF is used after release;
     // a held button uses the gentler FY_HOLD_JMP multiplier.
     if (
-      p.type === 'sophia' && !p.inWater && !p.sophiaHovering && !p.jumpRise &&
+      p.type === 'sophia' && !p.inWater && !p.sophiaHovering && !p.jumpRise && !p.climbingVine &&
       getSophiaGeometry(p).orientation === 'floor' && p.vy < 0
     ) {
       p.vy *= Math.pow(p.sophiaJumpReleased ? 1e-11 : 0.5, dt);

@@ -3257,6 +3257,133 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(player.sophiaHovering).toBe(true);
   });
 
+  it('auto-climbs the stage-start vine from the original two-tile bottom offset', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    const targetTopY = state.worldHeight - TILE_SIZE * 5;
+    player.x = 160;
+    player.onGround = false;
+    player.vineHidden = true;
+    state.vines.push({
+      id: 'stage-vine',
+      x: 160,
+      y: state.worldHeight,
+      topY: state.worldHeight,
+      targetTopY,
+      active: true,
+      autoClimb: true,
+    });
+
+    for (let frame = 0; frame < 200; frame++) {
+      updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    }
+    expect(player.vineHidden).toBe(false);
+    expect(player.climbingVine).toBe(true);
+    expect(player.vineId).toBe('stage-vine');
+    expect(player.vineAutoClimb).toBe(false);
+    expect(player.y).toBe(targetTopY + player.height);
+    expect(player.vy).toBe(0);
+  });
+
+  it('uses the original 130px/s vine climb speed and stops without directional input', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.x = 160;
+    player.y = 160;
+    player.onGround = false;
+    state.vines.push({ id: 'vine', x: 160, y: 200, topY: 50, targetTopY: 50, yStart: 168, active: true });
+
+    updatePlayerPhysics(state, emptyInput({ up: true }), emptyInput(), 0.1, NOOP_CALLBACKS);
+    expect(player.climbingVine).toBe(true);
+    expect(player.vineId).toBe('vine');
+    expect(player.y).toBe(147);
+    expect(player.vy).toBe(-130);
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput({ up: true }), 0.1, NOOP_CALLBACKS);
+    expect(player.vy).toBe(0);
+  });
+
+  it('detaches Sophia from a wall and resets surface timers when entering a vine', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.x = 160;
+    player.y = 240;
+    player.sophiaOrientation = 'left-wall';
+    player.sophiaVertical = true;
+    player.sophiaSupport = 'left-wall';
+    player.wallClinging = true;
+    player.wallSide = -1;
+    player.sophiaBaseBounceTimer = 0.1;
+    player.sophiaTurnTimer = 0.12;
+    player.sophiaAimPoseTimer = 0.05;
+    player.sophiaHovering = true;
+    player.sophiaHoverEngaged = true;
+    state.vines.push({ id: 'wall-vine', x: 160, y: 300, topY: 100, targetTopY: 100, active: true });
+
+    updatePlayerPhysics(state, emptyInput({ up: true }), emptyInput(), 0.01, NOOP_CALLBACKS);
+
+    expect(player.climbingVine).toBe(true);
+    expect(player.sophiaOrientation).toBe('floor');
+    expect(player.sophiaSupport).toBe('none');
+    expect(player.wallClinging).toBe(false);
+    expect(player.wallSide).toBe(0);
+    expect(player.sophiaBaseBounceTimer).toBe(0);
+    expect(player.sophiaTurnTimer).toBe(0);
+    expect(player.sophiaAimPoseTimer).toBe(0);
+    expect(player.sophiaHovering).toBe(false);
+    expect(player.sophiaHoverEngaged).toBe(false);
+  });
+
+  it('exits a vine only after horizontal input is released and pressed again', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.x = 160;
+    player.y = 240;
+    player.onGround = false;
+    state.vines.push({ id: 'exit-vine', x: 160, y: 300, topY: 100, targetTopY: 100, active: true });
+
+    updatePlayerPhysics(state, emptyInput({ up: true }), emptyInput(), 0.01, NOOP_CALLBACKS);
+    updatePlayerPhysics(state, emptyInput({ right: true }), emptyInput(), 0.01, NOOP_CALLBACKS);
+    expect(player.climbingVine).toBe(true);
+    updatePlayerPhysics(state, emptyInput(), emptyInput({ right: true }), 0.01, NOOP_CALLBACKS);
+    expect(player.vineExitPending).toBe(true);
+    updatePlayerPhysics(state, emptyInput({ right: true }), emptyInput(), 0.01, NOOP_CALLBACKS);
+
+    expect(player.climbingVine).toBe(false);
+    expect(player.vineId).toBeUndefined();
+    expect(player.x).toBeGreaterThan(160);
+  });
+
+  it('transfers through a vine destination when Sophia climbs beyond the world top', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.x = 160;
+    player.y = 5;
+    player.onGround = false;
+    player.climbingVine = true;
+    player.vineId = 'destination-vine';
+    state.vines.push({
+      id: 'destination-vine', x: 160, y: 100, topY: -64, targetTopY: -64,
+      active: true, vineDest: '2-1', vineExitNumber: 3,
+    });
+    let destination = '';
+    let exitNumber = 0;
+    const callbacks = {
+      ...NOOP_CALLBACKS,
+      onChangeArea: (areaId: string, pipeNum: number) => {
+        destination = areaId;
+        exitNumber = pipeNum;
+      },
+    };
+
+    updatePlayerPhysics(state, emptyInput({ up: true }), emptyInput(), 0.1, callbacks);
+
+    expect(destination).toBe('2-1');
+    expect(exitNumber).toBe(3);
+    expect(player.climbingVine).toBe(false);
+    expect(player.vineId).toBeUndefined();
+  });
+
   it('does not jump or engage hover while Sophia is climbing a vine', () => {
     const state = createTestState('sophia');
     const player = state.player;
@@ -3264,6 +3391,7 @@ describe('Sophia hover and projectile parity regressions', () => {
     player.y = 240;
     player.onGround = false;
     player.climbingVine = true;
+    player.vineId = 'sophia-vine';
     player.sophiaJumpReleased = true;
     player.upgrades.push('UPG_hover');
     state.vines.push({

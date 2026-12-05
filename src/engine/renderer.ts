@@ -843,6 +843,8 @@ function drawFrozenOverlay(ctx: CanvasRenderingContext2D, en: EnemyEntity): void
 }
 
 function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: number, env: DrawEnv, classicMode: boolean): void {
+  if (p.vineHidden) return;
+
   // Sophia's Fire Flower palette belongs to SophiaBullet, not the vehicle.
   // Her damage response does use Character.palettePowerUp via startReplaceColor,
   // while Star invulnerability retains the animated Star palette from renderGame.
@@ -1047,25 +1049,39 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
   } else if (p.type === 'sophia') {
     const pose = getSophiaRenderPose(p, elapsed, classicMode);
     const transform = getSophiaRenderTransform(p);
-    let backWheelFrame: string | number = pose.backWheelFrame;
-    if (pose.syncBackWheelFrame) {
+    const climbingVine = p.climbingVine;
+    const frontWheelFrame = climbingVine ? 'start' : pose.frontWheelFrame;
+    let backWheelFrame: string | number = climbingVine ? 'roll-4' : pose.backWheelFrame;
+    if (!climbingVine && pose.syncBackWheelFrame) {
       backWheelFrame = getSophiaBackWheelFrame(pose.frontWheelFrame);
     }
-    drew = assets.drawClipFrame(ctx, 'Sophia', p.sophiaWallTransitionActive && p.sophiaWallTransitionFrameIndex !== undefined ? p.sophiaWallTransitionFrameIndex : 'main', p.x, p.y, {
+    const sophiaFrame = !climbingVine && p.sophiaWallTransitionActive && p.sophiaWallTransitionFrameIndex !== undefined
+      ? p.sophiaWallTransitionFrameIndex
+      : 'main';
+    drew = assets.drawClipFrame(ctx, 'Sophia', sophiaFrame, p.x, p.y, {
       ...playerEnv,
       facing: transform.facing,
       scaleX: transform.scaleX,
       rotationDeg: transform.rotationDeg,
       overrideSubClipFrames: {
-        SophiaBase: pose.baseFrame,
-        SophiaFrontWheel: pose.frontWheelFrame,
+        SophiaBase: climbingVine ? 'horz' : pose.baseFrame,
+        SophiaFrontWheel: frontWheelFrame,
         SophiaBackWheel: backWheelFrame,
       },
-      overrideSubClipOffsets: {
+      overrideSubClipOffsets: climbingVine ? {
+        SophiaBase: { x: 11, y: -15 },
+        SophiaFrontWheel: { x: -9, y: -27 },
+        SophiaBackWheel: { x: 23, y: 5 },
+      } : {
         SophiaBase: { y: pose.baseOffsetY },
         SophiaFrontWheel: { x: pose.frontWheelOffsetX, y: pose.wheelOffsetY },
         SophiaBackWheel: { x: pose.backWheelOffsetX, y: pose.wheelOffsetY },
       },
+      overrideSubClipRotations: climbingVine ? {
+        SophiaBase: -90,
+        SophiaFrontWheel: -90,
+        SophiaBackWheel: -90,
+      } : undefined,
     });
   }
 
