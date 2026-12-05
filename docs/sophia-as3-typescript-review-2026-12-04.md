@@ -135,4 +135,4 @@ Regression: transition pause plus two consecutive 25 ms flame toggles; renderer 
 
 ### Death-state duration
 
-`Sophia.as` declares both `DIE_TMR_DEL_NORMAL` and `DIE_TMR_DEL_PIT` as 2,500 ms. The port used a shared 2,000 ms death timer for every character, shortening Sophia's normal and pit-death sequences by 500 ms. Sophia now uses 2.5 seconds while other characters retain their existing duration. Regression coverage checks both normal death and forced/pit death paths.
+`Sophia.as` declares both `DIE_TMR_DEL_NORMAL` and `DIE_TMR_DEL_PIT` as 2,500 ms. The port used a shared 2,000 ms death timer for every character, shortening Sophia's normal and pit-death sequences by 500 ms. Sophia now uses 2.5 seconds while other characters retain their existing duration. Regression coverage checks both normal death and forced/pit death paths. Full validation after this change: 8 files, 328/328 tests, TypeScript lint, production build, and `git diff --check` all pass; GitHub Actions for `a0757ca` also completed successfully.

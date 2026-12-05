@@ -186,4 +186,4 @@ Ahora el estado de simulación conserva el frame y el acumulador de 25 ms; el re
 
 ## Duración de muerte de Sophia
 
-`Sophia.as` fija `DIE_TMR_DEL_NORMAL` y `DIE_TMR_DEL_PIT` en 2.500 ms. El port usaba 2.000 ms compartidos, acortando ambos finales en medio segundo. Se corrigió el temporizador solo para Sophia y se añadieron regresiones para muerte normal y muerte forzada/pozo.
+`Sophia.as` fija `DIE_TMR_DEL_NORMAL` y `DIE_TMR_DEL_PIT` en 2.500 ms. El port usaba 2.000 ms compartidos, acortando ambos finales en medio segundo. Se corrigió el temporizador solo para Sophia y se añadieron regresiones para muerte normal y muerte forzada/pozo. Validación completa posterior: 8 archivos, 328/328 pruebas, TypeScript lint y build de producción correctos; CI del commit `a0757ca` completó con éxito.
