@@ -232,7 +232,7 @@ export function getHeroCollisionBounds(player: HeroEntity): {
 
 
 /** Port Sophia.groundOnSide() for the opposite face of a wall-attached tile. */
-function resolveSophiaSideContact(state: GameState, player: HeroEntity): boolean {
+function resolveSophiaSideContact(state: GameState, player: HeroEntity, input: InputSnapshot): boolean {
   if (player.type !== 'sophia') return false;
   const geometry = getSophiaGeometry(player);
   if (!geometry.vertical || geometry.support === 'none') return false;
@@ -269,7 +269,13 @@ function resolveSophiaSideContact(state: GameState, player: HeroEntity): boolean
         left: point.x, top: point.y,
         right: point.x + TILE_SIZE, bottom: point.y + TILE_SIZE,
       };
-      if (attachSophiaToSurfaceImmediately(player, decision.target, ground)) return true;
+      if (attachSophiaToSurfaceImmediately(player, decision.target, ground)) {
+        // activateAttachToWall() immediately re-runs checkWallsForClimb(true, true)
+        // after changing orientation, then calls Sophia.landOnGround().
+        evaluateSophiaSurfaceMovement(state, player, input, true, true, geometry.orientation);
+        applySophiaImmediateAttachLanding(player);
+        return true;
+      }
     }
   }
 
@@ -303,10 +309,26 @@ function resolveSophiaSideContact(state: GameState, player: HeroEntity): boolean
         decision.target,
         { left: platform.x, top: platform.y, right: platform.x + platform.width, bottom: platform.y + platform.height },
         { id: platform.id, x: platform.x, y: platform.y }
-      )) return true;
+      )) {
+        evaluateSophiaSurfaceMovement(state, player, input, true, true, geometry.orientation);
+        applySophiaImmediateAttachLanding(player);
+        return true;
+      }
     }
   }
   return false;
+}
+
+function applySophiaImmediateAttachLanding(player: HeroEntity): void {
+  player.sophiaJumpReleased = true;
+  player.jumpRise = false;
+  player.jumpTargetY = undefined;
+  player.sophiaJumpTargetX = undefined;
+  player.sophiaJumpStartTimer = 0;
+  player.sophiaLandingBounceTimer = 0.06;
+  player.sophiaBaseBounceTimer = 0;
+  player.sophiaBaseBounceOffsetY = 0;
+  player.sophiaBaseBounceActive = false;
 }
 
 /**
@@ -410,7 +432,14 @@ function resolveSophiaCeilingContact(state: GameState, player: HeroEntity): bool
 }
 
 /** Run Sophia.checkWallsForClimb() after surface movement and collision resolution. */
-function evaluateSophiaSurfaceMovement(state: GameState, player: HeroEntity, input: InputSnapshot): void {
+function evaluateSophiaSurfaceMovement(
+  state: GameState,
+  player: HeroEntity,
+  input: InputSnapshot,
+  checkZeroVelocity = false,
+  disallowWallTransition = false,
+  inputOrientation?: ReturnType<typeof getSophiaGeometry>['orientation']
+): void {
   if (
     player.type !== 'sophia' || player.sophiaWallTransitionActive ||
     player.climbingVine || player.sophiaHovering || player.jumpRise || player.goalState
@@ -429,7 +458,9 @@ function evaluateSophiaSurfaceMovement(state: GameState, player: HeroEntity, inp
   if (geometry.orientation === 'floor' && !player.onGround && !player.onPlatform) return;
 
   const hitbox = getSophiaWorldHitbox(player);
-  const localInput = mapSophiaDirectionalInput(input, geometry.orientation);
+  // activateAttachToWall() calls checkWallsForClimb() before setSophiaDirBtns();
+  // the geometry is already new, but the button flags still use the old mapping.
+  const localInput = mapSophiaDirectionalInput(input, inputOrientation ?? geometry.orientation);
   const getVisibleGround = (point: { x: number; y: number }) => {
     const ground = getSophiaVisibleGridGround(state, point);
     if (!ground) return null;
@@ -483,9 +514,10 @@ function evaluateSophiaSurfaceMovement(state: GameState, player: HeroEntity, inp
       centerY: (hitbox.top + hitbox.bottom) / 2,
       velocityY: player.vy,
       scaleX: geometry.scaleX,
-      checkZeroVelocity: false,
+      checkZeroVelocity,
       input: localInput,
       getVisibleGround,
+      disallowWallTransition,
     });
   } else {
     const platform = player.onPlatform && player.standingPlatformId
@@ -499,9 +531,10 @@ function evaluateSophiaSurfaceMovement(state: GameState, player: HeroEntity, inp
       centerX: (hitbox.left + hitbox.right) / 2,
       velocityX: player.vx,
       scaleX: geometry.scaleX,
-      checkZeroVelocity: false,
+      checkZeroVelocity,
       input: localInput,
       getVisibleGround,
+      disallowWallTransition,
       platform: platform
         ? {
             left: platform.x,
@@ -2837,6 +2870,6 @@ export function updatePlayerPhysics(
   }
 
   const detachedFromCeiling = resolveSophiaCeilingContact(state, p);
-  const attachedToOppositeWall = !detachedFromCeiling && resolveSophiaSideContact(state, p);
+  const attachedToOppositeWall = !detachedFromCeiling && resolveSophiaSideContact(state, p, input);
   if (!detachedFromCeiling && !attachedToOppositeWall) evaluateSophiaSurfaceMovement(state, p, input);
 }

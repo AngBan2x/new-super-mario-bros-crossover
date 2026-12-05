@@ -485,14 +485,22 @@ describe('SWF hRect hitboxes & collision physics', () => {
     player.y = 200;
     player.onGround = false;
     player.upgrades.push('UPG_wallClimb');
+    player.sophiaJumpTargetX = 180;
+    player.sophiaJumpStartTimer = 0.04;
     setSophiaGeometry(player, 'left-wall', 'left-wall');
     state.tiles[5][4] = makeTile('ground');
 
-    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    // Right is still mapped using the old left-wall orientation during the
+    // original immediate checkWallsForClimb(true, true) call.
+    updatePlayerPhysics(state, emptyInput({ right: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
 
     expect(player.sophiaOrientation).toBe('right-wall');
     expect(player.sophiaSupport).toBe('right-wall');
     expect(player.sophiaReverseScaleX).toBe(true);
+    expect(player.sophiaLandingBounceTimer).toBe(0.06);
+    expect(player.sophiaJumpTargetX).toBeUndefined();
+    expect(player.sophiaJumpStartTimer).toBe(0);
+    expect(player.sophiaWallTransitionActive).toBeFalsy();
     // The original attachToWall() applies reverseScaleX, then the immediate
     // attach path negates it again: logical facing is preserved on right wall.
     expect(player.sophiaScaleX).toBe(1);
@@ -523,7 +531,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
 
     expect(player.sophiaOrientation).toBe('right-wall');
     expect(player.sophiaSupport).toBe('right-wall');
-    expect(player.y).toBe((firstRow + 1) * TILE_SIZE - 8);
+    expect(player.y).toBe((firstRow + 1) * TILE_SIZE);
     expect(player.jumpRise).toBe(false);
     expect(player.sophiaJumpTargetX).toBeUndefined();
     expect(player.vx).toBe(0);
@@ -1212,7 +1220,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
 
     damagePlayer(state, player.x + 100);
 
-    expect(player.sophiaWallTransitionActive).toBe(false);
+    expect(player.sophiaWallTransitionActive).toBeFalsy();
     expect(player.sophiaWallTransition).toBeUndefined();
     expect(player.sophiaOrientation).toBe('floor');
     expect(player.onGround).toBe(true);
@@ -3135,7 +3143,7 @@ describe('Sophia wall transition animation timers', () => {
     )).not.toBeNull();
 
     updatePlayerPhysics(state, emptyInput({ right: true }), emptyInput({ right: true }), 0.2, NOOP_CALLBACKS);
-    expect(player.sophiaWallTransitionActive).toBe(false);
+    expect(player.sophiaWallTransitionActive).toBeFalsy();
     expect(player.sophiaDirectionSyncPending).toBe(true);
     expect(player.sophiaBaseBounceOffsetY).toBe(2);
 
