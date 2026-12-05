@@ -2431,12 +2431,12 @@ export function updatePlayerPhysics(
       }
       if (p.sophiaHovering) {
         p.sophiaWheelTimer = 0;
-      } else if (shouldAnimateWheels && wheelSpeed > 0) {
+      } else if (shouldAnimateWheels) {
         // Airborne land wheels always tick at 45ms; surface speed selects
         // 100/70/45ms. Water's airborne wheel has its own 60/30ms cadence.
         const delay = onSophiaSurface
           ? getSophiaWheelFrameDelay(wheelSpeed)
-          : p.inWater ? getSophiaWheelFrameDelay(wheelSpeed, true) : 0.045;
+          : p.inWater ? getSophiaWheelFrameDelay(wheelSpeed, waterReset) : 0.045;
         const elapsed = (p.sophiaWheelTimer ?? 0) + dt;
         const steps = Math.floor(elapsed / delay);
         if (steps > 0) {

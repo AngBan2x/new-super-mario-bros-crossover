@@ -1703,6 +1703,20 @@ describe('Sophia wheel animation state', () => {
 
     expect(state.player.walkFrame).toBe(1);
   });
+
+  it('keeps the normal speed-based wheel cadence during an underwater jump rise', () => {
+    const state = createTestState('sophia');
+    state.areaType = 'water';
+    state.player.y = 260;
+    state.player.onGround = false;
+    setSophiaGeometry(state.player, 'floor', 'none');
+    state.player.jumpRise = true;
+    state.player.vx = 40;
+
+    updatePlayerPhysics(state, emptyInput({ right: true }), emptyInput(), 0.06, NOOP_CALLBACKS);
+
+    expect(state.player.walkFrame).toBe(0);
+  });
 });
 
 describe('Sophia facing synchronization', () => {

@@ -194,3 +194,10 @@ Ahora el estado de simulación conserva el frame y el acumulador de 25 ms; el re
 La comparación puntual de `Sophia.checkState()` confirmó que, fuera del suelo y de `ST_CLIMB`, el criterio de animación es el input tangencial exclusivo, no la velocidad residual ni la velocidad instantánea. Por tanto, si Sophia mantiene una dirección mientras una colisión deja temporalmente su velocidad en cero, `startWheelAnimation()` mantiene activo el temporizador de 45 ms. El port aún añadía una segunda condición `wheelSpeed > 0` al avance del fotograma y suprimía ese caso.
 
 Se separó el predicado de elegibilidad: en superficie depende de velocidad tangencial; en el aire depende de una sola dirección mantenida y de que hover no esté comprometido. El acumulador puede avanzar a velocidad cero en aire y conserva las cadencias originales (45 ms en seco, 60/30 ms bajo el agua). Pruebas unitarias cubren ambos criterios, incluyendo velocidad cero, direcciones opuestas y hover. Validación focalizada: 2 archivos, 274/274 pruebas; `npm run lint`, `npm run build` y `git diff --check` correctos. Suite completa posterior: 8 archivos, 330/330 pruebas aprobadas. CI de GitHub para `4a0cedc` completada correctamente: ejecución `47467267288`.
+
+
+## Ruedas de Sophia: salto ascendente en agua
+
+La lectura de `Sophia.checkState()` junto con `SophiaWheel.checkFrame()` permitió precisar otro caso que no es equivalente a «ruedas acuáticas»: durante el ascenso fijo (`jumpRise`) en modo moderno, el original conserva las ruedas normales de cuatro frames y `checkWheelTmrDelay()` aplica la cadencia seca por velocidad (100/70/45 ms). Solo cuando se activa el estado visual `WATER_1/WATER_2` —modo clásico o después de terminar el ascenso— corresponde la cadencia especial de 60/30 ms. El port aplicaba 60/30 ms a todo movimiento aéreo en agua, incluso cuando seguía mostrando ruedas normales.
+
+Se corrigió la selección de cadencia para usar el estado real del ciclo acuático y se añadió una regresión con velocidad intermedia que distingue 60 de 70 ms. Validación completa: 8 archivos, 331/331 pruebas; TypeScript lint, build de producción y `git diff --check` correctos.
