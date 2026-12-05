@@ -346,7 +346,7 @@ Se reprodujo el matiz de `Sophia.landOnGround()`: cuando el reprobe inmediato in
 
 ### Corrección de `engagedHover` tras soltar el botón
 
-El original distingue `hover` de `engagedHover`: al soltar el botón puede cesar el empuje, pero el modo sigue comprometido hasta aterrizar/desactivarse. Los contactos laterales y superiores deben seguir bloqueados durante ese intervalo. El port confundía `sophiaHovering` con `engagedHover`; ahora usa `sophiaHoverEngaged` en las decisiones de contacto y bloquea también el reprobe de movimiento de superficie. Prueba integrada para `sophiaHovering=false` y `sophiaHoverEngaged=true`. Suite: 8 archivos, 379/379 pruebas; lint, build y diff check correctos. Bundle 504.35 kB (gzip 148.82 kB). Commit `911b69b` publicado.
+El original distingue `hover` de `engagedHover`: al soltar el botón puede cesar el empuje, pero el modo sigue comprometido hasta aterrizar/desactivarse. Los contactos laterales y superiores deben seguir bloqueados durante ese intervalo. El port confundía `sophiaHovering` con `engagedHover`; ahora usa `sophiaHoverEngaged` en las decisiones de contacto y bloquea también el reprobe de movimiento de superficie. Pruebas integradas para contacto lateral y contacto superior con `sophiaHovering=false` y `sophiaHoverEngaged=true`. Suite: 8 archivos, 382/382 pruebas; lint, build y diff check correctos. Bundle 504.35 kB (gzip 148.82 kB). Commit `911b69b` publicado.
 
 
 ### Corrección de pose acuática en suelo y superficies adheridas

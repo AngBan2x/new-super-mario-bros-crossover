@@ -173,7 +173,7 @@ Validación: suite completa 8 archivos, 378/378 pruebas; TypeScript, build y dif
 
 `Sophia.as` distingue `hover` (empuje activo) de `engagedHover` (modo que sigue comprometido después de soltar el botón o agotar el combustible). `groundOnSide()` y `groundAbove()` bloquean el contacto mientras `engagedHover` siga activo; `checkState()` tampoco reanuda el movimiento de superficie hasta que el modo se desactiva. El port estaba pasando `sophiaHovering` (equivalente a `hover`) a las decisiones de contacto, por lo que permitía una adhesión prematura cuando `sophiaHovering=false` pero `sophiaHoverEngaged=true`.
 
-Se corrigieron los cuatro puntos de contacto para usar `sophiaHoverEngaged` y se añadió esa misma condición al guard de movimiento de superficie. La regresión reproduce el estado posterior a soltar el botón y confirma que no se adhiere a la pared opuesta. Validación: suite completa 8 archivos, 379/379 pruebas; lint, build y diff check correctos. Bundle principal 504.35 kB (gzip 148.82 kB). Commit `911b69b` publicado.
+Se corrigieron los cuatro puntos de contacto para usar `sophiaHoverEngaged` y se añadió esa misma condición al guard de movimiento de superficie. Las regresiones reproducen el estado posterior a soltar el botón y confirman que no se adhiere a la pared opuesta ni al techo. Validación: suite completa 8 archivos, 382/382 pruebas; lint, build y diff check correctos. Bundle principal 504.35 kB (gzip 148.82 kB). Commit `911b69b` publicado.
 
 ## Pose acuática: distinguir natación aérea de superficie adherida
 
