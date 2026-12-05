@@ -70,18 +70,18 @@ export function getSophiaRenderPose(
   classicMode = false
 ): SophiaRenderPose {
   const wheelCycle = ['start', 'roll-1', 'roll-3', 'roll-4'] as const;
-  // Sophia.checkState() resets the base and wheels to their water poses in
-  // classic mode or after the fixed jump segment ends.
+  // The airborne checkState() branch resets the base and wheels to water poses
+  // in classic mode or after the fixed jump segment ends.
   const geometry = getSophiaGeometry(player);
-  const waterBaseReset = player.inWater && (classicMode || !player.jumpRise);
-  // The AS3 water-pose reset runs only in the airborne checkState() branch;
-  // grounded/climbing contacts keep their land/climb chassis offsets.
-  const airborneWaterReset = waterBaseReset && !player.onGround && geometry.support === 'none';
+  // checkState() applies the water reset only in its airborne branch. Surface
+  // contacts keep responding to aim input and retain their land/climb offsets.
+  const waterBaseReset = player.inWater && (classicMode || !player.jumpRise) &&
+    !player.onGround && geometry.support === 'none';
   const aimUpProgress = player.sophiaAimUpProgress ?? (player.aimY < 0 ? 1 : 0);
   const aimPoseTransition = (player.sophiaAimPoseTimer ?? 0) > 0;
   // moveWheelsUp() sets BASE_VERT_OFS_FALL on descending floor jumps and
   // while attached to a climbable wall/ceiling; it is not a universal +2px.
-  const fallingOffset = !airborneWaterReset && aimUpProgress === 0 && (
+  const fallingOffset = !waterBaseReset && aimUpProgress === 0 && (
     (geometry.orientation === 'floor' && !player.onGround && player.vy >= 0) ||
     (geometry.support !== 'none' && geometry.support !== 'floor')
   ) ? 2 : 0;
@@ -90,7 +90,7 @@ export function getSophiaRenderPose(
     player.sophiaLandingBouncePose === true
       ? 4
       : geometry.support !== 'none' ? (player.sophiaBaseBounceOffsetY ?? 0) : 0;
-  const chassisOffsetY = airborneWaterReset ? 0 :
+  const chassisOffsetY = waterBaseReset ? 0 :
     -12 * aimUpProgress + fallingOffset + transientBounceOffset;
   let baseFrame = waterBaseReset ? 'horz'
     : aimPoseTransition || aimUpProgress > 0 && aimUpProgress < 1 ? 'diag'
@@ -148,7 +148,7 @@ export function getSophiaRenderPose(
     };
   }
 
-  if (waterBaseReset && !player.onGround) {
+  if (waterBaseReset) {
     const waterFrame = (player.walkFrame % 2) + 1;
     return {
       baseFrame,

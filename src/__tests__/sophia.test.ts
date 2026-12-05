@@ -253,6 +253,14 @@ describe('Sophia base and wheel render pose', () => {
       baseFrame: 'horz', baseOffsetY: 2,
     });
     expect(getSophiaRenderPose(player, 0).backWheelFrame).not.toMatch(/^water-/);
+
+    // Once the aim timer advances, the attached climb pose must still respond
+    // to Up; the airborne water reset must not pin SophiaBase to horizontal.
+    player.aimY = -1;
+    player.sophiaAimUpProgress = 1;
+    expect(getSophiaRenderPose(player, 0)).toMatchObject({
+      baseFrame: 'up', baseOffsetY: -12, frontWheelOffsetX: -6, backWheelOffsetX: 6,
+    });
   });
 
   it('renders the active water wheel frame supplied by the simulation state', () => {
