@@ -1690,6 +1690,21 @@ describe('Sophia wheel animation state', () => {
     expect(player.walkFrame).toBe(1);
   });
 
+  it('keeps airborne wheel animation running when a wall collision zeros tangential speed', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.x = 304;
+    player.y = 260;
+    player.onGround = false;
+    player.vx = 0;
+    state.tiles[7][10] = makeTile('ground');
+
+    updatePlayerPhysics(state, emptyInput({ right: true }), emptyInput(), 0.05, NOOP_CALLBACKS);
+
+    expect(player.vx).toBe(0);
+    expect(player.walkFrame).toBe(1);
+  });
+
   it('advances the airborne water wheel on the original 60ms slow-speed cadence', () => {
     const state = createTestState('sophia');
     state.areaType = 'water';

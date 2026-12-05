@@ -24,6 +24,12 @@ export function shouldAnimateSophiaWheels(
   return onSurface ? tangentialSpeed > 0 : hasSingleTangentialInput && !hoverEngaged;
 }
 
+/** Character.flash() cycles ten PowerUp palette rows at ANIM_FAST_TMR (30Hz). */
+export function getSophiaDamagePaletteColumn(elapsedDamageTime: number): number {
+  const ticks = Math.floor(Math.max(0, elapsedDamageTime) * 30 + 1e-8);
+  return ticks === 0 ? 0 : (ticks % 10) + 1;
+}
+
 /** SophiaHoverBar.updateDisplay() selects Flash frame hoverRemaining + 1. */
 export function getSophiaHoverBarFrame(hoverFuel: number): number {
   return Math.max(0, Math.min(8, Math.floor(hoverFuel))) + 1;

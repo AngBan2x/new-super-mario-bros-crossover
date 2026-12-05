@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
 import { updateSophiaWaterMovement } from '../engine/physics';
 import { EMPTY_INPUT } from '../engine/input';
-import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaGroundContact, getSophiaRenderTransform, getSophiaBackWheelFrame, getSophiaRenderPose, getSophiaHoverBarFrame, getSophiaWheelFrameDelay, shouldAnimateSophiaWheels, getSophiaBulletRotation, getSophiaCannonAim, getSophiaTripleMissileRotation, startSophiaWallTransition, attachSophiaToSurfaceImmediately, detachSophiaFromCeiling, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, detachSophiaFromSurface, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset, getSophiaWallJumpMotion } from '../engine/sophia';
+import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaGroundContact, getSophiaRenderTransform, getSophiaBackWheelFrame, getSophiaRenderPose, getSophiaHoverBarFrame, getSophiaWheelFrameDelay, shouldAnimateSophiaWheels, getSophiaDamagePaletteColumn, getSophiaBulletRotation, getSophiaCannonAim, getSophiaTripleMissileRotation, startSophiaWallTransition, attachSophiaToSurfaceImmediately, detachSophiaFromCeiling, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, detachSophiaFromSurface, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset, getSophiaWallJumpMotion } from '../engine/sophia';
 
 
 
@@ -16,6 +16,17 @@ describe('Sophia wheel animation eligibility', () => {
   it('uses residual tangential speed on a surface, not held input', () => {
     expect(shouldAnimateSophiaWheels(true, 1, false, false)).toBe(true);
     expect(shouldAnimateSophiaWheels(true, 0, true, false)).toBe(false);
+  });
+});
+
+describe('Sophia damage palette animation', () => {
+  it('cycles the ten original PowerUp palette columns at 30Hz', () => {
+    expect(getSophiaDamagePaletteColumn(0)).toBe(0);
+    expect(getSophiaDamagePaletteColumn(1 / 30)).toBe(2);
+    expect(getSophiaDamagePaletteColumn(9 / 30)).toBe(10);
+    expect(getSophiaDamagePaletteColumn(10 / 30)).toBe(1);
+    expect(getSophiaDamagePaletteColumn(11 / 30)).toBe(2);
+    expect(getSophiaDamagePaletteColumn(-1)).toBe(0);
   });
 });
 

@@ -15,7 +15,7 @@ import {
   TileData,
 } from '../types';
 import { assets } from './assets';
-import { getSophiaBackWheelFrame, getSophiaHoverBarFrame, getSophiaRenderPose, getSophiaRenderTransform } from './sophia';
+import { getSophiaBackWheelFrame, getSophiaDamagePaletteColumn, getSophiaHoverBarFrame, getSophiaRenderPose, getSophiaRenderTransform } from './sophia';
 
 interface DrawEnv {
   charId: HeroEntity['type'];
@@ -847,7 +847,12 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
   // Her damage response does use Character.palettePowerUp via startReplaceColor,
   // while Star invulnerability retains the animated Star palette from renderGame.
   const playerEnv = p.type === 'sophia'
-    ? { ...env, charVariantCol: p.starTimer > 0 ? env.charVariantCol : p.invulnTimer > 0 ? 1 : 0 }
+    ? {
+        ...env,
+        charVariantCol: p.starTimer > 0
+          ? env.charVariantCol
+          : p.invulnTimer > 0 ? getSophiaDamagePaletteColumn(1.25 - p.invulnTimer) : 0,
+      }
     : env;
   const walking = p.onGround && Math.abs(p.vx) > 12;
   const shooting = p.shootAnimTimer > 0;
