@@ -310,3 +310,8 @@ La comparación de `activateAttachToWall()` y `attachToWall()` con `attachSophia
 ## Adherencia inmediata a pared: reprobe y aterrizaje AS3
 
 Se completó la secuencia omitida de `activateAttachToWall()`: tras cambiar de orientación, se restablece la posición de registro en el borde de `Ground`, se ejecuta el equivalente de `checkWallsForClimb(true, true)` antes de remapear los botones, y se aplica el callback de `landOnGround()` con limpieza del salto y rebote de chasis de 60 ms. El reprobe utiliza la geometría destino, pero conserva el mapeo lógico de botones de la orientación anterior, igual que el orden AS3 (`checkWallsForClimb()` precede a `setSophiaDirBtns()`). Añadidas regresiones de contacto con pared opuesta, ajuste por soporte vecino y aterrizaje. Validación: 8 archivos, 368/368 pruebas; TypeScript, build y diff check correctos. Bundle 503.99 kB con aviso de Vite. Commit `f502b0a` publicado.
+
+
+### Contacto inmediato con pared opuesta: paridad de la secuencia AS3
+
+`activateAttachToWall()` no termina al cambiar de orientación: el original vuelve a ejecutar `checkWallsForClimb(true, true)` antes de remapear los botones y después llama `landOnGround()`. El port ahora reproduce esa evaluación usando el mapeo de entrada anterior, permite la comprobación con velocidad cero, bloquea transiciones encadenadas y aplica la limpieza del salto junto con el rebote de aterrizaje de 60 ms. La corrección cubre tanto bloques como plataformas móviles. Regresión integrada con entrada activa durante el contacto. Suite: 8 archivos, 368/368 pruebas; lint, build y `git diff --check` correctos. Bundle principal 503.99 kB (gzip 148.75 kB), advertencia de Vite conocida. Commit `f502b0a` publicado.

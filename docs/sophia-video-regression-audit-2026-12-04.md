@@ -119,3 +119,15 @@ La ruta AS3 `activateAttachToWall()` no termina al cambiar la orientación: reco
 El port omitía esa comprobación y el callback de aterrizaje en la ruta tardía `resolveSophiaSideContact()` (distinta de los contactos resueltos antes en el paso X/Y). Se añadió el reprobe con `checkZeroVelocity=true` y `disallowWallTransition=true`, conservando para ese único chequeo el mapeo de botones de la orientación de origen. También se reprodujo el estado de aterrizaje de `landOnGround()` (liberación del salto, limpieza de objetivo y rebote de chasis de 60 ms). La posición inicial de la pared destino se fija en el borde `g.hBot`; el reprobe resuelve el soporte cercano, por lo que puede ajustar el valor final según los bloques contiguos.
 
 Regresiones: contacto con pared opuesta y snap tras el reprobe, facing lógico, rebote de aterrizaje y reenganche durante salto de pared. Validación: suite completa 8 archivos, 368/368 pruebas; TypeScript, build y `git diff --check` correctos. Bundle principal 503.99 kB; se mantiene la advertencia Vite de >500 kB. Commit `f502b0a` publicado en `gpt/web-port`.
+
+## Contacto inmediato con la pared opuesta: secuencia posterior al anclaje
+
+La comparación de `Sophia.activateAttachToWall()` (AS3) con `resolveSophiaSideContact()` encontró que el port realizaba el cambio de orientación y terminaba el contacto, pero omitía la secuencia que el original ejecuta inmediatamente después de `attachToWall()`:
+
+1. `checkWallsForClimb(true, true)` vuelve a evaluar el soporte con velocidad tangencial cero permitida y prohíbe iniciar otra transición durante esta comprobación.
+2. Esa evaluación ocurre antes de `setSophiaDirBtns()`, por lo que los botones todavía están mapeados según la orientación anterior. El port conserva ese mapeo explícitamente en esta única llamada.
+3. `landOnGround()` limpia el salto dirigido y sus temporizadores, marca la liberación del salto e inicia la pose de rebote de 60 ms.
+
+Se añadió la secuencia equivalente para contactos con bloques y plataformas móviles. La prueba de integración fuerza la entrada durante el cambio de pared y verifica la orientación final, el rebote, la limpieza del objetivo de salto y que no se encadene otra transición. No se modificó el cálculo general de movimiento tangencial.
+
+Validación: suite completa 8 archivos, 368/368 pruebas; `npm run lint`, build de producción y `git diff --check` correctos. El bundle principal es 503.99 kB (gzip 148.75 kB), con la advertencia conocida de Vite por superar 500 kB. Commit `f502b0a` publicado en `gpt/web-port`.
