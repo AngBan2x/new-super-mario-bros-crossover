@@ -347,3 +347,8 @@ Se reprodujo el matiz de `Sophia.landOnGround()`: cuando el reprobe inmediato in
 ### Corrección de `engagedHover` tras soltar el botón
 
 El original distingue `hover` de `engagedHover`: al soltar el botón puede cesar el empuje, pero el modo sigue comprometido hasta aterrizar/desactivarse. Los contactos laterales y superiores deben seguir bloqueados durante ese intervalo. El port confundía `sophiaHovering` con `engagedHover`; ahora usa `sophiaHoverEngaged` en las decisiones de contacto y bloquea también el reprobe de movimiento de superficie. Prueba integrada para `sophiaHovering=false` y `sophiaHoverEngaged=true`. Suite: 8 archivos, 379/379 pruebas; lint, build y diff check correctos. Bundle 504.35 kB (gzip 148.82 kB). Commit `911b69b` publicado.
+
+
+### Corrección de pose acuática en suelo y superficies adheridas
+
+La comparación de `checkState()` mostró que el reset completo de agua ocurre solo en la rama aérea. El port anulaba el offset del chasis también en suelo/pared bajo el agua. Se separó el fotograma horizontal acuático de la anulación del offset: el rebote al aterrizar y el offset de escalada se conservan, mientras que la natación aérea sigue usando ruedas acuáticas y base neutral. Dos regresiones nuevas. Suite: 8 archivos, 381/381 pruebas; lint, build y diff check correctos. Bundle 504.39 kB (gzip 148.83 kB). Commit `fc2919a` publicado.

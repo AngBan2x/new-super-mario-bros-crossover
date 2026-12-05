@@ -174,3 +174,11 @@ Validación: suite completa 8 archivos, 378/378 pruebas; TypeScript, build y dif
 `Sophia.as` distingue `hover` (empuje activo) de `engagedHover` (modo que sigue comprometido después de soltar el botón o agotar el combustible). `groundOnSide()` y `groundAbove()` bloquean el contacto mientras `engagedHover` siga activo; `checkState()` tampoco reanuda el movimiento de superficie hasta que el modo se desactiva. El port estaba pasando `sophiaHovering` (equivalente a `hover`) a las decisiones de contacto, por lo que permitía una adhesión prematura cuando `sophiaHovering=false` pero `sophiaHoverEngaged=true`.
 
 Se corrigieron los cuatro puntos de contacto para usar `sophiaHoverEngaged` y se añadió esa misma condición al guard de movimiento de superficie. La regresión reproduce el estado posterior a soltar el botón y confirma que no se adhiere a la pared opuesta. Validación: suite completa 8 archivos, 379/379 pruebas; lint, build y diff check correctos. Bundle principal 504.35 kB (gzip 148.82 kB). Commit `911b69b` publicado.
+
+## Pose acuática: distinguir natación aérea de superficie adherida
+
+`Sophia.checkState()` solo ejecuta `setUpWheelsForWater()` y `resetAllParts()` en la rama aérea; la rama `onGround || ST_CLIMB` conserva la pose de aterrizaje o escalada. `enterWater()` sí fuerza el fotograma horizontal de `SophiaBase`, pero no reinicia las piezas cuando `cState == ST_CLIMB`. El port calculaba el reset acuático por `inWater && (classicMode || !jumpRise)` sin distinguir contacto: al estar adherida o recién aterrizada, anulaba también el offset vertical de base.
+
+Se separó `waterBaseReset` (fotograma horizontal/ruedas acuáticas) de `airborneWaterReset` (anulación del offset, solo sin soporte ni suelo). Ahora la pose de rebote de aterrizaje se conserva en suelo bajo el agua y la base adherida mantiene el offset de escalada, sin convertir sus ruedas en la animación de natación. Añadidas dos regresiones para suelo y pared bajo el agua.
+
+Validación: suite completa 8 archivos, 381/381 pruebas; lint, build y diff check correctos. Bundle principal 504.39 kB (gzip 148.83 kB). Commit `fc2919a` publicado.
