@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
 import { updateSophiaWaterMovement } from '../engine/physics';
 import { EMPTY_INPUT } from '../engine/input';
-import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaGroundContact, getSophiaRenderTransform, getSophiaBackWheelFrame, getSophiaRenderPose, getSophiaHoverBarFrame, getSophiaWheelFrameDelay, shouldAdvanceSophiaBaseBounce, shouldAnimateSophiaWheels, getSophiaDamagePaletteColumn, getSophiaBulletRotation, getSophiaCannonAim, getSophiaTripleMissileRotation, startSophiaWallTransition, attachSophiaToSurfaceImmediately, detachSophiaFromCeiling, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, detachSophiaFromSurface, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset, getSophiaWallJumpMotion } from '../engine/sophia';
+import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, canSophiaTransitionToCeilingWithinViewport, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaGroundContact, getSophiaRenderTransform, getSophiaBackWheelFrame, getSophiaRenderPose, getSophiaHoverBarFrame, getSophiaWheelFrameDelay, shouldAdvanceSophiaBaseBounce, shouldAnimateSophiaWheels, getSophiaDamagePaletteColumn, getSophiaBulletRotation, getSophiaCannonAim, getSophiaTripleMissileRotation, startSophiaWallTransition, attachSophiaToSurfaceImmediately, detachSophiaFromCeiling, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, detachSophiaFromSurface, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset, getSophiaWallJumpMotion } from '../engine/sophia';
 
 
 
@@ -865,6 +865,32 @@ describe('Sophia oriented HRect transform', () => {
   });
 });
 
+
+describe('Sophia ceiling transition viewport guard', () => {
+  const ground = { left: 480, top: 320, right: 512, bottom: 352 };
+
+  it('rejects a ceiling transition when the target ground touches the screen bottom', () => {
+    expect(canSophiaTransitionToCeilingWithinViewport(
+      { ...ground, top: 448, bottom: 480 }, 0, 480, 480
+    )).toBe(false);
+  });
+
+  it('rejects a target whose right edge lies beyond the visible screen', () => {
+    expect(canSophiaTransitionToCeilingWithinViewport(ground, 0, 480, 480)).toBe(false);
+  });
+
+  it('allows a target exactly at the right edge after camera scrolling', () => {
+    expect(canSophiaTransitionToCeilingWithinViewport(ground, 0, 480, 480)).toBe(false);
+    expect(canSophiaTransitionToCeilingWithinViewport(ground, 0, 512, 480)).toBe(true);
+    expect(canSophiaTransitionToCeilingWithinViewport(ground, 32, 480, 480)).toBe(true);
+  });
+
+  it('allows targets inside the viewport and only rejects the exact bottom boundary', () => {
+    expect(canSophiaTransitionToCeilingWithinViewport(
+      { ...ground, right: 448, bottom: 479 }, 0, 480, 480
+    )).toBe(true);
+  });
+});
 
 describe('Sophia wall transition destination', () => {
   const ground = { left: 64, top: 96, right: 96, bottom: 128 };

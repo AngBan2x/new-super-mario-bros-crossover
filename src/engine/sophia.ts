@@ -1306,6 +1306,16 @@ export function evaluateSophiaHorizontalSurfaceClimb(
   };
 }
 
+/** Match wallTransStart()'s viewport guard for transitions onto the ceiling. */
+export function canSophiaTransitionToCeilingWithinViewport(
+  ground: SophiaSurfaceRect,
+  cameraX: number,
+  screenWidth: number,
+  screenHeight: number
+): boolean {
+  return ground.bottom !== screenHeight && ground.right - cameraX <= screenWidth;
+}
+
 export interface SophiaWallTransitionPlan {
   orientation: SophiaOrientation;
   reverseScaleX: boolean;

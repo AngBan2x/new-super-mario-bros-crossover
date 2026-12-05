@@ -244,3 +244,8 @@ Rechecked `Sophia.detachFromWall()` against `detachSophiaFromSurface()`. The ori
 Expanded the `planSophiaWallTransition()` regression table to cover normal and inverted destinations across floor/ceiling to both side walls and both side walls to floor/ceiling. One newly written expected coordinate was initially wrong; direct comparison with `wallTransStart()` showed ceiling-to-right-wall inverted uses `gBot - CLIMB_INVERTED_OFS` (120px for the fixture), and the fixture was corrected. No runtime physics change was justified by this pass.
 
 Validation: full suite 8 files, 362/362 tests; `npm run lint` (tsc --noEmit), production build, and `git diff --check` pass. Production bundle remains 503.38 kB and triggers Vite's existing >500 kB advisory.
+
+
+### Ceiling-transition viewport guard
+
+`Sophia.wallTransStart()` rejects `WALL_TOP_STR` when the target ground's bottom equals `GLOB_STG_BOT` or its transformed right edge exceeds `GLOB_STG_RHT`. `Level.as` sets these to screen height/width; `renderer.ts` translates world geometry by `(-cameraX, -cameraY)`. The port now exposes `canSophiaTransitionToCeilingWithinViewport()` and applies it to both grid-ground and moving-platform transition startup. It rejects `ground.bottom === SCREEN_HEIGHT` and `ground.right - cameraX > SCREEN_WIDTH`, preserving equality at the right edge and accounting for horizontal camera scrolling. Regressions cover bottom-edge rejection, right-edge rejection, exact-edge acceptance after camera movement, and in-bounds targets.

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { CHAR_META, SCREEN_WIDTH, TILE_SIZE } from '../data/catalog';
+import { CHAR_META, SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE } from '../data/catalog';
 import { GameState, HeroEntity, PickupEntity, TileData } from '../types';
 import { soundManager } from '../utils/audio';
 import { assets } from './assets';
@@ -17,7 +17,7 @@ import {
   spawnStarBurst,
 } from './effects';
 import { InputSnapshot, isJustPressed } from './input';
-import { cancelSophiaWallTransition, detachSophiaFromCeiling, detachSophiaFromSurface, setSophiaGeometry, attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, evaluateSophiaGroundContact, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaVerticalWallClimb, getSophiaGeometry, getSophiaWheelFrameDelay, shouldAdvanceSophiaBaseBounce, shouldAnimateSophiaWheels, getSophiaWorldHitbox, getSophiaWallJumpMotion, getSophiaWallPlatformTransition, mapSophiaDirectionalInput, SOPHIA_MAIN_HITBOX_LOCAL, startSophiaWallTransition, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
+import { cancelSophiaWallTransition, detachSophiaFromCeiling, detachSophiaFromSurface, setSophiaGeometry, attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, canSophiaTransitionToCeilingWithinViewport, evaluateSophiaGroundContact, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaVerticalWallClimb, getSophiaGeometry, getSophiaWheelFrameDelay, shouldAdvanceSophiaBaseBounce, shouldAnimateSophiaWheels, getSophiaWorldHitbox, getSophiaWallJumpMotion, getSophiaWallPlatformTransition, mapSophiaDirectionalInput, SOPHIA_MAIN_HITBOX_LOCAL, startSophiaWallTransition, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
 import { nextUid } from './levels';
 
 export interface PhysicsCallbacks {
@@ -455,11 +455,20 @@ function evaluateSophiaSurfaceMovement(state: GameState, player: HeroEntity, inp
       const clip = assets.getClip('Sophia');
       const startFrame = clip?.labels?.wallTransStart;
       const endFrame = clip?.labels?.wallTransEnd;
-      if (target && startFrame !== undefined && endFrame !== undefined) {
+      const platformGround = {
+        left: platform.x, top: platform.y,
+        right: platform.x + platform.width, bottom: platform.y + platform.height,
+      };
+      if (
+        target && startFrame !== undefined && endFrame !== undefined &&
+        (target !== 'ceiling' || canSophiaTransitionToCeilingWithinViewport(
+          platformGround, state.cameraX, SCREEN_WIDTH, SCREEN_HEIGHT
+        ))
+      ) {
         if (startSophiaWallTransition(
           player,
           target,
-          { left: platform.x, top: platform.y, right: platform.x + platform.width, bottom: platform.y + platform.height },
+          platformGround,
           false,
           startFrame,
           endFrame,
@@ -510,7 +519,12 @@ function evaluateSophiaSurfaceMovement(state: GameState, player: HeroEntity, inp
     const labels = clip?.labels;
     const startFrame = labels?.[inverted ? 'wallTransInvStart' : 'wallTransStart'];
     const endFrame = labels?.[inverted ? 'wallTransInvEnd' : 'wallTransEnd'];
-    if (startFrame !== undefined && endFrame !== undefined) {
+    if (
+      startFrame !== undefined && endFrame !== undefined &&
+      (evaluation.transition !== 'ceiling' || canSophiaTransitionToCeilingWithinViewport(
+        evaluation.transitionGround, state.cameraX, SCREEN_WIDTH, SCREEN_HEIGHT
+      ))
+    ) {
       startSophiaWallTransition(
         player,
         evaluation.transition,
