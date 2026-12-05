@@ -468,6 +468,20 @@ describe('Sophia immediate surface attachment', () => {
     expect(player.sophiaScaleX).toBe(-1);
   });
 
+  it('does not restore vertical velocity when attaching to a moving platform side', () => {
+    const player = createHeroEntity('sophia', 0, 100, 180);
+    player.upgrades.push('UPG_wallClimb');
+    player.vy = 120;
+    setSophiaGeometry(player, 'left-wall', 'left-wall');
+    expect(attachSophiaToSurfaceImmediately(
+      player,
+      'right-wall',
+      { left: 128, top: 160, right: 192, bottom: 192 },
+      { id: 'platform-test', x: 128, y: 160 }
+    )).toBe(true);
+    expect(player.vy).toBe(0);
+  });
+
   it('attaches between opposite walls, preserving tangential velocity and requiring the wall upgrade', () => {
     const player = createHeroEntity('sophia', 0, 100, 180);
     setSophiaGeometry(player, 'left-wall', 'left-wall');

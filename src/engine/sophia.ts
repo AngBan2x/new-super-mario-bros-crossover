@@ -1507,7 +1507,10 @@ export function attachSophiaToSurfaceImmediately(
       : ground.left + (platform ? 8 : 0);
     // activateAttachToWall() restores ny to g.hBot after attachToWall() and
     // then re-runs checkWallsForClimb(true, true) to resolve nearby support.
-    if (current.vertical) player.y = ground.bottom;
+    if (current.vertical) {
+      player.y = ground.bottom;
+      if (platform) player.vy = 0;
+    }
     player.vx = 0;
   }
 
