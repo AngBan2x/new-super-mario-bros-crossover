@@ -406,6 +406,7 @@ describe('Sophia geometry and directional mapping', () => {
     expect(updateSophiaTangentialVelocity(100, { left: false, right: false }, true, 0.1, 185))
       .toBeCloseTo(100 * Math.pow(0.001, 0.1), 8);
     expect(updateSophiaTangentialVelocity(4, { left: false, right: false }, true, 0.1, 185)).toBe(0);
+    expect(updateSophiaTangentialVelocity(4, { left: false, right: true }, true, 0.001, 185)).toBe(0);
     expect(updateSophiaTangentialVelocity(180, { left: false, right: true }, false, 0.1, 185)).toBe(185);
   });
 

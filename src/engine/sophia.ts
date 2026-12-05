@@ -258,9 +258,9 @@ export function updateSophiaTangentialVelocity(
     next *= Math.pow(0.001, dt);
   }
   next = Math.max(-maxSpeed, Math.min(maxSpeed, next));
-  // Character.movePlayer() snaps grounded motion below Sophia's VX_MIN (5)
-  // to zero; without this, exponential friction approaches zero forever.
-  if (grounded && input.left === input.right && Math.abs(next) < 5) next = 0;
+  // AnimatedObject.updateLoc() applies vxMin/vyMin after acceleration,
+  // regardless of held direction; match that grounded-surface threshold.
+  if (grounded && Math.abs(next) < 5) next = 0;
   return next;
 }
 
