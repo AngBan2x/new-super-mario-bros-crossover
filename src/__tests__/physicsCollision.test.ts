@@ -7,7 +7,7 @@ import { updateLevelClearPresentation } from '../engine/state';
 import { InputSnapshot } from '../engine/input';
 import { buildGameStateFromParsedLevel, createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
 import { parseLevelDataXml, serializeAreaToXml } from '../engine/levelData';
-import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, getSophiaVisibleGridGround, hitBlockFromBelow, resolveBlockPickupKind, updatePlayerPhysics, updateSophiaWaterMovement } from '../engine/physics';
+import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, getSophiaVisibleGridGround, hitBlockFromBelow, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
 import { getSophiaGeometry, getSophiaRenderPose, getSophiaRenderTransform, setSophiaGeometry, startSophiaWallTransition } from '../engine/sophia';
 import { assets } from '../engine/assets';
 import { CharacterId, GameState, TileData, TileKind } from '../types';
@@ -2185,16 +2185,36 @@ describe('Sophia oriented jump integration', () => {
     expect(player.vy).toBeCloseTo(1050 / 60, 5);
   });
 
-  it('keeps Sophia gravity disabled and enforces the original 190px/s water speed cap', () => {
-    const player = createHeroEntity('sophia', 0, 240, 300);
-    player.inWater = true;
-    player.sophiaVertical = false;
-    player.onGround = false;
-    player.vy = 300;
+  it('keeps Sophia buoyant underwater and applies the original swim input and speed cap', () => {
+    const upState = createTestState('sophia');
+    upState.areaType = 'water';
+    upState.player.y = 240;
+    upState.player.onGround = false;
+    updatePlayerPhysics(upState, emptyInput({ up: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(upState.player.vy).toBeCloseTo(-900 / 60, 5);
 
-    updateSophiaWaterMovement(player, emptyInput(), 1 / 60);
+    const downState = createTestState('sophia');
+    downState.areaType = 'water';
+    downState.player.y = 240;
+    downState.player.onGround = false;
+    updatePlayerPhysics(downState, emptyInput({ down: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(downState.player.vy).toBeCloseTo(900 / 60, 5);
 
-    expect(player.vy).toBe(190);
+    const neutralState = createTestState('sophia');
+    neutralState.areaType = 'water';
+    neutralState.player.y = 240;
+    neutralState.player.onGround = false;
+    updatePlayerPhysics(neutralState, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(neutralState.player.vy).toBe(0);
+    expect(neutralState.player.y).toBe(241);
+
+    const capState = createTestState('sophia');
+    capState.areaType = 'water';
+    capState.player.y = 240;
+    capState.player.onGround = false;
+    capState.player.vy = 300;
+    updatePlayerPhysics(capState, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(capState.player.vy).toBe(190);
   });
 
   it('applies Sophia’s strong post-jump friction after release, but gentle friction while held', () => {

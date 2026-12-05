@@ -63,9 +63,9 @@ export function updateSophiaWaterMovement(player: HeroEntity, input: Pick<InputS
     player.y += 1;
   }
 
-  // Sophia.enterWater() assigns VY_MAX_WATER=190, or 80 while ST_CLIMB.
-  const waterSpeedLimit = player.wallClinging ? 80 : 190;
-  player.vy = Math.max(-waterSpeedLimit, Math.min(waterSpeedLimit, player.vy));
+  const geometry = getSophiaGeometry(player);
+  const maxVerticalSpeed = geometry.support !== 'none' && geometry.orientation !== 'floor' ? 80 : 190;
+  player.vy = Math.max(-maxVerticalSpeed, Math.min(maxVerticalSpeed, player.vy));
 }
 
 export function aabbOverlap(
@@ -1999,16 +1999,20 @@ export function updatePlayerPhysics(
     const sophiaWallAttached = sophiaAttached && sophiaGeometry?.vertical === true;
     const sophiaCeilingAttached = sophiaAttached && sophiaGeometry?.orientation === 'ceiling';
     const sophiaAttachedPlatform = sophiaAttached && p.onPlatform && Boolean(p.standingPlatformId);
-    const grav = p.climbingVine || sophiaAttached
+    // Sophia.checkState() keeps defyGrav active underwater; movePlayer() handles swim drift itself.
+    updateSophiaWaterMovement(p, directionalInput, dt);
+    const grav = p.climbingVine || sophiaAttached || (p.type === 'sophia' && p.inWater)
       ? 0
-      : p.inWater
-        ? (p.type === 'sophia' ? 0 : meta.gravity * 0.34)
-        : p.wallClinging ? 140 : meta.gravity;
-    if (!p.jumpRise && !p.sophiaHovering && !sophiaAttached) {
+      : p.inWater ? meta.gravity * 0.34 : p.wallClinging ? 140 : meta.gravity;
+    if (!p.jumpRise && !p.sophiaHovering && !sophiaAttached && !p.onGround && p.sophiaJumpStartTimer <= 0) {
       const maxFallSpeed = p.inWater ? (p.type === 'sophia' ? 250 : 260) : (meta.maxFallSpeed ?? 720);
       p.vy = Math.min(maxFallSpeed, p.vy + grav * dt);
     }
-    updateSophiaWaterMovement(p, directionalInput, dt);
+    if (p.type === 'sophia' && p.inWater && !p.jumpRise) {
+      // enterWater() sets 190px/s, or 80px/s while cState == ST_CLIMB.
+      const waterSpeedLimit = sophiaAttached ? 80 : 190;
+      p.vy = Math.max(-waterSpeedLimit, Math.min(waterSpeedLimit, p.vy));
+    }
 
     // Move & Collide X
     const prevX = p.x;

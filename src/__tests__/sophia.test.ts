@@ -1261,6 +1261,7 @@ describe('Sophia underwater movement', () => {
     player.inWater = true;
     player.wallClinging = true;
     player.onGround = false;
+    setSophiaGeometry(player, 'left-wall', 'left-wall', 1, false);
     player.vy = 100;
 
     updateSophiaWaterMovement(player, { ...EMPTY_INPUT, down: true }, 1 / 60);
