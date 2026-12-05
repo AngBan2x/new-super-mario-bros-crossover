@@ -17,7 +17,7 @@ import {
   spawnStarBurst,
 } from './effects';
 import { InputSnapshot, isJustPressed } from './input';
-import { cancelSophiaWallTransition, detachSophiaFromCeiling, detachSophiaFromSurface, setSophiaGeometry, attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, evaluateSophiaGroundContact, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaVerticalWallClimb, getSophiaGeometry, getSophiaWheelFrameDelay, shouldAnimateSophiaWheels, getSophiaWorldHitbox, getSophiaWallJumpMotion, getSophiaWallPlatformTransition, mapSophiaDirectionalInput, SOPHIA_MAIN_HITBOX_LOCAL, startSophiaWallTransition, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
+import { cancelSophiaWallTransition, detachSophiaFromCeiling, detachSophiaFromSurface, setSophiaGeometry, attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, evaluateSophiaGroundContact, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaVerticalWallClimb, getSophiaGeometry, getSophiaWheelFrameDelay, shouldAdvanceSophiaBaseBounce, shouldAnimateSophiaWheels, getSophiaWorldHitbox, getSophiaWallJumpMotion, getSophiaWallPlatformTransition, mapSophiaDirectionalInput, SOPHIA_MAIN_HITBOX_LOCAL, startSophiaWallTransition, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
 import { nextUid } from './levels';
 
 export interface PhysicsCallbacks {
@@ -42,6 +42,8 @@ function prepareSophiaForVine(player: HeroEntity): void {
   player.sophiaLandingBounceTimer = 0;
   player.sophiaTurnTimer = 0;
   player.sophiaAimPoseTimer = 0;
+  player.sophiaAimUpProgress = 0;
+  player.aimY = 0;
   player.sophiaJumpStartTimer = 0;
   player.sophiaHoverExitTimer = 0;
   player.sophiaHoverTransitionTimer = 0;
@@ -1521,18 +1523,28 @@ export function updatePlayerPhysics(
     }
   }
 
-  if (p.type === 'sophia' && !p.sophiaWallTransitionActive) {
+  if (p.type === 'sophia' && !p.sophiaWallTransitionActive && !p.climbingVine) {
     // Sophia.movePartsTmrHandler() shifts the base 4px and each wheel 2px
-    // every 50ms, reaching the full up-aim pose after three timer ticks.
+    // every 50ms. Press/release changes the base to DIAG immediately, while
+    // the chassis itself moves only on timer ticks.
     const targetUp = directionalInput.up && (!p.inWater || p.onGround);
     let progress = Math.max(0, Math.min(1, p.sophiaAimUpProgress ?? 0));
-    let poseElapsed = (p.sophiaAimPoseTimer ?? 0) + dt;
-    while (poseElapsed >= 0.05 && (targetUp ? progress < 1 : progress > 0)) {
-      progress = Math.max(0, Math.min(1, progress + (targetUp ? 1 / 3 : -1 / 3)));
-      poseElapsed -= 0.05;
+    let poseElapsed = p.sophiaAimPoseTimer ?? 0;
+    const pressedUp = targetUp && !previousDirectionalInput.up;
+    const releasedFromUp = previousDirectionalInput.up && !directionalInput.up && progress === 1;
+    let poseActive = poseElapsed > 0 || progress !== (targetUp ? 1 : 0) || pressedUp || releasedFromUp;
+    if (poseActive) {
+      poseElapsed += dt;
+      while (poseElapsed >= 0.05 && poseActive) {
+        poseElapsed -= 0.05;
+        if (targetUp && progress < 1) progress = Math.min(1, progress + 1 / 3);
+        else if (!targetUp && progress > 0) progress = Math.max(0, progress - 1 / 3);
+        else poseActive = false;
+        if (progress === (targetUp ? 1 : 0)) poseActive = false;
+      }
     }
     p.sophiaAimUpProgress = progress;
-    p.sophiaAimPoseTimer = progress === (targetUp ? 1 : 0) ? 0 : poseElapsed;
+    p.sophiaAimPoseTimer = poseActive ? poseElapsed : 0;
   }
 
   // Crouching / Morph Ball with ceiling headroom enforcement
@@ -2522,7 +2534,9 @@ export function updatePlayerPhysics(
         const baseElapsed = (p.sophiaBaseBounceTimer ?? 0) + dt;
         let baseOffset = p.sophiaBaseBounceOffsetY ?? 0;
         let baseSteps = Math.floor(baseElapsed / baseDelay);
-        while (baseSteps-- > 0) baseOffset = baseOffset === 0 ? 2 : 0;
+        if (shouldAdvanceSophiaBaseBounce(p.sophiaAimUpProgress ?? (p.aimY < 0 ? 1 : 0))) {
+          while (baseSteps-- > 0) baseOffset = baseOffset === 0 ? 2 : 0;
+        }
         p.sophiaBaseBounceOffsetY = baseOffset as 0 | 2;
         p.sophiaBaseBounceTimer = baseElapsed % baseDelay;
       } else {

@@ -3031,6 +3031,39 @@ describe('Sophia automatic flagpole walk', () => {
 });
 
 
+describe('Sophia aim pose timer parity', () => {
+  it('shows diag immediately when releasing the fully raised pose', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.onGround = true;
+    player.sophiaAimUpProgress = 1;
+    player.aimY = -1;
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput({ up: true }), 0.016, NOOP_CALLBACKS);
+
+    expect(player.sophiaAimPoseTimer).toBeCloseTo(0.016);
+    expect(player.sophiaAimUpProgress).toBe(1);
+    expect(getSophiaRenderPose(player, 0).baseFrame).toBe('diag');
+    expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(-12);
+  });
+
+  it('shows diag immediately on up press and completes a short tap on the first 50ms tick', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.onGround = true;
+    player.sophiaAimUpProgress = 0;
+
+    updatePlayerPhysics(state, emptyInput({ up: true }), emptyInput(), 0.016, NOOP_CALLBACKS);
+    expect(player.sophiaAimPoseTimer).toBeCloseTo(0.016);
+    expect(getSophiaRenderPose(player, 0).baseFrame).toBe('diag');
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput({ up: true }), 0.035, NOOP_CALLBACKS);
+    expect(player.sophiaAimUpProgress).toBe(0);
+    expect(player.sophiaAimPoseTimer).toBe(0);
+    expect(getSophiaRenderPose(player, 0).baseFrame).toBe('horz');
+  });
+});
+
 describe('Sophia hover and projectile parity regressions', () => {
   it('refuses Sophia wall-hover detachment when the floor pose is blocked', () => {
     const state = createTestState('sophia');
@@ -3121,6 +3154,7 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(getSophiaRenderPose(player, 0).baseFrame).toBe('diag');
 
     player.sophiaAimUpProgress = 0;
+    player.sophiaAimPoseTimer = 0;
     expect(getSophiaRenderPose(player, 0).baseFrame).toBe('turnStart');
   });
 

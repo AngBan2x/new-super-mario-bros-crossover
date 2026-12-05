@@ -2,9 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
 import { updateSophiaWaterMovement } from '../engine/physics';
 import { EMPTY_INPUT } from '../engine/input';
-import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaGroundContact, getSophiaRenderTransform, getSophiaBackWheelFrame, getSophiaRenderPose, getSophiaHoverBarFrame, getSophiaWheelFrameDelay, shouldAnimateSophiaWheels, getSophiaDamagePaletteColumn, getSophiaBulletRotation, getSophiaCannonAim, getSophiaTripleMissileRotation, startSophiaWallTransition, attachSophiaToSurfaceImmediately, detachSophiaFromCeiling, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, detachSophiaFromSurface, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset, getSophiaWallJumpMotion } from '../engine/sophia';
+import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaGroundContact, getSophiaRenderTransform, getSophiaBackWheelFrame, getSophiaRenderPose, getSophiaHoverBarFrame, getSophiaWheelFrameDelay, shouldAdvanceSophiaBaseBounce, shouldAnimateSophiaWheels, getSophiaDamagePaletteColumn, getSophiaBulletRotation, getSophiaCannonAim, getSophiaTripleMissileRotation, startSophiaWallTransition, attachSophiaToSurfaceImmediately, detachSophiaFromCeiling, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, detachSophiaFromSurface, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset, getSophiaWallJumpMotion } from '../engine/sophia';
 
 
+
+describe('Sophia base bounce eligibility', () => {
+  it('toggles only at the exact horizontal and raised chassis poses', () => {
+    expect(shouldAdvanceSophiaBaseBounce(0)).toBe(true);
+    expect(shouldAdvanceSophiaBaseBounce(1)).toBe(true);
+    expect(shouldAdvanceSophiaBaseBounce(1 / 3)).toBe(false);
+    expect(shouldAdvanceSophiaBaseBounce(2 / 3)).toBe(false);
+  });
+});
 
 describe('Sophia wheel animation eligibility', () => {
   it('uses held tangential input in the air even at zero velocity', () => {
@@ -602,6 +611,37 @@ describe('Sophia chassis bounce and aiming pose', () => {
 
     player.vy = -180;
     expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(0);
+  });
+
+  it('raises the wheels at the apex even if the fixed jumpRise segment is still active', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.onGround = false;
+    player.jumpRise = true;
+    player.vy = -1;
+    expect(getSophiaRenderPose(player, 0).wheelOffsetY).toBe(8);
+
+    player.vy = 0;
+    expect(getSophiaRenderPose(player, 0).wheelOffsetY).toBe(0);
+    player.vy = 1;
+    expect(getSophiaRenderPose(player, 0).wheelOffsetY).toBe(0);
+  });
+
+  it('shows the diagonal chassis immediately while the 50ms move-parts timer is active', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.onGround = false;
+    player.sophiaSupport = 'none';
+    player.sophiaHoverEngaged = false;
+    player.sophiaHovering = false;
+    player.sophiaBaseBounceOffsetY = 0;
+    player.vy = -1;
+    player.sophiaAimUpProgress = 0;
+    player.sophiaAimPoseTimer = 0.016;
+    expect(getSophiaRenderPose(player, 0).baseFrame).toBe('diag');
+    expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(0);
+
+    player.sophiaAimUpProgress = 1;
+    expect(getSophiaRenderPose(player, 0).baseFrame).toBe('diag');
+    expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(-12);
   });
 
   it('moves the chassis and wheels inward in three 50ms-equivalent steps', () => {

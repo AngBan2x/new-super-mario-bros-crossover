@@ -15,6 +15,12 @@ export function getSophiaWheelFrameDelay(speed: number, inWater = false): number
 }
 
 /** Ground wheels follow residual speed; airborne wheels follow held tangential input. */
+export function shouldAdvanceSophiaBaseBounce(aimUpProgress: number): boolean {
+  // Sophia.baseVertTmrHandler() only changes the chassis at exact BASE_DEF_Y
+  // or BASE_UP_DEF_Y; intermediate MOVE_PARTS_TMR poses are left untouched.
+  return aimUpProgress === 0 || aimUpProgress === 1;
+}
+
 export function shouldAnimateSophiaWheels(
   onSurface: boolean,
   tangentialSpeed: number,
@@ -68,10 +74,11 @@ export function getSophiaRenderPose(
   // classic mode or after the fixed jump segment ends.
   const waterBaseReset = player.inWater && (classicMode || !player.jumpRise);
   const aimUpProgress = player.sophiaAimUpProgress ?? (player.aimY < 0 ? 1 : 0);
+  const aimPoseTransition = (player.sophiaAimPoseTimer ?? 0) > 0;
   let baseFrame = waterBaseReset ? 'horz'
-    : aimUpProgress >= 1 ? 'up'
-      : aimUpProgress > 0 ? 'diag' : 'horz';
-  if (!waterBaseReset && aimUpProgress === 0 && (player.sophiaTurnTimer ?? 0) > 0) {
+    : aimPoseTransition || aimUpProgress > 0 && aimUpProgress < 1 ? 'diag'
+      : aimUpProgress >= 1 ? 'up' : 'horz';
+  if (!waterBaseReset && !aimPoseTransition && aimUpProgress === 0 && (player.sophiaTurnTimer ?? 0) > 0) {
     // Sophia.pressLftBtn()/pressRhtBtn() start the timer in any pose, but
     // set sophiaBase.stopAnim=true outside horz/turnStart/turn-2. The base
     // must therefore stay on its current pose throughout the diag return.
@@ -157,8 +164,10 @@ export function getSophiaRenderPose(
         ? 4
         : getSophiaGeometry(player).support !== 'none' ? (player.sophiaBaseBounceOffsetY ?? 0) : 0),
     // moveWheelsDown() keeps the wheels low until vertical velocity becomes nonnegative.
+    // Sophia.checkState() calls moveWheelsUp() as soon as vertical velocity
+    // becomes nonnegative, even if the fixed jumpRise segment is still active.
     wheelOffsetY: !waterBaseReset && !player.sophiaHovering &&
-      (player.jumpRise || (!player.onGround && player.vy < 0)) ? 8 : 0,
+      !player.onGround && player.vy < 0 ? 8 : 0,
     // Sophia.movePartsTmrHandler() shifts the wheels inward by 6px in the up-aim pose.
     frontWheelOffsetX: -6 * aimUpProgress,
     backWheelOffsetX: 6 * aimUpProgress,

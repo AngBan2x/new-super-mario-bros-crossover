@@ -228,3 +228,15 @@ Regresiones: crecimiento y auto-ascenso desde el fondo, velocidad de 130 px/s, p
 CI de GitHub para `8436092` completada correctamente: ejecución `47470344955`.
 
 Pendiente de validación visual/manual: sincronía exacta de las animaciones de trepar de los demás personajes, la transición global a `GS_WATCH` en enredaderas de destino y los casos de enredaderas que se conectan a otra área con cámara en movimiento.
+
+
+## Ajuste fino de poses terrestres: DIAG, ápice y rebote del chasis
+
+La comparación de `Sophia.sophiaPressUpBtn()`, `sophiaRelUpBtn()`, `movePartsTmrHandler()` y `checkState()` reveló que la etiqueta `DIAG` cambia inmediatamente al pulsar Arriba y al soltarla desde la pose `UP`; el desplazamiento físico del chasis/ruedas ocurre después, en ticks de 50ms. El port anterior derivaba la etiqueta solo de `aimUpProgress`, por lo que mantenía `HORZ`/`UP` durante el primer intervalo y perdía el estado `DIAG` en pulsaciones rápidas. Se separó el estado del temporizador de la posición interpolada: DIAG se muestra desde el evento de entrada/salida y se conserva hasta el siguiente tick; una pulsación corta que termina antes del primer tick vuelve a HORZ en ese tick, como AS3.
+
+También se verificó que `checkState()` llama a `moveWheelsUp()` cuando `vy >= 0`, independientemente de que `jumpRise` siga activo; las ruedas ahora suben en el ápice por velocidad, no por la bandera del segmento de salto. `BASE_VERT_TMR` solo alterna el chasis en las posiciones exactas `BASE_DEF_Y`/`BASE_UP_DEF_Y`, no en los fotogramas intermedios DIAG; el port conserva el offset sin alternarlo durante esos pasos. Se limpian los timers/poses de apuntado al entrar en una enredadera para no reanudar una postura obsoleta al salir.
+
+En el mismo repaso se corrigió el cap de nado usando el estado de superficie real: 190px/s en agua normal y 80px/s mientras `cState == ST_CLIMB`. La fuente fija `GRAVITY_WATER=400`, pero `checkState()` mantiene `defyGrav=true` mientras Sophia nada; por eso `gravityPull()` no aplica aceleración vertical. El movimiento de agua procede de `AY_WATER=900` al pulsar arriba/abajo, la fricción acuática al soltar y `WATER_FALL_SPEED=1` px por actualización en neutral. El port conserva esa flotabilidad en vez de aplicar gravedad genérica. Pruebas cubren DIAG inmediato al pulsar/soltar, tap corto, ruedas al ápice, elegibilidad del rebote, aceleración/deriva acuática y topes de velocidad por estado. Validación integral: 8 archivos, 344/344 pruebas; `npm run lint`, build de producción y `git diff --check` correctos. El build sigue mostrando el aviso de chunk principal (501.81 kB) ligeramente sobre el umbral de 500 kB.
+
+
+El ajuste del orden de movimiento/gravedad en agua se separó en el commit `5540908` (`fix: restore Sophia underwater swim gravity`), tras validar el comportamiento original: aceleración de nado, fricción pasiva, desplazamiento de flotación y gravedad de agua se aplican en ese orden; el límite de velocidad se mantiene al integrar el movimiento.
