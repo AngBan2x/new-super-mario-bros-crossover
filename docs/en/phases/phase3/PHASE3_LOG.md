@@ -1,0 +1,57 @@
+# Phase 3: log of problems, causes and solutions
+
+Same format as `PHASE2_LOG.md`. User observations (Brave, Windows) from 2026-12-03.
+
+## L1. D and end of level "do nothing" until the page is reloaded
+- **Symptom:** after changing the difficulty with D or finishing a level, the game stayed frozen; reloading worked.
+- **Cause:** `scene.restart()` reuses the `PlayScene` instance; the lazy Phaser objects (`inputGfx`, `inputLabels`, `outline`, `bannerTxt`) kept pointing to destroyed objects and `drawInputs` threw `Cannot read properties of null (reading 'drawImage')` every frame. Reproduced with Playwright.
+- **Solution:** `init()` resets those fields. Verified: D changes the difficulty (time 493 on easy) and the restart works.
+
+## L2. "Generic" brick pieces
+- **Cause:** the `BrickPiece` clip was not in the atlas (the extractor only read `MovieClipInfo_*`) and I was drawing a quarter of the brick alternating mirroring, something the original does not do (`stopAnim = true`, no rotation).
+- **Solution:** `tools/extract_atlas.py` includes `BrickPiece` (`EXTRA_CLIPS`); `actorsView` draws its `brown` frame centered on the actor; no spin. `atlas.json` must be regenerated (see `docs/guide/RUNNING.md`).
+
+## L3. Pipes: slowness and lack of horizontal animation
+- `vertPipeSpeed`/`horzPipeSpeed` = 50 px/s in `Character.as` and not overridden in any subclass, so the speed matches the original; **pending confirmation with the user** whether he wants another one.
+- The animation was missing: Mario enters walking in the horizontal ones (walk frames at 50 px/s).
+
+## L4. End of level
+- **Exit:** `LevelExit` has a 32 px box (HRect 4x centered on the cell), height = the whole screen, and activates on overlapping with Mario; I required his center to pass the cell's center (~1 tile later). Now it is enough that his leading edge touches the cell.
+- **Time to points:** `timeScoreConverterTmr` is a 10 ms `CustomTimer`; I used a 30 fps frame period (33 ms). Now one unit per simulation step (16.7 ms). Approximation: without the original running it cannot be measured more finely.
+
+## L5. Game over
+- It now shows GAME OVER for 4 s and restarts from the first level with a new state (before, it kept playing automatically).
+
+## L6. The fire flower "does nothing"
+- The fire palette and the fireballs were missing (see 3D.4 and 3D.5). Mario stays big when losing the power (the hit shrinks him; without enemies it cannot be tested until Phase 4).
+
+## L7. Second batch of tests (2026-12-03 09:39)
+- **Pose when falling after changing area / starting a level:** the initial "held" frame was 0 (small, no label). In the original (`MarioBase.checkState`) leaving the ground from the `stand` pose changes to `jumpStart`; now `jumpStart_x` is used (correct size, big or small). In vertical pipes the `pipe` frame is used if the skin draws it.
+- **Small sprite in 1-2:** it was the same frame 0 (the power was in fact kept); fixed with the above.
+- **Nonexistent tiles in 1-3:** `groundMushroom*` (mushroom platforms, horizontal neighbors only) and `standardPlatformStem*` (clip `SceneryThemeMc`) were not drawn; Mario stepped on invisible ground. The `movingPlatform`s remain pending (3H).
+- **Castle flag:** `Level.raiseFlag` does not raise it if there is a big castle (`castleBig`) in the level; now neither does it here.
+- **Big -> fire:** on picking up the flower while big, the grow animation is played with the fire palette (`Character.getMushroom`). While small, the flower acts only as a mushroom (`MarioBase.hitPickup`).
+- **Throwing a ball:** pose `shoot_2` / `walkShoot-n_2` for 75 ms (`SHOOT_TMR`).
+- **Ball angle/origin:** the constants match `MarioFireBall.as` (x +-10, 42 px above the feet, initial vy 300 downward); the perceived difference was the missing throw pose. Pending the user's confirmation.
+
+## L8. Third batch of tests (2026-12-03 22:16)
+- **Invisible tiles in 1-4:** `groundWideNormal` (castle ceiling; `SimpleGround.getWideGround`: Lft/Rht checkerboard, end without a neighbor = Sin) and `boxGray` were not drawn, but they were solid. They are now drawn.
+- **Big -> fire:** the original (`Character.getMushroom`, without `MarioBase.getMushroom`) does NOT use the grow frames: it freezes for 1 s on the current frame with the palette blinking. New `powering` phase (1 s). See L9 for the palette blinking.
+- **Fire -> small:** `takeDamageStart` removes the power and `startAndDamageFcts` changes the appearance at the start, so the fire palette is lost when the hit begins (before, when the shrink ended).
+- **Flag on small castle:** `Level.rebuildLevel` (already visited area, e.g. 1-1 after the bonus zone) places the flag with another formula: y = GLOB_STG_BOT - 7 tiles, destination 0.85 tiles higher, instead of depending on the exit's row. It is now applied when returning to a visited area.
+- **Braking on entering the castle:** `touchLevelExit` (levels with a pole) hides Mario and sets vx = vy = 0 (`stopUpdate`); I only hid him and he kept sliding with friction. Fixed.
+
+## L9. Fourth batch of tests (2026-12-03 22:55)
+- **Big -> fire blinking:** it must cycle the palette, not the whole Mario. `Character.flash`: every tick of `ANIM_FAST_TMR` (~33 ms) it recolors the default colors (column 0 of item 1 of the character palette sheet) with row `1 + flashCtr` of the power-up palette (item 2, columns 1..n of the skin's set). Implemented in `recolor.ts` (`marioFlashRows`, `recolorMarioFlash`) and `PlayScene` (key of normal / fire / `f<step>` palette, with sheet cache). When the phase ends the fire palette remains.
+- **Castle flag above the castle:** `addChildAt(castleFlag, 1)` leaves it behind everything; it is now drawn behind the scenery.
+- **Skid in the air:** `checkState` changes the `skid` frame to `walkEndLab` (`walk-3` in 3-frame skins, `walk-4` in 4-frame ones) when in the air; before, the skid one was kept.
+- **Crouch jump:** the `crouch` frame is a stop frame (`MarioBase.jump`); releasing down in the air does not stand Mario up until he lands (`checkState` only re-evaluates on the ground). Before, he stood up (and changed the collision box) on release.
+
+## L10. Fifth batch of tests (2026-12-04 06:03) and platforms/springs
+- **Coin right above a block:** `Brick.standingOnGround` -> `BOUNCE_HIT_DCT` -> `hitObjectsAbove` -> `Coin.gBounceHit`: when the block is hit, the coin above it is collected (it comes out as a `FlyingCoin` and counts as a coin). `World.hitObjectsAbove` does this.
+- **Small castle flag:** in the original the castle sprite is opaque (sky blue between the battlements), so the flag is only visible when it passes the castle's top edge; `LevelView.syncCastleFlag` clips the flag below that edge.
+- **"Already visited area" flag:** the `rebuildLevel` formula was already applied on the first `changeArea` (the initial world is in `worlds`); now only if the area was left before (`Game.leftAreas`).
+- **Moving platforms (3H.1):** `core/platforms.ts` (`Platform.as`): origin x = center, y = top of the 16 px box, width in half tiles (hard -2, minimum 2); one-way landing. Types: ConstantRise/Fall 110 px/s with wrap-around, StepFall 225 px/s while Mario is on top, StepConstantRight 120 px/s after being stepped on, WaveHorizontal +-60 px at 1.5 rad/s, WaveVertical +-150 px at 1 rad/s, Pully (pairs joined by `pullyCorner*`; the loaded side goes down with ay 200, vmax 275; if the rider reaches the bottom the rope breaks and they fall with ay 500). Mario is dragged (`dx`) and stuck to the top (`dy`). They are drawn with `PlatformMc normal-N`; the pulley rope is a 2 px rectangle (the `PullyRope` clip is not in the atlas; pink/gray color by corner name, approximate).
+- **Springs (3H.1):** `Spring` (`SpringRed.as`): Mario lands on top, stays still (vx = 0, x fixed) while it compresses (frames at 20 Hz; visible heights 62/46/30/46/46 px measured from the sprite) and on reaching `brownEnd` leaves with vy -500 (-1000 if he pressed jump during the compression; green: -2750) and recovers his contact vx. While on top it does not count as "on the ground" (he cannot jump), as in `AnimatedObject.groundBelow`. Limitation: the spring's sides do not block.
+- **View:** `rebuildView` also resets `ActorsView` (composite sprites die when the sheets are recolored).
+- **Teleporters (3G.3):** see `PHASE3.md`. Columns of the same type/number/x are merged into one (height = from the first to the last cell); the original's `hitDistOver` is only a collision-test optimization and is not ported.

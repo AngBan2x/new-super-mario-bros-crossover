@@ -1,0 +1,25 @@
+> English mirror of the Spanish canonical docs in `docs/`; generated at the close of Phase 3 (2026-12-04). If they differ, the Spanish version wins.
+
+# Project documentation
+
+Index. The main rule (keep these documents up to date in the same commit as each change) is in [`process/DEVELOPMENT.md`](process/DEVELOPMENT.md).
+
+| Folder | Contents |
+|---|---|
+| [`process/`](process/) | Development rules, pre-commit checklist, verification, git, assets and legality. |
+| [`guide/`](guide/) | How to prepare assets, run, controls and debug keys/parameters ([`RUNNING.md`](guide/RUNNING.md)). |
+| [`architecture/`](architecture/) | Stack and timing decisions, asset pipeline, AS3 -> TS map, phase status and backlog ([`ARCHITECTURE.md`](architecture/ARCHITECTURE.md)); cross-cutting decisions such as [`I18N.md`](architecture/I18N.md). |
+| [`phases/`](phases/) | One folder per phase with its plan/status and, if needed, its problem log. |
+
+## Phases
+| Phase | Status | Documents |
+|---|---|---|
+| 1. Playable base (simulation, levels, Mario physics) | Closed | [`phase1/PHASE1.md`](phases/phase1/PHASE1.md) |
+| 2. Graphics (atlas, Mario, palettes, themes, skins) | Closed (with deferred items) | [`phase2/PHASE2.md`](phases/phase2/PHASE2.md), [`phase2/PHASE2_LOG.md`](phases/phase2/PHASE2_LOG.md) |
+| 3. Level objects | Closed (with deferred items: vines 3F.3 -> Phase 4, parallax backgrounds 3I.2 -> Phase 7, cannons 3H.2 -> Phase 4) | [`phase3/PHASE3.md`](phases/phase3/PHASE3.md), [`phase3/PHASE3_LOG.md`](phases/phase3/PHASE3_LOG.md) |
+| 4-8 | Not planned in detail | List in [`ARCHITECTURE.md`](architecture/ARCHITECTURE.md) |
+
+## Conventions
+- Structure of each phase: `phases/phase<N>/PHASE<N>.md` (plan, findings with their AS3 source, status) and `PHASE<N>_LOG.md` (problems: symptom, diagnosis, cause, solution, verification, files).
+- Checkboxes: `[x]` done, `[~]` partial or deferred (with destination), `[ ]` pending.
+- When a folder grows, keep this file's index up to date.

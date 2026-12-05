@@ -1,0 +1,39 @@
+# How to run and test
+
+## Prepare assets (once; assets are not versioned)
+```
+python3 tools/extract_swf.py original/supermariobroscrossover.exe web/public/assets
+python3 tools/extract_atlas.py original/supermariobroscrossover.exe web/public/assets/atlas.json   # regenerate if the extractor changes (e.g. it now includes BrickPiece)
+cd web && npm install
+```
+Without `atlas.json` the game does not start. The theme tables (`web/src/data/themeTables.json`, `mapItems.json`) are versioned; they are regenerated with `python3 tools/extract_themes.py` if the AS3 changes. The game also needs `BmdInfo_palette_NNN.png` (extracted by `extract_swf.py`). (A single setup script is in the backlog of `ARCHITECTURE.md`.)
+
+## Run
+`cd web && npm run dev` and open the URL shown. Tests: `npm test`, `npx tsc --noEmit`.
+
+## Controls
+| Key | Action |
+|---|---|
+| ← → | move |
+| ↓ | crouch (big; small only if the skin has a `crouch_1` frame); held while jumping = crouch jump |
+| Shift / Z | run |
+| Space / ↑ | jump |
+| `[` `]` | lower/raise the FPS cap (15/20/30/45/60) |
+| F | frameskip ON/OFF |
+| W | left wall ON/OFF (temporary until the Pause menu) |
+
+## Debug (only in `npm run dev` or with `?debug` in the URL)
+| Key / parameter | Action |
+|---|---|
+| G / H / K | grow / take a hit / die |
+| N | next skin (0..15); picks the theme its game assigns to the level |
+| T | next theme group of the skin's game (HUD: name and (theme,set)) |
+| I | shows/hides the input screen (arrows, JUMP, RUN) at the bottom left; turns on when a key is pressed |
+| U | toggles between the simple HUD and the debug HUD (with `?debug`); the simple HUD (points, coins, lives, world, time) is always visible |
+| D | cycles the difficulty (easy/normal/hard) and reloads the level; saved between sessions. Affects time (+100 on easy), `HideOnDifficulties` objects, and whether the halfway point counts in levels with `LOCKED_CP` |
+| V | draws Mario's sprite frame (magenta) and the camera's left edge (cyan); useful for reporting the vertical bar |
+| `?debug&col=N` (starting column) and `?debug&level=2-1` (level) | places Mario at column N (e.g. `col=192` next to the flag) |
+
+The debug HUD shows Mario's x, camera, death count and the cause of the last one (also in the console as `[smbc] muerte #N`). In the console, `window.__smbc` exposes `{x, y, vx, world, sim, cam, power, phase, atlas, state, game}`.
+
+If the keys do not respond, click on the game to give it focus.

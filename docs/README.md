@@ -17,6 +17,9 @@ Indice. La regla principal (mantener estos documentos al dia en el mismo commit 
 | 3. Objetos de nivel | Cerrada (con diferidos: enredaderas 3F.3 -> Fase 4, fondos con parallax 3I.2 -> Fase 7, canones 3H.2 -> Fase 4) | [`phase3/PHASE3.md`](phases/phase3/PHASE3.md), [`phase3/PHASE3_LOG.md`](phases/phase3/PHASE3_LOG.md) |
 | 4-8 | Sin planificar en detalle | Lista en [`ARCHITECTURE.md`](architecture/ARCHITECTURE.md) |
 
+## Idiomas
+Espejo en ingles de estos documentos en [`en/`](en/README.md) (generado al cerrar la Fase 3; si difieren, manda la version en espanol).
+
 ## Convenciones
 - Estructura de cada fase: `phases/phase<N>/PHASE<N>.md` (plan, hallazgos con su fuente AS3, estado) y `PHASE<N>_LOG.md` (problemas: sintoma, diagnostico, causa, solucion, verificacion, archivos).
 - Casillas: `[x]` hecho, `[~]` parcial o diferido (con destino), `[ ]` pendiente.
