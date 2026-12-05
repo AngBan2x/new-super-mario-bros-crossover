@@ -771,12 +771,12 @@ export function planSophiaPlatformEdgeAction(
   };
 }
 
-/** Original vertical-platform branch: left-only turns to ceiling; right-only to floor. */
+/** Original vertical-platform branch: left-only turns to floor; right-only to ceiling. */
 export function getSophiaWallPlatformTransition(
   input: Pick<SophiaDirectionalInput, 'left' | 'right'>
 ): 'ceiling' | 'floor' | null {
-  if (input.left && !input.right) return 'ceiling';
-  if (input.right && !input.left) return 'floor';
+  if (input.left && !input.right) return 'floor';
+  if (input.right && !input.left) return 'ceiling';
   return null;
 }
 

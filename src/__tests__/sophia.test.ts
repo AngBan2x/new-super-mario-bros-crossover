@@ -1131,8 +1131,8 @@ describe('Sophia moving-platform edge transitions', () => {
   });
 
   it('requires exclusive left/right input for a wall-attached platform turn', () => {
-    expect(getSophiaWallPlatformTransition({ left: true, right: false })).toBe('ceiling');
-    expect(getSophiaWallPlatformTransition({ left: false, right: true })).toBe('floor');
+    expect(getSophiaWallPlatformTransition({ left: true, right: false })).toBe('floor');
+    expect(getSophiaWallPlatformTransition({ left: false, right: true })).toBe('ceiling');
     expect(getSophiaWallPlatformTransition({ left: true, right: true })).toBeNull();
     expect(getSophiaWallPlatformTransition({ left: false, right: false })).toBeNull();
   });
