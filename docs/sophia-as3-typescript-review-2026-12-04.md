@@ -131,3 +131,8 @@ Regression coverage added for ground wheel motion during residual deceleration, 
 The simulation now owns `sophiaHoverFlameTimer` and `sophiaHoverFlameFrame`. The timer starts with the first/repeated hover engagement, advances only for the portion of a simulation step after `hoverTrans`, toggles at 25 ms, and stops on release/deactivation. Rendering reads the stored frame rather than deriving it from global elapsed time.
 
 Regression: transition pause plus two consecutive 25 ms flame toggles; renderer test confirms elapsed time cannot change the selected flame frame. The full local suite now passes: 8 files, 327/327 tests; `npm run lint`, `npm run build`, and `git diff --check` pass.
+
+
+### Death-state duration
+
+`Sophia.as` declares both `DIE_TMR_DEL_NORMAL` and `DIE_TMR_DEL_PIT` as 2,500 ms. The port used a shared 2,000 ms death timer for every character, shortening Sophia's normal and pit-death sequences by 500 ms. Sophia now uses 2.5 seconds while other characters retain their existing duration. Regression coverage checks both normal death and forced/pit death paths.

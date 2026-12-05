@@ -906,7 +906,8 @@ export function damagePlayer(state: GameState, sourceX?: number, forceKill = fal
   }
 
   p.dead = true;
-  p.deathTimer = 2.0;
+  // Sophia.as uses 2,500ms for both normal and pit death sequences.
+  p.deathTimer = p.type === 'sophia' ? 2.5 : 2.0;
   p.vy = -520;
   p.vx = 0;
   p.crouching = false;

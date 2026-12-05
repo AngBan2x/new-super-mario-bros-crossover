@@ -1588,6 +1588,19 @@ describe('SWF hRect hitboxes & collision physics', () => {
 
 
 describe('Sophia damage response', () => {
+  it('uses the original 2,500ms death timer for normal and pit deaths', () => {
+    const normal = createTestState('sophia');
+    normal.player.hp = 1;
+    damagePlayer(normal);
+    expect(normal.player.dead).toBe(true);
+    expect(normal.player.deathTimer).toBe(2.5);
+
+    const pit = createTestState('sophia');
+    damagePlayer(pit, undefined, true);
+    expect(pit.player.dead).toBe(true);
+    expect(pit.player.deathTimer).toBe(2.5);
+  });
+
   it('applies the stationary damage impulse while airborne on the floor orientation', () => {
     const state = createTestState('sophia');
     const player = state.player;

@@ -182,3 +182,8 @@ Pruebas añadidas para desaceleración terrestre, congelación de ruedas en aire
 `Sophia.wheelTmrHandler()` alterna `hoverBigFlame` y `hoverSmallFlame` con `WHEEL_TMR` cada 25 ms, después de completar la transición `hoverTrans` de 60 ms. El port calculaba el frame con `elapsedTime` global, por lo que el ciclo dependía del instante de arranque del juego y podía desfasarse respecto a la activación de Sophia.
 
 Ahora el estado de simulación conserva el frame y el acumulador de 25 ms; el reloj solo avanza tras `hoverTrans` y se detiene al soltar/desactivar hover. Se añadieron pruebas de pausa durante la transición y alternancia de dos frames consecutivos, además de una prueba de render que confirma que `elapsedTime` ya no decide la llama. Validación local final de la rama tras este ajuste: 8 archivos, 327/327 pruebas; `npm run lint`, `npm run build` y `git diff --check` correctos.
+
+
+## Duración de muerte de Sophia
+
+`Sophia.as` fija `DIE_TMR_DEL_NORMAL` y `DIE_TMR_DEL_PIT` en 2.500 ms. El port usaba 2.000 ms compartidos, acortando ambos finales en medio segundo. Se corrigió el temporizador solo para Sophia y se añadieron regresiones para muerte normal y muerte forzada/pozo.
