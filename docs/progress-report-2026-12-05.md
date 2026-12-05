@@ -29,3 +29,15 @@ Version limitation remains: samples are genuine named cues from 1.2.03, but equi
 1. User/browser verification of jump, landing, hover start/stop, pause, death, and character switching.
 2. Compare with target-version audio if a 3.1.21 sound bank is found.
 3. Continue the independent Sophia surface/animation parity audit; no claim of complete 1:1 parity is made.
+
+## Sophia regression fixes — wheels, turn frames, hover loop
+
+Three additional fixes were completed and pushed after the audio integration:
+
+1. **Turn-frame transforms:** `SophiaBase.turnStart` uses a 180-degree rotation and negative Y scale in the extracted manifest. The Canvas renderer now applies bitmap transforms through translate/rotate/scale instead of negative `drawImage` dimensions. This corrects the actual Flash transform rather than applying a visual offset workaround. See `docs/sophia-turn-rendering-regression-2026-12-05.md`.
+2. **Wheel stopping:** the original `AnimatedObject.updateLoc()` clamps velocity components below `vxMin`/`vyMin` to zero; Sophia sets the minimum to 5 on the relevant axes. The web port now applies the 5 px/s surface threshold to velocity and wheel animation, preventing friction residue from animating wheels forever. See `docs/sophia-wheel-stop-regression-2026-12-05.md`.
+3. **Hover-loop seam:** the decoded Sophia hover sample now receives a 40 ms tail-to-head crossfade before looping, removing the hard MP3 buffer boundary while retaining one persistent source node. See `docs/sophia-hover-loop-regression-2026-12-05.md`.
+
+Validation after all three fixes: 9 test files / 385 tests passed; TypeScript check passed; production build passed (505.66 kB JS, 149.27 kB gzip; Vite's existing >500 kB warning remains); `git diff --check` passed. Browser visual comparison and actual hover-audio listening remain pending, so these fixes are not represented as completed manual parity certification.
+
+Commits pushed to `gpt/web-port`: `51d2d46`, `9de09de`, `55c1460`, `78f3eec`.
