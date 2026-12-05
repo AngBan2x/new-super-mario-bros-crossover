@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createHeroEntity } from '../engine/levels';
 import { updateSophiaWaterMovement } from '../engine/physics';
 import { EMPTY_INPUT } from '../engine/input';
-import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, canSophiaTransitionToCeilingWithinViewport, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaGroundContact, getSophiaRenderTransform, getSophiaBackWheelFrame, getSophiaRenderPose, getSophiaHoverBarFrame, getSophiaWheelFrameDelay, shouldAdvanceSophiaBaseBounce, shouldAnimateSophiaWheels, getSophiaDamagePaletteColumn, getSophiaBulletRotation, getSophiaCannonAim, getSophiaTripleMissileRotation, startSophiaWallTransition, attachSophiaToSurfaceImmediately, detachSophiaFromCeiling, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, detachSophiaFromSurface, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset, getSophiaWallJumpMotion } from '../engine/sophia';
+import { planSophiaPlatformEdgeAction, getSophiaWallPlatformTransition, canSophiaTransitionToCeilingWithinViewport, getSophiaHorizontalSurfaceProbePlan, getSophiaVerticalWallProbePlan, evaluateSophiaVerticalWallClimb, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaGroundContact, getSophiaRenderTransform, getSophiaBackWheelFrame, getSophiaRenderPose, getSophiaHoverBarFrame, getSophiaWheelFrameDelay, shouldAdvanceSophiaBaseBounce, shouldAnimateSophiaWheels, getSophiaDamagePaletteColumn, getSophiaBulletRotation, getSophiaCannonAim, getSophiaTripleMissileRotation, startSophiaWallTransition, attachSophiaToSurfaceImmediately, detachSophiaFromCeiling, canSophiaTransitionToSurface, SOPHIA_WALL_CLIMB_UPGRADE, SOPHIA_CEILING_CLIMB_UPGRADE, planSophiaWallTransition, beginSophiaWallTransitionOffset, getSophiaGeometry, getSophiaOrientedHitbox, getSophiaWorldHitbox, detachSophiaFromSurface, SOPHIA_MAIN_HITBOX_LOCAL, SOPHIA_VINE_HITBOX_LOCAL, mapSophiaDirectionalInput, recordSophiaSurfaceReposition, setSophiaGeometry, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset, finishSophiaWallTransitionOffset, getSophiaWallJumpMotion } from '../engine/sophia';
 
 
 
@@ -441,6 +441,30 @@ describe('Sophia ceiling detachment', () => {
   });
 });
 
+describe('Sophia timed wall transition facing', () => {
+  it.each([
+    ['floor', 'left-wall'], ['floor', 'right-wall'],
+    ['ceiling', 'left-wall'], ['ceiling', 'right-wall'],
+    ['left-wall', 'floor'], ['left-wall', 'ceiling'],
+    ['right-wall', 'floor'], ['right-wall', 'ceiling'],
+  ] as const)('reconstructs the original display scale across %s to %s', (from, to) => {
+    for (const facing of [-1, 1] as const) {
+      const player = createHeroEntity('sophia', 0, 180, 180);
+      player.upgrades.push('UPG_wallClimb', 'UPG_ceilingClimb');
+      const sourceReverse = from === 'right-wall' || from === 'ceiling';
+      const targetReverse = to === 'right-wall' || to === 'ceiling';
+      setSophiaGeometry(player, from, from, facing, sourceReverse);
+      expect(startSophiaWallTransition(
+        player, to, { left: 128, top: 160, right: 160, bottom: 192 }, false, 1, 8
+      )).not.toBeNull();
+      finishSophiaWallTransitionOffset(player);
+      const expectedFacing = (facing * (sourceReverse ? -1 : 1) * (targetReverse ? -1 : 1)) as 1 | -1;
+      expect(player.sophiaScaleX).toBe(expectedFacing);
+      expect(player.facing).toBe(expectedFacing);
+    }
+  });
+});
+
 describe('Sophia immediate surface attachment', () => {
   it('attaches from floor to ceiling with the original inverted scale', () => {
     const player = createHeroEntity('sophia', 0, 120, 100);
@@ -457,7 +481,7 @@ describe('Sophia immediate surface attachment', () => {
     });
   });
 
-  it('flips logical facing when the immediate target wall has no reverseScaleX', () => {
+  it('preserves logical facing when the immediate target wall has no reverseScaleX', () => {
     const player = createHeroEntity('sophia', 0, 180, 180);
     player.upgrades.push('UPG_wallClimb');
     setSophiaGeometry(player, 'right-wall', 'right-wall', 1, true);
@@ -465,7 +489,8 @@ describe('Sophia immediate surface attachment', () => {
       player, 'left-wall', { left: 128, top: 160, right: 160, bottom: 192 }
     )).toBe(true);
     expect(player.sophiaReverseScaleX).toBe(false);
-    expect(player.sophiaScaleX).toBe(-1);
+    expect(player.sophiaScaleX).toBe(1);
+    expect(player.facing).toBe(1);
   });
 
   it('does not restore vertical velocity when attaching to a moving platform side', () => {

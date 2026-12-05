@@ -503,11 +503,15 @@ export function finishSophiaWallTransitionOffset(player: HeroEntity): void {
     player.y = target.y;
     player.vx = target.vx;
     player.vy = target.vy;
+    const source = getSophiaGeometry(player);
+    const nextScaleX = source.scaleX * (source.reverseScaleX ? -1 : 1) *
+      (target.reverseScaleX ? -1 : 1) as 1 | -1;
+    player.facing = nextScaleX;
     setSophiaGeometry(
       player,
       target.orientation,
       target.orientation,
-      player.sophiaScaleX ?? player.facing,
+      nextScaleX,
       target.reverseScaleX
     );
     player.onGround = true;
@@ -1487,11 +1491,11 @@ export function attachSophiaToSurfaceImmediately(
   if (!canSophiaTransitionToSurface(player, target)) return false;
   const current = getSophiaGeometry(player);
   const oldX = player.x;
-  // activateAttachToWall() first lets attachToWall() apply reverseScaleX, then
-  // negates both scaleX and sophiaScaleX. The logical facing therefore flips
-  // only for non-reversed left-wall targets; right-wall/ceiling preserve it.
+  // activateAttachToWall() applies the destination reverseScaleX in
+  // attachToWall(), then negates sophiaScaleX. For these valid immediate
+  // opposite-surface attaches, that double transform preserves logical facing.
   const reverseScaleX = target === 'right-wall' || target === 'ceiling';
-  const nextScaleX = reverseScaleX ? current.scaleX : current.scaleX === 1 ? -1 : 1;
+  const nextScaleX = current.scaleX;
 
   if (target === 'ceiling') {
     if (current.orientation !== 'floor') return false;
@@ -1514,6 +1518,7 @@ export function attachSophiaToSurfaceImmediately(
     player.vx = 0;
   }
 
+  player.facing = nextScaleX;
   setSophiaGeometry(
     player,
     target,
