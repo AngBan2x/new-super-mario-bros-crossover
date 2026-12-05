@@ -1596,9 +1596,33 @@ describe('Sophia damage response', () => {
     expect(normal.player.deathTimer).toBe(2.5);
 
     const pit = createTestState('sophia');
-    damagePlayer(pit, undefined, true);
+    damagePlayer(pit, undefined, true, true);
     expect(pit.player.dead).toBe(true);
     expect(pit.player.deathTimer).toBe(2.5);
+    expect(pit.player.vx).toBe(0);
+    expect(pit.player.vy).toBe(0);
+    expect(pit.effects).toHaveLength(0);
+  });
+
+  it('keeps Sophia stationary during death and distinguishes normal forced death from a pit', () => {
+    const normal = createTestState('sophia');
+    normal.player.x = 120;
+    normal.player.y = 220;
+    damagePlayer(normal, undefined, true);
+    expect(normal.player.vy).toBe(0);
+    expect(normal.effects.length).toBeGreaterThan(0);
+    updatePlayerPhysics(normal, emptyInput(), emptyInput(), 0.1, NOOP_CALLBACKS);
+    expect(normal.player.x).toBe(120);
+    expect(normal.player.y).toBe(220);
+
+    const pit = createTestState('sophia');
+    pit.player.x = 120;
+    pit.player.y = 220;
+    damagePlayer(pit, undefined, true, true);
+    expect(pit.effects).toHaveLength(0);
+    updatePlayerPhysics(pit, emptyInput(), emptyInput(), 0.1, NOOP_CALLBACKS);
+    expect(pit.player.x).toBe(120);
+    expect(pit.player.y).toBe(220);
   });
 
   it('applies the stationary damage impulse while airborne on the floor orientation', () => {

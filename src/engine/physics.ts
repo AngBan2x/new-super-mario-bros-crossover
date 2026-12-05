@@ -811,7 +811,7 @@ function deactivateSophiaHover(player: HeroEntity): void {
   player.sophiaHoverFlameTimer = 0;
 }
 
-export function damagePlayer(state: GameState, sourceX?: number, forceKill = false): void {
+export function damagePlayer(state: GameState, sourceX?: number, forceKill = false, pitDeath = false): void {
   const p = state.player;
   if (p.dead || p.goalState || p.pipeState) return;
   if (!forceKill && (p.invulnTimer > 0 || p.starTimer > 0 || state.activeCheats?.invincible)) return;
@@ -908,14 +908,16 @@ export function damagePlayer(state: GameState, sourceX?: number, forceKill = fal
   p.dead = true;
   // Sophia.as uses 2,500ms for both normal and pit death sequences.
   p.deathTimer = p.type === 'sophia' ? 2.5 : 2.0;
-  p.vy = -520;
+  // Sophia.initiateDeath() zeros both velocities; normal death creates an
+  // explosion and pit death only plays the pit-death cue.
+  p.vy = p.type === 'sophia' ? 0 : -520;
   p.vx = 0;
   p.crouching = false;
   p.morphBall = false;
   soundManager.stopAllLoops();
   soundManager.stopBgm();
   if (p.type === 'sophia') {
-    if (forceKill) soundManager.playSound('sophiaDie');
+    if (pitDeath) soundManager.playSound('sophiaDie');
     else spawnSophiaExplosion(state, 'player', p.x, p.y);
   } else {
     soundManager.playSound('die');
@@ -1159,8 +1161,10 @@ export function updatePlayerPhysics(
   // Death sequence
   if (p.dead) {
     p.deathTimer -= dt;
-    p.vy += 1200 * dt;
-    p.y += p.vy * dt;
+    if (p.type !== 'sophia') {
+      p.vy += 1200 * dt;
+      p.y += p.vy * dt;
+    }
     if (p.deathTimer <= 0) {
       callbacks.onPlayerDeath();
     }
@@ -2475,7 +2479,7 @@ export function updatePlayerPhysics(
       p.vy = 0;
       soundManager.playSound('pipe');
     } else {
-      damagePlayer(state, p.x, true);
+      damagePlayer(state, p.x, true, true);
       return;
     }
   }
