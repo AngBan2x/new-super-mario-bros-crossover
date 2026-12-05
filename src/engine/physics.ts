@@ -1778,13 +1778,14 @@ export function updatePlayerPhysics(
         // Original Sophia uses ax=800, fx=.001 and a 185px/s cap (130/200 in water).
         const maxSophiaSpeed = p.inWater ? (input.jump ? 200 : 130) : 185;
         const groundedOnSurface = p.onGround || p.onPlatform || sophiaGeometry?.support !== 'none';
+        const minimumTangentialSpeed = movementAxis === 'x' || groundedOnSurface ? 5 : 0;
         if (movementAxis === 'y') {
           // Sophia.movePlayer() continues processing the wall tangent during
           // jumpRise; only the fixed normal vx impulse is preserved.
-          p.vy = updateSophiaTangentialVelocity(p.vy, directionalInput, groundedOnSurface, dt, maxSophiaSpeed);
+          p.vy = updateSophiaTangentialVelocity(p.vy, directionalInput, groundedOnSurface, dt, maxSophiaSpeed, minimumTangentialSpeed);
           if (!(p.jumpRise && p.sophiaJumpTargetX !== undefined)) p.vx = 0;
         } else {
-          p.vx = updateSophiaTangentialVelocity(p.vx, directionalInput, groundedOnSurface, dt, maxSophiaSpeed);
+          p.vx = updateSophiaTangentialVelocity(p.vx, directionalInput, groundedOnSurface, dt, maxSophiaSpeed, minimumTangentialSpeed);
         }
       }
     } else if (p.slideTimer <= 0) {

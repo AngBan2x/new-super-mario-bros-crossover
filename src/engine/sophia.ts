@@ -247,7 +247,8 @@ export function updateSophiaTangentialVelocity(
   input: Pick<SophiaDirectionalInput, 'left' | 'right'>,
   grounded: boolean,
   dt: number,
-  maxSpeed: number
+  maxSpeed: number,
+  minimumSpeed = grounded ? 5 : 0
 ): number {
   let next = velocity;
   if (input.right && !input.left) {
@@ -259,8 +260,9 @@ export function updateSophiaTangentialVelocity(
   }
   next = Math.max(-maxSpeed, Math.min(maxSpeed, next));
   // AnimatedObject.updateLoc() applies vxMin/vyMin after acceleration,
-  // regardless of held direction; match that grounded-surface threshold.
-  if (grounded && Math.abs(next) < 5) next = 0;
+  // regardless of held direction. vxMin=5 is always active; vyMin=5 only
+  // while Sophia is attached to a vertical wall.
+  if (minimumSpeed > 0 && Math.abs(next) < minimumSpeed) next = 0;
   return next;
 }
 
