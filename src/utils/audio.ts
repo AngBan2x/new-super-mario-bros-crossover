@@ -111,6 +111,31 @@ const EXTRACTED_BUFFER_MAP: Partial<Record<SoundCue, string>> = {
 };
 
 // Per-sound levels from the original SoundInfo.INFO_DCT, expressed in dB.
+/** Crossfade an audio loop's tail into its head to remove a hard MP3 loop seam. */
+export function crossfadeLoopSamples(samples: Float32Array, fadeSamples: number): Float32Array {
+  const fade = Math.max(0, Math.min(Math.floor(fadeSamples), Math.floor(samples.length / 4)));
+  if (fade === 0) return samples.slice();
+
+  const loop = new Float32Array(samples.length - fade);
+  const tailStart = samples.length - fade;
+  loop.set(samples.subarray(fade, tailStart));
+  for (let i = 0; i < fade; i += 1) {
+    const headWeight = fade === 1 ? 1 : i / (fade - 1);
+    loop[tailStart - fade + i] = samples[tailStart + i] * (1 - headWeight) + samples[i] * headWeight;
+  }
+  return loop;
+}
+
+function createSeamlessLoopBuffer(ctx: AudioContext, source: AudioBuffer): AudioBuffer {
+  const fadeSamples = Math.min(Math.floor(source.sampleRate * 0.04), Math.floor(source.length / 4));
+  if (fadeSamples === 0) return source;
+  const loop = ctx.createBuffer(source.numberOfChannels, source.length - fadeSamples, source.sampleRate);
+  for (let channel = 0; channel < source.numberOfChannels; channel += 1) {
+    loop.getChannelData(channel).set(crossfadeLoopSamples(source.getChannelData(channel), fadeSamples));
+  }
+  return loop;
+}
+
 const EXTRACTED_SOUND_DB: Partial<Record<SoundCue, number>> = {
   jump: -13,
   bigJump: 0,
@@ -184,8 +209,9 @@ class SoundManager {
             const res = await fetch(entry.url);
             if (!res.ok) return;
             const arr = await res.arrayBuffer();
-            const buf = await ctx.decodeAudioData(arr);
-            this.decodedBuffers.set(name, buf);
+            const decoded = await ctx.decodeAudioData(arr);
+            const buffer = name === 'SophiaHoverSnd' ? createSeamlessLoopBuffer(ctx, decoded) : decoded;
+            this.decodedBuffers.set(name, buffer);
           } catch {
             // Graceful fallback to synthesized Web Audio SFX
           }
