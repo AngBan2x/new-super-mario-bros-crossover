@@ -290,3 +290,8 @@ El renderizador aplicaba +2px de forma fija durante hover y omitía el offset du
 
 
 Validación completa del offset vertical: 8 archivos, 354/354 pruebas; `npm run lint`, `npm run build` y `git diff --check` correctos. Bundle principal 503.38 kB (gzip 148.63 kB), con la advertencia existente de Vite. CI de GitHub del commit `662fe68` completada correctamente; el siguiente commit incluirá esta última corrección de pose hover.
+
+
+### Sophia: detachment and complete transition-destination coverage
+
+Revalidated the four surface detach transforms against `Sophia.detachFromWall()`. The implementation correctly preserves logical facing on vertical side-wall detach even when `revScaleX=true`, and only reverses facing when leaving the horizontal ceiling pose. Added a regression for right-wall detach and expanded normal/inverted transition destination coverage across all adjacent surface pairs. This pass found no evidence warranting a runtime physics change; it adds source-grounded regression coverage instead. Full suite: 8 files, 362/362 tests; TypeScript check, production build, and `git diff --check` pass. Vite continues to report the existing 503.38 kB main-chunk advisory.

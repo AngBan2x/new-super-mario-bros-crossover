@@ -815,6 +815,19 @@ describe('Sophia surface detachment', () => {
       orientation: 'floor', support: 'floor', reverseScaleX: false, scaleX: -1,
     });
   });
+
+  it('preserves logical facing when detaching from the vertically oriented right wall', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    setSophiaGeometry(player, 'right-wall', 'right-wall', 1, true);
+    detachSophiaFromSurface(player, { onGround: false });
+    expect(player.x).toBe(81);
+    expect(player.y).toBe(115.5);
+    expect(player.facing).toBe(1);
+    expect(getSophiaGeometry(player)).toMatchObject({
+      orientation: 'floor', support: 'none', reverseScaleX: false, scaleX: 1,
+    });
+    expect(player.onGround).toBe(false);
+  });
 });
 
 describe('Sophia oriented HRect transform', () => {
@@ -860,11 +873,19 @@ describe('Sophia wall transition destination', () => {
     ['floor', 'left-wall', false, { x: 96, y: 104, vx: 0, vy: -185, reverseScaleX: false, frameCount: 8 }],
     ['floor', 'right-wall', false, { x: 64, y: 104, vx: 0, vy: -185, reverseScaleX: true, frameCount: 8 }],
     ['floor', 'left-wall', true, { x: 96, y: 104, vx: 0, vy: 185, reverseScaleX: false, frameCount: 9 }],
+    ['floor', 'right-wall', true, { x: 64, y: 104, vx: 0, vy: 185, reverseScaleX: true, frameCount: 9 }],
+    ['ceiling', 'left-wall', false, { x: 96, y: 120, vx: 0, vy: 185, reverseScaleX: false, frameCount: 8 }],
+    ['ceiling', 'left-wall', true, { x: 96, y: 120, vx: 0, vy: -185, reverseScaleX: false, frameCount: 9 }],
     ['ceiling', 'right-wall', false, { x: 64, y: 120, vx: 0, vy: 185, reverseScaleX: true, frameCount: 8 }],
+    ['ceiling', 'right-wall', true, { x: 64, y: 120, vx: 0, vy: -185, reverseScaleX: true, frameCount: 9 }],
     ['left-wall', 'ceiling', false, { x: 88, y: 128, vx: 185, vy: 0, reverseScaleX: true, frameCount: 8 }],
+    ['left-wall', 'ceiling', true, { x: 88, y: 128, vx: -185, vy: 0, reverseScaleX: true, frameCount: 9 }],
+    ['right-wall', 'ceiling', false, { x: 72, y: 128, vx: -185, vy: 0, reverseScaleX: true, frameCount: 8 }],
     ['right-wall', 'ceiling', true, { x: 72, y: 128, vx: 185, vy: 0, reverseScaleX: true, frameCount: 9 }],
-    ['left-wall', 'floor', true, { x: 88, y: 96, vx: -185, vy: 0, reverseScaleX: false, frameCount: 9 }],
     ['right-wall', 'floor', false, { x: 72, y: 96, vx: -185, vy: 0, reverseScaleX: false, frameCount: 8 }],
+    ['right-wall', 'floor', true, { x: 72, y: 96, vx: 185, vy: 0, reverseScaleX: false, frameCount: 9 }],
+    ['left-wall', 'floor', false, { x: 88, y: 96, vx: 185, vy: 0, reverseScaleX: false, frameCount: 8 }],
+    ['left-wall', 'floor', true, { x: 88, y: 96, vx: -185, vy: 0, reverseScaleX: false, frameCount: 9 }],
   ] as const)('plans %s to %s (inverted=%s)', (from, to, inverted, expected) => {
     expect(planSophiaWallTransition(from, to, ground, inverted)).toMatchObject({
       orientation: to,

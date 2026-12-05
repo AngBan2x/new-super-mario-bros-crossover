@@ -235,3 +235,12 @@ The extracted `public/assets/extracted/sprites-manifest.json` independently conf
 
 
 Validation for the corrected hover/fall chassis offset: full suite 8/8 files, 354/354 passing; TypeScript and production build pass. Bundle is 503.38 kB (148.63 kB gzip), with Vite's existing size warning. GitHub Actions for `662fe68` passed; this hover correction is the next local commit.
+
+
+### Wall/ceiling detachment and transition destination matrix
+
+Rechecked `Sophia.detachFromWall()` against `detachSophiaFromSurface()`. The original shifts the registration point by half the HRect width/height on side walls, by the full HRect height on the ceiling, and only flips logical `scaleX` when `revScaleX` is active on a non-vertical (ceiling) pose. A right-wall pose may have `revScaleX=true`, but because it is vertical the logical facing must remain unchanged when detaching; the TypeScript branch already does this by limiting the facing flip to the non-vertical branch. Added a regression for right-wall detach with `reverseScaleX=true`, asserting the +/−19px X snap, +15.5px Y snap, unchanged logical facing, and airborne support state.
+
+Expanded the `planSophiaWallTransition()` regression table to cover normal and inverted destinations across floor/ceiling to both side walls and both side walls to floor/ceiling. One newly written expected coordinate was initially wrong; direct comparison with `wallTransStart()` showed ceiling-to-right-wall inverted uses `gBot - CLIMB_INVERTED_OFS` (120px for the fixture), and the fixture was corrected. No runtime physics change was justified by this pass.
+
+Validation: full suite 8 files, 362/362 tests; `npm run lint` (tsc --noEmit), production build, and `git diff --check` pass. Production bundle remains 503.38 kB and triggers Vite's existing >500 kB advisory.
