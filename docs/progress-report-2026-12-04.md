@@ -342,3 +342,8 @@ Se corrigió un mapeo invertido en `getSophiaWallPlatformTransition()`: en el or
 ### Pose de rebote durante transición encadenada
 
 Se reprodujo el matiz de `Sophia.landOnGround()`: cuando el reprobe inmediato inicia otro `ST_WALL_TRANS`, el original no activa el timer de 60 ms, pero mantiene el chasis en la pose +4 px hasta que termina la transferencia y `attachToWall()` ejecuta `resetAllParts()`. El port ahora modela esa pose persistente por separado y la limpia al completar/cancelar la transición. Regresiones integradas para offset renderizado y limpieza. Suite: 8 archivos, 378/378 pruebas; lint, build y diff check correctos. Bundle 504.29 kB (gzip 148.81 kB). Commits `7ce13f6`, `32df840` publicados.
+
+
+### Corrección de `engagedHover` tras soltar el botón
+
+El original distingue `hover` de `engagedHover`: al soltar el botón puede cesar el empuje, pero el modo sigue comprometido hasta aterrizar/desactivarse. Los contactos laterales y superiores deben seguir bloqueados durante ese intervalo. El port confundía `sophiaHovering` con `engagedHover`; ahora usa `sophiaHoverEngaged` en las decisiones de contacto y bloquea también el reprobe de movimiento de superficie. Prueba integrada para `sophiaHovering=false` y `sophiaHoverEngaged=true`. Suite: 8 archivos, 379/379 pruebas; lint, build y diff check correctos. Bundle 504.35 kB (gzip 148.82 kB). Commit `911b69b` publicado.

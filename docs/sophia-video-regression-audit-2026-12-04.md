@@ -168,3 +168,9 @@ Se corrigió la tabla y se actualizaron sus pruebas. La rama horizontal de borde
 `landOnGround()` siempre coloca `SophiaBase` en la pose de rebote (+4 px), pero solo inicia el temporizador de 60 ms cuando `cState != ST_WALL_TRANS`. Si el reprobe inmediato de `activateAttachToWall()` inicia otro giro desde una plataforma, la pose +4 px debe permanecer durante toda la transición y desaparecer al ejecutar `attachToWall()`/`resetAllParts()` al final. El port ahora representa ese caso con `sophiaLandingBouncePose`, separado del temporizador normal; `finishSophiaWallTransitionOffset()` y la cancelación limpian el estado. Se añadió una prueba integrada que verifica el offset renderizado durante el giro encadenado y otra que verifica su limpieza al terminar.
 
 Validación: suite completa 8 archivos, 378/378 pruebas; TypeScript, build y diff check correctos. Bundle principal 504.29 kB (gzip 148.81 kB), con aviso Vite >500 kB. Commits `7ce13f6` y `32df840` publicados.
+
+## Estado `engagedHover` tras soltar el botón
+
+`Sophia.as` distingue `hover` (empuje activo) de `engagedHover` (modo que sigue comprometido después de soltar el botón o agotar el combustible). `groundOnSide()` y `groundAbove()` bloquean el contacto mientras `engagedHover` siga activo; `checkState()` tampoco reanuda el movimiento de superficie hasta que el modo se desactiva. El port estaba pasando `sophiaHovering` (equivalente a `hover`) a las decisiones de contacto, por lo que permitía una adhesión prematura cuando `sophiaHovering=false` pero `sophiaHoverEngaged=true`.
+
+Se corrigieron los cuatro puntos de contacto para usar `sophiaHoverEngaged` y se añadió esa misma condición al guard de movimiento de superficie. La regresión reproduce el estado posterior a soltar el botón y confirma que no se adhiere a la pared opuesta. Validación: suite completa 8 archivos, 379/379 pruebas; lint, build y diff check correctos. Bundle principal 504.35 kB (gzip 148.82 kB). Commit `911b69b` publicado.
