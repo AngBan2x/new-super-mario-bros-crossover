@@ -516,6 +516,26 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(player.vy).toBe(0);
   });
 
+  it('does not attach Sophia to the ceiling while hover remains engaged after button release', () => {
+    const state = createTestState('sophia', 20, 15);
+    const player = state.player;
+    player.x = 176;
+    player.y = 200;
+    player.vy = -200;
+    player.onGround = false;
+    player.jumpRise = true;
+    player.sophiaHovering = false;
+    player.sophiaHoverEngaged = true;
+    player.upgrades.push('UPG_wallClimb', 'UPG_ceilingClimb');
+    setSophiaGeometry(player, 'floor', 'none');
+    state.tiles[5][5] = makeTile('ground');
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.sophiaOrientation).not.toBe('ceiling');
+    expect(player.sophiaWallTransitionActive).toBeFalsy();
+  });
+
   it('attaches Sophia to the opposite wall when the outward neighbor is empty', () => {
     const state = createTestState('sophia', 20, 15);
     const player = state.player;
