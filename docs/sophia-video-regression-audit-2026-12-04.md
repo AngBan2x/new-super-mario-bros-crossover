@@ -72,3 +72,34 @@ CI final: ejecución `47412571840` para `526bc52`, concluida con éxito (tests, 
 El original declara `Sophia.START_WITH_UPGRADES = []`. Por tanto, una partida nueva no concede automáticamente las mejoras de adherencia: la pared requiere `UPG_wallClimb` y el techo `UPG_ceilingClimb`. Las pruebas de transición deben preparar la mejora correspondiente; no se debe habilitar la adherencia sin ella para facilitar las pruebas.
 
 CI de la corrección de pose en bandera: ejecución `47413924610` para `54116e1`, exitosa en tests, type-check y build. Validación local final: 8 archivos, 312 pruebas; lint, build, `extract:check` y `git diff --check` correctos.
+
+## Auditoría de animación terrestre contra el SWF (4 de diciembre)
+
+Se contrastaron `Sophia.as`, los clips extraídos de `sprites-manifest.json` y `getSophiaRenderPose()` / `renderer.ts`. Esta revisión se limita a la secuencia de animación y sus offsets; no sustituye una comparación visual cuadro a cuadro en navegador.
+
+### Postura de apuntado y desplazamiento de piezas
+
+La fuente AS3 define `MOVE_PARTS_TMR` a 50 ms, `BASE_Y_SHIFT_INT = 4`, `WHEEL_X_SHIFT_INT = 2`, posiciones de rueda X `16/-16` y posiciones interiores `10/-10`. Por tanto, el movimiento normal hacia arriba/abajo se completa en tres ticks (150 ms): la base se desplaza 12 px y cada rueda 6 px hacia el centro. `updateSophiaAimPoseTimer()` usa pasos de `1/3` cada 50 ms y el renderizador aplica `-12 * progress` a la base y `-6/+6 * progress` a las ruedas. Es equivalente en los puntos de muestreo del temporizador original; no se ha encontrado discrepancia numérica en esta ruta.
+
+### Giro horizontal
+
+`BASE_TURN_TMR` usa 60 ms y dos ciclos. `SophiaBase` tiene las etiquetas `turnStart`, `turn-2` y `turnEnd`; `turnEnd` vuelve a la pose horizontal. El port representa esos intervalos con `sophiaTurnTimer` de 120 ms: `turnStart` durante el primer intervalo y `turn-2` durante el segundo. La duración y el orden coinciden con la fuente.
+
+### Ruedas terrestres
+
+El clip extraído `SophiaFrontWheel` / `SophiaBackWheel` contiene `start`, `roll-1`, `roll-3`, `roll-4` y `end`. `SophiaWheel.checkFrame()` sincroniza la rueda trasera con la etiqueta delantera y la retrocede un fotograma; `getSophiaBackWheelFrame()` implementa el ciclo de etiquetas equivalente, incluido el wrap `start` → `roll-4`. Los intervalos de `WHEEL_TMR` del original (100/70/45 ms según velocidad) coinciden con `getSophiaWheelFrameDelay()` y sus umbrales 40/120 px/s.
+
+### Diferencia terrestre/acuática que debe conservarse
+
+En salto acuático, `Sophia.checkState()` mantiene la base horizontal y llama `setUpWheelsForWater()`. `startWheelAnimation()` no libera la animación de la rueda delantera mientras está en el aire y bajo el agua, pero sí permite que la trasera alterne `water-1` / `water-2`. El renderizador del port conserva `front=start`, `back=water-1|water-2` en esa condición. No debe unificarse este comportamiento con el ciclo terrestre ni con el de las dos ruedas sincronizadas en hover.
+
+### Datos extraídos relevantes
+
+- `Sophia`: 28 frames; `main` es frame 1, las transiciones normal/invertida ocupan frames 2–18 y la secuencia de enredadera 20–28.
+- `SophiaBase`: 7 frames (`horz`, `turnStart`, `turn-2`, `turnEnd`, `diag`, `up`, `open`).
+- `SophiaFrontWheel` y `SophiaBackWheel`: 11 frames cada uno, con etiquetas de rodaje, agua y hover.
+- Los offsets locales de los subclips del frame `main` se conservan desde el manifiesto; `overrideSubClipOffsets` se suma a esos offsets originales, no los reemplaza.
+
+### Resultado
+
+En estas rutas concretas, los valores temporales y desplazamientos implementados en TS concuerdan con los valores AS3 inspeccionados. No se justifica un cambio de runtime por esta revisión. Quedan pendientes la captura comparativa visual de cada pose (incluidas orientaciones rotadas), la secuencia de aterrizaje/bounce bajo diferentes velocidades y la validación de animación cuando una colisión interrumpe un cambio de orientación.
