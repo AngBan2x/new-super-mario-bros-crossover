@@ -422,9 +422,45 @@ describe('SWF hRect hitboxes & collision physics', () => {
         standingPlatformId: 'platform-test',
         x: 136,
       });
-      updatePlayerPhysics(state, emptyInput({ down: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      // On the right wall, physical Up maps to sophiaLftBtn; AS3 maps that
+      // button to WALL_BOTTOM_STR (the floor), not the ceiling.
+      updatePlayerPhysics(state, emptyInput({ up: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
       expect(player.sophiaWallTransitionActive).toBe(true);
+      expect(player.sophiaWallTransition?.orientation).toBe('floor');
       expect(player.sophiaWallTransition?.platformId).toBe('platform-test');
+    } finally {
+      assets.spritesManifest = previousManifest;
+    }
+  });
+
+  it('does not start a landing bounce when immediate platform contact chains into a wall transition', () => {
+    const state = createTestState('sophia', 20, 15);
+    const player = state.player;
+    player.x = 100;
+    player.y = 200;
+    player.onGround = false;
+    player.upgrades.push('UPG_wallClimb', 'UPG_ceilingClimb');
+    setSophiaGeometry(player, 'left-wall', 'left-wall');
+    state.platforms.push({
+      id: 'platform-chain', x: 128, y: 160, width: 64, height: 32,
+      vx: 0, vy: 0, baseX: 128, baseY: 160, platformType: 'moving',
+      phase: 0, falling: false, triggered: false,
+    });
+    const previousManifest = assets.spritesManifest;
+    assets.spritesManifest = {
+      Sophia: {
+        labels: { wallTransStart: 1, wallTransEnd: 8, wallTransInvStart: 10, wallTransInvEnd: 18 },
+        frames: [],
+      },
+    } as typeof assets.spritesManifest;
+
+    try {
+      // The original checkWallsForClimb(true, true) still sees old-orientation
+      // Up as sophiaLftBtn, so the platform edge immediately starts WALL_BOTTOM.
+      updatePlayerPhysics(state, emptyInput({ up: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      expect(player.sophiaWallTransitionActive).toBe(true);
+      expect(player.sophiaWallTransition?.orientation).toBe('floor');
+      expect(player.sophiaLandingBounceTimer).toBe(0);
     } finally {
       assets.spritesManifest = previousManifest;
     }

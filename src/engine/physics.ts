@@ -325,7 +325,7 @@ function applySophiaImmediateAttachLanding(player: HeroEntity): void {
   player.jumpTargetY = undefined;
   player.sophiaJumpTargetX = undefined;
   player.sophiaJumpStartTimer = 0;
-  player.sophiaLandingBounceTimer = 0.06;
+  player.sophiaLandingBounceTimer = player.sophiaWallTransitionActive ? 0 : 0.06;
   player.sophiaBaseBounceTimer = 0;
   player.sophiaBaseBounceOffsetY = 0;
   player.sophiaBaseBounceActive = false;
