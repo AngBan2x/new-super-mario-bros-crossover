@@ -232,6 +232,29 @@ describe('Sophia base and wheel render pose', () => {
     });
   });
 
+  it('keeps the landing bounce pose when Sophia is grounded underwater', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.inWater = true;
+    player.onGround = true;
+    player.sophiaLandingBounceTimer = 0.06;
+
+    expect(getSophiaRenderPose(player, 0)).toMatchObject({
+      baseFrame: 'horz', baseOffsetY: 4, frontWheelFrame: 'start',
+    });
+  });
+
+  it('keeps the climb chassis offset and land wheels while attached underwater', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.inWater = true;
+    player.onGround = true;
+    setSophiaGeometry(player, 'left-wall', 'left-wall');
+
+    expect(getSophiaRenderPose(player, 0)).toMatchObject({
+      baseFrame: 'horz', baseOffsetY: 2,
+    });
+    expect(getSophiaRenderPose(player, 0).backWheelFrame).not.toMatch(/^water-/);
+  });
+
   it('renders the active water wheel frame supplied by the simulation state', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
     player.inWater = true;
