@@ -179,3 +179,18 @@ Remaining source-parity checks: global `GS_WATCH` input/camera locking for cross
 
 
 The water-order correction was isolated in commit `5540908` after a separate full-suite, TypeScript, and production-build validation. It restores the original water-gravity contribution after Sophia's swim-input/friction step rather than suppressing gravity throughout underwater movement.
+
+
+### Wall/ceiling jump wheel pose and fall offset
+
+`Sophia.moveWheelsDown()` lowers both wheels at jump start, but `Sophia.checkState()` only calls `moveWheelsUp()` at `vy >= 0` when `rotation == ROT_WALL_BOT`. Thus floor jumps raise the wheels at the apex, whereas side-wall and ceiling jumps keep them lowered until the next supported state. The renderer now uses the persistent surface orientation/support to distinguish those cases. `moveWheelsUp()` also adds `BASE_VERT_OFS_FALL` to the chassis only when its Y coordinate is exactly `BASE_DEF_Y`; the port now suppresses the +2px offset for `UP` and intermediate `DIAG` poses. Tests cover wall/ceiling jumps, reattachment, and falling while aiming up/diagonal.
+
+
+Validation for the wall/ceiling jump and fall-offset refinements: full suite 8/8 files, 346/346 tests; focused Sophia/physics tests 292/292; TypeScript check and production build pass. Build retains the existing main-chunk warning (~502 kB versus the 500 kB threshold).
+
+
+### Wall-transition wheel/timer reset and orientation-specific jump pose
+
+`Sophia.wallTransStart()` stops `WHEEL_TMR`, calls `setUpWheelsForLand()` (front wheel at `start`, rear at the preceding frame), and repurposes `BASE_VERT_TMR` as the 25ms 8/9-frame transition timer. The port now resets `walkFrame`, wheel timer, and base/landing bounce timers at transition start, while preserving the current chassis offset. Tests seed non-default animation/timer state and verify it is cleared.
+
+`Sophia.checkState()` only calls `moveWheelsUp()` for `ROT_WALL_BOT` (floor). Side-wall and ceiling jumps keep wheels down even after vertical velocity becomes nonnegative. `moveWheelsUp()` applies `BASE_VERT_OFS_FALL` to the chassis only when the base is at `BASE_DEF_Y`; it does not shift an already raised `UP`/intermediate `DIAG` pose. The renderer now uses the surface orientation and exact base pose to select wheel and fall offsets.

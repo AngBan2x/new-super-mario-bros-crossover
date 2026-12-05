@@ -471,6 +471,10 @@ describe('Sophia wall transition state machine', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
     player.upgrades.push('UPG_wallClimb');
     setSophiaGeometry(player, 'floor', 'floor');
+    player.walkFrame = 2;
+    player.sophiaWheelTimer = 0.03;
+    player.sophiaBaseBounceTimer = 0.1;
+    player.sophiaLandingBounceTimer = 0.04;
     const ground = { left: 100, top: 100, right: 132, bottom: 132 };
 
     const plan = startSophiaWallTransition(player, 'left-wall', ground, false, 1, 8);
@@ -478,6 +482,8 @@ describe('Sophia wall transition state machine', () => {
     expect(player).toMatchObject({
       x: 156, y: 100, vx: 0, vy: 0, sophiaWallTransitionActive: true,
       sophiaWallTransitionFrameIndex: 0, sophiaWallTransitionFramesRemaining: 7,
+      walkFrame: 0, sophiaWheelTimer: 0, sophiaBaseBounceTimer: 0,
+      sophiaLandingBounceTimer: 0,
     });
 
     updateSophiaWallTransitionOffset(player, 0.024);
@@ -613,7 +619,7 @@ describe('Sophia chassis bounce and aiming pose', () => {
     expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(0);
   });
 
-  it('raises the wheels at the apex even if the fixed jumpRise segment is still active', () => {
+  it('raises floor-jump wheels at the apex even if jumpRise is still active', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
     player.onGround = false;
     player.jumpRise = true;
@@ -624,6 +630,36 @@ describe('Sophia chassis bounce and aiming pose', () => {
     expect(getSophiaRenderPose(player, 0).wheelOffsetY).toBe(0);
     player.vy = 1;
     expect(getSophiaRenderPose(player, 0).wheelOffsetY).toBe(0);
+  });
+
+  it('keeps wheels lowered through side-wall and ceiling jumps', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.onGround = false;
+    player.jumpRise = true;
+    player.sophiaSupport = 'none';
+    player.sophiaOrientation = 'left-wall';
+    player.sophiaVertical = true;
+    player.vy = 0;
+    expect(getSophiaRenderPose(player, 0).wheelOffsetY).toBe(8);
+
+    player.sophiaOrientation = 'ceiling';
+    player.sophiaVertical = false;
+    player.vy = 180;
+    expect(getSophiaRenderPose(player, 0).wheelOffsetY).toBe(8);
+
+    player.sophiaSupport = 'ceiling';
+    expect(getSophiaRenderPose(player, 0).wheelOffsetY).toBe(0);
+  });
+
+  it('does not apply the floor fall offset to up or diagonal chassis poses', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.onGround = false;
+    player.vy = 180;
+    player.sophiaAimUpProgress = 1;
+    expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(-12);
+
+    player.sophiaAimUpProgress = 1 / 3;
+    expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(-4);
   });
 
   it('shows the diagonal chassis immediately while the 50ms move-parts timer is active', () => {

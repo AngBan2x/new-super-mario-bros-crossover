@@ -149,8 +149,9 @@ export function getSophiaRenderPose(
   const wheelFrame = wheelCycle[player.walkFrame % wheelCycle.length];
   // Sophia.checkState() calls moveWheelsUp() on the descending floor jump:
   // wheels return to y=-8 and BASE_VERT_OFS_FALL adds +2px to the chassis.
+  const geometry = getSophiaGeometry(player);
   const fallingOffset = !waterBaseReset &&
-    getSophiaGeometry(player).orientation === 'floor' &&
+    geometry.orientation === 'floor' && aimUpProgress === 0 &&
     !player.onGround && player.vy >= 0 ? 2 : 0;
   const baseOffsetY = waterBaseReset ? 0 : -12 * aimUpProgress + fallingOffset;
   return {
@@ -163,11 +164,11 @@ export function getSophiaRenderPose(
       ((player.sophiaJumpStartTimer ?? 0) > 0 || (player.sophiaLandingBounceTimer ?? 0) > 0
         ? 4
         : getSophiaGeometry(player).support !== 'none' ? (player.sophiaBaseBounceOffsetY ?? 0) : 0),
-    // moveWheelsDown() keeps the wheels low until vertical velocity becomes nonnegative.
-    // Sophia.checkState() calls moveWheelsUp() as soon as vertical velocity
-    // becomes nonnegative, even if the fixed jumpRise segment is still active.
-    wheelOffsetY: !waterBaseReset && !player.sophiaHovering &&
-      !player.onGround && player.vy < 0 ? 8 : 0,
+    // Floor jumps raise the wheels at the apex; wall/ceiling jumps keep them
+    // down because Sophia.checkState() only calls moveWheelsUp() in ROT_WALL_BOT.
+    wheelOffsetY: !waterBaseReset && !player.sophiaHovering && !player.onGround &&
+      geometry.support === 'none' &&
+      (geometry.orientation !== 'floor' || player.vy < 0) ? 8 : 0,
     // Sophia.movePartsTmrHandler() shifts the wheels inward by 6px in the up-aim pose.
     frontWheelOffsetX: -6 * aimUpProgress,
     backWheelOffsetX: 6 * aimUpProgress,
@@ -1397,6 +1398,12 @@ export function startSophiaWallTransition(
 
   const nxStart = player.x;
   beginSophiaWallTransitionOffset(player, nxStart, startX, plan.x, inverted);
+  // wallTransStart() stops WHEEL_TMR and calls setUpWheelsForLand();
+  // BASE_VERT_TMR is repurposed for the 25ms transition sequence.
+  player.walkFrame = 0;
+  player.sophiaWheelTimer = 0;
+  player.sophiaBaseBounceTimer = 0;
+  player.sophiaLandingBounceTimer = 0;
   player.x = startX;
   player.y = startY;
   player.vx = 0;

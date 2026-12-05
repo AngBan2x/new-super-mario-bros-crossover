@@ -240,3 +240,17 @@ En el mismo repaso se corrigió el cap de nado usando el estado de superficie re
 
 
 El ajuste del orden de movimiento/gravedad en agua se separó en el commit `5540908` (`fix: restore Sophia underwater swim gravity`), tras validar el comportamiento original: aceleración de nado, fricción pasiva, desplazamiento de flotación y gravedad de agua se aplican en ese orden; el límite de velocidad se mantiene al integrar el movimiento.
+
+
+## Refinamiento de salto desde paredes/techo y caída con apuntado
+
+El repaso de `Sophia.moveWheelsUp()` y `checkState()` detectó que el retorno de ruedas al ápice solo ocurre en `ROT_WALL_BOT` (salto normal desde suelo). Al saltar desde pared o techo, `moveWheelsDown()` deja las ruedas en la posición baja durante todo el salto; el port estaba subiéndolas al cambiar el signo de `vy`, también en esos casos. Ahora la pose conserva ruedas bajas mientras la orientación no sea suelo y no exista soporte; una vez re-adherida, vuelve a la pose normal.
+
+También se ajustó `BASE_VERT_OFS_FALL`: el +2px solo se aplica cuando el chasis está exactamente en la pose horizontal base. En `UP` o en los pasos intermedios `DIAG`, el original no cambia la coordenada del chasis porque `moveWheelsUp()` solo desplaza `BASE_DEF_Y` exacto. Añadidas regresiones para saltos desde pared/techo, re-adherencia y caída con apuntado UP/DIAG. Validación focalizada: 2 archivos, 292/292 pruebas; suite completa: 8 archivos, 346/346. `npm run lint`, build de producción y `git diff --check` correctos. El build mantiene el aviso de bundle principal (~502 kB) sobre el umbral de 500 kB.
+
+
+## Transiciones de pared y ruedas según orientación
+
+`Sophia.wallTransStart()` detiene `WHEEL_TMR`, llama a `setUpWheelsForLand()` y reutiliza `BASE_VERT_TMR` como secuencia de 25ms para las transiciones de 8/9 fotogramas. El port conservaba el frame de rueda y los timers de rebote anteriores, por lo que podía iniciar una transición mostrando una rueda intermedia o reanudar un rebote antiguo al terminar. Ahora reinicia `walkFrame`, el timer de ruedas y los timers de rebote/aterrizaje al iniciar la transición; no altera el offset base actual, que la fuente conserva.
+
+El cotejo de `Sophia.checkState()`/`moveWheelsUp()` también confirmó que el retorno de ruedas al ápice solo se ejecuta en `ROT_WALL_BOT` (suelo). En saltos desde paredes o techo, las ruedas permanecen bajas; y `BASE_VERT_OFS_FALL` solo desplaza el chasis si está en `BASE_DEF_Y`, no si permanece en `UP`/`DIAG`. El renderer y las pruebas ahora distinguen suelo, pared y techo, además de verificar que la transición no herede frames/timers anteriores.
