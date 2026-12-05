@@ -401,6 +401,8 @@ export interface HeroEntity {
   sophiaWallTransitionFrameIndex?: number;
   /** True only while Sophia's timed wall-to-wall animation is running. */
   sophiaWallTransitionActive?: boolean;
+  /** Replays held directional inputs after attachToWall() calls setSophiaDirBtns(). */
+  sophiaDirectionSyncPending?: boolean;
   sophiaWallTransitionScrollIncrement?: number;
   sophiaWallTransitionFramesRemaining?: number;
   sophiaWallTransitionElapsed?: number;

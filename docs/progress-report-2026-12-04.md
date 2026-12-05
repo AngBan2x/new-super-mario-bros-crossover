@@ -266,3 +266,17 @@ Se añadió un estado explícito para reflejar si el temporizador de rebote est�
 ## Giro al salir de la postura UP
 
 La comparación de `sophiaRelUpBtn()` y `sophiaPressLftBtn()`/`sophiaPressRhtBtn()` reveló que Sophia puede iniciar el temporizador de giro mientras vuelve desde `UP`: al soltar Arriba, el clip cambia inmediatamente a `DIAG`, por lo que un cambio de dirección en ese mismo paso ya no está en la etiqueta `UP`. El port bloqueaba el giro mientras `aimUpProgress == 1`, aunque el clip real ya estaba en `DIAG`. Ahora reconoce el borde de liberación de Arriba y permite iniciar `BASE_TURN_TMR`; el renderer mantiene DIAG por encima de las imágenes de giro hasta que `MOVE_PARTS_TMR` termina. Prueba de integración cubre soltar Arriba y pulsar izquierda en el mismo paso.
+
+
+## Temporizadores, animaciones y controles durante la transición de pared de Sophia
+
+El cotejo de `Sophia.as` confirmó que `wallTransStart()` detiene `WHEEL_TMR` y reutiliza `BASE_VERT_TMR` cada 25 ms para la transferencia de 8/9 fotogramas, pero no detiene `MOVE_PARTS_TMR`, `BASE_TURN_TMR`, `noDamageTmr` ni `starPwrTmr`. `movePartsTmrHandler()` sigue desplazando el chasis y las ruedas cada 50 ms; `baseTurnTmrHandler()` continúa animando el giro mientras el subclip no tenga `stopAnim`. Además, `press*Btn()` ignora pulsaciones nuevas durante `ST_WALL_TRANS`, mientras que los callbacks `rel*Btn()` sí se ejecutan: una pose UP ya iniciada continúa y puede revertirse al soltar Arriba, pero una pulsación nueva no debe iniciarla.
+
+Se extrajo `updateSophiaAimPoseTimer()` para compartir el avance de la pose UP/DIAG/HORZ entre el movimiento normal y la transición. Mientras `sophiaWallTransitionActive`, avanzan la pose existente, el temporizador de giro, invulnerabilidad, estrella y disparo, además de las plataformas móviles; el movimiento normal y las nuevas pulsaciones siguen bloqueados. Al finalizar, `wallTransEnd()` llama `attachToWall()` y fija el subclip base en HORZ; el port limpia la pose de apuntado y los timers temporales de rebote/aterrizaje. Se conserva `sophiaBaseBounceOffsetY` (equivalente de `baseVertOfs`), porque `resetAllParts()` lo reutiliza y `attachToWall()` no reinicia ese valor.
+
+Después, el original ejecuta `setSophiaDirBtns()`: libera y vuelve a pulsar las direcciones que el jugador mantiene, ahora bajo la orientación nueva. El port usa `sophiaDirectionSyncPending` para reproducir ese re-mapeo en el siguiente paso y generar los mismos flancos de entrada, sin tratar el input mantenido como una liberación. Las pruebas cubren continuidad y liberación de poses, rechazo de pulsaciones nuevas, temporizadores independientes, conservación del offset del chasis y reactivación de controles mantenidos al cambiar de orientación.
+
+Validación final: suite completa, 8 archivos y 353/353 pruebas; `npm run lint` y `git diff --check` correctos; build de producción correcto. Vite mantiene la advertencia conocida por el bundle principal de 503.24 kB (>500 kB).
+
+
+Validación del bloque de transición de pared: 8 archivos, 353/353 pruebas; `npm run lint`, `npm run build` y `git diff --check` correctos. El bundle principal es 503.42 kB (gzip 148.62 kB); se mantiene la advertencia de Vite por superar 500 kB. Los archivos locales preexistentes `package-lock.json` y `res.txt` permanecen sin seguimiento y fuera del commit.

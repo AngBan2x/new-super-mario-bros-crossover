@@ -207,3 +207,18 @@ Validation for the wall/ceiling jump and fall-offset refinements: full suite 8/8
 
 
 Validation after the UP-release turn-edge correction: full suite 8 files, 350/350 tests; TypeScript and production build pass. Vite reports the existing main bundle at 502.61 kB, slightly above the 500 kB warning threshold.
+
+
+### Timers that continue during ST_WALL_TRANS and held-input replay
+
+`wallTransStart()` stops `WHEEL_TMR` and repurposes `BASE_VERT_TMR`, but does not stop `MOVE_PARTS_TMR`, `BASE_TURN_TMR`, `noDamageTmr`, or `starPwrTmr`. The port's transition early-return previously froze these independent timers. It now continues aim-pose progression, turn, invulnerability, star, and shot timers while suppressing ordinary movement and wheel animation.
+
+`wallTransEnd()` calls `attachToWall()` followed by `setSophiaDirBtns()`, which releases and re-presses the currently held directions after the new orientation is installed. The port resets aim/turn pose, preserves `baseVertOfs` through `resetAllParts()`, and marks held input for one-frame re-synchronization. Regressions cover continued timers, input release during transition, reapplication of held directions, and retained chassis fall offset.
+
+
+### Input and child-timer behavior across wall transitions
+
+The source input callbacks ignore new presses while `cState == ST_WALL_TRANS`, but release callbacks still invoke `sophiaRel*Btn()`. Thus an already-running `MOVE_PARTS_TMR` continues, and releasing its held direction can reverse the chassis pose during the transfer; a new press cannot arm a new pose. `BASE_TURN_TMR` and invulnerability timers also continue independently while normal movement is suspended. On completion, `attachToWall()` calls `resetAllParts()`, stops `BASE_VERT_TMR`, sets the base to `HORZ`, and then `setSophiaDirBtns()` releases/re-presses held inputs under the new orientation. The port now preserves the current base offset during the transition, resets pose/bounce/turn state on completion, ignores new directional press edges while allowing releases, and re-synchronizes held controls once after the orientation changes. Regressions cover each transition edge.
+
+
+Validation for wall-transition input/timer parity: 8 test files, 353/353 tests passing; TypeScript, production build, and `git diff --check` pass. Main bundle is 503.42 kB (148.62 kB gzip), retaining Vite's >500 kB warning.

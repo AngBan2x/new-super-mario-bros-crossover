@@ -521,6 +521,14 @@ export function finishSophiaWallTransitionOffset(player: HeroEntity): void {
   player.sophiaWallTransitionScrollIncrement = undefined;
   player.sophiaWallTransitionFramesRemaining = undefined;
   player.sophiaWallTransitionElapsed = undefined;
+  // attachToWall() calls resetAllParts() and sets SophiaBase to HORZ.
+  player.sophiaAimUpProgress = 0;
+  player.sophiaAimPoseTimer = 0;
+  player.sophiaTurnTimer = 0;
+  player.sophiaBaseBounceTimer = 0;
+  player.sophiaBaseBounceActive = false;
+  player.sophiaDirectionSyncPending = true;
+  player.sophiaLandingBounceTimer = 0;
 }
 
 
@@ -1403,7 +1411,6 @@ export function startSophiaWallTransition(
   player.walkFrame = 0;
   player.sophiaWheelTimer = 0;
   player.sophiaBaseBounceTimer = 0;
-  player.sophiaBaseBounceOffsetY = 0;
   player.sophiaBaseBounceActive = false;
   player.sophiaLandingBounceTimer = 0;
   player.x = startX;

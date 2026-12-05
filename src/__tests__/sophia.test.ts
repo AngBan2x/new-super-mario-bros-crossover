@@ -475,6 +475,10 @@ describe('Sophia wall transition state machine', () => {
     player.sophiaWheelTimer = 0.03;
     player.sophiaBaseBounceTimer = 0.1;
     player.sophiaLandingBounceTimer = 0.04;
+    player.sophiaBaseBounceOffsetY = 2;
+    player.sophiaAimUpProgress = 1;
+    player.sophiaAimPoseTimer = 0.05;
+    player.sophiaTurnTimer = 0.1;
     const ground = { left: 100, top: 100, right: 132, bottom: 132 };
 
     const plan = startSophiaWallTransition(player, 'left-wall', ground, false, 1, 8);
@@ -483,7 +487,9 @@ describe('Sophia wall transition state machine', () => {
       x: 156, y: 100, vx: 0, vy: 0, sophiaWallTransitionActive: true,
       sophiaWallTransitionFrameIndex: 0, sophiaWallTransitionFramesRemaining: 7,
       walkFrame: 0, sophiaWheelTimer: 0, sophiaBaseBounceTimer: 0,
-      sophiaLandingBounceTimer: 0,
+      sophiaBaseBounceOffsetY: 2, sophiaBaseBounceActive: false,
+      sophiaLandingBounceTimer: 0, sophiaAimUpProgress: 1,
+      sophiaAimPoseTimer: 0.05, sophiaTurnTimer: 0.1,
     });
 
     updateSophiaWallTransitionOffset(player, 0.024);
@@ -499,7 +505,10 @@ describe('Sophia wall transition state machine', () => {
     expect(player).toMatchObject({
       x: 132, y: 108, vx: 0, vy: -185, sophiaOrientation: 'left-wall',
       sophiaSupport: 'left-wall', sophiaVertical: true, sophiaReverseScaleX: false,
-      sophiaWallTransitionActive: false,
+      sophiaWallTransitionActive: false, sophiaAimUpProgress: 0,
+      sophiaAimPoseTimer: 0, sophiaTurnTimer: 0,
+      sophiaBaseBounceTimer: 0, sophiaBaseBounceOffsetY: 2,
+      sophiaBaseBounceActive: false, sophiaLandingBounceTimer: 0,
     });
     expect(player.sophiaWallTransition).toBeUndefined();
   });

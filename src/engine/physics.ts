@@ -26,6 +26,33 @@ export interface PhysicsCallbacks {
   onPlayerDeath: () => void;
 }
 
+function updateSophiaAimPoseTimer(
+  player: HeroEntity,
+  up: boolean,
+  previousUp: boolean,
+  dt: number
+): void {
+  // MOVE_PARTS_TMR changes the base 4px and each wheel 2px every 50ms.
+  const targetUp = up && (!player.inWater || player.onGround);
+  let progress = Math.max(0, Math.min(1, player.sophiaAimUpProgress ?? 0));
+  let poseElapsed = player.sophiaAimPoseTimer ?? 0;
+  const pressedUp = targetUp && !previousUp;
+  const releasedFromUp = previousUp && !up && progress === 1;
+  let poseActive = poseElapsed > 0 || progress !== (targetUp ? 1 : 0) || pressedUp || releasedFromUp;
+  if (poseActive) {
+    poseElapsed += dt;
+    while (poseElapsed >= 0.05 && poseActive) {
+      poseElapsed -= 0.05;
+      if (targetUp && progress < 1) progress = Math.min(1, progress + 1 / 3);
+      else if (!targetUp && progress > 0) progress = Math.max(0, progress - 1 / 3);
+      else poseActive = false;
+      if (progress === (targetUp ? 1 : 0)) poseActive = false;
+    }
+  }
+  player.sophiaAimUpProgress = progress;
+  player.sophiaAimPoseTimer = poseActive ? poseElapsed : 0;
+}
+
 function prepareSophiaForVine(player: HeroEntity): void {
   if (player.sophiaWallTransitionActive) cancelSophiaWallTransition(player);
   if (getSophiaGeometry(player).orientation !== 'floor') {
@@ -1397,6 +1424,25 @@ export function updatePlayerPhysics(
 
   const sophiaWasTransitioning = p.type === 'sophia' && p.sophiaWallTransitionActive === true;
   if (sophiaWasTransitioning) {
+    // Independent AS3 timers (MOVE_PARTS_TMR, BASE_TURN_TMR, star/no-damage)
+    // keep running while ST_WALL_TRANS suppresses the normal movement loop.
+    p.inWater = state.areaType === 'water' || Boolean(state.activeCheats?.waterMode);
+    const transitionGeometry = getSophiaGeometry(p);
+    const transitionInput = mapSophiaDirectionalInput(input, transitionGeometry.orientation);
+    const previousTransitionInput = mapSophiaDirectionalInput(prevInput, transitionGeometry.orientation);
+    // press*Btn() ignores new presses during ST_WALL_TRANS, but release*Btn()
+    // still runs; continue an existing MOVE_PARTS_TMR without arming a new one.
+    const transitionUp = transitionInput.up && !previousTransitionInput.up
+      ? previousTransitionInput.up
+      : transitionInput.up;
+    updateSophiaAimPoseTimer(p, transitionUp, previousTransitionInput.up, dt);
+    if (p.sophiaTurnTimer > 0) p.sophiaTurnTimer = Math.max(0, p.sophiaTurnTimer - dt);
+    if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
+    if (p.starTimer > 0) {
+      p.starTimer = Math.max(0, p.starTimer - dt);
+      if (p.starTimer === 0) soundManager.setBgm(state.areaType, state.hurryUp);
+    }
+    if (p.shootAnimTimer > 0) p.shootAnimTimer = Math.max(0, p.shootAnimTimer - dt);
     // Level updates platforms independently of Sophia's 25ms transition timer.
     updateMovingPlatforms(state, p, dt);
     const transition = p.sophiaWallTransition;
@@ -1444,9 +1490,12 @@ export function updatePlayerPhysics(
   const mappedDirectionalInput = sophiaGeometry
     ? mapSophiaDirectionalInput(input, sophiaGeometry.orientation)
     : input;
-  const previousDirectionalInput = sophiaGeometry
-    ? mapSophiaDirectionalInput(prevInput, sophiaGeometry.orientation)
-    : prevInput;
+  const previousDirectionalInput = p.type === 'sophia' && p.sophiaDirectionSyncPending
+    ? { left: false, right: false, up: false, down: false }
+    : sophiaGeometry
+      ? mapSophiaDirectionalInput(prevInput, sophiaGeometry.orientation)
+      : prevInput;
+  if (p.type === 'sophia' && p.sophiaDirectionSyncPending) p.sophiaDirectionSyncPending = false;
   // Character.flagDelayTmrLsr() presses Right automatically after the flagpole pause.
   // Sophia's movement integrator reads directionalInput directly, unlike other heroes.
   const directionalInput = p.goalState?.phase === 'walking'
@@ -1526,28 +1575,8 @@ export function updatePlayerPhysics(
     }
   }
 
-  if (p.type === 'sophia' && !p.sophiaWallTransitionActive && !p.climbingVine) {
-    // Sophia.movePartsTmrHandler() shifts the base 4px and each wheel 2px
-    // every 50ms. Press/release changes the base to DIAG immediately, while
-    // the chassis itself moves only on timer ticks.
-    const targetUp = directionalInput.up && (!p.inWater || p.onGround);
-    let progress = Math.max(0, Math.min(1, p.sophiaAimUpProgress ?? 0));
-    let poseElapsed = p.sophiaAimPoseTimer ?? 0;
-    const pressedUp = targetUp && !previousDirectionalInput.up;
-    const releasedFromUp = previousDirectionalInput.up && !directionalInput.up && progress === 1;
-    let poseActive = poseElapsed > 0 || progress !== (targetUp ? 1 : 0) || pressedUp || releasedFromUp;
-    if (poseActive) {
-      poseElapsed += dt;
-      while (poseElapsed >= 0.05 && poseActive) {
-        poseElapsed -= 0.05;
-        if (targetUp && progress < 1) progress = Math.min(1, progress + 1 / 3);
-        else if (!targetUp && progress > 0) progress = Math.max(0, progress - 1 / 3);
-        else poseActive = false;
-        if (progress === (targetUp ? 1 : 0)) poseActive = false;
-      }
-    }
-    p.sophiaAimUpProgress = progress;
-    p.sophiaAimPoseTimer = poseActive ? poseElapsed : 0;
+  if (p.type === 'sophia' && !p.climbingVine) {
+    updateSophiaAimPoseTimer(p, directionalInput.up, previousDirectionalInput.up, dt);
   }
 
   // Crouching / Morph Ball with ceiling headroom enforcement

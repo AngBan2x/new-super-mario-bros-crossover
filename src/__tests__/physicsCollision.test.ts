@@ -3078,6 +3078,69 @@ describe('Sophia automatic flagpole walk', () => {
 });
 
 
+describe('Sophia wall transition animation timers', () => {
+  it('continues an existing move-parts timer and other independent timers during transition', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.upgrades.push('UPG_wallClimb');
+    player.sophiaAimUpProgress = 1 / 3;
+    player.sophiaAimPoseTimer = 0.04;
+    player.sophiaTurnTimer = 0.1;
+    player.invulnTimer = 0.1;
+    player.starTimer = 0.1;
+    const plan = startSophiaWallTransition(
+      player, 'left-wall', { left: 100, top: 100, right: 132, bottom: 132 }, false, 1, 8
+    );
+    expect(plan).not.toBeNull();
+
+    updatePlayerPhysics(state, emptyInput({ up: true }), emptyInput({ up: true }), 0.016, NOOP_CALLBACKS);
+
+    expect(player.sophiaAimUpProgress).toBeCloseTo(2 / 3);
+    expect(player.sophiaAimPoseTimer).toBeCloseTo(0.006);
+    expect(getSophiaRenderPose(player, 0).baseFrame).toBe('diag');
+    expect(player.sophiaTurnTimer).toBeCloseTo(0.084);
+    expect(player.invulnTimer).toBeCloseTo(0.084);
+    expect(player.starTimer).toBeCloseTo(0.084);
+  });
+
+  it('ignores new directional presses during a wall transition but still processes releases', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.upgrades.push('UPG_wallClimb');
+    startSophiaWallTransition(
+      player, 'left-wall', { left: 100, top: 100, right: 132, bottom: 132 }, false, 1, 8
+    );
+
+    updatePlayerPhysics(state, emptyInput({ right: true }), emptyInput(), 0.016, NOOP_CALLBACKS);
+    expect(player.sophiaAimPoseTimer).toBe(0);
+    expect(player.sophiaAimUpProgress).toBe(0);
+
+    player.sophiaAimUpProgress = 1;
+    updatePlayerPhysics(state, emptyInput(), emptyInput({ right: true }), 0.05, NOOP_CALLBACKS);
+    expect(player.sophiaAimUpProgress).toBeCloseTo(2 / 3);
+  });
+
+  it('re-presses held directions after the transition remaps Sophia controls', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.upgrades.push('UPG_wallClimb');
+    player.sophiaBaseBounceOffsetY = 2;
+    expect(startSophiaWallTransition(
+      player, 'left-wall', { left: 100, top: 100, right: 132, bottom: 132 }, false, 1, 8
+    )).not.toBeNull();
+
+    updatePlayerPhysics(state, emptyInput({ right: true }), emptyInput({ right: true }), 0.2, NOOP_CALLBACKS);
+    expect(player.sophiaWallTransitionActive).toBe(false);
+    expect(player.sophiaDirectionSyncPending).toBe(true);
+    expect(player.sophiaBaseBounceOffsetY).toBe(2);
+
+    updatePlayerPhysics(state, emptyInput({ right: true }), emptyInput({ right: true }), 0.016, NOOP_CALLBACKS);
+    expect(player.sophiaDirectionSyncPending).toBe(false);
+    expect(player.aimY).toBe(-1);
+    expect(player.sophiaAimPoseTimer).toBeCloseTo(0.016);
+  });
+});
+
 describe('Sophia aim pose timer parity', () => {
   it('shows diag immediately when releasing the fully raised pose', () => {
     const state = createTestState('sophia');
