@@ -173,6 +173,7 @@ export class Game {
 
   private hookWorld(world: World): void {
     world.initPlatforms(this.difficulty);
+    world.onPulleyBreak = (x, y) => { this.state.addPoints(1000); world.add(new ScorePop(1000, x, y, true)); };
     world.itemSpawner = (item, block) => {
       const kind = pickupKindFor(item, this.mario.power === 'big');
       if (kind) world.add(new Pickup(kind, block));

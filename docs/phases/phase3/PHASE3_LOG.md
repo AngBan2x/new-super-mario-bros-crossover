@@ -68,3 +68,7 @@ Mismo formato que `PHASE2_LOG.md`. Observaciones del usuario (Brave, Windows) de
 - **Menu de pausa (Esc/P):** Continuar, Reiniciar nivel y Selector de niveles (`scenes/pauseMenu.ts`; textos en `i18n`). La simulacion y las vistas quedan congeladas mientras esta abierto.
 - **Sin cambio (sugerencia):** transicion grande->fuego sin parpadeo; el original alterna paletas, se mantiene el 1:1 y la variante suave va al backlog de funciones modernas.
 - **Pendiente de verificar:** "la bandera del castillo se corta aun mas" (el recorte por el castillo es intencional; no se pudo contrastar con el original).
+
+## L12. Poleas y bandera del castillo (2026-12-05)
+- **Poleas, caida lenta (correccion de L11):** al romperse la cuerda (`pullyFall`) el controlador del par (`Pulley.drive`) seguia aplicando el frenado de `updatePully` a la `vy` de las plataformas, que se quedaba en ~8 px/s en vez de acelerar (ay 500, tope 350). Ahora un par roto no se controla mas. Se elimina el ajuste empirico x2 de L11 (era un diagnostico equivocado). Al romperse se otorgan `PULLY_FALL` = 1000 puntos con su `ScorePop` (`Platform.setCharOnPlat`). Test en `tests/platforms.ts`.
+- **Bandera del castillo cortada:** el recorte por el borde superior del castillo (L10) era innecesario y erroneo: el sprite del castillo ya es opaco (azul cielo entre almenas, desde 8 px bajo su borde) y se dibuja *delante* de la bandera, asi que oculta justo lo que oculta el original. Se elimina el recorte; la bandera final queda completa (paño y asta visibles hasta el borde del castillo).

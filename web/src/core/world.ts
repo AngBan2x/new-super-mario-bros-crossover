@@ -29,6 +29,8 @@ export class World {
   pulleys: Pulley[] = [];
   springs: Spring[] = [];
   teleporters: Teleporter[] = [];
+  /** The game awards the PULLY_FALL score here. */
+  onPulleyBreak: ((x: number, y: number) => void) | null = null;
   private readonly solidCount: Uint8Array;
   private readonly blocks = new Map<number, LevelEntity>();
   /** Loose coins of the map (3C.4), for fast overlap checks. */
@@ -54,6 +56,7 @@ export class World {
     this.platformsReady = true;
     const b = buildPlatforms(this.entities, this.area, difficulty);
     this.platforms = b.platforms; this.pulleys = b.pulleys;
+    for (const pu of this.pulleys) pu.onBreak = (x, y) => this.onPulleyBreak?.(x, y);
     this.teleporters = buildTeleporters(this.entities);
     this.springs = this.entities.filter((e) => e.kind === 'spring').map((e) => new Spring(e));
   }

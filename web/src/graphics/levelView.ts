@@ -185,12 +185,8 @@ export class LevelView {
       if (!im) return;
       const s = this.atlas.sprite('CastleFlagMc', i)!;
       im.setVisible(i === f).setPosition(Math.round(cf.x + s.offX), Math.round(cf.y + s.offY));
-      // The castle sprite has an opaque sky-blue background, so the rising flag is hidden by it until it clears the castle's top edge.
-      const castle = this.castles.find((c) => cf.x + TILE / 2 >= c.x0 && cf.x + TILE / 2 <= c.x1);
-      if (castle) {
-        const h = Math.min(im.height, Math.max(0, Math.round(castle.top) - im.y));
-        if (h <= 0) im.setVisible(false); else im.setCrop(0, 0, im.width, h);
-      }
+      // No cropping: the flag sits behind the castle (addChildAt(castleFlag, 1)) and the castle sprite itself is opaque
+      // (sky-blue between the merlons), so it hides exactly what the original hides.
     });
   }
 

@@ -67,3 +67,7 @@ Same format as `PHASE2_LOG.md`. User observations (Brave, Windows) from 2026-12-
 - **Pause menu (Esc/P):** Resume, Restart level and Level select (`scenes/pauseMenu.ts`; strings in `i18n`). Simulation and views stay frozen while it is open.
 - **No change (suggestion):** big->fire transition without flicker; the original alternates palettes, so 1:1 is kept and the smooth variant goes to the modern-features backlog.
 - **To verify:** "the castle flag is cut even more" (the castle clipping is intentional; it could not be compared with the original).
+
+## L12. Pulleys and castle flag (2026-12-05)
+- **Pulleys, slow fall (correction to L11):** once the rope snaps (`pullyFall`) the pair controller (`Pulley.drive`) kept applying `updatePully` damping to the platforms' `vy`, which stayed at ~8 px/s instead of accelerating (ay 500, cap 350). A broken pair is no longer driven. The empirical x2 adjustment from L11 is removed (it was a wrong diagnosis). Breaking the rope awards `PULLY_FALL` = 1000 points with a `ScorePop` (`Platform.setCharOnPlat`). Test in `tests/platforms.ts`.
+- **Castle flag cut off:** the clipping at the castle's top edge (L10) was unnecessary and wrong: the castle sprite is already opaque (sky blue between merlons, from 8 px below its top) and is drawn *in front of* the flag, so it hides exactly what the original hides. The clipping is removed; the final flag is fully visible (cloth and pole down to the castle edge).

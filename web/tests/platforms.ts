@@ -55,4 +55,15 @@ ok(min < r.top, 'platform does not block Mario from below');
     ok(minY < sp.y, 'Mario rises above the spring');
   }
 }
+// Pulley: standing on the lowest platform snaps the rope (+1000) and both platforms fall, accelerating to 350 px/s
+{
+  const lv3 = parseLevel(xml, '3-3'); const g3 = new Game(lv3.areas.get(lv3.mainArea)!, { time: 400 });
+  const pu = g3.world.pulleys[0]!; const pa = pu.a; const score0 = g3.state.score;
+  g3.mario.reset(pa.x, pa.top - 20);
+  let maxVy = 0;
+  for (let i = 0; i < 60 * 4; i++) { g3.step(SIM_DT, idle); if (pa.platType === 'PullyFalling') maxVy = Math.max(maxVy, pa.vy); }
+  ok(pa.platType === 'PullyFalling' && pu.b.platType === 'PullyFalling', 'both platforms fall after the rope snaps');
+  ok(maxVy > 340, `falling platforms accelerate to ~350 px/s (max ${maxVy.toFixed(0)})`);
+  ok(g3.state.score - score0 >= 1000, 'PULLY_FALL awards 1000 points');
+}
 done();

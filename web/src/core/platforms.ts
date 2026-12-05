@@ -107,8 +107,6 @@ export class MovingPlatform extends ActorBase {
  * the rider's side goes down and the partner goes up; both stop at yMin / yMax; when the rider stands on the lowest
  * platform the rope snaps and both fall (`PullyFalling`).
  */
-const PULLY_RIDE_STEPS = 2;
-
 export class Pulley {
   readonly a: MovingPlatform; readonly b: MovingPlatform; readonly yMin: number; readonly yMax: number;
   constructor(a: MovingPlatform, b: MovingPlatform, yMin: number, yMax: number) { this.a = a; this.b = b; this.yMin = yMin; this.yMax = yMax; }
@@ -116,16 +114,13 @@ export class Pulley {
   /** Moves the pair for this step; called once per pair, before the platforms' own `advance`. */
   drive(dt: number): void {
     const { a, b } = this;
+    if (this.broken) return; // after the rope snaps the platforms fall on their own (PT_FALLING)
     const rider = a.charOnPlat ? a : b.charOnPlat ? b : null;
     if (rider) {
       const partner = rider === a ? b : a;
       if (rider.y >= this.yMax - 0.01) { this.snap(); return; }
-      // Empirical: the original felt about twice as fast as one application per frame (Platform.setCharOnPlat is
-      // triggered from Mario's ground check, which seems to run more than once per frame), so it is applied twice.
-      for (let i = 0; i < PULLY_RIDE_STEPS; i++) {
-        rider.vy = Math.min(rider.vy + AY_PULLY * dt, VY_MAX_PULLY);
-        this.move(rider, partner, rider.vy * dt);
-      }
+      rider.vy = Math.min(rider.vy + AY_PULLY * dt, VY_MAX_PULLY);
+      this.move(rider, partner, rider.vy * dt);
     } else if (a.vy !== 0) {
       a.vy *= Math.pow(FY_PULLY, dt);
       if (Math.abs(a.vy) < VY_MIN_PULLY) { a.vy = 0; b.vy = 0; return; }
@@ -142,7 +137,14 @@ export class Pulley {
     else if (self.y >= this.yMax || partner.y <= this.yMin) { self.y = this.yMax; partner.y = this.yMin; self.vy = 0; partner.vy = 0; }
   }
 
+  /** Set when the rope snapped; `onBreak` lets the game award PULLY_FALL (1000) at the rider's position. */
+  broken = false;
+  onBreak: ((x: number, y: number) => void) | null = null;
+
   private snap(): void {
+    this.broken = true;
+    const r = this.a.charOnPlat ? this.a : this.b;
+    this.onBreak?.(r.x, r.top - 32);
     for (const p of [this.a, this.b]) { p.platType = 'PullyFalling'; p.vy = 0; p.pulley = null; }
   }
 }
