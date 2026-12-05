@@ -337,3 +337,8 @@ Se separaron las dos rutas que inicialmente se habían tratado como una sola: `a
 ### Corrección de giro desde plataforma lateral
 
 Se corrigió un mapeo invertido en `getSophiaWallPlatformTransition()`: en el original AS3, `sophiaLftBtn` inicia `WALL_BOTTOM_STR` (suelo) y `sophiaRhtBtn` inicia `WALL_TOP_STR` (techo). El port ahora usa `left → floor` y `right → ceiling`, manteniendo la conversión de botones locales según la orientación de pared. Suite completa: 8 archivos, 377/377 pruebas; lint, build y diff check correctos. Bundle 504.05 kB. Commit `c42c25e` publicado.
+
+
+### Pose de rebote durante transición encadenada
+
+Se reprodujo el matiz de `Sophia.landOnGround()`: cuando el reprobe inmediato inicia otro `ST_WALL_TRANS`, el original no activa el timer de 60 ms, pero mantiene el chasis en la pose +4 px hasta que termina la transferencia y `attachToWall()` ejecuta `resetAllParts()`. El port ahora modela esa pose persistente por separado y la limpia al completar/cancelar la transición. Regresiones integradas para offset renderizado y limpieza. Suite: 8 archivos, 378/378 pruebas; lint, build y diff check correctos. Bundle 504.29 kB (gzip 148.81 kB). Commits `7ce13f6`, `32df840` publicados.

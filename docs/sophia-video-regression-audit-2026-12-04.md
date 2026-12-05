@@ -162,3 +162,9 @@ Se añadieron pruebas para las ocho transiciones adyacentes válidas (suelo/tech
 La comparación de la rama vertical de `Sophia.checkWallsForClimb()` encontró que el port tenía invertidos los destinos del giro desde una plataforma lateral. El original ejecuta `wallTransStart(attachedToPlatform, WALL_BOTTOM_STR, true)` para `sophiaLftBtn` (destino suelo) y `WALL_TOP_STR` para `sophiaRhtBtn` (destino techo). Como `mapSophiaDirectionalInput()` ya entrega los botones locales, `getSophiaWallPlatformTransition()` debe mapear `left → floor` y `right → ceiling`.
 
 Se corrigió la tabla y se actualizaron sus pruebas. La rama horizontal de borde de plataforma fue cotejada por separado y mantiene el mapeo AS3: desde suelo usa Abajo para girar; desde techo usa el botón tangencial correspondiente al sentido de movimiento. Validación completa: 8 archivos, 377/377 pruebas; lint, build y diff check correctos. Bundle principal 504.05 kB (gzip 148.76 kB). Commit `c42c25e` publicado.
+
+## Pose de aterrizaje al encadenar un giro desde una plataforma
+
+`landOnGround()` siempre coloca `SophiaBase` en la pose de rebote (+4 px), pero solo inicia el temporizador de 60 ms cuando `cState != ST_WALL_TRANS`. Si el reprobe inmediato de `activateAttachToWall()` inicia otro giro desde una plataforma, la pose +4 px debe permanecer durante toda la transición y desaparecer al ejecutar `attachToWall()`/`resetAllParts()` al final. El port ahora representa ese caso con `sophiaLandingBouncePose`, separado del temporizador normal; `finishSophiaWallTransitionOffset()` y la cancelación limpian el estado. Se añadió una prueba integrada que verifica el offset renderizado durante el giro encadenado y otra que verifica su limpieza al terminar.
+
+Validación: suite completa 8 archivos, 378/378 pruebas; TypeScript, build y diff check correctos. Bundle principal 504.29 kB (gzip 148.81 kB), con aviso Vite >500 kB. Commits `7ce13f6` y `32df840` publicados.
