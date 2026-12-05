@@ -54,6 +54,9 @@ const PIPE_SPEED = 50;
 /** Duration of the throwing pose after a fireball (SHOOT_TMR = CustomTimer(75, 1)). */
 export const SHOOT_POSE_TIME = 0.075;
 
+/** Max px Mario may be below a ledge top and still be lifted onto it when running into it. */
+const SINK_FORGIVENESS = 6;
+
 export class Mario {
   x = 0; y = 0; vx = 0; vy = 0;
   facing: 1 | -1 = 1;
@@ -257,6 +260,8 @@ export class Mario {
     const p = this.standingOn;
     if (!p || p.removed || !(p instanceof Spring ? this.world.springs.includes(p) : this.world.platforms.includes(p))) { this.standingOn = null; return; }
     if (this.vy < 0) return;
+    // A platform that wrapped around the stage (or squeezes Mario into a ceiling) lets go of him instead of dragging him along.
+    if (Math.abs(p.top - this.y) > 24 || this.overlaps(this.x + p.dx, p.top)) { this.standingOn = null; return; }
     this.x += p.dx;
     this.y = p.top;
     if (p instanceof Spring) this.x = p.sprX;
@@ -378,6 +383,11 @@ export class Mario {
 
   private moveX(dt: number): void {
     let nx = this.x + this.vx * dt;
+    // Crossing a one-tile gap at full speed: a few px of sink while over the gap must not turn the far ledge into a wall.
+    if (this.vy >= 0 && this.overlaps(nx, this.y)) {
+      const top = Math.floor(this.y / TILE) * TILE;
+      if (this.y - top <= SINK_FORGIVENESS && top < this.y && !this.overlaps(nx, top)) { this.y = top; this.vy = 0; }
+    }
     if (this.overlaps(nx, this.y)) {
       // Ajusta al borde del tile contra el que choca
       const half = this.hitW / 2;

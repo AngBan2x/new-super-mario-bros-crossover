@@ -107,6 +107,8 @@ export class MovingPlatform extends ActorBase {
  * the rider's side goes down and the partner goes up; both stop at yMin / yMax; when the rider stands on the lowest
  * platform the rope snaps and both fall (`PullyFalling`).
  */
+const PULLY_RIDE_STEPS = 2;
+
 export class Pulley {
   readonly a: MovingPlatform; readonly b: MovingPlatform; readonly yMin: number; readonly yMax: number;
   constructor(a: MovingPlatform, b: MovingPlatform, yMin: number, yMax: number) { this.a = a; this.b = b; this.yMin = yMin; this.yMax = yMax; }
@@ -118,8 +120,12 @@ export class Pulley {
     if (rider) {
       const partner = rider === a ? b : a;
       if (rider.y >= this.yMax - 0.01) { this.snap(); return; }
-      rider.vy = Math.min(rider.vy + AY_PULLY * dt, VY_MAX_PULLY);
-      this.move(rider, partner, rider.vy * dt);
+      // Empirical: the original felt about twice as fast as one application per frame (Platform.setCharOnPlat is
+      // triggered from Mario's ground check, which seems to run more than once per frame), so it is applied twice.
+      for (let i = 0; i < PULLY_RIDE_STEPS; i++) {
+        rider.vy = Math.min(rider.vy + AY_PULLY * dt, VY_MAX_PULLY);
+        this.move(rider, partner, rider.vy * dt);
+      }
     } else if (a.vy !== 0) {
       a.vy *= Math.pow(FY_PULLY, dt);
       if (Math.abs(a.vy) < VY_MIN_PULLY) { a.vy = 0; b.vy = 0; return; }

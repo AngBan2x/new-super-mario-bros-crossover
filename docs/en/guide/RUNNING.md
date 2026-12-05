@@ -21,6 +21,7 @@ Without `atlas.json` the game does not start. The theme tables (`web/src/data/th
 | `[` `]` | lower/raise the FPS cap (15/20/30/45/60) |
 | F | frameskip ON/OFF |
 | W | left wall ON/OFF (temporary until the Pause menu) |
+| Esc / P | pause menu: Resume / Restart level / Level select (arrows + Enter) |
 
 ## Debug (only in `npm run dev` or with `?debug` in the URL)
 | Key / parameter | Action |

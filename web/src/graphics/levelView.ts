@@ -202,7 +202,7 @@ export class LevelView {
       if (n === 'groundNormal' || n === 'groundBlock') {
         const label = groundLabel(n, this.neighbors(r, c, n));
         s = this.atlas.spriteByLabel('GroundThemeMc', label) ?? this.sprite('GroundThemeMc', n === 'groundBlock' ? 'groundBlock' : label);
-        if (s) this.put(s, x, y, DEPTH.ground);
+        if (s) this.put(s, x, y, DEPTH.ground); else this.missing.add(`GroundThemeMc:${label}`);
       } else if (n === 'groundWideNormal') {
         // SimpleGround.getWideGround: 2x2 checkerboard of Lft/Rht halves; an end without a neighbour becomes Sin.
         const has = (cc: number) => this.sameGround(this.area.cells[r]![cc], n);
@@ -211,6 +211,16 @@ export class LevelView {
         if ((suffix === 'Lft' && !has(c + 1)) || (suffix === 'Rht' && !has(c - 1))) suffix = 'Sin';
         s = this.atlas.spriteByLabel('GroundThemeMc', `groundWide${suffix}`);
         if (s) this.put(s, x, y, DEPTH.ground); else this.missing.add(`GroundThemeMc:groundWide${suffix}`);
+      } else if (n === 'groundCoral' || n === 'groundRail') {
+        // Coral stacks only vertically, rails only horizontally (like groundMushroom); labels groundCoral{Top,Mid,Bot,Sin}Sin / groundRailSin{Lft,Mid,Rht,Sin}.
+        const nb = this.neighbors(r, c, n);
+        const none = { aboveLeft: false, aboveRight: false, belowLeft: false, belowRight: false };
+        const label = groundLabel(n, n === 'groundCoral' ? { ...nb, ...none, left: false, right: false } : { ...nb, ...none, above: false, below: false });
+        s = this.atlas.spriteByLabel('GroundThemeMc', label) ?? this.atlas.spriteByLabel('GroundThemeMc', n);
+        if (s) this.put(s, x, y, DEPTH.ground); else this.missing.add(`GroundThemeMc:${label}`);
+      } else if (n === 'groundSinglePiece') {
+        s = this.atlas.spriteByLabel('GroundThemeMc', n);
+        if (s) this.put(s, x, y, DEPTH.ground); else this.missing.add(`GroundThemeMc:${n}`);
       } else if (n === 'boxGray') {
         s = this.atlas.spriteByLabel('GroundThemeMc', n);
         if (s) this.put(s, x, y, DEPTH.ground); else this.missing.add(`GroundThemeMc:${n}`);
@@ -249,7 +259,9 @@ export class LevelView {
         // La bandera cuelga a la izquierda del asta: FlagPole.rcvFlag() hace flag.x = nx - TILE, con nx = celda + TILE/2.
         const fx = n === 'flag' ? x - TILE / 2 : x;
         s = this.atlas.spriteByLabel('SceneryMc', n);
-        if (s) { const img = this.put(s, fx, y, DEPTH.scenery, n.startsWith('castle')); if (n === 'flag') { const a = this.animate(img, 'SceneryMc', 'flag', DEL.SLOWEST, 0, fx, y, 0, 'flagEnd'); const imgs = (a ? a.imgs : [img]).filter((i): i is Phaser.GameObjects.Image => !!i); this.flagViews = { imgs, baseY: imgs.map((i) => i.y) }; } }
+        // Scenery.as FRONT_LAYER_DCT (castles, railing) is drawn after the normal scenery (bushes); BACK_LAYER_DCT (waves, colour fills) before it.
+        const depth = n.startsWith('castle') || n === 'railing' ? DEPTH.bush + 0.5 : /^(waves|color)/.test(n) ? DEPTH.scenery - 0.5 : DEPTH.scenery;
+        if (s) { const img = this.put(s, fx, y, depth, n.startsWith('castle')); if (n === 'flag') { const a = this.animate(img, 'SceneryMc', 'flag', DEL.SLOWEST, 0, fx, y, 0, 'flagEnd'); const imgs = (a ? a.imgs : [img]).filter((i): i is Phaser.GameObjects.Image => !!i); this.flagViews = { imgs, baseY: imgs.map((i) => i.y) }; } }
       }
     }
   }

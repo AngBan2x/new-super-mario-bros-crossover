@@ -18,6 +18,12 @@ const en = {
   'game.timeUp': 'TIME UP',
   'game.gameOver': 'GAME OVER',
   'game.levelClear': 'COURSE CLEAR',
+  'pause.title': 'PAUSED',
+  'pause.resume': 'RESUME',
+  'pause.restart': 'RESTART LEVEL',
+  'pause.levels': 'LEVEL SELECT',
+  'pause.hint': 'UP/DOWN + ENTER  ·  ESC to resume',
+  'pause.levelHint': 'ARROWS + ENTER  ·  ESC to go back',
 } as const;
 
 export type StringKey = keyof typeof en;
@@ -35,6 +41,12 @@ const es: Record<StringKey, string> = {
   'game.timeUp': 'SE ACABO EL TIEMPO',
   'game.gameOver': 'FIN DEL JUEGO',
   'game.levelClear': 'NIVEL COMPLETADO',
+  'pause.title': 'PAUSA',
+  'pause.resume': 'CONTINUAR',
+  'pause.restart': 'REINICIAR NIVEL',
+  'pause.levels': 'SELECTOR DE NIVELES',
+  'pause.hint': 'ARRIBA/ABAJO + ENTER  ·  ESC para continuar',
+  'pause.levelHint': 'FLECHAS + ENTER  ·  ESC para volver',
 };
 
 const tables: Record<Lang, Record<StringKey, string>> = { en, es };

@@ -4,6 +4,7 @@ import { Game } from '../core/game.ts';
 import type { GameState } from '../core/gameState.ts';
 import type { World } from '../core/world.ts';
 import { ActorsView } from '../graphics/actorsView.ts';
+import { PauseMenu } from './pauseMenu.ts';
 import { t } from '../i18n/index.ts';
 import { TILE } from '../core/tiles.ts';
 import { FixedStep } from '../core/fixedStep.ts';
@@ -128,6 +129,11 @@ export class PlayScene extends Phaser.Scene {
 
     const kb = this.input.keyboard!;
     this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,SHIFT,Z,F,W,DOWN,G,H,K,N,T,OPEN_BRACKET,CLOSED_BRACKET,V,I,U,D') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.pauseMenu = new PauseMenu(this, VIEW_W, VIEW_H, levelIds(this.cache.text.get('lvl') as string), {
+      resume: () => { this.lastNow = performance.now(); },
+      restart: () => this.scene.restart({ level: this.levelId }),
+      select: (id) => this.scene.restart({ level: id }),
+    });
     this.applySettings();
     this.cameras.main.setBounds(0, 0, this.area.cols * TILE, VIEW_H);
     this.useSkin(this.skin);
@@ -389,6 +395,7 @@ export class PlayScene extends Phaser.Scene {
 
   /** Instante (performance.now) del ultimo update, para medir el tiempo real transcurrido. */
   private lastNow = 0;
+  private pauseMenu!: PauseMenu;
 
   override update(): void {
     // El `delta` de Phaser llega inflado con fps.limit (medido: la simulacion iba hasta 1.8x mas rapida que el tiempo real),
@@ -396,6 +403,7 @@ export class PlayScene extends Phaser.Scene {
     const now = performance.now();
     const delta = this.lastNow ? now - this.lastNow : 1000 / 60;
     this.lastNow = now;
+    if (this.pauseMenu.open) return; // paused: the simulation and views stay frozen
     this.readSettingsKeys();
     const k = this.keys;
     const inp: Input = {
@@ -457,8 +465,8 @@ export class PlayScene extends Phaser.Scene {
       `${t('hud.difficulty')} ${t(`diff.${this.settings.difficulty}`)} (D) · fps max ${this.settings.fps} ([ ]) · frameskip ${this.settings.frameskip ? 'ON' : 'OFF'} (F) · pared izq. ${this.settings.leftWall ? 'ON' : 'OFF'} (W)\n` +
       '← → mover · ↓ agacharse · Shift/Z correr · Espacio/↑ saltar' +
       (this.debug
-        ? `\nDEBUG: G crecer · H golpe · K morir · N skin · T tema · V marco · U HUD\n${m.power} ${m.phase} · vx ${m.vx.toFixed(0)}\n` +
-          `x ${m.x.toFixed(0)} · camara ${this.cameraX.toFixed(0)} · muertes ${this.deaths}${this.lastDeath ? ' (' + this.lastDeath + ')' : ''}\n` +
+        ? `\nDEBUG: G crecer · H golpe · K morir · N skin · T tema · V marco · U HUD\n${m.power} ${m.phase} · vx ${m.vx.toFixed(0)} · vy ${m.vy.toFixed(0)}\n` +
+          `x ${m.x.toFixed(0)} · y ${m.y.toFixed(0)} · camara ${this.cameraX.toFixed(0)} · muertes ${this.deaths}${this.lastDeath ? ' (' + this.lastDeath + ')' : ''}\n` +
           `skin ${this.skin} (${gameOfSkin(this.skin).replace('Game', '')})\ntema ${this.group.name} (${this.group.theme},${this.group.set})`
         : ''),
     );

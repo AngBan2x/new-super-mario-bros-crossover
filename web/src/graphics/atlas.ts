@@ -57,22 +57,30 @@ export class Atlas {
     ctx.drawImage(src, 0, 0, w, h); tex.refresh();
   }
 
-  /** Olvida los sprites ya creados (sus frames/compuestos dependen del contenido de las hojas). */
-  private invalidate(): void {
-    for (const sp of this.cache.values()) if (sp && sp.tex.startsWith('comp:') && this.scene.textures.exists(sp.tex)) this.scene.textures.remove(sp.tex);
-    this.cache.clear();
+  /**
+   * Olvida los sprites ya creados cuyo contenido depende de la hoja `name` (sus compuestos dependen de sus pixeles).
+   * Los de otras hojas se conservan: otras vistas (flor, plataformas...) siguen usando sus texturas compuestas.
+   */
+  private invalidate(name: SheetName): void {
+    const id = SHEET_IDS[name];
+    for (const [key, sp] of [...this.cache]) {
+      const f = this.data.clips[key.split(':')[0]!];
+      if (!f || !f.frames.some((fr) => fr.layers.some((l) => l.sheet === id))) continue;
+      if (sp && sp.tex.startsWith('comp:') && this.scene.textures.exists(sp.tex)) this.scene.textures.remove(sp.tex);
+      this.cache.delete(key);
+    }
   }
 
   /** Cambia la imagen de una hoja (skin distinto o version recoloreada). Los datos del atlas se mantienen. */
-  swapSheet(name: SheetName, key: string, raw?: RawImage): void { this.raws[name] = raw; this.scaleSheet(name, key); this.invalidate(); }
+  swapSheet(name: SheetName, key: string, raw?: RawImage): void { this.raws[name] = raw; this.scaleSheet(name, key); this.invalidate(name); }
 
   /** Igual que swapSheet pero con un canvas ya preparado (hoja recoloreada). */
-  swapSheetSource(name: SheetName, src: HTMLCanvasElement, raw?: RawImage): void { this.raws[name] = raw; this.scaleSource(name, src); this.invalidate(); }
+  swapSheetSource(name: SheetName, src: HTMLCanvasElement, raw?: RawImage): void { this.raws[name] = raw; this.scaleSource(name, src); this.invalidate(name); }
 
   /** Cambia el bloque de tema (desplazamiento a 2x). Hay que volver a crear los objetos que usen la hoja de tema. */
   setShift(name: SheetName, dx: number, dy: number): void {
     this.shift[name] = { dx, dy };
-    this.invalidate();
+    this.invalidate(name);
   }
 
   hasClip(clip: string): boolean { return this.data.clips[clip] !== undefined; }

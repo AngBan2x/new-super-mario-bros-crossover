@@ -21,6 +21,7 @@ Sin `atlas.json` el juego no arranca. Las tablas de tema (`web/src/data/themeTab
 | `[` `]` | bajar/subir el tope de FPS (15/20/30/45/60) |
 | F | frameskip ON/OFF |
 | W | pared izquierda ON/OFF (temporal hasta el menu de Pausa) |
+| Esc / P | menu de pausa: Continuar / Reiniciar nivel / Selector de niveles (flechas + Enter) |
 
 ## Depuracion (solo en `npm run dev` o con `?debug` en la URL)
 | Tecla / parametro | Accion |
