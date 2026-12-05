@@ -225,4 +225,6 @@ Para Sophia, el renderer reproduce las transformaciones de `checkVinePosition()`
 
 Regresiones: crecimiento y auto-ascenso desde el fondo, velocidad de 130 px/s, parada al soltar, salida de enredadera y transferencia por destino, además de la prohibición de saltar/activar hover en Sophia mientras trepa. Validación completa final: 8 archivos, 339/339 pruebas; `npm run lint`, build de producción y `git diff --check` correctos. La compilación conserva una advertencia de Vite por el bundle principal superior a 500 kB; no impide el build y no es causada por esta corrección.
 
+CI de GitHub para `8436092` completada correctamente: ejecución `47470344955`.
+
 Pendiente de validación visual/manual: sincronía exacta de las animaciones de trepar de los demás personajes, la transición global a `GS_WATCH` en enredaderas de destino y los casos de enredaderas que se conectan a otra área con cámara en movimiento.
