@@ -249,3 +249,12 @@ Validation: full suite 8 files, 362/362 tests; `npm run lint` (tsc --noEmit), pr
 ### Ceiling-transition viewport guard
 
 `Sophia.wallTransStart()` rejects `WALL_TOP_STR` when the target ground's bottom equals `GLOB_STG_BOT` or its transformed right edge exceeds `GLOB_STG_RHT`. `Level.as` sets these to screen height/width; `renderer.ts` translates world geometry by `(-cameraX, -cameraY)`. The port now exposes `canSophiaTransitionToCeilingWithinViewport()` and applies it to both grid-ground and moving-platform transition startup. It rejects `ground.bottom === SCREEN_HEIGHT` and `ground.right - cameraX > SCREEN_WIDTH`, preserving equality at the right edge and accounting for horizontal camera scrolling. Regressions cover bottom-edge rejection, right-edge rejection, exact-edge acceptance after camera movement, and in-bounds targets.
+
+### Facing al terminar cambios de superficie: dos callbacks distintos
+
+La auditoría de `scaleX`, `sophiaScaleX` y `revScaleX` exige no mezclar `activateAttachToWall()` con `wallTransEnd()`:
+
+- **Adherencia inmediata (`activateAttachToWall`)**: `attachToWall()` reconstruye `sophiaScaleX` con el `revScaleX` destino y el callback invierte `scaleX`/`sophiaScaleX` una segunda vez. En los destinos inmediatos permitidos (suelo→techo y pared izquierda↔pared derecha), el facing lógico final se conserva.
+- **Transición temporizada (`wallTransEnd`)**: no ejecuta la inversión extra. `attachToWall()` interpreta el `scaleX` de display conservado desde la superficie origen y aplica el `revScaleX` destino. Por eso `sophiaScaleX` final es `facingOrigen × signo(reverseOrigen) × signo(reverseDestino)`.
+
+`attachSophiaToSurfaceImmediately()` conserva ahora el facing lógico y lo sincroniza con `facing`; `finishSophiaWallTransitionOffset()` aplica la fórmula de la ruta temporizada. Las pruebas cubren las ocho transiciones adyacentes válidas con facing inicial positivo y negativo, y ambas direcciones de adherencia inmediata entre paredes. Implementación: `e762c04`; documentación complementaria: `e840281`.
