@@ -305,3 +305,8 @@ Se implementó la guarda omitida de `Sophia.wallTransStart()` para transiciones 
 ## Adherencia inmediata: corrección del facing lógico según orientación
 
 La comparación de `activateAttachToWall()` y `attachToWall()` con `attachSophiaToSurfaceImmediately()` detectó que el port invertía siempre `sophiaScaleX`. En AS3, el resultado depende de `revScaleX` del destino: al adherirse a pared izquierda se invierte el facing lógico; al adherirse a pared derecha o techo se conserva. Se corrigió esa transformación y se añadieron regresiones para los tres destinos. Suite completa: 8 archivos, 368/368 pruebas; `npm run lint`, build de producción y `git diff --check` correctos. El bundle principal queda en 503.56 kB y mantiene la advertencia conocida de Vite. Commit `a1fcfed` publicado.
+
+
+## Adherencia inmediata a pared: reprobe y aterrizaje AS3
+
+Se completó la secuencia omitida de `activateAttachToWall()`: tras cambiar de orientación, se restablece la posición de registro en el borde de `Ground`, se ejecuta el equivalente de `checkWallsForClimb(true, true)` antes de remapear los botones, y se aplica el callback de `landOnGround()` con limpieza del salto y rebote de chasis de 60 ms. El reprobe utiliza la geometría destino, pero conserva el mapeo lógico de botones de la orientación anterior, igual que el orden AS3 (`checkWallsForClimb()` precede a `setSophiaDirBtns()`). Añadidas regresiones de contacto con pared opuesta, ajuste por soporte vecino y aterrizaje. Validación: 8 archivos, 368/368 pruebas; TypeScript, build y diff check correctos. Bundle 503.99 kB con aviso de Vite. Commit `f502b0a` publicado.

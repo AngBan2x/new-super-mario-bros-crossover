@@ -111,3 +111,11 @@ La ruta `activateAttachToWall()` de AS3 realiza dos transformaciones consecutiva
 `attachSophiaToSurfaceImmediately()` aplicaba antes una inversión incondicional para los tres destinos. Eso invertía indebidamente el facing al engancharse a la pared derecha o al techo, discrepancia que podía manifestarse como marcha/reversa inesperada tras un contacto inmediato. Ahora calcula el resultado según el `reverseScaleX` del destino. Las regresiones de integración verifican el facing conservado en pared derecha y techo; una prueba adicional cubre la inversión al destino pared izquierda.
 
 Validación: suite completa 8 archivos, 368/368 pruebas; `npm run lint` (TypeScript) correcto; `npm run build` correcto; `git diff --check` correcto. Vite conserva el aviso conocido del bundle principal (503.56 kB). Commit `a1fcfed` publicado en `gpt/web-port`.
+
+## Corrección: completar el callback de adherencia inmediata a pared
+
+La ruta AS3 `activateAttachToWall()` no termina al cambiar la orientación: recoloca el registro en `g.hBot`/`g.hLft`/`g.hRht`, actualiza el HRect, ejecuta `checkWallsForClimb(true, true)` y solo después llama `landOnGround()`. Esa segunda comprobación usa la geometría nueva, pero todavía lee los botones lógicos anteriores porque `setSophiaDirBtns()` se ejecuta después de `checkWallsForClimb()`.
+
+El port omitía esa comprobación y el callback de aterrizaje en la ruta tardía `resolveSophiaSideContact()` (distinta de los contactos resueltos antes en el paso X/Y). Se añadió el reprobe con `checkZeroVelocity=true` y `disallowWallTransition=true`, conservando para ese único chequeo el mapeo de botones de la orientación de origen. También se reprodujo el estado de aterrizaje de `landOnGround()` (liberación del salto, limpieza de objetivo y rebote de chasis de 60 ms). La posición inicial de la pared destino se fija en el borde `g.hBot`; el reprobe resuelve el soporte cercano, por lo que puede ajustar el valor final según los bloques contiguos.
+
+Regresiones: contacto con pared opuesta y snap tras el reprobe, facing lógico, rebote de aterrizaje y reenganche durante salto de pared. Validación: suite completa 8 archivos, 368/368 pruebas; TypeScript, build y `git diff --check` correctos. Bundle principal 503.99 kB; se mantiene la advertencia Vite de >500 kB. Commit `f502b0a` publicado en `gpt/web-port`.
