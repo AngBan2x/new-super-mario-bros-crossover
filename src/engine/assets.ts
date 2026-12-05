@@ -41,6 +41,29 @@ export interface SpriteClipDef {
   frames: SpriteFrame[];
 }
 
+/** Draw one Flash bitmap layer using its actual translate/rotate/scale matrix. */
+export function drawSpriteLayer(
+  ctx: CanvasRenderingContext2D,
+  sheet: CanvasImageSource,
+  uv: [number, number, number, number],
+  layer: SpriteLayer
+): void {
+  const [sourceX, sourceY, width, height] = uv;
+  const scaleX = layer.scaleX ?? 1;
+  const scaleY = layer.scaleY ?? 1;
+  if (layer.rotation || scaleX !== 1 || scaleY !== 1) {
+    ctx.save();
+    ctx.translate(layer.x, layer.y);
+    if (layer.rotation) ctx.rotate((layer.rotation * Math.PI) / 180);
+    if (scaleX !== 1 || scaleY !== 1) ctx.scale(scaleX, scaleY);
+    // Negative drawImage dimensions do not mirror pixels; Flash scale does.
+    ctx.drawImage(sheet, sourceX, sourceY, width, height, 0, 0, width * 2, height * 2);
+    ctx.restore();
+    return;
+  }
+  ctx.drawImage(sheet, sourceX, sourceY, width, height, Math.round(layer.x), Math.round(layer.y), width * 2, height * 2);
+}
+
 export interface AssetsManifest {
   bmd: Record<string, string>;
   backgrounds: Record<string, string>;
@@ -866,18 +889,7 @@ class AssetRegistry {
 
       if (ux < 0 || uy < 0 || ux + uw > sheetW || uy + uh > sheetH) continue;
 
-      const dw = uw * 2 * (layer.scaleX ?? 1);
-      const dh = uh * 2 * (layer.scaleY ?? 1);
-
-      if (layer.rotation) {
-        ctx.save();
-        ctx.translate(layer.x, layer.y);
-        ctx.rotate((layer.rotation * Math.PI) / 180);
-        ctx.drawImage(sheet, ux, uy, uw, uh, 0, 0, dw, dh);
-        ctx.restore();
-      } else {
-        ctx.drawImage(sheet, ux, uy, uw, uh, Math.round(layer.x), Math.round(layer.y), dw, dh);
-      }
+      drawSpriteLayer(ctx, sheet, [ux, uy, uw, uh], layer);
       drewAny = true;
     }
 

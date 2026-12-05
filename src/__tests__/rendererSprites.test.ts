@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveEffectiveFrameLabel, resolveVisibleLayersForClip, SpriteClipDef } from '../engine/assets';
+import { drawSpriteLayer, resolveEffectiveFrameLabel, resolveVisibleLayersForClip, SpriteClipDef } from '../engine/assets';
 import { getFlagpoleFlagFrame } from '../engine/renderer';
 
 describe('AS3 CustomMovieClip layer & subClip visibility parity', () => {
@@ -94,5 +94,29 @@ describe('original flagpole scenery animation', () => {
     expect(getFlagpoleFlagFrame(0.13)).toBe('flagEnd');
     expect(getFlagpoleFlagFrame(0.259)).toBe('flagEnd');
     expect(getFlagpoleFlagFrame(0.26)).toBe('flag');
+  });
+});
+
+
+describe('Flash bitmap layer transforms', () => {
+  it('applies negative scale as a real transform for SophiaBase.turnStart', () => {
+    const calls: Array<[string, ...number[]]> = [];
+    const ctx = {
+      save: () => calls.push(['save']),
+      translate: (x: number, y: number) => calls.push(['translate', x, y]),
+      rotate: (angle: number) => calls.push(['rotate', angle]),
+      scale: (x: number, y: number) => calls.push(['scale', x, y]),
+      drawImage: (...args: unknown[]) => calls.push(['drawImage', ...(args.slice(1) as number[])]),
+      restore: () => calls.push(['restore']),
+    } as unknown as CanvasRenderingContext2D;
+
+    drawSpriteLayer(ctx, {} as CanvasImageSource, [106, 7, 41, 41], {
+      bmpCid: 1, uv: [106, 7, 41, 41], x: -40, y: -66, scaleX: 1, scaleY: -1, rotation: 180,
+    });
+
+    expect(calls).toEqual([
+      ['save'], ['translate', -40, -66], ['rotate', Math.PI], ['scale', 1, -1],
+      ['drawImage', 106, 7, 41, 41, 0, 0, 82, 82], ['restore'],
+    ]);
   });
 });
