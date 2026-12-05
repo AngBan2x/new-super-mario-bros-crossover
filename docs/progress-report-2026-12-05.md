@@ -1,19 +1,31 @@
 # Progress report — 2026-12-05
 
-## Sophia audio: original compiled samples recovered
+## Sophia audio: recovery and runtime integration
 
-Investigated all SWF builds contained in the two user-provided archives, including LZMA decompression of the 2.1.11 ZWS file. The 1.2.03 Trilogy build contains the exact named exports SophiaHoverSnd (ID 1906), SophiaLandSnd (ID 1941), and SophiaJumpSnd (ID 1955). Extracted and validated candidates: hover retained as original MP3; jump and land decoded from SWF ADPCM to PCM WAV. The AS3 SoundInfo declarations independently confirm hover is a loop and jump/land are one-shots.
+Recovered the named Sophia hover, landing, and jump samples from the user-supplied 1.2.03 Trilogy SWF and integrated them into the extracted-SFX runtime path. The source cues are now selected at the original Sophia jump-start completion and ground/platform landing transitions. Hover is played as an idempotent Web Audio loop synchronized to Sophia's hover state and stopped on exit.
 
-Version boundary: the 3.1.21 SWF contains zero DefineSound tags; 2.1.11 contains 12 generic sounds but no Sophia audio; Offline 4.0 contains 13 sounds but no Sophia audio. Thus the 1.2.03 files are authentic named Sophia samples, but equivalence to 3.1.21 has not been proven. They are staged outside the repository and were not wired into runtime to avoid silently claiming cross-version 1:1 parity.
+Files:
+- `public/assets/extracted/sfx/SophiaHoverSnd.mp3`
+- `public/assets/extracted/sfx/SophiaLandSnd.wav`
+- `public/assets/extracted/sfx/SophiaJumpSnd.wav`
+- `public/assets/extracted/sfx-manifest.json`
+- `src/utils/audio.ts`
+- `src/engine/physics.ts`
 
-Detailed evidence, codecs, durations, hashes, and reproduction notes: docs/sophia-audio-recovery-2026-12-05.md.
+Detailed implementation and provenance: `docs/sophia-audio-integration-2026-12-05.md` and `docs/sophia-audio-recovery-2026-12-05.md`.
 
-## Current validation and repository state
+Version limitation remains: samples are genuine named cues from 1.2.03, but equivalence with 3.1.21 is unverified because that supplied SWF contains no embedded sound tags.
 
-This is a documentation/evidence-only update; runtime code and gameplay behavior were not changed. Existing test/build results from the prior code commits remain the latest verified runtime results; no new runtime test claim is made here.
+## Validation
 
-## Next work
+- TypeScript lint passed.
+- 8 test files / 382 tests passed.
+- Production build passed (Vite still reports the existing >500 kB chunk warning).
+- Manifest and file presence/hash checks passed.
+- Actual browser playback and listening test remains pending.
 
-1. Compare the recovered 1.2.03 cues against any target-version sound bank if one can be found.
-2. If no 3.1.21 bank exists, explicitly adopt the recovered named samples as the best available reference, then add dedicated Sophia jump/land cues and correctly managed looping hover playback with regression tests.
-3. Continue the separate Sophia surface/animation parity audit; no claim of complete 1:1 parity is made.
+## Next
+
+1. User/browser verification of jump, landing, hover start/stop, pause, death, and character switching.
+2. Compare with target-version audio if a 3.1.21 sound bank is found.
+3. Continue the independent Sophia surface/animation parity audit; no claim of complete 1:1 parity is made.

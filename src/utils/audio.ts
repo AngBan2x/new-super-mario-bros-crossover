@@ -60,6 +60,9 @@ export type SoundCue =
   | 'ryuSlash'
   | 'shuriken'
   | 'fireWheel'
+  | 'sophiaJump'
+  | 'sophiaLand'
+  | 'sophiaHover'
   | 'sophiaCannon'
   | 'sophiaMissile'
   | 'sophiaGetPickup'
@@ -98,6 +101,9 @@ const EXTRACTED_BUFFER_MAP: Partial<Record<SoundCue, string>> = {
   samusIce: 'SamusIceBeamSnd',
   samusStep: 'SamusStepSnd',
   sophiaBulletExplode: 'SophiaBulletExplodeSnd',
+  sophiaJump: 'SophiaJumpSnd',
+  sophiaLand: 'SophiaLandSnd',
+  sophiaHover: 'SophiaHoverSnd',
   sophiaKillEnemy: 'SophiaKillEnemySnd',
   sophiaDie: 'SophiaDieSnd',
   sophiaHitEnemy: 'SophiaHitEnemySnd',
@@ -370,6 +376,30 @@ class SoundManager {
         this.tone(ctx, now, 440, 0.07, 'square', vol * 0.6);
         break;
     }
+  }
+
+  /** Keep an extracted looping cue synchronized with a simulation state. */
+  public setLoop(id: string, cue: SoundCue, enabled: boolean): void {
+    if (!enabled || this.sfxVolume <= 0.01) {
+      this.stopLoop(id);
+      return;
+    }
+    if (this.activeLoops.has(id)) return;
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const key = EXTRACTED_BUFFER_MAP[cue];
+    const buffer = key ? this.decodedBuffers.get(key) : undefined;
+    if (!buffer) return;
+
+    const source = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    gain.gain.value = this.sfxVolume * Math.pow(10, (EXTRACTED_SOUND_DB[cue] ?? 0) / 20);
+    source.connect(gain);
+    gain.connect(ctx.destination);
+    source.start();
+    this.activeLoops.set(id, { source, gain });
   }
 
   public startChargeLoop(): void {

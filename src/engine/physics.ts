@@ -1956,7 +1956,7 @@ export function updatePlayerPhysics(
           p.jumpTargetY = p.y - jumpHeight * direction;
           p.sophiaJumpTargetX = undefined;
         }
-        soundManager.playSound('jump');
+        soundManager.playSound('sophiaJump');
       }
     }
 
@@ -2083,6 +2083,7 @@ export function updatePlayerPhysics(
       } else if (!p.sophiaHovering) {
         p.sophiaHoverFlameTimer = 0;
       }
+      soundManager.setLoop('sophia-hover', 'sophiaHover', p.sophiaHovering);
     }
 
     if (p.type === 'sophia') sophiaGeometry = getSophiaGeometry(p);
@@ -2590,6 +2591,7 @@ export function updatePlayerPhysics(
       // Sophia.landOnGround() immediately deactivates hover and starts a
       // one-shot BASE_JUMP_BOUNCE_Y pose for 60ms.
       deactivateSophiaHover(p);
+      soundManager.playSound('sophiaLand');
       p.sophiaJumpReleased = true;
       p.jumpRise = false;
       p.jumpTargetY = undefined;
