@@ -457,7 +457,9 @@ describe('Sophia timed wall transition facing', () => {
       expect(startSophiaWallTransition(
         player, to, { left: 128, top: 160, right: 160, bottom: 192 }, false, 1, 8
       )).not.toBeNull();
+      player.sophiaLandingBouncePose = true;
       finishSophiaWallTransitionOffset(player);
+      expect(player.sophiaLandingBouncePose).toBe(false);
       const expectedFacing = (facing * (sourceReverse ? -1 : 1) * (targetReverse ? -1 : 1)) as 1 | -1;
       expect(player.sophiaScaleX).toBe(expectedFacing);
       expect(player.facing).toBe(expectedFacing);

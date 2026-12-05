@@ -461,6 +461,8 @@ describe('SWF hRect hitboxes & collision physics', () => {
       expect(player.sophiaWallTransitionActive).toBe(true);
       expect(player.sophiaWallTransition?.orientation).toBe('floor');
       expect(player.sophiaLandingBounceTimer).toBe(0);
+      expect(player.sophiaLandingBouncePose).toBe(true);
+      expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(6);
     } finally {
       assets.spritesManifest = previousManifest;
     }

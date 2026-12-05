@@ -83,7 +83,8 @@ export function getSophiaRenderPose(
     (geometry.support !== 'none' && geometry.support !== 'floor')
   ) ? 2 : 0;
   const transientBounceOffset =
-    (player.sophiaJumpStartTimer ?? 0) > 0 || (player.sophiaLandingBounceTimer ?? 0) > 0
+    (player.sophiaJumpStartTimer ?? 0) > 0 || (player.sophiaLandingBounceTimer ?? 0) > 0 ||
+    player.sophiaLandingBouncePose === true
       ? 4
       : geometry.support !== 'none' ? (player.sophiaBaseBounceOffsetY ?? 0) : 0;
   const chassisOffsetY = waterBaseReset ? 0 :
@@ -534,6 +535,7 @@ export function finishSophiaWallTransitionOffset(player: HeroEntity): void {
   player.sophiaBaseBounceTimer = 0;
   player.sophiaBaseBounceActive = false;
   player.sophiaDirectionSyncPending = true;
+  player.sophiaLandingBouncePose = false;
   player.sophiaLandingBounceTimer = 0;
 }
 
@@ -1429,6 +1431,7 @@ export function startSophiaWallTransition(
   player.sophiaBaseBounceTimer = 0;
   player.sophiaBaseBounceActive = false;
   player.sophiaLandingBounceTimer = 0;
+  player.sophiaLandingBouncePose = false;
   player.x = startX;
   player.y = startY;
   player.vx = 0;
@@ -1632,6 +1635,7 @@ export function cancelSophiaWallTransition(player: HeroEntity): boolean {
   player.sophiaWallTransitionScrollIncrement = undefined;
   player.sophiaWallTransitionFramesRemaining = undefined;
   player.sophiaWallTransitionElapsed = undefined;
+  player.sophiaLandingBouncePose = false;
 
   if (orientation === 'floor') {
     setSophiaGeometry(player, 'floor', 'floor', scaleX, false);

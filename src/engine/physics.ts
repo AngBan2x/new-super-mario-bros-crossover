@@ -69,6 +69,7 @@ function prepareSophiaForVine(player: HeroEntity): void {
   player.sophiaBaseBounceOffsetY = 0;
   player.sophiaBaseBounceActive = false;
   player.sophiaLandingBounceTimer = 0;
+  player.sophiaLandingBouncePose = false;
   player.sophiaTurnTimer = 0;
   player.sophiaAimPoseTimer = 0;
   player.sophiaAimUpProgress = 0;
@@ -325,7 +326,9 @@ function applySophiaImmediateAttachLanding(player: HeroEntity): void {
   player.jumpTargetY = undefined;
   player.sophiaJumpTargetX = undefined;
   player.sophiaJumpStartTimer = 0;
-  player.sophiaLandingBounceTimer = player.sophiaWallTransitionActive ? 0 : 0.06;
+  const transitioning = player.sophiaWallTransitionActive;
+  player.sophiaLandingBounceTimer = transitioning ? 0 : 0.06;
+  player.sophiaLandingBouncePose = transitioning;
   player.sophiaBaseBounceTimer = 0;
   player.sophiaBaseBounceOffsetY = 0;
   player.sophiaBaseBounceActive = false;

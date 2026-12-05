@@ -465,6 +465,8 @@ export interface HeroEntity {
   sophiaBaseBounceActive?: boolean;
   /** Remaining 60ms BASE_VERT_TMR landing bounce (base offset +4px). */
   sophiaLandingBounceTimer?: number;
+  /** Persistent +4px landing pose while landOnGround() runs during ST_WALL_TRANS. */
+  sophiaLandingBouncePose?: boolean;
   /** Remaining duration of SophiaBase's two-step direction-change clip. */
   sophiaTurnTimer?: number;
   /** 60ms BASE_VERT_TMR delay between Sophia's jump press and takeoff. */
