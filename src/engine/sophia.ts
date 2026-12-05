@@ -75,6 +75,19 @@ export function getSophiaRenderPose(
   const waterBaseReset = player.inWater && (classicMode || !player.jumpRise);
   const aimUpProgress = player.sophiaAimUpProgress ?? (player.aimY < 0 ? 1 : 0);
   const aimPoseTransition = (player.sophiaAimPoseTimer ?? 0) > 0;
+  const geometry = getSophiaGeometry(player);
+  // moveWheelsUp() sets BASE_VERT_OFS_FALL on descending floor jumps and
+  // while attached to a climbable wall/ceiling; it is not a universal +2px.
+  const fallingOffset = !waterBaseReset && aimUpProgress === 0 && (
+    (geometry.orientation === 'floor' && !player.onGround && player.vy >= 0) ||
+    (geometry.support !== 'none' && geometry.support !== 'floor')
+  ) ? 2 : 0;
+  const transientBounceOffset =
+    (player.sophiaJumpStartTimer ?? 0) > 0 || (player.sophiaLandingBounceTimer ?? 0) > 0
+      ? 4
+      : geometry.support !== 'none' ? (player.sophiaBaseBounceOffsetY ?? 0) : 0;
+  const chassisOffsetY = waterBaseReset ? 0 :
+    -12 * aimUpProgress + fallingOffset + transientBounceOffset;
   let baseFrame = waterBaseReset ? 'horz'
     : aimPoseTransition || aimUpProgress > 0 && aimUpProgress < 1 ? 'diag'
       : aimUpProgress >= 1 ? 'up' : 'horz';
@@ -94,7 +107,7 @@ export function getSophiaRenderPose(
       frontWheelFrame: wheelFrame,
       backWheelFrame: wheelFrame,
       syncBackWheelFrame: false,
-      baseOffsetY: -12 * aimUpProgress + 2,
+      baseOffsetY: chassisOffsetY,
       wheelOffsetY: 0,
       frontWheelOffsetX: 0,
       backWheelOffsetX: 0,
@@ -109,8 +122,7 @@ export function getSophiaRenderPose(
       frontWheelFrame: 'hoverTrans',
       backWheelFrame: 'hoverTrans',
       syncBackWheelFrame: false,
-      baseOffsetY: -12 * aimUpProgress +
-        ((player.sophiaJumpStartTimer ?? 0) > 0 || (player.sophiaLandingBounceTimer ?? 0) > 0 ? 4 : 0),
+      baseOffsetY: chassisOffsetY,
       wheelOffsetY: 0,
       frontWheelOffsetX: -6 * aimUpProgress,
       backWheelOffsetX: 6 * aimUpProgress,
@@ -125,7 +137,7 @@ export function getSophiaRenderPose(
       frontWheelFrame: 'hover',
       backWheelFrame: 'hover',
       syncBackWheelFrame: false,
-      baseOffsetY: -12 * aimUpProgress + 2,
+      baseOffsetY: chassisOffsetY,
       wheelOffsetY: 0,
       frontWheelOffsetX: 0,
       backWheelOffsetX: 0,
@@ -147,23 +159,13 @@ export function getSophiaRenderPose(
   }
 
   const wheelFrame = wheelCycle[player.walkFrame % wheelCycle.length];
-  // Sophia.checkState() calls moveWheelsUp() on the descending floor jump:
-  // wheels return to y=-8 and BASE_VERT_OFS_FALL adds +2px to the chassis.
-  const geometry = getSophiaGeometry(player);
-  const fallingOffset = !waterBaseReset &&
-    geometry.orientation === 'floor' && aimUpProgress === 0 &&
-    !player.onGround && player.vy >= 0 ? 2 : 0;
-  const baseOffsetY = waterBaseReset ? 0 : -12 * aimUpProgress + fallingOffset;
   return {
     baseFrame,
     frontWheelFrame: wheelFrame,
     backWheelFrame: wheelFrame,
     // SophiaWheel.checkFrame() positions the back wheel one frame behind the front.
     syncBackWheelFrame: true,
-    baseOffsetY: baseOffsetY +
-      ((player.sophiaJumpStartTimer ?? 0) > 0 || (player.sophiaLandingBounceTimer ?? 0) > 0
-        ? 4
-        : getSophiaGeometry(player).support !== 'none' ? (player.sophiaBaseBounceOffsetY ?? 0) : 0),
+    baseOffsetY: chassisOffsetY,
     // Floor jumps raise the wheels at the apex; wall/ceiling jumps keep them
     // down because Sophia.checkState() only calls moveWheelsUp() in ROT_WALL_BOT.
     wheelOffsetY: !waterBaseReset && !player.sophiaHovering && !player.onGround &&

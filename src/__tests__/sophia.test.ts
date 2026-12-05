@@ -73,6 +73,8 @@ describe('Sophia hover exit transition', () => {
 describe('Sophia engaged hover pose', () => {
   it('uses hoverTrans once, then static hover wheels after releasing jump', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
+    player.onGround = false;
+    player.vy = 180;
     player.sophiaHoverEngaged = true;
     player.sophiaHovering = true;
     player.sophiaHoverTransitionTimer = 0.04;
@@ -94,9 +96,11 @@ describe('Sophia engaged hover pose', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
     player.sophiaHoverEngaged = true;
     player.sophiaHovering = true;
+    player.onGround = false;
+    player.vy = 180;
     player.sophiaAimUpProgress = 1;
     const pose = getSophiaRenderPose(player, 0);
-    expect(pose.baseOffsetY).toBe(-10);
+    expect(pose.baseOffsetY).toBe(-12);
     expect(pose.frontWheelOffsetX).toBe(0);
     expect(pose.backWheelOffsetX).toBe(0);
   });
@@ -105,13 +109,15 @@ describe('Sophia engaged hover pose', () => {
 describe('Sophia hover render pose', () => {
   it('keeps the chassis aligned through the original 50ms up-aim steps while hovering', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
+    player.onGround = false;
+    player.vy = 180;
     player.sophiaHovering = true;
     player.sophiaAimUpProgress = 1 / 3;
-    expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(-2);
+    expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(-4);
     player.sophiaAimUpProgress = 2 / 3;
-    expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(-6);
+    expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(-8);
     player.sophiaAimUpProgress = 1;
-    expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(-10);
+    expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(-12);
   });
 });
 
@@ -616,16 +622,49 @@ describe('Sophia chassis bounce and aiming pose', () => {
     expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(4);
   });
 
-  it('applies BASE_VERT_OFS_FALL only while descending on the floor', () => {
+  it('applies BASE_VERT_OFS_FALL while descending on the floor or attached to a wall', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
     player.onGround = false;
     player.vy = 180;
-    player.sophiaBaseBounceOffsetY = 2;
-
+    player.sophiaBaseBounceOffsetY = 0;
     expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(2);
 
     player.vy = -180;
     expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(0);
+
+    player.sophiaOrientation = 'left-wall';
+    player.sophiaSupport = 'left-wall';
+    player.sophiaVertical = true;
+    player.vy = 0;
+    expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(2);
+
+    player.sophiaSupport = 'none';
+    expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(0);
+
+    player.sophiaSupport = 'left-wall';
+    player.sophiaBaseBounceOffsetY = 2;
+    expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(4);
+  });
+
+  it('uses the actual falling offset in hover and hover-exit poses', () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.onGround = false;
+    player.sophiaHovering = true;
+    player.vy = -100;
+    expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(0);
+
+    player.vy = 100;
+    expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(2);
+
+    player.sophiaOrientation = 'left-wall';
+    player.sophiaSupport = 'left-wall';
+    player.sophiaVertical = true;
+    player.vy = 0;
+    expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(2);
+
+    player.sophiaHovering = false;
+    player.sophiaHoverExitTimer = 0.06;
+    expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(2);
   });
 
   it('raises floor-jump wheels at the apex even if jumpRise is still active', () => {

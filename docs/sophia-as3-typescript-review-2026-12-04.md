@@ -222,3 +222,16 @@ The source input callbacks ignore new presses while `cState == ST_WALL_TRANS`, b
 
 
 Validation for wall-transition input/timer parity: 8 test files, 353/353 tests passing; TypeScript, production build, and `git diff --check` pass. Main bundle is 503.42 kB (148.62 kB gzip), retaining Vite's >500 kB warning.
+
+
+### Sprite-manifest cross-check for grounded turn/wheel frames
+
+The extracted `public/assets/extracted/sprites-manifest.json` independently confirms the `SophiaBase` timeline: frame 1 `horz`, frame 2 `turnStart`, frame 3 `turn-2`, frame 4 `turnEnd`, frame 5 `diag`, frame 6 `up`, frame 7 `open`. `SophiaBase.checkFrame()` returns to `horz` as soon as `turnEnd` is reached, so only the first two turn frames are visible; the port's 60ms + 60ms mapping is consistent with `BASE_TURN_TMR` (two 60ms cycles). The same manifest confirms both wheel clips have the 11 expected labels (`start`, `roll-1`, `roll-3`, `roll-4`, `end`, water/hover frames); the rear wheel starts one frame behind the front via `setUpWheelsForLand()`.
+
+
+### BASE_VERT_OFS_FALL in hover and attached poses
+
+`moveWheelsUp()` sets `baseVertOfs=2` whenever `onGround` is false. `checkState()` calls it not only for descending floor jumps but also from `ST_CLIMB` when wheel Y or `baseVertOfs` is not at its expected value. Thus attached wall/ceiling poses can carry the +2px chassis offset; airborne side-wall/ceiling jumps keep it at zero because `moveWheelsUp()` is gated by `rotation == ROT_WALL_BOT`. `moveWheelsUp()` only changes the chassis Y when its current Y is exactly `BASE_DEF_Y`, so UP/DIAG poses do not receive the +2px. The port had hard-coded +2px in all hover poses and omitted the fall offset during hover exit. The render pose now shares the actual offset calculation across hover, hover exit, and normal states, including periodic bounce stacking on the offset. Focused `sophia.test.ts`: 130/130 passing; full suite/build pending.
+
+
+Validation for the corrected hover/fall chassis offset: full suite 8/8 files, 354/354 passing; TypeScript and production build pass. Bundle is 503.38 kB (148.63 kB gzip), with Vite's existing size warning. GitHub Actions for `662fe68` passed; this hover correction is the next local commit.

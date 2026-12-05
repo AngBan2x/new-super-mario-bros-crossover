@@ -280,3 +280,13 @@ Validación final: suite completa, 8 archivos y 353/353 pruebas; `npm run lint` 
 
 
 Validación del bloque de transición de pared: 8 archivos, 353/353 pruebas; `npm run lint`, `npm run build` y `git diff --check` correctos. El bundle principal es 503.42 kB (gzip 148.62 kB); se mantiene la advertencia de Vite por superar 500 kB. Los archivos locales preexistentes `package-lock.json` y `res.txt` permanecen sin seguimiento y fuera del commit.
+
+
+## Offset vertical real del chasis en hover y superficies verticales
+
+`moveWheelsUp()` no es exclusivo de la caída sobre suelo: `checkState()` también lo invoca en `ST_CLIMB` cuando las ruedas o `baseVertOfs` no están en el estado normal. En consecuencia, la base puede llevar `BASE_VERT_OFS_FALL=2` al estar adherida a pared/techo, mientras que un salto de pared/techo en el aire mantiene el offset en 0. Además, al apuntar UP/DIAG, `moveWheelsUp()` solo suma el offset si `sophiaBase.y == BASE_DEF_Y`; no lo suma a las posiciones elevadas.
+
+El renderizador aplicaba +2px de forma fija durante hover y omitía el offset durante hover-exit; ahora comparte el cálculo del offset efectivo: caída de suelo, adhesión vertical, pose UP/DIAG, hover y salida de hover. Se añadieron pruebas para ascenso/descenso, pared adherida, salto desde pared, hover-exit y suma del rebote periódico sobre `baseVertOfs`. Validación focalizada: `sophia.test.ts`, 130/130; TypeScript y diff check correctos. Suite completa/build pendientes para este bloque.
+
+
+Validación completa del offset vertical: 8 archivos, 354/354 pruebas; `npm run lint`, `npm run build` y `git diff --check` correctos. Bundle principal 503.38 kB (gzip 148.63 kB), con la advertencia existente de Vite. CI de GitHub del commit `662fe68` completada correctamente; el siguiente commit incluirá esta última corrección de pose hover.
