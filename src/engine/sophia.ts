@@ -14,6 +14,16 @@ export function getSophiaWheelFrameDelay(speed: number, inWater = false): number
   return 0.045;
 }
 
+/** Ground wheels follow residual speed; airborne wheels follow held tangential input. */
+export function shouldAnimateSophiaWheels(
+  onSurface: boolean,
+  tangentialSpeed: number,
+  hasSingleTangentialInput: boolean,
+  hoverEngaged: boolean
+): boolean {
+  return onSurface ? tangentialSpeed > 0 : hasSingleTangentialInput && !hoverEngaged;
+}
+
 /** SophiaHoverBar.updateDisplay() selects Flash frame hoverRemaining + 1. */
 export function getSophiaHoverBarFrame(hoverFuel: number): number {
   return Math.max(0, Math.min(8, Math.floor(hoverFuel))) + 1;

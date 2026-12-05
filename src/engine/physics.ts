@@ -17,7 +17,7 @@ import {
   spawnStarBurst,
 } from './effects';
 import { InputSnapshot, isJustPressed } from './input';
-import { cancelSophiaWallTransition, detachSophiaFromCeiling, detachSophiaFromSurface, setSophiaGeometry, attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, evaluateSophiaGroundContact, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaVerticalWallClimb, getSophiaGeometry, getSophiaWheelFrameDelay, getSophiaWorldHitbox, getSophiaWallJumpMotion, getSophiaWallPlatformTransition, mapSophiaDirectionalInput, SOPHIA_MAIN_HITBOX_LOCAL, startSophiaWallTransition, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
+import { cancelSophiaWallTransition, detachSophiaFromCeiling, detachSophiaFromSurface, setSophiaGeometry, attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, evaluateSophiaGroundContact, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaVerticalWallClimb, getSophiaGeometry, getSophiaWheelFrameDelay, shouldAnimateSophiaWheels, getSophiaWorldHitbox, getSophiaWallJumpMotion, getSophiaWallPlatformTransition, mapSophiaDirectionalInput, SOPHIA_MAIN_HITBOX_LOCAL, startSophiaWallTransition, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
 import { nextUid } from './levels';
 
 export interface PhysicsCallbacks {
@@ -2413,7 +2413,9 @@ export function updatePlayerPhysics(
       // In Sophia.checkState(), airborne wheels follow held tangential buttons,
       // not residual inertia. On a surface, velocity controls the animation.
       const airborneWheelInput = directionalInput.left !== directionalInput.right;
-      const shouldAnimateWheels = onSophiaSurface ? wheelSpeed > 0 : airborneWheelInput && !p.sophiaHoverEngaged;
+      const shouldAnimateWheels = shouldAnimateSophiaWheels(
+        onSophiaSurface, wheelSpeed, airborneWheelInput, p.sophiaHoverEngaged === true
+      );
       if (movingOnSurface && !p.sophiaHovering && (p.sophiaLandingBounceTimer ?? 0) <= 0) {
         // Sophia.BASE_VERT_TMR alternates BASE_DEF_Y (-4) and BASE_BOUNCE_Y (-2).
         const baseDelay = wheelSpeed < 40 ? 0.15 : wheelSpeed < 120 ? 0.125 : 0.1;

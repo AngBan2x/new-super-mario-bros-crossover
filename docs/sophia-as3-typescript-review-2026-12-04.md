@@ -136,3 +136,10 @@ Regression: transition pause plus two consecutive 25 ms flame toggles; renderer 
 ### Death-state duration
 
 `Sophia.as` declares both `DIE_TMR_DEL_NORMAL` and `DIE_TMR_DEL_PIT` as 2,500 ms. The port used a shared 2,000 ms death timer for every character, shortening Sophia's normal and pit-death sequences by 500 ms. Sophia now uses 2.5 seconds while other characters retain their existing duration. Regression coverage checks both normal death and forced/pit death paths. Full validation after this change: 8 files, 328/328 tests, TypeScript lint, production build, and `git diff --check` all pass; GitHub Actions for `a0757ca` also completed successfully.
+
+
+### Airborne wheel animation with zero instantaneous speed
+
+A final edge-case comparison found that the original airborne gate is purely input-driven: while exactly one tangential direction is held, `startWheelAnimation()` keeps `WHEEL_TMR` active at 45 ms in dry air (or at the water cadence). The timer is not gated again by `vx`/`vy`. A wall/block collision can therefore leave the instantaneous tangential speed at zero without stopping the airborne wheel animation. The port had a second `wheelSpeed > 0` condition after its input gate, incorrectly suppressing that frame progression.
+
+The wheel-eligibility rule is now explicit and shared: on a surface it depends on tangential speed (including frictional residual motion); in the air it depends on one held tangential direction and a non-engaged hover. The wheel timer advances in the airborne zero-speed case using the correct dry/water delay. Unit regressions cover zero-speed held input, released/opposing input, hover suppression, and the distinct surface rule. Full suite: 8 files, 330/330 tests; TypeScript lint, production build, and `git diff --check` pass.

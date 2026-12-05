@@ -187,3 +187,10 @@ Ahora el estado de simulación conserva el frame y el acumulador de 25 ms; el re
 ## Duración de muerte de Sophia
 
 `Sophia.as` fija `DIE_TMR_DEL_NORMAL` y `DIE_TMR_DEL_PIT` en 2.500 ms. El port usaba 2.000 ms compartidos, acortando ambos finales en medio segundo. Se corrigió el temporizador solo para Sophia y se añadieron regresiones para muerte normal y muerte forzada/pozo. Validación completa posterior: 8 archivos, 328/328 pruebas, TypeScript lint y build de producción correctos; CI del commit `a0757ca` completó con éxito.
+
+
+## Ajuste adicional: ruedas aéreas con velocidad tangencial cero
+
+La comparación puntual de `Sophia.checkState()` confirmó que, fuera del suelo y de `ST_CLIMB`, el criterio de animación es el input tangencial exclusivo, no la velocidad residual ni la velocidad instantánea. Por tanto, si Sophia mantiene una dirección mientras una colisión deja temporalmente su velocidad en cero, `startWheelAnimation()` mantiene activo el temporizador de 45 ms. El port aún añadía una segunda condición `wheelSpeed > 0` al avance del fotograma y suprimía ese caso.
+
+Se separó el predicado de elegibilidad: en superficie depende de velocidad tangencial; en el aire depende de una sola dirección mantenida y de que hover no esté comprometido. El acumulador puede avanzar a velocidad cero en aire y conserva las cadencias originales (45 ms en seco, 60/30 ms bajo el agua). Pruebas unitarias cubren ambos criterios, incluyendo velocidad cero, direcciones opuestas y hover. Validación focalizada: 2 archivos, 274/274 pruebas; `npm run lint`, `npm run build` y `git diff --check` correctos. Suite completa posterior: 8 archivos, 330/330 pruebas aprobadas.
