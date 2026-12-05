@@ -179,6 +179,6 @@ Se corrigieron los cuatro puntos de contacto para usar `sophiaHoverEngaged` y se
 
 `Sophia.checkState()` solo ejecuta `setUpWheelsForWater()` y `resetAllParts()` en la rama aérea; la rama `onGround || ST_CLIMB` conserva la pose de aterrizaje o escalada. `enterWater()` sí fuerza el fotograma horizontal de `SophiaBase`, pero no reinicia las piezas cuando `cState == ST_CLIMB`. El port calculaba el reset acuático por `inWater && (classicMode || !jumpRise)` sin distinguir contacto: al estar adherida o recién aterrizada, anulaba también el offset vertical de base.
 
-Se separó `waterBaseReset` (fotograma horizontal/ruedas acuáticas) de `airborneWaterReset` (anulación del offset, solo sin soporte ni suelo). Ahora la pose de rebote de aterrizaje se conserva en suelo bajo el agua y la base adherida mantiene el offset de escalada, sin convertir sus ruedas en la animación de natación. Añadidas dos regresiones para suelo y pared bajo el agua.
+El reset de agua ahora se aplica exclusivamente en la rama aérea (`!onGround` y sin superficie de soporte). En suelo y superficies adheridas se conserva el rebote/offset y se permite que el temporizador de apuntado cambie la base a `diag`/`up`; el agua no fija permanentemente la base en horizontal ni cambia las ruedas de escalada por las de natación. Se añadieron regresiones para aterrizaje acuático y para apuntar hacia arriba mientras Sophia escala bajo el agua.
 
-Validación: suite completa 8 archivos, 381/381 pruebas; lint, build y diff check correctos. Bundle principal 504.39 kB (gzip 148.83 kB). Commit `fc2919a` publicado.
+Validación: suite completa 8 archivos, 382/382 pruebas; lint, build y diff check correctos. Bundle principal 504.37 kB (gzip 148.82 kB). Commits `fc2919a` y `9a3e0f6` publicados.
