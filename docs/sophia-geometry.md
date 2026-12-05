@@ -1,10 +1,10 @@
 # Sophia: geometría y controles
 
-## Estado vigente — 3 de diciembre de 2026
+## Estado vigente — 4 de diciembre de 2026
 
-La implementación de Sophia ya está conectada al runtime. Incluye movimiento tangencial, hitboxes orientadas, probes de grilla, adhesión y desprendimiento en las cuatro orientaciones, transiciones temporizadas de 8/9 frames, soporte/carry de plataformas móviles, daño durante adhesión/transición y cañón orientado. Las secciones tituladas como primera etapa o pendientes describen decisiones e hitos históricos, no el estado actual.
+La implementación de Sophia está conectada al runtime e incluye movimiento tangencial, hitboxes orientadas, probes de grilla, adhesión y desprendimiento en las cuatro orientaciones, transiciones temporizadas de 8/9 frames, soporte/carry de plataformas móviles, daño durante adhesión/transición y cañón orientado. Los últimos ajustes reproducen la guarda de viewport para transiciones al techo, el facing lógico de las adhesiones inmediatas y la secuencia posterior al contacto con la pared opuesta (`checkWallsForClimb(true, true)` y aterrizaje de 60 ms). Las secciones tituladas como primera etapa o pendientes describen decisiones e hitos históricos, no el estado actual.
 
-**Verificación remota en `32bcd5d`:** 155 pruebas aprobadas; TypeScript y build correctos. La CI de GitHub Actions terminó en verde. Sigue pendiente la validación visual en navegador y la comparación de cámara/animaciones con el SWF original; no se considera demostrada todavía la fidelidad visual 1:1.
+**Verificación remota del runtime `f502b0a`:** suite completa de 8 archivos, 368/368 pruebas; `npm run lint`, build de producción y `git diff --check` correctos. El bundle principal es 503.99 kB (gzip 148.75 kB), con la advertencia de Vite por superar 500 kB. Los commits `f502b0a` y `f915930` están publicados en `gpt/web-port`. Sigue pendiente la validación visual en navegador y la comparación de cámara/animaciones con el SWF original; no se considera demostrada todavía la fidelidad visual 1:1. La auditoría de audio también encontró que faltan los recursos exactos de sonidos Sophia de la versión objetivo.
 
 ## Modelo introducido (base de la primera etapa)
 
