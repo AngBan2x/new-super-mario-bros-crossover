@@ -441,6 +441,9 @@ export interface HeroEntity {
   sophiaHoverTransitionTimer?: number;
   /** 60ms wheel hoverTrans after Sophia deactivates hover on landing/water/damage. */
   sophiaHoverExitTimer?: number;
+  /** 25ms wheel timer phase for alternating hover flame frames. */
+  sophiaHoverFlameTimer?: number;
+  sophiaHoverFlameFrame?: 'big' | 'small';
   sophiaJumpReleased: boolean;
   sophiaWheelTimer?: number;
   /** SophiaBase bounce timer/offset from BASE_VERT_TMR while moving on a surface. */

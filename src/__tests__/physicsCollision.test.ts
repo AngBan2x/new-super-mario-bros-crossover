@@ -1604,6 +1604,34 @@ describe('Sophia damage response', () => {
   });
 });
 
+describe('Sophia hover flame timer', () => {
+  it('alternates big/small flames every 25ms after hoverTrans and pauses during the transition', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.y = 260;
+    player.onGround = false;
+    setSophiaGeometry(player, 'floor', 'none');
+    player.sophiaHovering = true;
+    player.sophiaHoverEngaged = true;
+    player.sophiaHoverTransitionTimer = 0.06;
+    player.sophiaHoverFlameTimer = 0.025;
+    player.sophiaHoverFlameFrame = 'big';
+    player.sophiaHoverDrainTimer = 0.3;
+    player.jumpRise = false;
+
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput({ jump: true }), 0.025, NOOP_CALLBACKS);
+    expect(player.sophiaHoverTransitionTimer).toBeCloseTo(0.035);
+    expect(player.sophiaHoverFlameFrame).toBe('big');
+
+    player.sophiaHoverTransitionTimer = 0;
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput({ jump: true }), 0.025, NOOP_CALLBACKS);
+    expect(player.sophiaHoverFlameFrame).toBe('small');
+
+    updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput({ jump: true }), 0.025, NOOP_CALLBACKS);
+    expect(player.sophiaHoverFlameFrame).toBe('big');
+  });
+});
+
 describe('Sophia wheel animation state', () => {
   it('keeps ground wheel animation running while residual surface velocity remains', () => {
     const state = createTestState('sophia');

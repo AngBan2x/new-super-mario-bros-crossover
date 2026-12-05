@@ -172,13 +172,14 @@ describe('Sophia base and wheel render pose', () => {
     expect(getSophiaRenderPose(player, 0).baseOffsetY).toBe(-12);
   });
 
-  it('alternates the original hover flame labels every 25ms', () => {
+  it('renders the hover flame frame supplied by the simulation timer', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
     player.onGround = false;
     player.sophiaHovering = true;
-    expect(getSophiaRenderPose(player, 0).frontWheelFrame).toBe('hoverBigFlame');
-    expect(getSophiaRenderPose(player, 0.025).backWheelFrame).toBe('hoverSmallFlame');
-    expect(getSophiaRenderPose(player, 0.05).frontWheelFrame).toBe('hoverBigFlame');
+    player.sophiaHoverFlameFrame = 'big';
+    expect(getSophiaRenderPose(player, 99).frontWheelFrame).toBe('hoverBigFlame');
+    player.sophiaHoverFlameFrame = 'small';
+    expect(getSophiaRenderPose(player, 0).backWheelFrame).toBe('hoverSmallFlame');
   });
 
   it('resets Sophia to the water pose during classic underwater jumps', () => {

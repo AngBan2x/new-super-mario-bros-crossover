@@ -44,7 +44,7 @@ export interface SophiaRenderPose {
 /** Reproduce Sophia.as wheel labels and local offsets for the base and wheels. */
 export function getSophiaRenderPose(
   player: HeroEntity,
-  elapsedTime: number,
+  _elapsedTime: number,
   classicMode = false
 ): SophiaRenderPose {
   const wheelCycle = ['start', 'roll-1', 'roll-3', 'roll-4'] as const;
@@ -65,7 +65,7 @@ export function getSophiaRenderPose(
   if (player.sophiaHovering) {
     const wheelFrame = (player.sophiaHoverTransitionTimer ?? 0) > 0
       ? 'hoverTrans'
-      : Math.floor(elapsedTime / 0.025) % 2 === 0 ? 'hoverBigFlame' : 'hoverSmallFlame';
+      : player.sophiaHoverFlameFrame === 'small' ? 'hoverSmallFlame' : 'hoverBigFlame';
     return {
       baseFrame,
       frontWheelFrame: wheelFrame,

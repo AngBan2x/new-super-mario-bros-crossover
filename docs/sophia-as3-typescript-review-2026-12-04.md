@@ -122,3 +122,12 @@ A focused comparison of `Sophia.checkState()`, `checkWheelTmrDelay()`, `startWhe
 The original damage path calls `startReplaceColor()` and ends the no-damage period after 1,250 ms; it does not use the generic whole-sprite visibility flicker used by other characters. The port now keeps Sophia visible and selects the PowerUp palette variant during that window. **Remaining visual gap:** AS3 cycles the `palettePowerUp` rows through `flash()`; the current sprite palette interface exposes only a variant column, so the port currently shows the first PowerUp variant rather than reproducing the full row-by-row flash sequence. Do not treat damage recolor as 1:1 yet.
 
 Regression coverage added for ground wheel motion during residual deceleration, airborne frame freeze after release, airborne animation while one direction is held, slow airborne water cadence, and airborne damage knockback. The full local suite passes: 8 test files, 326/326 tests; `npm run lint` (TypeScript), `npm run build`, and `git diff --check` also pass. The uncommitted vine work is not covered by a dedicated parity test matrix yet.
+
+
+### Hover flame cadence — timer phase instead of global render time
+
+`Sophia.wheelTmrHandler()` alternates `hoverBigFlame`/`hoverSmallFlame` through `WHEEL_TMR` at `DEL_HOVER_FLAME=25 ms`, after the 60 ms `hoverTrans` entry has completed. The previous port derived the flame label from `elapsedTime`, so its phase depended on when the global game clock started rather than when Sophia entered hover; it also could advance during the transition.
+
+The simulation now owns `sophiaHoverFlameTimer` and `sophiaHoverFlameFrame`. The timer starts with the first/repeated hover engagement, advances only for the portion of a simulation step after `hoverTrans`, toggles at 25 ms, and stops on release/deactivation. Rendering reads the stored frame rather than deriving it from global elapsed time.
+
+Regression: transition pause plus two consecutive 25 ms flame toggles; renderer test confirms elapsed time cannot change the selected flame frame. The full local suite now passes: 8 files, 327/327 tests; `npm run lint`, `npm run build`, and `git diff --check` pass.

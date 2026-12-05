@@ -808,6 +808,7 @@ function deactivateSophiaHover(player: HeroEntity): void {
   player.sophiaHovering = false;
   player.sophiaHoverEngaged = false;
   player.sophiaHoverTransitionTimer = 0;
+  player.sophiaHoverFlameTimer = 0;
 }
 
 export function damagePlayer(state: GameState, sourceX?: number, forceKill = false): void {
@@ -1822,6 +1823,8 @@ export function updatePlayerPhysics(
         p.sophiaHovering = true;
         p.sophiaHoverEngaged = true;
         p.sophiaHoverTransitionTimer = firstEngagement ? 0.06 : 0;
+        p.sophiaHoverFlameTimer = 0.025;
+        p.sophiaHoverFlameFrame = 'big';
         p.sophiaHoverExitTimer = 0;
         p.sophiaSupport = 'none';
         // pressJmpBtn() detaches Sophia from a wall/ceiling when hover engages.
@@ -1842,10 +1845,14 @@ export function updatePlayerPhysics(
         // enterWater() calls deactivateHoverMode(), even after the button was released.
         deactivateSophiaHover(p);
       }
-      if (p.sophiaHovering && (p.sophiaHoverTransitionTimer ?? 0) > 0) {
-        p.sophiaHoverTransitionTimer = Math.max(0, (p.sophiaHoverTransitionTimer ?? 0) - dt);
-      } else if (!p.sophiaHovering) {
+      let hoverActiveDt = 0;
+      if (p.sophiaHovering) {
+        const transitionRemaining = p.sophiaHoverTransitionTimer ?? 0;
+        hoverActiveDt = transitionRemaining > 0 ? Math.max(0, dt - transitionRemaining) : dt;
+        p.sophiaHoverTransitionTimer = Math.max(0, transitionRemaining - dt);
+      } else {
         p.sophiaHoverTransitionTimer = 0;
+        p.sophiaHoverFlameTimer = 0;
       }
 
       if (p.sophiaHovering) {
@@ -1870,6 +1877,17 @@ export function updatePlayerPhysics(
         }
       } else {
         p.sophiaHoverRechargeTimer = 2;
+      }
+
+      if (p.sophiaHovering && hoverActiveDt > 0) {
+        let flameTimer = (p.sophiaHoverFlameTimer ?? 0.025) - hoverActiveDt;
+        while (flameTimer <= 0) {
+          p.sophiaHoverFlameFrame = p.sophiaHoverFlameFrame === 'small' ? 'big' : 'small';
+          flameTimer += 0.025;
+        }
+        p.sophiaHoverFlameTimer = flameTimer;
+      } else if (!p.sophiaHovering) {
+        p.sophiaHoverFlameTimer = 0;
       }
     }
 

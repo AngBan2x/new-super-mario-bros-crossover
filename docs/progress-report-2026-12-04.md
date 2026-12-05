@@ -175,3 +175,10 @@ La comparación de `Sophia.checkState()`, `checkWheelTmrDelay()`, `startWheelAni
 **Pendiente visual conocido:** AS3 recorre varias filas de `palettePowerUp` mediante `flash()`. El renderer actual solo expone columnas de variante, por lo que el daño muestra la primera variante PowerUp estática y aún no reproduce el ciclo completo de recolor. Se mantiene explícitamente abierto para evitar declarar paridad que no está demostrada.
 
 Pruebas añadidas para desaceleración terrestre, congelación de ruedas en aire, animación aérea con dirección mantenida, cadencia lenta de agua y knockback de daño en el aire. Validación local final: 8 archivos, 326/326 pruebas, `npm run lint` (TypeScript), `npm run build` y `git diff --check` completados correctamente.
+
+
+## Cadencia de llamas del hover — temporizador original de 25 ms
+
+`Sophia.wheelTmrHandler()` alterna `hoverBigFlame` y `hoverSmallFlame` con `WHEEL_TMR` cada 25 ms, después de completar la transición `hoverTrans` de 60 ms. El port calculaba el frame con `elapsedTime` global, por lo que el ciclo dependía del instante de arranque del juego y podía desfasarse respecto a la activación de Sophia.
+
+Ahora el estado de simulación conserva el frame y el acumulador de 25 ms; el reloj solo avanza tras `hoverTrans` y se detiene al soltar/desactivar hover. Se añadieron pruebas de pausa durante la transición y alternancia de dos frames consecutivos, además de una prueba de render que confirma que `elapsedTime` ya no decide la llama. Validación local final de la rama tras este ajuste: 8 archivos, 327/327 pruebas; `npm run lint`, `npm run build` y `git diff --check` correctos.
