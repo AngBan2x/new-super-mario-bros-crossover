@@ -135,3 +135,19 @@ Validación: suite completa 8 archivos, 368/368 pruebas; `npm run lint`, build d
 ### Plataforma lateral: velocidad normal al adherirse
 
 `activateAttachToWall()` conserva `lastVy` al engancharse a un bloque normal, pero no lo restaura cuando el `Ground` destino es una `Platform`: `wallTransStart()` ya había puesto ambas velocidades a cero. El port preservaba `vy` también para plataformas. Ahora `attachSophiaToSurfaceImmediately()` distingue ese caso y deja `vy=0` en la plataforma, manteniendo la velocidad tangencial en contactos con bloques. Regresión unitaria añadida. Validación: suite completa 8 archivos, 369/369; TypeScript, build y diff check correctos. Bundle 504.00 kB; aviso de chunk de Vite sigue siendo no bloqueante. Commit `1495748` publicado.
+
+## Auditoría de audio propio de Sophia y procedencia de recursos
+
+Se contrastaron las llamadas de `Sophia.as`, los identificadores de `SoundNames.as`, `SoundInfo.as`, `src/utils/audio.ts` y los SWF suministrados en los archivos originales.
+
+### Discrepancias verificadas
+
+- El AS3 declara y usa `SFX_SOPHIA_JUMP`, `SFX_SOPHIA_LAND` y `SFX_SOPHIA_HOVER`; `landOnGround()` reproduce `SN_LAND`, `jump()` reproduce `SN_JUMP` y el hover busca/reproduce `SN_HOVER`.
+- El port no tiene cues `sophiaJump`, `sophiaLand` ni `sophiaHover` en `SoundCue`/`EXTRACTED_BUFFER_MAP`. La física utiliza el cue genérico `jump` para saltos de Sophia, y no reproduce un cue propio en el aterrizaje o el inicio de hover.
+- Las declaraciones `[Embed(... SmbcSounds.swf ...)]` para los sonidos Sophia aparecen comentadas en `SoundInfo.as`. No hay `SmbcSounds.swf` ni WAV/MP3 Sophia correspondientes en `public/assets/extracted/sfx`.
+- El SWF 3.1.21 proporcionado no contiene tags `DefineSound`; el SWF offline 4.0 contiene 13 definiciones de sonido, pero ninguna exportación identificada como sonido Sophia.
+- El SWF 1.2.03 sí contiene exports `SophiaJumpSnd`, `SophiaLandSnd`, `SophiaHoverSnd` y otros. Por ejemplo, `SophiaLandSnd` es el ID 1941, ADPCM SWF mono a 11025 Hz, con 1093 muestras. Esto demuestra que hay una versión antigua del recurso, pero no que sus muestras sean idénticas a las usadas por 3.1.21.
+
+### Decisión
+
+No se sustituyen los sonidos ausentes por muestras de 1.2.03 ni por tonos sintetizados: sin comparar la procedencia/versión de `SmbcSounds.swf`, esa sustitución sería una suposición y no paridad 1:1. El bloque queda documentado como una brecha real de audio, con dependencia del paquete de sonidos exacto de la versión objetivo. Cuando se recupere ese SWF o sus muestras exportadas, se podrán añadir los cues propios de Sophia y pruebas de resolución de assets.

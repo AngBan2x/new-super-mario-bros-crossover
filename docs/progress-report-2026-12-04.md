@@ -320,3 +320,8 @@ Se completó la secuencia omitida de `activateAttachToWall()`: tras cambiar de o
 ### Adherencia a plataforma lateral: velocidad tangencial
 
 El cotejo de `activateAttachToWall()` confirmó que la velocidad tangencial se restaura solo para `Ground` normal; cuando el destino es `Platform`, `wallTransStart()` deja `vx/vy` en cero y el callback no restaura `lastVy`. El port conservaba `vy` también en plataformas. Se corrigió la excepción y se añadió prueba unitaria. Validación: 8 archivos, 369/369 pruebas; TypeScript, build y diff check correctos. Bundle 504.00 kB con aviso de Vite. Commit `1495748` publicado.
+
+
+### Auditoría de audio Sophia: brecha de recursos confirmada
+
+El AS3 reproduce `SophiaJumpSnd`, `SophiaLandSnd` y `SophiaHoverSnd`; el port todavía usa el cue genérico `jump` y no dispone de cues propios de aterrizaje/hover. El SWF 3.1.21 entregado no contiene tags de sonido y el offline 4.0 no exporta sonidos Sophia. El SWF 1.2.03 sí contiene esas muestras, pero no se ha demostrado que sean las de la versión objetivo. Se documentó la brecha y se evitó importar audio de una versión distinta sin evidencia de equivalencia. Bloqueo: recuperar `SmbcSounds.swf`/muestras de la versión exacta antes de corregir audio con fidelidad.
