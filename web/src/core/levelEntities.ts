@@ -8,7 +8,7 @@ import type { BlockState } from './blocks.ts';
 
 export type EntityKind =
   | 'ground' | 'brick' | 'itemBlock' | 'coin' | 'flagPole' | 'halfwayPoint' | 'levelExit'
-  | 'pipe' | 'teleporter' | 'platform' | 'spring' | 'playerStart' | 'other';
+  | 'pipe' | 'teleporter' | 'platform' | 'spring' | 'playerStart' | 'axe' | 'other';
 
 export interface LevelEntity {
   readonly id: number;
@@ -38,7 +38,11 @@ export interface LevelEntity {
 }
 
 export function classify(name: string): EntityKind {
-  if (name.startsWith('ground')) return 'ground';
+  // Level.as: any name containing ground / block / cloudFace / platform / box becomes a SimpleGround (in the data: ground*, boxGray = fire bar block).
+  if (name.startsWith('ground') || name === 'boxGray') return 'ground';
+  // BowserBridge extends Ground (solid); BowserAxe is the pickup that ends castle levels.
+  if (name === 'bowserBridge') return 'ground';
+  if (name === 'bowserAxe') return 'axe';
   if (name === 'brick') return 'brick';
   if (name === 'itemBlock' || name === 'itemBlockInvisible') return 'itemBlock';
   if (name === 'coin') return 'coin';

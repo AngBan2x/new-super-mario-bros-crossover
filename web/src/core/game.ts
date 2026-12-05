@@ -27,6 +27,8 @@ export interface GameOptions {
   /** Level TIME attribute (400 for most levels). */
   time?: number;
   difficulty?: Difficulty;
+  /** Level id ("4-2"): the number after the dash selects castle-only behaviours (platform wrap heights). */
+  levelId?: string;
   /** Starting position (feet centre), usually the playerStart. */
   start?: { x: number; y: number };
   /** Level LOCKED_CP attribute: the halfway point only counts on easy/hard (or with `extraCheckpoints`). */
@@ -51,9 +53,17 @@ const TIME_SCORE_PERIOD = SIM_DT;
 interface Transfer { dest: string; exit: number; delay: number; frozen: boolean; pit: boolean }
 
 /** End-of-level sequence: play -> flag (slide) -> walk (to the castle) -> timeScore -> castle (flag up) -> complete. */
-export type Stage = 'play' | 'flag' | 'walk' | 'timeScore' | 'castle' | 'complete';
+/** Castle levels (no Bowser yet): 'axe' = Mario walks right on his own after the axe, 'exit' = he stopped at the exit, 'thanks' = Toad's message. */
+export type Stage = 'play' | 'flag' | 'walk' | 'timeScore' | 'castle' | 'complete' | 'axe' | 'exit' | 'thanks';
 /** If Mario never reaches the castle door (blocked), the level is completed after this many seconds of walking. */
 const WALK_TIMEOUT = 20;
+/** Character.AXE_FALL_TMR_DEL: after this, a Mario still left of the axe is moved to its right side. */
+const AXE_FALL_DELAY = 0.3;
+const AXE_WALK_SPEED = 175; // vx = vxMax (walk) when the axe is grabbed
+/** ScreenManager.ADD_TXT_TMR_DUR: delay between "Thank you" and the princess line. */
+export const THANKS_LINE_DELAY = 1.5;
+/** Level.WIN_END_TMR_DUNGEON_DUR: the second line stays this long before the level ends. */
+const THANKS_END_DELAY = 3.5;
 
 export type DeathOutcome = 'respawn' | 'gameOver';
 
@@ -83,6 +93,8 @@ export class Game {
   clockRunning = true;
   /** StatManager.passedHw: Mario has crossed the halfway point; kept across deaths, cleared by game over. */
   passedHw = false;
+  /** Number after the dash of the level id (4 = castle). */
+  private readonly levNum: number;
   private readonly lockedCp: boolean;
   private readonly extraCheckpoints: boolean;
   private readonly levelTime: number;
@@ -91,11 +103,16 @@ export class Game {
   private stageTime = 0;
   private scoreTimer = 0;
   private holdTime = 0;
+  private axeTime = 0;
+  private axeFallDone = false;
+  /** Seconds since Toad's message started (the scene shows the lines by time). */
+  get thanksTime(): number { return this.stage === 'thanks' ? this.stageTime : -1; }
 
   constructor(area: Area, opts: GameOptions = {}) {
     this.area = area;
     this.state = opts.state ?? new GameState();
     this.difficulty = opts.difficulty ?? 'normal';
+    this.levNum = Number(opts.levelId?.split('-')[1] ?? 0) || 0;
     this.lockedCp = opts.lockedCp ?? false;
     this.extraCheckpoints = opts.extraCheckpoints ?? false;
     this.levelTime = (opts.time ?? 400) + EXTRA_TIME[this.difficulty];
@@ -123,6 +140,7 @@ export class Game {
     this.collect();
     this.checkTeleporters();
     this.checkFlag();
+    this.checkAxe();
     this.stepSequence(dt);
     // A growing/shrinking Mario freezes the rest of the world (freezeGame() in the original).
     if (this.mario.freezesWorld) return;
@@ -172,7 +190,7 @@ export class Game {
   }
 
   private hookWorld(world: World): void {
-    world.initPlatforms(this.difficulty);
+    world.initPlatforms(this.difficulty, this.levNum);
     world.onPulleyBreak = (x, y) => { this.state.addPoints(1000); world.add(new ScorePop(1000, x, y, true)); };
     world.itemSpawner = (item, block) => {
       const kind = pickupKindFor(item, this.mario.power === 'big');
@@ -204,9 +222,27 @@ export class Game {
     m.startFlagSlide(pole.x - 6, FLAG_DROP_SPEED);
   }
 
+  /**
+   * BowserAxe.touchPlayer without Bowser (the bridge does not fall): stop the clock, Mario walks right by himself
+   * (Character.getAxe: vx = vxMax + right pressed) until he reaches the level exit.
+   */
+  private checkAxe(): void {
+    const m = this.mario;
+    if (this.stage !== 'play' || m.phase !== 'normal' || !m.alive) return;
+    const axe = this.world.byKind('axe')[0];
+    if (!axe) return;
+    const hw = m.hitW / 2;
+    if (m.x + hw <= axe.x || m.x - hw >= axe.x + TILE || m.y <= axe.y || m.y - m.hitH >= axe.y + TILE) return;
+    this.axeSpot = { x: axe.x, y: axe.y };
+    this.world.remove(axe);
+    this.clockRunning = false;
+    this.stage = 'axe'; this.stageTime = 0; this.axeTime = 0; this.axeFallDone = false;
+    m.vx = AXE_WALK_SPEED; m.facing = 1;
+  }
+
   /** Input while the sequence runs: Mario ignores the player and walks right once he lets go of the pole. */
   private sequenceInput(): Input {
-    return { left: false, right: this.stage === 'walk', run: false, jump: false };
+    return { left: false, right: this.stage === 'walk' || this.stage === 'axe', run: false, jump: false };
   }
 
   private stepSequence(dt: number): void {
@@ -228,6 +264,21 @@ export class Game {
       if (inDoor || this.stageTime > WALK_TIMEOUT) {
         // Character.touchLevelExit (flag pole levels): hidden and stopped dead (vx = vy = 0, stopUpdate), no sliding.
         m.visible = false; m.vx = 0; m.vy = 0; this.stage = 'timeScore'; this.stageTime = 0; this.scoreTimer = 0; }
+    } else if (this.stage === 'axe') {
+      this.axeTime += dt;
+      const axeSpot = this.axeSpot;
+      // Character.axeFallTmrHandler: a Mario still left of the axe is put on its right side.
+      if (!this.axeFallDone && this.axeTime >= AXE_FALL_DELAY) {
+        this.axeFallDone = true;
+        if (axeSpot && m.x + m.hitW / 2 < axeSpot.x) m.relocate(axeSpot.x + TILE, axeSpot.y + TILE);
+      }
+      const exit = this.world.byKind('levelExit')[0];
+      if ((exit && m.x + m.hitW / 2 >= exit.x) || this.stageTime > WALK_TIMEOUT) { this.stage = 'exit'; this.stageTime = 0; }
+    } else if (this.stage === 'exit') {
+      // Character.touchLevelExit (castle): buttons released, Mario is visible and slows down to a stop.
+      if (m.vx === 0 || this.stageTime > 3) { m.vx = 0; this.stage = 'thanks'; this.stageTime = 0; }
+    } else if (this.stage === 'thanks') {
+      if (this.stageTime >= THANKS_LINE_DELAY + THANKS_END_DELAY) { this.stage = 'complete'; this.stageTime = 0; }
     } else if (this.stage === 'timeScore') {
       // StatManager.timeScoreConverterTmr: a 10 ms timer; faster than one frame, so one time unit per simulation step.
       this.scoreTimer += dt;
@@ -241,6 +292,9 @@ export class Game {
       if (!this.world.castle?.raising && this.stageTime >= WIN_END_DELAY) { this.stage = 'complete'; this.stageTime = 0; }
     }
   }
+
+  /** Where the axe was (it is removed when grabbed). */
+  private axeSpot: { x: number; y: number } | null = null;
 
   private prevRun = false;
   /** MarioBase.pressAtkBtn: with the fire flower the run/attack button throws a fireball (max 2 on screen, not while crouching). */

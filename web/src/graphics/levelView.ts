@@ -31,6 +31,7 @@ export class LevelView {
   private castleImgs: (Phaser.GameObjects.Image | null)[] = [];
   /** Drawn castles (scenery `castle*`): their sprites are opaque sky blue between the merlons, so the flag only shows above their top edge. */
   private castles: { x0: number; x1: number; top: number }[] = [];
+  private axeViews: { e?: LevelEntity; imgs: Phaser.GameObjects.Image[] }[] = [];
   private coinViews: { e: LevelEntity; imgs: Phaser.GameObjects.Image[]; done: boolean }[] = [];
   private objs: Phaser.GameObjects.Image[] = [];
   /** etiquetas pedidas que no existen en el atlas (para pruebas y depuracion) */
@@ -89,7 +90,7 @@ export class LevelView {
     return img;
   }
 
-  destroy(): void { for (const o of this.objs) o.destroy(); this.objs = []; this.anim = []; this.blockViews = []; this.coinViews = []; this.flagViews = null; this.castleImgs = []; this.castles = []; }
+  destroy(): void { for (const o of this.objs) o.destroy(); this.objs = []; this.anim = []; this.blockViews = []; this.coinViews = []; this.flagViews = null; this.axeViews = []; this.castleImgs = []; this.castles = []; }
 
   private sameGround(cell: Cell | undefined, base: string): boolean {
     if (!cell) return false;
@@ -154,6 +155,7 @@ export class LevelView {
     const pole = this.world.pole;
     if (pole && this.flagViews) { const dy = Math.round(pole.flagY - pole.flagStartY); this.flagViews.imgs.forEach((im, i) => { im.y = this.flagViews!.baseY[i]! + dy; }); }
     this.syncCastleFlag(timeMs);
+    for (const av of this.axeViews) if (av.e?.removed) { for (const im of av.imgs) im.setVisible(false); }
     for (const cv of this.coinViews) if (!cv.done && cv.e.removed) { cv.done = true; for (const im of cv.imgs) im.setVisible(false); }
     for (const bv of this.blockViews) {
       const v = visualOf(bv.e);
@@ -227,8 +229,9 @@ export class LevelView {
         s = this.atlas.spriteByLabel('GroundThemeMc', label);
         if (s) this.put(s, x, y, DEPTH.ground); else this.missing.add(`GroundThemeMc:${label}`);
       } else if (n.startsWith('standardPlatformStem')) {
+        // Platform stems are not in Scenery.as BACK_LAYER_DCT, so Level.setIndexOfStgObjs stacks them above the back layer (clouds, hills, bushes, trees).
         s = this.atlas.spriteByLabel('SceneryThemeMc', n);
-        if (s) this.put(s, x, y, DEPTH.scenery); else this.missing.add(`SceneryThemeMc:${n}`);
+        if (s) this.put(s, x, y, DEPTH.scenery + 0.25); else this.missing.add(`SceneryThemeMc:${n}`);
       } else if (n === 'groundFlagPoleBlock') {
         s = this.sprite('GroundThemeMc', n); if (s) this.put(s, x, y, DEPTH.ground);
       } else if (n.startsWith('groundPipe') || n.startsWith('groundBillBlaster') || n === 'groundUnbreakableBrick') {
@@ -250,7 +253,25 @@ export class LevelView {
       } else if (n === 'bushGreen') {
         const bl = this.bushLabel(r, c);
         s = this.sprite('SceneryThemeMc', bl);
-        if (s) { const img = this.put(s, x, y, DEPTH.bush); this.animate(img, 'SceneryThemeMc', bl, DEL.SUPER_SLOWEST, 0, x, y, 0, bl + 'End'); }
+        if (s) { const img = this.put(s, x, y, DEPTH.scenery); this.animate(img, 'SceneryThemeMc', bl, DEL.SUPER_SLOWEST, 0, x, y, 0, bl + 'End'); }
+      } else if (n === 'bowserBridge') {
+        // BowserBridge extends Ground: drawn like ground (it is solid).
+        s = this.atlas.spriteByLabel('GroundThemeMc', 'bowserBridge');
+        if (s) this.put(s, x, y, DEPTH.ground); else this.missing.add('GroundThemeMc:bowserBridge');
+      } else if (n === 'bowserAxe') {
+        // Pickup anchored at the bottom centre of its cell; animated until grabbed (Level.getEntity removes it then).
+        s = this.sprite('BowserAxeMc', 'start');
+        if (s) {
+          const cx = x + TILE / 2, cy = y + TILE;
+          const img = this.put(s, cx, cy, DEPTH.coin);
+          const e = this.world.byKind('axe').find((a) => a.col === c && a.row === r);
+          const a = this.animate(img, 'BowserAxeMc', 'start', DEL.SLOWEST, 0, cx, cy, 4, 'end', undefined, e);
+          this.axeViews.push({ e, imgs: (a ? a.imgs : [img]).filter((i): i is Phaser.GameObjects.Image => !!i) });
+        }
+      } else if (n === 'toad' || n === 'peach') {
+        // Scenery.as turns the bottom label into an NPC drawn from the character's icon clip (MarioBaseIconMc 'toad' / 'princess').
+        s = this.sprite('MarioBaseIconMc', n === 'toad' ? 'toad' : 'princess');
+        if (s) this.put(s, x + TILE / 2, y + TILE, DEPTH.scenery + 0.25);
       } else if (this.atlas.indexOf('SceneryMc', n) >= 0) {
         // La bandera cuelga a la izquierda del asta: FlagPole.rcvFlag() hace flag.x = nx - TILE, con nx = celda + TILE/2.
         const fx = n === 'flag' ? x - TILE / 2 : x;

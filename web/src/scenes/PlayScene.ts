@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { parseLevel, levelIds, type Area } from '../core/levelParser.ts';
-import { Game } from '../core/game.ts';
+import { Game, THANKS_LINE_DELAY } from '../core/game.ts';
 import type { GameState } from '../core/gameState.ts';
 import type { World } from '../core/world.ts';
 import { ActorsView } from '../graphics/actorsView.ts';
@@ -71,7 +71,7 @@ export class PlayScene extends Phaser.Scene {
     const q = this.debug ? new URLSearchParams(location.search).get('level') : null;
     this.levelId = data?.level ?? q ?? '1-1';
     this.carry = data?.carry;
-    this.completeHandled = false; this.gameOverShown = false;
+    this.completeHandled = false; this.thanksTxt = []; this.gameOverShown = false;
     // A restarted scene keeps this instance: drop display objects of the previous run (they are destroyed with it).
     this.inputGfx = undefined; this.inputLabels = []; this.outline = undefined; this.bannerTxt = undefined; this.loadingSkin = false;
   }
@@ -106,7 +106,7 @@ export class PlayScene extends Phaser.Scene {
     this.levelFullId = `${this.levelId}${this.area.id}`;
     this.atlas = new Atlas(this, this.cache.json.get('atlas') as AtlasData,
       { theme: 'src:theme0', map: 'src:map0', mario: 'src:mario0', enemy: 'src:enemy' });
-    this.play = new Game(this.area, { time: level.time, state: this.carry?.state, difficulty: this.settings.difficulty, lockedCp: level.lockedCp, areas: level.areas, mainArea: level.mainArea, hwArea: level.hwArea });
+    this.play = new Game(this.area, { time: level.time, state: this.carry?.state, difficulty: this.settings.difficulty, levelId: level.id, lockedCp: level.lockedCp, areas: level.areas, mainArea: level.mainArea, hwArea: level.hwArea });
     this.world = this.play.world;
     this.mario = this.play.mario;
     this.play.onAreaChange = () => this.syncArea();
@@ -299,6 +299,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private simpleHud: Phaser.GameObjects.Text[] = [];
+  private thanksTxt: Phaser.GameObjects.Text[] = [];
   private bannerTxt?: Phaser.GameObjects.Text;
   private bannerUntil = 0;
   /** Debug block (controls, state) is shown or hidden with U; the simple HUD is always visible. */
@@ -323,11 +324,12 @@ export class PlayScene extends Phaser.Scene {
   /** End of level: banner, then the next level of the list (or stay at the last one). */
   private onLevelComplete(): void {
     this.completeHandled = true;
-    this.banner(t('game.levelClear'));
+    const castle = this.levelId.endsWith('-4'); // castle levels end with Toad's message instead of the banner
+    if (!castle) this.banner(t('game.levelClear'));
     const ids = levelIds(this.cache.text.get('lvl') as string);
     const next = ids[ids.indexOf(this.levelId) + 1];
     if (!next) return;
-    this.time.delayedCall(2500, () => this.scene.restart({ level: next, carry: { state: this.play.state, power: this.mario.power, fire: this.mario.fire } }));
+    this.time.delayedCall(castle ? 500 : 2500, () => this.scene.restart({ level: next, carry: { state: this.play.state, power: this.mario.power, fire: this.mario.fire } }));
   }
 
   /** No lives left: GAME OVER for a few seconds, then a fresh game from the first level (score, coins and lives reset). */
@@ -343,6 +345,18 @@ export class PlayScene extends Phaser.Scene {
   private onWarp(level: string): void {
     this.completeHandled = true;
     this.scene.restart({ level, carry: { state: this.play.state, power: this.mario.power, fire: this.mario.fire } });
+  }
+
+  /** ScreenManager.displayThankYouText: "Thank you MARIO!" at y 150, then (1.5 s later) the princess line at y 220; the last world says the quest is over. */
+  private updateThanks(): void {
+    const tt = this.play.thanksTime;
+    if (tt < 0) return;
+    const st = { fontFamily: 'monospace', fontSize: '20px', fontStyle: 'bold', color: '#fff', stroke: '#000', strokeThickness: 4, align: 'center', wordWrap: { width: 360 } };
+    if (!this.thanksTxt[0]) this.thanksTxt[0] = this.add.text(VIEW_W / 2, 150, t('castle.thanks'), st).setOrigin(0.5, 0).setScrollFactor(0).setDepth(30);
+    if (tt >= THANKS_LINE_DELAY && !this.thanksTxt[1]) {
+      const last = this.levelId.startsWith('8-');
+      this.thanksTxt[1] = this.add.text(VIEW_W / 2, last ? 200 : 220, t(last ? 'castle.questOver' : 'castle.princess'), st).setOrigin(0.5, 0).setScrollFactor(0).setDepth(30);
+    }
   }
 
   private banner(text: string): void {
@@ -441,6 +455,7 @@ export class PlayScene extends Phaser.Scene {
       this.marioSprite.update(dt);
     });
     if (this.wantedMarioPalKey() !== this.marioPalKey) this.applyMarioPalette();
+    this.updateThanks();
     if (this.play.stage === 'complete' && !this.completeHandled) this.onLevelComplete();
     if (this.play.warpTo && !this.completeHandled) this.onWarp(this.play.warpTo);
 

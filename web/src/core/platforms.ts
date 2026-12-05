@@ -40,12 +40,14 @@ export class MovingPlatform extends ActorBase {
   private angle = 0;
   private readonly cx: number; private readonly cy: number;
   private readonly stageH: number;
+  /** y a ConstantFall platform reappears at / a ConstantRise one disappears above. */
+  private readonly wrapTop: number;
   /** Pulley state (see Pulley). */
   pulley: Pulley | null = null;
 
   readonly entity: LevelEntity;
 
-  constructor(entity: LevelEntity, difficulty: Difficulty, stageH: number) {
+  constructor(entity: LevelEntity, difficulty: Difficulty, stageH: number, levNum = 0) {
     super();
     this.entity = entity;
     this.platType = (entity.props['type'] ?? 'StepFall') as PlatformType;
@@ -54,6 +56,8 @@ export class MovingPlatform extends ActorBase {
     this.units = Math.max(MIN_WIDTH, w);
     this.x = entity.x + TILE / 2; this.y = entity.y;
     this.cx = this.x; this.cy = this.y; this.stageH = stageH;
+    // Castle levels (stage 4) wrap at 2 tiles from the top instead of just above the screen (Platform.initiate / updateGround).
+    this.wrapTop = levNum === 4 ? 2 * TILE : -PLATFORM_HEIGHT;
     this.prevTop = this.y; this.lastX = this.x; this.lastY = this.y;
   }
 
@@ -70,11 +74,11 @@ export class MovingPlatform extends ActorBase {
     switch (this.platType) {
       case 'ConstantRise':
         this.y -= Y_SPEED * dt;
-        if (this.y < -PLATFORM_HEIGHT) this.y = this.stageH;
+        if (this.y < this.wrapTop) this.y = this.stageH;
         break;
       case 'ConstantFall':
         this.y += Y_SPEED * dt;
-        if (this.y > this.stageH) this.y = -PLATFORM_HEIGHT;
+        if (this.y > this.stageH) this.y = this.wrapTop;
         break;
       case 'StepConstantRight':
         if (this.charOnPlat) this.active = true;
@@ -150,9 +154,9 @@ export class Pulley {
 }
 
 /** Builds the platforms of an area and links the pulley pairs through their corner scenery (Level.as getPartnerStep1/2). */
-export function buildPlatforms(entities: LevelEntity[], area: Area, difficulty: Difficulty): { platforms: MovingPlatform[]; pulleys: Pulley[] } {
+export function buildPlatforms(entities: LevelEntity[], area: Area, difficulty: Difficulty, levNum = 0): { platforms: MovingPlatform[]; pulleys: Pulley[] } {
   const platforms: MovingPlatform[] = [];
-  for (const e of entities) if (e.kind === 'platform' && !e.removed) platforms.push(new MovingPlatform(e, difficulty, area.rows * TILE));
+  for (const e of entities) if (e.kind === 'platform' && !e.removed) platforms.push(new MovingPlatform(e, difficulty, area.rows * TILE, levNum));
   // Corner wheels in load order (columns left to right): a `Left` corner is paired with the next one, a `Right` with the previous one.
   const corners: { col: number; row: number; left: boolean; pink: boolean }[] = [];
   for (let c = 0; c < area.cols; c++) for (let r = 0; r < area.rows; r++) {

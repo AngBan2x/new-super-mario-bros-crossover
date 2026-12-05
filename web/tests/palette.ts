@@ -38,5 +38,25 @@ ok(n === 1, 'solo se recolorea el item con paleta');
 ok(at(5, 30).join() === '170,0,0,255', 'pixel dentro del rect recoloreado');
 ok(at(5, 5).join() === '17,34,51,255', 'pixel fuera del rect intacto');
 
+// Mario power-up flash: every step of the cycle must recolor (the first flash row starts with a FLASH marker, not NEW_ROW)
+{
+  const { existsSync, readFileSync } = await import('node:fs');
+  const { decodePng } = await import('../src/core/png.ts');
+  const { recolorMarioFlash, marioFlashRows } = await import('../src/graphics/recolor.ts');
+  const f = 'public/assets/images/BmdInfo_mario_palette.png';
+  if (existsSync(f)) {
+    const pr = await decodePng(readFileSync(f));
+    const mp = new PaletteSheet((x, y) => {
+      if (x < 0 || y < 0 || x >= pr.width || y >= pr.height) return 0;
+      const i = (y * pr.width + x) * 4, a = pr.data[i + 3]!;
+      return a === 0 ? 0 : ((a << 24) | (pr.data[i]! << 16) | (pr.data[i + 1]! << 8) | pr.data[i + 2]!) >>> 0;
+    }, pr.width, pr.height, 1);
+    const n = marioFlashRows(mp, 0).length;
+    let all = n >= 3;
+    for (let s = 0; s < n; s++) all = all && recolorMarioFlash({ width: 8, height: 8, data: new Uint8ClampedArray(8 * 8 * 4) }, mp, 0, s);
+    ok(all, `all ${n} power-up flash steps recolor`);
+  }
+}
+
 console.log(fails ? `\n${fails} fallos` : '\nTodo OK');
 process.exit(fails ? 1 : 0);

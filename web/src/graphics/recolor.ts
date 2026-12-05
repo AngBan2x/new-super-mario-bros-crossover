@@ -81,8 +81,10 @@ export function recolorMarioFlash(img: { data: Uint8ClampedArray | Uint8Array; w
   const flash = marioFlashRows(pal, skin)[step];
   const inRow = pal.box(MARIO_ITEM, skin, 0, 0);
   if (!flash || !inRow) return false;
-  const pairs = replacementsFor([inRow, flash]);
-  if (!pairs) return false;
+  // Character.flash -> setFlashArr: the flash rows may start with a FLASH (green) or NEW_ROW (red) marker; either way colour j of the
+  // default row is replaced by colour j of the flash row, so the marker is not validated here (replacementsFor only accepts recolour rows).
+  const pairs: { from: number; to: number }[] = [];
+  for (let j = 1; j < Math.max(inRow.length, flash.length); j++) pairs.push({ from: (inRow[j] ?? 0) >>> 0, to: (flash[j] ?? 0) >>> 0 });
   for (const { from, to } of pairs) for (const r of MARIO_RECTS) replaceInRect(img, r[0]!, r[1]!, r[2]!, r[3]!, from, to);
   return true;
 }

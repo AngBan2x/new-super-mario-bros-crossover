@@ -51,10 +51,10 @@ export class World {
   }
 
   private platformsReady = false;
-  initPlatforms(difficulty: Difficulty): void {
+  initPlatforms(difficulty: Difficulty, levNum = 0): void {
     if (this.platformsReady) return;
     this.platformsReady = true;
-    const b = buildPlatforms(this.entities, this.area, difficulty);
+    const b = buildPlatforms(this.entities, this.area, difficulty, levNum);
     this.platforms = b.platforms; this.pulleys = b.pulleys;
     for (const pu of this.pulleys) pu.onBreak = (x, y) => this.onPulleyBreak?.(x, y);
     this.teleporters = buildTeleporters(this.entities);

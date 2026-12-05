@@ -7,7 +7,7 @@ export function isSolid(cell: Cell): boolean {
   for (const o of cell) {
     const n = o.name;
     if (n === 'brick' || n === 'itemBlock') return true;
-    if (n.startsWith('ground')) return true;
+    if (n.startsWith('ground') || n === 'boxGray' || n === 'bowserBridge') return true;
   }
   return false;
 }
