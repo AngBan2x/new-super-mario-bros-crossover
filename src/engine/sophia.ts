@@ -27,7 +27,9 @@ export function shouldAnimateSophiaWheels(
   hasSingleTangentialInput: boolean,
   hoverEngaged: boolean
 ): boolean {
-  return onSurface ? tangentialSpeed > 0 : hasSingleTangentialInput && !hoverEngaged;
+  // Sophia.as inherits Character.vxMin/vyMin = 5; residual sub-threshold
+  // drift is treated as stopped and must not keep the wheel clips running.
+  return onSurface ? tangentialSpeed >= 5 : hasSingleTangentialInput && !hoverEngaged;
 }
 
 /** Character.flash() cycles ten PowerUp palette rows at ANIM_FAST_TMR (30Hz). */
@@ -255,7 +257,11 @@ export function updateSophiaTangentialVelocity(
   } else if ((input.left && input.right) || (!input.left && !input.right && grounded)) {
     next *= Math.pow(0.001, dt);
   }
-  return Math.max(-maxSpeed, Math.min(maxSpeed, next));
+  next = Math.max(-maxSpeed, Math.min(maxSpeed, next));
+  // Character.movePlayer() snaps grounded motion below Sophia's VX_MIN (5)
+  // to zero; without this, exponential friction approaches zero forever.
+  if (grounded && input.left === input.right && Math.abs(next) < 5) next = 0;
+  return next;
 }
 
 /** Read geometry while keeping legacy Sophia entities on the default floor surface. */

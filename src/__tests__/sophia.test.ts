@@ -23,7 +23,9 @@ describe('Sophia wheel animation eligibility', () => {
   });
 
   it('uses residual tangential speed on a surface, not held input', () => {
-    expect(shouldAnimateSophiaWheels(true, 1, false, false)).toBe(true);
+    expect(shouldAnimateSophiaWheels(true, 1, false, false)).toBe(false);
+    expect(shouldAnimateSophiaWheels(true, 4.99, true, false)).toBe(false);
+    expect(shouldAnimateSophiaWheels(true, 5, false, false)).toBe(true);
     expect(shouldAnimateSophiaWheels(true, 0, true, false)).toBe(false);
   });
 });
@@ -403,6 +405,7 @@ describe('Sophia geometry and directional mapping', () => {
     expect(updateSophiaTangentialVelocity(0, { left: false, right: true }, false, 0.1, 185)).toBe(80);
     expect(updateSophiaTangentialVelocity(100, { left: false, right: false }, true, 0.1, 185))
       .toBeCloseTo(100 * Math.pow(0.001, 0.1), 8);
+    expect(updateSophiaTangentialVelocity(4, { left: false, right: false }, true, 0.1, 185)).toBe(0);
     expect(updateSophiaTangentialVelocity(180, { left: false, right: true }, false, 0.1, 185)).toBe(185);
   });
 
