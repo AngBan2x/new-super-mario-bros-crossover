@@ -39,6 +39,8 @@ function prepareSophiaForVine(player: HeroEntity): void {
   player.walkFrame = 0;
   player.sophiaWheelTimer = 0;
   player.sophiaBaseBounceTimer = 0;
+  player.sophiaBaseBounceOffsetY = 0;
+  player.sophiaBaseBounceActive = false;
   player.sophiaLandingBounceTimer = 0;
   player.sophiaTurnTimer = 0;
   player.sophiaAimPoseTimer = 0;
@@ -853,6 +855,7 @@ export function damagePlayer(state: GameState, sourceX?: number, forceKill = fal
     p.sophiaLandingBounceTimer = 0.06;
     p.sophiaBaseBounceTimer = 0;
     p.sophiaBaseBounceOffsetY = 0;
+    p.sophiaBaseBounceActive = false;
   }
 
   if (!forceKill && (p.powerTier > 0 || p.hp > 1)) {
@@ -1774,6 +1777,9 @@ export function updatePlayerPhysics(
           p.jumpBufferTimer = 0;
           p.sophiaJumpReleased = false;
           p.sophiaJumpStartTimer = 0.06;
+          p.sophiaBaseBounceActive = false;
+          p.sophiaBaseBounceTimer = 0;
+          p.sophiaBaseBounceOffsetY = 0;
         } else {
           p.jumpBufferTimer = 0;
         }
@@ -2512,6 +2518,7 @@ export function updatePlayerPhysics(
       p.sophiaLandingBounceTimer = 0.06;
       p.sophiaBaseBounceTimer = 0;
       p.sophiaBaseBounceOffsetY = 0;
+      p.sophiaBaseBounceActive = false;
     }
 
     // SophiaWheel is advanced by its own speed-dependent GameLoopTimer.
@@ -2528,18 +2535,31 @@ export function updatePlayerPhysics(
       const shouldAnimateWheels = shouldAnimateSophiaWheels(
         onSophiaSurface, wheelSpeed, airborneWheelInput, p.sophiaHoverEngaged === true
       );
-      if (movingOnSurface && !p.sophiaHovering && (p.sophiaLandingBounceTimer ?? 0) <= 0) {
-        // Sophia.BASE_VERT_TMR alternates BASE_DEF_Y (-4) and BASE_BOUNCE_Y (-2).
+      const canBounceBase = !p.sophiaHovering && (p.sophiaLandingBounceTimer ?? 0) <= 0;
+      if (movingOnSurface && canBounceBase) p.sophiaBaseBounceActive = true;
+      const aimProgress = p.sophiaAimUpProgress ?? (p.aimY < 0 ? 1 : 0);
+      const baseOffset = p.sophiaBaseBounceOffsetY ?? 0;
+      const atBouncePose = baseOffset === 2 &&
+        (aimProgress === 0 || (aimProgress === 1 && directionalInput.up));
+
+      // Airborne checkState() stops BASE_VERT_TMR. On a stationary surface,
+      // it stops only when the base is already at its bounce coordinate; from
+      // neutral it allows one last timer event before stopping on the next tick.
+      if (!onSophiaSurface || (!movingOnSurface && p.sophiaBaseBounceActive && atBouncePose)) {
+        p.sophiaBaseBounceActive = false;
+        p.sophiaBaseBounceTimer = 0;
+        p.sophiaBaseBounceOffsetY = 0;
+      } else if (p.sophiaBaseBounceActive && canBounceBase) {
         const baseDelay = wheelSpeed < 40 ? 0.15 : wheelSpeed < 120 ? 0.125 : 0.1;
         const baseElapsed = (p.sophiaBaseBounceTimer ?? 0) + dt;
-        let baseOffset = p.sophiaBaseBounceOffsetY ?? 0;
+        let nextOffset = baseOffset;
         let baseSteps = Math.floor(baseElapsed / baseDelay);
-        if (shouldAdvanceSophiaBaseBounce(p.sophiaAimUpProgress ?? (p.aimY < 0 ? 1 : 0))) {
-          while (baseSteps-- > 0) baseOffset = baseOffset === 0 ? 2 : 0;
+        if (shouldAdvanceSophiaBaseBounce(aimProgress)) {
+          while (baseSteps-- > 0) nextOffset = nextOffset === 0 ? 2 : 0;
         }
-        p.sophiaBaseBounceOffsetY = baseOffset as 0 | 2;
+        p.sophiaBaseBounceOffsetY = nextOffset as 0 | 2;
         p.sophiaBaseBounceTimer = baseElapsed % baseDelay;
-      } else {
+      } else if (!p.sophiaBaseBounceActive) {
         p.sophiaBaseBounceTimer = 0;
         p.sophiaBaseBounceOffsetY = 0;
       }
@@ -2697,6 +2717,7 @@ export function updatePlayerPhysics(
         p.sophiaTurnTimer = 0;
         p.sophiaBaseBounceTimer = 0;
         p.sophiaBaseBounceOffsetY = 0;
+        p.sophiaBaseBounceActive = false;
         p.sophiaLandingBounceTimer = 0;
         p.sophiaJumpStartTimer = 0;
       }

@@ -1403,6 +1403,8 @@ export function startSophiaWallTransition(
   player.walkFrame = 0;
   player.sophiaWheelTimer = 0;
   player.sophiaBaseBounceTimer = 0;
+  player.sophiaBaseBounceOffsetY = 0;
+  player.sophiaBaseBounceActive = false;
   player.sophiaLandingBounceTimer = 0;
   player.x = startX;
   player.y = startY;

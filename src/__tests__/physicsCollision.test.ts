@@ -2101,6 +2101,53 @@ describe('Sophia oriented jump integration', () => {
     expect(player.standingPlatformY).toBeUndefined();
   });
 
+  it('lets a neutral base-bounce timer finish one final tick after movement stops', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.onGround = true;
+    player.vx = 0;
+    player.sophiaBaseBounceActive = true;
+    player.sophiaBaseBounceTimer = 0.14;
+    player.sophiaBaseBounceOffsetY = 0;
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.02, NOOP_CALLBACKS);
+    expect(player.sophiaBaseBounceActive).toBe(true);
+    expect(player.sophiaBaseBounceOffsetY).toBe(2);
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.016, NOOP_CALLBACKS);
+    expect(player.sophiaBaseBounceActive).toBe(false);
+    expect(player.sophiaBaseBounceOffsetY).toBe(0);
+  });
+
+  it('stops a base-bounce timer immediately when the stationary chassis is already bounced', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.onGround = true;
+    player.vx = 0;
+    player.sophiaBaseBounceActive = true;
+    player.sophiaBaseBounceTimer = 0.05;
+    player.sophiaBaseBounceOffsetY = 2;
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.016, NOOP_CALLBACKS);
+    expect(player.sophiaBaseBounceActive).toBe(false);
+    expect(player.sophiaBaseBounceOffsetY).toBe(0);
+  });
+
+  it('stops the periodic base-bounce timer when Sophia becomes airborne', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.onGround = false;
+    player.sophiaSupport = 'none';
+    player.vy = 100;
+    player.sophiaBaseBounceActive = true;
+    player.sophiaBaseBounceTimer = 0.05;
+    player.sophiaBaseBounceOffsetY = 0;
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.016, NOOP_CALLBACKS);
+    expect(player.sophiaBaseBounceActive).toBe(false);
+    expect(player.sophiaBaseBounceOffsetY).toBe(0);
+  });
+
   it('starts the original 60ms +4px chassis bounce when Sophia lands', () => {
     const state = createTestState('sophia');
     const player = state.player;
