@@ -315,3 +315,8 @@ Se completó la secuencia omitida de `activateAttachToWall()`: tras cambiar de o
 ### Contacto inmediato con pared opuesta: paridad de la secuencia AS3
 
 `activateAttachToWall()` no termina al cambiar de orientación: el original vuelve a ejecutar `checkWallsForClimb(true, true)` antes de remapear los botones y después llama `landOnGround()`. El port ahora reproduce esa evaluación usando el mapeo de entrada anterior, permite la comprobación con velocidad cero, bloquea transiciones encadenadas y aplica la limpieza del salto junto con el rebote de aterrizaje de 60 ms. La corrección cubre tanto bloques como plataformas móviles. Regresión integrada con entrada activa durante el contacto. Suite: 8 archivos, 368/368 pruebas; lint, build y `git diff --check` correctos. Bundle principal 503.99 kB (gzip 148.75 kB), advertencia de Vite conocida. Commit `f502b0a` publicado.
+
+
+### Adherencia a plataforma lateral: velocidad tangencial
+
+El cotejo de `activateAttachToWall()` confirmó que la velocidad tangencial se restaura solo para `Ground` normal; cuando el destino es `Platform`, `wallTransStart()` deja `vx/vy` en cero y el callback no restaura `lastVy`. El port conservaba `vy` también en plataformas. Se corrigió la excepción y se añadió prueba unitaria. Validación: 8 archivos, 369/369 pruebas; TypeScript, build y diff check correctos. Bundle 504.00 kB con aviso de Vite. Commit `1495748` publicado.

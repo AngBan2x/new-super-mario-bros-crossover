@@ -131,3 +131,7 @@ La comparación de `Sophia.activateAttachToWall()` (AS3) con `resolveSophiaSideC
 Se añadió la secuencia equivalente para contactos con bloques y plataformas móviles. La prueba de integración fuerza la entrada durante el cambio de pared y verifica la orientación final, el rebote, la limpieza del objetivo de salto y que no se encadene otra transición. No se modificó el cálculo general de movimiento tangencial.
 
 Validación: suite completa 8 archivos, 368/368 pruebas; `npm run lint`, build de producción y `git diff --check` correctos. El bundle principal es 503.99 kB (gzip 148.75 kB), con la advertencia conocida de Vite por superar 500 kB. Commit `f502b0a` publicado en `gpt/web-port`.
+
+### Plataforma lateral: velocidad normal al adherirse
+
+`activateAttachToWall()` conserva `lastVy` al engancharse a un bloque normal, pero no lo restaura cuando el `Ground` destino es una `Platform`: `wallTransStart()` ya había puesto ambas velocidades a cero. El port preservaba `vy` también para plataformas. Ahora `attachSophiaToSurfaceImmediately()` distingue ese caso y deja `vy=0` en la plataforma, manteniendo la velocidad tangencial en contactos con bloques. Regresión unitaria añadida. Validación: suite completa 8 archivos, 369/369; TypeScript, build y diff check correctos. Bundle 504.00 kB; aviso de chunk de Vite sigue siendo no bloqueante. Commit `1495748` publicado.
