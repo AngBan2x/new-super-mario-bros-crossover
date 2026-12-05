@@ -156,3 +156,9 @@ No se sustituyen los sonidos ausentes por muestras de 1.2.03 ni por tonos sintet
 La ruta normal `wallTransEnd()` no pasa por `activateAttachToWall()`: `attachToWall()` reconstruye `sophiaScaleX` a partir del `scaleX` de display que conserva la superficie de origen y del `revScaleX` destino. Por tanto, el facing final depende de ambos extremos, no solo del destino. El port ahora calcula `facingFinal = facingOrigen × signo(reverseOrigen) × signo(reverseDestino)` al finalizar `finishSophiaWallTransitionOffset()` y actualiza tanto `sophiaScaleX` como `facing`.
 
 Se añadieron pruebas para las ocho transiciones adyacentes válidas (suelo/techo ↔ paredes izquierda/derecha), con ambos signos de facing inicial. Esto evita aplicar la regla de adherencia inmediata al final de una transición temporizada. Validación: 8 archivos, 377/377 pruebas; `npm run lint`, build y `git diff --check` correctos. Bundle principal 504.05 kB (gzip 148.77 kB), con aviso Vite >500 kB. Commit `e762c04` publicado.
+
+## Dirección de giro al alcanzar el borde de una plataforma desde una pared
+
+La comparación de la rama vertical de `Sophia.checkWallsForClimb()` encontró que el port tenía invertidos los destinos del giro desde una plataforma lateral. El original ejecuta `wallTransStart(attachedToPlatform, WALL_BOTTOM_STR, true)` para `sophiaLftBtn` (destino suelo) y `WALL_TOP_STR` para `sophiaRhtBtn` (destino techo). Como `mapSophiaDirectionalInput()` ya entrega los botones locales, `getSophiaWallPlatformTransition()` debe mapear `left → floor` y `right → ceiling`.
+
+Se corrigió la tabla y se actualizaron sus pruebas. La rama horizontal de borde de plataforma fue cotejada por separado y mantiene el mapeo AS3: desde suelo usa Abajo para girar; desde techo usa el botón tangencial correspondiente al sentido de movimiento. Validación completa: 8 archivos, 377/377 pruebas; lint, build y diff check correctos. Bundle principal 504.05 kB (gzip 148.76 kB). Commit `c42c25e` publicado.

@@ -332,3 +332,8 @@ El AS3 reproduce `SophiaJumpSnd`, `SophiaLandSnd` y `SophiaHoverSnd`; el port to
 ### Actualización de paridad de facing tras revisar ambos callbacks AS3
 
 Se separaron las dos rutas que inicialmente se habían tratado como una sola: `activateAttachToWall()` (adherencia inmediata, doble transformación que conserva facing) y `wallTransEnd()` (transición temporizada, reconstruye `sophiaScaleX` desde el `scaleX` previo y `revScaleX` destino). Se corrigió `finishSophiaWallTransitionOffset()` y se añadieron pruebas de las ocho transiciones adyacentes válidas con facing ±1. Resultado actual: 8 archivos, 377/377 pruebas; TypeScript, build y diff check correctos. Bundle 504.05 kB. Commit `e762c04` publicado.
+
+
+### Corrección de giro desde plataforma lateral
+
+Se corrigió un mapeo invertido en `getSophiaWallPlatformTransition()`: en el original AS3, `sophiaLftBtn` inicia `WALL_BOTTOM_STR` (suelo) y `sophiaRhtBtn` inicia `WALL_TOP_STR` (techo). El port ahora usa `left → floor` y `right → ceiling`, manteniendo la conversión de botones locales según la orientación de pared. Suite completa: 8 archivos, 377/377 pruebas; lint, build y diff check correctos. Bundle 504.05 kB. Commit `c42c25e` publicado.
