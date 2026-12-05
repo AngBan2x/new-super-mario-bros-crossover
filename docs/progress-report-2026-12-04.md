@@ -302,9 +302,11 @@ Revalidated the four surface detach transforms against `Sophia.detachFromWall()`
 Se implementó la guarda omitida de `Sophia.wallTransStart()` para transiciones hacia `WALL_TOP_STR`: se rechazan los bloques cuyo borde inferior coincide con `SCREEN_HEIGHT` y aquellos cuyo borde derecho, transformado con `cameraX`, queda fuera de `SCREEN_WIDTH`. La misma regla se aplica a bloques de cuadrícula y plataformas móviles. Se añadieron cuatro regresiones para límites inferior/derecho, igualdad en el borde visible y desplazamiento de cámara. Validación final: suite completa 8 archivos, 367/367 pruebas; `npm run lint`, build de producción y `git diff --check` correctos. Build conserva la advertencia Vite del bundle principal de 503.55 kB. Commit `4ce94c7` publicado en `gpt/web-port`.
 
 
-## Adherencia inmediata: corrección del facing lógico según orientación
+## Facing lógico en adherencia inmediata y transición temporizada
 
-La comparación de `activateAttachToWall()` y `attachToWall()` con `attachSophiaToSurfaceImmediately()` detectó que el port invertía siempre `sophiaScaleX`. En AS3, el resultado depende de `revScaleX` del destino: al adherirse a pared izquierda se invierte el facing lógico; al adherirse a pared derecha o techo se conserva. Se corrigió esa transformación y se añadieron regresiones para los tres destinos. Suite completa: 8 archivos, 368/368 pruebas; `npm run lint`, build de producción y `git diff --check` correctos. El bundle principal queda en 503.56 kB y mantiene la advertencia conocida de Vite. Commit `a1fcfed` publicado.
+La revisión posterior de `activateAttachToWall()` corrigió una interpretación inicial: en la adherencia inmediata, `attachToWall()` aplica `revScaleX` y `activateAttachToWall()` invierte de nuevo `sophiaScaleX`; el resultado neto conserva el facing lógico para los destinos válidos. En cambio, la transición temporizada termina en `wallTransEnd()` sin esa inversión adicional. Ahí el facing final se reconstruye desde el signo de display de la superficie de origen y el `revScaleX` destino. `finishSophiaWallTransitionOffset()` ahora reproduce esa fórmula y sincroniza `facing`/`sophiaScaleX`.
+
+Se añadieron regresiones para las ocho transiciones válidas, ambos signos de facing, y ambas direcciones de adherencia inmediata entre paredes. Esta corrección supersede la primera interpretación publicada en `a1fcfed`. Suite completa: 8 archivos, 377/377 pruebas; lint, build y `git diff --check` correctos. Bundle principal 504.05 kB (gzip 148.77 kB), advertencia Vite >500 kB. Commit `e762c04` publicado.
 
 
 ## Adherencia inmediata a pared: reprobe y aterrizaje AS3
@@ -325,3 +327,8 @@ El cotejo de `activateAttachToWall()` confirmó que la velocidad tangencial se r
 ### Auditoría de audio Sophia: brecha de recursos confirmada
 
 El AS3 reproduce `SophiaJumpSnd`, `SophiaLandSnd` y `SophiaHoverSnd`; el port todavía usa el cue genérico `jump` y no dispone de cues propios de aterrizaje/hover. El SWF 3.1.21 entregado no contiene tags de sonido y el offline 4.0 no exporta sonidos Sophia. El SWF 1.2.03 sí contiene esas muestras, pero no se ha demostrado que sean las de la versión objetivo. Se documentó la brecha y se evitó importar audio de una versión distinta sin evidencia de equivalencia. Bloqueo: recuperar `SmbcSounds.swf`/muestras de la versión exacta antes de corregir audio con fidelidad.
+
+
+### Actualización de paridad de facing tras revisar ambos callbacks AS3
+
+Se separaron las dos rutas que inicialmente se habían tratado como una sola: `activateAttachToWall()` (adherencia inmediata, doble transformación que conserva facing) y `wallTransEnd()` (transición temporizada, reconstruye `sophiaScaleX` desde el `scaleX` previo y `revScaleX` destino). Se corrigió `finishSophiaWallTransitionOffset()` y se añadieron pruebas de las ocho transiciones adyacentes válidas con facing ±1. Resultado actual: 8 archivos, 377/377 pruebas; TypeScript, build y diff check correctos. Bundle 504.05 kB. Commit `e762c04` publicado.

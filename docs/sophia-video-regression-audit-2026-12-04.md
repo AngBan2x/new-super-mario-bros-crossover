@@ -106,11 +106,9 @@ En estas rutas concretas, los valores temporales y desplazamientos implementados
 
 ## Corrección: facing lógico al adherirse inmediatamente a otra superficie
 
-La ruta `activateAttachToWall()` de AS3 realiza dos transformaciones consecutivas: `attachToWall()` aplica primero `revScaleX` según la orientación destino y, después, `activateAttachToWall()` invierte `scaleX` y `sophiaScaleX`. El efecto neto es que el facing lógico se invierte al adherirse a `WALL_LEFT` (sin `revScaleX`), pero se conserva al adherirse a `WALL_RIGHT` o `WALL_TOP` (con `revScaleX`).
+La ruta AS3 `activateAttachToWall()` ejecuta `attachToWall()` y después invierte `scaleX` y `sophiaScaleX`. En los destinos válidos de esta ruta (suelo→techo y pared izquierda↔pared derecha), la combinación del `revScaleX` de origen/destino y esa inversión adicional conserva el facing lógico. La implementación inmediata del port ahora conserva `sophiaScaleX` y sincroniza también `facing`; las pruebas cubren ambas direcciones entre paredes y suelo→techo.
 
-`attachSophiaToSurfaceImmediately()` aplicaba antes una inversión incondicional para los tres destinos. Eso invertía indebidamente el facing al engancharse a la pared derecha o al techo, discrepancia que podía manifestarse como marcha/reversa inesperada tras un contacto inmediato. Ahora calcula el resultado según el `reverseScaleX` del destino. Las regresiones de integración verifican el facing conservado en pared derecha y techo; una prueba adicional cubre la inversión al destino pared izquierda.
-
-Validación: suite completa 8 archivos, 368/368 pruebas; `npm run lint` (TypeScript) correcto; `npm run build` correcto; `git diff --check` correcto. Vite conserva el aviso conocido del bundle principal (503.56 kB). Commit `a1fcfed` publicado en `gpt/web-port`.
+La interpretación inicial de este caso, registrada en el commit `a1fcfed`, era incompleta y queda supersedida por la corrección `e762c04`. La corrección distingue expresamente la adherencia inmediata del final de una transición temporizada: sus secuencias AS3 no aplican las mismas transformaciones.
 
 ## Corrección: completar el callback de adherencia inmediata a pared
 
@@ -151,3 +149,10 @@ Se contrastaron las llamadas de `Sophia.as`, los identificadores de `SoundNames.
 ### Decisión
 
 No se sustituyen los sonidos ausentes por muestras de 1.2.03 ni por tonos sintetizados: sin comparar la procedencia/versión de `SmbcSounds.swf`, esa sustitución sería una suposición y no paridad 1:1. El bloque queda documentado como una brecha real de audio, con dependencia del paquete de sonidos exacto de la versión objetivo. Cuando se recupere ese SWF o sus muestras exportadas, se podrán añadir los cues propios de Sophia y pruebas de resolución de assets.
+
+
+## Facing al completar una transición temporizada
+
+La ruta normal `wallTransEnd()` no pasa por `activateAttachToWall()`: `attachToWall()` reconstruye `sophiaScaleX` a partir del `scaleX` de display que conserva la superficie de origen y del `revScaleX` destino. Por tanto, el facing final depende de ambos extremos, no solo del destino. El port ahora calcula `facingFinal = facingOrigen × signo(reverseOrigen) × signo(reverseDestino)` al finalizar `finishSophiaWallTransitionOffset()` y actualiza tanto `sophiaScaleX` como `facing`.
+
+Se añadieron pruebas para las ocho transiciones adyacentes válidas (suelo/techo ↔ paredes izquierda/derecha), con ambos signos de facing inicial. Esto evita aplicar la regla de adherencia inmediata al final de una transición temporizada. Validación: 8 archivos, 377/377 pruebas; `npm run lint`, build y `git diff --check` correctos. Bundle principal 504.05 kB (gzip 148.77 kB), con aviso Vite >500 kB. Commit `e762c04` publicado.
