@@ -1196,7 +1196,9 @@ export function updateProjectiles(state: GameState, dt: number): void {
             for (const hit of tileHits) {
               const tile = state.tiles[hit.row]?.[hit.col];
               if (tile?.kind === 'brick' || tile?.kind === 'qblock') {
-                hitBlockFromBelow(state, hit.col, hit.row, pr.damage > 0);
+                // ProjectileEntity.damage is expressed in 100-point units;
+                // Brick.takeDamage() uses the original DamageValue scale.
+                hitBlockWithProjectile(state, hit.col, hit.row, pr.damage * 100);
                 break;
               }
             }

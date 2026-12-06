@@ -1612,6 +1612,27 @@ describe('SWF hRect hitboxes & collision physics', () => {
       properties: [],
     });
     updateProjectiles(projectileBlockState, 1 / 60);
+    expect(projectileBlockState.tiles[10][8].broken).toBeUndefined();
+    expect(projectileBlockState.tiles[10][8].hitCount).toBe(100);
+    projectileBlockState.projectiles.push({
+      id: 'bill_block_test_second',
+      owner: 'player',
+      kind: 'bill_normal',
+      x: 8 * TILE_SIZE - 4,
+      y: 10 * TILE_SIZE + 16,
+      vx: 0,
+      vy: 0,
+      width: 16,
+      height: 16,
+      damage: 1,
+      facing: 1,
+      age: 0,
+      maxAge: 2,
+      bounces: 0,
+      gravityScale: 0,
+      properties: [],
+    });
+    updateProjectiles(projectileBlockState, 1 / 60);
     expect(projectileBlockState.tiles[10][8].broken).toBe(true);
 
     const itemBlockState = createTestState('bill', 20, 15, 0);
@@ -4144,6 +4165,47 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(brick.kind).toBe('empty');
     expect(brick.broken).toBe(true);
     expect(state.projectiles).toHaveLength(0);
+  });
+
+  it('applies the original 125-point brick threshold to non-Sophia projectiles', () => {
+    const state = createTestState('sophia');
+    const brick = makeTile('brick');
+    state.tiles[5][6] = brick;
+    const shot = (id: string) => ({
+      id, owner: 'player' as const, kind: 'mega_buster' as const,
+      x: 200, y: 176, vx: 450, vy: 0, width: 16, height: 12,
+      damage: 1, facing: 1 as const, age: 0, maxAge: 1, bounces: 0,
+      gravityScale: 0, properties: [],
+    });
+
+    state.projectiles.push(shot('generic-brick-shot-1'));
+    updateProjectiles(state, 1 / 60);
+    expect(brick.kind).toBe('brick');
+    expect(brick.hitCount).toBe(100);
+
+    state.projectiles.push(shot('generic-brick-shot-2'));
+    updateProjectiles(state, 1 / 60);
+    expect(brick.kind).toBe('empty');
+    expect(brick.broken).toBe(true);
+    expect(brick.hitCount).toBe(200);
+  });
+
+  it('releases item-block contents when hit by a generic player projectile', () => {
+    const state = createTestState('sophia');
+    const block = makeTile('qblock', { item: 'UPG_hover', coinsLeft: 1 });
+    state.tiles[5][6] = block;
+    state.projectiles.push({
+      id: 'generic-item-block-shot', owner: 'player', kind: 'mega_buster',
+      x: 200, y: 176, vx: 450, vy: 0, width: 16, height: 12,
+      damage: 1, facing: 1, age: 0, maxAge: 1, bounces: 0,
+      gravityScale: 0, properties: [],
+    });
+
+    updateProjectiles(state, 1 / 60);
+
+    expect(block.kind).toBe('hard');
+    expect(block.used).toBe(true);
+    expect(state.pickups.map(pickup => pickup.kind)).toEqual(['UPG_hover']);
   });
 
   it('lets Triple Missiles damage bricks while preserving their original penetration', () => {
