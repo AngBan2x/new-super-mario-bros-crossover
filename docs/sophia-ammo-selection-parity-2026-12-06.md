@@ -29,3 +29,19 @@ El port estaba asignando incondicionalmente `p.subWeapon = weapon` al recoger ca
 - `src/com/smbc/characters/Sophia.as`, `hitPickup()` y `updSubWeapon()`.
 - `src/com/smbc/characters/Character.as`, `increaseAmmoByValue()` y `setAmmo()`.
 - Port web: `src/engine/combat.ts` (`updateSophiaSubWeapon`) y `src/engine/sophia.ts` (`getSophiaSelectedAmmo`).
+
+## Validación
+
+- `npm test -- --run`: 410 pruebas aprobadas en 9 archivos.
+- `npm run lint`: aprobado (`tsc --noEmit`).
+- `npm run build`: aprobado; bundle JS 508.52 kB minificado (aviso de Vite por superar 500 kB).
+- `git diff --check`: aprobado.
+- Prueba end-to-end con Chromium/Playwright sobre la ruta real de menús y partida, usando `#debug-pickups`: Sophia comenzó con 9 misiles y 3 teledirigidos; `[` dejó 15/3 y seleccionó estándar; `]` dejó 15/5 sin cambiar la selección estándar; al mantener Select (`Tab`, configuración predeterminada) cambió a teledirigido y el HUD mostró `HOM:5`.
+
+## Comportamiento esperado en juego
+
+- `UPG_missile` y `UPG_homingMissile` desbloquean las armas; por sí solos no recargan munición en el original.
+- `REG_missileAmmo` añade 6 misiles estándar; `REG_homingMissileAmmo` añade 2 teledirigidos.
+- El HUD muestra solo la reserva del misil seleccionado. Select (`Tab` por defecto, configurable en Options > Controls) alterna entre ambos cuando los dos están desbloqueados. Por ello, recoger munición del misil no seleccionado aumenta su reserva, pero no cambia la cifra visible hasta seleccionarlo.
+
+La prueba de navegador cubrió el flujo de teclado de depuración y la selección del arma; no sustituye una validación manual con el teclado físico del usuario.
