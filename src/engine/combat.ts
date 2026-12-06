@@ -1314,23 +1314,14 @@ export function updateProjectiles(state: GameState, dt: number): void {
 function triggerBombExplosion(state: GameState, pr: ProjectileEntity): void {
   spawnExplosion(state, pr.x, pr.y, '#F97316');
   soundManager.playSound('bomb');
-  // Damage nearby enemies & break nearby bricks
+  // Link's bomb and Samus's morph-ball bomb damage enemies, not bricks.
+  // The original LinkProjectile explicitly ignores bricks, including during
+  // its explosion; SamusBomb only registers character/enemy hit targets.
   const radius = 56;
   for (const en of state.enemies) {
     if (en.state === 'dead') continue;
     if (Math.hypot(en.x - pr.x, en.y - en.height / 2 - pr.y) < radius) {
       damageEnemy(state, en, pr.damage, ['explosive', 'pierce_armor'], pr.x);
-    }
-  }
-  const c0 = Math.floor((pr.x - 32) / TILE_SIZE);
-  const c1 = Math.floor((pr.x + 32) / TILE_SIZE);
-  const r0 = Math.floor((pr.y - 32) / TILE_SIZE);
-  const r1 = Math.floor((pr.y + 32) / TILE_SIZE);
-  for (let r = r0; r <= r1; r++) {
-    for (let c = c0; c <= c1; c++) {
-      if (state.tiles[r]?.[c]?.kind === 'brick') {
-        hitBlockFromBelow(state, c, r, true);
-      }
     }
   }
 }

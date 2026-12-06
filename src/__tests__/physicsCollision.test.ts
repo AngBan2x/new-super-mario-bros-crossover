@@ -1552,6 +1552,34 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(shell.height).toBe(28);
   });
 
+  it.each(['link_bomb', 'morph_bomb'] as const)('%s explosions damage enemies without damaging bricks or item blocks', kind => {
+    const state = createTestState('mario', 20, 15, 0);
+    const brick = makeTile('brick');
+    const itemBlock = makeTile('qblock', { item: 'Mushroom', coinsLeft: 1 });
+    state.tiles[5][5] = brick;
+    state.tiles[5][6] = itemBlock;
+    const enemy = makeEnemy('goomba', 5 * TILE_SIZE + 16, 5 * TILE_SIZE + 16);
+    state.enemies.push(enemy);
+    state.projectiles.push({
+      id: `${kind}-explosion-parity`, owner: 'player', kind,
+      x: 5 * TILE_SIZE + 16, y: 5 * TILE_SIZE + 16,
+      vx: 0, vy: 0, width: 22, height: 22, damage: 4,
+      facing: 1, age: 0.99, maxAge: 1, bounces: 0,
+      gravityScale: 0, properties: ['explosive', 'pierce_armor'],
+    });
+
+    updateProjectiles(state, 0.02);
+
+    expect(brick.kind).toBe('brick');
+    expect(brick.broken).toBeFalsy();
+    expect(brick.hitCount ?? 0).toBe(0);
+    expect(itemBlock.kind).toBe('qblock');
+    expect(itemBlock.used).toBeFalsy();
+    expect(itemBlock.coinsLeft).toBe(1);
+    expect(state.pickups).toHaveLength(0);
+    expect(enemy.hp).toBeLessThan(enemy.maxHp);
+  });
+
   it('lets a kicked Koopa shell activate an item block just like the original Brick subclass collision', () => {
     const state = createTestState('mario', 20, 15, 0);
     const shell = makeEnemy('koopa_green', 9 * TILE_SIZE + 18, 14 * TILE_SIZE);
