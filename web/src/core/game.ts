@@ -221,7 +221,7 @@ export class Game {
     this.state.addPoints(points);
     pole.activate();
     const pop = new ScorePop(points, pole.x + 6, pole.scoreTextY(), true); pop.tracksFlag = true; this.world.add(pop);
-    m.startFlagSlide(pole.x - 6, FLAG_DROP_SPEED);
+    m.startFlagSlide(pole.x, FLAG_DROP_SPEED); // MarioBase.slideDownFlagPole: nx = flagPole.hMidX (Character alone used hLft)
   }
 
   /**

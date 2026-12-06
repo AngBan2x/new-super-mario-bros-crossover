@@ -29,8 +29,9 @@ const JUMP_HEIGHT_MIN = 38;
 
 /** Cajas de colision (HRect del atlas, MarioMc): chico stand_1, grande stand_2, agachado crouch_2. */
 export interface HitSize { w: number; h: number }
-/** Character.STUCK_IN_WALL_SHIFT: px per frame Mario is pushed out when stuck inside solid tiles. */
+/** Character.STUCK_IN_WALL_SHIFT: px per FRAME Mario is pushed out when stuck inside solid tiles. The original runs at 30 fps by default (FRAME_RATE_LOCKED), so this is 90 px/s. */
 const STUCK_IN_WALL_SHIFT = 3;
+const ORIGINAL_FPS = 30;
 
 export const DEFAULT_HITBOXES: Record<'small' | 'big' | 'crouch', HitSize> = {
   small: { w: 26, h: 30 }, big: { w: 26, h: 56 }, crouch: { w: 26, h: 30 },
@@ -174,7 +175,8 @@ export class Mario {
   /** Releases Mario from the pole: gravity applies again. */
   endFlagSlide(): void { if (this.phase === 'flagSlide') { this.phase = 'normal'; this.vy = 0; } }
   /** Stops the slide in place (the pole's flag reached the bottom before Mario did). */
-  holdOnPole(): void { if (this.phase === 'flagSlide') this.vy = 0; }
+  // FlagPole.stopFlagPoleSlide -> MarioBase: vy = 0, scaleX = -scaleX (he faces left) and the frame is locked on climbStart.
+  holdOnPole(): void { if (this.phase === 'flagSlide') { this.vy = 0; this.facing = -1; } }
 
   /** Recibe un golpe: grande -> chico (con animacion e invulnerabilidad); chico -> muere. */
   hit(): void {
@@ -247,7 +249,7 @@ export class Mario {
     // vx = vy = 0 and is shifted STUCK_IN_WALL_SHIFT = 3 px per frame against the direction he faces until he is free.
     if (this.power === 'big' && !this.crouching && this.overlaps(this.x, this.y)) {
       this.vx = 0; this.vy = 0; this.jumpRise = false;
-      this.x += this.facing > 0 ? -STUCK_IN_WALL_SHIFT : STUCK_IN_WALL_SHIFT;
+      this.x += (this.facing > 0 ? -1 : 1) * STUCK_IN_WALL_SHIFT * ORIGINAL_FPS * dt;
       return;
     }
     if (this.crouching && this.onGround) inp = { ...inp, left: false, right: false };

@@ -62,6 +62,7 @@ export class MarioSprite {
   }
 
   /** Reglas por skin del original (MarioBase.setCurrentBmdSkin): se llama al crear y al cambiar de skin. */
+  private climbPhase = 0;
   refresh(): void {
     const a = this.atlas, empty = (l: string) => {
       const i = a.indexOf(CLIP, l); return i < 0 || a.frameIsEmpty(CLIP, i, MarioSprite.FEATHER_LAYER);
@@ -100,7 +101,8 @@ export class MarioSprite {
     const m = this.mario, a = this.atlas, suf = m.power === 'big' ? '_2' : '_1';
     const by = (l: string) => { const i = a.indexOf(CLIP, l); return i >= 0 ? i : a.indexOf(CLIP, `stand${suf}`); };
     if (m.phase === 'dying') return by('die_1');
-    if (m.phase === 'flagSlide') return by(`climbStart${suf}`);
+    // Sliding: climbStart/climbEnd alternate every FLAG_POLE_SLIDE_ANIM_TMR (ANIM_MIN_FAST) while moving; stopped, the frame is locked on climbStart.
+    if (m.phase === 'flagSlide') return by(m.vy !== 0 && Math.floor(this.climbPhase) % 2 === 1 ? `climbEnd${suf}` : `climbStart${suf}`);
     if (m.phase === 'pipe') return m.pipeMode === 'enterH' ? by(`walk-${(Math.floor(this.walkPhase) % this.walkLen) + 1}${suf}`) : this.pipePose(suf);
     if (m.phase === 'growing') {
       const [s, e] = this.growRange;
@@ -121,6 +123,9 @@ export class MarioSprite {
     }
     const throwing = m.fire && m.shootTime > 0;
     if (m.skidding) return by(`skid${suf}`);
+    // MarioBase.setCurrentBmdSkin: singleFirePowerFrame = skinNum != 0. Only the NES skin has walkShoot-N frames; every other skin shows the single
+    // `shoot` frame while shooting, even when walking (their walkShoot slots are empty: Mario vanished).
+    if (throwing && this.skin !== 0) return by('shoot_2');
     if (Math.abs(m.vx) < 1) return by(throwing ? 'shoot_2' : `stand${suf}`);
     if (throwing) { const w = a.indexOf(CLIP, `walkShoot-${(Math.floor(this.walkPhase) % this.walkLen) + 1}_2`); if (w >= 0) return w; }
     return by(`walk-${(Math.floor(this.walkPhase) % this.walkLen) + 1}${suf}`);
@@ -128,6 +133,7 @@ export class MarioSprite {
 
   update(dt: number): void {
     const m = this.mario;
+    if (m.phase === 'flagSlide') { if (m.vy !== 0) this.climbPhase += dt * 1000 / timerPeriod(DEL.MIN_FAST); } else this.climbPhase = 0;
     if (m.phase === 'normal' && m.onGround && Math.abs(m.vx) >= 1) this.walkPhase += dt / walkFrameTime(Math.abs(m.vx), this.skin);
     else if (m.phase === 'pipe' && m.pipeMode === 'enterH') this.walkPhase += dt / walkFrameTime(PIPE_WALK_VX, this.skin); // walks into a horizontal pipe
     else if (!m.onGround || Math.abs(m.vx) < 1) this.walkPhase = 0;

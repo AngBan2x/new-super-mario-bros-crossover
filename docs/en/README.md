@@ -6,7 +6,7 @@ Index. The main rule (keep these documents up to date in the same commit as each
 
 | Folder | Contents |
 |---|---|
-| [`process/`](process/) | Development rules, pre-commit checklist, verification, git, assets and legality. |
+| [`process/`](process/) | Development rules, pre-commit checklist, verification, git, assets and legality. Details to review after the 1:1 port: [`POST_PORT_REVIEW.md`](process/POST_PORT_REVIEW.md). |
 | [`guide/`](guide/) | How to prepare assets, run, controls and debug keys/parameters ([`RUNNING.md`](guide/RUNNING.md)). |
 | [`architecture/`](architecture/) | Stack and timing decisions, asset pipeline, AS3 -> TS map, phase status and backlog ([`ARCHITECTURE.md`](architecture/ARCHITECTURE.md)); cross-cutting decisions such as [`I18N.md`](architecture/I18N.md). |
 | [`phases/`](phases/) | One folder per phase with its plan/status and, if needed, its problem log. |

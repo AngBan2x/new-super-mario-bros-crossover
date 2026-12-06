@@ -4,7 +4,7 @@ Indice. La regla principal (mantener estos documentos al dia en el mismo commit 
 
 | Carpeta | Contenido |
 |---|---|
-| [`process/`](process/) | Reglas de desarrollo, lista de comprobacion antes de commitear, verificacion, git, assets y legalidad. |
+| [`process/`](process/) | Reglas de desarrollo, lista de comprobacion antes de commitear, verificacion, git, assets y legalidad. Detalles por revisar tras el port 1:1: [`POST_PORT_REVIEW.md`](process/POST_PORT_REVIEW.md). |
 | [`guide/`](guide/) | Como preparar assets, ejecutar, controles y teclas/parametros de depuracion ([`RUNNING.md`](guide/RUNNING.md)). |
 | [`architecture/`](architecture/) | Decisiones de stack y tiempo, pipeline de assets, mapa AS3 -> TS, estado de las fases y backlog ([`ARCHITECTURE.md`](architecture/ARCHITECTURE.md)); decisiones transversales como [`I18N.md`](architecture/I18N.md). |
 | [`phases/`](phases/) | Una carpeta por fase con su plan/estado y, si hace falta, su registro de problemas. |

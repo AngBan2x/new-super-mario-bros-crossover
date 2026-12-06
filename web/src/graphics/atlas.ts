@@ -8,7 +8,9 @@ import type { RawImage } from '../core/png.ts';
  *   Por eso cada hoja se reescala x2 (sin suavizado) al cargarla y los recortes usan las coordenadas del atlas tal cual.
  * - Los frames con varias capas (p. ej. Mario grande) se componen en un canvas la primera vez que se piden.
  */
-export interface AtlasLayer { srcX: number; srcY: number; w: number; h: number; offX: number; offY: number; sheet: number }
+import { normalizeFlips } from './atlasFlip.ts';
+
+export interface AtlasLayer { srcX: number; srcY: number; w: number; h: number; offX: number; offY: number; sheet: number; flipX?: boolean; flipY?: boolean }
 export interface AtlasBox { kind: 'hit' | 'hit2' | 'attack'; x: number; y: number; w: number; h: number }
 export interface AtlasFrame { label: string | null; layers: AtlasLayer[]; boxes: AtlasBox[] }
 export interface AtlasData { clips: Record<string, { frames: AtlasFrame[] }> }
@@ -33,7 +35,7 @@ export class Atlas {
   private raws: Partial<Record<SheetName, RawImage>> = {};
 
   constructor(scene: Phaser.Scene, data: AtlasData, sheets: Record<SheetName, string>, shift: Atlas['shift'] = {}) {
-    this.scene = scene; this.data = data; this.shift = shift;
+    this.scene = scene; this.data = normalizeFlips(data); this.shift = shift;
     for (const name of Object.keys(sheets) as SheetName[]) this.scaleSheet(name, sheets[name]);
     for (const [clip, v] of Object.entries(data.clips)) {
       const m = new Map<string, number>();
@@ -96,7 +98,7 @@ export class Atlas {
     const f = this.frameData(clip, index);
     const layers = f ? f.layers.filter((_, i) => !dropLayers.includes(i)) : [];
     let out: Sprite | null = null;
-    if (layers.length > 0) out = layers.length === 1 ? this.single(key, layers[0]!) : this.composite(key, layers);
+    if (layers.length > 0) out = layers.length === 1 && !layers[0]!.flipX && !layers[0]!.flipY ? this.single(key, layers[0]!) : this.composite(key, layers);
     this.cache.set(key, out);
     return out;
   }
@@ -171,7 +173,13 @@ export class Atlas {
     const tex = this.scene.textures.createCanvas(cid, w, h)!; const ctx = tex.getContext();
     for (const l of ls) {
       const r = this.region(l); const img = this.scene.textures.get(r.tex).getSourceImage() as HTMLCanvasElement;
-      ctx.drawImage(img, r.x, r.y, r.w, r.h, Math.round(l.offX - x0), Math.round(l.offY - y0), r.w, r.h);
+      const dx = Math.round(l.offX - x0), dy = Math.round(l.offY - y0);
+      if (l.flipX || l.flipY) {
+        ctx.save();
+        ctx.translate(l.flipX ? dx + r.w : dx, l.flipY ? dy + r.h : dy); ctx.scale(l.flipX ? -1 : 1, l.flipY ? -1 : 1);
+        ctx.drawImage(img, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
+        ctx.restore();
+      } else ctx.drawImage(img, r.x, r.y, r.w, r.h, dx, dy, r.w, r.h);
     }
     tex.refresh();
     return { tex: `comp:${key}`, frame: '__BASE', offX: x0, offY: y0, w, h };
