@@ -4211,6 +4211,51 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(pickup.emergeTimer).toBe(0);
   });
 
+  it('only affects enemies actually standing on the block, not enemies passing above it', () => {
+    const state = createTestState('mario');
+    const block = makeTile('qblock', { item: 'Coin', coinsLeft: 1 });
+    state.tiles[5][6] = block;
+    state.player.x = 64;
+    const standing = makeEnemy('goomba', 6 * TILE_SIZE + 16, 5 * TILE_SIZE);
+    const airborne = makeEnemy('goomba', 6 * TILE_SIZE + 16, 5 * TILE_SIZE - 8);
+    airborne.vy = 40;
+    state.enemies.push(standing, airborne);
+
+    hitBlockFromBelow(state, 6, 5, false);
+
+    expect(standing.state).toBe('dead');
+    expect(standing.vy).toBe(-200);
+    expect(standing.vx).toBe(100);
+    expect(state.effects.some(effect => effect.kind === 'star_burst')).toBe(true);
+    expect(state.effects.some(effect => effect.kind === 'text' && effect.text === '100')).toBe(true);
+    expect(airborne.state).toBe('active');
+    expect(airborne.hp).toBe(1);
+  });
+
+  it('uses enemy-specific Brick.gBounceHit reactions for hazards and Koopas', () => {
+    const state = createTestState('mario');
+    const block = makeTile('qblock', { item: 'Coin', coinsLeft: 1 });
+    state.tiles[5][6] = block;
+    state.player.x = 64;
+    const spiny = makeEnemy('spiny', 6 * TILE_SIZE + 16, 5 * TILE_SIZE);
+    const koopa = makeEnemy('koopa_green', 6 * TILE_SIZE + 16, 5 * TILE_SIZE);
+    const crab = makeEnemy('crab', 6 * TILE_SIZE + 16, 5 * TILE_SIZE);
+    crab.vx = -65;
+    state.enemies.push(spiny, koopa, crab);
+
+    hitBlockFromBelow(state, 6, 5, false);
+
+    expect(spiny.state).toBe('active');
+    expect(spiny.vy).toBe(-350);
+    expect(spiny.gravity).toBe(1500);
+    expect(koopa.state).toBe('shell');
+    expect(koopa.height).toBe(getEnemyDimensions('koopa_green').shellHeight);
+    expect(koopa.stateTimer).toBeCloseTo(4.95);
+    expect(koopa.vy).toBe(-350);
+    expect(crab.angry).toBe(true);
+    expect(Math.abs(crab.vx)).toBeCloseTo(65 * 1.66);
+  });
+
   it('uses the original 150px/s impulse and 1000px/s² gravity for block bounce', () => {
     const state = createTestState('mario');
     const block = makeTile('qblock', { item: 'Coin', coinsLeft: 1 });

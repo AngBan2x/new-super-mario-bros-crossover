@@ -812,6 +812,7 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number): void {
   }
 
   if (en.state === 'shell') {
+    en.x += en.vx * dt;
     en.stateTimer -= dt;
     if (en.stateTimer <= 0) {
       const dim = getEnemyDimensions(en.kind);
@@ -862,7 +863,7 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number): void {
   }
 
   if (en.gravityAffected) {
-    en.vy = Math.min(620, en.vy + 1180 * dt);
+    en.vy = Math.min(620, en.vy + (en.gravity ?? 1180) * dt);
     en.y += en.vy * dt;
     const footRow = Math.floor(en.y / TILE_SIZE);
     const col = Math.floor(en.x / TILE_SIZE);

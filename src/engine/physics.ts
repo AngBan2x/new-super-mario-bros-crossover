@@ -18,7 +18,7 @@ import {
 } from './effects';
 import { InputSnapshot, isJustPressed } from './input';
 import { cancelSophiaWallTransition, detachSophiaFromCeiling, detachSophiaFromSurface, setSophiaGeometry, attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, canSophiaTransitionToCeilingWithinViewport, evaluateSophiaGroundContact, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaVerticalWallClimb, getSophiaGeometry, getSophiaWheelFrameDelay, shouldAdvanceSophiaBaseBounce, shouldAnimateSophiaWheels, getSophiaWorldHitbox, getSophiaWallJumpMotion, getSophiaWallPlatformTransition, mapSophiaDirectionalInput, SOPHIA_MAIN_HITBOX_LOCAL, startSophiaWallTransition, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
-import { nextUid } from './levels';
+import { getEnemyDimensions, nextUid } from './levels';
 
 export interface PhysicsCallbacks {
   onChangeArea: (destAreaId: string, pipeNum: number) => void;
@@ -819,17 +819,68 @@ function hitEnemiesAboveBlock(state: GameState, col: number, row: number): void 
   const blockLeft = col * TILE_SIZE;
   const blockRight = blockLeft + TILE_SIZE;
   const blockTop = row * TILE_SIZE;
+  const blockCenter = blockLeft + TILE_SIZE / 2;
+
   for (const enemy of state.enemies) {
-    if (enemy.state === 'dead' || enemy.state === 'squished') continue;
-    if (enemy.x + enemy.width / 2 > blockLeft && enemy.x - enemy.width / 2 < blockRight && Math.abs(enemy.y - blockTop) < 10) {
-      enemy.vy = -260;
-      enemy.hp = 0;
-      enemy.state = 'dead';
-      enemy.stateTimer = 0.8;
+    // Brick.BOUNCE_HIT_DCT contains only objects actually standing on this
+    // ground piece. Being nearby or passing above it is not sufficient.
+    const standingOnThisBlock =
+      enemy.state !== 'dead' && enemy.state !== 'squished' &&
+      enemy.vy === 0 && Math.abs(enemy.y - blockTop) < 0.01 &&
+      enemy.x + enemy.width / 2 > blockLeft &&
+      enemy.x - enemy.width / 2 < blockRight;
+    if (!standingOnThisBlock) continue;
+
+    const bounceEnemy =
+      enemy.kind === 'fire_enemy' || enemy.kind === 'spiketop' ||
+      enemy.kind === 'spiny' || enemy.kind === 'barrel' || enemy.kind === 'crab' ||
+      enemy.kind === 'koopa_green' || enemy.kind === 'koopa_red' ||
+      enemy.kind === 'parakoopa_green' || enemy.kind === 'parakoopa_green_horiz' ||
+      enemy.kind === 'parakoopa_red';
+
+    if (bounceEnemy) {
+      // FireEnemy, SpikeTop, Spiney, Barrel, Crab and KoopaGreen override
+      // Enemy.gBounceHit() with the same 350 / 1500 bounce physics.
+      enemy.vy = -350;
+      enemy.gravity = 1500;
       enemy.gravityAffected = true;
-      soundManager.playSound('kick');
-      spawnScoreEffect(state, enemy.x, enemy.y - 24, enemy.scoreValue);
+      enemy.facing = enemy.vx >= 0 ? 1 : -1;
+
+      if (enemy.kind === 'koopa_green' || enemy.kind === 'koopa_red' ||
+          enemy.kind === 'parakoopa_green' || enemy.kind === 'parakoopa_green_horiz' ||
+          enemy.kind === 'parakoopa_red') {
+        const dim = getEnemyDimensions(enemy.kind);
+        enemy.vx = enemy.x < blockCenter ? -65 : 65;
+        enemy.facing = enemy.vx >= 0 ? 1 : -1;
+        enemy.state = 'shell';
+        enemy.height = dim.shellHeight ?? 26;
+        enemy.stateTimer = 4.95; // 3800 + 900 + 250ms original shell timers.
+      } else if (enemy.kind === 'crab' && !enemy.angry && enemy.frozenTimer <= 0) {
+        enemy.angry = true;
+        enemy.vx = (enemy.x < blockCenter ? -1 : 1) * Math.abs(enemy.vx) * 1.66;
+        if (state.player.x < enemy.x) enemy.vx = -Math.abs(enemy.vx);
+        else enemy.vx = Math.abs(enemy.vx);
+        enemy.facing = enemy.vx >= 0 ? 1 : -1;
+      } else if (enemy.x < blockCenter) {
+        enemy.vx = -enemy.vx;
+        enemy.facing = enemy.vx >= 0 ? 1 : -1;
+      }
+      continue;
     }
+
+    // Enemy.gBounceHit(): score, TYPE_BELOW StarBurst and normal death.
+    const scoreBelow = enemy.kind === 'bowser' || enemy.kind === 'bowser_fake' ? 5000
+      : enemy.kind === 'hammer_bro' || enemy.kind === 'hammer_bro_chase' ? 1000
+      : enemy.kind === 'bullet_bill' ? 200 : 100;
+    enemy.vy = -200;
+    enemy.vx = state.player.x > enemy.x ? -100 : 100;
+    enemy.hp = 0;
+    enemy.state = 'dead';
+    enemy.stateTimer = 0.8;
+    enemy.gravityAffected = true;
+    soundManager.playSound('kick');
+    spawnScoreEffect(state, enemy.x, enemy.y - enemy.height - 50, scoreBelow);
+    spawnStarBurst(state, enemy.x, enemy.y - enemy.height / 2);
   }
 }
 

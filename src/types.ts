@@ -590,6 +590,10 @@ export interface EnemyEntity {
   baseY: number;
   winged: boolean;
   gravityAffected: boolean;
+  /** Per-enemy gravity override used by original Brick.gBounceHit reactions. */
+  gravity?: number;
+  /** Crab enters its faster angry state after a block bounce. */
+  angry?: boolean;
   shellSpeed: number;
   shootTimer: number;
   jumpTimer: number;
