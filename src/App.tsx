@@ -7,10 +7,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameCanvas, { LiveRunHud } from './components/GameCanvas';
 import InGameMenus from './components/InGameMenus';
 import LevelEditor from './components/LevelEditor';
-import {
-  DEFAULT_SETTINGS,
-  MAP_SKIN_SETS,
-} from './data/catalog';
+import { CHAR_ORDER, DEFAULT_SETTINGS, MAP_SKIN_SETS } from './data/catalog';
+import { As3MenuAppContext } from './engine/as3Menus';
 import { assets, AssetLoadStatus } from './engine/assets';
 import {
   deleteCustomLevel,
@@ -19,14 +17,17 @@ import {
   saveCustomLevelXml,
 } from './engine/levelData';
 import {
+  applyStatDeltasAndEvaluateUnlocks,
   DEFAULT_GAMEPAD_MAPPINGS,
   DEFAULT_KEY_MAPPINGS,
   loadSavedRunFromStorage,
+  loadStatProgress,
   OptionsReturnTarget,
   pickRandomCharacter,
   resolveEffectiveAudioVolumes,
   SavedRunData,
   saveRunToStorage,
+  saveStatProgress,
   ScreenRoute,
 } from './engine/menuState';
 import {
@@ -37,6 +38,8 @@ import {
   GameSettingsState,
   GameState,
   ParsedLevel,
+  StatDelta,
+  StatProgressState,
 } from './types';
 import { soundManager } from './utils/audio';
 import { getConnectedGamepads } from './utils/gamepad';
@@ -54,18 +57,29 @@ export default function App() {
   const [campaignId, setCampaignId] = useState<CampaignId>('smb');
   const [levelMap, setLevelMap] = useState<Map<string, ParsedLevel>>(new Map());
   const [titleDemoLevel, setTitleDemoLevel] = useState<ParsedLevel | null>(null);
-  const [customLevels, setCustomLevels] = useState<Map<string, ParsedLevel>>(() => loadCustomLevels());
+  const [charSelectLevel, setCharSelectLevel] = useState<ParsedLevel | null>(null);
+  const [customLevels, setCustomLevels] = useState<Map<string, ParsedLevel>>(() =>
+    loadCustomLevels()
+  );
   const [selectedLevelId, setSelectedLevelId] = useState<string>('1-1');
   const [playtestLevel, setPlaytestLevel] = useState<ParsedLevel | null>(null);
   const [selectedChar, setSelectedChar] = useState<CharacterId>('mario');
   const [resetToken, setResetToken] = useState<number>(1);
-  const [initialCarry, setInitialCarry] = useState<{ score: number; coins: number; lives: number } | null>(null);
+  const [initialCarry, setInitialCarry] = useState<{
+    score: number;
+    coins: number;
+    lives: number;
+  } | null>(null);
 
   const [assetsStatus, setAssetsStatus] = useState<AssetLoadStatus>(assets.getStatus());
   const [campaignMissing, setCampaignMissing] = useState<boolean>(false);
   const [savedRun, setSavedRun] = useState<SavedRunData | null>(() => loadSavedRunFromStorage());
+  const [statProgress, setStatProgress] = useState<StatProgressState>(() => loadStatProgress());
+  const [fallenChars, setFallenChars] = useState<CharacterId[]>([]);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const viewportRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const survivalResumeRef = useRef<boolean>(false);
 
   const [bestScore, setBestScore] = useState<number>(() => {
     const saved = localStorage.getItem(STORAGE_BEST_SCORE);
@@ -94,17 +108,21 @@ export default function App() {
     if (saved) {
       try {
         return { ...DEFAULT_KEY_MAPPINGS, ...JSON.parse(saved) };
-      } catch {}
+      } catch {
+        // ignore invalid stored JSON
+      }
     }
     return DEFAULT_KEY_MAPPINGS;
   });
 
-  const [gamepadMappings, setGamepadMappings] = useState<GamepadMappings>(() => {
+  const [gamepadMappings] = useState<GamepadMappings>(() => {
     const saved = localStorage.getItem(STORAGE_GP_CONFIG);
     if (saved) {
       try {
         return { ...DEFAULT_GAMEPAD_MAPPINGS, ...JSON.parse(saved) };
-      } catch {}
+      } catch {
+        // ignore invalid stored JSON
+      }
     }
     return DEFAULT_GAMEPAD_MAPPINGS;
   });
@@ -118,9 +136,23 @@ export default function App() {
           ...DEFAULT_SETTINGS,
           ...parsed,
           perCharSkin: { ...DEFAULT_SETTINGS.perCharSkin, ...(parsed.perCharSkin || {}) },
+          enabledCharacters: {
+            ...DEFAULT_SETTINGS.enabledCharacters,
+            ...(parsed.enabledCharacters || {}),
+          },
+          disabledCharSkins: {
+            ...DEFAULT_SETTINGS.disabledCharSkins,
+            ...(parsed.disabledCharSkins || {}),
+          },
+          disabledMapSkins: Array.isArray(parsed.disabledMapSkins)
+            ? parsed.disabledMapSkins
+            : DEFAULT_SETTINGS.disabledMapSkins,
           cheats: { ...DEFAULT_SETTINGS.cheats, ...(parsed.cheats || {}) },
+          classicWeapons: { ...DEFAULT_SETTINGS.classicWeapons, ...(parsed.classicWeapons || {}) },
         };
-      } catch {}
+      } catch {
+        // ignore invalid stored JSON
+      }
     }
     return DEFAULT_SETTINGS;
   });
@@ -148,10 +180,15 @@ export default function App() {
         if (cancelled) return;
         setCampaignMissing(false);
         setLevelMap(loaded);
-        if (campaignId === 'smb' && loaded.has('1-1')) {
-          setTitleDemoLevel(loaded.get('1-1') || null);
+        if (campaignId === 'smb') {
+          if (loaded.has('1-1')) setTitleDemoLevel(loaded.get('1-1') || null);
+          if (loaded.has('9-1')) setCharSelectLevel(loaded.get('9-1') || null);
         }
-        setSelectedLevelId((prev) => (loaded.has(prev) ? prev : loaded.keys().next().value || prev));
+        setSelectedLevelId((prev) =>
+          loaded.has(prev) && prev !== '9-1'
+            ? prev
+            : Array.from(loaded.keys()).find((k) => k !== '9-1') || prev
+        );
       })
       .catch(() => {
         if (cancelled) return;
@@ -175,7 +212,19 @@ export default function App() {
     localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(settings));
     const vols = resolveEffectiveAudioVolumes(settings);
     soundManager.setVolumes(vols.sfx, vols.bgm);
-  }, [settings]);
+    soundManager.setAudioOptions({
+      sfxEnabled: settings.sfxEnabled,
+      bgmEnabled: settings.bgmEnabled,
+      coinSoundType: settings.coinSoundType,
+      musicConsole: settings.musicConsole,
+      musicSet: settings.musicSet,
+      charId: selectedChar,
+    });
+  }, [settings, selectedChar]);
+
+  useEffect(() => {
+    saveStatProgress(statProgress);
+  }, [statProgress]);
 
   useEffect(() => {
     if (hud.score > bestScore) {
@@ -214,7 +263,11 @@ export default function App() {
     }
   }, []);
 
-  const levelIds = useMemo(() => Array.from(levelMap.keys()), [levelMap]);
+  const levelIds = useMemo(
+    () => Array.from(levelMap.keys()).filter((id) => id !== '9-1'),
+    [levelMap]
+  );
+
   const currentLevel: ParsedLevel | null = useMemo(() => {
     if (playtestLevel) return playtestLevel;
     return levelMap.get(selectedLevelId) || levelMap.values().next().value || null;
@@ -226,12 +279,19 @@ export default function App() {
     return null;
   }, [levelIds, selectedLevelId]);
 
+  const isCharSelectBackdropRoute =
+    route === 'char_select' ||
+    route === 'disable_chars' ||
+    route === 'disable_chars_for_skins' ||
+    (route === 'options_char_skin' && optionsReturnTo !== 'pause_menu');
+
   const canvasMode: GameState['mode'] = useMemo(() => {
     if (workspace === 'editor') return 'editor';
     if (route === 'playing') return 'playing';
-    if (route === 'level_clear') return 'level_clear';
+    if (route === 'level_clear' || route === 'dungeon_rescue') return 'level_clear';
     if (route === 'game_over') return 'game_over';
     if (
+      route === 'time_up' ||
       route === 'pause_menu' ||
       (optionsReturnTo === 'pause_menu' &&
         (route.startsWith('options') || route === 'char_select' || route === 'level_select'))
@@ -242,9 +302,16 @@ export default function App() {
   }, [workspace, route, optionsReturnTo]);
 
   const activeCanvasLevel = useMemo(() => {
-    if (canvasMode === 'title' && titleDemoLevel) return titleDemoLevel;
+    if (canvasMode === 'title') {
+      if (isCharSelectBackdropRoute && charSelectLevel) {
+        return charSelectLevel;
+      }
+      if (titleDemoLevel) {
+        return titleDemoLevel;
+      }
+    }
     return currentLevel;
-  }, [canvasMode, titleDemoLevel, currentLevel]);
+  }, [canvasMode, isCharSelectBackdropRoute, charSelectLevel, titleDemoLevel, currentLevel]);
 
   const handleNavigate = useCallback(
     (next: ScreenRoute, optsReturn?: OptionsReturnTarget) => {
@@ -272,11 +339,33 @@ export default function App() {
       saveRunToStorage(data);
       setSavedRun(data);
     },
-    [campaignId, settings.difficulty, settings.gameMode, settings.mapSkin, settings.powerupMode]
+    [
+      campaignId,
+      settings.difficulty,
+      settings.gameMode,
+      settings.mapSkin,
+      settings.powerupMode,
+    ]
+  );
+
+  const recordStatsAndUnlocks = useCallback(
+    (
+      delta?: StatDelta,
+      event?: Parameters<typeof applyStatDeltasAndEvaluateUnlocks>[2]
+    ) => {
+      setStatProgress((prev) => applyStatDeltasAndEvaluateUnlocks(prev, delta, event).next);
+    },
+    []
   );
 
   const launchNewRun = useCallback(
-    (charId: CharacterId, lvId = selectedLevelId, carry: { score: number; coins: number; lives: number } | null = null) => {
+    (
+      charId: CharacterId,
+      lvId = selectedLevelId,
+      carry: { score: number; coins: number; lives: number } | null = null,
+      skipPreLevel = false,
+      preserveSurvival = false
+    ) => {
       soundManager.unlock();
       if (settings.randomMapSkin) {
         setSettings((prev) => ({
@@ -284,19 +373,33 @@ export default function App() {
           mapSkin: Math.floor(Math.random() * MAP_SKIN_SETS.length),
         }));
       }
+      if (!preserveSurvival) {
+        setFallenChars([]);
+        survivalResumeRef.current = false;
+      }
+      const startLives =
+        settings.gameMode === 'survival'
+          ? 1
+          : carry?.lives ?? settings.initialLivesCount ?? 3;
       setPlaytestLevel(null);
       setSelectedChar(charId);
       setSelectedLevelId(lvId);
-      setInitialCarry(carry);
+      setInitialCarry(carry ?? { score: 0, coins: 0, lives: startLives });
       setResetToken((t) => t + 1);
       setOptionsReturnTo('start_menu');
-      persistSaveSnapshot(lvId, charId, carry?.score ?? 0, carry?.coins ?? 0, carry?.lives ?? 5);
-      setRoute('pre_level');
+      persistSaveSnapshot(lvId, charId, carry?.score ?? 0, carry?.coins ?? 0, startLives);
+      setRoute(skipPreLevel ? 'playing' : 'pre_level');
     },
-    [persistSaveSnapshot, selectedLevelId, settings.randomMapSkin]
+    [
+      persistSaveSnapshot,
+      selectedLevelId,
+      settings.gameMode,
+      settings.initialLivesCount,
+      settings.randomMapSkin,
+    ]
   );
 
-  const handleLoadSavedGame = useCallback(() => {
+  const handleLoadQuickSave = useCallback(() => {
     if (!savedRun) return;
     soundManager.unlock();
     setCampaignId(savedRun.campaignId);
@@ -315,6 +418,97 @@ export default function App() {
     setRoute('pre_level');
   }, [savedRun]);
 
+  const handleSaveRunFile = useCallback(() => {
+    const snap: SavedRunData = {
+      campaignId,
+      levelId: selectedLevelId,
+      character: selectedChar,
+      score: hud.score,
+      coins: hud.coins,
+      lives: Math.max(1, hud.lives),
+      difficulty: settings.difficulty,
+      gameMode: settings.gameMode,
+      powerupMode: settings.powerupMode,
+      mapSkin: settings.mapSkin,
+      savedAt: new Date().toISOString(),
+    };
+    saveRunToStorage(snap);
+    setSavedRun(snap);
+    try {
+      const blob = new Blob([JSON.stringify(snap, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `smbc-save-${snap.campaignId}-${snap.levelId}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch {
+      // Fallback already persisted to localStorage
+    }
+  }, [
+    campaignId,
+    hud.coins,
+    hud.lives,
+    hud.score,
+    selectedChar,
+    selectedLevelId,
+    settings.difficulty,
+    settings.gameMode,
+    settings.mapSkin,
+    settings.powerupMode,
+  ]);
+
+  const handleImportSaveFile = useCallback((file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const text = typeof reader.result === 'string' ? reader.result : '';
+        const parsed = JSON.parse(text) as Partial<SavedRunData>;
+        if (!parsed.campaignId || !parsed.levelId || !parsed.character) {
+          return;
+        }
+        const loaded: SavedRunData = {
+          campaignId: parsed.campaignId,
+          levelId: parsed.levelId,
+          character: parsed.character,
+          score: typeof parsed.score === 'number' ? parsed.score : 0,
+          coins: typeof parsed.coins === 'number' ? parsed.coins : 0,
+          lives: typeof parsed.lives === 'number' ? Math.max(1, parsed.lives) : 3,
+          difficulty: parsed.difficulty || 'normal',
+          gameMode: parsed.gameMode || 'standard',
+          powerupMode: parsed.powerupMode || 'modern',
+          mapSkin: typeof parsed.mapSkin === 'number' ? parsed.mapSkin : 0,
+          savedAt: parsed.savedAt || new Date().toISOString(),
+        };
+        saveRunToStorage(loaded);
+        setSavedRun(loaded);
+        setCampaignId(loaded.campaignId);
+        setSelectedLevelId(loaded.levelId);
+        setSelectedChar(loaded.character);
+        setSettings((prev) => ({
+          ...prev,
+          difficulty: loaded.difficulty,
+          gameMode: loaded.gameMode,
+          powerupMode: loaded.powerupMode,
+          mapSkin: loaded.mapSkin,
+        }));
+        setInitialCarry({
+          score: loaded.score,
+          coins: loaded.coins,
+          lives: loaded.lives,
+        });
+        setResetToken((t) => t + 1);
+        setOptionsReturnTo('start_menu');
+        setRoute('pre_level');
+      } catch {
+        // Ignore malformed upload
+      }
+    };
+    reader.readAsText(file);
+  }, []);
+
   const handleContinueNext = useCallback(() => {
     if (playtestLevel) {
       setPlaytestLevel(null);
@@ -324,7 +518,9 @@ export default function App() {
     if (nextLevelId) {
       soundManager.playSound('coin');
       const nextChar =
-        settings.gameMode === 'random_char' ? pickRandomCharacter(selectedChar) : selectedChar;
+        settings.gameMode === 'random_char'
+          ? pickRandomCharacter(selectedChar, settings)
+          : selectedChar;
       if (settings.randomMapSkin) {
         setSettings((prev) => ({
           ...prev,
@@ -334,11 +530,11 @@ export default function App() {
       setSelectedChar(nextChar);
       setSelectedLevelId(nextLevelId);
       setInitialCarry(null);
-      setResetToken(0); // keep running score/lives/powerup
+      setResetToken(0);
       persistSaveSnapshot(nextLevelId, nextChar, hud.score, hud.coins, hud.lives);
       setRoute('pre_level');
     } else {
-      setRoute('level_select');
+      setRoute('title');
     }
   }, [
     hud.coins,
@@ -348,14 +544,171 @@ export default function App() {
     persistSaveSnapshot,
     playtestLevel,
     selectedChar,
-    settings.gameMode,
-    settings.randomMapSkin,
+    settings,
   ]);
 
-  const logoUrl = assets.assetsManifest?.logo || '/assets/extracted/images/exploding_rabbit_logo.png';
-  const titleLogoUrl =
-    assets.assetsManifest?.spritesheetsByCid?.['127']?.url ||
-    '/assets/extracted/images/embedded_127.png';
+  // Auto-advance whenever dungeon_rescue transitions into level_clear
+  useEffect(() => {
+    if (route === 'level_clear') {
+      handleContinueNext();
+    }
+  }, [route, handleContinueNext]);
+
+  const isFinalCastleRescue = useMemo(() => {
+    if (campaignId === 'smb' || campaignId === 'special') {
+      return selectedLevelId === '8-4' || !nextLevelId;
+    }
+    if (campaignId === 'lostLevels') {
+      return selectedLevelId === 'D-4' || !nextLevelId;
+    }
+    return !nextLevelId;
+  }, [campaignId, selectedLevelId, nextLevelId]);
+
+  const menuAppContext: As3MenuAppContext = useMemo(
+    () => ({
+      campaignId,
+      levelIds,
+      selectedLevelId,
+      selectedChar,
+      settings,
+      keyMappings,
+      statProgress,
+      savedRun,
+      optionsReturnTo,
+      isPlaytestingEditor: Boolean(playtestLevel),
+      isFullscreen,
+      inActiveGameplayLevel: canvasMode === 'paused' || canvasMode === 'playing',
+      playerLives: hud.lives,
+      playerScore: hud.score,
+      playerCoins: hud.coins,
+      playerPowerTier: settings.startWithMushroom ? 1 : 0,
+      rescueCharId: selectedChar,
+      rescueCharSkin: settings.perCharSkin[selectedChar] ?? 0,
+      isFinalCastleRescue,
+      fallenChars,
+      onNavigate: handleNavigate,
+      onUpdateSettings: setSettings,
+      onUpdateKeys: setKeyMappings,
+      onSelectCampaign: (camp) => {
+        setCampaignId(camp);
+        setSelectedLevelId('1-1');
+      },
+      onSelectLevel: setSelectedLevelId,
+      onSelectCharacter: (cid) => {
+        setSelectedChar(cid);
+        if (optionsReturnTo === 'pause_menu') {
+          setResetToken((t) => t + 1);
+        }
+      },
+      onLaunchGame: (cid, skipPreLevel = false) => {
+        if (survivalResumeRef.current) {
+          survivalResumeRef.current = false;
+          launchNewRun(
+            cid,
+            selectedLevelId,
+            { score: hud.score, coins: hud.coins, lives: 1 },
+            skipPreLevel,
+            true
+          );
+        } else {
+          launchNewRun(cid, selectedLevelId, null, skipPreLevel, false);
+        }
+      },
+      onGoToLevelSelectTarget: (camp, lvId) => {
+        setCampaignId(camp);
+        setSelectedLevelId(lvId);
+        setFallenChars([]);
+        survivalResumeRef.current = false;
+        setInitialCarry({
+          score: 0,
+          coins: 0,
+          lives: settings.gameMode === 'survival' ? 1 : settings.initialLivesCount ?? 3,
+        });
+        setOptionsReturnTo('start_menu');
+        setRoute('char_select');
+      },
+      onResumeGame: () => {
+        soundManager.playSound('pause');
+        setOptionsReturnTo('start_menu');
+        setRoute('playing');
+      },
+      onSaveRunFile: handleSaveRunFile,
+      onRequestLoadRunFile: () => {
+        fileInputRef.current?.click();
+      },
+      onLoadQuickSave: handleLoadQuickSave,
+      onContinueAfterGameOver: () => {
+        setStatProgress((prev) => ({ ...prev, continuesUsed: prev.continuesUsed + 1 }));
+        setFallenChars([]);
+        survivalResumeRef.current = false;
+        launchNewRun(selectedChar, selectedLevelId, {
+          score: 0,
+          coins: 0,
+          lives: settings.gameMode === 'survival' ? 1 : settings.initialLivesCount ?? 3,
+        });
+      },
+      onTimeUpExpired: () => {
+        setRoute('pre_level');
+      },
+      onQuitToTitle: () => {
+        if (!playtestLevel) {
+          persistSaveSnapshot(selectedLevelId, selectedChar, hud.score, hud.coins, hud.lives);
+        }
+        setFallenChars([]);
+        survivalResumeRef.current = false;
+        setPlaytestLevel(null);
+        setOptionsReturnTo('start_menu');
+        setRoute('title');
+      },
+      onReturnToEditor: () => {
+        setPlaytestLevel(null);
+        setWorkspace('editor');
+      },
+      onToggleFullscreen: toggleFullscreen,
+      onCreditsFinished: () => {
+        if (
+          campaignId === 'smb' ||
+          campaignId === 'lostLevels' ||
+          campaignId === 'special'
+        ) {
+          recordStatsAndUnlocks(undefined, {
+            campaignBeaten: campaignId,
+            beatDifficulty: settings.difficulty,
+          });
+        }
+        setFallenChars([]);
+        survivalResumeRef.current = false;
+        setOptionsReturnTo('start_menu');
+        setRoute('title');
+      },
+    }),
+    [
+      campaignId,
+      levelIds,
+      selectedLevelId,
+      selectedChar,
+      settings,
+      keyMappings,
+      statProgress,
+      savedRun,
+      optionsReturnTo,
+      playtestLevel,
+      isFullscreen,
+      canvasMode,
+      hud.lives,
+      hud.score,
+      hud.coins,
+      isFinalCastleRescue,
+      fallenChars,
+      handleNavigate,
+      launchNewRun,
+      handleSaveRunFile,
+      handleLoadQuickSave,
+      persistSaveSnapshot,
+      recordStatsAndUnlocks,
+      toggleFullscreen,
+    ]
+  );
 
   return (
     <div className="min-h-screen bg-[#0B0D12] text-[#F4F6FA] flex flex-col font-sans selection:bg-[#D94814]">
@@ -445,6 +798,8 @@ export default function App() {
             className="w-full max-w-[min(82vh*16/15,720px)] aspect-[16/15] relative bg-black border-2 border-[#272C3A] shadow-2xl overflow-hidden"
           >
             <GameCanvas
+              route={route}
+              menuAppContext={menuAppContext}
               campaignId={canvasMode === 'title' ? 'smb' : campaignId}
               level={activeCanvasLevel}
               character={canvasMode === 'title' ? 'mario' : selectedChar}
@@ -456,103 +811,74 @@ export default function App() {
               resetToken={resetToken}
               initialCarry={initialCarry}
               isPlaytestingEditor={Boolean(playtestLevel)}
-              suspendKeyboardCapture={route !== 'playing'}
+              suspendKeyboardCapture={false}
               onModeChange={(nextMode) => {
-                if (nextMode === 'paused') setRoute('pause_menu');
-                else if (nextMode === 'playing') setRoute('playing');
+                if (nextMode === 'paused') {
+                  setOptionsReturnTo('pause_menu');
+                  setRoute('pause_menu');
+                } else if (nextMode === 'playing') {
+                  setOptionsReturnTo('start_menu');
+                  setRoute('playing');
+                }
               }}
               onHudSync={setHud}
-              onStageClear={() => {
-                if (!playtestLevel) {
-                  persistSaveSnapshot(selectedLevelId, selectedChar, hud.score, hud.coins, hud.lives);
+              onStageClear={(score, coins, lives, _timeLeft, isCastleGoal) => {
+                if (playtestLevel) {
+                  setPlaytestLevel(null);
+                  setWorkspace('editor');
+                  return;
                 }
-                setRoute('level_clear');
+                recordStatsAndUnlocks(undefined, { stageCleared: true, isCastleGoal });
+                if (isCastleGoal) {
+                  setFallenChars([]);
+                }
+                persistSaveSnapshot(selectedLevelId, selectedChar, score, coins, lives);
+                if (isCastleGoal) {
+                  setRoute('dungeon_rescue');
+                } else {
+                  setRoute('level_clear');
+                }
+              }}
+              onTimeUp={() => {
+                soundManager.playSound('die');
+                setRoute('time_up');
               }}
               onGameOver={() => setRoute('game_over')}
               onWarpLevel={(destLevelId) => {
                 if (levelMap.has(destLevelId)) {
                   soundManager.playSound('pipe');
+                  setFallenChars([]);
                   setSelectedLevelId(destLevelId);
                   setResetToken(0);
                 }
               }}
+              onStatDelta={(delta) => recordStatsAndUnlocks(delta)}
+              onSurvivalHeroFallen={(fallenCid, score, coins) => {
+                const nextFallen = fallenChars.includes(fallenCid)
+                  ? fallenChars
+                  : [...fallenChars, fallenCid];
+                setFallenChars(nextFallen);
+                const aliveSurvivors = CHAR_ORDER.filter(
+                  (c) => (settings.enabledCharacters?.[c] ?? true) && !nextFallen.includes(c)
+                );
+                if (aliveSurvivors.length > 0) {
+                  survivalResumeRef.current = true;
+                  setHud((prev) => ({ ...prev, score, coins, lives: 1 }));
+                  setInitialCarry({ score, coins, lives: 1 });
+                  setOptionsReturnTo('start_menu');
+                  setRoute('char_select');
+                } else {
+                  soundManager.playSound('gameOver');
+                  setRoute('game_over');
+                }
+              }}
             />
 
-            {/* Bowser Boss Health Bar strictly inside game screen when active */}
-            {hud.bowserHp !== null && hud.bowserMaxHp !== null && route === 'playing' && (
-              <div className="absolute top-[42px] left-4 right-4 bg-[#1A0D10]/90 border border-[#4A1D24] px-3 py-1 flex items-center gap-2 z-10 pointer-events-none select-none">
-                <span className="text-[10px] font-arcade text-[#E5484D]">BOWSER</span>
-                <div className="flex-1 h-2 bg-[#0B0D12] border border-[#4A1D24]">
-                  <div
-                    className="h-full bg-[#E5484D] transition-all duration-150"
-                    style={{ width: `${Math.max(0, (hud.bowserHp / hud.bowserMaxHp) * 100)}%` }}
-                  />
-                </div>
-                <span className="text-[10px] font-mono tabular-nums text-white">
-                  {hud.bowserHp}/{hud.bowserMaxHp}
-                </span>
-              </div>
-            )}
-
             <InGameMenus
-              route={route}
-              optionsReturnTo={optionsReturnTo}
-              campaignId={campaignId}
-              levelIds={levelIds}
-              selectedLevelId={selectedLevelId}
-              selectedChar={selectedChar}
-              settings={settings}
-              keyMappings={keyMappings}
-              gamepadMappings={gamepadMappings}
+              fileInputRef={fileInputRef}
               assetsStatus={assetsStatus}
               campaignMissing={campaignMissing}
-              logoUrl={logoUrl}
-              titleLogoUrl={titleLogoUrl}
-              hud={hud}
-              bestScore={bestScore}
-              savedRun={savedRun}
-              nextLevelId={nextLevelId}
-              isPlaytestingEditor={Boolean(playtestLevel)}
-              isFullscreen={isFullscreen}
-              onNavigate={handleNavigate}
-              onUpdateSettings={setSettings}
-              onUpdateKeys={setKeyMappings}
-              onUpdateGamepad={setGamepadMappings}
-              onSelectCampaign={setCampaignId}
-              onSelectLevel={setSelectedLevelId}
-              onSelectCharacter={(cid) => {
-                setSelectedChar(cid);
-                if (optionsReturnTo === 'pause_menu') {
-                  setResetToken((t) => t + 1);
-                }
-              }}
-              onStartNewGame={(cid) => launchNewRun(cid, selectedLevelId, null)}
-              onLoadSavedGame={handleLoadSavedGame}
-              onResumeGame={() => {
-                soundManager.playSound('pause');
-                setOptionsReturnTo('start_menu');
-                setRoute('playing');
-              }}
-              onRestartLevel={() => {
-                setInitialCarry(null);
-                setResetToken((t) => t + 1);
-                setOptionsReturnTo('start_menu');
-                setRoute('pre_level');
-              }}
-              onContinueNextLevel={handleContinueNext}
-              onContinueAfterGameOver={() => launchNewRun(selectedChar, selectedLevelId, { score: 0, coins: 0, lives: 5 })}
-              onQuitToTitle={() => {
-                if (!playtestLevel) {
-                  persistSaveSnapshot(selectedLevelId, selectedChar, hud.score, hud.coins, hud.lives);
-                }
-                setPlaytestLevel(null);
-                setOptionsReturnTo('start_menu');
-                setRoute('title');
-              }}
-              onReturnToEditor={() => {
-                setPlaytestLevel(null);
-                setWorkspace('editor');
-              }}
+              onImportSaveFile={handleImportSaveFile}
               onRetryAssets={() => {
                 void assets.retryLoad();
                 if (campaignId !== 'custom') {
@@ -564,7 +890,6 @@ export default function App() {
                     .catch(() => setCampaignMissing(true));
                 }
               }}
-              onToggleFullscreen={toggleFullscreen}
             />
           </div>
         </main>
