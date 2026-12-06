@@ -1649,8 +1649,11 @@ export function cancelSophiaWallTransition(player: HeroEntity): boolean {
   player.sophiaLandingBouncePose = false;
 
   if (orientation === 'floor') {
-    setSophiaGeometry(player, 'floor', 'floor', scaleX, false);
-    player.onGround = true;
+    // wallTransStart() changes cState to ST_WALL_TRANS before the transfer
+    // completes. Sophia.detachFromWall() therefore sets onGround=false when
+    // damage cancels that transition (it only stays grounded in ST_CLIMB).
+    setSophiaGeometry(player, 'floor', 'none', scaleX, false);
+    player.onGround = false;
     player.onPlatform = false;
     player.standingPlatformId = undefined;
     player.standingPlatformX = undefined;
@@ -1658,7 +1661,7 @@ export function cancelSophiaWallTransition(player: HeroEntity): boolean {
     player.jumpRise = false;
     recordSophiaSurfaceReposition(player, player.x, player.x, false);
   } else {
-    detachSophiaFromSurface(player);
+    detachSophiaFromSurface(player, { onGround: false });
   }
   return true;
 }

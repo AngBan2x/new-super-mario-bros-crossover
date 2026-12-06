@@ -31,3 +31,10 @@ Continued comparing `Sophia.as`, `SophiaBullet.as`, and the TypeScript movement/
 - Focused tests after the HUD correction: 329 passed in 2 files.
 - Focused wall and Sophia tests after the facing correction: 328 passed in 2 files.
 - Full suite, TypeScript check, and production build: passed (389 tests across 9 files; build retains the existing large-chunk warning).
+
+
+## Damage during a wall transition — source parity correction
+
+The follow-up comparison found one concrete state mismatch. In `Sophia.as`, `wallTransStart()` places the character in `ST_WALL_TRANS`; `takeDamageStart()` then calls `detachFromWall()` for that state. The original detach routine sets `onGround = (cState == ST_CLIMB)`, so damage during an unfinished wall transfer must leave Sophia airborne (`onGround=false`, floor support cleared), even when the transfer began on the floor.
+
+The port's `cancelSophiaWallTransition()` previously restored floor support and `onGround=true` when the transition's source orientation was floor, contradicting that source sequence. Cancellation now returns to floor orientation with no support and airborne state; cancellation from a wall/ceiling also explicitly detaches airborne. The damage regression now asserts both `sophiaSupport === 'none'` and `onGround === false`. Ordinary completed wall detachment remains unchanged.

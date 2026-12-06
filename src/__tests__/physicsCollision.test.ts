@@ -1299,7 +1299,8 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(player.sophiaWallTransitionActive).toBeFalsy();
     expect(player.sophiaWallTransition).toBeUndefined();
     expect(player.sophiaOrientation).toBe('floor');
-    expect(player.onGround).toBe(true);
+    expect(player.sophiaSupport).toBe('none');
+    expect(player.onGround).toBe(false);
   });
 
   it('uses the original motion constants and activation rules for moving platforms', () => {

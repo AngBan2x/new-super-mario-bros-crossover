@@ -14,3 +14,10 @@ The user has now confirmed in-game that the hover loop has no perceptible cuts a
 - TypeScript lint (`tsc --noEmit`): passed.
 - Production build: passed; existing Vite warning remains for the 505.97 kB main JS chunk.
 - `git diff --check`: passed.
+
+
+### Sophia damage during wall transition
+
+- Source comparison against `Sophia.takeDamageStart()` and `detachFromWall()` found that cancelling `ST_WALL_TRANS` must leave Sophia airborne: original detach sets `onGround` only when the prior state is `ST_CLIMB`.
+- Corrected `cancelSophiaWallTransition()` to clear floor support and retain airborne state for both floor-origin and wall/ceiling-origin interrupted transfers. Regression coverage asserts `sophiaSupport='none'` and `onGround=false` after damage interrupts a transfer.
+- See `docs/sophia-video-debug-2026-12-06.md` for the source-level reasoning.
