@@ -4322,6 +4322,24 @@ describe('Sophia hover and projectile parity regressions', () => {
     }
   });
 
+  it('preserves the original Brick vs ItemBlock resting art and invisible hit state', () => {
+    const itemBlockState = createTestState('mario');
+    const invisibleItemBlock = makeTile('qblock', { item: 'Mushroom', coinsLeft: 1, hidden: true, revealed: false });
+    itemBlockState.tiles[5][6] = invisibleItemBlock;
+    hitBlockFromBelow(itemBlockState, 6, 5, false);
+    expect(invisibleItemBlock.usedBlockType).toBe('qblock');
+    expect(invisibleItemBlock.usedInvisible).toBe(true);
+    expect(invisibleItemBlock.used).toBe(true);
+    expect(invisibleItemBlock.bumpVel).toBe(-150);
+
+    const brickState = createTestState('mario');
+    const coinBrick = makeTile('brick', { item: 'Coin', coinsLeft: 1 });
+    brickState.tiles[5][6] = coinBrick;
+    hitBlockFromBelow(brickState, 6, 5, false);
+    expect(coinBrick.usedBlockType).toBe('brick');
+    expect(coinBrick.used).toBe(true);
+  });
+
   it('matches the original 15-coin limit for MultiCoin blocks', () => {
     const state = createTestState('mario');
     const block = makeTile('qblock', { item: 'MultiCoin', coinsLeft: 15 });

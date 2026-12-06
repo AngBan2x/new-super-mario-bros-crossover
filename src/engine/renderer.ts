@@ -543,7 +543,11 @@ function drawTile(
   }
 
   if (tile.used) {
-    const drew = assets.drawClipFrame(ctx, 'ItemBlock', 'hitResting', x, y, env);
+    const blockClip = tile.usedBlockType === 'brick' ? 'Brick' : 'ItemBlock';
+    const blockFrame = (tile.bumpOffset ?? 0) < 0
+      ? 'hitMoving'
+      : tile.usedInvisible ? 'hitRestingInvisible' : 'hitResting';
+    const drew = assets.drawClipFrame(ctx, blockClip, blockFrame, x, y, env);
     if (drew) return;
     ctx.fillStyle = '#78350F';
     ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);

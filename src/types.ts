@@ -257,6 +257,9 @@ export interface TileData {
   blasterCooldown?: number;
   broken?: boolean;
   used?: boolean;
+  /** Original ground class used for hitResting / hitRestingInvisible art. */
+  usedBlockType?: 'brick' | 'qblock';
+  usedInvisible?: boolean;
   hidden?: boolean;
   revealed?: boolean;
 }

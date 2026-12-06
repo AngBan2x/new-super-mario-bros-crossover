@@ -890,6 +890,7 @@ function bounceItemBlock(state: GameState, col: number, row: number, tile: TileD
 
   tile.bumpOffset = 0;
   tile.bumpVel = -150;
+  tile.usedBlockType = tile.kind === 'brick' ? 'brick' : 'qblock';
   const itemToSpawn = tile.item;
   tile.coinsLeft = (tile.coinsLeft ?? (itemToSpawn === 'MultiCoin' ? 15 : 1)) - 1;
   const multiCoinFinishedByTimeout = itemToSpawn === 'MultiCoin' && Boolean(tile.multiCoinLastHit);
@@ -920,6 +921,7 @@ export function hitBlockWithProjectile(state: GameState, col: number, row: numbe
   // Original Brick.confirmedHitProj() reaches invisible ItemBlocks too;
   // ItemBlock.bounce() reveals them as part of the shared bounce flow.
   if (tile.hidden && !tile.revealed) {
+    tile.usedInvisible = true;
     tile.hidden = false;
     tile.revealed = true;
   }
@@ -978,6 +980,7 @@ export function hitBlockFromBelow(state: GameState, col: number, row: number, ca
 
   // Reveal invisible block on upward head-hit
   if (tile.hidden && !tile.revealed) {
+    tile.usedInvisible = true;
     tile.revealed = true;
     tile.hidden = false;
   }
