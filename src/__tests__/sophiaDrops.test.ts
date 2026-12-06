@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity, makeEnemy } from '../engine/levels';
 import { spawnSophiaAmmoDrop } from '../engine/enemies';
-import { resolveBlockPickupKind, spawnDebugPickup } from '../engine/physics';
+import { getHeroCollisionBounds, resolveBlockPickupKind, spawnDebugPickup } from '../engine/physics';
+import { setSophiaGeometry } from '../engine/sophia';
 import { collectPickups } from '../engine/combat';
 import { updateEffects } from '../engine/effects';
 import type { GameState } from '../types';
@@ -27,6 +28,33 @@ describe('Sophia debug pickup test fixture', () => {
     ];
     for (const kind of kinds) spawnDebugPickup(state, kind);
     expect(state.pickups.map(pickup => pickup.kind)).toEqual(kinds);
+  });
+
+  it('collects debug ammo while Sophia is attached to a wall using the rotated hitbox', () => {
+    const state = makeState();
+    const player = state.player;
+    player.x = 100;
+    player.y = 100;
+    player.facing = 1;
+    player.sophiaMissileAmmo = 0;
+    player.sophiaHomingMissileAmmo = 0;
+    setSophiaGeometry(player, 'left-wall', 'left-wall');
+
+    spawnDebugPickup(state, 'REG_missileAmmo');
+    spawnDebugPickup(state, 'REG_homingMissileAmmo');
+
+    const hitbox = getHeroCollisionBounds(player);
+    for (const pickup of state.pickups) {
+      expect(pickup.x).toBeGreaterThan(hitbox.left);
+      expect(pickup.x - pickup.width / 2).toBeLessThan(hitbox.right);
+      expect(pickup.y).toBeGreaterThan(hitbox.top);
+      expect(pickup.y - pickup.height).toBeLessThan(hitbox.bottom);
+    }
+
+    collectPickups(state, 1 / 60);
+    expect(player.sophiaMissileAmmo).toBe(6);
+    expect(player.sophiaHomingMissileAmmo).toBe(2);
+    expect(state.pickups).toHaveLength(0);
   });
 
   it('does not inject Sophia pickups for another character', () => {

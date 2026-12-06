@@ -648,11 +648,16 @@ export function spawnDebugPickup(state: GameState, kind: string): void {
   const player = state.player;
   const moves = kind === 'mushroom' || kind === 'oneUp' || kind === 'poisonMushroom' || kind === 'star';
   const bounces = kind === 'star' || kind === 'clock' || kind === 'wing';
-  const y = player.y - player.height / 2;
+  // Debug pickups must overlap Sophia's oriented HRect. The standing
+  // character height is not valid while the vehicle is attached to a wall.
+  const hitbox = getHeroCollisionBounds(player);
+  const hitboxCenterY = (hitbox.top + hitbox.bottom) / 2;
+  const pickupX = player.x + player.facing * ((hitbox.right - hitbox.left) / 2 + 8);
+  const y = hitboxCenterY + 14;
   state.pickups.push({
     id: nextUid('pk'),
     kind,
-    x: player.x + player.facing * 72,
+    x: pickupX,
     y,
     vx: moves ? player.facing * 85 : 0,
     vy: bounces ? -240 : 0,
