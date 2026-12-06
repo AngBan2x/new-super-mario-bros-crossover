@@ -112,11 +112,54 @@ describe('Flash bitmap layer transforms', () => {
 
     drawSpriteLayer(ctx, {} as CanvasImageSource, [106, 7, 41, 41], {
       bmpCid: 1, uv: [106, 7, 41, 41], x: -40, y: -66, scaleX: 1, scaleY: -1, rotation: 180,
+      transformOrigin: 'bounds',
     });
 
     expect(calls).toEqual([
-      ['save'], ['translate', -40, -66], ['rotate', Math.PI], ['scale', 1, -1],
-      ['drawImage', 106, 7, 41, 41, 0, 0, 82, 82], ['restore'],
+      ['save'], ['translate', 1, -25], ['rotate', Math.PI], ['scale', 1, -1],
+      ['drawImage', 106, 7, 41, 41, -41, -41, 82, 82], ['restore'],
     ]);
   });
+
+  it('keeps direct bitmap transforms anchored to their matrix translation', () => {
+    const calls: Array<[string, ...number[]]> = [];
+    const ctx = {
+      save: () => calls.push(['save']),
+      translate: (x: number, y: number) => calls.push(['translate', x, y]),
+      rotate: (angle: number) => calls.push(['rotate', angle]),
+      scale: (x: number, y: number) => calls.push(['scale', x, y]),
+      drawImage: (...args: unknown[]) => calls.push(['drawImage', ...(args.slice(-4) as number[])]),
+      restore: () => calls.push(['restore']),
+    } as unknown as CanvasRenderingContext2D;
+
+    drawSpriteLayer(ctx, {} as CanvasImageSource, [0, 0, 24, 15], {
+      bmpCid: 4, uv: [0, 0, 24, 15], x: -24, y: -14, scaleX: 1, scaleY: -1, rotation: 0,
+      transformOrigin: 'matrix',
+    });
+
+    expect(calls).toContainEqual(['translate', -24, -14]);
+    expect(calls).toContainEqual(['drawImage', 0, 0, 48, 30]);
+  });
+
+  it('keeps Sophia wall-transition layers centered in their rotated bounds', () => {
+    const calls: Array<[string, ...number[]]> = [];
+    const ctx = {
+      save: () => calls.push(['save']),
+      translate: (x: number, y: number) => calls.push(['translate', x, y]),
+      rotate: (angle: number) => calls.push(['rotate', angle]),
+      scale: (x: number, y: number) => calls.push(['scale', x, y]),
+      drawImage: (...args: unknown[]) => calls.push(['drawImage', ...(args.slice(-4) as number[])]),
+      restore: () => calls.push(['restore']),
+    } as unknown as CanvasRenderingContext2D;
+
+    drawSpriteLayer(ctx, {} as CanvasImageSource, [64, 7, 41, 41], {
+      bmpCid: 103, uv: [64, 7, 41, 41], x: -52, y: -65.98, scaleX: 1, scaleY: 1, rotation: -90,
+      transformOrigin: 'bounds',
+    });
+
+    expect(calls).toContainEqual(['translate', -11, -24.98]);
+    expect(calls).toContainEqual(['rotate', -Math.PI / 2]);
+    expect(calls).toContainEqual(['drawImage', -41, -41, 82, 82]);
+  });
+
 });

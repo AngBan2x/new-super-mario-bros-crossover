@@ -15,6 +15,8 @@ export interface SpriteLayer {
   scaleX: number;
   scaleY: number;
   rotation: number;
+  /** `bounds` means x/y are the transformed AABB top-left; `matrix` means translation. */
+  transformOrigin?: 'bounds' | 'matrix';
 }
 
 export interface SubClipRef {
@@ -52,12 +54,30 @@ export function drawSpriteLayer(
   const scaleX = layer.scaleX ?? 1;
   const scaleY = layer.scaleY ?? 1;
   if (layer.rotation || scaleX !== 1 || scaleY !== 1) {
+    const drawWidth = width * 2;
+    const drawHeight = height * 2;
+    const radians = (layer.rotation * Math.PI) / 180;
     ctx.save();
-    ctx.translate(layer.x, layer.y);
-    if (layer.rotation) ctx.rotate((layer.rotation * Math.PI) / 180);
-    if (scaleX !== 1 || scaleY !== 1) ctx.scale(scaleX, scaleY);
-    // Negative drawImage dimensions do not mirror pixels; Flash scale does.
-    ctx.drawImage(sheet, sourceX, sourceY, width, height, 0, 0, width * 2, height * 2);
+    if (layer.transformOrigin === 'bounds') {
+      const absCos = Math.abs(Math.cos(radians));
+      const absSin = Math.abs(Math.sin(radians));
+      const boundsWidth = absCos * drawWidth * Math.abs(scaleX) + absSin * drawHeight * Math.abs(scaleY);
+      const boundsHeight = absSin * drawWidth * Math.abs(scaleX) + absCos * drawHeight * Math.abs(scaleY);
+      // SkinMask layers store the transformed AABB top-left, not matrix tx/ty.
+      ctx.translate(
+        Math.round((layer.x + boundsWidth / 2) * 100) / 100,
+        Math.round((layer.y + boundsHeight / 2) * 100) / 100
+      );
+      if (layer.rotation) ctx.rotate(radians);
+      if (scaleX !== 1 || scaleY !== 1) ctx.scale(scaleX, scaleY);
+      ctx.drawImage(sheet, sourceX, sourceY, width, height, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
+    } else {
+      // Direct bitmap placements store the actual matrix translation.
+      ctx.translate(layer.x, layer.y);
+      if (layer.rotation) ctx.rotate(radians);
+      if (scaleX !== 1 || scaleY !== 1) ctx.scale(scaleX, scaleY);
+      ctx.drawImage(sheet, sourceX, sourceY, width, height, 0, 0, drawWidth, drawHeight);
+    }
     ctx.restore();
     return;
   }

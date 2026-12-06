@@ -1046,6 +1046,7 @@ def main():
                                 "scaleX": sx,
                                 "scaleY": sy,
                                 "rotation": rot,
+                                "transformOrigin": "bounds",
                             })
                             i += 1  # consume mask item
                         else:
@@ -1062,6 +1063,7 @@ def main():
                                     "scaleX": sx,
                                     "scaleY": sy,
                                     "rotation": mat_rotation_deg(imat),
+                                    "transformOrigin": "matrix",
                                 })
                     elif ic in sym_map and sym_map[ic].startswith("com.smbc.data.MovieClipInfo_"):
                         child_mc = sym_map[ic][len("com.smbc.data.MovieClipInfo_") :]
@@ -1150,6 +1152,23 @@ def main():
             "samples": sample_count,
         }
         sfx_count += 1
+
+    # Preserve separately recovered Sophia cues from the 1.2.03 archive.
+    # They are not embedded in the 3.1.21 source SWF, but their files are
+    # versioned alongside the extractor so a fresh extraction won't drop them.
+    recovered_sophia_sfx = {
+        "SophiaHoverSnd": ("SophiaHoverSnd.mp3", "mp3", 22050, 28665),
+        "SophiaLandSnd": ("SophiaLandSnd.wav", "wav", 22050, 1094),
+        "SophiaJumpSnd": ("SophiaJumpSnd.wav", "wav", 22050, 4320),
+    }
+    for name, (filename, audio_format, sample_rate, samples) in recovered_sophia_sfx.items():
+        if (SFX_DIR / filename).is_file():
+            sfx_manifest[name] = {
+                "url": f"/assets/extracted/sfx/{filename}",
+                "format": audio_format,
+                "sampleRate": sample_rate,
+                "samples": samples,
+            }
 
     (OUT_DIR / "sfx-manifest.json").write_text(json.dumps(sfx_manifest, indent=2), encoding="utf-8")
     print(f"Extracted {sfx_count} SFX audio clips.")
