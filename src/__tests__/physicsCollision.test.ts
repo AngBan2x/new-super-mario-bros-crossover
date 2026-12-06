@@ -1552,6 +1552,23 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(shell.height).toBe(28);
   });
 
+  it('lets a kicked Koopa shell activate an item block just like the original Brick subclass collision', () => {
+    const state = createTestState('mario', 20, 15, 0);
+    const shell = makeEnemy('koopa_green', 9 * TILE_SIZE + 18, 14 * TILE_SIZE);
+    shell.state = 'sliding_shell';
+    shell.vx = 310;
+    const block = makeTile('qblock', { item: 'Coin', coinsLeft: 1 });
+    state.tiles[13][10] = block;
+    state.enemies.push(shell);
+
+    updateEnemiesAndHazards(state, 1 / 60);
+
+    expect(block.used).toBe(true);
+    expect(block.kind).toBe('hard');
+    expect(state.coins).toBe(1);
+    expect(shell.vx).toBeLessThan(0);
+  });
+
   it('applies STOMP_PADDING=15 for downward stomps, AABB projectile collisions, and melee brick breaks', () => {
     const state = createTestState('mario', 20, 15, 0);
     const goomba = makeEnemy('goomba', 10 * TILE_SIZE, 14 * TILE_SIZE);

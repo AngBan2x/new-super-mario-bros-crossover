@@ -19,6 +19,7 @@ This contradicted the original ActionScript implementation in `src/com/smbc/grou
 - Extracted `hitEnemiesAboveBlock()` and reused it for block bounce and block break paths, reflecting the original `startBounce()` / `breakBrick()` side effects.
 - Sophia and generic player-projectile hits now release non-coin contents instead of silently marking the block used. Multi-coin blocks decrement their remaining count in the same way for both hit sources.
 - Generic projectile damage is converted from the port’s 100-point units to the original `DamageValue` scale before applying brick damage. The original `DamageValue.as` confirms, for example, a 100-point Bill normal shot against `HealthValue.BRICK = 125`; two such shots are required, rather than breaking the brick on the first hit.
+- Kicked Koopa shells now recognize question/item blocks as `Brick` subclasses too, so they activate contained items instead of passing through them.
 - Preserved the original distinction for ordinary bricks: projectiles apply their damage amount; a head hit either bumps or breaks according to the character's brick-breaking ability. The fix does not force all projectiles to behave like head impacts.
 
 ## Regression coverage
@@ -28,11 +29,11 @@ Added tests covering:
 - Same contained Mushroom release and same bump motion from a head hit and a projectile hit.
 - Same multi-coin decrement and block animation state from both hit sources.
 - Sophia cannon projectile integration: an item block releases its `UPG_hover` pickup and transitions to the used block state.
-- Existing Sophia brick damage thresholds, generic projectile damage thresholds, and Triple Missile behavior remain covered.
+- Existing Sophia brick damage thresholds, generic projectile damage thresholds, Triple Missile behavior, and kicked-shell item-block interaction remain covered.
 
 ## Validation
 
-- `npm test -- --run`: 415/415 tests passed (9 test files).
+- `npm test -- --run`: 416/416 tests passed (9 test files).
 - `npm run lint`: passed (`tsc --noEmit`).
 - `npm run build`: passed.
 - `git diff --check`: passed.

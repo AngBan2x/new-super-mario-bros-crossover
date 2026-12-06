@@ -842,7 +842,7 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number): void {
           dirSign > 0
             ? wallCol * TILE_SIZE - en.width / 2 - 0.5
             : (wallCol + 1) * TILE_SIZE + en.width / 2 + 0.5;
-        if (en.state === 'sliding_shell' && state.tiles[hitWallRow]?.[wallCol]?.kind === 'brick') {
+        if (en.state === 'sliding_shell' && (state.tiles[hitWallRow]?.[wallCol]?.kind === 'brick' || state.tiles[hitWallRow]?.[wallCol]?.kind === 'qblock')) {
           hitBlockFromBelow(state, wallCol, hitWallRow, true);
         }
         en.vx = -en.vx;
