@@ -1,5 +1,21 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { crossfadeLoopSamples } from '../utils/audio';
+
+const pickupManifest = JSON.parse(readFileSync('public/assets/extracted/sfx-manifest.json', 'utf8')) as Record<string, { url: string; format: string; sampleRate: number; samples: number }>;
+
+describe('extracted Sophia pickup sound', () => {
+  it('has a real, correctly described source file in the SFX manifest', () => {
+    const pickup = pickupManifest.SophiaGetPickupSnd;
+    expect(pickup).toEqual({
+      url: '/assets/extracted/sfx/SophiaGetPickupSnd.mp3',
+      format: 'mp3',
+      sampleRate: 22050,
+      samples: 13185,
+    });
+    expect(existsSync(`public${pickup.url}`)).toBe(true);
+  });
+});
 
 describe('audio loop preparation', () => {
   it('uses an equal-power overlap and preserves adjacent samples at the loop boundary', () => {

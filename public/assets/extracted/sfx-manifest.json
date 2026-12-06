@@ -88,5 +88,11 @@
     "format": "wav",
     "sampleRate": 22050,
     "samples": 4320
+  },
+  "SophiaGetPickupSnd": {
+    "url": "/assets/extracted/sfx/SophiaGetPickupSnd.mp3",
+    "format": "mp3",
+    "sampleRate": 22050,
+    "samples": 13185
   }
 }

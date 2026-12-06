@@ -152,3 +152,19 @@ python3 scripts/inventory_swf_audio.py original/smbc-original-extracted.swf --js
 ```
 
 Acepta SWF FWS/CWS y recupera SWF internos LZMA-alone dentro de DefineBinaryData; todavía no descomprime ZWS ni extrae SWF directamente de ejecutables.
+
+
+## Recuperación de SophiaGetPickupSnd (2026-12-06)
+
+Se recuperó el sonido desde el SWF CWS 1.2.03 entregado en el archivo Trilogy:
+
+- Símbolo: `SophiaGetPickupSnd`, CharacterID 1929.
+- Tag SWF: `DefineSound`, códec ADPCM (SWF SoundFormat 1), 22.05 kHz, mono.
+- Conteo declarado: 13,184 muestras; payload del tag: 6,609 bytes.
+- SHA-256 del tag DefineSound completo: `ca7894a563c9161c9edd6a05c8eef0a910e1f83fbe2f0b6f8b3e8120bca97219`.
+- Se envolvió el tag en un SWF mínimo válido y se decodificó con FFmpeg; el archivo distribuido se transcodificó a MP3 mono 22.05 kHz (4,144 bytes). La transcodificación es con pérdida y no se presenta como copia binaria del original.
+- SHA-256 del MP3 distribuido: `e498269b5bc5ef516b557b4e86a075c99af38960be81bdcbec73de4f749e5b25`.
+- El manifiesto lo registra con 13,185 muestras decodificadas. El cue `sophiaGetPickup` ya existía y se invoca desde las cuatro rutas de recogida de Sophia en `src/engine/combat.ts`; ahora resuelve al recurso en vez de caer al sintetizador.
+- Se aplicó +10 dB, coincidente con el nivel indicado en la declaración comentada de `SoundInfo.as`.
+
+Validación técnica del cambio: `npm run lint`, 9 suites / 437 tests y `npm run build` pasan. El build conserva una advertencia preexistente de chunk JS >500 kB. La escucha/validación en navegador y la prueba de adquisición dentro del juego siguen pendientes; no se declara todavía verificado el comportamiento audible en runtime.

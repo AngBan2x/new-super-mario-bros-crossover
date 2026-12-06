@@ -157,6 +157,7 @@ const EXTRACTED_SOUND_DB: Partial<Record<SoundCue, number>> = {
   waterShield: -10,
   samusIce: 0,
   bridgeBreak: 0,
+  sophiaGetPickup: 10,
 };
 
 class SoundManager {
