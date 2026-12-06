@@ -14,7 +14,18 @@ Fuentes disponibles en el Codespace:
 - sophia-audio-candidates-1.2.03.zip: tres candidatos de audio de Sophia procedentes de 1.2.03.
 - Código ActionScript: SoundNames.as, SoundInfo.as, MusicInfo.as, GameMusicEmu.as, Song.as y SoundManager.as.
 
-El archivo Trilogy con SWF 1.2.03, 2.1.11 y 3.1.21 no está montado en el Codespace en esta sesión. La auditoría previa registrada en sophia-audio-recovery-2026-12-05.md encontró cero tags DefineSound en 3.1.21. Esto no demuestra que no contenga música: también hay que auditar DefineBinaryData y referencias AVM2. Para 2.1.11 se registraron 12 DefineSound, sin exports de Sophia.
+El archivo Trilogy con SWF 1.2.03, 2.1.11 y 3.1.21 no está montado en el Codespace en esta sesión; el análisis del archivo adjunto se ha realizado en el entorno de trabajo de esta conversación. La auditoría inicial del contenedor exterior 3.1.21 encontró cero tags DefineSound, pero sí un DefineBinaryData de ID 48 que contiene un SWF FWS v14 comprimido con LZMA. Al descomprimirlo aparecen 13 DefineSound y 499 DefineBinaryData. Por tanto, el primer recuento exterior no representaba el banco de audio completo. Para 2.1.11 se registraron 12 DefineSound, sin exports de Sophia.
+
+## Hallazgo clave: recursos de audio dentro del SWF 3.1.21
+
+El payload DefineBinaryData ID 48 del SWF 3.1.21 comienza con una cabecera LZMA-alone (propiedades 0x5D, diccionario de 8 MiB). La descompresión produce un SWF FWS v14 de 42,693,822 bytes. Ese SWF interno contiene 13 DefineSound y 499 DefineBinaryData.
+
+Comparación con el SWF Offline 4.0 suministrado:
+- Los 13 DefineSound tienen los mismos nombres exportados y los mismos bytes de payload.
+- Los 499 DefineBinaryData comparten los mismos IDs y sus 499 payloads son idénticos byte por byte.
+- El SWF interno completo no es idéntico al SWF Offline completo (tamaño y otros tags difieren), por lo que la equivalencia se limita a esos recursos binarios comprobados.
+
+Esto demuestra que el contenedor 3.1.21 sí incluye el banco común de SFX y los datos binarios de música presentes en Offline 4.0. Los 13 SFX son los enumerados en la tabla de la sección 4.0. No incluye, en ese banco, SophiaGetPickupSnd ni los otros efectos exclusivos de Sophia: esos nombres siguen apareciendo en SoundInfo.as, pero la muestra no está en el recurso encapsulado.
 
 ## Hallazgo ampliado: SWF 1.2.03 del archivo Trilogy
 
@@ -127,17 +138,17 @@ El SWF contiene además 499 tags DefineBinaryData:
 ## Conclusiones y siguientes pasos
 
 1. Recuperar música extrayendo blobs de consola de DefineBinaryData y reproducirlos con un emulador compatible; no convertirlos indiscriminadamente a MP3.
-2. Mapear cada DefineBinaryData a su clase AVM2 y a Embed/constantes de MusicInfo.as, conservando ID, nombre, hash, formato y tamaño.
-3. Repetir el inventario completo de tags 14 y 87 sobre el SWF original 3.1.21. El SWF 4.0 es fuente comparativa, no sustituto.
-4. Para SFX, recuperar muestras nombradas de las versiones que las contengan y contrastar duración/forma de onda. Prioridad: SophiaGetPickupSnd, GameHitCeilingSnd y resto de Sophia.
+2. Mapear cada DefineBinaryData del SWF interno 3.1.21 a su clase AVM2 y a Embed/constantes de MusicInfo.as, conservando ID, nombre, hash, formato y tamaño; después resolver las playlists y los índices de pista.
+3. Comparar las 84 muestras SFX de 1.2.03 con los recursos de 3.1.21 y localizar la biblioteca externa que contiene los sonidos exclusivos de Sophia.
+4. Para SFX, recuperar muestras nombradas y contrastar duración/forma de onda. Prioridad: SophiaGetPickupSnd, GameHitCeilingSnd y resto de Sophia.
 5. Antes de distribuir música o muestras procedentes de ROM, revisar licencia y procedencia. Mantener la extracción forense separada de la decisión de distribución.
 
 ## Herramienta reproducible
 
-scripts/inventory_swf_audio.py lee un SWF FWS sin ejecutarlo, inventaría DefineSound y DefineBinaryData, detecta formatos por cabecera y calcula hashes. Ejemplo:
+scripts/inventory_swf_audio.py lee SWF FWS/CWS sin ejecutarlos, inventaría DefineSound y DefineBinaryData, detecta formatos por cabecera, calcula hashes y busca SWF internos comprimidos como LZMA-alone dentro de DefineBinaryData. Ejemplo:
 
 ```bash
 python3 scripts/inventory_swf_audio.py original/smbc-original-extracted.swf --json /tmp/smbc-audio-inventory.json
 ```
 
-Requiere un SWF FWS descomprimido; no descomprime CWS/ZWS ni extrae SWF de ejecutables.
+Acepta SWF FWS/CWS y recupera SWF internos LZMA-alone dentro de DefineBinaryData; todavía no descomprime ZWS ni extrae SWF directamente de ejecutables.
