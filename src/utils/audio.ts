@@ -114,7 +114,7 @@ const EXTRACTED_BUFFER_MAP: Partial<Record<SoundCue, string>> = {
   sophiaGetPickup: 'SophiaGetPickupSnd',
 };
 
-// Per-sound levels from the original SoundInfo.INFO_DCT, expressed in dB.
+// Offsets from the original SoundLevels.SFX_REF (77); the source divides the result by 100.
 /** Crossfade an audio loop's tail into its head to remove a hard MP3 loop seam. */
 export function crossfadeLoopSamples(samples: Float32Array, fadeSamples: number): Float32Array {
   const fade = Math.max(0, Math.min(Math.floor(fadeSamples), Math.floor(samples.length / 4)));
@@ -143,11 +143,14 @@ function createSeamlessLoopBuffer(ctx: AudioContext, source: AudioBuffer): Audio
   return loop;
 }
 
-const EXTRACTED_SOUND_DB: Partial<Record<SoundCue, number>> = {
+const EXTRACTED_SOUND_LEVEL_OFFSET: Partial<Record<SoundCue, number>> = {
   jump: -13,
   bigJump: 0,
+  linkJump: -12,
+  boomerang: -4,
   cursor: 10,
   points: -14,
+  bridgeBreak: 0,
   brickBreak: -10,
   coin: -15,
   powerupAppear: 5,
@@ -155,12 +158,18 @@ const EXTRACTED_SOUND_DB: Partial<Record<SoundCue, number>> = {
   pipe: -4,
   flagpole: -5,
   stomp: -4,
-  billShot: -12,
-  billMachine: -12,
-  screwCrusher: -10,
+  vine: 0,
+  fireball: 10,
+  billShot: -16,
+  billMachine: -16,
+  screwCrusher: 20,
   waterShield: -10,
+  samusShot: 0,
   samusIce: 0,
-  bridgeBreak: 0,
+  samusStep: -5,
+  bowserFire: 0,
+  bowserFall: 7,
+  bulletCannon: 10,
   sophiaHover: 10,
   sophiaJump: 20,
   sophiaLand: 20,
@@ -173,6 +182,11 @@ const EXTRACTED_SOUND_DB: Partial<Record<SoundCue, number>> = {
   sophiaHitEnemy: 23,
   sophiaGetPickup: 10,
 };
+
+export function getOriginalSfxGain(cue: SoundCue): number {
+  const level = 77 + (EXTRACTED_SOUND_LEVEL_OFFSET[cue] ?? 0);
+  return Math.max(0, Math.min(1, level / 100));
+}
 
 class SoundManager {
   private ctx: AudioContext | null = null;
@@ -252,7 +266,7 @@ class SoundManager {
         const src = ctx.createBufferSource();
         src.buffer = buf;
         const g = ctx.createGain();
-        g.gain.value = this.sfxVolume * Math.pow(10, (EXTRACTED_SOUND_DB[cue] ?? 0) / 20);
+        g.gain.value = this.sfxVolume * getOriginalSfxGain(cue);
         src.connect(g);
         g.connect(ctx.destination);
         src.start();
@@ -439,7 +453,7 @@ class SoundManager {
     const gain = ctx.createGain();
     source.buffer = buffer;
     source.loop = true;
-    gain.gain.value = this.sfxVolume * Math.pow(10, (EXTRACTED_SOUND_DB[cue] ?? 0) / 20);
+    gain.gain.value = this.sfxVolume * getOriginalSfxGain(cue);
     source.connect(gain);
     gain.connect(ctx.destination);
     source.start();

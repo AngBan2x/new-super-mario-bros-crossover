@@ -86,7 +86,7 @@ SoundInfo.as contiene 88 declaraciones Embed de SFX: 13 activas y 75 comentadas.
 - SamusLongBeamSnd
 - SamusStepSnd
 
-Las declaraciones comentadas incluyen sonidos Sophia, entre ellos SophiaGetPickupSnd (nivel +10 dB) y GameHitCeilingSnd (+7 dB). Son nombres y niveles documentados por el código, no muestras recuperadas de la build 4.0.
+Las declaraciones comentadas incluyen sonidos Sophia, entre ellos SophiaGetPickupSnd (offset SFX_REF +10) y GameHitCeilingSnd (offset +7). Son offsets de nivel de `SoundLevels.as`, no valores dB; los símbolos estaban comentados en `SoundInfo.as` y no forman parte del banco común activo de 4.0.
 
 ## Resultados binarios del SWF v14 (Offline/4.0)
 
@@ -131,7 +131,7 @@ El SWF contiene además 499 tags DefineBinaryData:
 ## Estado observado del port web
 
 - El runtime carga sfx-manifest.json y decodifica los archivos con Web Audio.
-- audio.ts mantiene un mapa de cues a símbolos extraídos y niveles dB parciales.
+- audio.ts mantiene un mapa de cues a símbolos extraídos y offsets de volumen parciales respecto a SFX_REF.
 - Hay asignaciones a símbolos que no aparecen en el manifiesto actual; en esos casos no existe buffer original y se usa el SFX sintetizado. Declarar un cue en TypeScript no demuestra que se esté reproduciendo una muestra original.
 - El manifiesto actual contiene 15 recursos SFX; todavía no hay un inventario equivalente de pistas BGM/MFX que demuestre cobertura de las playlists originales.
 
@@ -165,7 +165,7 @@ Se recuperó el sonido desde el SWF CWS 1.2.03 entregado en el archivo Trilogy:
 - Se envolvió el tag en un SWF mínimo válido y se decodificó con FFmpeg; el archivo distribuido se transcodificó a MP3 mono 22.05 kHz (4,144 bytes). La transcodificación es con pérdida y no se presenta como copia binaria del original.
 - SHA-256 del MP3 distribuido: `e498269b5bc5ef516b557b4e86a075c99af38960be81bdcbec73de4f749e5b25`.
 - El manifiesto lo registra con 13,185 muestras decodificadas. El cue `sophiaGetPickup` ya existía y se invoca desde las cuatro rutas de recogida de Sophia en `src/engine/combat.ts`; ahora resuelve al recurso en vez de caer al sintetizador.
-- Se aplicó +10 dB, coincidente con el nivel indicado en la declaración comentada de `SoundInfo.as`.
+- Se aplicó la ganancia original: `SFX_REF=77`, offset `+10`, nivel lineal `87/100 = 0.87` (antes del volumen global del usuario).
 
 Validación técnica del cambio: `npm run lint`, 9 suites / 437 tests y `npm run build` pasan. El build conserva una advertencia preexistente de chunk JS >500 kB. La escucha/validación en navegador y la prueba de adquisición dentro del juego siguen pendientes; no se declara todavía verificado el comportamiento audible en runtime.
 
@@ -197,6 +197,18 @@ Se decodificaron e integraron los siete recursos de Sophia que faltaban en el ma
 | SophiaDieSnd | 1962 | MP3 | 31,118 | `e464d2d041c2089cc0d98bacef7856871ee78a8a1abbcbb0b2f96abc7e09fd4d` |
 | SophiaHitEnemySnd | 1966 | ADPCM | 5,062 | `0fd309e6b698a887fdab33045bedbe098ceef8e8a9b02d7aabc8b745e019e8b3` |
 
-Los siete archivos añadidos se decodificaron desde SWF y se codificaron como MP3 mono 22.05 kHz a 56 kbit/s para distribución web; los tags de origen del SWF se conservaron sin modificar. El manifiesto conserva el número de muestras de la decodificación final. Las rutas de combate existentes ahora usan los recursos originales: `sophiaCannon` → `SophiaShootSnd` y `sophiaMissile` → `SophiaMissileSnd`; también se conectó `sophiaOpen` con `SophiaOpenSnd` para su uso cuando se identifique el evento equivalente. Los niveles de los 11 sonidos se alinearon con los valores de `SoundInfo.INFO_DCT` (10, 20, 23 o 15 según el símbolo).
+Los siete archivos añadidos se decodificaron desde SWF y se codificaron como MP3 mono 22.05 kHz a 56 kbit/s para distribución web; los tags de origen del SWF se conservaron sin modificar. El manifiesto conserva el número de muestras de la decodificación final. Las rutas de combate existentes ahora usan los recursos originales: `sophiaCannon` → `SophiaShootSnd` y `sophiaMissile` → `SophiaMissileSnd`; también se conectó `sophiaOpen` con `SophiaOpenSnd` para su uso cuando se identifique el evento equivalente. Los niveles de los 11 sonidos se alinearon con los offsets `SoundLevels.SFX_SOPHIA_*` (10, 20, 23 o 15 según el símbolo), aplicados como `(77 + offset) / 100`; no son dB. `SoundInfo.INFO_DCT` aporta el tipo de sonido, mientras que `SoundLevels` aporta la ganancia lineal.
 
 Se añadió una prueba que verifica la presencia de los 11 recursos, sus metadatos de 22.05 kHz y la existencia de cada archivo. La prueba verifica disponibilidad de los recursos y no sustituye una prueba auditiva de cada evento en navegador.
+
+
+## Corrección de calibración: referencia de volumen SFX
+
+La lectura conjunta de `SoundLevels.as`, `SoundManager.as`, `SoundContainer.as` y `SoundEffect.as` permitió resolver la escala sin ambigüedad:
+
+- `SoundLevels.SFX_REF = 77` y `MAX_VOLUME = 100`.
+- `SoundLevels.as` define cada `SFX_*` como `SFX_REF + offset`; el mezclador original divide ese resultado por `LEVEL_DIVISOR = 100`.
+- `SoundManager` construye `SND_LEV_DCT` desde las constantes de `SoundLevels`; `SoundEffect.setUpSoundTransform()` usa ese valor para obtener la ganancia lineal. `SoundInfo.INFO_DCT` selecciona la clase de reproducción, pero no es la fuente final del volumen aplicado.
+- Por tanto, los offsets de Sophia (+10, +15, +20, +23) **no son decibelios**. Las ganancias originales a volumen global máximo son 0.87, 0.92, 0.97 y 1.00, respectivamente.
+
+Se sustituyó la conversión incorrecta `10^(offset/20)` por la fórmula original `clamp((77 + offset) / 100, 0, 1)` para todos los SFX extraídos, no solo Sophia. También se corrigieron los offsets de Bill y Mega Man para coincidir con `SoundLevels.as` (por ejemplo, Bill -16 y Screw Crusher +20). La prueba automatizada cubre Sophia Pickup (0.87), Sophia Jump (0.97), Sophia Hit (1.00) y Coin (0.62).

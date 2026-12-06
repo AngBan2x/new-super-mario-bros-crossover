@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { crossfadeLoopSamples } from '../utils/audio';
+import { crossfadeLoopSamples, getOriginalSfxGain } from '../utils/audio';
 
 const sfxManifest = JSON.parse(readFileSync('public/assets/extracted/sfx-manifest.json', 'utf8')) as Record<string, { url: string; format: string; sampleRate: number; samples: number }>;
 
@@ -17,6 +17,15 @@ const sophiaSoundNames = [
   'SophiaDieSnd',
   'SophiaHitEnemySnd',
 ] as const;
+
+describe('original SFX volume calibration', () => {
+  it('applies the original 77-point reference and per-cue offsets as linear gain', () => {
+    expect(getOriginalSfxGain('sophiaGetPickup')).toBeCloseTo(0.87);
+    expect(getOriginalSfxGain('sophiaJump')).toBeCloseTo(0.97);
+    expect(getOriginalSfxGain('sophiaHitEnemy')).toBe(1);
+    expect(getOriginalSfxGain('coin')).toBeCloseTo(0.62);
+  });
+});
 
 describe('original Sophia sound effects', () => {
   it('includes all 11 known 1.2.03 Sophia samples as playable assets', () => {
