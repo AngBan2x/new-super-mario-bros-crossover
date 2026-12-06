@@ -2281,6 +2281,7 @@ export function updatePlayerPhysics(
         // at half the main HRect width. The generic floor landing path is skipped
         // while attached to a side wall, so reproduce that platform contact here.
         const platform = state.platforms.find(plat =>
+          !(p.onPlatform && p.standingPlatformId === plat.id) &&
           p.x + halfW > plat.x &&
           p.x - halfW < plat.x + plat.width &&
           prevY + (yBounds.bottom - p.y) <= plat.y + 12 &&

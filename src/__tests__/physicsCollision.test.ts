@@ -1925,6 +1925,41 @@ describe('Sophia moving-platform support', () => {
     expect(player.standingPlatformId).toBe('wall-jump-landing');
   });
 
+  it('does not re-snap wall-oriented Sophia to the same falling platform every frame', () => {
+    const state = createTestState('sophia', 20, 15);
+    const player = state.player;
+    const platform = {
+      id: 'wall-jump-step-fall', x: 200, y: 200, width: 80, height: 16,
+      vx: 0, vy: 0, baseX: 200, baseY: 200, platformType: 'StepFall',
+      phase: 0, falling: true, triggered: true,
+    };
+    state.platforms.push(platform);
+    player.x = 240;
+    player.y = 181;
+    player.vy = 0;
+    player.onGround = false;
+    player.onPlatform = true;
+    player.standingPlatformId = platform.id;
+    player.standingPlatformX = platform.x;
+    player.standingPlatformY = platform.y;
+    setSophiaGeometry(player, 'left-wall', 'left-wall');
+
+    updatePlayerPhysics(state, emptyInput({ down: true }), emptyInput(), 0.05, NOOP_CALLBACKS);
+
+    expect(platform.y).toBeGreaterThan(200);
+    expect(player.y).toBeGreaterThan(181 + (platform.y - 200));
+    expect(player.vy).toBeGreaterThan(0);
+    expect(player.sophiaOrientation).toBe('left-wall');
+    const firstFrameY = player.y;
+    const firstPlatformY = platform.y;
+
+    updatePlayerPhysics(state, emptyInput({ down: true }), emptyInput({ down: true }), 0.05, NOOP_CALLBACKS);
+
+    expect(platform.y).toBeGreaterThan(firstPlatformY);
+    expect(player.y).toBeGreaterThan(firstFrameY + (platform.y - firstPlatformY));
+    expect(player.vy).toBeGreaterThan(0);
+  });
+
   it('keeps platforms moving and carries the transition target during a wall transfer', () => {
     const state = createTestState('sophia', 20, 15);
     const phase = 1;
