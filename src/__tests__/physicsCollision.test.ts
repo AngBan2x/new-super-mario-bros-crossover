@@ -8,7 +8,7 @@ import { InputSnapshot } from '../engine/input';
 import { buildGameStateFromParsedLevel, createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
 import { parseLevelDataXml, serializeAreaToXml } from '../engine/levelData';
 import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, getSophiaVisibleGridGround, hitBlockFromBelow, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
-import { getSophiaGeometry, getSophiaRenderPose, getSophiaRenderTransform, setSophiaGeometry, startSophiaWallTransition } from '../engine/sophia';
+import { attachSophiaToSurfaceImmediately, getSophiaGeometry, getSophiaRenderPose, getSophiaRenderTransform, setSophiaGeometry, startSophiaWallTransition } from '../engine/sophia';
 import { assets } from '../engine/assets';
 import { CharacterId, GameState, TileData, TileKind } from '../types';
 
@@ -607,7 +607,6 @@ describe('SWF hRect hitboxes & collision physics', () => {
 
     expect(player.sophiaOrientation).toBe('right-wall');
     expect(player.sophiaSupport).toBe('right-wall');
-    expect(player.y).toBe((firstRow + 1) * TILE_SIZE);
     expect(player.jumpRise).toBe(false);
     expect(player.sophiaJumpTargetX).toBeUndefined();
     expect(player.vx).toBe(0);
@@ -1923,6 +1922,49 @@ describe('Sophia moving-platform support', () => {
     expect(player.vy).toBe(0);
     expect(player.onPlatform).toBe(true);
     expect(player.standingPlatformId).toBe('wall-jump-landing');
+  });
+
+  it('preserves Sophia tangential position when attaching to a platform side after a wall jump', () => {
+    const state = createTestState('sophia', 20, 15);
+    const player = state.player;
+    player.x = 180;
+    player.y = 247;
+    player.upgrades.push('UPG_wallClimb');
+    setSophiaGeometry(player, 'left-wall', 'left-wall');
+
+    const attached = attachSophiaToSurfaceImmediately(
+      player,
+      'right-wall',
+      { left: 200, top: 200, right: 280, bottom: 216 },
+      { id: 'falling-platform-side', x: 200, y: 200 }
+    );
+
+    expect(attached).toBe(true);
+    expect(player.sophiaOrientation).toBe('right-wall');
+    expect(player.x).toBe(208);
+    expect(player.y).toBe(247);
+    expect(player.vy).toBe(0);
+    expect(player.standingPlatformId).toBe('falling-platform-side');
+    expect(getSophiaRenderTransform(player)).toMatchObject({ rotationDeg: -90, facing: 1, scaleX: -1 });
+  });
+
+  it('mirrors the render scale when attaching from a right wall to a platform left wall', () => {
+    const state = createTestState('sophia', 20, 15);
+    const player = state.player;
+    player.x = 220;
+    player.y = 247;
+    player.upgrades.push('UPG_wallClimb');
+    setSophiaGeometry(player, 'right-wall', 'right-wall');
+
+    expect(attachSophiaToSurfaceImmediately(
+      player,
+      'left-wall',
+      { left: 200, top: 200, right: 280, bottom: 216 },
+      { id: 'falling-platform-left-side', x: 200, y: 200 }
+    )).toBe(true);
+
+    expect(player.sophiaOrientation).toBe('left-wall');
+    expect(getSophiaRenderTransform(player)).toMatchObject({ rotationDeg: 90, facing: -1, scaleX: 1 });
   });
 
   it('does not re-snap wall-oriented Sophia to the same falling platform every frame', () => {

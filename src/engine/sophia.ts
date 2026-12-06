@@ -1505,11 +1505,13 @@ export function attachSophiaToSurfaceImmediately(
   if (!canSophiaTransitionToSurface(player, target)) return false;
   const current = getSophiaGeometry(player);
   const oldX = player.x;
-  // activateAttachToWall() applies the destination reverseScaleX in
-  // attachToWall(), then negates sophiaScaleX. For these valid immediate
-  // opposite-surface attaches, that double transform preserves logical facing.
+  // activateAttachToWall() flips scaleX after attachToWall(); sophiaScaleX
+  // is then flipped a second time only for reverseScaleX destinations.
   const reverseScaleX = target === 'right-wall' || target === 'ceiling';
-  const nextScaleX = current.scaleX;
+  const platformSideAttach = Boolean(platform && current.vertical);
+  const nextScaleX = platformSideAttach && !reverseScaleX
+    ? -current.scaleX as 1 | -1
+    : current.scaleX;
 
   if (target === 'ceiling') {
     if (current.orientation !== 'floor') return false;
@@ -1523,11 +1525,9 @@ export function attachSophiaToSurfaceImmediately(
     player.x = target === 'left-wall'
       ? ground.right - (platform ? 8 : 0)
       : ground.left + (platform ? 8 : 0);
-    // activateAttachToWall() restores ny to g.hBot after attachToWall() and
-    // then re-runs checkWallsForClimb(true, true) to resolve nearby support.
     if (current.vertical) {
-      player.y = ground.bottom;
       if (platform) player.vy = 0;
+      else player.y = ground.bottom;
     }
     player.vx = 0;
   }
