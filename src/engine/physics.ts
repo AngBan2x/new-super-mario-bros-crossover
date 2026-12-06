@@ -656,12 +656,11 @@ export function spawnDebugPickup(state: GameState, kind: string): void {
   const pickupWidth = 26;
   const pickupHeight = 28;
   // Sophia's registration point sits on a different HRect edge for each wall
-  // orientation. Use the true center and overlap the HRect by 6px so every
-  // facing/orientation combination can collect the QA pickup immediately.
-  const pickupX = hitboxCenterX + player.facing * (
-    (hitbox.right - hitbox.left) / 2 + pickupWidth / 2 - 6
-  );
-  const y = hitboxCenterY + 14;
+  // orientation. Keep the QA pickup centered inside the active oriented HRect.
+  // Offsetting it by `facing` is invalid on rotated walls because facing is not
+  // the wall normal.
+  const pickupX = hitboxCenterX;
+  const y = hitboxCenterY + pickupHeight / 2;
   state.pickups.push({
     id: nextUid('pk'),
     kind,
@@ -2206,6 +2205,60 @@ export function updatePlayerPhysics(
           }
           break;
         }
+      }
+    }
+
+    // Sophia.groundOnSide() also receives side hits against Platform objects.
+    // The old port only tested solid map tiles above, so a wall-jumping Sophia
+    // passed through a moving platform's side and retained an airborne wall pose.
+    if (
+      !sophiaAttachedDuringXCollision && p.type === 'sophia' &&
+      (getSophiaGeometry(p).orientation === 'left-wall' || getSophiaGeometry(p).orientation === 'right-wall') &&
+      getSophiaGeometry(p).support === 'none' && !p.onGround && !p.sophiaHoverEngaged &&
+      (!p.inWater || p.jumpRise) && !p.sophiaWallTransitionActive && p.vx !== 0
+    ) {
+      const geometry = getSophiaGeometry(p);
+      const previousHitbox = getSophiaWorldHitbox(p, prevX, p.y);
+      for (const platform of state.platforms) {
+        const platformLeft = platform.x;
+        const platformRight = platform.x + platform.width;
+        const crossedSide = p.vx > 0
+          ? previousHitbox.right <= platformLeft + 0.01 && xBounds.right >= platformLeft
+          : previousHitbox.left >= platformRight - 0.01 && xBounds.left <= platformRight;
+        const verticalOverlap = xBounds.bottom > platform.y && xBounds.top < platform.y + platform.height;
+        if (!crossedSide || !verticalOverlap) continue;
+
+        const centerY = (Math.max(xBounds.top, platform.y) + Math.min(xBounds.bottom, platform.y + platform.height)) / 2;
+        const adjacentX = p.vx > 0
+          ? Math.floor((platformLeft - TILE_SIZE) / TILE_SIZE) * TILE_SIZE
+          : Math.floor(platformRight / TILE_SIZE) * TILE_SIZE;
+        const adjacentY = Math.floor(centerY / TILE_SIZE) * TILE_SIZE;
+        if (getSophiaVisibleGridGround(state, { x: adjacentX, y: adjacentY })) continue;
+
+        const target = p.vx > 0 ? 'right-wall' : 'left-wall';
+        if (!canSophiaTransitionToSurface(p, target)) continue;
+        const ground = {
+          left: platformLeft,
+          top: platform.y,
+          right: platformRight,
+          bottom: platform.y + platform.height,
+        };
+        if (!attachSophiaToSurfaceImmediately(p, target, ground, {
+          id: platform.id, x: platform.x, y: platform.y,
+        })) continue;
+
+        // Platform.setCharOnPlat() is part of activateAttachToWall()'s
+        // successful side-contact path in the original.
+        if (platform.platformType === 'StepFall' || platform.platformType === 'StepConstantRight') {
+          platform.triggered = true;
+        } else if (platform.platformType === 'Pully') {
+          platform.charOnPlatform = true;
+        }
+        p.sophiaJumpTargetX = undefined;
+        evaluateSophiaSurfaceMovement(state, p, input, true, true, geometry.orientation);
+        applySophiaImmediateAttachLanding(p);
+        sophiaAttachedDuringXCollision = true;
+        break;
       }
     }
 

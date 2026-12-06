@@ -1924,6 +1924,74 @@ describe('Sophia moving-platform support', () => {
     expect(player.standingPlatformId).toBe('wall-jump-landing');
   });
 
+  it('attaches a wall-jumping Sophia to the crossed side of a StepFall platform and keeps controls active', () => {
+    const state = createTestState('sophia', 20, 15);
+    const player = state.player;
+    const platform = {
+      id: 'step-fall-side-contact', x: 200, y: 200, width: 80, height: 16,
+      vx: 0, vy: 0, baseX: 200, baseY: 200, platformType: 'StepFall',
+      phase: 0, falling: false, triggered: false,
+    };
+    state.platforms.push(platform);
+    player.x = 168;
+    player.y = 208;
+    player.vx = 400;
+    player.vy = 0;
+    player.onGround = false;
+    player.onPlatform = false;
+    player.jumpRise = true;
+    player.sophiaJumpTargetX = 300;
+    player.upgrades.push('UPG_wallClimb');
+    setSophiaGeometry(player, 'left-wall', 'none');
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+
+    expect(player.sophiaOrientation).toBe('right-wall');
+    expect(player.sophiaSupport).toBe('right-wall');
+    expect(player.onPlatform).toBe(true);
+    expect(player.standingPlatformId).toBe(platform.id);
+    expect(player.sophiaJumpTargetX).toBeUndefined();
+    expect(platform.triggered).toBe(true);
+
+    const yAfterAttach = player.y;
+    const platformYAfterAttach = platform.y;
+    updatePlayerPhysics(state, emptyInput({ down: true }), emptyInput(), 0.05, NOOP_CALLBACKS);
+
+    expect(platform.y).toBeGreaterThan(platformYAfterAttach);
+    expect(player.sophiaOrientation).toBe('right-wall');
+    expect(player.y).toBeGreaterThan(yAfterAttach + (platform.y - platformYAfterAttach));
+  });
+
+  it('attaches a right-wall jump to the right face of a StepFall platform', () => {
+    const state = createTestState('sophia', 20, 15);
+    const player = state.player;
+    const platform = {
+      id: 'step-fall-left-side-contact', x: 200, y: 200, width: 80, height: 16,
+      vx: 0, vy: 0, baseX: 200, baseY: 200, platformType: 'StepFall',
+      phase: 0, falling: false, triggered: false,
+    };
+    state.platforms.push(platform);
+    player.x = 312;
+    player.y = 208;
+    player.vx = -400;
+    player.vy = 0;
+    player.onGround = false;
+    player.onPlatform = false;
+    player.jumpRise = true;
+    player.sophiaJumpTargetX = 182;
+    player.upgrades.push('UPG_wallClimb');
+    setSophiaGeometry(player, 'right-wall', 'none');
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+
+    expect(player.sophiaOrientation).toBe('left-wall');
+    expect(player.sophiaSupport).toBe('left-wall');
+    expect(player.onPlatform).toBe(true);
+    expect(player.standingPlatformId).toBe(platform.id);
+    expect(player.sophiaJumpTargetX).toBeUndefined();
+    expect(platform.triggered).toBe(true);
+  });
+
   it('preserves Sophia tangential position when attaching to a platform side after a wall jump', () => {
     const state = createTestState('sophia', 20, 15);
     const player = state.player;

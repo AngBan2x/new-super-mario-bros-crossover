@@ -89,6 +89,33 @@ describe('Sophia debug pickup test fixture', () => {
     expect(state.pickups).toHaveLength(0);
   });
 
+  it('collects both ammo debug pickups centered in all four Sophia orientations', () => {
+    const cases = [
+      ['floor', 'floor', 1, false],
+      ['left-wall', 'left-wall', -1, false],
+      ['right-wall', 'right-wall', 1, true],
+      ['ceiling', 'ceiling', -1, true],
+    ] as const;
+
+    for (const [orientation, support, facing, reverseScaleX] of cases) {
+      const state = makeState();
+      const player = state.player;
+      player.x = 100;
+      player.y = 100;
+      player.facing = facing;
+      player.sophiaMissileAmmo = 0;
+      player.sophiaHomingMissileAmmo = 0;
+      setSophiaGeometry(player, orientation, support, facing, reverseScaleX);
+      spawnDebugPickup(state, 'REG_missileAmmo');
+      spawnDebugPickup(state, 'REG_homingMissileAmmo');
+
+      collectPickups(state, 1 / 60);
+      expect(player.sophiaMissileAmmo, orientation).toBe(6);
+      expect(player.sophiaHomingMissileAmmo, orientation).toBe(2);
+      expect(state.pickups, orientation).toHaveLength(0);
+    }
+  });
+
   it('does not inject Sophia pickups for another character', () => {
     const state = {
       ...makeState(),
