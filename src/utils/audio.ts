@@ -63,6 +63,7 @@ export type SoundCue =
   | 'sophiaJump'
   | 'sophiaLand'
   | 'sophiaHover'
+  | 'sophiaOpen'
   | 'sophiaCannon'
   | 'sophiaMissile'
   | 'sophiaGetPickup'
@@ -104,6 +105,9 @@ const EXTRACTED_BUFFER_MAP: Partial<Record<SoundCue, string>> = {
   sophiaJump: 'SophiaJumpSnd',
   sophiaLand: 'SophiaLandSnd',
   sophiaHover: 'SophiaHoverSnd',
+  sophiaOpen: 'SophiaOpenSnd',
+  sophiaCannon: 'SophiaShootSnd',
+  sophiaMissile: 'SophiaMissileSnd',
   sophiaKillEnemy: 'SophiaKillEnemySnd',
   sophiaDie: 'SophiaDieSnd',
   sophiaHitEnemy: 'SophiaHitEnemySnd',
@@ -157,6 +161,16 @@ const EXTRACTED_SOUND_DB: Partial<Record<SoundCue, number>> = {
   waterShield: -10,
   samusIce: 0,
   bridgeBreak: 0,
+  sophiaHover: 10,
+  sophiaJump: 20,
+  sophiaLand: 20,
+  sophiaOpen: 23,
+  sophiaCannon: 15,
+  sophiaMissile: 15,
+  sophiaBulletExplode: 15,
+  sophiaKillEnemy: 10,
+  sophiaDie: 15,
+  sophiaHitEnemy: 23,
   sophiaGetPickup: 10,
 };
 

@@ -181,3 +181,22 @@ El análisis del SWF v14 Offline/4.0 confirma:
 - Los 436 recursos restantes tras separar los 63 payloads de tipo `other` se clasifican por firma como 371 SPC, 30 NSF, 20 GBS, 10 NSFE, 4 SAP y 1 KSS. Los 60 `sample.*` son los símbolos de libgme ya identificados, no archivos de música.
 
 El inventario completo con ID, clase, export, formato, bytes y SHA-256 está en `docs/audio-binary-symbol-inventory-2026-12-06.json`. Se generó a partir de `original/smbc-original-extracted.swf` (SWF v14 Offline/4.0); su asociación de clases es aplicable al banco interno 3.1.21 porque la tabla completa de clases, IDs y payloads se verificó idéntica.
+
+
+## Recuperación del banco completo de SFX de Sophia
+
+Se decodificaron e integraron los siete recursos de Sophia que faltaban en el manifiesto web. Con Jump, Land, Hover y GetPickup ya existentes, el manifiesto ahora contiene los 11 símbolos Sophia identificados en el SWF 1.2.03:
+
+| Símbolo | CharacterID | Códec original | Muestras originales | SHA-256 del tag DefineSound |
+|---|---:|---|---:|---|
+| SophiaKillEnemySnd | 1907 | ADPCM | 12,779 | `3165f33f0e721c73dd06c434a59e60d25c8322d6937299bca98f2c8a4fb39b75` |
+| SophiaOpenSnd | 1913 | ADPCM | 5,062 | `8e1908f9140362eb09f2c8cc81141a9feadfe393de5828e7953e596b3dd02eed` |
+| SophiaBulletExplodeSnd | 1916 | ADPCM | 4,731 | `bf8aed05ef96d96de6ef8f6d1aafd9bec5749095f1d166b506c7bf316f3a9837` |
+| SophiaMissileSnd | 1949 | MP3 | 20,166 | `bd44b82fbfe811e8f001e43820642db4812a3b3f030416b2c0c5a4525bd55ac3` |
+| SophiaShootSnd | 1961 | ADPCM | 5,833 | `ac143058e8a6604a53b441add4cec5101c6f9b7ab55cfdead43664ce3bcf9a27` |
+| SophiaDieSnd | 1962 | MP3 | 31,118 | `e464d2d041c2089cc0d98bacef7856871ee78a8a1abbcbb0b2f96abc7e09fd4d` |
+| SophiaHitEnemySnd | 1966 | ADPCM | 5,062 | `0fd309e6b698a887fdab33045bedbe098ceef8e8a9b02d7aabc8b745e019e8b3` |
+
+Los siete archivos añadidos se decodificaron desde SWF y se codificaron como MP3 mono 22.05 kHz a 56 kbit/s para distribución web; los tags de origen del SWF se conservaron sin modificar. El manifiesto conserva el número de muestras de la decodificación final. Las rutas de combate existentes ahora usan los recursos originales: `sophiaCannon` → `SophiaShootSnd` y `sophiaMissile` → `SophiaMissileSnd`; también se conectó `sophiaOpen` con `SophiaOpenSnd` para su uso cuando se identifique el evento equivalente. Los niveles de los 11 sonidos se alinearon con los valores de `SoundInfo.INFO_DCT` (10, 20, 23 o 15 según el símbolo).
+
+Se añadió una prueba que verifica la presencia de los 11 recursos, sus metadatos de 22.05 kHz y la existencia de cada archivo. La prueba verifica disponibilidad de los recursos y no sustituye una prueba auditiva de cada evento en navegador.

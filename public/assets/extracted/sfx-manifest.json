@@ -94,5 +94,47 @@
     "format": "mp3",
     "sampleRate": 22050,
     "samples": 13185
+  },
+  "SophiaKillEnemySnd": {
+    "url": "/assets/extracted/sfx/SophiaKillEnemySnd.mp3",
+    "format": "mp3",
+    "sampleRate": 22050,
+    "samples": 12777
+  },
+  "SophiaOpenSnd": {
+    "url": "/assets/extracted/sfx/SophiaOpenSnd.mp3",
+    "format": "mp3",
+    "sampleRate": 22050,
+    "samples": 5060
+  },
+  "SophiaBulletExplodeSnd": {
+    "url": "/assets/extracted/sfx/SophiaBulletExplodeSnd.mp3",
+    "format": "mp3",
+    "sampleRate": 22050,
+    "samples": 4728
+  },
+  "SophiaMissileSnd": {
+    "url": "/assets/extracted/sfx/SophiaMissileSnd.mp3",
+    "format": "mp3",
+    "sampleRate": 22050,
+    "samples": 21367
+  },
+  "SophiaShootSnd": {
+    "url": "/assets/extracted/sfx/SophiaShootSnd.mp3",
+    "format": "mp3",
+    "sampleRate": 22050,
+    "samples": 5832
+  },
+  "SophiaDieSnd": {
+    "url": "/assets/extracted/sfx/SophiaDieSnd.mp3",
+    "format": "mp3",
+    "sampleRate": 22050,
+    "samples": 32351
+  },
+  "SophiaHitEnemySnd": {
+    "url": "/assets/extracted/sfx/SophiaHitEnemySnd.mp3",
+    "format": "mp3",
+    "sampleRate": 22050,
+    "samples": 5060
   }
 }

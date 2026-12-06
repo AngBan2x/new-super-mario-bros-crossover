@@ -2,18 +2,41 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { crossfadeLoopSamples } from '../utils/audio';
 
-const pickupManifest = JSON.parse(readFileSync('public/assets/extracted/sfx-manifest.json', 'utf8')) as Record<string, { url: string; format: string; sampleRate: number; samples: number }>;
+const sfxManifest = JSON.parse(readFileSync('public/assets/extracted/sfx-manifest.json', 'utf8')) as Record<string, { url: string; format: string; sampleRate: number; samples: number }>;
 
-describe('extracted Sophia pickup sound', () => {
-  it('has a real, correctly described source file in the SFX manifest', () => {
-    const pickup = pickupManifest.SophiaGetPickupSnd;
-    expect(pickup).toEqual({
+const sophiaSoundNames = [
+  'SophiaHoverSnd',
+  'SophiaLandSnd',
+  'SophiaJumpSnd',
+  'SophiaGetPickupSnd',
+  'SophiaKillEnemySnd',
+  'SophiaOpenSnd',
+  'SophiaBulletExplodeSnd',
+  'SophiaMissileSnd',
+  'SophiaShootSnd',
+  'SophiaDieSnd',
+  'SophiaHitEnemySnd',
+] as const;
+
+describe('original Sophia sound effects', () => {
+  it('includes all 11 known 1.2.03 Sophia samples as playable assets', () => {
+    for (const name of sophiaSoundNames) {
+      const entry = sfxManifest[name];
+      if (!entry) throw new Error(`Missing ${name} manifest entry`);
+      expect(entry.format).toMatch(/^(mp3|wav)$/);
+      expect(entry.sampleRate).toBe(22050);
+      expect(entry.samples).toBeGreaterThan(0);
+      expect(existsSync(`public${entry.url}`), `${name} asset file`).toBe(true);
+    }
+  });
+
+  it('preserves the original pickup sound metadata', () => {
+    expect(sfxManifest.SophiaGetPickupSnd).toEqual({
       url: '/assets/extracted/sfx/SophiaGetPickupSnd.mp3',
       format: 'mp3',
       sampleRate: 22050,
       samples: 13185,
     });
-    expect(existsSync(`public${pickup.url}`)).toBe(true);
   });
 });
 
