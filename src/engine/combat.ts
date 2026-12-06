@@ -72,6 +72,30 @@ export function findOverlappingSolidTiles(
   return hits;
 }
 
+/** Brick.hitProj() is registered independently of visibility in the original. */
+function findOverlappingBlockTiles(
+  state: GameState,
+  x: number,
+  y: number,
+  width: number,
+  height: number
+): Array<{ col: number; row: number }> {
+  const c0 = Math.floor(x / TILE_SIZE);
+  const c1 = Math.floor((x + Math.max(0.01, width) - 0.01) / TILE_SIZE);
+  const r0 = Math.floor(y / TILE_SIZE);
+  const r1 = Math.floor((y + Math.max(0.01, height) - 0.01) / TILE_SIZE);
+  const hits: Array<{ col: number; row: number }> = [];
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c <= c1; c++) {
+      const tile = state.tiles[r]?.[c];
+      if (tile && !tile.broken && (tile.kind === 'brick' || tile.kind === 'qblock')) {
+        hits.push({ col: c, row: r });
+      }
+    }
+  }
+  return hits;
+}
+
 function hitTilesInMeleeBox(
   state: GameState,
   x: number,
@@ -1123,11 +1147,7 @@ export function updateProjectiles(state: GameState, dt: number): void {
       // ordinary solid terrain; only the triple missile interacts with blocks.
       const boxLeft = pr.x - pr.width / 2;
       const boxTop = pr.y - pr.height / 2;
-      const brickHits = findOverlappingSolidTiles(state, boxLeft, boxTop, pr.width, pr.height)
-        .filter(hit => {
-          const tile = state.tiles[hit.row]?.[hit.col];
-          return tile?.kind === 'brick' || tile?.kind === 'qblock';
-        });
+      const brickHits = findOverlappingBlockTiles(state, boxLeft, boxTop, pr.width, pr.height);
       if (brickHits.length > 0) {
         for (const hit of brickHits) hitBlockWithProjectile(state, hit.col, hit.row, 400);
         state.projectiles.splice(i, 1);
@@ -1141,10 +1161,7 @@ export function updateProjectiles(state: GameState, dt: number): void {
       const boxLeft = pr.x - pr.width / 2;
       const boxTop = pr.y - pr.height / 2;
       const tileHits = findOverlappingSolidTiles(state, boxLeft, boxTop, pr.width, pr.height);
-      const blockHits = tileHits.filter(hit => {
-        const tile = state.tiles[hit.row]?.[hit.col];
-        return tile?.kind === 'brick' || tile?.kind === 'qblock';
-      });
+      const blockHits = findOverlappingBlockTiles(state, boxLeft, boxTop, pr.width, pr.height);
       if (blockHits.length > 0) {
         // Sophia's standard cannon projectile keeps one kind; its damage
         // field encodes Normal / Hyper / Crusher as 1 / 2 / 3.
@@ -1166,7 +1183,19 @@ export function updateProjectiles(state: GameState, dt: number): void {
     } else if (pr.kind !== 'homing_missile' && !isPassThrough) {
       const boxLeft = pr.x - pr.width / 2;
       const boxTop = pr.y - pr.height / 2;
-      const tileHits = findOverlappingSolidTiles(state, boxLeft, boxTop, pr.width, pr.height);
+      const ignoresBricks = pr.kind === 'mario_fireball' || pr.kind === 'holy_water';
+      const solidHits = findOverlappingSolidTiles(state, boxLeft, boxTop, pr.width, pr.height)
+        .filter(hit => {
+          if (!ignoresBricks) return true;
+          const tile = state.tiles[hit.row]?.[hit.col];
+          return tile?.kind !== 'brick' && tile?.kind !== 'qblock';
+        });
+      const blockHits = ignoresBricks
+        ? []
+        : findOverlappingBlockTiles(state, boxLeft, boxTop, pr.width, pr.height);
+      const tileHits = [...solidHits, ...blockHits.filter(block =>
+        !solidHits.some(solid => solid.col === block.col && solid.row === block.row)
+      )];
       if (tileHits.length > 0) {
         const bottomRow = Math.floor((pr.y + pr.height / 2 - 0.01) / TILE_SIZE);
         const prevBottom = pr.y - pr.vy * dt + pr.height / 2;

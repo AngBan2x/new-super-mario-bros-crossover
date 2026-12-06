@@ -862,6 +862,13 @@ export function hitBlockWithProjectile(state: GameState, col: number, row: numbe
   const tile = state.tiles[row]?.[col];
   if (!tile || tile.broken || tile.used || (tile.kind !== 'brick' && tile.kind !== 'qblock')) return false;
 
+  // Original Brick.confirmedHitProj() reaches invisible ItemBlocks too;
+  // ItemBlock.bounce() reveals them as part of the shared bounce flow.
+  if (tile.hidden && !tile.revealed) {
+    tile.hidden = false;
+    tile.revealed = true;
+  }
+
   if (tile.item && bounceItemBlock(state, col, row, tile)) return true;
 
   if (tile.kind === 'qblock') {

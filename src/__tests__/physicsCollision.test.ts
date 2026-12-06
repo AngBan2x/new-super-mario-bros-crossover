@@ -4270,6 +4270,55 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(brick.hitCount).toBe(200);
   });
 
+  it.each(['mario_fireball', 'holy_water'] as const)('%s ignores visible and invisible Brick blocks', kind => {
+    const state = createTestState('mario');
+    const visibleBlock = makeTile('qblock', { item: 'Mushroom', coinsLeft: 1 });
+    const hiddenBlock = makeTile('qblock', {
+      item: 'Mushroom', coinsLeft: 1, hidden: true, revealed: false,
+    });
+    state.tiles[5][6] = visibleBlock;
+    state.tiles[5][7] = hiddenBlock;
+    const projectile = {
+      id: `ignore-block-${kind}`, owner: 'player' as const, kind,
+      x: 200, y: 176, vx: 0, vy: 100, width: 16, height: 12,
+      damage: 1, facing: 1 as const, age: 0, maxAge: 2, bounces: 6,
+      gravityScale: 0, properties: kind === 'mario_fireball' ? ['fire'] : ['fire', 'pierce_armor'],
+    };
+    state.projectiles.push(projectile);
+
+    updateProjectiles(state, 1 / 60);
+
+    expect(state.projectiles).toContain(projectile);
+    expect(visibleBlock.kind).toBe('qblock');
+    expect(visibleBlock.used).toBeFalsy();
+    expect(hiddenBlock.hidden).toBe(true);
+    expect(hiddenBlock.used).toBeFalsy();
+    expect(state.pickups).toHaveLength(0);
+    if (kind === 'mario_fireball') expect(projectile.bounces).toBe(6);
+  });
+
+  it.each(['mega_buster', 'sophia_bullet'] as const)('lets %s projectiles activate invisible item blocks', kind => {
+    const state = createTestState('sophia');
+    const block = makeTile('qblock', {
+      item: 'Mushroom', coinsLeft: 1, hidden: true, revealed: false,
+    });
+    state.tiles[5][6] = block;
+    state.projectiles.push({
+      id: `hidden-block-${kind}`, owner: 'player', kind,
+      x: 200, y: 176, vx: 450, vy: 0, width: 16, height: 12,
+      damage: 1, facing: 1, age: 0, maxAge: 1, bounces: 0,
+      gravityScale: 0, properties: [],
+    });
+
+    updateProjectiles(state, 1 / 60);
+
+    expect(block.hidden).toBe(false);
+    expect(block.revealed).toBe(true);
+    expect(block.kind).toBe('hard');
+    expect(block.used).toBe(true);
+    expect(state.pickups.map(pickup => pickup.kind)).toEqual(['mushroom']);
+  });
+
   it('releases item-block contents when hit by a generic player projectile', () => {
     const state = createTestState('sophia');
     const block = makeTile('qblock', { item: 'UPG_hover', coinsLeft: 1 });
