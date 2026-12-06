@@ -1747,17 +1747,27 @@ export function collectPickups(state: GameState, dt: number): void {
       }
     }
 
-    // Player collection check
+    // Use the pickup's actual interpolated position while it is emerging.
+    const emergeDelay = pk.emergeDelay ?? 0;
+    const emergeDuration = pk.emergeDuration ?? 0.36;
+    const emergeProgress = pk.emergeTimer > emergeDelay
+      ? Math.max(0, Math.min(1, 1 - (pk.emergeTimer - emergeDelay) / emergeDuration))
+      : 1;
+    const pickupY = pk.emergeTimer > 0
+      ? pk.emergeStartY - (pk.emergeStartY - pk.y) * emergeProgress
+      : pk.y;
+
+    // Player collection check; block pickups are collidable as they emerge,
+    // just like Pickup.exitBrickStart() in the original.
     if (
       !p.dead &&
-      pk.emergeTimer <= 0.12 &&
       aabbOverlap(
         getHeroCollisionBounds(p).left,
         getHeroCollisionBounds(p).top,
         getHeroCollisionBounds(p).right - getHeroCollisionBounds(p).left,
         getHeroCollisionBounds(p).bottom - getHeroCollisionBounds(p).top,
         pk.x - pk.width / 2,
-        pk.y - pk.height,
+        pickupY - pk.height,
         pk.width,
         pk.height
       )

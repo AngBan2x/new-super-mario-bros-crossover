@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHAR_META, DEFAULT_SETTINGS, TILE_SIZE } from '../data/catalog';
-import { applyPickupToHero, handlePlayerCombat, updateProjectiles } from '../engine/combat';
+import { applyPickupToHero, collectPickups, handlePlayerCombat, updateProjectiles } from '../engine/combat';
 import { updateCamera } from '../engine/camera';
 import { updateEnemiesAndHazards } from '../engine/enemies';
 import { updateGameState, updateLevelClearPresentation } from '../engine/state';
@@ -4159,6 +4159,27 @@ describe('Sophia hover and projectile parity regressions', () => {
       'crusher', 'UPG_wallClimb', 'UPG_ceilingClimb',
     ]));
     expect(state.player.unlockedWeapons).toContain('sophia_missile');
+  });
+
+  it('delays block pickup emergence until the bounce ends, then rises at the original 40px/s', () => {
+    const state = createTestState('mario');
+    const block = makeTile('qblock', { item: 'Mushroom', coinsLeft: 1 });
+    state.tiles[5][6] = block;
+    state.player.x = 64;
+    hitBlockFromBelow(state, 6, 5, false);
+
+    const pickup = state.pickups[0];
+    expect(pickup.emergeTimer).toBeCloseTo(1.1);
+    expect(pickup.emergeDelay).toBeCloseTo(0.3);
+    expect(pickup.emergeDuration).toBeCloseTo(0.8);
+    expect(pickup.emergeStartY - pickup.y).toBe(TILE_SIZE);
+
+    collectPickups(state, 0.3);
+    expect(pickup.emergeTimer).toBeCloseTo(0.8);
+    collectPickups(state, 0.4);
+    expect(pickup.emergeTimer).toBeCloseTo(0.4);
+    collectPickups(state, 0.4);
+    expect(pickup.emergeTimer).toBe(0);
   });
 
   it('uses the original 150px/s impulse and 1000px/s² gravity for block bounce', () => {

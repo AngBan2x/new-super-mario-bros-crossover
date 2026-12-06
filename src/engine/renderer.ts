@@ -613,8 +613,14 @@ function drawTile(
 }
 
 function drawPickup(ctx: CanvasRenderingContext2D, pk: PickupEntity, elapsed: number, env: DrawEnv): void {
-  const emergeProgress = pk.emergeTimer > 0 ? 1 - pk.emergeTimer / 0.36 : 1;
-  const drawY = pk.emergeTimer > 0 ? pk.emergeStartY - (pk.emergeStartY - pk.y) * emergeProgress : pk.y;
+  const emergeDelay = pk.emergeDelay ?? 0;
+  const emergeDuration = pk.emergeDuration ?? 0.36;
+  const emergeProgress = pk.emergeTimer > emergeDelay
+    ? Math.max(0, Math.min(1, 1 - (pk.emergeTimer - emergeDelay) / emergeDuration))
+    : 1;
+  const drawY = pk.emergeTimer > 0
+    ? pk.emergeStartY - (pk.emergeStartY - pk.y) * emergeProgress
+    : pk.y;
   const frame4 = Math.floor(elapsed * 8) % 4;
 
   // SophiaPickup.as renders every UPG_/REG_ identifier through its own

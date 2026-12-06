@@ -800,7 +800,11 @@ export function spawnPickupFromBlock(state: GameState, itemName: string, col: nu
     vy: bounces ? -240 : 0,
     width: 26,
     height: 28,
-    emergeTimer: 0.36,
+    // Brick.startBounce() takes ~300ms to return; Pickup.exitBrickStart()
+    // then rises one tile at 40px/s (800ms).
+    emergeTimer: 1.1,
+    emergeDelay: 0.3,
+    emergeDuration: 0.8,
     emergeStartY: topY + TILE_SIZE,
     bounces,
     gravityScale: movesHorizontally || bounces ? 1 : 0,

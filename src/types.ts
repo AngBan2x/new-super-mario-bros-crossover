@@ -647,6 +647,10 @@ export interface PickupEntity {
   width: number;
   height: number;
   emergeTimer: number;
+  /** Optional delay before Brick.exitBrickStart() begins moving the pickup upward. */
+  emergeDelay?: number;
+  /** Duration of the original 40px/s pickup rise from one tile below its block. */
+  emergeDuration?: number;
   emergeStartY: number;
   bounces: boolean;
   gravityScale: number;
