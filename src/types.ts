@@ -247,6 +247,10 @@ export interface TileData {
   variant?: string;
   item?: string;
   coinsLeft?: number;
+  /** Remaining six-second window for a MultiCoin block after its first hit. */
+  multiCoinTimer?: number;
+  /** Original Brick.lastHit flag: next hit finishes the coin block. */
+  multiCoinLastHit?: boolean;
   hitCount?: number;
   bumpOffset?: number;
   bumpVel?: number;

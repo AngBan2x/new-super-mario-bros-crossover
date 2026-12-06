@@ -831,18 +831,24 @@ function hitEnemiesAboveBlock(state: GameState, col: number, row: number): void 
 
 /** Shared Brick.bounce() item-block transition for head hits and projectile hits. */
 function bounceItemBlock(state: GameState, col: number, row: number, tile: TileData): boolean {
-  if (!tile.item || (tile.coinsLeft ?? 0) <= 0) return false;
+  if (!tile.item || (tile.coinsLeft ?? (tile.item === 'MultiCoin' ? 15 : 1)) <= 0) return false;
 
   tile.bumpOffset = -9;
   tile.bumpVel = 75;
   const itemToSpawn = tile.item;
-  tile.coinsLeft = (tile.coinsLeft ?? 1) - 1;
-  if (tile.coinsLeft <= 0) {
+  tile.coinsLeft = (tile.coinsLeft ?? (itemToSpawn === 'MultiCoin' ? 15 : 1)) - 1;
+  const multiCoinFinishedByTimeout = itemToSpawn === 'MultiCoin' && Boolean(tile.multiCoinLastHit);
+  if (tile.coinsLeft <= 0 || multiCoinFinishedByTimeout) {
     tile.kind = 'hard';
     tile.used = true;
     tile.token = 'groundBlock';
     tile.variant = 'groundBlock';
     tile.item = undefined;
+    tile.multiCoinTimer = undefined;
+    tile.multiCoinLastHit = undefined;
+  } else if (itemToSpawn === 'MultiCoin' && tile.multiCoinTimer === undefined) {
+    // Brick.coinBrickTmrDur: the six-second window starts on the first hit.
+    tile.multiCoinTimer = 6;
   }
   hitEnemiesAboveBlock(state, col, row);
   spawnPickupFromBlock(state, itemToSpawn, col, row);
@@ -1241,6 +1247,10 @@ export function updatePlayerPhysics(
   for (let r = 0; r < state.rows; r++) {
     for (let c = 0; c < state.cols; c++) {
       const tile = state.tiles[r][c];
+      if (tile.item === 'MultiCoin' && tile.multiCoinTimer !== undefined && !tile.multiCoinLastHit) {
+        tile.multiCoinTimer = Math.max(0, tile.multiCoinTimer - dt);
+        if (tile.multiCoinTimer === 0) tile.multiCoinLastHit = true;
+      }
       if (tile.bumpOffset && tile.bumpOffset < 0) {
         tile.bumpOffset += (tile.bumpVel ?? 75) * dt;
         if (tile.bumpOffset >= 0) {

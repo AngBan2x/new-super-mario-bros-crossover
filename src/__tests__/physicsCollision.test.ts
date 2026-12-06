@@ -4168,6 +4168,41 @@ describe('Sophia hover and projectile parity regressions', () => {
     }
   });
 
+  it('matches the original 15-coin limit for MultiCoin blocks', () => {
+    const state = createTestState('mario');
+    const block = makeTile('qblock', { item: 'MultiCoin', coinsLeft: 15 });
+    state.tiles[5][6] = block;
+
+    for (let hit = 0; hit < 15; hit++) {
+      expect(hitBlockFromBelow(state, 6, 5, false)).toBe(true);
+    }
+
+    expect(state.coins).toBe(15);
+    expect(block.coinsLeft).toBe(0);
+    expect(block.kind).toBe('hard');
+    expect(block.used).toBe(true);
+    expect(block.item).toBeUndefined();
+  });
+
+  it('finishes a MultiCoin block on the first hit after its six-second window expires', () => {
+    const state = createTestState('mario');
+    const block = makeTile('qblock', { item: 'MultiCoin' });
+    state.tiles[5][6] = block;
+    state.player.x = 64;
+    hitBlockFromBelow(state, 6, 5, false);
+    expect(block.multiCoinTimer).toBe(6);
+
+    const callbacks = { onChangeArea: () => {}, onLevelClear: () => {}, onPlayerDeath: () => {} };
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 6, callbacks);
+    expect(block.multiCoinLastHit).toBe(true);
+    expect(block.coinsLeft).toBe(14);
+
+    hitBlockFromBelow(state, 6, 5, false);
+    expect(state.coins).toBe(2);
+    expect(block.kind).toBe('hard');
+    expect(block.used).toBe(true);
+  });
+
   it('dispenses multi-coin block contents identically for head and projectile hits', () => {
     const fromBelow = createTestState('sophia');
     const fromProjectile = createTestState('sophia');

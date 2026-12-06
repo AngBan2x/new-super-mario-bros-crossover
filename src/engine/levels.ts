@@ -378,7 +378,7 @@ export function buildGameStateFromParsedLevel(params: {
           token: t,
           mods: item.mods,
           item: contained || (tileKind === 'qblock' ? 'Coin' : undefined),
-          coinsLeft: contained === 'MultiCoin' ? 10 : tileKind === 'qblock' || contained ? 1 : 0,
+          coinsLeft: contained === 'MultiCoin' ? 15 : tileKind === 'qblock' || contained ? 1 : 0,
           hidden: isInvisible,
           revealed: !isInvisible,
         };
