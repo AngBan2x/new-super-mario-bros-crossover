@@ -24,14 +24,16 @@ def records(data: bytes):
         if code == 0: break
 
 def inventory(data: bytes, depth: int = 0):
-    tag_list = list(records(data)); exports = collections.defaultdict(list)
+    tag_list = list(records(data)); exports = collections.defaultdict(list); symbols = {}
     for code, body in tag_list:
-        if code == 56:
+        if code in (56, 76):
             pos = 2
             for _ in range(struct.unpack_from("<H", body, 0)[0]):
                 cid = struct.unpack_from("<H", body, pos)[0]; pos += 2
                 end = body.index(b"\0", pos)
-                exports[cid].append(body[pos:end].decode("utf-8", "replace")); pos = end + 1
+                name = body[pos:end].decode("utf-8", "replace"); pos = end + 1
+                if code == 56: exports[cid].append(name)
+                else: symbols[cid] = name
     sounds, binaries, nested = [], [], []
     for code, body in tag_list:
         if code == 14:
@@ -43,17 +45,20 @@ def inventory(data: bytes, depth: int = 0):
         elif code == 87:
             cid, _ = struct.unpack_from("<HI", body, 0); payload = body[6:]
             kind = next((v for k,v in MAGIC.items() if payload.startswith(k)), "other")
-            binaries.append({"characterId":cid,"exports":exports.get(cid,[]),"kind":kind,
+            binaries.append({"characterId":cid,"exports":exports.get(cid,[]),"symbolClass":symbols.get(cid),"kind":kind,
                 "bytes":len(payload),"sha256":hashlib.sha256(payload).hexdigest()})
-            if depth < 2 and payload[:1] == b"\x5d":
-                try: decoded = lzma.decompress(payload)
+            decoded, compression = b"", ""
+            if depth < 2 and payload[:3] in (b"FWS", b"CWS"):
+                decoded, compression = payload, "embedded-SWF"
+            elif depth < 2 and payload[:1] == b"\x5d":
+                try: decoded = lzma.decompress(payload); compression = "LZMA-alone"
                 except lzma.LZMAError: decoded = b""
-                if decoded[:3] in (b"FWS",b"CWS"):
+            if decoded[:3] in (b"FWS",b"CWS"):
                     child = inventory(decoded, depth + 1)
-                    nested.append({"parentCharacterId":cid,"compression":"LZMA-alone",
+                    nested.append({"parentCharacterId":cid,"compression":compression,
                         "swfVersion":child["swfVersion"],"defineSoundCount":child["defineSoundCount"],
                         "defineSounds":child["defineSounds"],"defineBinaryDataCount":child["defineBinaryDataCount"],
-                        "binaryDataKinds":child["binaryDataKinds"]})
+                        "binaryDataKinds":child["binaryDataKinds"],"binaryData":child["binaryData"]})
     return {"swfVersion":data[3],"bytes":len(data),"tagCounts":{str(k):v for k,v in sorted(collections.Counter(c for c,_ in tag_list).items())},
         "defineSoundCount":len(sounds),"defineSounds":sounds,"defineBinaryDataCount":len(binaries),
         "binaryDataKinds":dict(collections.Counter(x["kind"] for x in binaries)),"binaryData":binaries,"embeddedSwfs":nested}

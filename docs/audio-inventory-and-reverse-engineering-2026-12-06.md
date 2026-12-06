@@ -116,7 +116,7 @@ El SWF contiene además 499 tags DefineBinaryData:
 - 20 con GBS\x01 (GBS)
 - 10 con NSFE
 - 4 con SAP\r (SAP)
-- 64 con otras cabeceras o datos
+- 63 con otras cabeceras o datos
 
 60 payloads tienen exports sample.libgme.*. Sus cabeceras identifican estructuras, clases y símbolos internos de libgme, no pistas musicales. Los demás incluyen datos de música. Las cabeceras concuerdan con los formatos enumerados en MusicInfo.as y con los tipos de emulador de GameMusicEmu.as.
 
@@ -168,3 +168,16 @@ Se recuperó el sonido desde el SWF CWS 1.2.03 entregado en el archivo Trilogy:
 - Se aplicó +10 dB, coincidente con el nivel indicado en la declaración comentada de `SoundInfo.as`.
 
 Validación técnica del cambio: `npm run lint`, 9 suites / 437 tests y `npm run build` pasan. El build conserva una advertencia preexistente de chunk JS >500 kB. La escucha/validación en navegador y la prueba de adquisición dentro del juego siguen pendientes; no se declara todavía verificado el comportamiento audible en runtime.
+
+
+## Resolución de clases AVM2 para los 499 recursos binarios
+
+Se amplió `scripts/inventory_swf_audio.py` para leer también los tags `SymbolClass` (76) y seguir recursos `DefineBinaryData` que contienen un SWF anidado, además de los payloads LZMA-alone. El SWF 3.1.21 tiene una cadena de dos niveles: `DefineBinaryData` ID 48 contiene un SWF CWS; ese SWF contiene `DefineBinaryData` ID 1 con el payload LZMA-alone que descomprime al SWF v14 con los 499 recursos.
+
+El análisis del SWF v14 Offline/4.0 confirma:
+- 499/499 recursos `DefineBinaryData` tienen una clase asociada en `SymbolClass`.
+- 439 clases pertenecen al paquete `com.*`; 60 al paquete `sample.*` (símbolos internos de libgme).
+- Los 499 IDs, nombres de clase `SymbolClass` y payloads binarios coinciden exactamente entre el SWF interno de 3.1.21 y el SWF Offline/4.0. Se compararon los 1,235 pares ID/clase de `SymbolClass`: coincidencia 1,235/1,235.
+- Los 436 recursos restantes tras separar los 63 payloads de tipo `other` se clasifican por firma como 371 SPC, 30 NSF, 20 GBS, 10 NSFE, 4 SAP y 1 KSS. Los 60 `sample.*` son los símbolos de libgme ya identificados, no archivos de música.
+
+El inventario completo con ID, clase, export, formato, bytes y SHA-256 está en `docs/audio-binary-symbol-inventory-2026-12-06.json`. Se generó a partir de `original/smbc-original-extracted.swf` (SWF v14 Offline/4.0); su asociación de clases es aplicable al banco interno 3.1.21 porque la tabla completa de clases, IDs y payloads se verificó idéntica.
