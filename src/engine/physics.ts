@@ -897,6 +897,17 @@ export function hitBlockWithProjectile(state: GameState, col: number, row: numbe
   return false;
 }
 
+/** Match Character.brickState !== BRICK_NONE for head-hit collision registration. */
+export function canInteractWithBlocksOnHeadHit(player: HeroEntity): boolean {
+  if (player.type === 'samus' && player.morphBall) return false;
+  if (player.type === 'ryu' && player.wallClinging) return false;
+  if (player.type === 'sophia') {
+    return (player.sophiaOrientation ?? 'floor') === 'floor' &&
+      !player.sophiaHoverEngaged && !player.inWater && !player.sophiaWallTransitionActive;
+  }
+  return true;
+}
+
 /** Match Character.brickState / Brick.hitCharacterBounceOrBreak() for head impacts. */
 export function canBreakBricksOnHeadHit(player: HeroEntity, alwaysBreak = false): boolean {
   if (alwaysBreak) return true;
@@ -2518,11 +2529,13 @@ export function updatePlayerPhysics(
       p.standingPlatformY = undefined;
       const headRow = Math.floor((p.y - p.height) / TILE_SIZE);
       const candidates: number[] = [];
+      const canHitBlocksFromHead = canInteractWithBlocksOnHeadHit(p);
       for (let c = leftCol; c <= rightCol; c++) {
         const tile = state.tiles[headRow]?.[c];
-        if (tile && !tile.broken && (isSolidAt(state, c, headRow) || tile.hidden)) {
-          candidates.push(c);
-        }
+        if (!tile || tile.broken) continue;
+        const isBlock = tile.kind === 'brick' || tile.kind === 'qblock';
+        if (isBlock && !canHitBlocksFromHead) continue;
+        if (isSolidAt(state, c, headRow) || tile.hidden) candidates.push(c);
       }
 
       // AS3 corner rounding nudge (up to CORNER_ROUNDING_AMOUNT px) when grazing outer edge of a single ceiling block

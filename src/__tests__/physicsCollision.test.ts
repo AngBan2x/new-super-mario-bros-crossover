@@ -7,7 +7,7 @@ import { updateGameState, updateLevelClearPresentation } from '../engine/state';
 import { InputSnapshot } from '../engine/input';
 import { buildGameStateFromParsedLevel, createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
 import { parseLevelDataXml, serializeAreaToXml } from '../engine/levelData';
-import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, spawnDebugPickup, canBreakBricksOnHeadHit, getSophiaVisibleGridGround, hitBlockFromBelow, hitBlockWithProjectile, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
+import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, spawnDebugPickup, canBreakBricksOnHeadHit, canInteractWithBlocksOnHeadHit, getSophiaVisibleGridGround, hitBlockFromBelow, hitBlockWithProjectile, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
 import { attachSophiaToSurfaceImmediately, getSophiaGeometry, getSophiaRenderPose, getSophiaRenderTransform, setSophiaGeometry, startSophiaWallTransition } from '../engine/sophia';
 import { assets } from '../engine/assets';
 import { CharacterId, GameState, TileData, TileKind } from '../types';
@@ -4260,6 +4260,32 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(brick.kind).toBe('empty');
     expect(brick.broken).toBe(true);
     expect(state.projectiles).toHaveLength(0);
+  });
+
+  it('matches original BRICK_NONE states that disable head-hit block collision', () => {
+    const hero = (type: Parameters<typeof createHeroEntity>[0], skinNum = 0) =>
+      createHeroEntity(type, skinNum, 0, 0);
+    const samusBall = hero('samus');
+    samusBall.morphBall = true;
+    const ryuClimbing = hero('ryu');
+    ryuClimbing.wallClinging = true;
+    const sophiaHovering = hero('sophia');
+    sophiaHovering.sophiaHoverEngaged = true;
+    const sophiaWater = hero('sophia');
+    sophiaWater.inWater = true;
+    const sophiaWall = hero('sophia');
+    sophiaWall.sophiaOrientation = 'left-wall';
+    const sophiaTransition = hero('sophia');
+    sophiaTransition.sophiaWallTransitionActive = true;
+
+    expect(canInteractWithBlocksOnHeadHit(samusBall)).toBe(false);
+    expect(canInteractWithBlocksOnHeadHit(ryuClimbing)).toBe(false);
+    expect(canInteractWithBlocksOnHeadHit(sophiaHovering)).toBe(false);
+    expect(canInteractWithBlocksOnHeadHit(sophiaWater)).toBe(false);
+    expect(canInteractWithBlocksOnHeadHit(sophiaWall)).toBe(false);
+    expect(canInteractWithBlocksOnHeadHit(sophiaTransition)).toBe(false);
+    expect(canInteractWithBlocksOnHeadHit(hero('mario'))).toBe(true);
+    expect(canInteractWithBlocksOnHeadHit(hero('sophia'))).toBe(true);
   });
 
   it('matches original character-specific brick-breaking states for head impacts', () => {
