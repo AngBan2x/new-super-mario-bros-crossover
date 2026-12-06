@@ -378,6 +378,7 @@ export class Game {
     }
     this.area = area; this.areaId = id; this.world = world;
     this.mario.attach(world, area);
+    this.mario.wallX = null; // the camera-following wall belongs to the old area; the scene sets the new one from onAreaChange
     const m = this.mario;
     const end = exit !== 0 ? world.byKind('pipe').find((e) => (exit > 0 ? e.name.endsWith('End') && e.number === exit : e.name === 'pitTransferEnd')) : undefined;
     const ps = world.byKind('playerStart')[0];

@@ -29,13 +29,12 @@ ok(DEFAULT_HITBOXES.small.h === 30 && DEFAULT_HITBOXES.big.h === 56 && DEFAULT_H
   m.grow(); ok(m.phase === 'normal', 'grow() siendo grande no hace nada');
 }
 
-// Crecer bajo un techo: queda agachado hasta que haya espacio
+// Crecer bajo un techo: stuckInWall del original, el motor lo empuja 3 px/frame contra su orientacion hasta que queda libre
 {
   const col = 8; area.cells[11]![col] = [{ name: 'groundBlock', props: {} }];
-  const m = fresh(col * TILE + 16); m.growDuration = 0.2; m.grow(); run(m, 0.4);
-  ok(m.power === 'big' && m.hitH === 30, 'bajo un techo, el grande usa hitbox agachado (no se incrusta)');
-  m.x = (col + 3) * TILE; run(m, 0.1);
-  ok(m.hitH === 56, 'al salir del techo se pone de pie');
+  const m = fresh(col * TILE + 16); m.growDuration = 0.2; m.grow(); run(m, 0.2); const x1 = m.x; run(m, 0.6);
+  ok(m.power === 'big' && m.x < x1 && m.hitH === 56, 'bajo un techo, el grande queda incrustado y es empujado hacia atras (stuckInWall)');
+  ok(m.x + 13 <= col * TILE || m.x - 13 >= (col + 1) * TILE, `termina fuera del techo (x ${m.x})`);
   area.cells[11]![col] = [];
 }
 

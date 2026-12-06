@@ -29,6 +29,9 @@ const JUMP_HEIGHT_MIN = 38;
 
 /** Cajas de colision (HRect del atlas, MarioMc): chico stand_1, grande stand_2, agachado crouch_2. */
 export interface HitSize { w: number; h: number }
+/** Character.STUCK_IN_WALL_SHIFT: px per frame Mario is pushed out when stuck inside solid tiles. */
+const STUCK_IN_WALL_SHIFT = 3;
+
 export const DEFAULT_HITBOXES: Record<'small' | 'big' | 'crouch', HitSize> = {
   small: { w: 26, h: 30 }, big: { w: 26, h: 56 }, crouch: { w: 26, h: 30 },
 };
@@ -93,7 +96,6 @@ export class Mario {
   needsRespawn = false;
   private pitDeath = false;
   private dieLaunched = false;
-  private forcedCrouch = false;
   /** El skin tiene frame de agacharse pequeno (crouch_1 con graficos); si no, chico no puede agacharse. */
   canCrouchSmall = false;
   /** Poder de flor de fuego (la pluma de algunos skins solo se muestra con el). Los proyectiles son de la Fase 4. */
@@ -120,7 +122,7 @@ export class Mario {
   startPipe(mode: PipeMode, top = 0): void {
     if (this.phase === 'dying') return;
     this.phase = 'pipe'; this.pipeMode = mode; this.pipeDone = false; this.phaseTime = 0;
-    this.vx = 0; this.vy = 0; this.crouching = false; this.forcedCrouch = false; this.skidding = false; this.jumpRise = false;
+    this.vx = 0; this.vy = 0; this.crouching = false; this.skidding = false; this.jumpRise = false;
     // Done when the head passes the starting feet line / the body passes the starting right edge.
     this.pipeRef = mode === 'enterV' ? this.y : mode === 'enterH' ? this.x + this.hitW / 2 : top;
   }
@@ -143,7 +145,7 @@ export class Mario {
 
   private currentHit(): HitSize {
     if (this.power === 'small') return this.hitboxes.small;
-    return this.crouching || this.forcedCrouch ? this.hitboxes.crouch : this.hitboxes.big;
+    return this.crouching ? this.hitboxes.crouch : this.hitboxes.big;
   }
 
   /** Recoge un hongo: chico -> grande (con animacion y congelando el mundo). */
@@ -167,7 +169,7 @@ export class Mario {
   startFlagSlide(x: number, speed: number): void {
     if (this.phase === 'dying') return;
     this.phase = 'flagSlide'; this.phaseTime = 0; this.x = x; this.vx = 0; this.vy = speed; this.facing = 1;
-    this.crouching = false; this.forcedCrouch = false; this.skidding = false; this.jumpRise = false; this.invuln = 0;
+    this.crouching = false; this.skidding = false; this.jumpRise = false; this.invuln = 0;
   }
   /** Releases Mario from the pole: gravity applies again. */
   endFlagSlide(): void { if (this.phase === 'flagSlide') { this.phase = 'normal'; this.vy = 0; } }
@@ -177,7 +179,7 @@ export class Mario {
   /** Recibe un golpe: grande -> chico (con animacion e invulnerabilidad); chico -> muere. */
   hit(): void {
     if (this.phase !== 'normal' || this.invuln > 0) return;
-    if (this.power === 'big') { this.fire = false; this.phase = 'shrinking'; this.phaseTime = 0; this.crouching = false; this.forcedCrouch = false; }
+    if (this.power === 'big') { this.fire = false; this.phase = 'shrinking'; this.phaseTime = 0; this.crouching = false; }
     else this.die();
   }
 
@@ -185,14 +187,14 @@ export class Mario {
   die(pit = false): void {
     if (this.phase === 'dying') return;
     this.phase = 'dying'; this.phaseTime = 0; this.pitDeath = pit; this.dieLaunched = false;
-    this.vx = 0; this.crouching = false; this.forcedCrouch = false; this.jumpRise = false; this.frictionY = false;
+    this.vx = 0; this.crouching = false; this.jumpRise = false; this.frictionY = false;
     this.vy = 0;
   }
 
   /** Vuelve al estado inicial (reaparicion). */
   reset(x: number, y: number): void {
     Object.assign(this, { x, y, vx: 0, vy: 0, power: 'small', fire: false, visible: true, fireAfterGrow: false, shootTime: 0, phase: 'normal', phaseTime: 0, pipeMode: null, pipeDone: false, invuln: 0, crouching: false,
-      skidding: false, needsRespawn: false, forcedCrouch: false, onGround: false });
+      skidding: false, needsRespawn: false, onGround: false });
     this.jumpRise = false; this.frictionY = false; this.releasedJump = true; this.jumpHeld = false; this.vxMax = MAX_WALK;
   }
 
@@ -203,7 +205,7 @@ export class Mario {
       return true;
     }
     if (this.phase === 'growing') {
-      if (this.phaseTime >= this.growDuration) { this.phase = 'normal'; this.power = 'big'; this.fire = this.fireAfterGrow; this.fireAfterGrow = false; this.settleHitbox(); }
+      if (this.phaseTime >= this.growDuration) { this.phase = 'normal'; this.power = 'big'; this.fire = this.fireAfterGrow; this.fireAfterGrow = false; }
       return true;
     }
     if (this.phase === 'shrinking') {
@@ -235,18 +237,19 @@ export class Mario {
     return false;
   }
 
-  /** Al terminar de crecer: si no cabe de pie (techo encima), queda agachado hasta que haya espacio. */
-  private settleHitbox(): void {
-    this.forcedCrouch = false;
-    if (this.overlaps(this.x, this.y)) this.forcedCrouch = true;
-  }
-
   step(dt: number, inp: Input): void {
     this.headHits.length = 0;
     if (this.stepPhase(dt)) return;
     if (this.invuln > 0) this.invuln = Math.max(0, this.invuln - dt);
     if (this.shootTime > 0) this.shootTime = Math.max(0, this.shootTime - dt);
     this.updateCrouch(inp);
+    // Original stuckInWall (Character.as): a big Mario inside solid tiles (stood up / grew in a one-tile gap) has movePlayer skipped,
+    // vx = vy = 0 and is shifted STUCK_IN_WALL_SHIFT = 3 px per frame against the direction he faces until he is free.
+    if (this.power === 'big' && !this.crouching && this.overlaps(this.x, this.y)) {
+      this.vx = 0; this.vy = 0; this.jumpRise = false;
+      this.x += this.facing > 0 ? -STUCK_IN_WALL_SHIFT : STUCK_IN_WALL_SHIFT;
+      return;
+    }
     if (this.crouching && this.onGround) inp = { ...inp, left: false, right: false };
     this.horizontal(dt, inp);
     this.vertical(dt, inp);
@@ -294,21 +297,15 @@ export class Mario {
 
   private updateCrouch(i: Input): void {
     if (this.power !== 'big') {
-      this.forcedCrouch = false;
+     
       if (!this.canCrouchSmall) { this.crouching = false; return; }
-    }
-    if (this.forcedCrouch && !this.crouching) {
-      this.forcedCrouch = false;
-      if (this.overlaps(this.x, this.y)) this.forcedCrouch = true; // sigue sin espacio para ponerse de pie
-      return;
     }
     // Crouch jump: the crouch frame is a stop frame in the original (MarioBase.jump), so releasing down in the air does not stand Mario up; he does on landing.
     if (!this.onGround && this.crouching) return;
     const want = !!i.down && this.onGround;
     if (want) { this.crouching = true; return; }
     if (this.crouching) {
-      this.crouching = false;
-      if (this.overlaps(this.x, this.y)) this.crouching = true; // no se puede levantar bajo un techo
+      this.crouching = false; // standing up under a ceiling leaves Mario inside it: step() then shoves him out (stuckInWall)
     }
   }
 

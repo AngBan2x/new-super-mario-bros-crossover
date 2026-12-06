@@ -11,11 +11,17 @@ const ITEMS = mapItems as unknown as Record<string, ItemInfo>;
 
 export type SheetKind = 'theme' | 'map';
 
-/** Pixeles RGBA (orden de bytes de ImageData) -> reemplazo de color ARGB en un rectangulo. */
-function replaceInRect(img: { data: Uint8ClampedArray | Uint8Array; width: number; height: number },
-  rx: number, ry: number, rw: number, rh: number, from: number, to: number): void {
-  const fa = from >>> 24, fr = (from >>> 16) & 255, fg = (from >>> 8) & 255, fb = from & 255;
-  const ta = to >>> 24, tr = (to >>> 16) & 255, tg = (to >>> 8) & 255, tb = to & 255;
+/**
+ * Pixeles RGBA (orden de bytes de ImageData) -> reemplazo SIMULTANEO de colores ARGB en un rectangulo.
+ * GraphicsManager.recolorSingleBitmap llama `bmd.threshold(cloneBmd, ..., "==", in, out)` con la copia ORIGINAL como fuente en cada par:
+ * un pixel se compara siempre con su valor previo a la pasada (no hay cascada: si el color de salida de un par es la entrada de otro, no se vuelve a reemplazar)
+ * y, si varios pares coinciden con el mismo color de entrada, gana el ultimo.
+ */
+function replacePairs(img: { data: Uint8ClampedArray | Uint8Array; width: number; height: number },
+  rx: number, ry: number, rw: number, rh: number, pairs: readonly { from: number; to: number }[]): void {
+  if (!pairs.length) return;
+  const map = new Map<number, number>();
+  for (const { from, to } of pairs) map.set(from >>> 0, to >>> 0); // last pair wins
   const d = img.data;
   const x1 = Math.min(img.width, rx + rw), y1 = Math.min(img.height, ry + rh);
   for (let y = Math.max(0, ry); y < y1; y++) {
@@ -23,10 +29,10 @@ function replaceInRect(img: { data: Uint8ClampedArray | Uint8Array; width: numbe
       const i = (y * img.width + x) * 4;
       // Un pixel totalmente transparente equivale a 0x00000000 (en Flash la comparacion es sobre el valor completo).
       const pa = d[i + 3]!;
-      const pr = pa === 0 ? 0 : d[i]!, pg = pa === 0 ? 0 : d[i + 1]!, pb = pa === 0 ? 0 : d[i + 2]!;
-      if (pa === fa && pr === fr && pg === fg && pb === fb) {
-        d[i] = tr; d[i + 1] = tg; d[i + 2] = tb; d[i + 3] = ta;
-      }
+      const key = pa === 0 ? 0 : (((pa << 24) | (d[i]! << 16) | (d[i + 1]! << 8) | d[i + 2]!) >>> 0);
+      const to = map.get(key);
+      if (to === undefined) continue;
+      d[i] = (to >>> 16) & 255; d[i + 1] = (to >>> 8) & 255; d[i + 2] = to & 255; d[i + 3] = to >>> 24;
     }
   }
 }
@@ -47,7 +53,7 @@ export function recolorSheet(img: { data: Uint8ClampedArray | Uint8Array; width:
     const pairs = replacementsFor(pal.inOut(item, set, theme, THEME_TYPE.MAP).rows);
     if (!pairs) continue;
     const ox = kind === 'theme' ? dx : 0, oy = kind === 'theme' ? dy : 0;
-    for (const { from, to } of pairs) for (const r of info.rects) replaceInRect(img, r[0]! + ox, r[1]! + oy, r[2]!, r[3]!, from, to);
+    for (const r of info.rects) replacePairs(img, r[0]! + ox, r[1]! + oy, r[2]!, r[3]!, pairs);
     done++;
   }
   return done;
@@ -64,7 +70,7 @@ export function recolorMario(img: { data: Uint8ClampedArray | Uint8Array; width:
   pal: PaletteSheet, skin: number, palCol: number): boolean {
   const pairs = replacementsFor(pal.inOutCharacter(MARIO_ITEM, skin, palCol).rows);
   if (!pairs) return false;
-  for (const { from, to } of pairs) for (const r of MARIO_RECTS) replaceInRect(img, r[0]!, r[1]!, r[2]!, r[3]!, from, to);
+  for (const r of MARIO_RECTS) replacePairs(img, r[0]!, r[1]!, r[2]!, r[3]!, pairs);
   return true;
 }
 
@@ -75,16 +81,22 @@ export function marioFlashRows(pal: PaletteSheet, skin: number): number[][] {
   return rows;
 }
 
-/** Recolors the normal Mario sheet with flash step `step` (Character.flash: default colors -> flash row `1 + step`). */
+/**
+ * Recolors the normal Mario sheet with flash step `step` (Character.flash). The original recolors twice, each pass against the previous result:
+ * defColors row 0 -> row 1 (sheet colours -> the "normal" column of item 1), then that normal row -> flash row `1 + step` (item 2), colour j by index.
+ * A flash row whose colour 1 is magenta (COLOR_STANDARD_PALETTE) means "plain colours" (resetColor).
+ */
 export function recolorMarioFlash(img: { data: Uint8ClampedArray | Uint8Array; width: number; height: number },
   pal: PaletteSheet, skin: number, step: number): boolean {
   const flash = marioFlashRows(pal, skin)[step];
-  const inRow = pal.box(MARIO_ITEM, skin, 0, 0);
-  if (!flash || !inRow) return false;
-  // Character.flash -> setFlashArr: the flash rows may start with a FLASH (green) or NEW_ROW (red) marker; either way colour j of the
-  // default row is replaced by colour j of the flash row, so the marker is not validated here (replacementsFor only accepts recolour rows).
-  const pairs: { from: number; to: number }[] = [];
-  for (let j = 1; j < Math.max(inRow.length, flash.length); j++) pairs.push({ from: (inRow[j] ?? 0) >>> 0, to: (flash[j] ?? 0) >>> 0 });
-  for (const { from, to } of pairs) for (const r of MARIO_RECTS) replaceInRect(img, r[0]!, r[1]!, r[2]!, r[3]!, from, to);
+  const base = pal.box(MARIO_ITEM, skin, 0, 0), normal = pal.box(MARIO_ITEM, skin, MARIO_PAL_COL.normal, 0);
+  if (!flash || !base || !normal) return false;
+  const pass = (a: number[], b: number[]) => {
+    const pairs: { from: number; to: number }[] = [];
+    for (let j = 1; j < Math.max(a.length, b.length); j++) pairs.push({ from: (a[j] ?? 0) >>> 0, to: (b[j] ?? 0) >>> 0 });
+    for (const r of MARIO_RECTS) replacePairs(img, r[0]!, r[1]!, r[2]!, r[3]!, pairs);
+  };
+  pass(base, normal);
+  if ((flash[1] ?? 0) >>> 0 !== 0xFFFF00FF) pass(normal, flash);
   return true;
 }

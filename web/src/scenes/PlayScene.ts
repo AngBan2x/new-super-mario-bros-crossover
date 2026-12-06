@@ -376,10 +376,13 @@ export class PlayScene extends Phaser.Scene {
     if (g && g.name !== this.group?.name) { this.groupIdx = Math.max(0, this.groupsOfSkin.findIndex((x) => x.name === g.name)); this.applyGroup(g); } // recolors and rebuilds the view
     else if (this.view) this.rebuildView();
     this.cameraX = Math.max(0, Math.min(this.mario.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W));
+    // The left wall follows the camera: refresh it now or the steps left in this frame clamp Mario to the old area's camera x (he would be shoved to x ~3100 of a 512 px room and fall).
+    this.mario.wallX = this.settings.leftWall ? this.cameraX : null;
   }
 
   private respawn(): void {
     this.cameraX = Math.max(0, Math.min(this.mario.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W));
+    this.mario.wallX = this.settings.leftWall ? this.cameraX : null;
   }
 
   private applySettings(): void {

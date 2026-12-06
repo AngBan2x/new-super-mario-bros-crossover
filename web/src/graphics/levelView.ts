@@ -29,6 +29,7 @@ export class LevelView {
   private blockViews: BlockView[] = [];
   private flagViews: { imgs: Phaser.GameObjects.Image[]; baseY: number[] } | null = null;
   private castleImgs: (Phaser.GameObjects.Image | null)[] = [];
+  private castleFirst = 0;
   /** Drawn castles (scenery `castle*`): their sprites are opaque sky blue between the merlons, so the flag only shows above their top edge. */
   private castles: { x0: number; x1: number; top: number }[] = [];
   private axeViews: { e?: LevelEntity; imgs: Phaser.GameObjects.Image[] }[] = [];
@@ -90,7 +91,7 @@ export class LevelView {
     return img;
   }
 
-  destroy(): void { for (const o of this.objs) o.destroy(); this.objs = []; this.anim = []; this.blockViews = []; this.coinViews = []; this.flagViews = null; this.axeViews = []; this.castleImgs = []; this.castles = []; }
+  destroy(): void { for (const o of this.objs) o.destroy(); this.objs = []; this.anim = []; this.blockViews = []; this.coinViews = []; this.flagViews = null; this.axeViews = []; this.castleImgs = []; this.castleFirst = 0; this.castles = []; }
 
   private sameGround(cell: Cell | undefined, base: string): boolean {
     if (!cell) return false;
@@ -176,16 +177,23 @@ export class LevelView {
     const cf = this.world.castle;
     if (!cf || (!cf.raising && cf.y >= cf.startY)) return;
     if (!this.castleImgs.length) {
-      for (let i = 0; i < 5; i++) {
-        const s = this.atlas.sprite('CastleFlagMc', i);
+      // CastleFlag.checkFrame: when the animation reaches the frame labelled "end" it jumps back to "start" in the same tick, so that frame
+      // is never shown (here it repeats the last visible one: it was drawn twice). Cycle = frames start .. end-1, trailing empties trimmed.
+      const first = Math.max(0, this.atlas.indexOf('CastleFlagMc', 'start'));
+      const end = this.atlas.indexOf('CastleFlagMc', 'end');
+      let n = end > first ? end - first : 4;
+      while (n > 1 && this.atlas.frameIsEmpty('CastleFlagMc', first + n - 1)) n--;
+      for (let i = 0; i < n; i++) {
+        const s = this.atlas.sprite('CastleFlagMc', first + i);
         this.castleImgs.push(s ? this.put(s, cf.x, cf.y, DEPTH.scenery - 1).setVisible(false) /* addChildAt(castleFlag, 1): behind the castle */ : null);
       }
+      this.castleFirst = first;
     }
-    const n = this.castleImgs.filter(Boolean).length;
-    const f = Math.floor(timeMs / timerPeriod(DEL.MODERATE)) % Math.max(1, n);
+    const n = this.castleImgs.length;
+    const f = Math.floor(timeMs / timerPeriod(DEL.SLOWEST)) % Math.max(1, n); // MAIN_ANIM_TMR = ANIM_SLOWEST_TMR
     this.castleImgs.forEach((im, i) => {
       if (!im) return;
-      const s = this.atlas.sprite('CastleFlagMc', i)!;
+      const s = this.atlas.sprite('CastleFlagMc', this.castleFirst + i)!;
       im.setVisible(i === f).setPosition(Math.round(cf.x + s.offX), Math.round(cf.y + s.offY));
       // No cropping: the flag sits behind the castle (addChildAt(castleFlag, 1)) and the castle sprite itself is opaque
       // (sky-blue between the merlons), so it hides exactly what the original hides.

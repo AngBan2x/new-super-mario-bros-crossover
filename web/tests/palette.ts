@@ -55,6 +55,13 @@ ok(at(5, 5).join() === '17,34,51,255', 'pixel fuera del rect intacto');
     let all = n >= 3;
     for (let s = 0; s < n; s++) all = all && recolorMarioFlash({ width: 8, height: 8, data: new Uint8ClampedArray(8 * 8 * 4) }, mp, 0, s);
     ok(all, `all ${n} power-up flash steps recolor`);
+    // Recolouring is simultaneous (threshold against the ORIGINAL clone): in SNES skin 1 flash row 2 maps 181818 -> f8f8f8 and f8f8f8 -> 282828;
+    // a sequential pass would turn the outline pixels into 282828 as well.
+    const W2 = 500, px = new Uint8ClampedArray(W2 * 300 * 4); // two pixels inside the Mario rect: outline 181818, white f8f8f8
+    const o = (5 * W2 + 40) * 4;
+    px.set([0x18, 0x18, 0x18, 255, 0xf8, 0xf8, 0xf8, 255], o);
+    recolorMarioFlash({ width: W2, height: 300, data: px }, mp, 1, 1);
+    ok(px[o] === 0xf8 && px[o + 4] === 0x28, `flash recolor is simultaneous, no cascade (outline ${px[o]!.toString(16)}, white ${px[o + 4]!.toString(16)})`);
   }
 }
 
