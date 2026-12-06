@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity, makeEnemy } from '../engine/levels';
-import { spawnSophiaAmmoDrop } from '../engine/enemies';
+import { spawnSophiaAmmoDrop } from '../engine/sophiaDrops';
 import { getHeroCollisionBounds, resolveBlockPickupKind, spawnDebugPickup, spawnPickupFromBlock } from '../engine/physics';
 import { getSophiaSelectedAmmo, setSophiaGeometry } from '../engine/sophia';
 import { collectPickups } from '../engine/combat';

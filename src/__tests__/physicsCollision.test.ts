@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { spawnBrickDebris, updateEffects } from '../engine/effects';
 import { CHAR_META, DEFAULT_SETTINGS, TILE_SIZE } from '../data/catalog';
 import { applyPickupToHero, collectPickups, handlePlayerCombat, updateProjectiles } from '../engine/combat';
@@ -4248,6 +4248,23 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(state.effects.some(effect => effect.kind === 'text' && effect.text === '100')).toBe(true);
     expect(airborne.state).toBe('active');
     expect(airborne.hp).toBe(1);
+  });
+
+  it('applies Sophia enemy ammo drops when a block bounce kills a supported enemy', () => {
+    const state = createTestState('sophia');
+    state.settingsSnapshot = { ...DEFAULT_SETTINGS, powerupMode: 'modern' };
+    const block = makeTile('qblock', { item: 'Coin', coinsLeft: 1 });
+    state.tiles[5][6] = block;
+    const goomba = makeEnemy('goomba', 6 * TILE_SIZE + 16, 5 * TILE_SIZE);
+    state.enemies.push(goomba);
+    const random = vi.spyOn(Math, 'random');
+    random.mockReturnValueOnce(0.1).mockReturnValueOnce(0.1);
+
+    hitBlockFromBelow(state, 6, 5, false);
+
+    expect(state.pickups).toHaveLength(1);
+    expect(state.pickups[0].kind).toBe('REG_missileAmmo');
+    random.mockRestore();
   });
 
   it('uses enemy-specific Brick.gBounceHit reactions for hazards and Koopas', () => {

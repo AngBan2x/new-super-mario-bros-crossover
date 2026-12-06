@@ -11,62 +11,9 @@ import { getEnemyDimensions, nextUid } from './levels';
 import { aabbOverlap, getHeroCollisionBounds, damagePlayer, hitBlockFromBelow, isSolidAt } from './physics';
 import { getSophiaGeometry } from './sophia';
 
-/** Build the same Sophia-specific ammo pickup selected by RandomDropGenerator. */
-function createSophiaAmmoPickup(
-  state: GameState,
-  enemy: EnemyEntity,
-  roll = Math.random(),
-  typeRoll = Math.random()
-): GameState['pickups'][number] | null {
-  const player = state.player;
-  if (player.type !== 'sophia' || roll >= 0.25) return null;
+import { createSophiaAmmoPickup } from './sophiaDrops';
+export { spawnSophiaAmmoDrop } from './sophiaDrops';
 
-  let kind: string;
-  if (state.settingsSnapshot?.powerupMode === 'classic') {
-    // Sophia.as.updDrops() prefers standard missiles when both are unlocked.
-    if (player.unlockedWeapons.includes('sophia_missile')) kind = 'REG_missileAmmo';
-    else if (player.unlockedWeapons.includes('homing_missile')) kind = 'REG_homingMissileAmmo';
-    else return null;
-  } else {
-    kind = typeRoll < 0.5 ? 'REG_missileAmmo' : 'REG_homingMissileAmmo';
-  }
-
-  const y = enemy.y - enemy.height / 2;
-  return {
-    id: nextUid('pk'),
-    kind,
-    x: enemy.x,
-    y,
-    vx: 0,
-    vy: 0,
-    width: 22,
-    height: 22,
-    // Enemy drops appear at the death location; only block pickups use
-    // Pickup.exitBrickStart()'s bottom-to-top emergence animation.
-    emergeTimer: 0,
-    emergeStartY: y,
-    bounces: false,
-    gravityScale: 0,
-    age: 0,
-    fadeAt: 4,
-    expiresAt: 7,
-    collected: false,
-  };
-}
-
-/** Public immediate-spawn helper used by deterministic drop-rule tests. */
-export function spawnSophiaAmmoDrop(
-  state: GameState,
-  enemy: EnemyEntity,
-  roll = Math.random(),
-  typeRoll = Math.random()
-): boolean {
-  const pickup = createSophiaAmmoPickup(state, enemy, roll, typeRoll);
-  if (!pickup) return false;
-  state.pickups.push(pickup);
-  soundManager.playSound('powerupAppear');
-  return true;
-}
 
 export function damageEnemy(
   state: GameState,

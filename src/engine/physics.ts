@@ -19,6 +19,7 @@ import {
 import { InputSnapshot, isJustPressed } from './input';
 import { cancelSophiaWallTransition, detachSophiaFromCeiling, detachSophiaFromSurface, setSophiaGeometry, attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, canSophiaTransitionToCeilingWithinViewport, evaluateSophiaGroundContact, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaVerticalWallClimb, getSophiaGeometry, getSophiaWheelFrameDelay, shouldAdvanceSophiaBaseBounce, shouldAnimateSophiaWheels, getSophiaWorldHitbox, getSophiaWallJumpMotion, getSophiaWallPlatformTransition, mapSophiaDirectionalInput, SOPHIA_MAIN_HITBOX_LOCAL, startSophiaWallTransition, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
 import { getEnemyDimensions, nextUid } from './levels';
+import { spawnSophiaAmmoDrop } from './sophiaDrops';
 
 export interface PhysicsCallbacks {
   onChangeArea: (destAreaId: string, pipeNum: number) => void;
@@ -872,6 +873,9 @@ function hitEnemiesAboveBlock(state: GameState, col: number, row: number): void 
     const scoreBelow = enemy.kind === 'bowser' || enemy.kind === 'bowser_fake' ? 5000
       : enemy.kind === 'hammer_bro' || enemy.kind === 'hammer_bro_chase' ? 1000
       : enemy.kind === 'bullet_bill' ? 200 : 100;
+    // Enemy.die() calls RandomDropGenerator for all eligible deaths. Sophia's
+    // exact drop table is ported; other character tables remain a separate gap.
+    if (state.player.type === 'sophia') spawnSophiaAmmoDrop(state, enemy);
     enemy.vy = -200;
     enemy.vx = state.player.x > enemy.x ? -100 : 100;
     enemy.hp = 0;
