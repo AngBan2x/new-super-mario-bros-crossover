@@ -420,7 +420,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
         sophiaOrientation: 'right-wall',
         onPlatform: true,
         standingPlatformId: 'platform-test',
-        x: 136,
+        x: 128,
       });
       // On the right wall, physical Up maps to sophiaLftBtn; AS3 maps that
       // button to WALL_BOTTOM_STR (the floor), not the ceiling.
@@ -1941,7 +1941,7 @@ describe('Sophia moving-platform support', () => {
 
     expect(attached).toBe(true);
     expect(player.sophiaOrientation).toBe('right-wall');
-    expect(player.x).toBe(208);
+    expect(player.x).toBe(200);
     expect(player.y).toBe(247);
     expect(player.vy).toBe(0);
     expect(player.standingPlatformId).toBe('falling-platform-side');

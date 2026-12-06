@@ -533,6 +533,27 @@ describe('Sophia immediate surface attachment', () => {
     expect(player.facing).toBe(1);
   });
 
+  it.each([
+    ['left-wall', 1, false, 'right-wall', 1],
+    ['right-wall', 1, true, 'left-wall', 1],
+    ['left-wall', -1, false, 'right-wall', -1],
+    ['right-wall', -1, true, 'left-wall', -1],
+  ] as const)(
+    'replays activateAttachToWall scale inversion from %s to %s with platform support',
+    (from, scaleX, reverseScaleX, target, expectedScaleX) => {
+      const player = createHeroEntity('sophia', 0, 100, 180);
+      player.upgrades.push('UPG_wallClimb');
+      setSophiaGeometry(player, from, from, scaleX, reverseScaleX);
+      const ground = { left: 128, top: 160, right: 192, bottom: 192 };
+      expect(attachSophiaToSurfaceImmediately(
+        player, target, ground, { id: 'platform-side', x: ground.left, y: ground.top }
+      )).toBe(true);
+      expect(player.sophiaScaleX).toBe(expectedScaleX);
+      expect(player.facing).toBe(expectedScaleX);
+      expect(player.x).toBe(target === 'left-wall' ? ground.right : ground.left);
+    }
+  );
+
   it('does not restore vertical velocity when attaching to a moving platform side', () => {
     const player = createHeroEntity('sophia', 0, 100, 180);
     player.upgrades.push('UPG_wallClimb');
