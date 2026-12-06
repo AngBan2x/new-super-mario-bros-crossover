@@ -6,6 +6,7 @@ import { getSophiaSelectedAmmo, setSophiaGeometry } from '../engine/sophia';
 import { collectPickups } from '../engine/combat';
 import { updateEffects } from '../engine/effects';
 import type { GameState } from '../types';
+import { resolveDebugSophiaPickupKind } from '../utils/debugPickups';
 
 function makeState(powerupMode: 'modern' | 'classic' = 'modern'): GameState {
   return {
@@ -17,6 +18,16 @@ function makeState(powerupMode: 'modern' | 'classic' = 'modern'): GameState {
 }
 
 describe('Sophia debug pickup test fixture', () => {
+  it('resolves debug ammo shortcuts by physical code and produced character', () => {
+    expect(resolveDebugSophiaPickupKind('BracketLeft', '[')).toBe('REG_missileAmmo');
+    expect(resolveDebugSophiaPickupKind('BracketRight', ']')).toBe('REG_homingMissileAmmo');
+    // On alternate layouts the same characters can come from different physical keys.
+    expect(resolveDebugSophiaPickupKind('Digit8', '[')).toBe('REG_missileAmmo');
+    expect(resolveDebugSophiaPickupKind('Quote', ']')).toBe('REG_homingMissileAmmo');
+    expect(resolveDebugSophiaPickupKind('Digit8', '8')).toBe('UPG_ceilingClimb');
+    expect(resolveDebugSophiaPickupKind('KeyA', 'a')).toBeUndefined();
+  });
+
   it('collects real block-generated regular ammo after the brick emergence sequence', () => {
     const state = makeState();
     const player = state.player;

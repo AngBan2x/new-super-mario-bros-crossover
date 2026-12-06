@@ -45,3 +45,11 @@ El port estaba asignando incondicionalmente `p.subWeapon = weapon` al recoger ca
 - El HUD muestra solo la reserva del misil seleccionado. Select (`Tab` por defecto, configurable en Options > Controls) alterna entre ambos cuando los dos están desbloqueados. Por ello, recoger munición del misil no seleccionado aumenta su reserva, pero no cambia la cifra visible hasta seleccionarlo.
 
 La prueba de navegador cubrió el flujo de teclado de depuración y la selección del arma; no sustituye una validación manual con el teclado físico del usuario.
+
+## Robustez de las teclas de depuración (investigación posterior)
+
+- Reproducción local con Chromium, partida real de Sophia y URL `#debug-pickups`: `[` aumentó la reserva estándar de 9 a 15 y `]` la reserva teledirigida de 3 a 5. El arma estándar quedó seleccionada, por lo que la cifra visible del HUD corresponde a esa reserva.
+- La implementación anterior resolvía las teclas solo mediante `KeyboardEvent.code` (posición física). Se añadió `resolveDebugSophiaPickupKind(code, key)`: conserva los atajos físicos existentes y prioriza los caracteres producidos `[` / `]` para los dos pickups de munición. Esto cubre distribuciones de teclado donde el carácter se produce desde una posición física distinta.
+- Prueba de navegador adicional: se despacharon eventos equivalentes a `key='[' / code='Digit8'` y `key=']' / code='Quote'`; ambas reservas aumentaron correctamente (9→15 y 3→5).
+- Pruebas: `sophiaDrops.test.ts` (17/17) y suite completa (411/411); `npm run lint`, `npm run build` y `git diff --check` aprobados. El build mantiene el aviso de Vite por bundle JS superior a 500 kB.
+- Límite de validación: no se ha podido reproducir la distribución física del teclado del usuario. Esta corrección hace la resolución independiente de esa diferencia, pero la confirmación final en su navegador queda pendiente.
