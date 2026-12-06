@@ -4186,7 +4186,7 @@ describe('Sophia hover and projectile parity regressions', () => {
 
   it('finishes a MultiCoin block on the first hit after its six-second window expires', () => {
     const state = createTestState('mario');
-    const block = makeTile('qblock', { item: 'MultiCoin' });
+    const block = makeTile('brick', { item: 'MultiCoin' });
     state.tiles[5][6] = block;
     state.player.x = 64;
     hitBlockFromBelow(state, 6, 5, false);
@@ -4206,8 +4206,8 @@ describe('Sophia hover and projectile parity regressions', () => {
   it('dispenses multi-coin block contents identically for head and projectile hits', () => {
     const fromBelow = createTestState('sophia');
     const fromProjectile = createTestState('sophia');
-    const belowBlock = makeTile('qblock', { item: 'MultiCoin', coinsLeft: 3 });
-    const projectileBlock = makeTile('qblock', { item: 'MultiCoin', coinsLeft: 3 });
+    const belowBlock = makeTile('brick', { item: 'MultiCoin', coinsLeft: 3 });
+    const projectileBlock = makeTile('brick', { item: 'MultiCoin', coinsLeft: 3 });
     fromBelow.tiles[5][6] = belowBlock;
     fromProjectile.tiles[5][6] = projectileBlock;
 

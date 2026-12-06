@@ -18,7 +18,8 @@
 
 ## Changes
 
-- MultiCoin blocks now initialize with 15 coins.
+- Ordinary `Brick` instances with `ContainedItem=MultiCoin` now initialize with 15 coins.
+- `ItemBlock.getPickup()` converts `MultiCoin` to a single `Coin`; the port now preserves that distinction instead of incorrectly giving question blocks the 15-coin timer/count behavior.
 - `TileData` tracks the remaining six-second window and the original `lastHit` state.
 - The timer starts on the first successful hit and advances with the regular physics tick.
 - When the timer expires, the block remains available for one final hit; that hit dispenses a coin and converts the block to the used state.
@@ -28,7 +29,8 @@
 ## Regression coverage
 
 - Fifteen consecutive head hits dispense exactly 15 coins and finish the block.
-- A block with no explicit `coinsLeft` value receives the original 15-coin default.
+- A `Brick` with no explicit `coinsLeft` value receives the original 15-coin default.
+- XML level parsing keeps `Brick` MultiCoin blocks distinct from `ItemBlock` single-coin blocks.
 - After six seconds, the next hit dispenses the final coin and finishes the block.
 - Existing head-hit/projectile parity tests continue to cover equal per-hit coin counts and bump state.
 
@@ -36,7 +38,7 @@
 
 - Focused physics collision suite: 193/193 passed.
 - TypeScript lint (`npm run lint`): passed.
-- Full suite: 420/420 passed (9 test files).
+- Full suite: 421/421 passed (9 test files).
 - TypeScript lint (`npm run lint`): passed.
 - Production build: passed; Vite retains the existing >500 kB main-chunk advisory.
 - `git diff --check`: passed.

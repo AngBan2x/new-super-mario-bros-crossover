@@ -377,8 +377,14 @@ export function buildGameStateFromParsedLevel(params: {
           kind: tileKind,
           token: t,
           mods: item.mods,
-          item: contained || (tileKind === 'qblock' ? 'Coin' : undefined),
-          coinsLeft: contained === 'MultiCoin' ? 15 : tileKind === 'qblock' || contained ? 1 : 0,
+          // ItemBlock.getPickup() converts MultiCoin to a single Coin;
+          // only ordinary Brick instances retain the 15-coin behavior.
+          item: tileKind === 'qblock' && contained === 'MultiCoin'
+            ? 'Coin'
+            : contained || (tileKind === 'qblock' ? 'Coin' : undefined),
+          coinsLeft: tileKind === 'brick' && contained === 'MultiCoin'
+            ? 15
+            : tileKind === 'qblock' || contained ? 1 : 0,
           hidden: isInvisible,
           revealed: !isInvisible,
         };
