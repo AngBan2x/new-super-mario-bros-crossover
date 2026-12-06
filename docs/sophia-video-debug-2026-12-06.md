@@ -52,3 +52,14 @@ The original source explicitly lists `SOPHIA_WALL_CLIMB` and `SOPHIA_CEILING_CLI
 ## Wall jump onto platforms — audit status
 
 The source `Sophia.jump()` applies a horizontal impulse when attached to a vertical wall and clears `attachedToPlatform`/`onPlatform` when the jump starts. The port mirrors the wall-normal impulse and releases its platform support at takeoff. The landing code supports one-way moving-platform tops, but the current test coverage does not yet reproduce the reported wall-jump-to-platform anomaly. No speculative collision change was made; this needs a concrete sequence (wall side, platform type/position, input direction, and whether the anomaly occurs at takeoff, mid-flight, or landing).
+
+
+## Wall-jump landing on platforms
+
+The reported anomaly occurs at landing. The source `Sophia.groundBelow()` has a dedicated vertical-orientation branch: it snaps the chassis registration point to `platform.hTop - hRectMainWidth / 2` and stops vertical velocity. The port's side-wall collision branch previously handled only solid tile contacts and bypassed the moving-platform top-landing path used by floor-oriented characters. Added equivalent platform-top detection for a vertically oriented Sophia, preserving her wall orientation and recording the platform support. A regression covers the rotated HRect contact and expected 19px registration offset (the extracted main HRect width is 38px).
+
+## Sophia collected-upgrade HUD
+
+The original `TopScreenText.updateUpgIcons()` iterates `Sophia.ICON_ORDER_ARR` and creates icons only for entries in the obtained-upgrades dictionary. The port now draws the corresponding extracted `SophiaIcon` frames in that same order, filtered by `player.upgrades`: missile, homing missile, crusher, hover, wall climb, and ceiling climb. The inventory remains separate from current weapon selection and ammunition counts.
+
+Validation for this follow-up: full suite 391/391, TypeScript check, and production build pass. The bundle-size warning remains (main JS chunk just over 500kB).

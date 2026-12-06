@@ -29,3 +29,10 @@ The user has now confirmed in-game that the hover loop has no perceptible cuts a
 - Added a regression asserting enemy drops have no emergence timer/offset; focused drop tests pass (11/11).
 - Source audit confirms classic Fire Flower damage intentionally removes wall/ceiling-climb upgrades (`Sophia.classicLoseFireFlowerUpgrades()`); do not treat this as a regression without checking the active damage/powerup mode.
 - Wall-jump-to-platform behavior remains under investigation; existing source/port paths align at takeoff, but a targeted in-game reproduction is still needed to isolate the reported anomaly.
+
+
+### Sophia wall-platform landing and upgrade inventory HUD
+
+- Fixed vertical-orientation Sophia landing on moving-platform tops: collision now uses the rotated HRect and the original `hRectMainWidth / 2` registration offset, records platform support, and stops vertical velocity. Regression added for the wall-jump landing case.
+- Restored the original collected-upgrade HUD visualization using `Sophia.ICON_ORDER_ARR` and the extracted `SophiaIcon` frames. It displays only owned upgrades in original order; it is independent of selected weapon/ammo.
+- Full validation: 391 tests passed, TypeScript check passed, production build passed (existing >500kB chunk warning).
