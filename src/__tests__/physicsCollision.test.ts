@@ -1900,6 +1900,31 @@ describe('Sophia facing synchronization', () => {
 });
 
 describe('Sophia moving-platform support', () => {
+  it('lands a wall-jumping Sophia on a platform top using the rotated HRect width', () => {
+    const state = createTestState('sophia', 20, 15);
+    const player = state.player;
+    player.x = 240;
+    player.y = 180;
+    player.vy = 100;
+    player.onGround = false;
+    player.onPlatform = false;
+    player.upgrades.push('UPG_wallClimb');
+    setSophiaGeometry(player, 'left-wall', 'left-wall');
+    state.platforms.push({
+      id: 'wall-jump-landing', x: 200, y: 200, width: 80, height: 16,
+      vx: 0, vy: 0, baseX: 200, baseY: 200, platformType: 'moving',
+      phase: 0, falling: false, triggered: false,
+    });
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+
+    expect(player.sophiaOrientation).toBe('left-wall');
+    expect(player.y).toBe(181);
+    expect(player.vy).toBe(0);
+    expect(player.onPlatform).toBe(true);
+    expect(player.standingPlatformId).toBe('wall-jump-landing');
+  });
+
   it('keeps platforms moving and carries the transition target during a wall transfer', () => {
     const state = createTestState('sophia', 20, 15);
     const phase = 1;

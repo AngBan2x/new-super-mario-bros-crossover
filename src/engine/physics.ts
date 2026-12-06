@@ -2277,6 +2277,28 @@ export function updatePlayerPhysics(
       // On a wall, vertical motion is tangential. Test the rotated HRect's
       // leading edge instead of treating p.y as a floor-anchored bottom.
       if (p.vy >= 0) {
+        // Sophia.groundBelow() resolves a vertical chassis against platform tops
+        // at half the main HRect width. The generic floor landing path is skipped
+        // while attached to a side wall, so reproduce that platform contact here.
+        const platform = state.platforms.find(plat =>
+          p.x + halfW > plat.x &&
+          p.x - halfW < plat.x + plat.width &&
+          prevY + (yBounds.bottom - p.y) <= plat.y + 12 &&
+          p.y + (yBounds.bottom - p.y) >= plat.y - Math.max(4, Math.abs(plat.vy) * dt + 4)
+        );
+        if (platform) {
+          p.y = platform.y - (SOPHIA_MAIN_HITBOX_LOCAL.right - SOPHIA_MAIN_HITBOX_LOCAL.left) / 2;
+          p.vy = 0;
+          p.onPlatform = true;
+          p.standingPlatformId = platform.id;
+          p.standingPlatformX = platform.x;
+          p.standingPlatformY = platform.y;
+          if (platform.platformType === 'StepFall' || platform.platformType === 'StepConstantRight') {
+            platform.triggered = true;
+          } else if (platform.platformType === 'Pully') {
+            platform.charOnPlatform = true;
+          }
+        }
         const contactRow = Math.floor((yBounds.bottom - 0.01) / TILE_SIZE);
         for (let c = leftCol; c <= rightCol; c++) {
           if (isSolidAt(state, c, contactRow)) {
@@ -2309,8 +2331,7 @@ export function updatePlayerPhysics(
         }
       }
       p.onGround = false;
-      if (!sophiaAttachedPlatform) {
-        p.onPlatform = false;
+      if (!sophiaAttachedPlatform && !p.onPlatform) {
         p.standingPlatformId = undefined;
         p.standingPlatformX = undefined;
         p.standingPlatformY = undefined;
