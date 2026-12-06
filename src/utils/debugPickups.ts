@@ -24,12 +24,12 @@ const DEBUG_SOPHIA_PICKUPS: Record<string, string> = {
 };
 
 /**
- * Resolve debug pickups by physical key first, then by produced character.
- * The character fallback keeps `[` and `]` usable on non-US keyboard layouts,
- * where those characters may be produced by keys with different `code` values.
+ * Resolve debug pickups by produced character as well as physical key.
+ * Spanish layouts produce apostrophe / inverted exclamation for the two ammo
+ * shortcuts; other layouts may produce square brackets instead.
  */
 export function resolveDebugSophiaPickupKind(code: string, key: string): string | undefined {
-  if (key === '[') return 'REG_missileAmmo';
-  if (key === ']') return 'REG_homingMissileAmmo';
+  if (key === '[' || key === "'") return 'REG_missileAmmo';
+  if (key === ']' || key === '¡') return 'REG_homingMissileAmmo';
   return DEBUG_SOPHIA_PICKUPS[code];
 }

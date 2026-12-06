@@ -21,6 +21,9 @@ describe('Sophia debug pickup test fixture', () => {
   it('resolves debug ammo shortcuts by physical code and produced character', () => {
     expect(resolveDebugSophiaPickupKind('BracketLeft', '[')).toBe('REG_missileAmmo');
     expect(resolveDebugSophiaPickupKind('BracketRight', ']')).toBe('REG_homingMissileAmmo');
+    // Spanish keyboard layout: the shortcuts produce apostrophe and inverted exclamation.
+    expect(resolveDebugSophiaPickupKind('Quote', "'")).toBe('REG_missileAmmo');
+    expect(resolveDebugSophiaPickupKind('Digit1', '¡')).toBe('REG_homingMissileAmmo');
     // On alternate layouts the same characters can come from different physical keys.
     expect(resolveDebugSophiaPickupKind('Digit8', '[')).toBe('REG_missileAmmo');
     expect(resolveDebugSophiaPickupKind('Quote', ']')).toBe('REG_homingMissileAmmo');

@@ -53,3 +53,8 @@ La prueba de navegador cubrió el flujo de teclado de depuración y la selecció
 - Prueba de navegador adicional: se despacharon eventos equivalentes a `key='[' / code='Digit8'` y `key=']' / code='Quote'`; ambas reservas aumentaron correctamente (9→15 y 3→5).
 - Pruebas: `sophiaDrops.test.ts` (17/17) y suite completa (411/411); `npm run lint`, `npm run build` y `git diff --check` aprobados. El build mantiene el aviso de Vite por bundle JS superior a 500 kB.
 - Límite de validación: no se ha podido reproducir la distribución física del teclado del usuario. Esta corrección hace la resolución independiente de esa diferencia, pero la confirmación final en su navegador queda pendiente.
+
+
+### Corrección de distribución española
+
+La validación anterior cubría `[` y `]`, pero no correspondía a las teclas físicas/caracteres usados en un teclado español. El usuario confirmó que sus atajos producen `'` y `¡`. `resolveDebugSophiaPickupKind` ahora reconoce explícitamente esos caracteres: `'` invoca munición normal y `¡` munición teledirigida, manteniendo compatibilidad con `[` y `]`. Se añaden pruebas para ambas variantes. La comprobación de eventos reales en Chromium con teclado físico español queda pendiente; los tests verifican la resolución exacta de `e.key`.
