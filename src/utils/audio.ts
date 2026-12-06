@@ -120,14 +120,17 @@ export function crossfadeLoopSamples(samples: Float32Array, fadeSamples: number)
   const tailStart = samples.length - fade;
   loop.set(samples.subarray(fade, tailStart));
   for (let i = 0; i < fade; i += 1) {
-    const headWeight = fade === 1 ? 1 : i / (fade - 1);
-    loop[tailStart - fade + i] = samples[tailStart + i] * (1 - headWeight) + samples[i] * headWeight;
+    const progress = fade === 1 ? 1 : i / (fade - 1);
+    const angle = progress * Math.PI / 2;
+    const tailWeight = Math.cos(angle);
+    const headWeight = Math.sin(angle);
+    loop[tailStart - fade + i] = samples[tailStart + i] * tailWeight + samples[i] * headWeight;
   }
   return loop;
 }
 
 function createSeamlessLoopBuffer(ctx: AudioContext, source: AudioBuffer): AudioBuffer {
-  const fadeSamples = Math.min(Math.floor(source.sampleRate * 0.04), Math.floor(source.length / 4));
+  const fadeSamples = Math.min(Math.floor(source.sampleRate * 0.08), Math.floor(source.length / 4));
   if (fadeSamples === 0) return source;
   const loop = ctx.createBuffer(source.numberOfChannels, source.length - fadeSamples, source.sampleRate);
   for (let channel = 0; channel < source.numberOfChannels; channel += 1) {
