@@ -5,6 +5,14 @@
 
 import { HeroEntity } from '../types';
 
+/** The original HUD shows ammunition for the currently selected Sophia weapon only. */
+export function getSophiaSelectedAmmo(player: HeroEntity): number | undefined {
+  if (player.type !== 'sophia') return undefined;
+  if (player.subWeapon === 'sophia_missile') return player.sophiaMissileAmmo ?? 0;
+  if (player.subWeapon === 'homing_missile') return player.sophiaHomingMissileAmmo ?? 0;
+  return undefined;
+}
+
 /** Original Sophia WHEEL_TMR delays, selected from tangential speed. */
 export function getSophiaWheelFrameDelay(speed: number, inWater = false): number {
   const magnitude = Math.abs(speed);

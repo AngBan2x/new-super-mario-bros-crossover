@@ -1581,8 +1581,8 @@ export function applyPickupToHero(state: GameState, kind: string): void {
     case 'UPG_homingMissile': {
       if (p.type === 'sophia') {
         const weapon = kind === 'UPG_missile' ? 'sophia_missile' : 'homing_missile';
-        p.subWeapon = weapon;
         unlockWeapon(p, weapon);
+        updateSophiaSubWeapon(p);
       }
       soundManager.playSound(p.type === 'sophia' ? 'sophiaGetPickup' : 'powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
@@ -1591,11 +1591,11 @@ export function applyPickupToHero(state: GameState, kind: string): void {
     case 'REG_missileAmmo':
     case 'REG_homingMissileAmmo': {
       if (p.type === 'sophia') {
-        // Sophia.hitPickup() treats ammo pickups as weapon unlocks too:
-        // add the weapon, select it, then add the pickup's ammo value.
+        // Sophia.hitPickup() unlocks the corresponding missile family, then
+        // updSubWeapon() keeps the current selection when both are owned.
         const weapon = kind === 'REG_missileAmmo' ? 'sophia_missile' : 'homing_missile';
         unlockWeapon(p, weapon);
-        p.subWeapon = weapon;
+        updateSophiaSubWeapon(p);
         if (weapon === 'sophia_missile') {
           p.sophiaMissileAmmo = Math.min(60, (p.sophiaMissileAmmo ?? 0) + 6);
         } else {
@@ -1664,6 +1664,24 @@ function addUpgrade(p: GameState['player'], key: string): void {
 
 function unlockWeapon(p: GameState['player'], w: SubWeaponId): void {
   if (!p.unlockedWeapons.includes(w)) p.unlockedWeapons.push(w);
+}
+
+/** Sophia.updSubWeapon(): preserve the selected missile when both are unlocked. */
+function updateSophiaSubWeapon(p: GameState['player']): void {
+  const hasStandard = p.unlockedWeapons.includes('sophia_missile');
+  const hasHoming = p.unlockedWeapons.includes('homing_missile');
+
+  if (hasStandard && hasHoming) {
+    if (p.subWeapon !== 'sophia_missile' && p.subWeapon !== 'homing_missile') {
+      p.subWeapon = 'sophia_missile';
+    }
+  } else if (hasStandard) {
+    p.subWeapon = 'sophia_missile';
+  } else if (hasHoming) {
+    p.subWeapon = 'homing_missile';
+  } else {
+    p.subWeapon = 'none';
+  }
 }
 
 export function collectPickups(state: GameState, dt: number): void {

@@ -13,6 +13,7 @@ import { buildGameStateFromParsedLevel } from '../engine/levels';
 import { advanceTitleCamera, resolveEffectiveAudioVolumes } from '../engine/menuState';
 import { spawnDebugPickup, updatePlayerPhysics } from '../engine/physics';
 import { renderGame } from '../engine/renderer';
+import { getSophiaSelectedAmmo } from '../engine/sophia';
 import { updateGameState, updateLevelClearPresentation } from '../engine/state';
 import {
   ActionMappings,
@@ -440,10 +441,7 @@ export default function GameCanvas({
             areaId: st.areaId,
             subWeapon: st.player.subWeapon,
             hp: st.player.hp,
-            ammo: st.player.type === 'sophia'
-              ? st.player.subWeapon === 'sophia_missile' ? st.player.sophiaMissileAmmo ?? 0
-                : st.player.subWeapon === 'homing_missile' ? st.player.sophiaHomingMissileAmmo ?? 0 : 0
-              : st.player.ammo,
+            ammo: getSophiaSelectedAmmo(st.player) ?? st.player.ammo,
             checkpointReached: Boolean(st.checkpoint?.reached),
             bowserHp: bowser ? bowser.hp : null,
             bowserMaxHp: bowser ? bowser.maxHp : null,

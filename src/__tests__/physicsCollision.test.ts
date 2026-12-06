@@ -3,11 +3,11 @@ import { CHAR_META, DEFAULT_SETTINGS, TILE_SIZE } from '../data/catalog';
 import { applyPickupToHero, handlePlayerCombat, updateProjectiles } from '../engine/combat';
 import { updateCamera } from '../engine/camera';
 import { updateEnemiesAndHazards } from '../engine/enemies';
-import { updateLevelClearPresentation } from '../engine/state';
+import { updateGameState, updateLevelClearPresentation } from '../engine/state';
 import { InputSnapshot } from '../engine/input';
 import { buildGameStateFromParsedLevel, createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
 import { parseLevelDataXml, serializeAreaToXml } from '../engine/levelData';
-import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, getSophiaVisibleGridGround, hitBlockFromBelow, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
+import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, spawnDebugPickup, getSophiaVisibleGridGround, hitBlockFromBelow, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
 import { attachSophiaToSurfaceImmediately, getSophiaGeometry, getSophiaRenderPose, getSophiaRenderTransform, setSophiaGeometry, startSophiaWallTransition } from '../engine/sophia';
 import { assets } from '../engine/assets';
 import { CharacterId, GameState, TileData, TileKind } from '../types';
@@ -2679,7 +2679,7 @@ describe('Sophia upgrade pickup mapping', () => {
     expect(state.player.subWeapon).toBe('sophia_missile');
     expect(state.player.unlockedWeapons).toContain('sophia_missile');
     applyPickupToHero(state, 'UPG_homingMissile');
-    expect(state.player.subWeapon).toBe('homing_missile');
+    expect(state.player.subWeapon).toBe('sophia_missile');
     expect(state.player.unlockedWeapons).toContain('homing_missile');
   });
 });
@@ -2994,6 +2994,35 @@ describe('Sophia dedicated missile ammunition', () => {
   });
 });
 
+
+describe('Sophia missile pickup weapon selection parity', () => {
+  it('adds ammo to the picked missile family without switching the selected weapon', () => {
+    const state = createTestState('sophia');
+    applyPickupToHero(state, 'REG_missileAmmo');
+    expect(state.player.subWeapon).toBe('sophia_missile');
+
+    applyPickupToHero(state, 'REG_homingMissileAmmo');
+    expect(state.player.sophiaMissileAmmo).toBe(15);
+    expect(state.player.sophiaHomingMissileAmmo).toBe(5);
+    expect(state.player.subWeapon).toBe('sophia_missile');
+
+    state.player.subWeapon = 'homing_missile';
+    applyPickupToHero(state, 'REG_missileAmmo');
+    expect(state.player.sophiaMissileAmmo).toBe(21);
+    expect(state.player.sophiaHomingMissileAmmo).toBe(5);
+    expect(state.player.subWeapon).toBe('homing_missile');
+  });
+
+  it('keeps the selected missile when the other permanent missile upgrade is acquired', () => {
+    const state = createTestState('sophia');
+    applyPickupToHero(state, 'UPG_missile');
+    applyPickupToHero(state, 'UPG_homingMissile');
+
+    expect(state.player.unlockedWeapons).toContain('sophia_missile');
+    expect(state.player.unlockedWeapons).toContain('homing_missile');
+    expect(state.player.subWeapon).toBe('sophia_missile');
+  });
+});
 
 describe('Sophia classic power-up mapping', () => {
   it('maps Mushroom and Fire Flower to the original classic upgrade sets', () => {
@@ -4253,5 +4282,51 @@ describe('Sophia hover recharge timer parity', () => {
     expect(player.sophiaHoverTransitionTimer).toBe(0);
     expect(player.sophiaHoverExitTimer).toBe(0.06);
     expect(player.sophiaHoverDrainTimer).toBeCloseTo(0.12, 5);
+  });
+});
+
+
+describe('Sophia debug ammo full simulation tick', () => {
+  const callbacks = {
+    onChangeArea: () => {},
+    onLevelClear: () => {},
+    onPlayerDeath: () => {},
+  };
+
+  it('collects debug ammo on Sophia after physics resolves a moving-platform wall contact', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.x = 100;
+    player.y = 200;
+    player.onGround = false;
+    player.sophiaMissileAmmo = 0;
+    player.sophiaHomingMissileAmmo = 0;
+    player.unlockedWeapons = [];
+    player.subWeapon = 'none';
+    player.upgrades.push('UPG_wallClimb', 'UPG_ceilingClimb');
+    setSophiaGeometry(player, 'left-wall', 'left-wall');
+    state.platforms.push({
+      id: 'ammo-platform', x: 128, y: 160, width: 64, height: 32,
+      vx: 0, vy: 0, baseX: 128, baseY: 160, platformType: 'moving',
+      phase: 0, falling: false, triggered: false,
+    });
+    spawnDebugPickup(state, 'REG_missileAmmo');
+    updateGameState(state, emptyInput(), emptyInput(), 1 / 60, callbacks);
+    expect(player.sophiaMissileAmmo).toBe(6);
+    expect(state.pickups).toHaveLength(0);
+  });
+
+  it('collects keyboard-style ammo pickups during the next complete game update', () => {
+    const state = createTestState('sophia');
+    state.player.sophiaMissileAmmo = 0;
+    state.player.sophiaHomingMissileAmmo = 0;
+    state.player.unlockedWeapons = [];
+    state.player.subWeapon = 'none';
+    spawnDebugPickup(state, 'REG_missileAmmo');
+    expect(state.pickups).toHaveLength(1);
+    updateGameState(state, emptyInput(), emptyInput(), 1 / 60, callbacks);
+    expect(state.player.sophiaMissileAmmo).toBe(6);
+    expect(state.player.subWeapon).toBe('sophia_missile');
+    expect(state.pickups).toHaveLength(0);
   });
 });

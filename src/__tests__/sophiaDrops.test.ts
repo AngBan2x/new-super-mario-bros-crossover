@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroEntity, makeEnemy } from '../engine/levels';
 import { spawnSophiaAmmoDrop } from '../engine/enemies';
-import { getHeroCollisionBounds, resolveBlockPickupKind, spawnDebugPickup } from '../engine/physics';
-import { setSophiaGeometry } from '../engine/sophia';
+import { getHeroCollisionBounds, resolveBlockPickupKind, spawnDebugPickup, spawnPickupFromBlock } from '../engine/physics';
+import { getSophiaSelectedAmmo, setSophiaGeometry } from '../engine/sophia';
 import { collectPickups } from '../engine/combat';
 import { updateEffects } from '../engine/effects';
 import type { GameState } from '../types';
@@ -17,6 +17,34 @@ function makeState(powerupMode: 'modern' | 'classic' = 'modern'): GameState {
 }
 
 describe('Sophia debug pickup test fixture', () => {
+  it('collects real block-generated regular ammo after the brick emergence sequence', () => {
+    const state = makeState();
+    const player = state.player;
+    player.x = 3 * 32 + 16;
+    player.y = 3 * 32;
+    player.powerTier = 1;
+    player.sophiaMissileAmmo = 0;
+    player.sophiaHomingMissileAmmo = 0;
+    player.sophiaViewedUpgrades = ['UPG_hover', 'UPG_crusher', 'UPG_wallClimb', 'UPG_ceilingClimb'];
+
+    spawnPickupFromBlock(state, 'Mushroom', 3, 3);
+    expect(['REG_missileAmmo', 'REG_homingMissileAmmo']).toContain(state.pickups[0]?.kind);
+    const kind = state.pickups[0].kind;
+
+    for (let frame = 0; frame < 8 && state.pickups.length > 0; frame++) {
+      collectPickups(state, 0.05);
+    }
+
+    expect(state.pickups).toHaveLength(0);
+    if (kind === 'REG_missileAmmo') {
+      expect(player.sophiaMissileAmmo).toBe(6);
+      expect(player.subWeapon).toBe('sophia_missile');
+    } else {
+      expect(player.sophiaHomingMissileAmmo).toBe(2);
+      expect(player.subWeapon).toBe('homing_missile');
+    }
+  });
+
   it('spawns all Sophia upgrades and ammo pickups without changing campaign level data', () => {
     const state = makeState();
     const kinds = [
@@ -228,7 +256,27 @@ describe('Sophia enemy ammo drops', () => {
     expect(state.player.sophiaHomingMissileAmmo).toBe(2);
     expect(state.player.unlockedWeapons).toContain('sophia_missile');
     expect(state.player.unlockedWeapons).toContain('homing_missile');
+    expect(state.player.subWeapon).toBe('homing_missile');
+    expect(getSophiaSelectedAmmo(state.player)).toBe(2);
+    expect(state.pickups).toHaveLength(0);
+  });
+
+  it('stores ammo for the unselected weapon without changing the visible weapon selection', () => {
+    const state = makeState();
+    state.player.sophiaMissileAmmo = 9;
+    state.player.sophiaHomingMissileAmmo = 0;
+    state.player.unlockedWeapons = ['sophia_missile', 'homing_missile'];
+    state.player.subWeapon = 'sophia_missile';
+
+    spawnDebugPickup(state, 'REG_homingMissileAmmo');
+    collectPickups(state, 1 / 60);
+
+    expect(state.player.sophiaMissileAmmo).toBe(9);
+    expect(state.player.sophiaHomingMissileAmmo).toBe(2);
     expect(state.player.subWeapon).toBe('sophia_missile');
+    expect(getSophiaSelectedAmmo(state.player)).toBe(9);
+    state.player.subWeapon = 'homing_missile';
+    expect(getSophiaSelectedAmmo(state.player)).toBe(2);
     expect(state.pickups).toHaveLength(0);
   });
 

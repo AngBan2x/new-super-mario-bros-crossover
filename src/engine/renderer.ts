@@ -15,7 +15,7 @@ import {
   TileData,
 } from '../types';
 import { assets } from './assets';
-import { getSophiaBackWheelFrame, getSophiaDamagePaletteColumn, getSophiaHoverBarFrame, getSophiaRenderPose, getSophiaRenderTransform } from './sophia';
+import { getSophiaBackWheelFrame, getSophiaDamagePaletteColumn, getSophiaHoverBarFrame, getSophiaRenderPose, getSophiaRenderTransform, getSophiaSelectedAmmo } from './sophia';
 
 interface DrawEnv {
   charId: HeroEntity['type'];
@@ -1272,13 +1272,7 @@ function drawTopHud(ctx: CanvasRenderingContext2D, state: GameState, env: DrawEn
 
   // HP / Weapon Resource
   ctx.fillStyle = '#93C5FD';
-  const sophiaAmmo = p.type === 'sophia'
-    ? p.subWeapon === 'sophia_missile'
-      ? p.sophiaMissileAmmo ?? 0
-      : p.subWeapon === 'homing_missile'
-        ? p.sophiaHomingMissileAmmo ?? 0
-        : undefined
-    : undefined;
+  const sophiaAmmo = getSophiaSelectedAmmo(p);
   const sophiaAmmoLabel = p.subWeapon === 'sophia_missile' ? 'MSL' : 'HOM';
   const resText =
     p.type === 'mario' || p.type === 'luigi'
