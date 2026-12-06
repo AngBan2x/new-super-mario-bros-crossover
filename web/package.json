@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node tests/smoke.ts && node tests/graphics.ts && node tests/mario_states.ts && node tests/palette.ts && node tests/timing.ts && node tests/png.ts && node tests/entities.ts && node tests/gamestate.ts && node tests/blocks.ts && node tests/game.ts && node tests/pickups.ts && node tests/flag.ts && node tests/checkpoint.ts && node tests/pipes.ts && node tests/fireball.ts && node tests/platforms.ts && node tests/teleporters.ts && node tests/gap.ts && node tests/castle.ts && node tests/platformFuzz.ts && node tests/areaWall.ts && node tests/stuck.ts && node tests/atlasFlip.ts"
+    "test": "node tests/smoke.ts && node tests/graphics.ts && node tests/mario_states.ts && node tests/palette.ts && node tests/timing.ts && node tests/png.ts && node tests/entities.ts && node tests/gamestate.ts && node tests/blocks.ts && node tests/game.ts && node tests/pickups.ts && node tests/flag.ts && node tests/checkpoint.ts && node tests/pipes.ts && node tests/fireball.ts && node tests/platforms.ts && node tests/teleporters.ts && node tests/gap.ts && node tests/castle.ts && node tests/platformFuzz.ts && node tests/areaWall.ts && node tests/stuck.ts && node tests/atlasFlip.ts && node tests/skinsFlash.ts"
   },
   "dependencies": {
     "phaser": "4.2.1"

@@ -203,14 +203,14 @@ export class PlayScene extends Phaser.Scene {
     this.marioPalKey = key;
     const raw = this.raws.get(`src:mario${this.skin}`), pr = this.raws.get('src:mpal');
     if (!raw || !pr) return;
-    if (key === 'normal') { this.atlas.swapSheet('mario', `src:mario${this.skin}`, raw); this.marioSprite?.refresh(); return; }
     const pal = this.characterPalette();
-    if (!pal) return;
+    // Normal power is the sheet recoloured to the 'normal' column too (MarioBase.setPowerState); it differs from the raw sheet in skins 12 and 15.
+    if (!pal) { if (key === 'normal') { this.atlas.swapSheet('mario', `src:mario${this.skin}`, raw); this.marioSprite?.refresh(); } return; }
     const cacheKey = `${this.skin}|${key}`;
     let hit = this.marioFlashCache.get(cacheKey);
     if (!hit) {
       const img = new ImageData(new Uint8ClampedArray(raw.data), raw.width, raw.height);
-      const ok = key === 'fire' ? recolorMario(img, pal, this.skin, MARIO_PAL_COL.fire) : recolorMarioFlash(img, pal, this.skin, Number(key.slice(1)));
+      const ok = key === 'fire' ? recolorMario(img, pal, this.skin, MARIO_PAL_COL.fire) : key === 'normal' ? recolorMario(img, pal, this.skin, MARIO_PAL_COL.normal) : recolorMarioFlash(img, pal, this.skin, Number(key.slice(1)));
       if (!ok) return;
       const c = document.createElement('canvas'); c.width = raw.width; c.height = raw.height;
       c.getContext('2d')!.putImageData(img, 0, 0);

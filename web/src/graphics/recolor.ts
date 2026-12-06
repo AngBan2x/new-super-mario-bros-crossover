@@ -94,9 +94,13 @@ export function recolorMarioFlash(img: { data: Uint8ClampedArray | Uint8Array; w
   const pass = (a: number[], b: number[]) => {
     const pairs: { from: number; to: number }[] = [];
     for (let j = 1; j < Math.max(a.length, b.length); j++) pairs.push({ from: (a[j] ?? 0) >>> 0, to: (b[j] ?? 0) >>> 0 });
-    for (const r of MARIO_RECTS) replacePairs(img, r[0]!, r[1]!, r[2]!, r[3]!, pairs);
+    // CustomMovieClip.recolorBmps recolors EVERY bitmap of the displayed frame in full (no CHAR_INFO_VEC rectangles, unlike the sheet recolor of
+    // MarioBase.setPowerState): the SML2 feather lies outside those rectangles and still alternates with Mario.
+    replacePairs(img, 0, 0, img.width, img.height, pairs);
   };
+  // resetColor(): the step shows the master sheet exactly as it is for normal power (rectangle recolour to the normal column).
+  if ((flash[1] ?? 0) >>> 0 === 0xFFFF00FF) return recolorMario(img, pal, skin, MARIO_PAL_COL.normal);
   pass(base, normal);
-  if ((flash[1] ?? 0) >>> 0 !== 0xFFFF00FF) pass(normal, flash);
+  pass(normal, flash);
   return true;
 }
