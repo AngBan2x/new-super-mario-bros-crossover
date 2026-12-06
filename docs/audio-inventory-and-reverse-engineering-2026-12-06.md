@@ -1,0 +1,131 @@
+# Inventario e ingeniería inversa del audio — 2026-12-06
+
+## Alcance y fuentes examinadas
+
+Esta auditoría separa tres capas:
+
+1. Efectos de sonido (SFX): muestras SWF DefineSound y referencias SoundInfo.
+2. Música y efectos musicales (BGM/MFX): pistas de consola reproducidas por Game Music Emu (GME).
+3. Port web: archivos presentes en public/assets/extracted/sfx, manifiesto y asignaciones de src/utils/audio.ts.
+
+Fuentes disponibles en el Codespace:
+- original/smbc-original-extracted.swf: SWF v14 extraído de la build Offline/4.0; FWS sin compresión.
+- original/Super Mario Bros. Crossover v3.1.2 MOD.zip: ejecutable Windows. El SWF mayor encontrado dentro del EXE coincide aproximadamente con el SWF v14 anterior, pero el extractor genérico selecciona firmas internas falsas y falla al validar el stream. El EXE no se ejecutó.
+- sophia-audio-candidates-1.2.03.zip: tres candidatos de audio de Sophia procedentes de 1.2.03.
+- Código ActionScript: SoundNames.as, SoundInfo.as, MusicInfo.as, GameMusicEmu.as, Song.as y SoundManager.as.
+
+El archivo Trilogy con SWF 1.2.03, 2.1.11 y 3.1.21 no está montado en el Codespace en esta sesión. La auditoría previa registrada en sophia-audio-recovery-2026-12-05.md encontró cero tags DefineSound en 3.1.21. Esto no demuestra que no contenga música: también hay que auditar DefineBinaryData y referencias AVM2. Para 2.1.11 se registraron 12 DefineSound, sin exports de Sophia.
+
+## Hallazgo ampliado: SWF 1.2.03 del archivo Trilogy
+
+He inspeccionado directamente el SWF 1.2.03 del ZIP aportado, descomprimido de CWS a FWS (versión SWF 10). Contiene 84 tags DefineSound y los 84 tienen un símbolo exportado con nombre. La distribución es 63 ADPCM y 21 MP3; 83 muestras están a 22.05 kHz y una a 11.025 kHz. Las 84 muestras son mono.
+
+El inventario de 1.2.03 sí contiene el sonido que falta a Sophia, además de los demás sonidos específicos del vehículo:
+
+| Símbolo | ID | Códec | Frecuencia | Muestras | Duración aprox. |
+|---|---:|---|---:|---:|---:|
+| SophiaGetPickupSnd | 1929 | ADPCM | 22.05 kHz | 13,184 | 598 ms |
+| SophiaHoverSnd | 1906 | MP3 | 22.05 kHz | 25,862 | 1,173 ms |
+| SophiaKillEnemySnd | 1907 | ADPCM | 22.05 kHz | 12,779 | 580 ms |
+| SophiaOpenSnd | 1913 | ADPCM | 22.05 kHz | 5,062 | 230 ms |
+| SophiaBulletExplodeSnd | 1916 | ADPCM | 22.05 kHz | 4,731 | 215 ms |
+| SophiaLandSnd | 1941 | ADPCM | 22.05 kHz | 1,093 | 50 ms |
+| SophiaMissileSnd | 1949 | MP3 | 22.05 kHz | 20,166 | 915 ms |
+| SophiaJumpSnd | 1955 | ADPCM | 22.05 kHz | 4,327 | 196 ms |
+| SophiaShootSnd | 1961 | ADPCM | 22.05 kHz | 5,833 | 265 ms |
+| SophiaDieSnd | 1962 | MP3 | 22.05 kHz | 31,118 | 1,411 ms |
+| SophiaHitEnemySnd | 1966 | ADPCM | 22.05 kHz | 5,062 | 230 ms |
+
+También está presente GameHitCeilingSnd (ID 1975, ADPCM, 22.05 kHz, 4,327 muestras / 196 ms), junto con GameItemAppearSnd, GamePowerUpSnd, GameCoinSnd, GameBrickBreakSnd, GamePipeSnd, GameNewLifeSnd, GameFlagPoleSnd y otros efectos comunes. Esto confirma que no dependemos de SmbcSounds.swf para obtener estos nombres en la versión 1.2.03.
+
+La muestra SophiaGetPickupSnd no está actualmente en public/assets/extracted/sfx ni en sfx-manifest.json, pese a que audio.ts ya tiene un cue con ese identificador. Por tanto, el port está cayendo al sonido sintetizado en vez de reproducir la muestra original. El ZIP de candidatos de Sophia contiene solo jump, land y hover; no contiene GetPickup. La extracción completa del banco 1.2.03 queda como siguiente paso de recuperación, manteniendo su procedencia claramente etiquetada y sin declararla equivalente a 3.1.21.
+
+## Inventario estático del código original
+
+SoundNames.as declara 233 constantes:
+- 40 BGM
+- 21 MFX
+- 150 SFX
+- 22 constantes auxiliares (prefijos, tipos y sufijos)
+
+SoundInfo.as contiene 88 declaraciones Embed de SFX: 13 activas y 75 comentadas. Las 13 activas son:
+- BillMachineGunSnd
+- BillNormalShotSnd
+- GameBridgeBreakSnd
+- GameCharacterSelectCursorSnd
+- GamePointsSnd
+- LinkBoomerangSnd
+- LinkJumpSnd
+- MegaManScrewCrusherSnd
+- MegaManWaterShieldSnd
+- RepeatingSilenceSnd
+- SamusIceBeamSnd
+- SamusLongBeamSnd
+- SamusStepSnd
+
+Las declaraciones comentadas incluyen sonidos Sophia, entre ellos SophiaGetPickupSnd (nivel +10 dB) y GameHitCeilingSnd (+7 dB). Son nombres y niveles documentados por el código, no muestras recuperadas de la build 4.0.
+
+## Resultados binarios del SWF v14 (Offline/4.0)
+
+El SWF contiene 13 tags DefineSound, todos asociados a exports legibles:
+
+| Símbolo | ID | Códec SWF | Frecuencia | Canales | Muestras |
+|---|---:|---|---:|---:|---:|
+| SamusIceBeamSnd | 287 | ADPCM | 44.1 kHz | mono | 5,162 |
+| SamusLongBeamSnd | 288 | ADPCM | 22.05 kHz | mono | 2,967 |
+| GamePointsSnd | 289 | ADPCM | 22.05 kHz | mono | 2,930 |
+| GameCharacterSelectCursorSnd | 290 | ADPCM | 22.05 kHz | mono | 1,681 |
+| BillMachineGunSnd | 291 | ADPCM | 22.05 kHz | mono | 11,714 |
+| MegaManWaterShieldSnd | 292 | MP3 | 22.05 kHz | mono | 23,216 |
+| BillNormalShotSnd | 293 | ADPCM | 22.05 kHz | mono | 12,448 |
+| LinkBoomerangSnd | 294 | ADPCM | 22.05 kHz | mono | 7,230 |
+| LinkJumpSnd | 295 | ADPCM | 22.05 kHz | mono | 9,399 |
+| GameBridgeBreakSnd | 296 | ADPCM | 22.05 kHz | mono | 3,739 |
+| SamusStepSnd | 297 | ADPCM | 22.05 kHz | mono | 321 |
+| RepeatingSilenceSnd | 298 | MP3 | 11.025 kHz | mono | 110,245 |
+| MegaManScrewCrusherSnd | 299 | Nellymoser | 22.05 kHz | mono | 7,791 |
+
+Estos 13 símbolos coinciden exactamente con las 13 declaraciones activas de SoundInfo.as. El manifiesto web contiene actualmente 15 recursos; los dos adicionales deben conservar su procedencia y no sustituirse por recursos 4.0 sin comparación.
+
+El SWF contiene además 499 tags DefineBinaryData:
+- 371 payloads con cabecera SNES (SPC)
+- 30 con NESM (NSF)
+- 20 con GBS\x01 (GBS)
+- 10 con NSFE
+- 4 con SAP\r (SAP)
+- 64 con otras cabeceras o datos
+
+60 payloads tienen exports sample.libgme.*. Sus cabeceras identifican estructuras, clases y símbolos internos de libgme, no pistas musicales. Los demás incluyen datos de música. Las cabeceras concuerdan con los formatos enumerados en MusicInfo.as y con los tipos de emulador de GameMusicEmu.as.
+
+## Arquitectura de música original
+
+- MusicInfo.as define bancos NSF, NSFE, SPC, GBS, KSS, VGM y SAP, y asocia playlists a personajes, situaciones y consolas.
+- Song.as almacena formato, índice de pista, volumen, inicio, loop y fade.
+- SoundManager.playMusic() carga la clase binaria de la pista, selecciona el índice, aplica desplazamiento NSF, busca al tiempo de inicio, configura volumen y comienza la reproducción.
+- GameMusicEmu.as usa libgme para decodificar audio. La música no es una colección fija de MP3: el port debe preservar selección, track, seek, loop, fades, calidad y cambios de música por estado/personaje.
+- SoundNames.as declara identificadores lógicos BGM/MFX; el contenido real se resuelve en playlists y clases de MusicInfo.as.
+
+## Estado observado del port web
+
+- El runtime carga sfx-manifest.json y decodifica los archivos con Web Audio.
+- audio.ts mantiene un mapa de cues a símbolos extraídos y niveles dB parciales.
+- Hay asignaciones a símbolos que no aparecen en el manifiesto actual; en esos casos no existe buffer original y se usa el SFX sintetizado. Declarar un cue en TypeScript no demuestra que se esté reproduciendo una muestra original.
+- El manifiesto actual contiene 15 recursos SFX; todavía no hay un inventario equivalente de pistas BGM/MFX que demuestre cobertura de las playlists originales.
+
+## Conclusiones y siguientes pasos
+
+1. Recuperar música extrayendo blobs de consola de DefineBinaryData y reproducirlos con un emulador compatible; no convertirlos indiscriminadamente a MP3.
+2. Mapear cada DefineBinaryData a su clase AVM2 y a Embed/constantes de MusicInfo.as, conservando ID, nombre, hash, formato y tamaño.
+3. Repetir el inventario completo de tags 14 y 87 sobre el SWF original 3.1.21. El SWF 4.0 es fuente comparativa, no sustituto.
+4. Para SFX, recuperar muestras nombradas de las versiones que las contengan y contrastar duración/forma de onda. Prioridad: SophiaGetPickupSnd, GameHitCeilingSnd y resto de Sophia.
+5. Antes de distribuir música o muestras procedentes de ROM, revisar licencia y procedencia. Mantener la extracción forense separada de la decisión de distribución.
+
+## Herramienta reproducible
+
+scripts/inventory_swf_audio.py lee un SWF FWS sin ejecutarlo, inventaría DefineSound y DefineBinaryData, detecta formatos por cabecera y calcula hashes. Ejemplo:
+
+```bash
+python3 scripts/inventory_swf_audio.py original/smbc-original-extracted.swf --json /tmp/smbc-audio-inventory.json
+```
+
+Requiere un SWF FWS descomprimido; no descomprime CWS/ZWS ni extrae SWF de ejecutables.
