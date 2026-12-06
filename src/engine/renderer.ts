@@ -1256,6 +1256,14 @@ function drawTopHud(ctx: CanvasRenderingContext2D, state: GameState): void {
 
   // HP / Weapon Resource
   ctx.fillStyle = '#93C5FD';
+  const sophiaAmmo = p.type === 'sophia'
+    ? p.subWeapon === 'sophia_missile'
+      ? p.sophiaMissileAmmo ?? 0
+      : p.subWeapon === 'homing_missile'
+        ? p.sophiaHomingMissileAmmo ?? 0
+        : undefined
+    : undefined;
+  const sophiaAmmoLabel = p.subWeapon === 'sophia_missile' ? 'MSL' : 'HOM';
   const resText =
     p.type === 'mario' || p.type === 'luigi'
       ? p.powerTier === 2
@@ -1263,7 +1271,9 @@ function drawTopHud(ctx: CanvasRenderingContext2D, state: GameState): void {
         : p.powerTier === 1
           ? 'SUPER'
           : 'SMALL'
-      : `HP:${p.hp}  WPN:${p.ammo}`;
+      : p.type === 'sophia'
+        ? `HP:${p.hp}${sophiaAmmo === undefined ? '' : ` ${sophiaAmmoLabel}:${sophiaAmmo}`}`
+        : `HP:${p.hp}  WPN:${p.ammo}`;
   ctx.fillText(resText, 376, 6);
   ctx.fillStyle = '#FDBA74';
   ctx.fillText(p.subWeapon === 'none' ? meta.consoleTag : p.subWeapon.replace('_', ' ').toUpperCase().slice(0, 14), 376, 21);
