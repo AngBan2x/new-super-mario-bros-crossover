@@ -6,7 +6,7 @@
 import { GameState } from '../types';
 import { soundManager } from '../utils/audio';
 import { collectPickups, handlePlayerCombat, updateProjectiles } from './combat';
-import { updateEffects } from './effects';
+import { spawnFirework, updateEffects } from './effects';
 import { updateEnemiesAndHazards } from './enemies';
 import { InputSnapshot } from './input';
 import { damagePlayer, PhysicsCallbacks, updatePlayerPhysics } from './physics';
@@ -30,15 +30,26 @@ export function updateGameState(
     if (state.eventBannerTimer === 0) state.activeEventBanner = null;
   }
 
+  // Process staged goal fireworks queue
+  if (state.fireworkQueue && state.fireworkQueue.length > 0) {
+    for (let i = state.fireworkQueue.length - 1; i >= 0; i--) {
+      state.fireworkQueue[i].timer -= stepDt;
+      if (state.fireworkQueue[i].timer <= 0) {
+        const fw = state.fireworkQueue.splice(i, 1)[0];
+        spawnFirework(state, fw.x, fw.y);
+      }
+    }
+  }
+
   if (state.hitFreezeTimer > 0) {
     state.hitFreezeTimer = Math.max(0, state.hitFreezeTimer - stepDt);
     return;
   }
 
-  // Level Countdown Timer (runs unless dead, reached goal, or infiniteTime cheat active)
+  // Level Countdown Timer (StatManager.as: TIME_LEFT_INT = 397ms, SECONDS_LEFT_START_TIME = 99)
   if (!state.player.dead && !state.player.goalState && !state.player.pipeState && !state.activeCheats?.infiniteTime) {
-    state.timeLeft -= stepDt * 2.2; // ~2.2 game-seconds per real second matching NES SMB
-    if (state.timeLeft <= 100 && !state.hurryUp) {
+    state.timeLeft -= stepDt / 0.397;
+    if (Math.floor(state.timeLeft) <= 99 && !state.hurryUp) {
       state.hurryUp = true;
       soundManager.setBgm(state.player.starTimer > 0 ? 'star' : state.areaType, true);
     }

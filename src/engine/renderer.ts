@@ -6,6 +6,7 @@
 import { CHAR_META, SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE, resolveAreaTheme } from '../data/catalog';
 import {
   EnemyEntity,
+  EnemyKind,
   GameSettingsState,
   GameState,
   HeroEntity,
@@ -14,7 +15,11 @@ import {
   SceneryItem,
   TileData,
 } from '../types';
+import { getBushAnimIndex, getItemBlockAnimIndex, getWaveAnimIndex } from './animTiming';
 import { assets } from './assets';
+import { drawBitmapText, FONT_HUD_TYPE_NORMAL } from './bitmapFont';
+import { drawScorePopEffect, drawTopScreenTextHud } from './bitmapUi';
+import { ScreenRoute } from './menuState';
 
 interface DrawEnv {
   charId: HeroEntity['type'];
@@ -28,41 +33,71 @@ interface DrawEnv {
   gameBoyFilter: boolean;
 }
 
+function buildHeroDrawEnv(
+  hero: HeroEntity,
+  baseEnv: DrawEnv,
+  elapsedTime: number,
+  disableSkins: boolean
+): DrawEnv {
+  let charVariantCol = 0;
+  if (hero.starTimer > 0) {
+    charVariantCol = 2 + (Math.floor(elapsedTime * 18) % 3);
+  } else if (hero.powerTier >= 2) {
+    charVariantCol = 1;
+  }
+  return {
+    ...baseEnv,
+    charId: hero.type,
+    charSkin: disableSkins ? 0 : hero.skinNum,
+    charVariantCol,
+  };
+}
+
 export function renderGame(
   ctx: CanvasRenderingContext2D,
   state: GameState,
-  settings: GameSettingsState
+  settings: GameSettingsState,
+  renderOpts?: { route?: ScreenRoute; nowMs?: number }
 ): void {
   ctx.imageSmoothingEnabled = false;
 
+  const effectiveMapSkin = settings.disableSkins ? 0 : settings.mapSkin;
+  const rawEnemySkin = settings.disableSkins ? 0 : settings.enemySkin;
+  const effectiveEnemySkin = rawEnemySkin === 11 ? 1 : rawEnemySkin;
+  const effectiveInterfaceSkin = settings.disableSkins ? 0 : settings.interfaceSkin;
+
   const p = state.player;
-  const resolvedTheme = resolveAreaTheme(state.levelId, state.areaId, state.areaType);
+  const resolvedTheme = resolveAreaTheme(
+    state.levelId,
+    state.areaId,
+    state.areaType,
+    effectiveMapSkin,
+    state.campaignId
+  );
 
-  let charVariantCol = 0;
-  if (p.starTimer > 0) {
-    charVariantCol = 2 + (Math.floor(state.elapsedTime * 18) % 3);
-  } else if (p.powerTier >= 2) {
-    charVariantCol = 1;
-  }
-
-  const env: DrawEnv = {
+  const baseEnv: DrawEnv = {
     charId: p.type,
-    charSkin: p.skinNum,
-    charVariantCol,
-    mapSkin: settings.mapSkin,
-    enemySkin: settings.enemySkin,
-    interfaceSkin: settings.interfaceSkin,
-    themeNum: state.themeNum,
-    setNum: state.themeSet,
+    charSkin: settings.disableSkins ? 0 : p.skinNum,
+    charVariantCol: 0,
+    mapSkin: effectiveMapSkin,
+    enemySkin: effectiveEnemySkin,
+    interfaceSkin: effectiveInterfaceSkin,
+    themeNum: resolvedTheme.themeNum,
+    setNum: resolvedTheme.setNum,
     gameBoyFilter: settings.gameBoyFilter,
   };
+  const env = buildHeroDrawEnv(p, baseEnv, state.elapsedTime, settings.disableSkins);
 
   // 1. Sky / Background Color
   ctx.fillStyle = settings.gameBoyFilter ? '#cadc9f' : resolvedTheme.bgColor;
   ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 
   // 2. Parallax Background Images
-  const bgUrls = assets.getBackgroundLayerUrls(settings.mapSkin, state.themeNum, state.themeSet);
+  const bgUrls = assets.getBackgroundLayerUrls(
+    effectiveMapSkin,
+    resolvedTheme.themeNum,
+    resolvedTheme.setNum
+  );
   for (let i = 0; i < bgUrls.length; i++) {
     const bgImg = assets.getImageSync(bgUrls[i]);
     if (bgImg && bgImg.naturalWidth > 0) {
@@ -95,7 +130,7 @@ export function renderGame(
     for (let y = vine.y - TILE_SIZE; y >= vine.topY; y -= TILE_SIZE) {
       const drew = assets.drawClipFrame(ctx, 'VineSegment', 0, vine.x, y + TILE_SIZE, env);
       if (!drew) {
-        ctx.fillStyle = '#16A34A';
+        ctx.fillStyle = vine.color === 'blue' ? '#38BDF8' : '#16A34A';
         ctx.fillRect(vine.x - 4, y, 8, TILE_SIZE);
       }
     }
@@ -111,7 +146,6 @@ export function renderGame(
     ctx.beginPath();
     ctx.arc(fp.x, fp.topY + 6, 7, 0, Math.PI * 2);
     ctx.fill();
-    // Flag
     const drewFlag = assets.drawClipFrame(ctx, 'Scenery', 'flag', fp.x - 16, fp.flagY + 24, env);
     if (!drewFlag) {
       ctx.fillStyle = '#EF4444';
@@ -123,8 +157,17 @@ export function renderGame(
     }
   }
 
+  if (state.castleDoor && state.castleDoor.castleFlagY !== undefined) {
+    const fx = state.castleDoor.x;
+    const fy = state.castleDoor.castleFlagY;
+    ctx.fillStyle = '#E2E8F0';
+    ctx.fillRect(fx - 1, fy, 2, 20);
+    ctx.fillStyle = '#EF4444';
+    ctx.fillRect(fx - 14, fy, 13, 10);
+  }
+
   // 6. Tiles (Invisible mode skin 7 hides standard ground/brick until revealed)
-  const invisibleSkin = settings.mapSkin === 7;
+  const invisibleSkin = effectiveMapSkin === 7;
   for (let r = 0; r < state.rows; r++) {
     for (let c = minCol; c <= maxCol; c++) {
       const tile = state.tiles[r][c];
@@ -146,8 +189,20 @@ export function renderGame(
     }
   }
 
-  // 8. Moving Platforms
+  // 8. Pully Ropes & Moving Platforms
   for (const plat of state.platforms) {
+    if ((plat.platformType === 'pully' || plat.platformType === 'pully_falling') && plat.ropeX !== undefined && plat.ropeTopY !== undefined) {
+      const ropeH = Math.max(0, plat.y - plat.ropeTopY);
+      if (ropeH > 0) {
+        const drewEnd = assets.drawClipFrame(ctx, 'PullyRopeEnd', 'gray', plat.ropeX, plat.ropeTopY + 12, env);
+        if (!drewEnd) {
+          ctx.fillStyle = '#CBD5E1';
+          ctx.fillRect(plat.ropeX - 6, plat.ropeTopY - 4, 12, 8);
+        }
+        ctx.fillStyle = '#E2E8F0';
+        ctx.fillRect(Math.round(plat.ropeX) - 2, Math.round(plat.ropeTopY), 4, Math.round(ropeH));
+      }
+    }
     const wTiles = Math.max(2, Math.round(plat.width / TILE_SIZE));
     const frameLabel = wTiles >= 6 ? 'normal-6' : wTiles === 4 ? 'normal-4' : wTiles === 2 ? 'normal-2' : 'normal-3';
     const drew = assets.drawClipFrame(ctx, 'Platform', frameLabel, plat.x + plat.width / 2, plat.y + plat.height, env);
@@ -169,7 +224,7 @@ export function renderGame(
     }
   }
 
-  // 10. Pickups & Coins
+  // 10. Pickups, Coins & Rush Companion
   for (const pk of state.pickups) {
     if (pk.x < state.cameraX - 48 || pk.x > state.cameraX + SCREEN_WIDTH + 48) continue;
     drawPickup(ctx, pk, state.elapsedTime, env);
@@ -196,7 +251,16 @@ export function renderGame(
     drawEnemy(ctx, en, state.elapsedTime, env);
   }
 
-  // 13. Player (unless flickering out of invuln frames)
+  // 13a. Attract-mode guest heroes (TitleLevel 10-hero ensemble!)
+  if (state.attractHeroes && state.attractHeroes.length > 0) {
+    for (const guest of state.attractHeroes) {
+      if (guest.x < state.cameraX - 64 || guest.x > state.cameraX + SCREEN_WIDTH + 64) continue;
+      const gEnv = buildHeroDrawEnv(guest, baseEnv, state.elapsedTime, settings.disableSkins);
+      drawPlayer(ctx, guest, state.elapsedTime, gEnv);
+    }
+  }
+
+  // 13b. Primary Player (unless flickering out of invuln frames)
   if (!(p.invulnTimer > 0 && Math.floor(p.invulnTimer * 18) % 2 === 0)) {
     drawPlayer(ctx, p, state.elapsedTime, env);
   }
@@ -209,12 +273,14 @@ export function renderGame(
   // 15. Particle & Score Effects
   for (const ef of state.effects) {
     if (ef.kind === 'text' && ef.text) {
-      ctx.font = 'bold 12px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#000000';
-      ctx.fillText(ef.text, Math.round(ef.x) + 1, Math.round(ef.y) + 1);
-      ctx.fillStyle = ef.color || '#FFFFFF';
-      ctx.fillText(ef.text, Math.round(ef.x), Math.round(ef.y));
+      drawScorePopEffect(
+        ctx,
+        ef.text,
+        Math.round(ef.x),
+        Math.round(ef.y),
+        env.interfaceSkin,
+        settings.gameBoyFilter
+      );
     } else if (ef.kind === 'brick') {
       const drewBrick = assets.drawClipFrame(
         ctx,
@@ -278,9 +344,16 @@ export function renderGame(
     }
   }
 
-  // 17. Authentic Retro Top HUD (suppressed on TitleLevel demo matching AS3)
-  if (state.mode !== 'title') {
-    drawTopHud(ctx, state);
+  // 17. Authentic AS3 TopScreenText HUD (suppressed on TitleLevel & InformativeBlackScreens)
+  const route = renderOpts?.route;
+  const suppressHud =
+    state.mode === 'title' &&
+    route !== 'char_select' &&
+    route !== 'disable_chars' &&
+    route !== 'disable_chars_for_skins' &&
+    route !== 'options_char_skin';
+  if (!suppressHud) {
+    drawTopHud(ctx, state, settings, renderOpts);
   }
 }
 
@@ -296,10 +369,16 @@ function drawSceneryItem(
     if (drewText) return;
     const ch = t.replace('sceneryText_', '');
     const txt = ch === 'WelcomeToWarpZone' ? 'WELCOME TO WARP ZONE!' : ch;
-    ctx.font = 'bold 14px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillText(txt, sc.x, sc.y - 8);
+    drawBitmapText(ctx, {
+      text: txt.toUpperCase(),
+      x: Math.round(sc.x),
+      y: Math.round(sc.y - 22),
+      font: 'hud',
+      type: FONT_HUD_TYPE_NORMAL,
+      interfaceSkin: env.interfaceSkin,
+      gameBoyFilter: settingsGameBoyFallback(env),
+      align: 'center',
+    });
     return;
   }
 
@@ -323,10 +402,7 @@ function drawSceneryItem(
         : t === 'standardPlatformStem'
           ? 'standardPlatformStemMid'
           : t;
-    const drew = assets.drawClipFrame(ctx, 'SceneryTheme', themeLabel, sc.x, sc.y, {
-      ...env,
-      themeTileOffset: true,
-    });
+    const drew = assets.drawClipFrame(ctx, 'SceneryTheme', themeLabel, sc.x, sc.y, env);
     if (drew) return;
   }
 
@@ -351,7 +427,6 @@ function drawSceneryItem(
   const drew = assets.drawClipFrame(ctx, 'Scenery', label, sc.x, sc.y, env);
   if (drew) return;
 
-  // Crisp fallback geometry before/without clip
   if (t.includes('hill')) {
     ctx.fillStyle = '#15803D';
     ctx.beginPath();
@@ -360,7 +435,8 @@ function drawSceneryItem(
     ctx.lineTo(sc.x + 36, sc.y);
     ctx.fill();
   } else if (t.includes('bush')) {
-    ctx.fillStyle = '#4ADE80';
+    const bushBob = getBushAnimIndex(state.elapsedTime) % 2;
+    ctx.fillStyle = bushBob === 0 ? '#4ADE80' : '#22C55E';
     ctx.fillRect(sc.x - 16, sc.y - 20, 32, 20);
   } else if (t.includes('cloud')) {
     ctx.fillStyle = '#FFFFFF';
@@ -389,10 +465,11 @@ function drawTile(
   if (tile.kind === 'lava') {
     const drew = assets.drawClipFrame(ctx, 'Scenery', 'wavesLava', cx, botY, env);
     if (!drew) {
+      const waveOffset = (getWaveAnimIndex(elapsed) % 2) * 2 - 1;
       ctx.fillStyle = '#DC2626';
       ctx.fillRect(x, y + 6, TILE_SIZE, TILE_SIZE - 6);
       ctx.fillStyle = '#FDBA74';
-      ctx.fillRect(x, y + 4 + Math.sin(elapsed * 6 + col) * 2, TILE_SIZE, 4);
+      ctx.fillRect(x, y + 4 + waveOffset, TILE_SIZE, 4);
     }
     return;
   }
@@ -408,7 +485,7 @@ function drawTile(
   }
 
   if (tile.kind === 'qblock') {
-    const frame = Math.floor(elapsed * 5) % 3;
+    const frame = getItemBlockAnimIndex(elapsed);
     const drew = assets.drawClipFrame(ctx, 'ItemBlock', frame, cx, botY, env);
     if (drew) return;
     ctx.fillStyle = '#F59E0B';
@@ -429,6 +506,15 @@ function drawTile(
     ctx.fillStyle = '#B45309';
     ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
     ctx.strokeStyle = '#1E293B';
+    ctx.strokeRect(x + 1, y + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+    return;
+  }
+
+  if (tile.kind === 'ice_block') {
+    ctx.fillStyle = '#BAE6FD';
+    ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+    ctx.strokeStyle = '#38BDF8';
+    ctx.lineWidth = 2;
     ctx.strokeRect(x + 1, y + 1, TILE_SIZE - 2, TILE_SIZE - 2);
     return;
   }
@@ -457,12 +543,8 @@ function drawTile(
     return;
   }
 
-  // GroundTheme auto-tiled block
   const variant = tile.variant || 'groundBlock';
-  const drew = assets.drawClipFrame(ctx, 'GroundTheme', variant, cx, botY, {
-    ...env,
-    themeTileOffset: true,
-  });
+  const drew = assets.drawClipFrame(ctx, 'GroundTheme', variant, cx, botY, env);
   if (drew) return;
 
   ctx.fillStyle = tile.kind === 'hard' ? '#92400E' : '#C84C0C';
@@ -472,6 +554,27 @@ function drawTile(
 }
 
 function drawPickup(ctx: CanvasRenderingContext2D, pk: PickupEntity, elapsed: number, env: DrawEnv): void {
+  if (pk.kind === 'rush_companion') {
+    const blinkOut = pk.rushState === 'wait' && (pk.rushTimer ?? 4) < 2.0 && Math.floor(elapsed * 16) % 2 === 0;
+    if (blinkOut) return;
+    const rushLabel =
+      pk.rushState === 'spring'
+        ? 'spring'
+        : pk.rushState === 'fall'
+          ? 'fly'
+          : Math.floor(elapsed * 6) % 2 === 0
+            ? 'standStart'
+            : 'standEnd';
+    const drewRush = assets.drawClipFrame(ctx, 'Rush', rushLabel, pk.x, pk.y, env);
+    if (!drewRush) {
+      ctx.fillStyle = '#EF4444';
+      ctx.fillRect(pk.x - 14, pk.y - 20, 28, 20);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(pk.x - 10, pk.y - 16, 20, 8);
+    }
+    return;
+  }
+
   const emergeProgress = pk.emergeTimer > 0 ? 1 - pk.emergeTimer / 0.36 : 1;
   const drawY = pk.emergeTimer > 0 ? pk.emergeStartY - (pk.emergeStartY - pk.y) * emergeProgress : pk.y;
   const frame4 = Math.floor(elapsed * 8) % 4;
@@ -511,134 +614,156 @@ function drawPickup(ctx: CanvasRenderingContext2D, pk: PickupEntity, elapsed: nu
   } else if (pk.kind === 'explodingRabbit') {
     clip = 'ExplodingRabbitPowerup';
     label = frame4;
+  } else if (pk.kind === 'ammo') {
+    clip = 'SimonProjectile';
+    label = 'heart';
   }
 
   const drew = assets.drawClipFrame(ctx, clip, label, pk.x, drawY, env);
   if (!drew) {
-    ctx.fillStyle = pk.kind === 'coin' ? '#FACC15' : pk.kind === 'oneUp' ? '#22C55E' : '#EF4444';
+    ctx.fillStyle =
+      pk.kind === 'coin'
+        ? '#FACC15'
+        : pk.kind === 'oneUp'
+          ? '#22C55E'
+          : pk.kind === 'ammo'
+            ? '#38BDF8'
+            : '#EF4444';
     ctx.beginPath();
     ctx.arc(pk.x, drawY - 12, 10, 0, Math.PI * 2);
     ctx.fill();
   }
 }
 
+function getEnemyVisualSpec(
+  kind: EnemyKind,
+  en: EnemyEntity,
+  elapsed: number
+): { clip: string; label: string | number } {
+  const f2 = Math.floor(en.animTimer * 6) % 2;
+  if (kind === 'goomba') {
+    return { clip: 'Goomba', label: en.state === 'squished' ? 'die' : f2 === 0 ? 'walkStart' : 'walkEnd' };
+  }
+  if (kind === 'koopa_green' || kind === 'parakoopa_green' || kind === 'parakoopa_green_horiz') {
+    return {
+      clip: 'KoopaGreen',
+      label:
+        en.state === 'sliding_shell'
+          ? f2 === 0
+            ? 'shellSpinStart'
+            : 'shellSpinEnd'
+          : en.state === 'shell'
+            ? 'shell'
+            : en.winged
+              ? f2 === 0
+                ? 'wingStart'
+                : 'wingEnd'
+              : f2 === 0
+                ? 'walkStart'
+                : 'walkEnd',
+    };
+  }
+  if (kind === 'koopa_red' || kind === 'parakoopa_red') {
+    return {
+      clip: 'KoopaRed',
+      label:
+        en.state === 'sliding_shell'
+          ? f2 === 0
+            ? 'shellSpinStart'
+            : 'shellSpinEnd'
+          : en.state === 'shell'
+            ? 'shell'
+            : en.winged
+              ? f2 === 0
+                ? 'wingStart'
+                : 'wingEnd'
+              : f2 === 0
+                ? 'walkStart'
+                : 'walkEnd',
+    };
+  }
+  if (kind === 'beetle') {
+    return { clip: 'Beetle', label: en.state === 'shell' || en.state === 'sliding_shell' ? 'shell' : f2 === 0 ? 'walkStart' : 'walkEnd' };
+  }
+  if (kind === 'spiketop') {
+    return { clip: 'SpikeTop', label: f2 === 0 ? 'walkStart' : 'walkEnd' };
+  }
+  if (kind === 'spiny') {
+    return { clip: 'Spiney', label: en.stateTimer > 0 ? (f2 === 0 ? 'ballStart' : 'ballEnd') : f2 === 0 ? 'walkStart' : 'walkEnd' };
+  }
+  if (kind === 'piranha_green' || kind === 'piranha_green_down') {
+    return { clip: 'PiranhaGreen', label: f2 === 0 ? 'open_1' : 'close_1' };
+  }
+  if (kind === 'piranha_red' || kind === 'piranha_red_down') {
+    return { clip: 'PiranhaRed', label: f2 === 0 ? 'open_1' : 'close_1' };
+  }
+  if (kind === 'cheep_slow') return { clip: 'CheepSlow', label: f2 === 0 ? 'start' : 'end' };
+  if (kind === 'cheep_fast') return { clip: 'CheepFast', label: f2 === 0 ? 'start' : 'end' };
+  if (kind === 'cheep_flying') return { clip: 'CheepFlying', label: f2 === 0 ? 'start' : 'end' };
+  if (kind === 'blooper') return { clip: 'Bloopa', label: en.vy < 0 ? 'stretched' : 'smushed' };
+  if (kind === 'lakitu') return { clip: 'Lakitu', label: en.shootTimer < 0.25 ? 'hide' : 'normal' };
+  if (kind === 'hammer_bro' || kind === 'hammer_bro_chase') {
+    return { clip: 'HammerBro', label: en.shootTimer < 0.28 ? (f2 === 0 ? 'throw-1' : 'throw-2') : f2 === 0 ? 'walk-1' : 'walk-2' };
+  }
+  if (kind === 'bullet_bill') {
+    return { clip: 'BulletBill', label: ['flyStart', 'fly-2', 'fly-3', 'fly-4'][Math.floor(en.animTimer * 10) % 4] };
+  }
+  if (kind === 'podoboo') return { clip: 'LavaFireBall', label: Math.floor(elapsed * 8) % 3 };
+  if (kind === 'bowser') {
+    return { clip: 'Bowser', label: en.shootTimer < 0.25 ? 'breatheFire' : en.vy !== 0 ? 'jump' : f2 === 0 ? 'walkStart' : 'walkEnd' };
+  }
+  if (kind === 'bowser_fake') {
+    return { clip: 'BowserFake', label: en.shootTimer < 0.25 ? 'breatheFire' : f2 === 0 ? 'walkStart' : 'walkEnd' };
+  }
+  if (kind === 'crab') {
+    const angry = en.hp <= 400;
+    return {
+      clip: 'Crab',
+      label: angry ? (f2 === 0 ? 'walkStartAngry' : 'walkEndAngry') : f2 === 0 ? 'walkStart' : 'walkEnd',
+    };
+  }
+  if (kind === 'fly') return { clip: 'Fly', label: f2 === 0 ? 'flyStart' : 'flyEnd' };
+  if (kind === 'fire_enemy') return { clip: 'FireEnemy', label: Math.floor(en.animTimer * 8) % 4 };
+  if (kind === 'barrel') return { clip: 'Barrel', label: Math.floor(en.animTimer * 10) % 4 };
+  if (kind === 'icicle') return { clip: 'Icicle', label: Math.floor(en.animTimer * 6) % 4 };
+  return { clip: 'Goomba', label: f2 === 0 ? 'walkStart' : 'walkEnd' };
+}
+
 function drawEnemy(ctx: CanvasRenderingContext2D, en: EnemyEntity, elapsed: number, env: DrawEnv): void {
   const flash = en.hitFlashTimer > 0 && Math.floor(en.hitFlashTimer * 30) % 2 === 0;
   if (flash) return;
 
-  const f2 = Math.floor(en.animTimer * 6) % 2;
-  let clip = 'Goomba';
-  let label: string | number = f2 === 0 ? 'walkStart' : 'walkEnd';
-
-  if (en.kind === 'goomba') {
-    clip = 'Goomba';
-    label = en.state === 'squished' ? 'die' : f2 === 0 ? 'walkStart' : 'walkEnd';
-  } else if (en.kind === 'koopa_green' || en.kind === 'parakoopa_green' || en.kind === 'parakoopa_green_horiz') {
-    clip = 'KoopaGreen';
-    label =
-      en.state === 'sliding_shell'
-        ? f2 === 0
-          ? 'shellSpinStart'
-          : 'shellSpinEnd'
-        : en.state === 'shell'
-          ? 'shell'
-          : en.winged
-            ? f2 === 0
-              ? 'wingStart'
-              : 'wingEnd'
-            : f2 === 0
-              ? 'walkStart'
-              : 'walkEnd';
-  } else if (en.kind === 'koopa_red' || en.kind === 'parakoopa_red') {
-    clip = 'KoopaRed';
-    label =
-      en.state === 'sliding_shell'
-        ? f2 === 0
-          ? 'shellSpinStart'
-          : 'shellSpinEnd'
-        : en.state === 'shell'
-          ? 'shell'
-          : en.winged
-            ? f2 === 0
-              ? 'wingStart'
-              : 'wingEnd'
-            : f2 === 0
-              ? 'walkStart'
-              : 'walkEnd';
-  } else if (en.kind === 'beetle') {
-    clip = 'Beetle';
-    label = en.state === 'shell' || en.state === 'sliding_shell' ? 'shell' : f2 === 0 ? 'walkStart' : 'walkEnd';
-  } else if (en.kind === 'spiketop') {
-    clip = 'SpikeTop';
-    label = f2 === 0 ? 'walkStart' : 'walkEnd';
-  } else if (en.kind === 'spiny') {
-    clip = 'Spiney';
-    label = en.stateTimer > 0 ? (f2 === 0 ? 'ballStart' : 'ballEnd') : f2 === 0 ? 'walkStart' : 'walkEnd';
-  } else if (en.kind === 'piranha_green' || en.kind === 'piranha_green_down') {
-    clip = 'PiranhaGreen';
-    label = f2 === 0 ? 'open_1' : 'close_1';
-  } else if (en.kind === 'piranha_red' || en.kind === 'piranha_red_down') {
-    clip = 'PiranhaRed';
-    label = f2 === 0 ? 'open_1' : 'close_1';
-  } else if (en.kind === 'cheep_slow') {
-    clip = 'CheepSlow';
-    label = f2 === 0 ? 'start' : 'end';
-  } else if (en.kind === 'cheep_fast') {
-    clip = 'CheepFast';
-    label = f2 === 0 ? 'start' : 'end';
-  } else if (en.kind === 'cheep_flying') {
-    clip = 'CheepFlying';
-    label = f2 === 0 ? 'start' : 'end';
-  } else if (en.kind === 'blooper') {
-    clip = 'Bloopa';
-    label = en.vy < 0 ? 'stretched' : 'smushed';
-  } else if (en.kind === 'lakitu') {
-    clip = 'Lakitu';
-    label = en.shootTimer < 0.25 ? 'hide' : 'normal';
-  } else if (en.kind === 'hammer_bro') {
-    clip = 'HammerBro';
-    label = en.shootTimer < 0.28 ? (f2 === 0 ? 'throw-1' : 'throw-2') : f2 === 0 ? 'walk-1' : 'walk-2';
-  } else if (en.kind === 'bullet_bill') {
-    clip = 'BulletBill';
-    label = ['flyStart', 'fly-2', 'fly-3', 'fly-4'][Math.floor(en.animTimer * 10) % 4];
-  } else if (en.kind === 'podoboo') {
-    clip = 'LavaFireBall';
-    label = Math.floor(elapsed * 8) % 3;
-  } else if (en.kind === 'bowser') {
-    clip = 'Bowser';
-    label = en.shootTimer < 0.25 ? 'breatheFire' : en.vy !== 0 ? 'jump' : f2 === 0 ? 'walkStart' : 'walkEnd';
-  } else if (en.kind === 'bowser_fake') {
-    clip = 'BowserFake';
-    label = en.shootTimer < 0.25 ? 'breatheFire' : f2 === 0 ? 'walkStart' : 'walkEnd';
-  } else if (en.kind === 'crab') {
-    clip = 'Crab';
-    label = f2 === 0 ? 'walkStart' : 'walkEnd';
-  } else if (en.kind === 'fly') {
-    clip = 'Fly';
-    label = f2 === 0 ? 'flyStart' : 'flyEnd';
-  } else if (en.kind === 'fire_enemy') {
-    clip = 'FireEnemy';
-    label = Math.floor(en.animTimer * 8) % 4;
-  } else if (en.kind === 'barrel') {
-    clip = 'Barrel';
-    label = Math.floor(en.animTimer * 10) % 4;
-  } else if (en.kind === 'icicle') {
-    clip = 'Icicle';
-    label = Math.floor(en.animTimer * 6) % 4;
-  }
+  const displayKind =
+    en.kind === 'bowser_fake' && en.fakeDisguiseKind && en.state !== 'dead'
+      ? en.fakeDisguiseKind
+      : en.kind;
+  const { clip, label } = getEnemyVisualSpec(displayKind, en, elapsed);
 
   const flippedY = Boolean(en.upsideDown || en.state === 'dead');
   const scaleY = flippedY ? -1 : 1;
-  // Clips use bottom-center origin (0,0), so vertical flip must pivot around en.y - en.height
   const drawY = flippedY ? en.y - en.height : en.y;
-  const drew = assets.drawClipFrame(ctx, clip, label, en.x, drawY, {
-    ...env,
-    facing: (-en.facing) as 1 | -1,
-    scaleY,
-  });
+
+  let drew = false;
+  if (en.kind === 'spiketop' && en.crawlDir && en.crawlDir !== 0 && !flippedY) {
+    const rotDeg = en.crawlDir === 1 ? -90 : en.crawlDir === 2 ? 180 : 90;
+    ctx.save();
+    ctx.translate(Math.round(en.x), Math.round(en.y - en.height / 2));
+    ctx.rotate((rotDeg * Math.PI) / 180);
+    drew = assets.drawClipFrame(ctx, clip, label, 0, en.height / 2, {
+      ...env,
+      facing: (-en.facing) as 1 | -1,
+    });
+    ctx.restore();
+  } else {
+    drew = assets.drawClipFrame(ctx, clip, label, en.x, drawY, {
+      ...env,
+      facing: (-en.facing) as 1 | -1,
+      scaleY,
+    });
+  }
 
   if (!drew) {
-    ctx.fillStyle = en.kind === 'bowser' ? '#16A34A' : '#B91C1C';
+    ctx.fillStyle = en.kind === 'bowser' || en.kind === 'bowser_fake' ? '#16A34A' : en.kind === 'icicle' ? '#7DD3FC' : '#B91C1C';
     ctx.fillRect(en.x - en.width / 2, en.y - en.height, en.width, en.height);
   }
 
@@ -696,8 +821,14 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
         MegaManHead: 'openClosed_1',
       },
     });
-    if (p.chargeTimer > 0.35 && Math.floor(elapsed * 20) % 2 === 0) {
-      ctx.strokeStyle = p.chargeTimer > 0.9 ? '#FACC15' : '#38BDF8';
+    if (p.pharaohCharging) {
+      const r = 10 + Math.min(10, p.chargeTimer * 10);
+      ctx.fillStyle = p.chargeTimer >= 0.85 ? '#FACC15' : '#FB923C';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - p.height - 14, r, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (p.chargeTimer > 0.35 && Math.floor(elapsed * 20) % 2 === 0) {
+      ctx.strokeStyle = p.chargeTimer >= 0.9 ? '#FACC15' : '#38BDF8';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(p.x, p.y - p.height / 2, 22, 0, Math.PI * 2);
@@ -837,20 +968,67 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
   } else if (p.type === 'sophia') {
     const wheelLabel = walking ? ['start', 'roll-1', 'roll-3', 'roll-4'][p.walkFrame % 4] : 'start';
     const baseLabel = p.aimY < 0 ? 'up' : 'horz';
-    drew = assets.drawClipFrame(ctx, 'Sophia', 'main', p.x, p.y, {
-      ...env,
-      facing: p.facing,
-      overrideSubClipFrames: {
-        SophiaBase: baseLabel,
-        SophiaFrontWheel: wheelLabel,
-        SophiaBackWheel: wheelLabel,
-      },
-    });
+    if (p.wallRotation !== 0) {
+      ctx.save();
+      ctx.translate(Math.round(p.x), Math.round(p.y - p.height / 2));
+      ctx.rotate((p.wallRotation * Math.PI) / 180);
+      drew = assets.drawClipFrame(ctx, 'Sophia', 'main', 0, p.height / 2, {
+        ...env,
+        facing: p.facing,
+        overrideSubClipFrames: {
+          SophiaBase: baseLabel,
+          SophiaFrontWheel: wheelLabel,
+          SophiaBackWheel: wheelLabel,
+        },
+      });
+      ctx.restore();
+    } else {
+      drew = assets.drawClipFrame(ctx, 'Sophia', 'main', p.x, p.y, {
+        ...env,
+        facing: p.facing,
+        overrideSubClipFrames: {
+          SophiaBase: baseLabel,
+          SophiaFrontWheel: wheelLabel,
+          SophiaBackWheel: wheelLabel,
+        },
+      });
+    }
   }
 
   if (!drew) {
     ctx.fillStyle = CHAR_META[p.type].accentColor;
     ctx.fillRect(p.x - p.width / 2, p.y - p.height, p.width, p.height);
+  }
+
+  // Wing air-swim visual aura
+  if (p.wingTimer > 0 && (p.wingTimer > 2 || Math.floor(elapsed * 14) % 2 === 0)) {
+    assets.drawClipFrame(
+      ctx,
+      'Wing',
+      Math.floor(elapsed * 10) % 4,
+      p.x - p.facing * 14,
+      p.y - p.height * 0.45,
+      { ...env, scaleX: 0.7, scaleY: 0.7 }
+    );
+  }
+
+  // Active HammerWeapon swing overlay
+  if (p.hammerTimer > 0 && !p.dead) {
+    const isAbove = p.hammerFrame !== 'side';
+    const hx = isAbove ? p.x : p.x + p.facing * 20;
+    const hy = isAbove ? p.y - p.height - 6 : p.y - p.height * 0.45;
+    const drewH = assets.drawClipFrame(
+      ctx,
+      'HammerWeapon',
+      isAbove ? 'above' : 'side',
+      hx,
+      hy,
+      { ...env, facing: p.facing }
+    );
+    if (!drewH) {
+      ctx.fillStyle = '#B45309';
+      ctx.fillRect(hx - 10, hy - 14, 20, 14);
+    }
   }
 }
 
@@ -870,12 +1048,27 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
   } else if (pr.kind === 'mega_charge') {
     clip = 'MegaManProjectile';
     label = 'strongChargeStart';
+  } else if (pr.kind === 'mega_charge_weak') {
+    clip = 'MegaManProjectile';
+    label = 'weakChargeStart';
   } else if (pr.kind === 'metal_blade') {
     clip = 'MegaManProjectile';
     label = 'metalBladeStart';
   } else if (pr.kind === 'water_shield_orb') {
     clip = 'MegaManProjectile';
     label = 'waterShield';
+  } else if (pr.kind === 'pharaoh_shot') {
+    clip = 'MegaManProjectile';
+    label = 'strongChargeStart';
+  } else if (pr.kind === 'flame_blast') {
+    clip = 'MarioFireBall';
+    label = Math.floor(elapsed * 16) % 4;
+  } else if (pr.kind === 'hard_knuckle') {
+    clip = 'MegaManProjectile';
+    label = 'strongChargeStart';
+  } else if (pr.kind === 'screw_crusher') {
+    clip = 'MegaManProjectile';
+    label = 'metalBladeStart';
   } else if (pr.kind === 'bill_normal') {
     clip = 'BillBullet';
     label = 'normal';
@@ -933,9 +1126,14 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
   } else if (pr.kind === 'fire_wheel') {
     clip = 'RyuProjectile';
     label = 'fireWheelStart';
-  } else if (pr.kind === 'sophia_bullet' || pr.kind === 'sophia_hyper') {
+  } else if (pr.kind === 'sophia_bullet' || pr.kind === 'sophia_hyper' || pr.kind === 'sophia_crusher') {
     clip = 'SophiaBullet';
-    label = pr.kind === 'sophia_hyper' ? 'hyperStart' : 'normalStart';
+    label =
+      pr.kind === 'sophia_crusher'
+        ? 'crusherStart'
+        : pr.kind === 'sophia_hyper'
+          ? 'hyperStart'
+          : 'normalStart';
   } else if (pr.kind === 'sophia_missile' || pr.kind === 'homing_missile') {
     clip = 'SophiaBullet';
     label = 'missile';
@@ -962,53 +1160,64 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
   }
 }
 
-function drawTopHud(ctx: CanvasRenderingContext2D, state: GameState): void {
+function settingsGameBoyFallback(env: DrawEnv): boolean {
+  return env.gameBoyFilter;
+}
+
+function drawTopHud(
+  ctx: CanvasRenderingContext2D,
+  state: GameState,
+  settings: GameSettingsState,
+  renderOpts?: { route?: ScreenRoute; nowMs?: number }
+): void {
   const p = state.player;
-  const meta = CHAR_META[p.type];
+  const cheats = state.activeCheats ?? settings.cheats;
+  const effectiveMapSkin = settings.disableSkins ? 0 : settings.mapSkin;
+  const effectiveInterfaceSkin = settings.disableSkins
+    ? 0
+    : settings.interfaceSkin < 0
+      ? effectiveMapSkin
+      : settings.interfaceSkin;
 
-  ctx.save();
-  ctx.fillStyle = 'rgba(8, 11, 18, 0.72)';
-  ctx.fillRect(0, 0, SCREEN_WIDTH, 40);
+  const boss = state.enemies.find(
+    (e) =>
+      (e.kind === 'bowser' || e.kind === 'bowser_fake') &&
+      e.state !== 'dead' &&
+      Math.abs(e.x - state.cameraX - SCREEN_WIDTH / 2) < SCREEN_WIDTH
+  );
 
-  ctx.font = 'bold 12px monospace';
-  ctx.fillStyle = '#FFFFFF';
-  ctx.textBaseline = 'top';
+  const route = renderOpts?.route;
+  const isCharSelRoom =
+    route === 'char_select' ||
+    route === 'disable_chars' ||
+    route === 'disable_chars_for_skins' ||
+    (state.mode === 'title' && route === 'options_char_skin');
 
-  // Left: HERO + SCORE
-  ctx.textAlign = 'left';
-  ctx.fillText(meta.name.toUpperCase().slice(0, 10), 16, 6);
-  ctx.fillText(String(state.score).padStart(6, '0'), 16, 21);
-
-  // Coins
-  ctx.fillStyle = '#FACC15';
-  ctx.fillText(`COIN x${String(state.coins).padStart(2, '0')}`, 132, 21);
-  ctx.fillStyle = '#E2E8F0';
-  ctx.fillText(`LIFE x${state.lives}`, 132, 6);
-
-  // World
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillText('WORLD', 278, 6);
-  ctx.fillText(state.levelId, 278, 21);
-
-  // HP / Weapon Resource
-  ctx.fillStyle = '#93C5FD';
-  const resText =
-    p.type === 'mario' || p.type === 'luigi'
-      ? p.powerTier === 2
-        ? 'FIRE'
-        : p.powerTier === 1
-          ? 'SUPER'
-          : 'SMALL'
-      : `HP:${p.hp}  WPN:${p.ammo}`;
-  ctx.fillText(resText, 376, 6);
-  ctx.fillStyle = '#FDBA74';
-  ctx.fillText(p.subWeapon === 'none' ? meta.consoleTag : p.subWeapon.replace('_', ' ').toUpperCase().slice(0, 14), 376, 21);
-
-  // Time
-  ctx.textAlign = 'right';
-  ctx.fillStyle = state.hurryUp ? '#EF4444' : '#FFFFFF';
-  ctx.fillText('TIME', SCREEN_WIDTH - 16, 6);
-  ctx.fillText(String(Math.ceil(state.timeLeft)).padStart(3, '0'), SCREEN_WIDTH - 16, 21);
-  ctx.restore();
+  drawTopScreenTextHud(ctx, {
+    charId: p.type,
+    charSkin: settings.disableSkins ? 0 : p.skinNum,
+    score: state.score,
+    coins: state.coins,
+    levelId: state.levelId,
+    timeLeft: state.timeLeft,
+    powerTier: p.powerTier,
+    subWeapon: p.subWeapon,
+    ammo: p.ammo,
+    upgrades: p.upgrades,
+    weaponEnergy:
+      p.type === 'megaman' || p.type === 'bass'
+        ? cheats.infiniteAmmo
+          ? 112
+          : p.weaponEnergy[p.subWeapon] ?? 112
+        : undefined,
+    hoverFuel: p.hoverFuel,
+    maxHoverFuel: p.maxHoverFuel,
+    bowserHp: boss ? boss.hp : undefined,
+    bowserMaxHp: boss ? boss.maxHp : undefined,
+    showTime: !isCharSelRoom && (state.mode === 'playing' || state.mode === 'paused'),
+    settings,
+    mapSkin: effectiveMapSkin,
+    interfaceSkin: effectiveInterfaceSkin,
+    nowMs: renderOpts?.nowMs ?? (typeof performance !== 'undefined' ? performance.now() : 0),
+  });
 }

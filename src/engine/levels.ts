@@ -20,6 +20,7 @@ import {
   ParsedLevel,
   PickupEntity,
   PipeWarp,
+  PitVacuumZone,
   SceneryItem,
   SpawnerZone,
   SpringEntity,
@@ -96,35 +97,45 @@ export function createHeroEntity(
     climbingVine: false,
     wallClinging: false,
     wallSide: 0,
+    wallRotation: 0,
     onPlatform: false,
-    jumpsRemaining: charId === 'simon' || charId === 'bass' ? 2 : 1,
-    maxJumps: charId === 'simon' || charId === 'bass' ? 2 : 1,
+    jumpsRemaining:
+      charId === 'simon' || (charId === 'bass' && skinNum !== 7 && skinNum !== 8) ? 2 : 1,
+    maxJumps:
+      charId === 'simon' || (charId === 'bass' && skinNum !== 7 && skinNum !== 8) ? 2 : 1,
     powerTier,
-    hp: charId === 'link' || charId === 'samus' || charId === 'sophia' ? 3 : 1,
+    hp: prev?.hp ?? (charId === 'link' || charId === 'samus' || charId === 'sophia' ? 3 : 1),
     maxHp: 3,
     invulnTimer: 0,
-    starTimer: 0,
+    starTimer: prev?.starTimer ?? 0,
+    wingTimer: prev?.wingTimer ?? 0,
+    hammerTimer: prev?.hammerTimer ?? 0,
     attackTimer: 0,
     attackCooldown: 0,
     attackStep: 0,
     shootAnimTimer: 0,
     chargeTimer: 0,
+    pharaohCharging: false,
     dashTimer: 0,
     slideTimer: 0,
-    hoverFuel: charId === 'sophia' ? 100 : 0,
-    maxHoverFuel: 100,
-    ammo: charId === 'simon' || charId === 'ryu' ? 25 : charId === 'samus' || charId === 'sophia' ? 10 : 28,
+    hoverFuel: charId === 'sophia' ? (prev?.hoverFuel ?? 8) : 0,
+    maxHoverFuel: 8,
+    ammo: prev?.ammo ?? (charId === 'simon' || charId === 'ryu' ? 25 : charId === 'samus' || charId === 'sophia' ? 10 : 28),
     maxAmmo: 99,
+    weaponEnergy: prev?.weaponEnergy ? { ...prev.weaponEnergy } : {},
     subWeapon,
-    unlockedWeapons: prev?.unlockedWeapons ?? [subWeapon],
-    upgrades: prev?.upgrades ?? [],
+    unlockedWeapons: prev?.unlockedWeapons ? [...prev.unlockedWeapons] : [subWeapon],
+    upgrades: prev?.upgrades ? [...prev.upgrades] : [],
     animTimer: 0,
     walkFrame: 0,
     jumpSpinTimer: 0,
     dead: false,
     deathTimer: 0,
-    doubleShotLevel: 1,
-    rapidLevel: 0,
+    doubleShotLevel: prev?.doubleShotLevel ?? 1,
+    rapidLevel: prev?.rapidLevel ?? 0,
+    classicSimonLockedVx: null,
+    launchedFromGreenSpring: false,
+    carryingBrick: false,
     coyoteTimer: 0,
     jumpBufferTimer: 0,
     stompCombo: 0,
@@ -182,14 +193,91 @@ export function getEnemyDimensions(kind: EnemyKind): {
   }
 }
 
+export function getBowserFakeDisguise(levelId: string): EnemyKind {
+  const world = parseInt(levelId.split('-')[0] || '1', 10);
+  switch (world) {
+    case 1:
+      return 'goomba';
+    case 2:
+      return 'koopa_green';
+    case 3:
+      return 'beetle';
+    case 4:
+      return 'spiny';
+    case 5:
+      return 'lakitu';
+    case 6:
+      return 'blooper';
+    case 7:
+      return 'hammer_bro';
+    default:
+      return 'goomba';
+  }
+}
+
+export function getEnemyMaxHp(
+  kind: EnemyKind,
+  bowserType: 'Fireball' | 'FireballHammer' | 'Hammer' = 'Fireball'
+): number {
+  switch (kind) {
+    case 'goomba':
+      return 250;
+    case 'koopa_green':
+    case 'koopa_red':
+    case 'beetle':
+    case 'spiketop':
+    case 'blooper':
+    case 'crab':
+      return 600;
+    case 'parakoopa_green':
+    case 'parakoopa_green_horiz':
+    case 'parakoopa_red':
+      return 900;
+    case 'spiny':
+    case 'fly':
+      return 350;
+    case 'piranha_green':
+    case 'piranha_red':
+    case 'piranha_green_down':
+    case 'piranha_red_down':
+      return 275;
+    case 'cheep_slow':
+    case 'cheep_fast':
+      return 300;
+    case 'cheep_flying':
+      return 200;
+    case 'bullet_bill':
+    case 'barrel':
+      return 400;
+    case 'hammer_bro':
+    case 'hammer_bro_chase':
+    case 'lakitu':
+      return 800;
+    case 'icicle':
+      return 25;
+    case 'fire_enemy':
+    case 'podoboo':
+      return 999999;
+    case 'bowser_fake':
+      return 3600;
+    case 'bowser':
+      if (bowserType === 'FireballHammer') return 4400;
+      if (bowserType === 'Hammer') return 3600;
+      return 2400;
+  }
+}
+
 export function makeEnemy(
   kind: EnemyKind,
   x: number,
   y: number,
-  mods?: { BowserType?: 'Fireball' | 'FireballHammer' | 'Hammer' }
+  mods?: { BowserType?: 'Fireball' | 'FireballHammer' | 'Hammer'; poorBowserFighter?: boolean },
+  levelId = '1-1'
 ): EnemyEntity {
   const { width, height } = getEnemyDimensions(kind);
   const isBowser = kind === 'bowser' || kind === 'bowser_fake';
+  const bType = mods?.BowserType || 'Fireball';
+  const maxHp = getEnemyMaxHp(kind, bType);
 
   const isFlyer =
     kind === 'lakitu' ||
@@ -215,8 +303,8 @@ export function makeEnemy(
     width,
     height,
     facing: -1,
-    hp: isBowser ? 8 : kind === 'hammer_bro' || kind === 'hammer_bro_chase' ? 2 : 1,
-    maxHp: isBowser ? 8 : 1,
+    hp: maxHp,
+    maxHp,
     state: 'active',
     stateTimer: 0,
     frozenTimer: 0,
@@ -232,7 +320,10 @@ export function makeEnemy(
     armored: kind === 'beetle' || kind === 'spiketop' || kind === 'spiny',
     fireImmune: kind === 'beetle' || kind === 'spiketop' || kind === 'podoboo' || kind === 'fire_enemy',
     upsideDown: kind.endsWith('_down'),
-    bowserType: mods?.BowserType || 'Fireball',
+    bowserType: bType,
+    poorBowserFighter: Boolean(mods?.poorBowserFighter),
+    fakeDisguiseKind: kind === 'bowser_fake' ? getBowserFakeDisguise(levelId) : undefined,
+    crawlDir: 0,
     scoreValue: isBowser ? 5000 : kind === 'hammer_bro' || kind === 'hammer_bro_chase' ? 1000 : kind === 'lakitu' ? 800 : 100,
   };
 }
@@ -311,12 +402,18 @@ export function buildGameStateFromParsedLevel(params: {
   isPlaytestingEditor?: boolean;
 }): GameState {
   const { campaignId, level, areaId, charId, settings } = params;
-  const area: ParsedArea =
-    level.areas.find((a) => a.id === areaId) || level.areas[0];
+  const area: ParsedArea = level.areas.find((a) => a.id === areaId) || level.areas[0];
   const areaType: AreaType = area.type || 'normal';
   const rows = Math.max(15, area.height || 15);
   const cols = Math.max(20, area.width || 20);
-  const { themeNum, setNum } = resolveAreaTheme(level.id, area.id, areaType);
+  const resolvedMapSkin = settings.disableSkins ? 0 : settings.mapSkin;
+  const { themeNum, setNum } = resolveAreaTheme(
+    level.id,
+    area.id,
+    areaType,
+    resolvedMapSkin,
+    campaignId
+  );
 
   const tiles: TileData[][] = Array.from({ length: rows }, () =>
     Array.from({ length: cols }, () => ({
@@ -334,8 +431,13 @@ export function buildGameStateFromParsedLevel(params: {
   const springs: SpringEntity[] = [];
   const vines: VineEntity[] = [];
   const fireBars: FireBarEntity[] = [];
+  const pitVacuums: PitVacuumZone[] = [];
   const enemies: EnemyEntity[] = [];
   const pickups: PickupEntity[] = [];
+
+  const pullyCorners: Array<{ x: number; y: number; side: 'left' | 'right' }> = [];
+  const pullyPlats: Array<{ plat: MovingPlatform; cornerX: number }> = [];
+  const pipeTopLeftLocations: Array<{ x: number; y: number }> = [];
 
   let playerStart = { x: TILE_SIZE * 2.5, y: (rows - 3) * TILE_SIZE };
   let flagpole: GameState['flagpole'] = null;
@@ -343,7 +445,14 @@ export function buildGameStateFromParsedLevel(params: {
   let castleDoor: GameState['castleDoor'] = null;
   let checkpoint: GameState['checkpoint'] = null;
 
-  const difficulty: Difficulty = settings.difficulty;
+  const difficulty: Difficulty = settings.mapDifficulty || settings.difficulty;
+  const piranhaSpawnType = settings.piranhaSpawnType || 'some';
+  const forcePiranhaColor: 'green' | 'red' | null =
+    piranhaSpawnType === 'green_some' || piranhaSpawnType === 'green_all'
+      ? 'green'
+      : piranhaSpawnType === 'red_some' || piranhaSpawnType === 'red_all'
+        ? 'red'
+        : null;
 
   for (let r = 0; r < area.grid.length; r++) {
     const rowItems = area.grid[r];
@@ -363,15 +472,21 @@ export function buildGameStateFromParsedLevel(params: {
       if (tileKind) {
         const isInvisible = Boolean(item.mods.Invisible) || t === 'itemBlockInvisible';
         const contained = item.mods.ContainedItem;
+        const isMultiCoin = contained === 'MultiCoin';
         tiles[r][c] = {
           kind: tileKind,
           token: t,
           mods: item.mods,
           item: contained || (tileKind === 'qblock' ? 'Coin' : undefined),
-          coinsLeft: contained === 'MultiCoin' ? 10 : tileKind === 'qblock' || contained ? 1 : 0,
+          coinsLeft: isMultiCoin ? 15 : tileKind === 'qblock' || contained ? 1 : 0,
+          multiCoinTimer: 0,
+          multiCoinStarted: false,
           hidden: isInvisible,
           revealed: !isInvisible,
         };
+        if (t === 'groundPipeTopLeft') {
+          pipeTopLeftLocations.push({ x: (c + 1) * TILE_SIZE, y: r * TILE_SIZE });
+        }
       }
 
       // 2. FireBar attachable blocks
@@ -388,11 +503,24 @@ export function buildGameStateFromParsedLevel(params: {
         });
       }
 
+      // Track Pully corners for paired pulley platforms
+      if (t === 'pullyCornerLeft' || t === 'pullyCornerRight') {
+        pullyCorners.push({
+          x: c * TILE_SIZE,
+          y: r * TILE_SIZE,
+          side: t === 'pullyCornerLeft' ? 'left' : 'right',
+        });
+      }
+
       // 3. Player spawn, checkpoints & goals
       if (t === 'playerStart') {
         playerStart = { x: centerX, y: bottomY };
       } else if (t === 'halfwayPoint') {
-        checkpoint = { col: c, row: r, areaId: area.id, reached: false };
+        const isLocked =
+          level.lockedCp &&
+          !settings.cheats?.extraCheckpoints &&
+          settings.mapDifficulty === 'normal';
+        checkpoint = { col: c, row: r, areaId: area.id, reached: false, locked: isLocked };
       } else if (t === 'flagPole' || t === 'flagPoleTop') {
         if (!flagpole) {
           flagpole = {
@@ -458,7 +586,7 @@ export function buildGameStateFromParsedLevel(params: {
                   : t === 'pitTransferStart'
                     ? 'pitStart'
                     : 'pitEnd';
-        teleporters.push({ col: c, row: r, kind, number: item.mods.number ?? 0 });
+        teleporters.push({ col: c, row: r, kind, number: item.mods.number ?? 0, hit: false });
       } else if (
         t === 'lakituStart' ||
         t === 'lakituEnd' ||
@@ -485,8 +613,13 @@ export function buildGameStateFromParsedLevel(params: {
                       : 'flyingCheepEnd';
         spawners.push({ kind: sk, x: c * TILE_SIZE, y: r * TILE_SIZE });
       } else if (t === 'movingPlatform') {
-        const wTiles = item.mods.width || 3;
-        platforms.push({
+        const isCloud = (item.mods.type || '').includes('Cloud');
+        let wTiles = item.mods.width || (isCloud ? 6 : 3);
+        if (difficulty === 'hard') {
+          wTiles = Math.max(2, wTiles - 2);
+        }
+        const platType = isCloud ? 'StepConstantRight' : item.mods.type || 'WaveVertical';
+        const plat: MovingPlatform = {
           id: nextUid('plat'),
           x: c * TILE_SIZE,
           y: r * TILE_SIZE + shiftY,
@@ -496,11 +629,16 @@ export function buildGameStateFromParsedLevel(params: {
           vy: 0,
           baseX: c * TILE_SIZE,
           baseY: r * TILE_SIZE + shiftY,
-          platformType: item.mods.type || 'WaveVertical',
-          phase: (c % 5) * 0.6,
+          platformType: platType,
+          phase: 0,
           falling: false,
           triggered: false,
-        });
+          moved: false,
+        };
+        platforms.push(plat);
+        if (platType === 'Pully') {
+          pullyPlats.push({ plat, cornerX: c * TILE_SIZE });
+        }
       } else if (t === 'springGreen' || t === 'springRed') {
         springs.push({
           id: nextUid('spr'),
@@ -512,13 +650,18 @@ export function buildGameStateFromParsedLevel(params: {
           compressTimer: 0,
         });
       } else if (t === 'vineStart') {
+        const vineColor = t.toLowerCase().includes('blue') ? 'blue' : 'green';
         vines.push({
           id: nextUid('vine'),
           x: centerX,
-          y: bottomY,
-          topY: 0,
-          targetTopY: 0,
+          y: rows * TILE_SIZE,
+          topY: rows * TILE_SIZE,
+          targetTopY: (rows - 5) * TILE_SIZE,
           active: true,
+          color: vineColor,
+          dest: item.mods.pTransDest || undefined,
+          pipeNum: item.mods.number,
+          fromBottom: true,
         });
       } else if (t === 'coin') {
         pickups.push({
@@ -540,9 +683,24 @@ export function buildGameStateFromParsedLevel(params: {
       }
 
       // 4. Enemies
-      const eKind = tokenToEnemyKind(t);
+      let eKind = tokenToEnemyKind(t);
       if (eKind) {
-        enemies.push(makeEnemy(eKind, centerX, bottomY, item.mods));
+        if (settings.cheats?.allHammerBros && eKind !== 'bowser' && eKind !== 'bowser_fake') {
+          eKind = 'hammer_bro';
+        } else if (eKind === 'goomba' && settings.goombaReplacementType && settings.goombaReplacementType !== 'goomba') {
+          eKind = settings.goombaReplacementType;
+        } else if (eKind.startsWith('piranha') && forcePiranhaColor) {
+          const isDown = eKind.endsWith('_down');
+          eKind =
+            forcePiranhaColor === 'red'
+              ? isDown
+                ? 'piranha_red_down'
+                : 'piranha_red'
+              : isDown
+                ? 'piranha_green_down'
+                : 'piranha_green';
+        }
+        enemies.push(makeEnemy(eKind, centerX, bottomY, item.mods, level.id));
       }
 
       // 5. Non-solid visual Scenery
@@ -570,6 +728,108 @@ export function buildGameStateFromParsedLevel(params: {
     }
   }
 
+  // Apply Cheats.allGroundIsBricks (Level.as:823)
+  if (settings.cheats?.allGroundIsBricks) {
+    const flagLimitX = flagpole ? flagpole.x : Infinity;
+    const axeLimitX = axe ? axe.x - TILE_SIZE : Infinity;
+    const limitX = Math.min(flagLimitX, axeLimitX);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const tile = tiles[r][c];
+        if (!tile || tile.kind === 'empty') continue;
+        const tok = tile.token;
+        if (c * TILE_SIZE >= limitX) continue;
+        if (tok.includes('Pipe') || tok.includes('UnbreakableBrick') || tok.includes('BillBlaster')) continue;
+        if (tile.kind === 'ground' || tile.kind === 'hard') {
+          const topRight = tiles[r - 1]?.[c + 1];
+          const hasSidePipeCoin = topRight && topRight.token.includes('PipeEnd');
+          tile.kind = 'brick';
+          tile.token = 'brick';
+          if (hasSidePipeCoin) {
+            tile.item = 'Coin';
+            tile.coinsLeft = 1;
+          }
+        }
+      }
+    }
+  }
+
+  // Spawn Piranha Plants on every upright pipe if piranhaSpawnType is *_all (Level.as:830)
+  if (piranhaSpawnType === 'all' || piranhaSpawnType === 'green_all' || piranhaSpawnType === 'red_all') {
+    const piranhaKind: EnemyKind = forcePiranhaColor === 'red' ? 'piranha_red' : 'piranha_green';
+    for (const loc of pipeTopLeftLocations) {
+      const exists = enemies.some(
+        (en) => en.kind.startsWith('piranha') && !en.upsideDown && Math.abs(en.baseX - loc.x) < 12 && Math.abs(en.baseY - loc.y) < 16
+      );
+      if (!exists) {
+        enemies.push(makeEnemy(piranhaKind, loc.x, loc.y, undefined, level.id));
+      }
+    }
+  }
+
+  // Pair Pully platforms with pullyCorners (Platform.as:219-261)
+  if (pullyPlats.length > 0 && pullyCorners.length > 0) {
+    pullyCorners.sort((a, b) => a.x - b.x);
+    const meta = new Map<string, { partnerCornerX: number; yMin: number; yMaxTemp: number }>();
+    for (const entry of pullyPlats) {
+      const idx = pullyCorners.findIndex((pc) => Math.abs(pc.x - entry.cornerX) < TILE_SIZE * 0.6);
+      if (idx >= 0) {
+        const corner = pullyCorners[idx];
+        const partnerIdx = corner.side === 'left' ? idx + 1 : idx - 1;
+        const partnerCorner = pullyCorners[partnerIdx];
+        const yMin = corner.y + TILE_SIZE;
+        const yMaxTemp = Math.max(TILE_SIZE, entry.plat.y - yMin);
+        entry.plat.yMin = yMin;
+        entry.plat.ropeX = corner.x + TILE_SIZE * 0.5;
+        entry.plat.ropeTopY = yMin;
+        entry.plat.ropeHeight = Math.max(0, entry.plat.y - yMin);
+        entry.plat.pullyLoc = 'mid';
+        if (partnerCorner) {
+          meta.set(entry.plat.id, { partnerCornerX: partnerCorner.x, yMin, yMaxTemp });
+        }
+      }
+    }
+    for (const entry of pullyPlats) {
+      const m = meta.get(entry.plat.id);
+      if (!m) continue;
+      const partnerEntry = pullyPlats.find((other) => Math.abs(other.cornerX - m.partnerCornerX) < TILE_SIZE * 0.6);
+      if (partnerEntry) {
+        const partnerMeta = meta.get(partnerEntry.plat.id);
+        entry.plat.partnerId = partnerEntry.plat.id;
+        const pMaxTemp = partnerMeta ? partnerMeta.yMaxTemp : m.yMaxTemp;
+        entry.plat.yMax = m.yMin + m.yMaxTemp + pMaxTemp;
+        entry.plat.yMid = (m.yMin + entry.plat.yMax) * 0.5;
+      }
+    }
+  }
+
+  // Build water-level PitVacuumZones along bottom pit gaps (Level.as:1698 setUpPitVacs)
+  if (areaType === 'water') {
+    const botRow = rows - 1;
+    let c = 0;
+    while (c < cols) {
+      if (tiles[botRow][c].kind === 'empty') {
+        const startC = c;
+        while (c < cols && tiles[botRow][c].kind === 'empty') c++;
+        const endC = c - 1;
+        const mid = (startC + endC) / 2;
+        for (let vc = startC; vc <= endC; vc++) {
+          const dir: PitVacuumZone['dir'] =
+            vc < mid ? 'right' : vc > mid ? 'left' : 'down';
+          pitVacuums.push({
+            x: vc * TILE_SIZE,
+            y: botRow * TILE_SIZE,
+            width: TILE_SIZE,
+            height: TILE_SIZE,
+            dir,
+          });
+        }
+      } else {
+        c++;
+      }
+    }
+  }
+
   // Compute 8-neighbor SimpleGround auto-tile variants
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -584,7 +844,7 @@ export function buildGameStateFromParsedLevel(params: {
   let spawnY = playerStart.y;
   let exitPipeState: HeroEntity['pipeState'] | undefined;
 
-  if (params.spawnAtCheckpoint && checkpoint) {
+  if (params.spawnAtCheckpoint && checkpoint && (!checkpoint.locked || settings.cheats?.extraCheckpoints)) {
     spawnX = checkpoint.col * TILE_SIZE + TILE_SIZE / 2;
     spawnY = (checkpoint.row + 1) * TILE_SIZE;
     checkpoint.reached = true;
@@ -603,13 +863,26 @@ export function buildGameStateFromParsedLevel(params: {
     }
   }
 
-  const charSkin = settings.perCharSkin[charId] ?? 0;
-  const player = createHeroEntity(charId, charSkin, spawnX, spawnY, params.carryPlayer);
+  const charSkin = settings.disableSkins ? 0 : (settings.perCharSkin[charId] ?? 0);
+  const carry = params.carryPlayer ? { ...params.carryPlayer } : undefined;
+  if (settings.startWithMushroom && charId !== 'bill' && (!carry || (carry.powerTier ?? 0) === 0)) {
+    const nextUpgrades = carry?.upgrades ? [...carry.upgrades] : [];
+    if (!nextUpgrades.includes('mushroom')) nextUpgrades.push('mushroom');
+    const patchedCarry: Partial<HeroEntity> = {
+      ...carry,
+      powerTier: Math.max(1, carry?.powerTier ?? 0) as 0 | 1 | 2,
+      upgrades: nextUpgrades,
+    };
+    var player = createHeroEntity(charId, charSkin, spawnX, spawnY, patchedCarry);
+  } else {
+    var player = createHeroEntity(charId, charSkin, spawnX, spawnY, carry);
+  }
   player.inWater = areaType === 'water' || Boolean(settings.cheats?.waterMode);
   if (exitPipeState) player.pipeState = exitPipeState;
 
   const worldWidth = cols * TILE_SIZE;
   const worldHeight = Math.max(SCREEN_HEIGHT, rows * TILE_SIZE);
+  const startCamX = Math.max(0, spawnX - 180);
 
   return {
     mode: 'playing',
@@ -617,16 +890,18 @@ export function buildGameStateFromParsedLevel(params: {
     levelId: level.id,
     areaId: area.id,
     areaType,
+    baseWaterLevel: areaType === 'water',
     themeNum,
     themeSet: setNum,
     score: params.carryScore ?? 0,
     coins: params.carryCoins ?? 0,
-    lives: params.carryLives ?? 5,
-    timeLeft: level.time || 400,
+    lives: params.carryLives ?? settings.initialLivesCount ?? 3,
+    timeLeft: (level.time || 400) + (settings.difficulty === 'easy' ? 100 : 0),
     hurryUp: false,
     stopwatchTimer: 0,
-    cameraX: Math.max(0, spawnX - 180),
+    cameraX: startCamX,
     cameraY: Math.max(0, worldHeight - SCREEN_HEIGHT),
+    minCameraX: startCamX,
     worldWidth,
     worldHeight,
     rows,
@@ -640,6 +915,7 @@ export function buildGameStateFromParsedLevel(params: {
     springs,
     vines,
     fireBars,
+    pitVacuums,
     flagpole,
     axe,
     castleDoor,
@@ -650,11 +926,14 @@ export function buildGameStateFromParsedLevel(params: {
     projectiles: [],
     pickups,
     effects: [],
+    fireworkQueue: [],
     elapsedTime: 0,
     hitFreezeTimer: 0,
     activeEventBanner: null,
     eventBannerTimer: 0,
     isPlaytestingEditor: Boolean(params.isPlaytestingEditor),
     activeCheats: settings.cheats,
+    settingsSnapshot: settings,
+    statDeltas: {},
   };
 }

@@ -88,8 +88,11 @@ export type SubWeaponId =
 export interface CharacterSkinDef {
   skinNum: number;
   name: string;
+  hudName?: string;
+  princessName?: string;
   sourceGame: string;
   consoleTag: string;
+  description?: string;
   isProtoMan?: boolean;
   isGameBoy?: boolean;
   isLance?: boolean;
@@ -99,6 +102,8 @@ export interface CharacterMeta {
   id: CharacterId;
   charNum: number;
   name: string;
+  shortName: string;
+  dialogName: string;
   title: string;
   originGame: string;
   consoleTag: string;
@@ -107,6 +112,8 @@ export interface CharacterMeta {
   abilities: string[];
   bmdPrefix: string;
   portraitCid: number;
+  charSelEndDur: number;
+  defaultPrincess: string;
   defaultSkins: CharacterSkinDef[];
   /** Physical AABB width & height in 512x480 stage space (1 tile = 32px). */
   baseWidth: number;
@@ -233,6 +240,9 @@ export interface TileData {
   variant?: string;
   item?: string;
   coinsLeft?: number;
+  /** Remaining multi-coin timer in seconds (Brick.as: 6000ms from first hit). */
+  multiCoinTimer?: number;
+  multiCoinStarted?: boolean;
   hitCount?: number;
   bumpOffset?: number;
   bumpVel?: number;
@@ -258,6 +268,7 @@ export interface TeleporterZone {
   row: number;
   kind: 'start' | 'startOne' | 'end' | 'checkpoint' | 'pitStart' | 'pitEnd';
   number: number;
+  hit?: boolean;
 }
 
 export interface SceneryItem {
@@ -297,7 +308,17 @@ export interface MovingPlatform {
   phase: number;
   falling: boolean;
   triggered: boolean;
-  pulleyLink?: boolean;
+  charOnPlat?: boolean;
+  moved?: boolean;
+  /** Paired Pully & PullyRope fields from Platform.as */
+  partnerId?: string;
+  pullyLoc?: 'top' | 'mid' | 'bottom';
+  yMin?: number;
+  yMid?: number;
+  yMax?: number;
+  ropeX?: number;
+  ropeTopY?: number;
+  ropeHeight?: number;
 }
 
 export interface SpringEntity {
@@ -308,6 +329,8 @@ export interface SpringEntity {
   height: number;
   kind: 'green' | 'red';
   compressTimer: number;
+  pendingLaunch?: boolean;
+  pendingJumpBoost?: boolean;
 }
 
 export interface VineEntity {
@@ -317,6 +340,10 @@ export interface VineEntity {
   topY: number;
   targetTopY: number;
   active: boolean;
+  color?: 'green' | 'blue';
+  dest?: string;
+  pipeNum?: number;
+  fromBottom?: boolean;
 }
 
 export interface FireBarEntity {
@@ -326,6 +353,14 @@ export interface FireBarEntity {
   angle: number;
   speed: number; // rad/s
   length: number; // number of fireballs (6 or 12)
+}
+
+export interface PitVacuumZone {
+  x: number;
+  y: number;
+  dir: 'left' | 'right' | 'down';
+  width: number;
+  height: number;
 }
 
 export interface HeroEntity {
@@ -346,8 +381,11 @@ export interface HeroEntity {
   crouching: boolean;
   morphBall: boolean;
   climbingVine: boolean;
+  activeVineId?: string;
   wallClinging: boolean;
   wallSide: -1 | 0 | 1;
+  /** Sophia wall/ceiling rotation in degrees (0=floor, 90=leftWall, -90=rightWall, 180=ceiling). */
+  wallRotation: 0 | 90 | -90 | 180;
   onPlatform: boolean;
   jumpsRemaining: number;
   maxJumps: number;
@@ -356,11 +394,15 @@ export interface HeroEntity {
   maxHp: number;
   invulnTimer: number;
   starTimer: number;
+  wingTimer: number;
+  hammerTimer: number;
+  hammerFrame?: 'above' | 'side';
   attackTimer: number;
   attackCooldown: number;
   attackStep: number;
   shootAnimTimer: number;
   chargeTimer: number;
+  pharaohCharging?: boolean;
   dashTimer: number;
   slideTimer: number;
   hoverFuel: number;
@@ -368,6 +410,8 @@ export interface HeroEntity {
   /** Generic weapon/ammo resource (hearts, missiles, energy, ninjitsu). */
   ammo: number;
   maxAmmo: number;
+  /** Per-weapon energy bars (Mega Man / Bass MAX_WPN_ENGY = 112). */
+  weaponEnergy: Record<string, number>;
   subWeapon: SubWeaponId;
   unlockedWeapons: SubWeaponId[];
   /** Character upgrade flags synced with PickupInfo strings. */
@@ -387,15 +431,21 @@ export interface HeroEntity {
   };
   /** Flagpole slide & castle walk state. */
   goalState?: {
-    phase: 'sliding' | 'walking' | 'entering' | 'bridge_break' | 'done';
+    phase: 'sliding' | 'walking' | 'counting' | 'entering' | 'bridge_break' | 'done';
     timer: number;
     flagY: number;
+    tickAccum?: number;
   };
   /** Link / Simon / Samus / Bill / MegaMan / Sophia state extras. */
   shieldActive?: boolean;
   doubleShotLevel?: 1 | 2 | 3;
   rapidLevel?: 0 | 1 | 2;
-  /** Bowser stomp / bounce protection frames. */
+  /** Simon classic trajectory lock & spring state */
+  classicSimonLockedVx?: number | null;
+  launchedFromGreenSpring?: boolean;
+  /** Ryu / MegaMan grabbed brick state */
+  carryingBrick?: boolean;
+  /** Coyote / Buffer / Combo */
   coyoteTimer: number;
   jumpBufferTimer: number;
   stompCombo: number;
@@ -457,11 +507,16 @@ export interface EnemyEntity {
   shellSpeed: number;
   shootTimer: number;
   jumpTimer: number;
-  /** Bowser/SpikeTop/Piranha metadata */
+  /** Bowser/SpikeTop/Piranha/Special AI metadata */
   armored: boolean;
   fireImmune: boolean;
   upsideDown?: boolean;
   bowserType?: 'Fireball' | 'FireballHammer' | 'Hammer';
+  poorBowserFighter?: boolean;
+  /** BowserFake true disguise per world (1=Goomba..7=Lakitu) */
+  fakeDisguiseKind?: EnemyKind;
+  /** SpikeTop / ceiling/wall crawl orientation (0=floor,1=rightWall,2=ceiling,3=leftWall) */
+  crawlDir?: number;
   scoreValue: number;
 }
 
@@ -482,10 +537,13 @@ export interface ProjectileEntity {
   bounces: number;
   gravityScale: number;
   properties: StatusPropertyTag[];
-  /** Extra fields for boomerang return, spread scale, flare orbit, sword attach, water shield */
+  /** Extra fields for boomerang return, spread scale, flare orbit, sword attach, water shield, wave sine */
   orbitAngle?: number;
   orbitRadius?: number;
+  baseY?: number;
+  phase?: number;
   returning?: boolean;
+  releasedShield?: boolean;
   pierceCount?: number;
   hitIds?: string[];
   color?: string;
@@ -493,7 +551,7 @@ export interface ProjectileEntity {
 
 export interface PickupEntity {
   id: string;
-  kind: string; // e.g. 'mushroom', 'fireFlower', 'star', 'oneUp', 'poisonMushroom', 'coin', 'hammer', 'clock', 'wing', 'hudsonBee', 'atom', 'explodingRabbit', 'charUpgrade'
+  kind: string; // e.g. 'mushroom', 'fireFlower', 'star', 'oneUp', 'poisonMushroom', 'coin', 'hammer', 'clock', 'wing', 'hudsonBee', 'atom', 'explodingRabbit', 'charUpgrade', 'rush_companion', 'ammo'
   upgradeKey?: string;
   x: number;
   y: number;
@@ -507,6 +565,8 @@ export interface PickupEntity {
   gravityScale: number;
   age: number;
   collected: boolean;
+  rushState?: 'fall' | 'land' | 'wait' | 'spring' | 'exit';
+  rushTimer?: number;
 }
 
 export interface EffectEntity {
@@ -525,39 +585,121 @@ export interface EffectEntity {
 
 export type GameModeOption = 'standard' | 'single_char' | 'random_char' | 'survival';
 export type PowerupModeOption = 'modern' | 'classic';
+export type AttackStrengthOption = 'very_weak' | 'weak' | 'normal' | 'strong' | 'very_strong';
+export type EnemySpeedOption = 'normal' | 'fast';
+export type GoombaReplacementOption =
+  | 'goomba'
+  | 'koopa_green'
+  | 'koopa_red'
+  | 'beetle'
+  | 'spiny'
+  | 'spiketop'
+  | 'hammer_bro'
+  | 'hammer_bro_chase';
+export type DamageResponseOption = 'lose_everything' | 'lose_some' | 'keep';
+export type ClassicDamageResponseOption = 'instant_death' | 'lose_everything' | 'lose_current';
+export type PiranhaSpawnOption = 'some' | 'all' | 'green_some' | 'green_all' | 'red_some' | 'red_all';
+export type ItemDropRateOption = 'very_low' | 'low' | 'normal' | 'high' | 'very_high';
+export type CoinSoundOption = 'normal' | 'quiet' | 'off';
+export type MusicConsoleOption = 'character' | 'map' | 'nes' | 'snes' | 'gb' | 'random';
+export type MusicSetOption = 'character' | 'map' | 'random';
+
+export interface ClassicWeaponsConfig {
+  bass: SubWeaponId;
+  billFirst: SubWeaponId;
+  billSecond: SubWeaponId;
+  link: SubWeaponId;
+  megaman: SubWeaponId;
+  ryuStart: SubWeaponId;
+  ryuExtra: SubWeaponId;
+  samus: SubWeaponId;
+  simonStart: SubWeaponId;
+  simonExtra: SubWeaponId;
+  sophia: SubWeaponId;
+}
 
 export interface CheatSettings {
   unlockedAll: boolean;
-  levelSelectUnlocked: boolean;
-  invincible: boolean;
+  allHammerBros: boolean;
+  allWeaponsPierce: boolean;
+  allGroundIsBricks: boolean;
+  alwaysBreakBricks: boolean;
+  bouncyPits: boolean;
+  classicSamus: boolean;
+  classicScreenScroll: boolean;
+  classicSimon: boolean;
+  everyoneCanStomp: boolean;
+  evilHammerBros: boolean;
+  extraCheckpoints: boolean;
+  infiniteAmmo: boolean;
   infiniteLives: boolean;
   infiniteTime: boolean;
-  infiniteAmmo: boolean;
-  allWeaponsPierce: boolean;
-  alwaysBreakBricks: boolean;
-  everyoneCanStomp: boolean;
+  invincible: boolean;
+  levelSelectUnlocked: boolean;
   waterMode: boolean;
+}
+
+export interface StatDelta {
+  bricksBroken?: number;
+  enemiesStomped?: number;
+  enemiesDefeated?: number;
+  cheepCheepsDefeated?: number;
+  hammerBrosDefeated?: number;
+  armoredEnemiesDefeated?: number;
+  ammoPickupsCollected?: number;
+}
+
+export interface StatProgressState {
+  enemiesDefeated: number;
+  enemiesStomped: number;
+  cheepCheepsDefeated: number;
+  hammerBrosDefeated: number;
+  continuesUsed: number;
+  ammoPickupsCollected: number;
+  armoredEnemiesDefeated: number;
+  bricksBroken: number;
+  unlockedCheatKeys: Array<keyof CheatSettings>;
+  beatGameStatus: Record<'smb' | 'lostLevels' | 'special', 'none' | 'easy' | 'normal' | 'hard'>;
 }
 
 export interface GameSettingsState {
   difficulty: Difficulty;
+  mapDifficulty: Difficulty;
   gameMode: GameModeOption;
   powerupMode: PowerupModeOption;
   mapSkin: number; // 0..16
   randomMapSkin: boolean;
-  enemySkin: number; // -1 = match map, or 0..15
-  interfaceSkin: number; // -1 = match map, or 0..16
+  enemySkin: number; // -1 = match map, -2 = random, or 0..16 (skipping 11)
+  interfaceSkin: number; // -1 = match map, -2 = random, or 0..16
+  disableSkins: boolean;
   gameBoyFilter: boolean;
   crtScanlines: boolean;
   sfxEnabled: boolean;
   bgmEnabled: boolean;
   sfxVolume: number;
   bgmVolume: number;
+  coinSoundType: CoinSoundOption;
+  musicConsole: MusicConsoleOption;
+  musicSet: MusicSetOption;
   classicUpgrades: boolean;
   classicSpecialInput: boolean;
+  classicDamageResponse: ClassicDamageResponseOption;
+  classicWeapons: ClassicWeaponsConfig;
+  initialLivesCount: 1 | 3 | 5 | 10 | 99;
+  attackStrength: AttackStrengthOption;
+  enemySpeed: EnemySpeedOption;
+  goombaReplacementType: GoombaReplacementOption;
+  damageResponse: DamageResponseOption;
+  piranhaSpawnType: PiranhaSpawnOption;
+  itemDropRate: ItemDropRateOption;
+  startWithMushroom: boolean;
+  lockFrameRate: boolean;
   tutorials: boolean;
   cheatNotify: boolean;
   perCharSkin: Record<CharacterId, number>;
+  enabledCharacters?: Record<CharacterId, boolean>;
+  disabledCharSkins?: Partial<Record<CharacterId, number[]>>;
+  disabledMapSkins?: number[];
   cheats: CheatSettings;
 }
 
@@ -567,16 +709,19 @@ export interface GameState {
   levelId: string;
   areaId: string;
   areaType: AreaType;
+  baseWaterLevel: boolean;
   themeNum: number;
   themeSet: number;
   score: number;
   coins: number;
   lives: number;
   timeLeft: number;
+  timeAtGoalTouch?: number;
   hurryUp: boolean;
   stopwatchTimer: number;
   cameraX: number;
   cameraY: number;
+  minCameraX: number;
   worldWidth: number;
   worldHeight: number;
   rows: number;
@@ -590,6 +735,7 @@ export interface GameState {
   springs: SpringEntity[];
   vines: VineEntity[];
   fireBars: FireBarEntity[];
+  pitVacuums: PitVacuumZone[];
   flagpole: {
     x: number;
     topY: number;
@@ -605,12 +751,14 @@ export interface GameState {
   castleDoor: {
     x: number;
     y: number;
+    castleFlagY?: number;
   } | null;
   checkpoint: {
     col: number;
     row: number;
     areaId: string;
     reached: boolean;
+    locked?: boolean;
   } | null;
   playerStart: {
     x: number;
@@ -621,15 +769,21 @@ export interface GameState {
   projectiles: ProjectileEntity[];
   pickups: PickupEntity[];
   effects: EffectEntity[];
+  fireworkQueue?: Array<{ x: number; y: number; timer: number }>;
   elapsedTime: number;
   hitFreezeTimer: number;
   activeEventBanner: string | null;
   eventBannerTimer: number;
   isPlaytestingEditor: boolean;
   activeCheats?: CheatSettings;
+  settingsSnapshot?: GameSettingsState;
+  /** Accumulated gameplay stat deltas flushed to React StatProgressState */
+  statDeltas?: StatDelta;
   /** Bridge collapse animation when axe is touched */
   bridgeCollapse?: {
     tiles: Array<{ row: number; col: number }>;
     timer: number;
   };
+  /** Guest attract-mode characters rendered on TitleLevel */
+  attractHeroes?: HeroEntity[];
 }

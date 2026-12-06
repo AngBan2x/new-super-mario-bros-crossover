@@ -15,6 +15,7 @@ import {
   TileKind,
   TokenModifiers,
 } from '../types';
+import { resolveSimpleGroundLabel } from './groundLabels';
 
 const xmlCache = new Map<string, Map<string, ParsedLevel>>();
 
@@ -323,6 +324,7 @@ export function tokenToTileKind(token: string): TileKind | null {
     case 'groundCoral':
       return 'ground';
     case 'groundBlock':
+    case 'groundUnbreakableBrick':
     case 'boxGray':
     case 'groundFlagPoleBlock':
     case 'fireBarLeft':
@@ -370,7 +372,6 @@ export function tokenToTileKind(token: string): TileKind | null {
   }
 }
 
-/** 8-neighbor auto-tiling variant resolver matching AS3 SimpleGround.as / GroundTheme. */
 export function resolveGroundAutoTile(
   tiles: TileData[][],
   row: number,
@@ -378,99 +379,7 @@ export function resolveGroundAutoTile(
   rows: number,
   cols: number
 ): string {
-  const tile = tiles[row]?.[col];
-  if (!tile) return 'groundBlock';
-
-  const t = tile.token;
-  if (t === 'boxGray') return 'boxGray';
-  if (t === 'groundFlagPoleBlock') return 'groundFlagPoleBlock';
-  if (t === 'groundSinglePiece') return 'groundSinglePiece';
-  if (t === 'groundBlock') return 'groundBlock';
-  if (t === 'groundBillBlasterTop') return 'canonTop';
-  if (t === 'groundBillBlasterMiddle') return 'groundBillBlasterMiddle';
-  if (t === 'groundBillBlasterBottom') return 'groundBillBlasterBottom';
-  if (t.startsWith('fireBar')) return 'groundBlock';
-
-  if (t.startsWith('groundPipe')) {
-    return t;
-  }
-
-  const isSameFamily = (r: number, c: number, matchFn: (tok: string) => boolean) => {
-    if (r < 0) return false;
-    if (r >= rows) return true;
-    if (c < 0 || c >= cols) return true;
-    return matchFn(tiles[r][c].token);
-  };
-
-  if (t === 'groundMushroom' || t === 'groundMushroomSinLft' || t === 'groundMushroomSinRht') {
-    const left = isSameFamily(row, col - 1, (tok) => tok.startsWith('groundMushroom'));
-    const right = isSameFamily(row, col + 1, (tok) => tok.startsWith('groundMushroom'));
-    if (!left && !right) return 'groundMushroomSinSin';
-    if (!left) return 'groundMushroomSinLft';
-    if (!right) return 'groundMushroomSinRht';
-    return 'groundMushroomSinMid';
-  }
-
-  if (t === 'groundWideNormal') {
-    const left = isSameFamily(row, col - 1, (tok) => tok === 'groundWideNormal');
-    const right = isSameFamily(row, col + 1, (tok) => tok === 'groundWideNormal');
-    if (!left && !right) return 'groundWideSin';
-    if (!left) return 'groundWideLft';
-    if (!right) return 'groundWideRht';
-    return 'groundWideNormal';
-  }
-
-  if (t === 'groundRail') {
-    const left = isSameFamily(row, col - 1, (tok) => tok === 'groundRail');
-    const right = isSameFamily(row, col + 1, (tok) => tok === 'groundRail');
-    if (!left && !right) return 'groundRailSinSin';
-    if (!left) return 'groundRailSinLft';
-    if (!right) return 'groundRailSinRht';
-    return 'groundRailSinMid';
-  }
-
-  if (t === 'groundCoral') {
-    const up = isSameFamily(row - 1, col, (tok) => tok === 'groundCoral');
-    const down = isSameFamily(row + 1, col, (tok) => tok === 'groundCoral');
-    if (!up && !down) return 'groundCoralSinSin';
-    if (!up) return 'groundCoralTopSin';
-    if (!down) return 'groundCoralBotSin';
-    return 'groundCoralMidSin';
-  }
-
-  const isGround = (r: number, c: number) => {
-    if (r < 0) return false;
-    if (r >= rows) return true; // bottom floor continues downward
-    if (c < 0 || c >= cols) return true;
-    const n = tiles[r][c];
-    return n.kind === 'ground';
-  };
-
-  const up = isGround(row - 1, col);
-  const down = isGround(row + 1, col);
-  const left = isGround(row, col - 1);
-  const right = isGround(row, col + 1);
-
-  if (!up && !down && !left && !right) return 'groundNormalSinSin';
-  if (!up && !down) {
-    if (!left) return 'groundNormalSinLft';
-    if (!right) return 'groundNormalSinRht';
-    return 'groundNormalSinMid';
-  }
-  if (!left && !right) {
-    if (!up) return 'groundNormalTopSin';
-    if (!down) return 'groundNormalBotSin';
-    return 'groundNormalMidSin';
-  }
-  if (!up && !left) return 'groundNormalTopLft';
-  if (!up && !right) return 'groundNormalTopRht';
-  if (!up) return 'groundNormalTopMid';
-  if (!down && !left) return 'groundNormalBotLft';
-  if (!down && !right) return 'groundNormalBotRht';
-  if (!down) return 'groundNormalBotMid';
-  if (!left) return 'groundNormalMidLft';
-  if (!right) return 'groundNormalMidRht';
-  return 'groundNormalMidMid';
+  return resolveSimpleGroundLabel(tiles, row, col, rows, cols);
 }
 
 export function getStoredCellColumn(item: CellTokenItem): number {

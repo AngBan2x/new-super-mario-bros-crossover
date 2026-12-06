@@ -3,8 +3,15 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { CHAR_META, TILE_SIZE } from '../data/catalog';
-import { GameState, ProjectileEntity, StatusPropertyTag, SubWeaponId } from '../types';
+import { CHAR_META, SCREEN_WIDTH, TILE_SIZE } from '../data/catalog';
+import {
+  AttackStrengthOption,
+  GameState,
+  HeroEntity,
+  ProjectileEntity,
+  StatusPropertyTag,
+  SubWeaponId,
+} from '../types';
 import { soundManager } from '../utils/audio';
 import {
   spawnExplosion,
@@ -17,6 +24,34 @@ import { damageEnemy } from './enemies';
 import { InputSnapshot, isJustPressed } from './input';
 import { nextUid } from './levels';
 import { aabbOverlap, damagePlayer, hitBlockFromBelow, isSolidAt } from './physics';
+
+const MAX_WPN_ENGY = 112;
+
+export const DAMAGE_VALUE = {
+  MARIO_FIREBALL: 1000,
+  MEGAMAN_BUSTER: 100,
+  BASS_BUSTER: 50,
+  SAMUS_MISSILE: 400,
+  BOWSER_STOMP: 1000,
+} as const;
+
+const ATTACK_STRENGTH_MULT: Record<AttackStrengthOption, number> = {
+  very_weak: 0.66,
+  weak: 0.75,
+  normal: 1,
+  strong: 1.75,
+  very_strong: 3,
+};
+
+export function getAttackMultiplier(state: GameState): number {
+  const opt = state.settingsSnapshot?.attackStrength ?? 'normal';
+  return ATTACK_STRENGTH_MULT[opt] ?? 1;
+}
+
+export function scaleDamage(state: GameState, baseDmg: number): number {
+  if (baseDmg >= 999999) return 999999;
+  return Math.max(1, Math.round(baseDmg * getAttackMultiplier(state)));
+}
 
 export function findOverlappingSolidTiles(
   state: GameState,
@@ -52,10 +87,132 @@ function hitTilesInMeleeBox(
   const hits = findOverlappingSolidTiles(state, x, y, width, height);
   for (const { col, row } of hits) {
     const tile = state.tiles[row]?.[col];
-    if (tile && (tile.kind === 'brick' || tile.kind === 'qblock')) {
+    if (tile && (tile.kind === 'brick' || tile.kind === 'qblock' || tile.kind === 'ice_block')) {
       hitBlockFromBelow(state, col, row, effectiveBreak);
     }
   }
+}
+
+function getWeaponEnergyCost(subWeapon: SubWeaponId): number {
+  switch (subWeapon) {
+    case 'metal_blade':
+      return 2;
+    case 'screw_crusher':
+      return 4;
+    case 'pharaoh_shot':
+    case 'flame_blast':
+    case 'hard_knuckle':
+      return 8;
+    case 'water_shield':
+      return 14;
+    case 'rush_coil':
+      return 16;
+    default:
+      return 1;
+  }
+}
+
+function spendWeaponEnergyOrAmmo(state: GameState, p: HeroEntity, subWeapon: SubWeaponId, fallbackCost = 1): boolean {
+  if (state.activeCheats?.infiniteAmmo) return true;
+  if (p.type === 'megaman' || p.type === 'bass') {
+    const cost = getWeaponEnergyCost(subWeapon);
+    const cur = p.weaponEnergy[subWeapon] ?? MAX_WPN_ENGY;
+    if (cur < cost) return false;
+    p.weaponEnergy[subWeapon] = Math.max(0, cur - cost);
+    p.ammo = Math.round((p.weaponEnergy[subWeapon] / MAX_WPN_ENGY) * p.maxAmmo);
+    return true;
+  }
+  if (p.type === 'link' && (subWeapon === 'boomerang' || subWeapon === 'magic_boomerang')) {
+    return true;
+  }
+  const cost =
+    p.type === 'simon' && subWeapon === 'stopwatch'
+      ? 5
+      : p.type === 'ryu' && subWeapon === 'shuriken'
+      ? 3
+      : p.type === 'ryu' && subWeapon === 'windmill_shuriken'
+      ? 5
+      : p.type === 'ryu' && subWeapon === 'fire_wheel'
+      ? 10
+      : fallbackCost;
+  if (p.ammo < cost) return false;
+  p.ammo -= cost;
+  return true;
+}
+
+function canMegaManCharge(p: HeroEntity): boolean {
+  if (p.type !== 'megaman') return false;
+  // AS3 MegaManBase.as: Rock (NES=16, SNES=17) & Rokko Chan (11) cannot charge shot
+  if (p.skinNum === 16 || p.skinNum === 17 || p.skinNum === 11) return false;
+  return true;
+}
+
+function updateHammerPickupAura(state: GameState, dt: number): void {
+  const p = state.player;
+  if (p.hammerTimer <= 0) return;
+
+  p.hammerTimer = Math.max(0, p.hammerTimer - dt);
+  if (p.hammerTimer === 0) {
+    p.hammerFrame = undefined;
+    soundManager.setBgm(p.starTimer > 0 ? 'star' : state.areaType, state.hurryUp);
+    return;
+  }
+
+  // Toggle HammerWeapon frame between 'above' and 'side' every 0.14s (HammerWeapon.as)
+  const tick = Math.floor(p.hammerTimer / 0.14) % 2;
+  p.hammerFrame = tick === 0 ? 'above' : 'side';
+
+  const dir = p.facing;
+  const hx = p.hammerFrame === 'above' ? p.x - 16 : dir > 0 ? p.x + 8 : p.x - 42;
+  const hy = p.hammerFrame === 'above' ? p.y - p.height - 28 : p.y - p.height * 0.78;
+  const hw = p.hammerFrame === 'above' ? 32 : 34;
+  const hh = 28;
+
+  for (const en of state.enemies) {
+    if (en.state === 'dead' || en.state === 'squished') continue;
+    if (aabbOverlap(hx, hy, hw, hh, en.x - en.width / 2, en.y - en.height, en.width, en.height)) {
+      damageEnemy(state, en, 999999, ['pierce_armor', 'pierce_always'], p.x);
+    }
+  }
+  // Deflect / destroy enemy projectiles touched by the hammer
+  for (let i = state.projectiles.length - 1; i >= 0; i--) {
+    const pr = state.projectiles[i];
+    if (pr.owner !== 'enemy') continue;
+    if (aabbOverlap(hx, hy, hw, hh, pr.x - pr.width / 2, pr.y - pr.height / 2, pr.width, pr.height)) {
+      spawnFireballPop(state, pr.x, pr.y);
+      state.projectiles.splice(i, 1);
+    }
+  }
+  hitTilesInMeleeBox(state, hx, hy, hw, hh, true);
+}
+
+function firePharaohShot(state: GameState, holdDuration: number): void {
+  const p = state.player;
+  if (!spendWeaponEnergyOrAmmo(state, p, 'pharaoh_shot', 8)) return;
+  const dir = p.facing;
+  const tier = holdDuration >= 0.85 ? 'big' : holdDuration >= 0.35 ? 'med' : 'small';
+  const baseDmg = tier === 'big' ? 400 : tier === 'med' ? 200 : 150;
+  const size = tier === 'big' ? 32 : tier === 'med' ? 24 : 18;
+  soundManager.playSound('chargeShot');
+  p.shootAnimTimer = 0.25;
+  state.projectiles.push({
+    id: nextUid('prj'),
+    owner: 'player',
+    kind: 'pharaoh_shot',
+    x: p.x + dir * 18,
+    y: tier === 'big' ? p.y - p.height - 8 : p.y - p.height * 0.58,
+    vx: dir * (tier === 'big' ? 430 : 390),
+    vy: 0,
+    width: size,
+    height: size,
+    damage: scaleDamage(state, baseDmg),
+    facing: dir,
+    age: 0,
+    maxAge: 1.6,
+    bounces: 0,
+    gravityScale: 0,
+    properties: tier === 'big' ? ['fire', 'pierce_armor', 'pierce_always'] : ['fire', 'pierce_armor'],
+  });
 }
 
 function fireSubWeapon(state: GameState): void {
@@ -64,19 +221,45 @@ function fireSubWeapon(state: GameState): void {
   const cx = p.x + dir * 14;
   const cy = p.y - p.height * 0.58;
 
-  // Check if hero uses ammo for secondary weapon
-  const spendAmmo = (cost: number) => {
-    if (state.activeCheats?.infiniteAmmo) return true;
-    if (p.ammo < cost) return false;
-    p.ammo -= cost;
-    return true;
-  };
+  // Release orbiting Water Shield outward if already active (MegaManBase.as)
+  if (p.subWeapon === 'water_shield') {
+    const activeOrbs = state.projectiles.filter(
+      (pr) => pr.owner === 'player' && pr.kind === 'water_shield_orb' && !pr.releasedShield
+    );
+    if (activeOrbs.length > 0) {
+      soundManager.playSound('waterShield');
+      for (const orb of activeOrbs) {
+        orb.releasedShield = true;
+        const ang = orb.orbitAngle ?? 0;
+        orb.vx = Math.cos(ang) * 340;
+        orb.vy = Math.sin(ang) * 340;
+        orb.maxAge = orb.age + 1.4;
+      }
+      p.shootAnimTimer = 0.22;
+      return;
+    }
+  }
+
+  // Simon Double / Triple Shot simultaneous limit check (Simon.as)
+  if (p.type === 'simon' && p.subWeapon !== 'stopwatch') {
+    const activeSimonSubs = state.projectiles.filter(
+      (pr) =>
+        pr.owner === 'player' &&
+        (pr.kind === 'dagger' || pr.kind === 'simon_axe' || pr.kind === 'simon_cross' || pr.kind === 'holy_water')
+    ).length;
+    const maxConcurrent = p.doubleShotLevel ?? 1;
+    if (activeSimonSubs >= maxConcurrent) return;
+  }
 
   p.shootAnimTimer = 0.22;
 
   switch (p.subWeapon) {
     case 'boomerang':
     case 'magic_boomerang': {
+      const activeBoom = state.projectiles.some(
+        (pr) => pr.owner === 'player' && (pr.kind === 'boomerang' || pr.kind === 'magic_boomerang')
+      );
+      if (activeBoom) return;
       const isMagic = p.subWeapon === 'magic_boomerang';
       soundManager.playSound('boomerang');
       state.projectiles.push({
@@ -89,7 +272,7 @@ function fireSubWeapon(state: GameState): void {
         vy: 0,
         width: 22,
         height: 22,
-        damage: isMagic ? 2 : 1,
+        damage: scaleDamage(state, isMagic ? 350 : 200),
         facing: dir,
         age: 0,
         maxAge: 2.2,
@@ -101,7 +284,7 @@ function fireSubWeapon(state: GameState): void {
       break;
     }
     case 'bomb': {
-      if (!spendAmmo(2)) return;
+      if (!spendWeaponEnergyOrAmmo(state, p, 'bomb', 2)) return;
       soundManager.playSound('bomb');
       state.projectiles.push({
         id: nextUid('prj'),
@@ -113,7 +296,7 @@ function fireSubWeapon(state: GameState): void {
         vy: -180,
         width: 22,
         height: 22,
-        damage: 4,
+        damage: scaleDamage(state, 800),
         facing: dir,
         age: 0,
         maxAge: 1.25,
@@ -124,7 +307,8 @@ function fireSubWeapon(state: GameState): void {
       break;
     }
     case 'bow': {
-      if (!spendAmmo(1)) return;
+      if (!spendWeaponEnergyOrAmmo(state, p, 'bow', 1)) return;
+      const isZelda = p.type === 'link' && (p.skinNum === 7 || p.skinNum === 15 || p.skinNum === 17);
       soundManager.playSound('bow');
       state.projectiles.push({
         id: nextUid('prj'),
@@ -136,7 +320,7 @@ function fireSubWeapon(state: GameState): void {
         vy: 0,
         width: 26,
         height: 10,
-        damage: 2,
+        damage: scaleDamage(state, isZelda ? 400 : 350),
         facing: dir,
         age: 0,
         maxAge: 1.4,
@@ -147,7 +331,7 @@ function fireSubWeapon(state: GameState): void {
       break;
     }
     case 'metal_blade': {
-      if (!spendAmmo(1)) return;
+      if (!spendWeaponEnergyOrAmmo(state, p, 'metal_blade', 2)) return;
       soundManager.playSound('megaBuster');
       const ax = p.aimX || dir;
       const ay = p.aimY;
@@ -162,7 +346,7 @@ function fireSubWeapon(state: GameState): void {
         vy: (ay / len) * 430,
         width: 22,
         height: 22,
-        damage: 2,
+        damage: scaleDamage(state, 150),
         facing: dir,
         age: 0,
         maxAge: 1.5,
@@ -172,34 +356,81 @@ function fireSubWeapon(state: GameState): void {
       });
       break;
     }
-    case 'pharaoh_shot':
-    case 'flame_blast':
-    case 'hard_knuckle':
-    case 'screw_crusher': {
-      if (!spendAmmo(2)) return;
-      soundManager.playSound(p.subWeapon === 'screw_crusher' ? 'screwCrusher' : 'chargeShot');
+    case 'pharaoh_shot': {
+      firePharaohShot(state, 0);
+      break;
+    }
+    case 'flame_blast': {
+      if (!spendWeaponEnergyOrAmmo(state, p, 'flame_blast', 8)) return;
+      soundManager.playSound('fireball');
       state.projectiles.push({
         id: nextUid('prj'),
         owner: 'player',
-        kind: p.subWeapon,
+        kind: 'flame_blast',
         x: cx,
         y: cy,
-        vx: dir * (p.subWeapon === 'screw_crusher' ? 280 : 390),
-        vy: p.subWeapon === 'screw_crusher' ? -260 : 0,
-        width: 26,
+        vx: dir * 270,
+        vy: -140,
+        width: 24,
         height: 24,
-        damage: 3,
+        damage: scaleDamage(state, 350),
         facing: dir,
         age: 0,
         maxAge: 1.6,
         bounces: 0,
-        gravityScale: p.subWeapon === 'screw_crusher' ? 0.7 : 0,
+        gravityScale: 0.75,
         properties: ['fire', 'pierce_armor'],
       });
       break;
     }
+    case 'hard_knuckle': {
+      if (!spendWeaponEnergyOrAmmo(state, p, 'hard_knuckle', 8)) return;
+      soundManager.playSound('chargeShot');
+      state.projectiles.push({
+        id: nextUid('prj'),
+        owner: 'player',
+        kind: 'hard_knuckle',
+        x: cx,
+        y: cy,
+        vx: dir * 340,
+        vy: p.aimY * 140,
+        width: 28,
+        height: 24,
+        damage: scaleDamage(state, 800),
+        facing: dir,
+        age: 0,
+        maxAge: 1.6,
+        bounces: 0,
+        gravityScale: 0,
+        properties: ['explosive', 'pierce_armor'],
+      });
+      break;
+    }
+    case 'screw_crusher': {
+      if (!spendWeaponEnergyOrAmmo(state, p, 'screw_crusher', 4)) return;
+      soundManager.playSound('screwCrusher');
+      state.projectiles.push({
+        id: nextUid('prj'),
+        owner: 'player',
+        kind: 'screw_crusher',
+        x: cx,
+        y: cy,
+        vx: dir * 280,
+        vy: -260,
+        width: 24,
+        height: 24,
+        damage: scaleDamage(state, 175),
+        facing: dir,
+        age: 0,
+        maxAge: 1.6,
+        bounces: 0,
+        gravityScale: 0.7,
+        properties: ['pierce_armor', 'pierce_always'],
+      });
+      break;
+    }
     case 'water_shield': {
-      if (!spendAmmo(3)) return;
+      if (!spendWeaponEnergyOrAmmo(state, p, 'water_shield', 14)) return;
       soundManager.playSound('waterShield');
       for (let i = 0; i < 4; i++) {
         state.projectiles.push({
@@ -212,31 +443,51 @@ function fireSubWeapon(state: GameState): void {
           vy: 0,
           width: 20,
           height: 20,
-          damage: 2,
+          damage: scaleDamage(state, 275),
           facing: dir,
           age: 0,
-          maxAge: 5.0,
+          maxAge: 6.5,
           bounces: 0,
           gravityScale: 0,
-          properties: ['pierce_always'],
+          properties: ['pierce_always', 'pierce_armor'],
           orbitAngle: (Math.PI * 2 * i) / 4,
           orbitRadius: 36,
+          releasedShield: false,
         });
       }
       break;
     }
     case 'rush_coil': {
-      if (!spendAmmo(3)) return;
-      p.vy = -760;
-      p.onGround = false;
+      if (!spendWeaponEnergyOrAmmo(state, p, 'rush_coil', 16)) return;
+      // Remove any prior active Rush before teleporting in a new one (Rush.as)
+      state.pickups = state.pickups.filter((pk) => pk.kind !== 'rush_companion');
+      const spawnX = Math.max(24, Math.min(state.worldWidth - 24, p.x + dir * 40));
+      const spawnY = Math.max(48, p.y - 110);
       soundManager.playSound('spring');
-      spawnStarBurst(state, p.x, p.y, '#EF4444');
+      spawnStarBurst(state, spawnX, spawnY, '#EF4444');
+      state.pickups.push({
+        id: nextUid('rush'),
+        kind: 'rush_companion',
+        x: spawnX,
+        y: spawnY,
+        vx: 0,
+        vy: 140,
+        width: 32,
+        height: 24,
+        emergeTimer: 0,
+        emergeStartY: spawnY,
+        bounces: false,
+        gravityScale: 1,
+        age: 0,
+        collected: false,
+        rushState: 'fall',
+        rushTimer: 4.0,
+      });
       break;
     }
     case 'missile':
-    case 'sophia_missile':
-    case 'homing_missile': {
-      if (!spendAmmo(1)) return;
+    case 'sophia_missile': {
+      if (!spendWeaponEnergyOrAmmo(state, p, p.subWeapon, 1)) return;
       soundManager.playSound(p.type === 'samus' ? 'samusMissile' : 'sophiaMissile');
       state.projectiles.push({
         id: nextUid('prj'),
@@ -248,7 +499,7 @@ function fireSubWeapon(state: GameState): void {
         vy: 0,
         width: 24,
         height: 14,
-        damage: 3,
+        damage: scaleDamage(state, 400),
         facing: dir,
         age: 0,
         maxAge: 1.8,
@@ -258,8 +509,33 @@ function fireSubWeapon(state: GameState): void {
       });
       break;
     }
+    case 'homing_missile': {
+      if (!spendWeaponEnergyOrAmmo(state, p, 'homing_missile', 2)) return;
+      soundManager.playSound('sophiaMissile');
+      for (const vyOff of [-110, 0, 110]) {
+        state.projectiles.push({
+          id: nextUid('prj'),
+          owner: 'player',
+          kind: 'homing_missile',
+          x: cx,
+          y: cy,
+          vx: dir * 380,
+          vy: vyOff,
+          width: 22,
+          height: 14,
+          damage: scaleDamage(state, 400),
+          facing: dir,
+          age: 0,
+          maxAge: 2.0,
+          bounces: 0,
+          gravityScale: 0,
+          properties: ['explosive', 'pierce_armor'],
+        });
+      }
+      break;
+    }
     case 'dagger': {
-      if (!spendAmmo(1)) return;
+      if (!spendWeaponEnergyOrAmmo(state, p, 'dagger', 1)) return;
       soundManager.playSound('dagger');
       state.projectiles.push({
         id: nextUid('prj'),
@@ -271,7 +547,7 @@ function fireSubWeapon(state: GameState): void {
         vy: 0,
         width: 24,
         height: 10,
-        damage: 2,
+        damage: scaleDamage(state, 300),
         facing: dir,
         age: 0,
         maxAge: 1.2,
@@ -282,7 +558,7 @@ function fireSubWeapon(state: GameState): void {
       break;
     }
     case 'axe': {
-      if (!spendAmmo(1)) return;
+      if (!spendWeaponEnergyOrAmmo(state, p, 'axe', 1)) return;
       soundManager.playSound('axe');
       state.projectiles.push({
         id: nextUid('prj'),
@@ -294,7 +570,7 @@ function fireSubWeapon(state: GameState): void {
         vy: -470,
         width: 24,
         height: 24,
-        damage: 3,
+        damage: scaleDamage(state, 350),
         facing: dir,
         age: 0,
         maxAge: 1.8,
@@ -305,7 +581,7 @@ function fireSubWeapon(state: GameState): void {
       break;
     }
     case 'cross': {
-      if (!spendAmmo(1)) return;
+      if (!spendWeaponEnergyOrAmmo(state, p, 'cross', 1)) return;
       soundManager.playSound('boomerang');
       state.projectiles.push({
         id: nextUid('prj'),
@@ -317,7 +593,7 @@ function fireSubWeapon(state: GameState): void {
         vy: 0,
         width: 24,
         height: 24,
-        damage: 2,
+        damage: scaleDamage(state, 300),
         facing: dir,
         age: 0,
         maxAge: 2.3,
@@ -329,7 +605,7 @@ function fireSubWeapon(state: GameState): void {
       break;
     }
     case 'holy_water': {
-      if (!spendAmmo(1)) return;
+      if (!spendWeaponEnergyOrAmmo(state, p, 'holy_water', 1)) return;
       soundManager.playSound('holyWater');
       state.projectiles.push({
         id: nextUid('prj'),
@@ -341,7 +617,7 @@ function fireSubWeapon(state: GameState): void {
         vy: -160,
         width: 20,
         height: 20,
-        damage: 2,
+        damage: scaleDamage(state, 50),
         facing: dir,
         age: 0,
         maxAge: 1.8,
@@ -352,15 +628,15 @@ function fireSubWeapon(state: GameState): void {
       break;
     }
     case 'stopwatch': {
-      if (!spendAmmo(5)) return;
-      state.stopwatchTimer = 5.5;
+      if (!spendWeaponEnergyOrAmmo(state, p, 'stopwatch', 5)) return;
+      state.stopwatchTimer = 3.0; // AS3 Simon.as STOPWATCH_DUR = 3000ms
       soundManager.playSound('stopwatch');
       spawnStarBurst(state, p.x, p.y - p.height / 2, '#60A5FA');
       break;
     }
     case 'shuriken':
     case 'windmill_shuriken': {
-      if (!spendAmmo(2)) return;
+      if (!spendWeaponEnergyOrAmmo(state, p, p.subWeapon, 3)) return;
       soundManager.playSound('shuriken');
       state.projectiles.push({
         id: nextUid('prj'),
@@ -372,19 +648,19 @@ function fireSubWeapon(state: GameState): void {
         vy: 0,
         width: 22,
         height: 22,
-        damage: p.subWeapon === 'windmill_shuriken' ? 3 : 2,
+        damage: scaleDamage(state, 300),
         facing: dir,
         age: 0,
         maxAge: 2.0,
         bounces: 0,
         gravityScale: 0,
-        properties: ['pierce_always'],
+        properties: ['pierce_always', 'pierce_armor'],
         returning: false,
       });
       break;
     }
     case 'fire_wheel': {
-      if (!spendAmmo(4)) return;
+      if (!spendWeaponEnergyOrAmmo(state, p, 'fire_wheel', 10)) return;
       soundManager.playSound('fireWheel');
       for (let i = -1; i <= 1; i++) {
         state.projectiles.push({
@@ -397,7 +673,7 @@ function fireSubWeapon(state: GameState): void {
           vy: i * 160,
           width: 26,
           height: 26,
-          damage: 3,
+          damage: scaleDamage(state, 400),
           facing: dir,
           age: 0,
           maxAge: 1.5,
@@ -422,6 +698,8 @@ export function handlePlayerCombat(
   const p = state.player;
   if (p.dead || p.goalState || p.pipeState) return;
 
+  updateHammerPickupAura(state, dt);
+
   const pressedAttack = isJustPressed(input, prevInput, 'attack');
   const pressedRun = isJustPressed(input, prevInput, 'run');
 
@@ -429,10 +707,50 @@ export function handlePlayerCombat(
   if (isJustPressed(input, prevInput, 'select') && p.unlockedWeapons.length > 1) {
     const idx = p.unlockedWeapons.indexOf(p.subWeapon);
     p.subWeapon = p.unlockedWeapons[(idx + 1) % p.unlockedWeapons.length];
+    if (p.type === 'megaman' || p.type === 'bass') {
+      const cur = p.weaponEnergy[p.subWeapon] ?? MAX_WPN_ENGY;
+      p.ammo = Math.round((cur / MAX_WPN_ENGY) * p.maxAmmo);
+    }
     soundManager.playSound('cursor');
   }
 
-  // Secondary / Sub-Weapon trigger (Up+Attack or Run for armed heroes)
+  // Pharaoh Shot hold/charge overhead logic (MegaManBase.as)
+  if ((p.type === 'megaman' || p.type === 'bass') && p.subWeapon === 'pharaoh_shot') {
+    if (input.run && (pressedRun || p.pharaohCharging)) {
+      p.pharaohCharging = true;
+      p.chargeTimer += dt;
+      // Overhead Pharaoh sphere hits colliding enemies
+      for (const en of state.enemies) {
+        if (en.state === 'dead' || en.state === 'squished') continue;
+        if (
+          aabbOverlap(
+            p.x - 16,
+            p.y - p.height - 26,
+            32,
+            26,
+            en.x - en.width / 2,
+            en.y - en.height,
+            en.width,
+            en.height
+          )
+        ) {
+          damageEnemy(state, en, scaleDamage(state, 150), ['fire', 'pierce_armor'], p.x);
+        }
+      }
+      return;
+    } else if (p.pharaohCharging && !input.run) {
+      const holdDur = p.chargeTimer;
+      p.pharaohCharging = false;
+      p.chargeTimer = 0;
+      p.attackCooldown = 0.22;
+      firePharaohShot(state, holdDur);
+      return;
+    }
+  } else {
+    p.pharaohCharging = false;
+  }
+
+  // Secondary / Sub-Weapon trigger (Run or Up+Attack for armed heroes)
   const usesRunAsSub =
     p.type === 'link' ||
     p.type === 'megaman' ||
@@ -456,38 +774,47 @@ export function handlePlayerCombat(
     return;
   }
 
-  // Mega Man Charge Shot hold logic
-  if (p.type === 'megaman') {
+  // Mega Man Charge Shot hold logic (MegaManBase.as: weak >= 0.35s = 200, full >= 0.9s = 300)
+  if (canMegaManCharge(p)) {
     if (input.attack) {
       p.chargeTimer += dt;
-      if (p.chargeTimer > 0.32) {
+      if (p.chargeTimer > 0.35) {
         soundManager.startChargeLoop();
       }
     } else if (prevInput.attack) {
       soundManager.stopLoop('charge');
-      if (p.chargeTimer >= 0.9) {
+      if (p.chargeTimer >= 0.35) {
+        const isFull = p.chargeTimer >= 0.9;
+        const isCutMan = p.skinNum === 13 || p.skinNum === 21;
+        const isIceMan = p.skinNum === 14;
         const dir = p.facing;
         const bx = p.x + dir * 20;
         const by = p.y - p.height * 0.56;
         soundManager.playSound('chargeShot');
         p.shootAnimTimer = 0.28;
+        const chargeProps: StatusPropertyTag[] =
+          isFull || isCutMan ? ['pierce_armor', 'pierce_always'] : ['pierce_armor'];
+        if (isFull && isIceMan) {
+          chargeProps.push('freeze');
+        }
+        const chargeDmg = isFull ? 300 : isCutMan ? 250 : 200;
         state.projectiles.push({
           id: nextUid('prj'),
           owner: 'player',
-          kind: 'mega_charge',
+          kind: isFull ? 'mega_charge' : 'mega_charge_weak',
           x: bx,
           y: by,
-          vx: dir * 520,
+          vx: dir * (isFull ? 520 : 480),
           vy: 0,
-          width: 34,
-          height: 26,
-          damage: 4,
+          width: isFull ? 34 : 24,
+          height: isFull ? 26 : 18,
+          damage: scaleDamage(state, chargeDmg),
           facing: dir,
           age: 0,
           maxAge: 1.3,
           bounces: 0,
           gravityScale: 0,
-          properties: ['pierce_armor', 'pierce_always'],
+          properties: chargeProps,
         });
         p.chargeTimer = 0;
         return;
@@ -498,15 +825,15 @@ export function handlePlayerCombat(
     p.chargeTimer = 0;
   }
 
-  // Samus Screw Attack active hitbox while spinning in air
+  // Samus Screw Attack active hitbox while spinning in air (DamageValue.SCREW_ATTACK = 999999)
   if (p.type === 'samus' && p.upgrades.includes('screwAttack') && p.jumpSpinTimer > 0 && !p.onGround) {
     for (const en of state.enemies) {
       if (en.state === 'dead' || en.state === 'squished') continue;
       if (
         aabbOverlap(
-          p.x - p.width * 0.7,
+          p.x - p.width * 0.75,
           p.y - p.height,
-          p.width * 1.4,
+          p.width * 1.5,
           p.height,
           en.x - en.width / 2,
           en.y - en.height,
@@ -514,7 +841,7 @@ export function handlePlayerCombat(
           en.height
         )
       ) {
-        damageEnemy(state, en, 3, ['pierce_armor'], p.x);
+        damageEnemy(state, en, 999999, ['pierce_armor', 'pierce_always'], p.x);
       }
     }
   }
@@ -531,7 +858,7 @@ export function handlePlayerCombat(
   switch (p.type) {
     case 'mario':
     case 'luigi': {
-      if (p.subWeapon === 'hammer' || p.upgrades.includes('hammer')) {
+      if (p.subWeapon === 'hammer') {
         p.attackCooldown = 0.26;
         p.shootAnimTimer = 0.2;
         soundManager.playSound('axe');
@@ -545,7 +872,7 @@ export function handlePlayerCombat(
           vy: -430,
           width: 22,
           height: 22,
-          damage: 3,
+          damage: scaleDamage(state, 1000),
           facing: dir,
           age: 0,
           maxAge: 1.8,
@@ -571,7 +898,7 @@ export function handlePlayerCombat(
             vy: 80,
             width: 16,
             height: 16,
-            damage: 1,
+            damage: scaleDamage(state, 1000),
             facing: dir,
             age: 0,
             maxAge: 2.0,
@@ -590,7 +917,13 @@ export function handlePlayerCombat(
       soundManager.playSound('swordSlash');
       const isUpThrust = !p.onGround && input.up;
       const isDownThrust = !p.onGround && input.down;
-      const swordDmg = p.upgrades.includes('magicSword') ? 3 : 2;
+      const isZelda = p.skinNum === 7 || p.skinNum === 15 || p.skinNum === 17;
+      const baseSwordDmg = p.upgrades.includes('magicSword')
+        ? isZelda ? 350 : 400
+        : p.powerTier >= 1
+        ? isZelda ? 225 : 275
+        : isZelda ? 150 : 200;
+      const swordDmg = scaleDamage(state, baseSwordDmg);
       const sx = isUpThrust || isDownThrust ? p.x - 12 : dir > 0 ? p.x + 8 : p.x - 42;
       const sy = isUpThrust ? p.y - p.height - 26 : isDownThrust ? p.y - 4 : p.y - p.height * 0.72;
       const sw = isUpThrust || isDownThrust ? 24 : 34;
@@ -602,13 +935,13 @@ export function handlePlayerCombat(
         if (aabbOverlap(sx, sy, sw, sh, en.x - en.width / 2, en.y - en.height, en.width, en.height)) {
           damageEnemy(state, en, swordDmg, ['pierce_armor'], p.x);
           if (isDownThrust) {
-            p.vy = -440; // Down-thrust pogo bounce
+            p.vy = -440;
           }
         }
       }
       hitTilesInMeleeBox(state, sx, sy, sw, sh, true);
 
-      // Full-HP Sword Beam
+      // Full-HP Sword Beam (Link.as)
       if (p.hp >= p.maxHp && !isUpThrust && !isDownThrust) {
         const activeBeams = state.projectiles.filter((pr) => pr.kind === 'sword_beam').length;
         if (activeBeams === 0) {
@@ -623,7 +956,7 @@ export function handlePlayerCombat(
             vy: 0,
             width: 24,
             height: 14,
-            damage: 2,
+            damage: scaleDamage(state, 200),
             facing: dir,
             age: 0,
             maxAge: 1.0,
@@ -637,11 +970,22 @@ export function handlePlayerCombat(
     }
 
     case 'megaman': {
+      const isCutMan = p.skinNum === 13 || p.skinNum === 21;
+      const isFireMan = p.skinNum === 24;
+      const isIceMan = p.skinNum === 14;
+      const isProtoMan = Boolean(
+        CHAR_META.megaman.defaultSkins.find((s) => s.skinNum === p.skinNum)?.isProtoMan
+      );
+      const maxShots =
+        isCutMan || isFireMan || (isProtoMan && p.powerTier === 0 && !p.upgrades.includes('mushroom'))
+          ? 2
+          : 3;
       const count = state.projectiles.filter((pr) => pr.owner === 'player' && pr.kind === 'mega_buster').length;
-      if (count < 3) {
+      if (count < maxShots) {
         p.attackCooldown = 0.12;
         p.shootAnimTimer = 0.22;
         soundManager.playSound('megaBuster');
+        const busterDmg = isCutMan || isFireMan ? 125 : isIceMan ? 75 : 100;
         state.projectiles.push({
           id: nextUid('prj'),
           owner: 'player',
@@ -652,13 +996,13 @@ export function handlePlayerCombat(
           vy: 0,
           width: 16,
           height: 12,
-          damage: 1,
+          damage: scaleDamage(state, busterDmg),
           facing: dir,
           age: 0,
           maxAge: 1.1,
           bounces: 0,
           gravityScale: 0,
-          properties: [],
+          properties: isCutMan ? ['pierce_always'] : [],
         });
       }
       break;
@@ -681,7 +1025,7 @@ export function handlePlayerCombat(
         vy: (ay / len) * 470,
         width: 14,
         height: 12,
-        damage: 1,
+        damage: scaleDamage(state, 50),
         facing: dir,
         age: 0,
         maxAge: 1.0,
@@ -693,50 +1037,59 @@ export function handlePlayerCombat(
     }
 
     case 'samus': {
-      if (p.morphBall && p.upgrades.includes('bomb')) {
-        p.attackCooldown = 0.28;
-        soundManager.playSound('bomb');
-        state.projectiles.push({
-          id: nextUid('prj'),
-          owner: 'player',
-          kind: 'morph_bomb',
-          x: p.x,
-          y: p.y - 10,
-          vx: 0,
-          vy: 0,
-          width: 16,
-          height: 16,
-          damage: 3,
-          facing: dir,
-          age: 0,
-          maxAge: 0.75,
-          bounces: 0,
-          gravityScale: 0,
-          properties: ['explosive', 'pierce_armor'],
-        });
+      const isPit = p.skinNum === 6 || p.skinNum === 11;
+      if (p.morphBall && p.upgrades.includes('bomb') && !isPit) {
+        const activeBombs = state.projectiles.filter(
+          (pr) => pr.owner === 'player' && pr.kind === 'morph_bomb'
+        ).length;
+        if (activeBombs < 3) {
+          p.attackCooldown = 0.22;
+          soundManager.playSound('bomb');
+          state.projectiles.push({
+            id: nextUid('prj'),
+            owner: 'player',
+            kind: 'morph_bomb',
+            x: p.x,
+            y: p.y - 10,
+            vx: 0,
+            vy: 0,
+            width: 16,
+            height: 16,
+            damage: scaleDamage(state, 400),
+            facing: dir,
+            age: 0,
+            maxAge: 0.72,
+            bounces: 0,
+            gravityScale: 0,
+            properties: ['explosive', 'pierce_armor'],
+          });
+        }
       } else {
         p.attackCooldown = 0.16;
         p.shootAnimTimer = 0.22;
         const isIce = p.subWeapon === 'ice_beam' || p.upgrades.includes('iceBeam');
         const isWave = p.subWeapon === 'wave_beam' || p.upgrades.includes('waveBeam');
-        const isLong = p.upgrades.includes('longBeam');
+        const isLong = p.upgrades.includes('longBeam') || p.powerTier >= 1;
         const shootUp = input.up && !input.down;
         const props: StatusPropertyTag[] = [];
         if (isIce) props.push('freeze');
         if (isWave) props.push('pierce_always', 'pierce_armor');
 
+        const baseBeamDmg = isWave ? 225 : isIce ? 125 : 150;
+        const startY = shootUp ? p.y - p.height - 6 : p.y - p.height * 0.62;
         soundManager.playSound(isIce ? 'samusIce' : 'samusShot');
         state.projectiles.push({
           id: nextUid('prj'),
           owner: 'player',
           kind: isIce ? 'samus_ice' : isWave ? 'samus_wave' : 'samus_beam',
           x: shootUp ? p.x + dir * 2 : p.x + dir * 18,
-          y: shootUp ? p.y - p.height - 6 : p.y - p.height * 0.62,
+          y: startY,
+          baseY: startY,
           vx: shootUp ? 0 : dir * 480,
           vy: shootUp ? -480 : 0,
           width: 18,
           height: 14,
-          damage: isWave ? 2 : 1,
+          damage: scaleDamage(state, baseBeamDmg),
           facing: dir,
           age: 0,
           maxAge: isLong || isWave ? 1.1 : 0.42,
@@ -752,13 +1105,16 @@ export function handlePlayerCombat(
       p.attackTimer = 0.25;
       p.attackCooldown = 0.3;
       soundManager.playSound('whip');
-      const whipRange = p.upgrades.includes('whipLevel3') ? 74 : 54;
+      const isLv3 = p.upgrades.includes('whipLevel3') || p.powerTier >= 2;
+      const isLv2 = !isLv3 && p.powerTier >= 1;
+      const whipRange = isLv3 ? 74 : 54;
+      const whipDmg = scaleDamage(state, isLv3 ? 400 : isLv2 ? 275 : 200);
       const wx = dir > 0 ? p.x + 8 : p.x - 8 - whipRange;
       const wy = p.y - p.height * 0.68;
       for (const en of state.enemies) {
         if (en.state === 'dead' || en.state === 'squished') continue;
         if (aabbOverlap(wx, wy, whipRange, 20, en.x - en.width / 2, en.y - en.height, en.width, en.height)) {
-          damageEnemy(state, en, p.upgrades.includes('whipLevel3') ? 3 : 2, ['pierce_armor'], p.x);
+          damageEnemy(state, en, whipDmg, ['pierce_armor'], p.x);
         }
       }
       hitTilesInMeleeBox(state, wx, wy, whipRange, 20, true);
@@ -777,7 +1133,6 @@ export function handlePlayerCombat(
       const nx = ax / len;
       const ny = ay / len;
 
-      // Exact barrel muzzle alignment from Contra NES / Bill.as
       const muzzleX = p.x + nx * 20;
       const muzzleY = p.crouching ? p.y - 12 : p.y - p.height * 0.64 + ny * 14;
 
@@ -796,7 +1151,7 @@ export function handlePlayerCombat(
             vy: Math.sin(ang) * 440,
             width: 14,
             height: 14,
-            damage: 1,
+            damage: scaleDamage(state, 125),
             facing: dir,
             age: 0,
             maxAge: 1.0,
@@ -818,7 +1173,7 @@ export function handlePlayerCombat(
             vy: ny * 560,
             width: 24,
             height: 14,
-            damage: 2,
+            damage: scaleDamage(state, 100),
             facing: dir,
             age: 0,
             maxAge: 0.9,
@@ -839,7 +1194,7 @@ export function handlePlayerCombat(
           vy: ny * 380,
           width: 18,
           height: 18,
-          damage: 2,
+          damage: scaleDamage(state, 200),
           facing: dir,
           age: 0,
           maxAge: 1.3,
@@ -859,7 +1214,7 @@ export function handlePlayerCombat(
           vy: ny * 470,
           width: 12,
           height: 12,
-          damage: 1,
+          damage: scaleDamage(state, weap === 'machine_gun' ? 125 : 100),
           facing: dir,
           age: 0,
           maxAge: 1.1,
@@ -872,19 +1227,21 @@ export function handlePlayerCombat(
     }
 
     case 'ryu': {
-      p.attackTimer = 0.2;
-      p.attackCooldown = 0.22;
+      const isHaggleMan = p.skinNum === 3 || p.skinNum === 4;
+      p.attackTimer = isHaggleMan ? 0.13 : 0.2;
+      p.attackCooldown = isHaggleMan ? 0.14 : 0.22;
       soundManager.playSound('ryuSlash');
-      const isJumpSlash = !p.onGround && p.upgrades.includes('jumpSlash');
+      const isJumpSlash = !p.onGround && (p.upgrades.includes('jumpSlash') || p.powerTier >= 1);
       const sx = isJumpSlash ? p.x - 24 : dir > 0 ? p.x + 8 : p.x - 48;
       const sy = isJumpSlash ? p.y - p.height : p.y - p.height * 0.78;
       const sw = isJumpSlash ? 48 : 40;
       const sh = isJumpSlash ? 44 : 26;
+      const slashDmg = scaleDamage(state, isJumpSlash ? 800 : 400);
       spawnSlashArc(state, sx + sw / 2, sy + sh / 2, dir, '#60A5FA');
       for (const en of state.enemies) {
         if (en.state === 'dead' || en.state === 'squished') continue;
         if (aabbOverlap(sx, sy, sw, sh, en.x - en.width / 2, en.y - en.height, en.width, en.height)) {
-          damageEnemy(state, en, 3, ['pierce_armor'], p.x);
+          damageEnemy(state, en, slashDmg, ['pierce_armor'], p.x);
         }
       }
       hitTilesInMeleeBox(state, sx, sy, sw, sh, true);
@@ -895,24 +1252,27 @@ export function handlePlayerCombat(
       p.attackCooldown = 0.16;
       p.shootAnimTimer = 0.2;
       const shootUp = input.up && !input.down;
+      const hasCrusher = p.upgrades.includes('crusher') || p.powerTier >= 2;
+      const hasHyper = p.upgrades.includes('hyper') || p.powerTier >= 1;
+      const baseDmg = hasCrusher ? 300 : hasHyper ? 200 : 100;
       soundManager.playSound('sophiaCannon');
       state.projectiles.push({
         id: nextUid('prj'),
         owner: 'player',
-        kind: p.upgrades.includes('hyper') ? 'sophia_hyper' : 'sophia_bullet',
+        kind: hasCrusher ? 'sophia_crusher' : hasHyper ? 'sophia_hyper' : 'sophia_bullet',
         x: shootUp ? p.x : p.x + dir * 22,
         y: shootUp ? p.y - p.height - 6 : centerY,
         vx: shootUp ? 0 : dir * 480,
         vy: shootUp ? -480 : 0,
-        width: 18,
-        height: 14,
-        damage: p.upgrades.includes('hyper') ? 2 : 1,
+        width: hasCrusher ? 20 : 18,
+        height: hasCrusher ? 16 : 14,
+        damage: scaleDamage(state, baseDmg),
         facing: dir,
         age: 0,
         maxAge: 1.0,
         bounces: 0,
         gravityScale: 0,
-        properties: p.upgrades.includes('crusher') ? ['pierce_armor'] : [],
+        properties: hasCrusher ? ['pierce_armor', 'explosive'] : [],
       });
       break;
     }
@@ -935,9 +1295,22 @@ export function updateProjectiles(state: GameState, dt: number): void {
 
     // Special trajectories
     if (pr.kind === 'water_shield_orb') {
-      pr.orbitAngle = (pr.orbitAngle ?? 0) + dt * 5.2;
-      pr.x = p.x + Math.cos(pr.orbitAngle) * (pr.orbitRadius ?? 36);
-      pr.y = p.y - p.height / 2 + Math.sin(pr.orbitAngle) * (pr.orbitRadius ?? 36);
+      if (pr.releasedShield) {
+        pr.x += pr.vx * dt;
+        pr.y += pr.vy * dt;
+      } else {
+        pr.orbitAngle = (pr.orbitAngle ?? 0) + dt * 5.2;
+        pr.x = p.x + Math.cos(pr.orbitAngle) * (pr.orbitRadius ?? 36);
+        pr.y = p.y - p.height / 2 + Math.sin(pr.orbitAngle) * (pr.orbitRadius ?? 36);
+      }
+    } else if (pr.kind === 'samus_wave') {
+      pr.x += pr.vx * dt;
+      if (pr.vx !== 0 && pr.baseY !== undefined) {
+        pr.y = pr.baseY + Math.sin(pr.age * 28) * 14;
+      } else {
+        pr.y += pr.vy * dt;
+        pr.x += Math.sin(pr.age * 28) * 180 * dt;
+      }
     } else if (
       pr.kind === 'boomerang' ||
       pr.kind === 'magic_boomerang' ||
@@ -980,7 +1353,11 @@ export function updateProjectiles(state: GameState, dt: number): void {
     }
 
     // Remove out of world bounds
-    if (pr.x < state.cameraX - 80 || pr.x > state.cameraX + 620 || pr.y > state.worldHeight + 60) {
+    if (
+      pr.x < state.cameraX - 80 ||
+      pr.x > state.cameraX + SCREEN_WIDTH + 108 ||
+      pr.y > state.worldHeight + 60
+    ) {
       state.projectiles.splice(i, 1);
       continue;
     }
@@ -1012,16 +1389,37 @@ export function updateProjectiles(state: GameState, dt: number): void {
           pr.vy = -310;
           pr.bounces -= 1;
         } else if (pr.kind === 'holy_water') {
+          if (!pr.phase) {
+            // Bottle shatters into lingering flame (DamageValue.HOLY_WATER_FLAME = 200)
+            pr.phase = 1;
+            pr.damage = scaleDamage(state, 200);
+            pr.hitIds = [];
+            pr.maxAge = pr.age + 1.2;
+          }
           pr.vx = 0;
           pr.vy = 0;
           pr.gravityScale = 0;
+          pr.y = tileHits[0].row * TILE_SIZE - pr.height / 2;
+        } else if (pr.kind === 'flame_blast') {
+          pr.vx = 0;
+          pr.vy = 0;
+          pr.gravityScale = 0;
+          pr.width = 28;
+          pr.height = 42;
           pr.y = tileHits[0].row * TILE_SIZE - pr.height / 2;
         } else if (pr.kind === 'morph_bomb' || pr.kind === 'link_bomb') {
           pr.vx = 0;
           pr.vy = 0;
           pr.y = tileHits[0].row * TILE_SIZE - pr.height / 2;
         } else {
-          if (pr.properties.includes('explosive')) {
+          if (pr.kind === 'sophia_crusher' || pr.kind === 'hard_knuckle') {
+            for (const { col, row } of tileHits) {
+              if (state.tiles[row]?.[col]?.kind === 'brick') {
+                hitBlockFromBelow(state, col, row, true);
+              }
+            }
+          }
+          if (pr.properties.includes('explosive') && pr.kind !== 'sophia_crusher') {
             triggerBombExplosion(state, pr);
           } else {
             spawnFireballPop(state, pr.x, pr.y);
@@ -1053,7 +1451,12 @@ export function updateProjectiles(state: GameState, dt: number): void {
           if (!pr.hitIds) pr.hitIds = [];
           pr.hitIds.push(en.id);
           damageEnemy(state, en, pr.damage, pr.properties, pr.x);
-          if (!pr.properties.includes('pierce_always') && !state.activeCheats?.allWeaponsPierce && pr.kind !== 'holy_water') {
+          if (
+            !pr.properties.includes('pierce_always') &&
+            !state.activeCheats?.allWeaponsPierce &&
+            pr.kind !== 'holy_water' &&
+            pr.kind !== 'flame_blast'
+          ) {
             if (pr.properties.includes('explosive')) {
               triggerBombExplosion(state, pr);
             } else {
@@ -1069,7 +1472,7 @@ export function updateProjectiles(state: GameState, dt: number): void {
         continue;
       }
     } else {
-      // Enemy projectile vs Player (Check Proto Man shield deflection!)
+      // Enemy projectile vs Player (Check Proto Man & Link shield deflection!)
       if (
         !p.dead &&
         aabbOverlap(
@@ -1083,12 +1486,14 @@ export function updateProjectiles(state: GameState, dt: number): void {
           p.height
         )
       ) {
-        const isProtoMan = p.type === 'megaman' && CHAR_META.megaman.defaultSkins.find((s) => s.skinNum === p.skinNum)?.isProtoMan;
+        const isProtoMan =
+          p.type === 'megaman' &&
+          CHAR_META.megaman.defaultSkins.find((s) => s.skinNum === p.skinNum)?.isProtoMan;
         const facingSource = (pr.x < p.x && p.facing === -1) || (pr.x > p.x && p.facing === 1);
         if (
           pr.properties.includes('deflectable') &&
           ((isProtoMan && facingSource && p.shootAnimTimer <= 0) ||
-            (p.type === 'link' && facingSource && p.attackTimer <= 0))
+            (p.type === 'link' && facingSource && p.attackTimer <= 0 && (p.powerTier >= 1 || p.upgrades.includes('magicShield'))))
         ) {
           pr.vx = -pr.vx;
           pr.vy = -120;
@@ -1106,7 +1511,6 @@ export function updateProjectiles(state: GameState, dt: number): void {
 function triggerBombExplosion(state: GameState, pr: ProjectileEntity): void {
   spawnExplosion(state, pr.x, pr.y, '#F97316');
   soundManager.playSound('bomb');
-  // Damage nearby enemies & break nearby bricks
   const radius = 56;
   for (const en of state.enemies) {
     if (en.state === 'dead') continue;
@@ -1125,10 +1529,111 @@ function triggerBombExplosion(state: GameState, pr: ProjectileEntity): void {
       }
     }
   }
+
+  // Samus Morph Ball Bomb Boost (Samus.as: BOMB_BOOST = 230)
+  const p = state.player;
+  if (pr.kind === 'morph_bomb' && p.type === 'samus' && !p.dead) {
+    const dist = Math.hypot(p.x - pr.x, p.y - p.height / 2 - pr.y);
+    if (dist <= 38) {
+      p.vy = -230;
+      p.onGround = false;
+    }
+  }
 }
 
-export function applyPickupToHero(state: GameState, kind: string): void {
+function addUpgrade(p: HeroEntity, key: string): void {
+  if (!p.upgrades.includes(key)) p.upgrades.push(key);
+}
+
+function unlockWeapon(p: HeroEntity, w: SubWeaponId): void {
+  if (!p.unlockedWeapons.includes(w)) {
+    p.unlockedWeapons.push(w);
+  }
+  if (p.type === 'megaman' || p.type === 'bass') {
+    p.weaponEnergy[w] = MAX_WPN_ENGY;
+  }
+}
+
+function refillAllWeaponEnergy(p: HeroEntity): void {
+  if (p.type === 'megaman' || p.type === 'bass') {
+    for (const w of p.unlockedWeapons) {
+      p.weaponEnergy[w] = MAX_WPN_ENGY;
+    }
+    p.weaponEnergy[p.subWeapon] = MAX_WPN_ENGY;
+  }
+  p.ammo = p.maxAmmo;
+}
+
+function fullyPowerupHero(p: HeroEntity): void {
+  p.powerTier = 2;
+  p.hp = p.maxHp;
+  p.height = CHAR_META[p.type].tallHeight;
+  refillAllWeaponEnergy(p);
+  if (p.type === 'mario' || p.type === 'luigi') {
+    unlockWeapon(p, 'fire_flower');
+    p.subWeapon = 'fire_flower';
+  } else if (p.type === 'link') {
+    addUpgrade(p, 'magicShield');
+    addUpgrade(p, 'magicSword');
+    unlockWeapon(p, 'boomerang');
+    unlockWeapon(p, 'magic_boomerang');
+    unlockWeapon(p, 'bow');
+    unlockWeapon(p, 'bomb');
+    p.subWeapon = 'magic_boomerang';
+  } else if (p.type === 'megaman' || p.type === 'bass') {
+    unlockWeapon(p, 'metal_blade');
+    unlockWeapon(p, 'pharaoh_shot');
+    unlockWeapon(p, 'flame_blast');
+    unlockWeapon(p, 'water_shield');
+    unlockWeapon(p, 'screw_crusher');
+    unlockWeapon(p, 'hard_knuckle');
+    unlockWeapon(p, 'rush_coil');
+    p.subWeapon = 'pharaoh_shot';
+  } else if (p.type === 'samus') {
+    addUpgrade(p, 'morphBall');
+    addUpgrade(p, 'bomb');
+    addUpgrade(p, 'longBeam');
+    addUpgrade(p, 'iceBeam');
+    addUpgrade(p, 'waveBeam');
+    addUpgrade(p, 'highJump');
+    addUpgrade(p, 'screwAttack');
+    unlockWeapon(p, 'missile');
+    p.subWeapon = 'missile';
+  } else if (p.type === 'simon') {
+    addUpgrade(p, 'whipLevel3');
+    p.doubleShotLevel = 3;
+    unlockWeapon(p, 'dagger');
+    unlockWeapon(p, 'axe');
+    unlockWeapon(p, 'cross');
+    unlockWeapon(p, 'holy_water');
+    unlockWeapon(p, 'stopwatch');
+    p.subWeapon = 'cross';
+  } else if (p.type === 'bill') {
+    p.rapidLevel = 2;
+    unlockWeapon(p, 'machine_gun');
+    unlockWeapon(p, 'spread_gun');
+    unlockWeapon(p, 'laser_gun');
+    unlockWeapon(p, 'flare_gun');
+    p.subWeapon = 'spread_gun';
+  } else if (p.type === 'ryu') {
+    addUpgrade(p, 'jumpSlash');
+    unlockWeapon(p, 'shuriken');
+    unlockWeapon(p, 'windmill_shuriken');
+    unlockWeapon(p, 'fire_wheel');
+    p.subWeapon = 'fire_wheel';
+  } else if (p.type === 'sophia') {
+    addUpgrade(p, 'hyper');
+    addUpgrade(p, 'crusher');
+    unlockWeapon(p, 'sophia_missile');
+    unlockWeapon(p, 'homing_missile');
+    p.subWeapon = 'homing_missile';
+  }
+}
+
+export function applyPickupToHero(state: GameState, kind: string, upgradeKey?: string): void {
   const p = state.player;
+  const powerupMode = state.settingsSnapshot?.powerupMode ?? 'classic';
+  const cw = state.settingsSnapshot?.classicWeapons;
 
   switch (kind) {
     case 'coin': {
@@ -1151,7 +1656,9 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       break;
     }
     case 'poisonMushroom': {
-      damagePlayer(state, p.x);
+      if (p.starTimer <= 0) {
+        damagePlayer(state, p.x);
+      }
       break;
     }
     case 'star': {
@@ -1162,28 +1669,101 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       break;
     }
     case 'clock': {
-      state.stopwatchTimer = 6.0;
-      soundManager.playSound('stopwatch');
-      spawnScoreEffect(state, p.x, p.y - p.height, 1000, 'STOP TIME');
+      // Clock.as / Character.as: adds 100 seconds to stage timer!
+      state.timeLeft += 100;
+      if (state.timeLeft > 100 && state.hurryUp) {
+        state.hurryUp = false;
+        soundManager.setBgm(p.starTimer > 0 ? 'star' : state.areaType, false);
+      }
+      soundManager.playSound('powerup');
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000, '+100 TIME');
+      break;
+    }
+    case 'wing': {
+      // Wing.as / Character.as: grants 10s air swim
+      p.wingTimer = 10.0;
+      soundManager.playSound('powerup');
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000, 'WING');
+      break;
+    }
+    case 'hammer': {
+      // HammerPickup.as / Character.as: grants 10s Donkey Kong hammer aura
+      p.hammerTimer = 10.0;
+      p.hammerFrame = 'above';
+      soundManager.playSound('powerup');
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000, 'HAMMER');
+      break;
+    }
+    case 'atom': {
+      // Atom.as: destroys all on-screen enemies
+      soundManager.playSound('bomb');
+      for (const en of state.enemies) {
+        if (en.state === 'dead' || en.state === 'squished') continue;
+        if (en.x >= state.cameraX - 24 && en.x <= state.cameraX + SCREEN_WIDTH + 24) {
+          damageEnemy(state, en, 999999, ['explosive', 'pierce_armor', 'pierce_always'], p.x);
+        }
+      }
+      spawnExplosion(state, p.x, p.y - p.height / 2, '#FACC15');
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000, 'ATOM');
+      break;
+    }
+    case 'hudsonBee': {
+      soundManager.playSound('1up');
+      spawnScoreEffect(state, p.x, p.y - p.height, 8000, '8000');
+      break;
+    }
+    case 'explodingRabbit': {
+      // ExplodingRabbitPowerup.as: fully powers up hero!
+      fullyPowerupHero(p);
+      soundManager.playSound('powerup');
+      spawnStarBurst(state, p.x, p.y - p.height / 2, '#FACC15');
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000, 'MAX POWER');
+      break;
+    }
+    case 'ammo': {
+      p.ammo = Math.min(p.maxAmmo, p.ammo + 5);
+      if (p.type === 'megaman' || p.type === 'bass') {
+        const cur = p.weaponEnergy[p.subWeapon] ?? MAX_WPN_ENGY;
+        p.weaponEnergy[p.subWeapon] = Math.min(MAX_WPN_ENGY, cur + 28);
+        p.ammo = Math.round((p.weaponEnergy[p.subWeapon] / MAX_WPN_ENGY) * p.maxAmmo);
+      }
+      state.statDeltas = state.statDeltas || {};
+      state.statDeltas.ammoPickupsCollected = (state.statDeltas.ammoPickupsCollected ?? 0) + 1;
+      soundManager.playSound('coin');
+      spawnScoreEffect(state, p.x, p.y - p.height, 100, '+AMMO');
       break;
     }
     case 'mushroom': {
       p.powerTier = Math.max(1, p.powerTier) as 0 | 1 | 2;
-      p.hp = Math.min(p.maxHp, Math.max(p.hp, 2));
-      p.ammo = Math.min(p.maxAmmo, p.ammo + 10);
+      p.hp = Math.min(p.maxHp, p.hp + 1);
+      refillAllWeaponEnergy(p);
       p.height = CHAR_META[p.type].tallHeight;
       if (p.type === 'bill') {
-        p.subWeapon = 'machine_gun';
-        unlockWeapon(p, 'machine_gun');
+        const firstWpn = powerupMode === 'classic' && cw ? cw.billFirst : 'machine_gun';
+        p.subWeapon = firstWpn;
+        unlockWeapon(p, firstWpn);
       } else if (p.type === 'link') {
         addUpgrade(p, 'magicShield');
+        if (powerupMode === 'classic' && cw) {
+          unlockWeapon(p, cw.link);
+          p.subWeapon = cw.link;
+        }
       } else if (p.type === 'samus') {
         addUpgrade(p, 'morphBall');
         addUpgrade(p, 'bomb');
+        addUpgrade(p, 'longBeam');
       } else if (p.type === 'simon') {
-        addUpgrade(p, 'whipLevel3');
+        p.doubleShotLevel = Math.max(p.doubleShotLevel ?? 1, 2) as 1 | 2 | 3;
+        if (powerupMode === 'classic' && cw) {
+          unlockWeapon(p, cw.simonStart);
+          p.subWeapon = cw.simonStart;
+        }
       } else if (p.type === 'ryu') {
         addUpgrade(p, 'jumpSlash');
+        if (powerupMode === 'classic' && cw) {
+          unlockWeapon(p, cw.ryuStart);
+          p.subWeapon = cw.ryuStart;
+        }
       } else if (p.type === 'sophia') {
         addUpgrade(p, 'hyper');
       }
@@ -1194,99 +1774,83 @@ export function applyPickupToHero(state: GameState, kind: string): void {
     case 'fireFlower': {
       p.powerTier = 2;
       p.hp = p.maxHp;
-      p.ammo = Math.min(p.maxAmmo, p.ammo + 15);
+      refillAllWeaponEnergy(p);
       p.height = CHAR_META[p.type].tallHeight;
       if (p.type === 'mario' || p.type === 'luigi') {
         p.subWeapon = 'fire_flower';
         unlockWeapon(p, 'fire_flower');
       } else if (p.type === 'bill') {
-        p.subWeapon = 'spread_gun';
-        unlockWeapon(p, 'spread_gun');
+        const secondWpn = powerupMode === 'classic' && cw ? cw.billSecond : 'spread_gun';
+        p.rapidLevel = 1;
+        p.subWeapon = secondWpn;
+        unlockWeapon(p, 'machine_gun');
+        unlockWeapon(p, secondWpn);
         unlockWeapon(p, 'laser_gun');
       } else if (p.type === 'samus') {
+        addUpgrade(p, 'morphBall');
+        addUpgrade(p, 'bomb');
+        addUpgrade(p, 'longBeam');
         addUpgrade(p, 'iceBeam');
         addUpgrade(p, 'waveBeam');
         addUpgrade(p, 'screwAttack');
-        p.subWeapon = 'missile';
-        unlockWeapon(p, 'missile');
+        const samusWpn = powerupMode === 'classic' && cw ? cw.samus : 'missile';
+        p.subWeapon = samusWpn;
+        unlockWeapon(p, samusWpn);
       } else if (p.type === 'link') {
+        addUpgrade(p, 'magicShield');
         addUpgrade(p, 'magicSword');
-        p.subWeapon = 'magic_boomerang';
-        unlockWeapon(p, 'magic_boomerang');
+        const linkWpn = powerupMode === 'classic' && cw ? cw.link : 'magic_boomerang';
+        p.subWeapon = linkWpn;
+        unlockWeapon(p, linkWpn);
         unlockWeapon(p, 'bow');
         unlockWeapon(p, 'bomb');
       } else if (p.type === 'simon') {
         addUpgrade(p, 'whipLevel3');
-        p.subWeapon = 'cross';
-        unlockWeapon(p, 'cross');
+        p.doubleShotLevel = 3;
+        const simonWpn = powerupMode === 'classic' && cw ? cw.simonExtra : 'cross';
+        p.subWeapon = simonWpn;
+        unlockWeapon(p, simonWpn);
         unlockWeapon(p, 'axe');
         unlockWeapon(p, 'holy_water');
         unlockWeapon(p, 'stopwatch');
       } else if (p.type === 'megaman' || p.type === 'bass') {
-        unlockWeapon(p, 'pharaoh_shot');
+        const megaWpn =
+          powerupMode === 'classic' && cw
+            ? p.type === 'bass'
+              ? cw.bass
+              : cw.megaman
+            : 'pharaoh_shot';
+        unlockWeapon(p, megaWpn);
         unlockWeapon(p, 'water_shield');
         unlockWeapon(p, 'screw_crusher');
         unlockWeapon(p, 'rush_coil');
-        p.subWeapon = 'pharaoh_shot';
+        p.subWeapon = megaWpn;
       } else if (p.type === 'ryu') {
-        p.subWeapon = 'fire_wheel';
-        unlockWeapon(p, 'fire_wheel');
+        addUpgrade(p, 'jumpSlash');
+        const ryuWpn = powerupMode === 'classic' && cw ? cw.ryuExtra : 'fire_wheel';
+        p.subWeapon = ryuWpn;
+        unlockWeapon(p, ryuWpn);
         unlockWeapon(p, 'windmill_shuriken');
       } else if (p.type === 'sophia') {
-        p.subWeapon = 'homing_missile';
-        unlockWeapon(p, 'homing_missile');
+        const sophiaWpn = powerupMode === 'classic' && cw ? cw.sophia : 'homing_missile';
+        p.subWeapon = sophiaWpn;
+        unlockWeapon(p, sophiaWpn);
         addUpgrade(p, 'hyper');
+        addUpgrade(p, 'crusher');
       }
       soundManager.playSound('powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
     }
-    case 'hammer': {
-      addUpgrade(p, 'hammer');
-      p.powerTier = 2;
-      if (p.type === 'mario' || p.type === 'luigi') {
-        p.subWeapon = 'hammer';
-        unlockWeapon(p, 'hammer');
-      } else {
-        p.ammo = p.maxAmmo;
+    case 'charUpgrade': {
+      if (upgradeKey) {
+        addUpgrade(p, upgradeKey);
       }
       soundManager.playSound('powerup');
-      spawnScoreEffect(state, p.x, p.y - p.height, 1000, 'HAMMER');
-      break;
-    }
-    case 'wing': {
-      addUpgrade(p, 'highJump');
-      p.maxJumps = Math.max(p.maxJumps, 2);
-      p.jumpsRemaining = p.maxJumps;
-      soundManager.playSound('powerup');
-      spawnScoreEffect(state, p.x, p.y - p.height, 1000, 'WING');
-      break;
-    }
-    case 'hudsonBee': {
-      soundManager.playSound('1up');
-      spawnScoreEffect(state, p.x, p.y - p.height, 8000, '8000');
-      break;
-    }
-    case 'atom':
-    case 'explodingRabbit': {
-      soundManager.playSound('bomb');
-      for (const en of state.enemies) {
-        if (en.state !== 'dead' && Math.abs(en.x - p.x) < 320) {
-          damageEnemy(state, en, 4, ['explosive', 'pierce_armor'], p.x);
-        }
-      }
-      spawnScoreEffect(state, p.x, p.y - p.height, 1000, 'POWER BLAST');
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
     }
   }
-}
-
-function addUpgrade(p: GameState['player'], key: string): void {
-  if (!p.upgrades.includes(key)) p.upgrades.push(key);
-}
-
-function unlockWeapon(p: GameState['player'], w: SubWeaponId): void {
-  if (!p.unlockedWeapons.includes(w)) p.unlockedWeapons.push(w);
 }
 
 export function collectPickups(state: GameState, dt: number): void {
@@ -1299,9 +1863,62 @@ export function collectPickups(state: GameState, dt: number): void {
     }
     pk.age += dt;
 
+    // Physical Rush Companion state machine (Rush.as)
+    if (pk.kind === 'rush_companion') {
+      if (pk.rushState === 'fall') {
+        pk.vy += 1050 * dt;
+        pk.y += pk.vy * dt;
+        const footRow = Math.floor(pk.y / TILE_SIZE);
+        const pkCol = Math.floor(pk.x / TILE_SIZE);
+        if (isSolidAt(state, pkCol, footRow)) {
+          pk.y = footRow * TILE_SIZE;
+          pk.vy = 0;
+          pk.rushState = 'wait';
+          pk.rushTimer = 4.0;
+        }
+      } else if (pk.rushState === 'wait' || pk.rushState === 'land') {
+        pk.rushTimer = (pk.rushTimer ?? 4.0) - dt;
+        if (pk.rushTimer <= 0) {
+          state.pickups.splice(i, 1);
+          continue;
+        }
+        if (
+          !p.dead &&
+          p.vy >= 0 &&
+          aabbOverlap(
+            p.x - p.width / 2,
+            p.y - 10,
+            p.width,
+            12,
+            pk.x - pk.width / 2,
+            pk.y - pk.height,
+            pk.width,
+            14
+          )
+        ) {
+          p.y = pk.y - pk.height;
+          p.vy = -800; // Rush.as spring velocity!
+          p.onGround = false;
+          pk.rushState = 'spring';
+          pk.rushTimer = 0.65;
+          soundManager.playSound('spring');
+        }
+      } else if (pk.rushState === 'spring') {
+        pk.rushTimer = (pk.rushTimer ?? 0.65) - dt;
+        if (pk.rushTimer <= 0) {
+          state.pickups.splice(i, 1);
+          continue;
+        }
+      }
+      if (pk.y > state.worldHeight + 60) {
+        state.pickups.splice(i, 1);
+      }
+      continue;
+    }
+
     if (pk.emergeTimer > 0) {
       pk.emergeTimer = Math.max(0, pk.emergeTimer - dt);
-    } else if (pk.kind !== 'coin' && pk.kind !== 'fireFlower' && pk.kind !== 'hammer') {
+    } else if (pk.kind !== 'coin' && pk.kind !== 'fireFlower' && pk.kind !== 'clock' && pk.kind !== 'wing' && pk.kind !== 'atom' && pk.kind !== 'hudsonBee') {
       if (pk.gravityScale > 0) {
         pk.vy += 1050 * pk.gravityScale * dt;
       }
@@ -1345,7 +1962,7 @@ export function collectPickups(state: GameState, dt: number): void {
       )
     ) {
       pk.collected = true;
-      applyPickupToHero(state, pk.kind);
+      applyPickupToHero(state, pk.kind, pk.upgradeKey);
       state.pickups.splice(i, 1);
     }
   }
