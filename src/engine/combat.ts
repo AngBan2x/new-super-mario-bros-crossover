@@ -105,12 +105,9 @@ function hitTilesInMeleeBox(
   canBreakBrick: boolean
 ): void {
   const effectiveBreak = canBreakBrick || Boolean(state.activeCheats?.alwaysBreakBricks);
-  const hits = findOverlappingSolidTiles(state, x, y, width, height);
-  for (const { col, row } of hits) {
-    const tile = state.tiles[row]?.[col];
-    if (tile && (tile.kind === 'brick' || tile.kind === 'qblock')) {
-      hitBlockFromBelow(state, col, row, effectiveBreak);
-    }
+  // Ground.hitByAttack() is registered for Brick objects regardless of visibility.
+  for (const { col, row } of findOverlappingBlockTiles(state, x, y, width, height)) {
+    hitBlockFromBelow(state, col, row, effectiveBreak);
   }
 }
 

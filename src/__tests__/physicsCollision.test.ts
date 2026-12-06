@@ -1738,6 +1738,21 @@ describe('SWF hRect hitboxes & collision physics', () => {
     linkState.tiles[13][5] = makeTile('brick'); // covers [160..192, 416..448], Link sword covers x+8=168..202
     handlePlayerCombat(linkState, emptyInput({ attack: true }), emptyInput(), 1 / 60);
     expect(linkState.tiles[13][5].broken).toBe(true);
+
+    // Melee attacks also register hidden ItemBlocks in the original ground collision list.
+    const hiddenItemState = createTestState('link', 20, 15, 0);
+    hiddenItemState.player.x = 5 * TILE_SIZE;
+    hiddenItemState.player.y = 14 * TILE_SIZE;
+    hiddenItemState.player.facing = 1;
+    const hiddenItemBlock = makeTile('qblock', {
+      item: 'Mushroom', coinsLeft: 1, hidden: true, revealed: false,
+    });
+    hiddenItemState.tiles[13][5] = hiddenItemBlock;
+    handlePlayerCombat(hiddenItemState, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+    expect(hiddenItemBlock.hidden).toBe(false);
+    expect(hiddenItemBlock.revealed).toBe(true);
+    expect(hiddenItemBlock.kind).toBe('hard');
+    expect(hiddenItemState.pickups.map(pickup => pickup.kind)).toEqual(['mushroom']);
   });
 });
 
@@ -4299,7 +4314,7 @@ describe('Sophia hover and projectile parity regressions', () => {
       id: `ignore-block-${kind}`, owner: 'player' as const, kind,
       x: 200, y: 176, vx: 0, vy: 100, width: 16, height: 12,
       damage: 1, facing: 1 as const, age: 0, maxAge: 2, bounces: 6,
-      gravityScale: 0, properties: kind === 'mario_fireball' ? ['fire'] : ['fire', 'pierce_armor'],
+      gravityScale: 0, properties: kind === 'mario_fireball' ? ['fire' as const] : ['fire' as const, 'pierce_armor' as const],
     };
     state.projectiles.push(projectile);
 
