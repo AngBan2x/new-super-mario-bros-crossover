@@ -43,3 +43,11 @@ Validation after all three fixes: 9 test files / 385 tests passed; TypeScript ch
 Commits pushed to `gpt/web-port`: `51d2d46`, `9de09de`, `55c1460`, `78f3eec`, `4dc5ff3`.
 
 GitHub Actions CI completed successfully for code commits `51d2d46` through `4dc5ff3` (runs 700–705).
+
+## Sophia video review (additional work)
+
+Reviewed the user recording `comportamiento sophia debug pickups.mp4`. The main visual defect was traced to mixed coordinate conventions in extracted bitmap layers: masked layers expose transformed bounds while direct bitmap placements expose matrix translation. Added explicit `transformOrigin` metadata to the asset extractor and matching rendering paths. This corrects Sophia's `turnStart` and ±90° wall-transition/vine-transition layers without changing direct bitmap placements.
+
+The Sophia wheel audit added regressions for sub-threshold residual speed and for the wheel frame remaining frozen after the original friction brings Sophia to rest. The hover loop overlap changed from a 40 ms linear fade to an 80 ms equal-power crossfade to reduce the audible power dip at repeat boundaries. The asset extractor now preserves the three separately recovered Sophia audio entries when rebuilding its manifest.
+
+Detailed findings: `docs/sophia-video-debug-2026-12-05.md`. Browser visual and listening verification remain outstanding; the 1.2.03 provenance of the recovered Sophia sounds is not proof of equivalence with 3.1.21.
