@@ -1188,11 +1188,27 @@ def main():
     (OUT_DIR / "music-manifest.json").write_text(json.dumps(music_manifest, indent=2), encoding="utf-8")
     print(f"Extracted {music_count} chiptune music binaries (SPC/NSF/NSFE/GBS/SAP/KSS).")
 
-    # 4. Copy & sanitize XML campaign files + build campaign index
+    # 4. Extract & sanitize XML campaign files (preferring SWF Tag 87 embedded XMLs over disk copies)
+    swf_xml_by_fname = {}
+    for cid, payload in tags87_by_cid.items():
+        sym = sym_map.get(cid, "")
+        if "LevelData_SmbXmlData" in sym:
+            swf_xml_by_fname["levelDataSmb.xml"] = payload.decode("utf-8", errors="replace")
+        elif "LevelData_LostLevelsXmlData" in sym:
+            swf_xml_by_fname["levelDataLostLevels.xml"] = payload.decode("utf-8", errors="replace")
+        elif "LevelData_SpecialXmlData" in sym:
+            swf_xml_by_fname["levelDataSpecial.xml"] = payload.decode("utf-8", errors="replace")
+
     campaigns_index = []
+    xml_sources = {}
     for cid, title, fname in REQUIRED_XML_FILES:
-        src_xml = XML_SRC_DIR / fname
-        raw_text = src_xml.read_text(encoding="utf-8")
+        if fname in swf_xml_by_fname:
+            raw_text = swf_xml_by_fname[fname]
+            xml_sources[cid] = "swf"
+        else:
+            src_xml = XML_SRC_DIR / fname
+            raw_text = src_xml.read_text(encoding="utf-8")
+            xml_sources[cid] = "disk"
         sanitized = sanitize_smbc_xml(raw_text)
         root_el = ET.fromstring(sanitized)
         out_xml = CAMP_DIR / fname
@@ -1243,10 +1259,29 @@ def main():
             "areaCount": total_areas,
             "levels": levels_summary,
         })
-        print(f"Sanitized & indexed campaign {cid}: {len(levels_summary)} levels, {total_areas} areas.")
+        print(f"Sanitized & indexed campaign {cid} ({xml_sources[cid]}): {len(levels_summary)} levels, {total_areas} areas.")
 
     (OUT_DIR / "campaigns-index.json").write_text(json.dumps(campaigns_index, indent=2), encoding="utf-8")
-    print("Asset extraction complete.")
+
+    detected_version = "3.1.21" if b"3.1.21" in swf else ("3.1.2" if b"3.1.2" in swf else "3.1.x")
+    skin_counts = {}
+    for key in sorted(assets_manifest["bmd"].keys()):
+        m = re.match(r"^([A-Za-z]+?)(\d{3})$", key)
+        if m:
+            grp, num = m.group(1), int(m.group(2))
+            skin_counts.setdefault(grp, []).append(num)
+    mod_meta = {
+        "sourceArchive": source_path.name,
+        "detectedVersion": detected_version,
+        "isModArchive": "mod" in source_path.name.lower(),
+        "xmlSources": xml_sources,
+        "bmdSkinIndices": skin_counts,
+        "sfxCount": sfx_count,
+        "musicCount": music_count,
+        "clipCount": len(sprites_manifest),
+    }
+    (OUT_DIR / "mod-metadata.json").write_text(json.dumps(mod_meta, indent=2), encoding="utf-8")
+    print(f"Asset extraction complete (version={detected_version}, source={source_path.name}).")
 
 
 if __name__ == "__main__":

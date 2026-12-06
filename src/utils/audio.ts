@@ -3,8 +3,111 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import musicTablesJson from '../data/musicTables.json';
 import { assets } from '../engine/assets';
 import { AreaType } from '../types';
+
+import { CharacterId, CoinSoundOption, MusicConsoleOption, MusicSetOption } from '../types';
+
+export interface SongSpec {
+  manifestKey: string;
+  track: number;
+  volume: number;
+  start?: number;
+  hurry?: SongSpec;
+}
+
+export interface BgmContext {
+  mapSkin?: number;
+  themeNum?: number;
+  setNum?: number;
+  musicType?: string;
+  charId?: CharacterId;
+}
+
+const CHAR_HOME_SKIN: Record<CharacterId, number> = {
+  mario: 0,
+  luigi: 11,
+  link: 9,
+  megaman: 0,
+  bass: 1,
+  samus: 3,
+  simon: 15,
+  bill: 5,
+  ryu: 14,
+  sophia: 6,
+};
+
+interface MusicTablesFile {
+  skins: Record<
+    string,
+    {
+      gameClass: string;
+      overridableMusicTypes: string[];
+      typePlayList: Record<string, SongSpec>;
+      themePlayList?: Record<string, Record<string, SongSpec>>;
+    }
+  >;
+}
+
+const MUSIC_TABLES = musicTablesJson as unknown as MusicTablesFile;
+
+const GME_BUFFER_FRAMES = 4096;
+
+interface LibGmeModule {
+  ccall: (ident: string, returnType: string | null, argTypes: string[], args: unknown[]) => number;
+  getValue: (ptr: number, type: string) => number;
+  _malloc: (size: number) => number;
+  _free: (ptr: number) => void;
+  HEAPU8: Uint8Array;
+  HEAP16: Int16Array;
+}
+
+export function resolveBgmSongSpec(
+  track: AreaType | 'star' | string,
+  hurry: boolean,
+  ctx: BgmContext
+): { song: SongSpec; tempoBoost: number; resolvedMusicType: string } | null {
+  const skinKey = String(Math.max(0, ctx.mapSkin ?? 0));
+  const skin = MUSIC_TABLES.skins[skinKey] || MUSIC_TABLES.skins['0'];
+  if (!skin) return null;
+
+  if (track === 'star') {
+    const base = skin.typePlayList.STAR;
+    if (!base) return null;
+    if (hurry) {
+      if (base.hurry) return { song: base.hurry, tempoBoost: 1, resolvedMusicType: 'STAR' };
+      return { song: base, tempoBoost: 1.35, resolvedMusicType: 'STAR' };
+    }
+    return { song: base, tempoBoost: 1, resolvedMusicType: 'STAR' };
+  }
+
+  let effectiveType = track;
+  if (ctx.musicType) {
+    const normalizedOverride =
+      ctx.musicType === 'MT_DARK_EPIC' ? 'darkEpic' : ctx.musicType;
+    if (skin.overridableMusicTypes.includes(track)) {
+      effectiveType = normalizedOverride;
+    }
+  }
+
+  const tgKey = `${ctx.themeNum ?? 1}:${ctx.setNum ?? 1}`;
+  const base =
+    skin.themePlayList?.[tgKey]?.[effectiveType] ||
+    skin.typePlayList[effectiveType] ||
+    skin.typePlayList.normal;
+  if (!base) return null;
+
+  if (hurry) {
+    if (base.hurry) return { song: base.hurry, tempoBoost: 1, resolvedMusicType: effectiveType };
+    if (skin.typePlayList.HURRY) {
+      return { song: skin.typePlayList.HURRY, tempoBoost: 1, resolvedMusicType: effectiveType };
+    }
+    return { song: base, tempoBoost: 1.35, resolvedMusicType: effectiveType };
+  }
+
+  return { song: base, tempoBoost: 1, resolvedMusicType: effectiveType };
+}
 
 export type SoundCue =
   | 'jump'
@@ -89,11 +192,33 @@ class SoundManager {
   private loadingBuffers = false;
   private sfxVolume = 0.75;
   private bgmVolume = 0.45;
+  private sfxEnabled = true;
   private bgmEnabled = true;
+  private coinSoundType: CoinSoundOption = 'normal';
+  private musicConsole: MusicConsoleOption = 'map';
+  private musicSet: MusicSetOption = 'map';
   private bgmTimer: number | null = null;
   private bgmTrack: string | null = null;
+  private bgmKey: string | null = null;
   private bgmStep = 0;
   private hurryUp = false;
+  private musicCtx: Required<BgmContext> = {
+    mapSkin: 0,
+    themeNum: 1,
+    setNum: 1,
+    musicType: '',
+    charId: 'mario',
+  };
+  private bgmRequestToken = 0;
+  private activeSongVolume = 100;
+  private gmeLoadPromise: Promise<LibGmeModule | null> | null = null;
+  private gmeModule: LibGmeModule | null = null;
+  private gmeEmuPtr = 0;
+  private gmeRefPtr = 0;
+  private gmePcmPtr = 0;
+  private gmeProcessor: ScriptProcessorNode | null = null;
+  private bgmGainNode: GainNode | null = null;
+  private musicBytesCache = new Map<string, Uint8Array>();
   private activeLoops = new Map<string, { osc?: OscillatorNode; gain?: GainNode; source?: AudioBufferSourceNode }>();
 
   public unlock(): AudioContext | null {
@@ -112,9 +237,62 @@ class SoundManager {
     return this.ctx;
   }
 
+  public setMusicContext(ctx: BgmContext): void {
+    this.musicCtx = {
+      mapSkin: ctx.mapSkin ?? this.musicCtx.mapSkin,
+      themeNum: ctx.themeNum ?? this.musicCtx.themeNum,
+      setNum: ctx.setNum ?? this.musicCtx.setNum,
+      musicType: ctx.musicType ?? '',
+      charId: ctx.charId ?? this.musicCtx.charId,
+    };
+  }
+
+  public setAudioOptions(opts: {
+    sfxEnabled?: boolean;
+    bgmEnabled?: boolean;
+    coinSoundType?: CoinSoundOption;
+    musicConsole?: MusicConsoleOption;
+    musicSet?: MusicSetOption;
+    charId?: CharacterId;
+  }): void {
+    if (opts.sfxEnabled !== undefined) this.sfxEnabled = opts.sfxEnabled;
+    if (opts.bgmEnabled !== undefined) this.bgmEnabled = opts.bgmEnabled;
+    if (opts.coinSoundType !== undefined) this.coinSoundType = opts.coinSoundType;
+    if (opts.musicConsole !== undefined) this.musicConsole = opts.musicConsole;
+    if (opts.musicSet !== undefined) this.musicSet = opts.musicSet;
+    if (opts.charId !== undefined) this.musicCtx.charId = opts.charId;
+    if (!this.bgmEnabled) {
+      this.stopBgm();
+    } else if (this.bgmGainNode && this.ctx) {
+      this.bgmGainNode.gain.setValueAtTime(this.computeEffectiveBgmGain(), this.ctx.currentTime);
+    }
+  }
+
+  private resolveEffectiveMusicSkin(): number {
+    let baseSkin = this.musicCtx.mapSkin;
+    if (this.musicSet === 'character') {
+      baseSkin = CHAR_HOME_SKIN[this.musicCtx.charId] ?? baseSkin;
+    } else if (this.musicSet === 'random') {
+      baseSkin = (this.musicCtx.mapSkin + this.musicCtx.themeNum * 3) % 17;
+    }
+    if (this.musicConsole === 'gb') return 2;
+    if (this.musicConsole === 'snes') return baseSkin === 1 || baseSkin === 4 || baseSkin === 10 || baseSkin === 11 || baseSkin === 13 ? baseSkin : 1;
+    if (this.musicConsole === 'nes') return baseSkin === 2 || baseSkin === 1 || baseSkin === 4 || baseSkin === 10 || baseSkin === 13 ? 0 : baseSkin;
+    if (this.musicConsole === 'character') return CHAR_HOME_SKIN[this.musicCtx.charId] ?? baseSkin;
+    return baseSkin;
+  }
+
+  private computeEffectiveBgmGain(): number {
+    if (!this.bgmEnabled || this.bgmVolume <= 0.01) return 0;
+    return this.bgmVolume * Math.max(0.1, this.activeSongVolume / 100) * 0.75;
+  }
+
   public setVolumes(sfx: number, bgm: number): void {
     this.sfxVolume = Math.max(0, Math.min(1, sfx));
     this.bgmVolume = Math.max(0, Math.min(1, bgm));
+    if (this.bgmGainNode && this.ctx) {
+      this.bgmGainNode.gain.setValueAtTime(this.computeEffectiveBgmGain(), this.ctx.currentTime);
+    }
   }
 
   private async preloadExtractedSfx(): Promise<void> {
@@ -149,7 +327,8 @@ class SoundManager {
   }
 
   public playSound(cue: SoundCue): void {
-    if (this.sfxVolume <= 0.01) return;
+    if (!this.sfxEnabled || this.sfxVolume <= 0.01) return;
+    if (cue === 'coin' && this.coinSoundType === 'off') return;
     const ctx = this.unlock();
     if (!ctx) return;
 
@@ -169,7 +348,8 @@ class SoundManager {
     }
 
     const now = ctx.currentTime;
-    const vol = this.sfxVolume * 0.25;
+    const coinScale = cue === 'coin' && this.coinSoundType === 'quiet' ? 0.35 : 1;
+    const vol = this.sfxVolume * 0.25 * coinScale;
 
     switch (cue) {
       case 'jump':
@@ -360,15 +540,219 @@ class SoundManager {
     }
   }
 
-  public setBgm(track: AreaType | 'star' | 'none', hurry = false): void {
+  private loadLibGme(): Promise<LibGmeModule | null> {
+    if (typeof window === 'undefined') return Promise.resolve(null);
+    if (this.gmeModule) return Promise.resolve(this.gmeModule);
+    if (this.gmeLoadPromise) return this.gmeLoadPromise;
+
+    this.gmeLoadPromise = (async () => {
+      try {
+        const win = window as unknown as { Module?: LibGmeModule };
+        win.Module = win.Module || ({} as LibGmeModule);
+        const modNs = await import('nsf-player/libgme/libgme.js');
+        const mod =
+          win.Module && typeof win.Module.ccall === 'function'
+            ? win.Module
+            : (modNs as unknown as { default?: LibGmeModule }).default || null;
+        if (
+          !mod ||
+          typeof mod.ccall !== 'function' ||
+          typeof mod._malloc !== 'function' ||
+          typeof mod._free !== 'function' ||
+          !mod.HEAP16 ||
+          !mod.HEAPU8
+        ) {
+          return null;
+        }
+        this.gmeModule = mod;
+        return mod;
+      } catch {
+        return null;
+      }
+    })();
+    return this.gmeLoadPromise;
+  }
+
+  public setBgm(track: AreaType | 'star' | 'none' | string, hurry = false, ctx?: BgmContext): void {
+    if (ctx) this.setMusicContext(ctx);
     const normalized = track === 'none' ? null : track;
-    if (this.bgmTrack === normalized && this.hurryUp === hurry && this.bgmTimer !== null) return;
+    if (!normalized || !this.bgmEnabled) {
+      this.stopBgm();
+      return;
+    }
+
+    const effectiveSkin = this.resolveEffectiveMusicSkin();
+    const routedCtx: Required<BgmContext> = { ...this.musicCtx, mapSkin: effectiveSkin };
+    const nextKey = `${normalized}|${hurry ? 1 : 0}|${routedCtx.mapSkin}|${routedCtx.themeNum}|${routedCtx.setNum}|${routedCtx.musicType}`;
+    const hasActiveBgm = this.bgmTimer !== null || this.gmeProcessor !== null;
+    if (this.bgmKey === nextKey && hasActiveBgm) return;
+
     this.stopBgm();
-    if (!normalized || !this.bgmEnabled) return;
     this.bgmTrack = normalized;
+    this.bgmKey = nextKey;
     this.hurryUp = hurry;
     this.bgmStep = 0;
 
+    const token = ++this.bgmRequestToken;
+    const resolved = resolveBgmSongSpec(normalized, hurry, routedCtx);
+    if (resolved && typeof window !== 'undefined') {
+      void this.startGmeBgm(resolved.song, resolved.tempoBoost, resolved.resolvedMusicType, hurry, token);
+      return;
+    }
+
+    this.startSynthBgm(resolved?.resolvedMusicType || normalized, hurry, token);
+  }
+
+  private async startGmeBgm(
+    song: SongSpec,
+    tempoBoost: number,
+    fallbackType: string,
+    hurry: boolean,
+    token: number
+  ): Promise<void> {
+    if (!assets.isReady()) {
+      await assets.ensureLoaded();
+    }
+    if (token !== this.bgmRequestToken) return;
+
+    const manifestEntry = assets.musicManifest?.[song.manifestKey];
+    if (!manifestEntry) {
+      this.startSynthBgm(fallbackType, hurry, token);
+      return;
+    }
+
+    const audioCtx = this.unlock();
+    if (!audioCtx) {
+      this.startSynthBgm(fallbackType, hurry, token);
+      return;
+    }
+
+    let bytes = this.musicBytesCache.get(manifestEntry.url);
+    if (!bytes) {
+      try {
+        const res = await fetch(manifestEntry.url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        bytes = new Uint8Array(await res.arrayBuffer());
+        this.musicBytesCache.set(manifestEntry.url, bytes);
+      } catch {
+        if (token === this.bgmRequestToken) {
+          this.startSynthBgm(fallbackType, hurry, token);
+        }
+        return;
+      }
+    }
+    if (token !== this.bgmRequestToken) return;
+
+    const mod = await this.loadLibGme();
+    if (token !== this.bgmRequestToken) return;
+    if (!mod) {
+      this.startSynthBgm(fallbackType, hurry, token);
+      return;
+    }
+
+    let refPtr = 0;
+    let emuPtr = 0;
+    let pcmPtr = 0;
+    try {
+      refPtr = mod._malloc(4);
+      const dataPtr = mod._malloc(bytes.length);
+      mod.HEAPU8.set(bytes, dataPtr);
+      const errOpen = mod.ccall(
+        'gme_open_data',
+        'number',
+        ['number', 'number', 'number', 'number'],
+        [dataPtr, bytes.length, refPtr, audioCtx.sampleRate]
+      );
+      mod._free(dataPtr);
+      if (errOpen !== 0) {
+        throw new Error(`gme_open_data failed (${errOpen})`);
+      }
+
+      emuPtr = mod.getValue(refPtr, 'i32');
+      if (!emuPtr) {
+        throw new Error('gme_open_data returned null emulator pointer');
+      }
+
+      mod.ccall('gme_ignore_silence', 'number', ['number', 'number'], [emuPtr, 1]);
+      const trackCount = mod.ccall('gme_track_count', 'number', ['number'], [emuPtr]);
+      const rawTrack = song.track > 0 ? song.track - 1 : 0;
+      const trackIdx = Math.min(Math.max(0, trackCount - 1), Math.max(0, rawTrack));
+      const errStart = mod.ccall('gme_start_track', 'number', ['number', 'number'], [emuPtr, trackIdx]);
+      if (errStart !== 0) {
+        throw new Error(`gme_start_track failed (${errStart})`);
+      }
+
+      if (song.start && song.start > 0) {
+        mod.ccall('gme_seek', 'number', ['number', 'number'], [emuPtr, song.start]);
+      }
+      if (tempoBoost !== 1) {
+        mod.ccall('gme_set_tempo', 'number', ['number', 'number'], [emuPtr, tempoBoost]);
+      }
+
+      pcmPtr = mod._malloc(GME_BUFFER_FRAMES * 2 * 2);
+
+      if (token !== this.bgmRequestToken) {
+        mod.ccall('gme_delete', 'number', ['number'], [emuPtr]);
+        mod._free(pcmPtr);
+        mod._free(refPtr);
+        return;
+      }
+
+      this.activeSongVolume = song.volume;
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(this.computeEffectiveBgmGain(), audioCtx.currentTime);
+      gain.connect(audioCtx.destination);
+
+      const proc = audioCtx.createScriptProcessor(GME_BUFFER_FRAMES, 0, 2);
+      proc.onaudioprocess = (ev) => {
+        const outL = ev.outputBuffer.getChannelData(0);
+        const outR = ev.outputBuffer.getChannelData(1);
+        if (token !== this.bgmRequestToken || this.gmeEmuPtr !== emuPtr || !this.gmeModule) {
+          outL.fill(0);
+          outR.fill(0);
+          return;
+        }
+        if (this.gmeModule.ccall('gme_track_ended', 'number', ['number'], [emuPtr]) === 1) {
+          this.gmeModule.ccall('gme_start_track', 'number', ['number', 'number'], [emuPtr, trackIdx]);
+        }
+        const errPlay = this.gmeModule.ccall(
+          'gme_play',
+          'number',
+          ['number', 'number', 'number'],
+          [emuPtr, GME_BUFFER_FRAMES * 2, pcmPtr]
+        );
+        if (errPlay !== 0) {
+          outL.fill(0);
+          outR.fill(0);
+          return;
+        }
+        const heap16 = this.gmeModule.HEAP16;
+        const baseIdx = pcmPtr >> 1;
+        for (let i = 0; i < GME_BUFFER_FRAMES; i++) {
+          const s = baseIdx + i * 2;
+          outL[i] = heap16[s] / 32768;
+          outR[i] = heap16[s + 1] / 32768;
+        }
+      };
+      proc.connect(gain);
+
+      this.gmeRefPtr = refPtr;
+      this.gmeEmuPtr = emuPtr;
+      this.gmePcmPtr = pcmPtr;
+      this.gmeProcessor = proc;
+      this.bgmGainNode = gain;
+    } catch {
+      if (emuPtr) mod.ccall('gme_delete', 'number', ['number'], [emuPtr]);
+      if (pcmPtr) mod._free(pcmPtr);
+      if (refPtr) mod._free(refPtr);
+      if (token === this.bgmRequestToken) {
+        this.startSynthBgm(fallbackType, hurry, token);
+      }
+    }
+  }
+
+  private startSynthBgm(trackKey: string, hurry: boolean, token: number): void {
+    if (token !== this.bgmRequestToken || typeof window === 'undefined') return;
     const melodies: Record<string, number[]> = {
       normal: [659, 659, 0, 659, 0, 523, 659, 0, 784, 0, 0, 0, 392, 0, 0, 0],
       platform: [659, 659, 0, 659, 0, 523, 659, 0, 784, 0, 0, 0, 392, 0, 0, 0],
@@ -378,31 +762,69 @@ class SoundManager {
       pipeBonus: [523, 1046, 440, 880, 466, 932, 0, 0, 349, 698, 294, 587, 311, 622, 0, 0],
       water: [392, 440, 494, 523, 587, 659, 587, 523, 494, 523, 587, 494, 440, 392, 330, 392],
       castle: [330, 349, 392, 349, 330, 311, 330, 392, 294, 330, 349, 330, 294, 277, 294, 349],
+      darkEpic: [392, 0, 466, 523, 0, 466, 392, 349, 330, 0, 392, 466, 0, 392, 330, 294],
       star: [587, 587, 587, 0, 523, 587, 0, 659, 587, 523, 587, 0, 494, 523, 0, 587],
+      STAR: [587, 587, 587, 0, 523, 587, 0, 659, 587, 523, 587, 0, 494, 523, 0, 587],
     };
 
-    const notes = melodies[normalized] || melodies.normal;
-    const baseMs = normalized === 'star' ? 110 : normalized === 'water' ? 210 : 155;
+    const notes = melodies[trackKey] || melodies.normal;
+    const isStar = trackKey === 'star' || trackKey === 'STAR';
+    const baseMs = isStar ? 110 : trackKey === 'water' ? 210 : 155;
     const stepMs = hurry ? Math.round(baseMs * 0.72) : baseMs;
 
     this.bgmTimer = window.setInterval(() => {
+      if (token !== this.bgmRequestToken) return;
       if (!this.ctx || this.ctx.state !== 'running' || this.bgmVolume <= 0.01) return;
       const freq = notes[this.bgmStep % notes.length];
       this.bgmStep++;
       if (freq > 0) {
         const vol = this.bgmVolume * 0.08;
-        const type: OscillatorType = normalized === 'water' ? 'triangle' : normalized === 'castle' ? 'sawtooth' : 'square';
-        this.tone(this.ctx, this.ctx.currentTime, freq, stepMs / 1000 * 0.82, type, vol);
+        const type: OscillatorType =
+          trackKey === 'water' ? 'triangle' : trackKey === 'castle' ? 'sawtooth' : 'square';
+        this.tone(this.ctx, this.ctx.currentTime, freq, (stepMs / 1000) * 0.82, type, vol);
       }
     }, stepMs);
   }
 
   public stopBgm(): void {
+    this.bgmRequestToken++;
     if (this.bgmTimer !== null) {
       clearInterval(this.bgmTimer);
       this.bgmTimer = null;
     }
+    if (this.gmeProcessor) {
+      this.gmeProcessor.onaudioprocess = null;
+      try {
+        this.gmeProcessor.disconnect();
+      } catch {
+        // ignore disconnect errors
+      }
+      this.gmeProcessor = null;
+    }
+    if (this.bgmGainNode) {
+      try {
+        this.bgmGainNode.disconnect();
+      } catch {
+        // ignore disconnect errors
+      }
+      this.bgmGainNode = null;
+    }
+    if (this.gmeModule) {
+      if (this.gmeEmuPtr) {
+        this.gmeModule.ccall('gme_delete', 'number', ['number'], [this.gmeEmuPtr]);
+        this.gmeEmuPtr = 0;
+      }
+      if (this.gmePcmPtr) {
+        this.gmeModule._free(this.gmePcmPtr);
+        this.gmePcmPtr = 0;
+      }
+      if (this.gmeRefPtr) {
+        this.gmeModule._free(this.gmeRefPtr);
+        this.gmeRefPtr = 0;
+      }
+    }
     this.bgmTrack = null;
+    this.bgmKey = null;
   }
 
   private tone(

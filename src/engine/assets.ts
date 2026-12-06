@@ -5,6 +5,15 @@
 
 import { CharacterId } from '../types';
 import { CHAR_META } from '../data/catalog';
+import { decodePngRgba, DecodedRgbaImage, rgbaToCanvas } from './pngDecode';
+import {
+  applyGameBoyPaletteToBuffer,
+  buildCharWorkingBuffer,
+  buildMainWorkingBuffer,
+  buildThemeWorkingBuffer,
+  ParsedPaletteSheet,
+  parsePaletteSheet,
+} from './paletteSheet';
 
 export interface SpriteLayer {
   name?: string;
@@ -39,6 +48,17 @@ export interface SpriteFrame {
 export interface SpriteClipDef {
   labels: Record<string, number>;
   frames: SpriteFrame[];
+}
+
+export interface ModMetadata {
+  sourceArchive: string;
+  detectedVersion: string;
+  isModArchive: boolean;
+  xmlSources: Record<string, string>;
+  bmdSkinIndices: Record<string, number[]>;
+  sfxCount: number;
+  musicCount: number;
+  clipCount: number;
 }
 
 export interface AssetsManifest {
@@ -232,6 +252,13 @@ export interface SfxEntry {
   samples: number;
 }
 
+export interface MusicEntry {
+  url: string;
+  format: string;
+  symbol: string;
+  bytes: number;
+}
+
 export interface CampaignLevelIndexItem {
   id: string;
   time: number;
@@ -264,18 +291,6 @@ const CID_TO_CATEGORY: Record<number, 'samus' | 'megaman' | 'link' | 'enemy' | '
   218: 'bill',
 };
 
-// Palette marker colors from AS3 Palette.as
-const COL_STANDARD_PALETTE = 0xffff00ff;
-const COL_NEW_REGULAR = 0xffffff00;
-const COL_NEW_ROW = 0xffff0000;
-const COL_NEW_FLASH = 0xff00ff00;
-
-interface ParsedPaletteTable {
-  width: number;
-  height: number;
-  data: Uint8ClampedArray;
-}
-
 export type AssetLoadStatus = 'idle' | 'loading' | 'ready' | 'missing';
 
 class AssetRegistry {
@@ -283,6 +298,8 @@ class AssetRegistry {
   public spritesManifest: Record<string, SpriteClipDef> | null = null;
   public campaignsIndex: CampaignsIndex | null = null;
   public sfxManifest: Record<string, SfxEntry> | null = null;
+  public musicManifest: Record<string, MusicEntry> | null = null;
+  public modMetadata: ModMetadata | null = null;
 
   private loaded = false;
   private status: AssetLoadStatus = 'idle';
@@ -292,7 +309,9 @@ class AssetRegistry {
 
   private imageCache = new Map<string, HTMLImageElement>();
   private imagePromises = new Map<string, Promise<HTMLImageElement | null>>();
-  private palettePixels = new Map<string, ParsedPaletteTable>();
+  private decodedPngCache = new Map<string, DecodedRgbaImage>();
+  private decodedPngPromises = new Map<string, Promise<DecodedRgbaImage | null>>();
+  private parsedPaletteCache = new Map<string, ParsedPaletteSheet>();
   private recolorCache = new Map<string, HTMLCanvasElement>();
 
   public isReady(): boolean {
@@ -349,11 +368,19 @@ class AssetRegistry {
         const [amJson, smJson, ciJson, sfxJson] = await Promise.all(
           responses.map((r) => r.json())
         );
+        const musicJson = await fetch('/assets/extracted/music-manifest.json')
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null);
+        const modJson = await fetch('/assets/extracted/mod-metadata.json')
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null);
 
         this.assetsManifest = amJson;
         this.spritesManifest = smJson;
         this.campaignsIndex = ciJson;
         this.sfxManifest = sfxJson;
+        this.musicManifest = musicJson;
+        this.modMetadata = modJson;
         this.loaded = true;
         this.status = 'ready';
 
@@ -369,7 +396,19 @@ class AssetRegistry {
           this.assetsManifest?.logo,
           this.assetsManifest?.spritesheetsByCid?.['127']?.url,
         ].filter(Boolean) as string[];
-        await Promise.all(warmUrls.map((u) => this.loadImage(u)));
+        const rawWarmUrls = [
+          this.assetsManifest?.bmd?.Map000,
+          this.assetsManifest?.bmd?.theme_000,
+          this.assetsManifest?.bmd?.Enemy000,
+          this.assetsManifest?.bmd?.Interface000,
+          this.assetsManifest?.bmd?.palette_000,
+          this.assetsManifest?.bmd?.Mario000,
+          this.assetsManifest?.bmd?.mario_palette,
+        ].filter(Boolean) as string[];
+        await Promise.all([
+          ...warmUrls.map((u) => this.loadImage(u)),
+          ...rawWarmUrls.map((u) => this.loadDecodedPng(u)),
+        ]);
         this.notify();
       } catch (err) {
         this.loaded = false;
@@ -416,143 +455,91 @@ class AssetRegistry {
     return null;
   }
 
-  private getPalettePixels(url: string | undefined): ParsedPaletteTable | null {
+  public loadDecodedPng(url: string): Promise<DecodedRgbaImage | null> {
+    const existing = this.decodedPngCache.get(url);
+    if (existing) return Promise.resolve(existing);
+
+    const pending = this.decodedPngPromises.get(url);
+    if (pending) return pending;
+
+    const p = (async () => {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        const buf = await res.arrayBuffer();
+        const decoded = decodePngRgba(new Uint8Array(buf));
+        this.decodedPngCache.set(url, decoded);
+        this.notify();
+        return decoded;
+      } catch {
+        return null;
+      }
+    })();
+    this.decodedPngPromises.set(url, p);
+    return p;
+  }
+
+  public getDecodedPngSync(url: string | undefined): DecodedRgbaImage | null {
     if (!url) return null;
-    const cached = this.palettePixels.get(url);
+    const cached = this.decodedPngCache.get(url);
     if (cached) return cached;
-    const img = this.getImageSync(url);
-    if (!img) return null;
-    const canvas = document.createElement('canvas');
-    canvas.width = img.naturalWidth;
-    canvas.height = img.naturalHeight;
-    const ctx = canvas.getContext('2d')!;
-    ctx.drawImage(img, 0, 0);
-    const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-    const parsed = { width: canvas.width, height: canvas.height, data };
-    this.palettePixels.set(url, parsed);
+    void this.loadDecodedPng(url);
+    return null;
+  }
+
+  public getInterfaceUrl(interfaceSkin: number): string | undefined {
+    const bmd = this.assetsManifest?.bmd;
+    if (!bmd) return this.assetsManifest?.spritesheetsByCid?.['127']?.url;
+    const pad3 = String(Math.max(0, interfaceSkin)).padStart(3, '0');
+    return bmd[`Interface${pad3}`] || bmd.Interface000;
+  }
+
+  public getRawInterfacePngSync(interfaceSkin: number): DecodedRgbaImage | null {
+    return this.getDecodedPngSync(this.getInterfaceUrl(interfaceSkin));
+  }
+
+  public getParsedMainPaletteSync(skinNum: number): ParsedPaletteSheet | null {
+    const bmd = this.assetsManifest?.bmd;
+    if (!bmd) return null;
+    const pad3 = String(Math.max(0, skinNum)).padStart(3, '0');
+    const url = bmd[`palette_${pad3}`] || bmd.palette_000;
+    return this.getParsedPalette(url, true);
+  }
+
+  public preloadInterfaceSkin(interfaceSkin: number): void {
+    const bmd = this.assetsManifest?.bmd;
+    if (!bmd) return;
+    const pad3 = String(Math.max(0, interfaceSkin)).padStart(3, '0');
+    const iUrl = bmd[`Interface${pad3}`] || bmd.Interface000;
+    const pUrl = bmd[`palette_${pad3}`] || bmd.palette_000;
+    if (iUrl) {
+      void this.loadImage(iUrl);
+      void this.loadDecodedPng(iUrl);
+    }
+    if (pUrl) {
+      void this.loadDecodedPng(pUrl);
+    }
+  }
+
+  public preloadAllBaseCharacterSheets(): void {
+    const bmd = this.assetsManifest?.bmd;
+    if (!bmd) return;
+    for (const prefix of ['Mario', 'Luigi', 'Link', 'Samus', 'Simon', 'Bill', 'Ryu', 'Sophia', 'MegaMan', 'Bass']) {
+      const url = bmd[`${prefix}000`];
+      if (url) void this.loadImage(url);
+    }
+  }
+
+  private getParsedPalette(url: string | undefined, isMain: boolean): ParsedPaletteSheet | null {
+    if (!url) return null;
+    const cacheKey = `${url}|${isMain ? 1 : 0}`;
+    const cached = this.parsedPaletteCache.get(cacheKey);
+    if (cached) return cached;
+    const decoded = this.getDecodedPngSync(url);
+    if (!decoded) return null;
+    const parsed = parsePaletteSheet(decoded, isMain);
+    this.parsedPaletteCache.set(cacheKey, parsed);
     return parsed;
-  }
-
-  private readArgb(table: ParsedPaletteTable, x: number, y: number): number {
-    if (x < 0 || y < 0 || x >= table.width || y >= table.height) return 0;
-    const i = (y * table.width + x) * 4;
-    const a = table.data[i + 3];
-    if (a === 0) return 0;
-    return ((a << 24) | (table.data[i] << 16) | (table.data[i + 1] << 8) | table.data[i + 2]) >>> 0;
-  }
-
-  /**
-   * Build an exact color replacement map (rgb32 -> [r,g,b]) from an extracted SMBC palette sheet.
-   */
-  private buildMainColorMap(
-    paletteSkinNum: number,
-    themeType: 0 | 1 | 2, // 0=MAP, 1=ENEMY, 2=INTERFACE
-    themeCol: number, // 0-indexed column (theme - 1)
-    setRow: number // 0-indexed row
-  ): Map<number, [number, number, number]> {
-    const out = new Map<number, [number, number, number]>();
-    if (!this.assetsManifest) return out;
-    const pad3 = String(paletteSkinNum).padStart(3, '0');
-    const url = this.assetsManifest.bmd[`palette_${pad3}`] || this.assetsManifest.bmd.palette_000;
-    const table = this.getPalettePixels(url);
-    if (!table) return out;
-
-    const TYPE_WIDTH = 21;
-    const TYPE_COL_WIDTH = 1;
-    const THEME_BORDER = 1;
-    const NUM_TYPES = 3;
-    const SET_HEIGHT = 99;
-    const SPACE_BTW_SETS = 1;
-    const themeBlockWidth = NUM_TYPES * TYPE_WIDTH + NUM_TYPES * TYPE_COL_WIDTH + THEME_BORDER * 2;
-    const numCols = Math.max(1, Math.round(table.width / themeBlockWidth));
-    const numRows = Math.max(1, Math.round(table.height / (SET_HEIGHT + SPACE_BTW_SETS)));
-
-    const safeCol = Math.max(0, Math.min(numCols - 1, themeCol));
-    const safeRow = Math.max(0, Math.min(numRows - 1, setRow));
-
-    const getX = (col: number) => {
-      const colOfs = col === 0 ? 1 : col * themeBlockWidth + 1;
-      const typeOfs = themeType * TYPE_WIDTH + (themeType * TYPE_COL_WIDTH + 1);
-      return colOfs + typeOfs;
-    };
-
-    const srcX = getX(0);
-    const dstX = getX(safeCol);
-
-    const startItem = themeType === 0 ? 40 : 1;
-    for (let itemNum = startItem; itemNum <= 85; itemNum++) {
-      const srcY = itemNum; // row 0 standard
-      const dstY = itemNum + (SET_HEIGHT + SPACE_BTW_SETS) * safeRow;
-      const srcMarker = this.readArgb(table, srcX, srcY);
-      const dstMarker = this.readArgb(table, dstX, dstY);
-      if (srcMarker === 0 || dstMarker === 0) continue;
-      if (dstMarker !== COL_NEW_ROW && dstMarker !== COL_NEW_REGULAR && dstMarker !== COL_NEW_FLASH) {
-        continue;
-      }
-      for (let i = 1; i < TYPE_WIDTH; i++) {
-        const inCol = this.readArgb(table, srcX + i, srcY);
-        const outCol = this.readArgb(table, dstX + i, dstY);
-        if (inCol === 0 || outCol === 0) break;
-        if (inCol !== outCol) {
-          out.set(inCol & 0xffffff, [(outCol >> 16) & 255, (outCol >> 8) & 255, outCol & 255]);
-        }
-      }
-    }
-    return out;
-  }
-
-  private buildCharColorMap(
-    charId: CharacterId,
-    skinNum: number,
-    variantCol: number // 0 = base, 1 = power/fire/varia, 2+ = charge/star
-  ): Map<number, [number, number, number]> {
-    const out = new Map<number, [number, number, number]>();
-    if (!this.assetsManifest || variantCol <= 0) return out;
-
-    const palName =
-      charId === 'megaman'
-        ? 'megaMan_palette'
-        : `${charId}_palette`;
-    const url = this.assetsManifest.bmd[palName];
-    const table = this.getPalettePixels(url);
-    if (!table) return out;
-
-    const TYPE_WIDTH = 21;
-    const TYPE_COL_WIDTH = 1;
-    const THEME_BORDER = 1;
-    const themeBlockWidth = TYPE_WIDTH + TYPE_COL_WIDTH + THEME_BORDER * 2;
-    const numCols = Math.max(1, Math.round(table.width / themeBlockWidth));
-    const numRows = Math.max(1, Math.round(table.height / 100));
-    const safeRow = Math.max(0, Math.min(numRows - 1, skinNum));
-    const safeCol = Math.max(0, Math.min(numCols - 1, variantCol));
-
-    const getX = (col: number) => (col === 0 ? 1 : col * themeBlockWidth + 1) + 1;
-    const srcX = getX(0);
-    const dstX = getX(safeCol);
-
-    for (let itemNum = 1; itemNum <= 15; itemNum++) {
-      const y = itemNum + 100 * safeRow;
-      const srcMarker = this.readArgb(table, srcX, y);
-      const dstMarker = this.readArgb(table, dstX, y);
-      if (srcMarker === 0 || dstMarker === 0) continue;
-      if (
-        dstMarker !== COL_NEW_ROW &&
-        dstMarker !== COL_NEW_REGULAR &&
-        dstMarker !== COL_NEW_FLASH &&
-        dstMarker !== COL_STANDARD_PALETTE
-      ) {
-        continue;
-      }
-      for (let i = 1; i < TYPE_WIDTH; i++) {
-        const inCol = this.readArgb(table, srcX + i, y);
-        const outCol = this.readArgb(table, dstX + i, y);
-        if (inCol === 0 || outCol === 0) break;
-        if (inCol !== outCol) {
-          out.set(inCol & 0xffffff, [(outCol >> 16) & 255, (outCol >> 8) & 255, outCol & 255]);
-        }
-      }
-    }
-    return out;
   }
 
   public getSheetUrlForCategory(
@@ -576,7 +563,8 @@ class AssetRegistry {
       return bmd[`theme_${pad3(mapSkin)}`] || bmd.theme_000;
     }
     if (category === 'enemy') {
-      const es = enemySkin < 0 ? mapSkin : enemySkin;
+      const rawEs = enemySkin < 0 ? mapSkin : enemySkin;
+      const es = rawEs === 11 ? 1 : rawEs;
       return bmd[`Enemy${pad3(es)}`] || bmd.Enemy000;
     }
     if (category === 'interface') {
@@ -649,13 +637,15 @@ class AssetRegistry {
       category === 'sophia';
 
     const variantCol = params.charVariantCol || 0;
+    const needsThemeRecolor =
+      category === 'theme' && (params.themeNum > 1 || params.setNum > 1);
     const needsMainRecolor =
       (category === 'map' || category === 'enemy' || category === 'interface') &&
       (params.themeNum > 1 || params.setNum > 1);
     const needsCharRecolor = isChar && variantCol > 0;
     const needsGb = Boolean(params.gameBoyFilter);
 
-    if (!needsMainRecolor && !needsCharRecolor && !needsGb) {
+    if (!needsThemeRecolor && !needsMainRecolor && !needsCharRecolor && !needsGb) {
       return img;
     }
 
@@ -663,68 +653,69 @@ class AssetRegistry {
     const existing = this.recolorCache.get(cacheKey);
     if (existing) return existing;
 
-    let colorMap = new Map<number, [number, number, number]>();
-    if (needsCharRecolor) {
-      colorMap = this.buildCharColorMap(params.charId, params.charSkin, variantCol);
-    } else if (needsMainRecolor) {
-      const effectiveSkin =
+    const srcDecoded = this.getDecodedPngSync(baseUrl);
+    if (!srcDecoded) return img;
+
+    let palSheet: ParsedPaletteSheet | null = null;
+    if (needsThemeRecolor || needsMainRecolor) {
+      const rawSkin =
         category === 'enemy' && params.enemySkin >= 0
           ? params.enemySkin
-          : category === 'interface' && params.interfaceSkin >= 0
-            ? params.interfaceSkin
-            : params.mapSkin;
-      const tType = category === 'enemy' ? 1 : category === 'interface' ? 2 : 0;
-      // Only create cache entry once palette image is loaded
+          : category === 'enemy'
+            ? params.mapSkin
+            : category === 'interface' && params.interfaceSkin >= 0
+              ? params.interfaceSkin
+              : params.mapSkin;
+      const effectiveSkin = category === 'enemy' && rawSkin === 11 ? 1 : rawSkin;
       const pad3 = String(effectiveSkin).padStart(3, '0');
-      const palUrl = this.assetsManifest?.bmd[`palette_${pad3}`] || this.assetsManifest?.bmd.palette_000;
-      if (!this.getImageSync(palUrl)) return img;
-      colorMap = this.buildMainColorMap(effectiveSkin, tType, params.themeNum - 1, Math.max(0, params.setNum - 1));
-    }
-
-    if (colorMap.size === 0 && !needsGb) {
-      return img;
-    }
-
-    const canvas = document.createElement('canvas');
-    canvas.width = img.naturalWidth;
-    canvas.height = img.naturalHeight;
-    const ctx = canvas.getContext('2d')!;
-    ctx.drawImage(img, 0, 0);
-    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const d = imgData.data;
-
-    for (let i = 0; i < d.length; i += 4) {
-      if (d[i + 3] === 0) continue;
-      const key = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
-      const rep = colorMap.get(key);
-      if (rep) {
-        d[i] = rep[0];
-        d[i + 1] = rep[1];
-        d[i + 2] = rep[2];
+      const palUrl =
+        this.assetsManifest?.bmd[`palette_${pad3}`] || this.assetsManifest?.bmd.palette_000;
+      if (palUrl) {
+        palSheet = this.getParsedPalette(palUrl, true);
+        if (!palSheet) return img;
       }
+    } else if (needsCharRecolor) {
+      const bmd = this.assetsManifest?.bmd;
+      let palKey = `${params.charId}_palette`;
+      if (params.charId === 'megaman') palKey = 'megaMan_palette';
+      else if (params.charId === 'luigi') {
+        palKey = bmd?.luigi_palette ? 'luigi_palette' : 'mario_palette';
+      } else if (params.charId === 'bass') {
+        palKey = bmd?.bass_palette ? 'bass_palette' : 'megaMan_palette';
+      }
+      const palUrl = bmd?.[palKey];
+      if (palUrl) {
+        palSheet = this.getParsedPalette(palUrl, false);
+        if (!palSheet) return img;
+      }
+    }
+
+    let working: DecodedRgbaImage;
+    if (category === 'theme') {
+      working = buildThemeWorkingBuffer(srcDecoded, palSheet, params.themeNum, params.setNum, needsGb);
+    } else if (category === 'map' || category === 'enemy' || category === 'interface') {
+      working = buildMainWorkingBuffer(srcDecoded, category, palSheet, params.themeNum, params.setNum, needsGb);
+    } else if (isChar) {
+      const charRectKey = params.charId === 'megaman' ? 'megaMan' : params.charId;
+      working = buildCharWorkingBuffer(
+        srcDecoded,
+        charRectKey,
+        palSheet,
+        params.charSkin,
+        variantCol,
+        undefined,
+        needsGb
+      );
+    } else {
+      const copy = new Uint8ClampedArray(srcDecoded.data.length);
+      copy.set(srcDecoded.data);
       if (needsGb) {
-        const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-        if (lum < 64) {
-          d[i] = 15;
-          d[i + 1] = 56;
-          d[i + 2] = 15;
-        } else if (lum < 128) {
-          d[i] = 48;
-          d[i + 1] = 98;
-          d[i + 2] = 48;
-        } else if (lum < 192) {
-          d[i] = 139;
-          d[i + 1] = 172;
-          d[i + 2] = 15;
-        } else {
-          d[i] = 202;
-          d[i + 1] = 220;
-          d[i + 2] = 159;
-        }
+        applyGameBoyPaletteToBuffer(copy);
       }
+      working = { width: srcDecoded.width, height: srcDecoded.height, data: copy };
     }
-    ctx.putImageData(imgData, 0, 0);
-    // Keep cache bounded
+
+    const canvas = rgbaToCanvas(working);
     if (this.recolorCache.size > 160) {
       const firstKey = this.recolorCache.keys().next().value;
       if (firstKey) this.recolorCache.delete(firstKey);
@@ -781,7 +772,6 @@ class AssetRegistry {
       themeNum: number;
       setNum: number;
       gameBoyFilter?: boolean;
-      themeTileOffset?: boolean;
       overrideSubClipFrames?: Record<string, string | number>;
       hiddenSubClips?: string[];
       hasFeather?: boolean;
@@ -840,19 +830,7 @@ class AssetRegistry {
       const sheetW = sheet instanceof HTMLImageElement ? sheet.naturalWidth : sheet.width;
       const sheetH = sheet instanceof HTMLImageElement ? sheet.naturalHeight : sheet.height;
 
-      let [ux, uy, uw, uh] = layer.uv;
-
-      // For GroundTheme / SceneryTheme (cid 163), apply theme offset inside theme_NNN.png when within theme 1
-      if (opts.themeTileOffset && layer.bmpCid === 163 && opts.themeNum > 1) {
-        const colIdx = (opts.themeNum - 1) % 4;
-        const rowIdx = Math.floor((opts.themeNum - 1) / 4);
-        const candX = ux + colIdx * 221;
-        const candY = uy + rowIdx * 238;
-        if (candX + uw <= sheetW && candY + uh <= sheetH) {
-          ux = candX;
-          uy = candY;
-        }
-      }
+      const [ux, uy, uw, uh] = layer.uv;
 
       if (ux < 0 || uy < 0 || ux + uw > sheetW || uy + uh > sheetH) continue;
 

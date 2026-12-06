@@ -1,0 +1,4472 @@
+{
+  "skins": {
+    "0": {
+      "gameClass": "GameSuperMarioBros",
+      "overridableMusicTypes": [
+        "normal",
+        "cheepCheep",
+        "platform"
+      ],
+      "typePlayList": {
+        "castle": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 5,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 13,
+            "volume": 60
+          }
+        },
+        "cheepCheep": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 1,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 10,
+            "volume": 60
+          }
+        },
+        "coinHeaven": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 7,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 14,
+            "volume": 60
+          }
+        },
+        "intro": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 8,
+          "volume": 60
+        },
+        "normal": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 1,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 10,
+            "volume": 60
+          }
+        },
+        "pipeBonus": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 3,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 12,
+            "volume": 60
+          }
+        },
+        "platform": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 1,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 10,
+            "volume": 60
+          }
+        },
+        "underGround": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 3,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 12,
+            "volume": 60
+          }
+        },
+        "water": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 2,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 11,
+            "volume": 60
+          }
+        },
+        "darkEpic": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 1,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 10,
+            "volume": 60
+          }
+        },
+        "BOSS": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 5,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 13,
+            "volume": 60
+          }
+        },
+        "CHAR_SEL": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 21,
+          "volume": 60
+        },
+        "INTRO_LEVEL": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 8,
+          "volume": 60
+        },
+        "CREDITS": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 17,
+          "volume": 60
+        },
+        "DIE": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 15,
+          "volume": 60
+        },
+        "FINAL_BOSS": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 5,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 13,
+            "volume": 60
+          }
+        },
+        "GAME_OVER": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 16,
+          "volume": 60
+        },
+        "HURRY": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 10,
+          "volume": 60
+        },
+        "STAR": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 7,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 14,
+            "volume": 60
+          }
+        },
+        "TITLE_SCREEN": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 1,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 10,
+            "volume": 60
+          }
+        },
+        "WIN": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 4,
+          "volume": 60
+        },
+        "WIN_CASTLE": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 6,
+          "volume": 60
+        }
+      },
+      "themePlayList": {}
+    },
+    "1": {
+      "gameClass": "GameSuperMarioBrosSnes",
+      "overridableMusicTypes": [],
+      "typePlayList": {
+        "castle": {
+          "manifestKey": "GameSuperMarioBrosSnes_CastleData",
+          "track": -1,
+          "volume": 80,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBrosSnes_CastleFastData",
+            "track": -1,
+            "volume": 80
+          }
+        },
+        "cheepCheep": {
+          "manifestKey": "GameSuperMarioBrosSnes_OverworldData",
+          "track": -1,
+          "volume": 80,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBrosSnes_OverworldFastData",
+            "track": -1,
+            "volume": 80
+          }
+        },
+        "coinHeaven": {
+          "manifestKey": "GameSuperMarioBrosSnes_BonusData",
+          "track": -1,
+          "volume": 80,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBrosSnes_BonusFastData",
+            "track": -1,
+            "volume": 80
+          }
+        },
+        "intro": {
+          "manifestKey": "GameSuperMarioBrosSnes_IntroLevelData",
+          "track": -1,
+          "volume": 80
+        },
+        "normal": {
+          "manifestKey": "GameSuperMarioBrosSnes_OverworldData",
+          "track": -1,
+          "volume": 80,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBrosSnes_OverworldFastData",
+            "track": -1,
+            "volume": 80
+          }
+        },
+        "pipeBonus": {
+          "manifestKey": "GameSuperMarioBrosSnes_BonusData",
+          "track": -1,
+          "volume": 80,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBrosSnes_BonusFastData",
+            "track": -1,
+            "volume": 80
+          }
+        },
+        "platform": {
+          "manifestKey": "GameSuperMarioBrosSnes_OverworldData",
+          "track": -1,
+          "volume": 80,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBrosSnes_OverworldFastData",
+            "track": -1,
+            "volume": 80
+          }
+        },
+        "underGround": {
+          "manifestKey": "GameSuperMarioBrosSnes_UnderGroundData",
+          "track": -1,
+          "volume": 80,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBrosSnes_UndergroundFastData",
+            "track": -1,
+            "volume": 80
+          }
+        },
+        "water": {
+          "manifestKey": "GameSuperMarioBrosSnes_WaterData",
+          "track": -1,
+          "volume": 80,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBrosSnes_WaterFastData",
+            "track": -1,
+            "volume": 80
+          }
+        },
+        "darkEpic": {
+          "manifestKey": "GameSuperMarioBrosSnes_OverworldData",
+          "track": -1,
+          "volume": 80,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBrosSnes_OverworldFastData",
+            "track": -1,
+            "volume": 80
+          }
+        },
+        "BOSS": {
+          "manifestKey": "GameSuperMarioBrosSnes_KingBowserData",
+          "track": -1,
+          "volume": 80,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBrosSnes_KingBowserFastData",
+            "track": -1,
+            "volume": 80
+          }
+        },
+        "CHAR_SEL": {
+          "manifestKey": "GameSuperMarioBrosSnes_GameSelect",
+          "track": -1,
+          "volume": 80
+        },
+        "INTRO_LEVEL": {
+          "manifestKey": "GameSuperMarioBrosSnes_IntroLevelData",
+          "track": -1,
+          "volume": 80
+        },
+        "CREDITS": {
+          "manifestKey": "GameSuperMarioBrosSnes_EndingData",
+          "track": -1,
+          "volume": 80
+        },
+        "DIE": {
+          "manifestKey": "GameSuperMarioBrosSnes_DieData",
+          "track": -1,
+          "volume": 80
+        },
+        "FINAL_BOSS": {
+          "manifestKey": "GameSuperMarioBrosSnes_LastBattleData",
+          "track": -1,
+          "volume": 80,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBrosSnes_LastBattleFastData",
+            "track": -1,
+            "volume": 80
+          }
+        },
+        "GAME_OVER": {
+          "manifestKey": "GameSuperMarioBrosSnes_GameOverData",
+          "track": -1,
+          "volume": 80
+        },
+        "HURRY": {
+          "manifestKey": "GameSuperMarioBrosSnes_OverworldFastData",
+          "track": -1,
+          "volume": 80
+        },
+        "STAR": {
+          "manifestKey": "GameSuperMarioBrosSnes_Invincible",
+          "track": -1,
+          "volume": 80,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBrosSnes_InvincibleFastData",
+            "track": -1,
+            "volume": 80
+          }
+        },
+        "TITLE_SCREEN": {
+          "manifestKey": "GameSuperMarioBrosSnes_TitleData",
+          "track": -1,
+          "volume": 80
+        },
+        "WIN": {
+          "manifestKey": "GameSuperMarioBrosSnes_CourseClear",
+          "track": -1,
+          "volume": 80
+        },
+        "WIN_CASTLE": {
+          "manifestKey": "GameSuperMarioBrosSnes_WinCastleData",
+          "track": -1,
+          "volume": 80
+        }
+      },
+      "themePlayList": {
+        "5:2": {
+          "water": {
+            "manifestKey": "GameSuperMarioBrosSnes_CastleData",
+            "track": -1,
+            "volume": 80,
+            "hurry": {
+              "manifestKey": "GameSuperMarioBrosSnes_CastleFastData",
+              "track": -1,
+              "volume": 80
+            }
+          }
+        }
+      }
+    },
+    "2": {
+      "gameClass": "GameSuperMarioLand2",
+      "overridableMusicTypes": [
+        "normal"
+      ],
+      "typePlayList": {
+        "castle": {
+          "manifestKey": "GameSuperMarioLand2_Gbs",
+          "track": 11,
+          "volume": 60
+        },
+        "cheepCheep": {
+          "manifestKey": "GameSuperMarioLand2_Gbs",
+          "track": 20,
+          "volume": 60
+        },
+        "coinHeaven": {
+          "manifestKey": "GameSuperMarioLand2_Gbs",
+          "track": 19,
+          "volume": 60
+        },
+        "intro": {
+          "manifestKey": "GameSuperMarioLand2_Gbs",
+          "track": 6,
+          "volume": 60
+        },
+        "normal": {
+          "manifestKey": "GameSuperMarioLand2_Gbs",
+          "track": 1,
+          "volume": 60
+        },
+        "pipeBonus": {
+          "manifestKey": "GameSuperMarioLand2_Gbs",
+          "track": 40,
+          "volume": 60
+        },
+        "platform": {
+          "manifestKey": "GameSuperMarioLand2_Gbs",
+          "track": 20,
+          "volume": 60
+        },
+        "underGround": {
+          "manifestKey": "GameSuperMarioLand2_Gbs",
+          "track": 31,
+          "volume": 60
+        },
+        "water": {
+          "manifestKey": "GameSuperMarioLand2_Gbs",
+          "track": 23,
+          "volume": 60
+        },
+        "darkEpic": {
+          "manifestKey": "GameSuperMarioLand2_Gbs",
+          "track": 29,
+          "volume": 60
+        },
+        "BOSS": {
+          "manifestKey": "GameSuperMarioLand2_Gbs",
+          "track": 32,
+          "volume": 60
+        },
+        "CHAR_SEL": {
+          "manifestKey": "GameSuperMarioLand2_Gbs",
+          "track": 13,
+          "volume": 80
+        },
+        "INTRO_LEVEL": {
+          "manifestKey": "GameSuperMarioLand2_Gbs",
+          "track": 61,
+          "volume": 60
+        },
+        "CREDITS": {
+          "manifestKey": "GameSuperMarioLand2_Gbs",
+          "track": 24,
+          "volume": 60,
+          "start": 45
+        },
+        "DIE": {
+          "manifestKey": "GameSuperMarioLand2_Gbs",
+          "track": 2,
+          "volume": 60
+        },
+        "FINAL_BOSS": {
+          "manifestKey": "GameSuperMarioLand2_Gbs",
+          "track": 33,
+          "volume": 60
+        },
+        "GAME_OVER": {
+          "manifestKey": "GameSuperMarioLand2_Gbs",
+          "track": 7,
+          "volume": 60
+        },
+        "HURRY": {
+          "manifestKey": "GameSuperMarioLand2_Gbs",
+          "track": 38,
+          "volume": 60
+        },
+        "STAR": {
+          "manifestKey": "GameSuperMarioLand2_Gbs",
+          "track": 4,
+          "volume": 60
+        },
+        "TITLE_SCREEN": {
+          "manifestKey": "GameSuperMarioLand2_Gbs",
+          "track": 1,
+          "volume": 60
+        },
+        "WIN": {
+          "manifestKey": "GameSuperMarioLand2_Gbs",
+          "track": 3,
+          "volume": 60
+        },
+        "WIN_CASTLE": {
+          "manifestKey": "GameSuperMarioLand2_Gbs",
+          "track": 12,
+          "volume": 60
+        }
+      },
+      "themePlayList": {
+        "7:1": {
+          "normal": {
+            "manifestKey": "GameSuperMarioLand2_Gbs",
+            "track": 17,
+            "volume": 60
+          },
+          "platform": {
+            "manifestKey": "GameSuperMarioLand2_Gbs",
+            "track": 17,
+            "volume": 60
+          }
+        },
+        "1:3": {
+          "normal": {
+            "manifestKey": "GameSuperMarioLand2_Gbs",
+            "track": 29,
+            "volume": 60
+          },
+          "platform": {
+            "manifestKey": "GameSuperMarioLand2_Gbs",
+            "track": 29,
+            "volume": 60
+          }
+        },
+        "1:4": {
+          "normal": {
+            "manifestKey": "GameSuperMarioLand2_Gbs",
+            "track": 29,
+            "volume": 60
+          },
+          "platform": {
+            "manifestKey": "GameSuperMarioLand2_Gbs",
+            "track": 29,
+            "volume": 60
+          }
+        },
+        "6:1": {
+          "normal": {
+            "manifestKey": "GameSuperMarioLand2_Gbs",
+            "track": 29,
+            "volume": 60
+          },
+          "platform": {
+            "manifestKey": "GameSuperMarioLand2_Gbs",
+            "track": 29,
+            "volume": 60
+          }
+        },
+        "9:1": {
+          "normal": {
+            "manifestKey": "GameSuperMarioLand2_Gbs",
+            "track": 23,
+            "volume": 60
+          }
+        },
+        "11:1": {
+          "normal": {
+            "manifestKey": "GameSuperMarioLand2_Gbs",
+            "track": 23,
+            "volume": 60
+          }
+        },
+        "3:2": {
+          "water": {
+            "manifestKey": "GameSuperMarioLand2_Gbs",
+            "track": 11,
+            "volume": 60
+          }
+        }
+      }
+    },
+    "3": {
+      "gameClass": "GameSuperMarioBros3",
+      "overridableMusicTypes": [
+        "normal"
+      ],
+      "typePlayList": {
+        "castle": {
+          "manifestKey": "GameSuperMarioBros3_Nsfe",
+          "track": 23,
+          "volume": 55,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros3_Nsfe",
+            "track": 36,
+            "volume": 55
+          }
+        },
+        "cheepCheep": {
+          "manifestKey": "GameSuperMarioBros3_Nsfe",
+          "track": 10,
+          "volume": 55,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros3_Nsfe",
+            "track": 28,
+            "volume": 55
+          }
+        },
+        "coinHeaven": {
+          "manifestKey": "GameSuperMarioBros3_Nsfe",
+          "track": 13,
+          "volume": 55
+        },
+        "intro": {
+          "manifestKey": "GameSuperMarioBros3_Nsfe",
+          "track": 18,
+          "volume": 55
+        },
+        "normal": {
+          "manifestKey": "GameSuperMarioBros3_Nsfe",
+          "track": 9,
+          "volume": 55,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros3_Nsfe",
+            "track": 27,
+            "volume": 55
+          }
+        },
+        "pipeBonus": {
+          "manifestKey": "GameSuperMarioBros3_Nsfe",
+          "track": 12,
+          "volume": 55,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros3_Nsfe",
+            "track": 30,
+            "volume": 55
+          }
+        },
+        "platform": {
+          "manifestKey": "GameSuperMarioBros3_Nsfe",
+          "track": 10,
+          "volume": 55,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros3_Nsfe",
+            "track": 28,
+            "volume": 55
+          }
+        },
+        "underGround": {
+          "manifestKey": "GameSuperMarioBros3_Nsfe",
+          "track": 12,
+          "volume": 55,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros3_Nsfe",
+            "track": 30,
+            "volume": 55
+          }
+        },
+        "water": {
+          "manifestKey": "GameSuperMarioBros3_Nsfe",
+          "track": 11,
+          "volume": 55,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros3_Nsfe",
+            "track": 29,
+            "volume": 55
+          }
+        },
+        "darkEpic": {
+          "manifestKey": "GameSuperMarioBros3_Nsfe",
+          "track": 12,
+          "volume": 55,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros3_Nsfe",
+            "track": 30,
+            "volume": 55
+          }
+        },
+        "BOSS": {
+          "manifestKey": "GameSuperMarioBros3_Nsfe",
+          "track": 22,
+          "volume": 55,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros3_Nsfe",
+            "track": 35,
+            "volume": 55
+          }
+        },
+        "CHAR_SEL": {
+          "manifestKey": "GameSuperMarioBros3_Nsfe",
+          "track": 1,
+          "volume": 55
+        },
+        "INTRO_LEVEL": {
+          "manifestKey": "GameSuperMarioBros3_Nsfe",
+          "track": 15,
+          "volume": 55
+        },
+        "CREDITS": {
+          "manifestKey": "GameSuperMarioBros3_Nsfe",
+          "track": 25,
+          "volume": 55
+        },
+        "DIE": {
+          "manifestKey": "GameSuperMarioBros3_Nsfe",
+          "track": 43,
+          "volume": 55
+        },
+        "FINAL_BOSS": {
+          "manifestKey": "GameSuperMarioBros3_Nsfe",
+          "track": 24,
+          "volume": 55,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros3_Nsfe",
+            "track": 37,
+            "volume": 55
+          }
+        },
+        "GAME_OVER": {
+          "manifestKey": "GameSuperMarioBros3_Nsfe",
+          "track": 42,
+          "volume": 55
+        },
+        "HURRY": {
+          "manifestKey": "GameSuperMarioBros3_Nsfe",
+          "track": 28,
+          "volume": 55
+        },
+        "STAR": {
+          "manifestKey": "GameSuperMarioBros3_Nsfe",
+          "track": 14,
+          "volume": 55,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros3_Nsfe",
+            "track": 31,
+            "volume": 55
+          }
+        },
+        "TITLE_SCREEN": {
+          "manifestKey": "GameSuperMarioBros3_Nsfe",
+          "track": 9,
+          "volume": 55,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros3_Nsfe",
+            "track": 27,
+            "volume": 55
+          }
+        },
+        "WIN": {
+          "manifestKey": "GameSuperMarioBros3_Nsfe",
+          "track": 38,
+          "volume": 55
+        },
+        "WIN_CASTLE": {
+          "manifestKey": "GameSuperMarioBros3_Nsfe",
+          "track": 40,
+          "volume": 55
+        }
+      },
+      "themePlayList": {
+        "9:1": {
+          "normal": {
+            "manifestKey": "GameSuperMarioBros3_Nsfe",
+            "track": 21,
+            "volume": 55,
+            "hurry": {
+              "manifestKey": "GameSuperMarioBros3_Nsfe",
+              "track": 34,
+              "volume": 55
+            }
+          }
+        },
+        "1:2": {
+          "normal": {
+            "manifestKey": "GameSuperMarioBros3_Nsfe",
+            "track": 12,
+            "volume": 55,
+            "hurry": {
+              "manifestKey": "GameSuperMarioBros3_Nsfe",
+              "track": 30,
+              "volume": 55
+            }
+          },
+          "platform": {
+            "manifestKey": "GameSuperMarioBros3_Nsfe",
+            "track": 12,
+            "volume": 55,
+            "hurry": {
+              "manifestKey": "GameSuperMarioBros3_Nsfe",
+              "track": 30,
+              "volume": 55
+            }
+          }
+        },
+        "6:1": {
+          "normal": {
+            "manifestKey": "GameSuperMarioBros3_Nsfe",
+            "track": 12,
+            "volume": 55,
+            "hurry": {
+              "manifestKey": "GameSuperMarioBros3_Nsfe",
+              "track": 30,
+              "volume": 55
+            }
+          }
+        },
+        "10:2": {
+          "normal": {
+            "manifestKey": "GameSuperMarioBros3_Nsfe",
+            "track": 12,
+            "volume": 55,
+            "hurry": {
+              "manifestKey": "GameSuperMarioBros3_Nsfe",
+              "track": 30,
+              "volume": 55
+            }
+          }
+        },
+        "11:2": {
+          "water": {
+            "manifestKey": "GameSuperMarioBros3_Nsfe",
+            "track": 23,
+            "volume": 55,
+            "hurry": {
+              "manifestKey": "GameSuperMarioBros3_Nsfe",
+              "track": 36,
+              "volume": 55
+            }
+          }
+        }
+      }
+    },
+    "4": {
+      "gameClass": "GameSuperMarioBros3Snes",
+      "overridableMusicTypes": [
+        "normal"
+      ],
+      "typePlayList": {
+        "castle": {
+          "manifestKey": "GameSuperMarioBros3Snes_FortressData",
+          "track": -1,
+          "volume": 80,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros3Snes_FortressFastData",
+            "track": -1,
+            "volume": 80
+          }
+        },
+        "cheepCheep": {
+          "manifestKey": "GameSuperMarioBros3Snes_AthleticData",
+          "track": -1,
+          "volume": 80,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros3Snes_AthleticFastData",
+            "track": -1,
+            "volume": 80
+          }
+        },
+        "coinHeaven": {
+          "manifestKey": "GameSuperMarioBros3Snes_InTheCloudsData",
+          "track": -1,
+          "volume": 80,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros3Snes_InTheCloudsFastData",
+            "track": -1,
+            "volume": 80
+          }
+        },
+        "intro": {
+          "manifestKey": "GameSuperMarioBros3Snes_BonusGameData",
+          "track": -1,
+          "volume": 80
+        },
+        "normal": {
+          "manifestKey": "GameSuperMarioBros3Snes_OverworldData",
+          "track": -1,
+          "volume": 80,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros3Snes_OverworldFastData",
+            "track": -1,
+            "volume": 80
+          }
+        },
+        "pipeBonus": {
+          "manifestKey": "GameSuperMarioBros3Snes_UnderworldData",
+          "track": -1,
+          "volume": 80,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros3Snes_UnderworldFastData",
+            "track": -1,
+            "volume": 80
+          }
+        },
+        "platform": {
+          "manifestKey": "GameSuperMarioBros3Snes_AthleticData",
+          "track": -1,
+          "volume": 80,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros3Snes_AthleticFastData",
+            "track": -1,
+            "volume": 80
+          }
+        },
+        "underGround": {
+          "manifestKey": "GameSuperMarioBros3Snes_UnderworldData",
+          "track": -1,
+          "volume": 80,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros3Snes_UnderworldFastData",
+            "track": -1,
+            "volume": 80
+          }
+        },
+        "water": {
+          "manifestKey": "GameSuperMarioBros3Snes_SwimmingData",
+          "track": -1,
+          "volume": 80,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros3Snes_SwimmingFastData",
+            "track": -1,
+            "volume": 80
+          }
+        },
+        "darkEpic": {
+          "manifestKey": "GameSuperMarioBros3Snes_UnderworldData",
+          "track": -1,
+          "volume": 80,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros3Snes_UnderworldFastData",
+            "track": -1,
+            "volume": 80
+          }
+        },
+        "BOSS": {
+          "manifestKey": "GameSuperMarioBros3Snes_BossData",
+          "track": -1,
+          "volume": 80,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros3Snes_BossFastData",
+            "track": -1,
+            "volume": 80
+          }
+        },
+        "CHAR_SEL": {
+          "manifestKey": "GameSuperMarioBros3Snes_GrassLandData",
+          "track": -1,
+          "volume": 80
+        },
+        "INTRO_LEVEL": {
+          "manifestKey": "GameSuperMarioBros3Snes_BonusWinData",
+          "track": -1,
+          "volume": 80
+        },
+        "CREDITS": {
+          "manifestKey": "GameSuperMarioBros3Snes_EndingData",
+          "track": -1,
+          "volume": 80
+        },
+        "DIE": {
+          "manifestKey": "GameSuperMarioBros3Snes_PlayerDownData",
+          "track": -1,
+          "volume": 80
+        },
+        "FINAL_BOSS": {
+          "manifestKey": "GameSuperMarioBros3Snes_TheEvilKingBowserData",
+          "track": -1,
+          "volume": 80,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros3Snes_TheEvilKingBowserFastData",
+            "track": -1,
+            "volume": 80
+          }
+        },
+        "GAME_OVER": {
+          "manifestKey": "GameSuperMarioBros3Snes_GameOverData",
+          "track": -1,
+          "volume": 80
+        },
+        "HURRY": {
+          "manifestKey": "GameSuperMarioBros3Snes_OverworldFastData",
+          "track": -1,
+          "volume": 80
+        },
+        "STAR": {
+          "manifestKey": "GameSuperMarioBros3Snes_InvincibleData",
+          "track": -1,
+          "volume": 80,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros3Snes_InvincibleFastData",
+            "track": -1,
+            "volume": 80
+          }
+        },
+        "TITLE_SCREEN": {
+          "manifestKey": "GameSuperMarioBros3Snes_TitleData",
+          "track": -1,
+          "volume": 80
+        },
+        "WIN": {
+          "manifestKey": "GameSuperMarioBros3Snes_CourseClearData",
+          "track": -1,
+          "volume": 80
+        },
+        "WIN_CASTLE": {
+          "manifestKey": "GameSuperMarioBros3Snes_WorldClearData",
+          "track": -1,
+          "volume": 80
+        }
+      },
+      "themePlayList": {
+        "9:1": {
+          "normal": {
+            "manifestKey": "GameSuperMarioBros3Snes_AirshipData",
+            "track": -1,
+            "volume": 80,
+            "hurry": {
+              "manifestKey": "GameSuperMarioBros3Snes_AirshipFastData",
+              "track": -1,
+              "volume": 80
+            }
+          }
+        },
+        "9:2": {
+          "normal": {
+            "manifestKey": "GameSuperMarioBros3Snes_AirshipData",
+            "track": -1,
+            "volume": 80,
+            "hurry": {
+              "manifestKey": "GameSuperMarioBros3Snes_AirshipFastData",
+              "track": -1,
+              "volume": 80
+            }
+          }
+        },
+        "6:1": {
+          "normal": {
+            "manifestKey": "GameSuperMarioBros3Snes_UnderworldData",
+            "track": -1,
+            "volume": 80,
+            "hurry": {
+              "manifestKey": "GameSuperMarioBros3Snes_UnderworldFastData",
+              "track": -1,
+              "volume": 80
+            }
+          },
+          "platform": {
+            "manifestKey": "GameSuperMarioBros3Snes_UnderworldData",
+            "track": -1,
+            "volume": 80,
+            "hurry": {
+              "manifestKey": "GameSuperMarioBros3Snes_UnderworldFastData",
+              "track": -1,
+              "volume": 80
+            }
+          }
+        },
+        "1:2": {
+          "normal": {
+            "manifestKey": "GameSuperMarioBros3Snes_UnderworldData",
+            "track": -1,
+            "volume": 80,
+            "hurry": {
+              "manifestKey": "GameSuperMarioBros3Snes_UnderworldFastData",
+              "track": -1,
+              "volume": 80
+            }
+          },
+          "intro": {
+            "manifestKey": "GameSuperMarioBros3Snes_UnderworldData",
+            "track": -1,
+            "volume": 80,
+            "hurry": {
+              "manifestKey": "GameSuperMarioBros3Snes_UnderworldFastData",
+              "track": -1,
+              "volume": 80
+            }
+          }
+        },
+        "1:3": {
+          "coinHeaven": {
+            "manifestKey": "GameSuperMarioBros3Snes_UnderworldData",
+            "track": -1,
+            "volume": 80,
+            "hurry": {
+              "manifestKey": "GameSuperMarioBros3Snes_UnderworldFastData",
+              "track": -1,
+              "volume": 80
+            }
+          }
+        },
+        "10:2": {
+          "normal": {
+            "manifestKey": "GameSuperMarioBros3Snes_UnderworldData",
+            "track": -1,
+            "volume": 80,
+            "hurry": {
+              "manifestKey": "GameSuperMarioBros3Snes_UnderworldFastData",
+              "track": -1,
+              "volume": 80
+            }
+          },
+          "platform": {
+            "manifestKey": "GameSuperMarioBros3Snes_UnderworldData",
+            "track": -1,
+            "volume": 80,
+            "hurry": {
+              "manifestKey": "GameSuperMarioBros3Snes_UnderworldFastData",
+              "track": -1,
+              "volume": 80
+            }
+          }
+        },
+        "11:2": {
+          "water": {
+            "manifestKey": "GameSuperMarioBros3Snes_FortressData",
+            "track": -1,
+            "volume": 80,
+            "hurry": {
+              "manifestKey": "GameSuperMarioBros3Snes_FortressFastData",
+              "track": -1,
+              "volume": 80
+            }
+          }
+        }
+      }
+    },
+    "5": {
+      "gameClass": "GameDemonReturns",
+      "overridableMusicTypes": [
+        "normal"
+      ],
+      "typePlayList": {
+        "castle": {
+          "manifestKey": "GameGimmick_Nsfe",
+          "track": 6,
+          "volume": 65
+        },
+        "cheepCheep": {
+          "manifestKey": "GameGimmick_Nsfe",
+          "track": 4,
+          "volume": 65
+        },
+        "coinHeaven": {
+          "manifestKey": "GameGimmick_Nsfe",
+          "track": 12,
+          "volume": 65
+        },
+        "intro": {
+          "manifestKey": "GameGimmick_Nsfe",
+          "track": 16,
+          "volume": 65
+        },
+        "normal": {
+          "manifestKey": "GameGimmick_Nsfe",
+          "track": 2,
+          "volume": 65
+        },
+        "pipeBonus": {
+          "manifestKey": "GameGimmick_Nsfe",
+          "track": 18,
+          "volume": 65
+        },
+        "platform": {
+          "manifestKey": "GameGimmick_Nsfe",
+          "track": 11,
+          "volume": 65
+        },
+        "underGround": {
+          "manifestKey": "GameGimmick_Nsfe",
+          "track": 5,
+          "volume": 65
+        },
+        "water": {
+          "manifestKey": "GameGimmick_Nsfe",
+          "track": 3,
+          "volume": 65
+        },
+        "darkEpic": {
+          "manifestKey": "GameGimmick_Nsfe",
+          "track": 10,
+          "volume": 65
+        },
+        "BOSS": {
+          "manifestKey": "GameGimmick_Nsfe",
+          "track": 9,
+          "volume": 65
+        },
+        "CHAR_SEL": {
+          "manifestKey": "GameGimmick_Nsfe",
+          "track": 16,
+          "volume": 65
+        },
+        "INTRO_LEVEL": {
+          "manifestKey": "GameGimmick_Nsfe",
+          "track": 20,
+          "volume": 65
+        },
+        "CREDITS": {
+          "manifestKey": "GameGimmick_Nsfe",
+          "track": 13,
+          "volume": 65
+        },
+        "DIE": {
+          "manifestKey": "GameGimmick_Nsfe",
+          "track": 29,
+          "volume": 65
+        },
+        "FINAL_BOSS": {
+          "manifestKey": "GameGimmick_Nsfe",
+          "track": 9,
+          "volume": 65
+        },
+        "GAME_OVER": {
+          "manifestKey": "GameGimmick_Nsfe",
+          "track": 15,
+          "volume": 65
+        },
+        "HURRY": {
+          "manifestKey": "GameGimmick_Nsfe",
+          "track": 8,
+          "volume": 65
+        },
+        "STAR": {
+          "manifestKey": "GameSuperMarioBros3_Nsfe",
+          "track": 14,
+          "volume": 55
+        },
+        "TITLE_SCREEN": {
+          "manifestKey": "GameGimmick_Nsfe",
+          "track": 1,
+          "volume": 65
+        },
+        "WIN": {
+          "manifestKey": "GameGimmick_Nsfe",
+          "track": 19,
+          "volume": 65
+        },
+        "WIN_CASTLE": {
+          "manifestKey": "GameGimmick_Nsfe",
+          "track": 17,
+          "volume": 65
+        }
+      },
+      "themePlayList": {
+        "4:5": {
+          "water": {
+            "manifestKey": "GameGimmick_Nsfe",
+            "track": 6,
+            "volume": 65
+          }
+        }
+      }
+    },
+    "6": {
+      "gameClass": "GameBlasterMaster",
+      "overridableMusicTypes": [
+        "normal"
+      ],
+      "typePlayList": {
+        "castle": {
+          "manifestKey": "GameBlasterMaster_Nsf",
+          "track": 6,
+          "volume": 70
+        },
+        "cheepCheep": {
+          "manifestKey": "GameBlasterMaster_Nsf",
+          "track": 7,
+          "volume": 70
+        },
+        "coinHeaven": {
+          "manifestKey": "GameBlasterMaster_Nsf",
+          "track": 5,
+          "volume": 70
+        },
+        "intro": {
+          "manifestKey": "GameBlasterMaster_Nsf",
+          "track": 9,
+          "volume": 70
+        },
+        "normal": {
+          "manifestKey": "GameBlasterMaster_Nsf",
+          "track": 3,
+          "volume": 70
+        },
+        "pipeBonus": {
+          "manifestKey": "GameBlasterMaster_Nsf",
+          "track": 4,
+          "volume": 70
+        },
+        "platform": {
+          "manifestKey": "GameBlasterMaster_Nsf",
+          "track": 5,
+          "volume": 70
+        },
+        "underGround": {
+          "manifestKey": "GameBlasterMaster_Nsf",
+          "track": 4,
+          "volume": 70
+        },
+        "water": {
+          "manifestKey": "GameBlasterMaster_Nsf",
+          "track": 7,
+          "volume": 70
+        },
+        "darkEpic": {
+          "manifestKey": "GameBlasterMaster_Nsf",
+          "track": 8,
+          "volume": 70
+        },
+        "BOSS": {
+          "manifestKey": "GameBlasterMaster_Nsf",
+          "track": 12,
+          "volume": 70
+        },
+        "CHAR_SEL": {
+          "manifestKey": "GameBlasterMaster_Nsf",
+          "track": 2,
+          "volume": 70
+        },
+        "INTRO_LEVEL": {
+          "manifestKey": "GameBlasterMaster_Nsf",
+          "track": 3,
+          "volume": 70
+        },
+        "CREDITS": {
+          "manifestKey": "GameBlasterMaster_Nsf",
+          "track": 16,
+          "volume": 70
+        },
+        "FINAL_BOSS": {
+          "manifestKey": "GameBlasterMaster_Nsf",
+          "track": 14,
+          "volume": 70
+        },
+        "GAME_OVER": {
+          "manifestKey": "GameBlasterMaster_Nsf",
+          "track": 17,
+          "volume": 70
+        },
+        "HURRY": {
+          "manifestKey": "GameBlasterMaster_Nsf",
+          "track": 14,
+          "volume": 70
+        },
+        "STAR": {
+          "manifestKey": "GameBlasterMaster_Nsf",
+          "track": 13,
+          "volume": 70
+        },
+        "TITLE_SCREEN": {
+          "manifestKey": "GameBlasterMaster_Nsf",
+          "track": 2,
+          "volume": 70
+        },
+        "WIN": {
+          "manifestKey": "GameBlasterMaster_Nsf",
+          "track": 15,
+          "volume": 70
+        },
+        "WIN_CASTLE": {
+          "manifestKey": "GameBlasterMaster_Nsf",
+          "track": 16,
+          "volume": 70
+        }
+      },
+      "themePlayList": {
+        "1:1": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 3,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 3,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 3,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 3,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 3,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 3,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 3,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 1,
+            "volume": 70
+          }
+        },
+        "2:1": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 1,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 1,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 1,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 1,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 1,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 1,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 1,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 1,
+            "volume": 70
+          }
+        },
+        "2:2": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 1,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 1,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 1,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 1,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 1,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 1,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 1,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 1,
+            "volume": 70
+          }
+        },
+        "1:2": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 1,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 1,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 1,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 1,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 1,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 1,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 1,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 1,
+            "volume": 70
+          }
+        },
+        "3:1": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          }
+        },
+        "2:3": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          }
+        },
+        "4:1": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          }
+        },
+        "4:2": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 4,
+            "volume": 70
+          }
+        },
+        "5:1": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          }
+        },
+        "5:2": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          }
+        },
+        "6:1": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          }
+        },
+        "5:3": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 5,
+            "volume": 70
+          }
+        },
+        "7:1": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          }
+        },
+        "7:2": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          }
+        },
+        "8:1": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          }
+        },
+        "8:2": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 6,
+            "volume": 70
+          }
+        },
+        "13:1": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          }
+        },
+        "13:2": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          }
+        },
+        "13:3": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          }
+        },
+        "13:4": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 7,
+            "volume": 70
+          }
+        },
+        "11:1": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          }
+        },
+        "11:2": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          }
+        },
+        "12:1": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          }
+        },
+        "12:2": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 8,
+            "volume": 70
+          }
+        },
+        "9:1": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          }
+        },
+        "9:2": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          }
+        },
+        "10:1": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          }
+        },
+        "10:2": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 14,
+            "volume": 70
+          }
+        },
+        "14:1": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          }
+        },
+        "15:1": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          }
+        },
+        "15:2": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          }
+        },
+        "16:1": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          }
+        },
+        "13:5": {
+          "castle": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "cheepCheep": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "coinHeaven": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "normal": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "pipeBonus": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "platform": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "underGround": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          },
+          "water": {
+            "manifestKey": "GameBlasterMaster_Nsf",
+            "track": 9,
+            "volume": 70
+          }
+        }
+      }
+    },
+    "7": {
+      "gameClass": "GameInvisible",
+      "overridableMusicTypes": [
+        "normal",
+        "cheepCheep",
+        "platform"
+      ],
+      "typePlayList": {
+        "castle": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 5,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 13,
+            "volume": 60
+          }
+        },
+        "cheepCheep": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 1,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 10,
+            "volume": 60
+          }
+        },
+        "coinHeaven": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 7,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 14,
+            "volume": 60
+          }
+        },
+        "intro": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 8,
+          "volume": 60
+        },
+        "normal": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 1,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 10,
+            "volume": 60
+          }
+        },
+        "pipeBonus": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 3,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 12,
+            "volume": 60
+          }
+        },
+        "platform": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 1,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 10,
+            "volume": 60
+          }
+        },
+        "underGround": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 3,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 12,
+            "volume": 60
+          }
+        },
+        "water": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 2,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 11,
+            "volume": 60
+          }
+        },
+        "darkEpic": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 1,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 10,
+            "volume": 60
+          }
+        },
+        "BOSS": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 5,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 13,
+            "volume": 60
+          }
+        },
+        "CHAR_SEL": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 21,
+          "volume": 60
+        },
+        "INTRO_LEVEL": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 8,
+          "volume": 60
+        },
+        "CREDITS": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 17,
+          "volume": 60
+        },
+        "DIE": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 15,
+          "volume": 60
+        },
+        "FINAL_BOSS": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 5,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 13,
+            "volume": 60
+          }
+        },
+        "GAME_OVER": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 16,
+          "volume": 60
+        },
+        "HURRY": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 10,
+          "volume": 60
+        },
+        "STAR": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 7,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 14,
+            "volume": 60
+          }
+        },
+        "TITLE_SCREEN": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 1,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 10,
+            "volume": 60
+          }
+        },
+        "WIN": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 4,
+          "volume": 60
+        },
+        "WIN_CASTLE": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 6,
+          "volume": 60
+        }
+      },
+      "themePlayList": {}
+    },
+    "8": {
+      "gameClass": "GameSuperMarioBrosAtari",
+      "overridableMusicTypes": [],
+      "typePlayList": {
+        "castle": {
+          "manifestKey": "GameSuperMarioBrosAtari_DrMario",
+          "track": 4,
+          "volume": 60
+        },
+        "cheepCheep": {
+          "manifestKey": "GameSuperMarioBrosAtari_SuperMarioBrosOverworld",
+          "track": 1,
+          "volume": 30
+        },
+        "coinHeaven": {
+          "manifestKey": "GameSuperMarioBrosAtari_DrMario",
+          "track": 2,
+          "volume": 60
+        },
+        "intro": {
+          "manifestKey": "GameSuperMarioBrosAtari_MarioBros",
+          "track": 1,
+          "volume": 50
+        },
+        "normal": {
+          "manifestKey": "GameSuperMarioBrosAtari_SuperMarioBrosOverworld",
+          "track": 1,
+          "volume": 30
+        },
+        "pipeBonus": {
+          "manifestKey": "GameSuperMarioBrosAtari_DrMario",
+          "track": 3,
+          "volume": 50
+        },
+        "platform": {
+          "manifestKey": "GameSuperMarioBrosAtari_SuperMarioBrosOverworld",
+          "track": 1,
+          "volume": 30
+        },
+        "underGround": {
+          "manifestKey": "GameSuperMarioBrosAtari_DrMario",
+          "track": 3,
+          "volume": 50
+        },
+        "water": {
+          "manifestKey": "GameSuperMarioBrosAtari_DrMario",
+          "track": 5,
+          "volume": 60
+        },
+        "darkEpic": {
+          "manifestKey": "GameSuperMarioBrosAtari_SuperMarioBrosOverworld",
+          "track": 1,
+          "volume": 30
+        },
+        "BOSS": {
+          "manifestKey": "GameSuperMarioBrosAtari_DrMario",
+          "track": 2,
+          "volume": 60
+        },
+        "CHAR_SEL": {
+          "manifestKey": "GameSuperMarioBrosAtari_DrMario",
+          "track": 1,
+          "volume": 80
+        },
+        "INTRO_LEVEL": {
+          "manifestKey": "GameSuperMarioBrosAtari_MarioBros",
+          "track": 4,
+          "volume": 50
+        },
+        "CREDITS": {
+          "manifestKey": "GameSuperMarioBrosAtari_DrMario",
+          "track": 6,
+          "volume": 60
+        },
+        "DIE": {
+          "manifestKey": "GameSuperMarioBrosAtari_MarioBros",
+          "track": 5,
+          "volume": 50
+        },
+        "FINAL_BOSS": {
+          "manifestKey": "GameSuperMarioBrosAtari_DrMario",
+          "track": 2,
+          "volume": 60
+        },
+        "GAME_OVER": {
+          "manifestKey": "GameSuperMarioBrosAtari_MarioBros",
+          "track": 3,
+          "volume": 50
+        },
+        "HURRY": {
+          "manifestKey": "GameSuperMarioBrosAtari_DrMario",
+          "track": 4,
+          "volume": 60
+        },
+        "STAR": {
+          "manifestKey": "GameSuperMarioBrosAtari_DrMario",
+          "track": 2,
+          "volume": 60
+        },
+        "TITLE_SCREEN": {
+          "manifestKey": "GameSuperMarioBrosAtari_SuperMarioBrosOverworld",
+          "track": 1,
+          "volume": 30
+        },
+        "WIN": {
+          "manifestKey": "GameSuperMarioBrosAtari_MarioBros",
+          "track": 2,
+          "volume": 50
+        },
+        "WIN_CASTLE": {
+          "manifestKey": "GameSuperMarioBrosAtari_MarioBros",
+          "track": 3,
+          "volume": 50
+        }
+      },
+      "themePlayList": {
+        "5:2": {
+          "water": {
+            "manifestKey": "GameSuperMarioBrosAtari_DrMario",
+            "track": 4,
+            "volume": 60
+          }
+        }
+      }
+    },
+    "9": {
+      "gameClass": "GameZeldaAdventureOfLink",
+      "overridableMusicTypes": [
+        "normal",
+        "platform"
+      ],
+      "typePlayList": {
+        "castle": {
+          "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+          "track": 12,
+          "volume": 60
+        },
+        "cheepCheep": {
+          "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+          "track": 5,
+          "volume": 60
+        },
+        "coinHeaven": {
+          "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+          "track": 10,
+          "volume": 60
+        },
+        "intro": {
+          "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+          "track": 6,
+          "volume": 60
+        },
+        "normal": {
+          "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+          "track": 2,
+          "volume": 60
+        },
+        "pipeBonus": {
+          "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+          "track": 10,
+          "volume": 60
+        },
+        "platform": {
+          "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+          "track": 5,
+          "volume": 60
+        },
+        "underGround": {
+          "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+          "track": 4,
+          "volume": 60
+        },
+        "water": {
+          "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+          "track": 10,
+          "volume": 60
+        },
+        "darkEpic": {
+          "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+          "track": 5,
+          "volume": 60
+        },
+        "BOSS": {
+          "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+          "track": 15,
+          "volume": 60
+        },
+        "CHAR_SEL": {
+          "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+          "track": 9,
+          "volume": 80
+        },
+        "INTRO_LEVEL": {
+          "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+          "track": 6,
+          "volume": 60
+        },
+        "CREDITS": {
+          "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+          "track": 21,
+          "volume": 60
+        },
+        "FINAL_BOSS": {
+          "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+          "track": 23,
+          "volume": 60
+        },
+        "GAME_OVER": {
+          "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+          "track": 9,
+          "volume": 80
+        },
+        "STAR": {
+          "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+          "track": 23,
+          "volume": 60
+        },
+        "TITLE_SCREEN": {
+          "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+          "track": 1,
+          "volume": 60
+        },
+        "WIN": {
+          "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+          "track": 17,
+          "volume": 60
+        },
+        "WIN_CASTLE": {
+          "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+          "track": 22,
+          "volume": 60
+        }
+      },
+      "themePlayList": {
+        "1:2": {
+          "normal": {
+            "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+            "track": 5,
+            "volume": 60
+          }
+        },
+        "4:1": {
+          "normal": {
+            "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+            "track": 4,
+            "volume": 60
+          },
+          "platform": {
+            "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+            "track": 4,
+            "volume": 60
+          }
+        },
+        "5:1": {
+          "normal": {
+            "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+            "track": 5,
+            "volume": 60
+          },
+          "platform": {
+            "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+            "track": 5,
+            "volume": 60
+          }
+        },
+        "6:1": {
+          "normal": {
+            "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+            "track": 4,
+            "volume": 60
+          }
+        },
+        "6:2": {
+          "normal": {
+            "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+            "track": 5,
+            "volume": 60
+          }
+        },
+        "2:3": {
+          "normal": {
+            "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+            "track": 5,
+            "volume": 60
+          }
+        },
+        "14:1": {
+          "castle": {
+            "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+            "track": 18,
+            "volume": 60
+          }
+        },
+        "15:1": {
+          "water": {
+            "manifestKey": "GameZeldaAdventureOfLink_Nsf",
+            "track": 19,
+            "volume": 60
+          }
+        }
+      }
+    },
+    "10": {
+      "gameClass": "GameSuperMarioWorld",
+      "overridableMusicTypes": [
+        "normal",
+        "cheepCheep",
+        "platform"
+      ],
+      "typePlayList": {
+        "castle": {
+          "manifestKey": "GameSuperMarioWorld_CastleData",
+          "track": -1,
+          "volume": 100,
+          "hurry": {
+            "manifestKey": "GameSuperMarioWorld_CastleFastData",
+            "track": -1,
+            "volume": 100
+          }
+        },
+        "cheepCheep": {
+          "manifestKey": "GameSuperMarioWorld_AthleticData",
+          "track": -1,
+          "volume": 100,
+          "hurry": {
+            "manifestKey": "GameSuperMarioWorld_AthleticFastData",
+            "track": -1,
+            "volume": 100
+          }
+        },
+        "coinHeaven": {
+          "manifestKey": "GameSuperMarioWorld_BonusData",
+          "track": -1,
+          "volume": 100,
+          "hurry": {
+            "manifestKey": "GameSuperMarioWorld_BonusFastData",
+            "track": -1,
+            "volume": 100
+          }
+        },
+        "intro": {
+          "manifestKey": "GameSuperMarioWorld_IntroLevelData",
+          "track": -1,
+          "volume": 100
+        },
+        "normal": {
+          "manifestKey": "GameSuperMarioWorld_OverworldData",
+          "track": -1,
+          "volume": 100,
+          "hurry": {
+            "manifestKey": "GameSuperMarioWorld_OverworldFastData",
+            "track": -1,
+            "volume": 100
+          }
+        },
+        "pipeBonus": {
+          "manifestKey": "GameSuperMarioWorld_BonusData",
+          "track": -1,
+          "volume": 100,
+          "hurry": {
+            "manifestKey": "GameSuperMarioWorld_BonusFastData",
+            "track": -1,
+            "volume": 100
+          }
+        },
+        "platform": {
+          "manifestKey": "GameSuperMarioWorld_AthleticData",
+          "track": -1,
+          "volume": 100,
+          "hurry": {
+            "manifestKey": "GameSuperMarioWorld_AthleticFastData",
+            "track": -1,
+            "volume": 100
+          }
+        },
+        "underGround": {
+          "manifestKey": "GameSuperMarioWorld_UnderGroundData",
+          "track": -1,
+          "volume": 120,
+          "hurry": {
+            "manifestKey": "GameSuperMarioWorld_UnderGroundFastData",
+            "track": -1,
+            "volume": 120
+          }
+        },
+        "water": {
+          "manifestKey": "GameSuperMarioWorld_WaterData",
+          "track": -1,
+          "volume": 100,
+          "hurry": {
+            "manifestKey": "GameSuperMarioWorld_WaterFastData",
+            "track": -1,
+            "volume": 100
+          }
+        },
+        "darkEpic": {
+          "manifestKey": "GameSuperMarioWorld_OverworldYoshiData",
+          "track": -1,
+          "volume": 100,
+          "hurry": {
+            "manifestKey": "GameSuperMarioWorld_OverworldYoshiFastData",
+            "track": -1,
+            "volume": 100
+          }
+        },
+        "BOSS": {
+          "manifestKey": "GameSuperMarioWorld_BossData",
+          "track": -1,
+          "volume": 100,
+          "hurry": {
+            "manifestKey": "GameSuperMarioWorld_BossFastData",
+            "track": -1,
+            "volume": 100
+          }
+        },
+        "CHAR_SEL": {
+          "manifestKey": "GameSuperMarioWorld_GameSelect",
+          "track": -1,
+          "volume": 120
+        },
+        "INTRO_LEVEL": {
+          "manifestKey": "GameSuperMarioWorld_IntroLevelData",
+          "track": -1,
+          "volume": 100
+        },
+        "CREDITS": {
+          "manifestKey": "GameSuperMarioWorld_EndingData",
+          "track": -1,
+          "volume": 100
+        },
+        "DIE": {
+          "manifestKey": "GameSuperMarioWorld_DieData",
+          "track": -1,
+          "volume": 100
+        },
+        "FINAL_BOSS": {
+          "manifestKey": "GameSuperMarioWorld_KingBowserData",
+          "track": -1,
+          "volume": 100,
+          "hurry": {
+            "manifestKey": "GameSuperMarioWorld_KingBowserFastData",
+            "track": -1,
+            "volume": 100
+          }
+        },
+        "GAME_OVER": {
+          "manifestKey": "GameSuperMarioWorld_GameOverData",
+          "track": -1,
+          "volume": 100
+        },
+        "HURRY": {
+          "manifestKey": "GameSuperMarioWorld_AthleticFastData",
+          "track": -1,
+          "volume": 100
+        },
+        "STAR": {
+          "manifestKey": "GameSuperMarioWorld_Invincible",
+          "track": -1,
+          "volume": 100,
+          "hurry": {
+            "manifestKey": "GameSuperMarioWorld_InvincibleFastData",
+            "track": -1,
+            "volume": 100
+          }
+        },
+        "TITLE_SCREEN": {
+          "manifestKey": "GameSuperMarioWorld_TitleData",
+          "track": -1,
+          "volume": 100
+        },
+        "WIN": {
+          "manifestKey": "GameSuperMarioWorld_CourseClear",
+          "track": -1,
+          "volume": 100
+        },
+        "WIN_CASTLE": {
+          "manifestKey": "GameSuperMarioWorld_WinCastleData",
+          "track": -1,
+          "volume": 100
+        }
+      },
+      "themePlayList": {
+        "2:5": {
+          "normal": {
+            "manifestKey": "GameSuperMarioWorld_UnderGroundData",
+            "track": -1,
+            "volume": 120,
+            "hurry": {
+              "manifestKey": "GameSuperMarioWorld_UnderGroundFastData",
+              "track": -1,
+              "volume": 120
+            }
+          }
+        },
+        "2:2": {
+          "normal": {
+            "manifestKey": "GameSuperMarioWorld_UnderGroundData",
+            "track": -1,
+            "volume": 120,
+            "hurry": {
+              "manifestKey": "GameSuperMarioWorld_UnderGroundFastData",
+              "track": -1,
+              "volume": 120
+            }
+          }
+        },
+        "4:1": {
+          "normal": {
+            "manifestKey": "GameSuperMarioWorld_GhostHouseData",
+            "track": -1,
+            "volume": 100,
+            "hurry": {
+              "manifestKey": "GameSuperMarioWorld_GhostHouseFastData",
+              "track": -1,
+              "volume": 100
+            }
+          },
+          "intro": {
+            "manifestKey": "GameSuperMarioWorld_GhostHouseData",
+            "track": -1,
+            "volume": 100,
+            "hurry": {
+              "manifestKey": "GameSuperMarioWorld_GhostHouseFastData",
+              "track": -1,
+              "volume": 100
+            }
+          },
+          "pipeBonus": {
+            "manifestKey": "GameSuperMarioWorld_GhostHouseData",
+            "track": -1,
+            "volume": 100,
+            "hurry": {
+              "manifestKey": "GameSuperMarioWorld_GhostHouseFastData",
+              "track": -1,
+              "volume": 100
+            }
+          },
+          "coinHeaven": {
+            "manifestKey": "GameSuperMarioWorld_GhostHouseData",
+            "track": -1,
+            "volume": 100,
+            "hurry": {
+              "manifestKey": "GameSuperMarioWorld_GhostHouseFastData",
+              "track": -1,
+              "volume": 100
+            }
+          }
+        },
+        "4:4": {
+          "water": {
+            "manifestKey": "GameSuperMarioWorld_GhostHouseData",
+            "track": -1,
+            "volume": 100,
+            "hurry": {
+              "manifestKey": "GameSuperMarioWorld_GhostHouseFastData",
+              "track": -1,
+              "volume": 100
+            }
+          }
+        },
+        "4:2": {
+          "cheepCheep": {
+            "manifestKey": "GameSuperMarioWorld_GhostHouseData",
+            "track": -1,
+            "volume": 100,
+            "hurry": {
+              "manifestKey": "GameSuperMarioWorld_GhostHouseFastData",
+              "track": -1,
+              "volume": 100
+            }
+          }
+        },
+        "4:3": {
+          "castle": {
+            "manifestKey": "GameSuperMarioWorld_GhostHouseData",
+            "track": -1,
+            "volume": 100,
+            "hurry": {
+              "manifestKey": "GameSuperMarioWorld_GhostHouseFastData",
+              "track": -1,
+              "volume": 100
+            }
+          },
+          "normal": {
+            "manifestKey": "GameSuperMarioWorld_GhostHouseData",
+            "track": -1,
+            "volume": 100,
+            "hurry": {
+              "manifestKey": "GameSuperMarioWorld_GhostHouseFastData",
+              "track": -1,
+              "volume": 100
+            }
+          }
+        },
+        "5:8": {
+          "water": {
+            "manifestKey": "GameSuperMarioWorld_CastleData",
+            "track": -1,
+            "volume": 100,
+            "hurry": {
+              "manifestKey": "GameSuperMarioWorld_CastleFastData",
+              "track": -1,
+              "volume": 100
+            }
+          }
+        }
+      }
+    },
+    "11": {
+      "gameClass": "GameSuperMarioBrosLostLevels",
+      "overridableMusicTypes": [
+        "normal",
+        "cheepCheep",
+        "platform"
+      ],
+      "typePlayList": {
+        "castle": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 5,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 13,
+            "volume": 60
+          }
+        },
+        "cheepCheep": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 1,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 10,
+            "volume": 60
+          }
+        },
+        "coinHeaven": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 7,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 14,
+            "volume": 60
+          }
+        },
+        "intro": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 8,
+          "volume": 60
+        },
+        "normal": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 1,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 10,
+            "volume": 60
+          }
+        },
+        "pipeBonus": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 3,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 12,
+            "volume": 60
+          }
+        },
+        "platform": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 1,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 10,
+            "volume": 60
+          }
+        },
+        "underGround": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 3,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 12,
+            "volume": 60
+          }
+        },
+        "water": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 2,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 11,
+            "volume": 60
+          }
+        },
+        "darkEpic": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 1,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 10,
+            "volume": 60
+          }
+        },
+        "BOSS": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 5,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 13,
+            "volume": 60
+          }
+        },
+        "CHAR_SEL": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 21,
+          "volume": 60
+        },
+        "INTRO_LEVEL": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 8,
+          "volume": 60
+        },
+        "CREDITS": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 17,
+          "volume": 60
+        },
+        "DIE": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 15,
+          "volume": 60
+        },
+        "FINAL_BOSS": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 5,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 13,
+            "volume": 60
+          }
+        },
+        "GAME_OVER": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 16,
+          "volume": 60
+        },
+        "HURRY": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 10,
+          "volume": 60
+        },
+        "STAR": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 7,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 14,
+            "volume": 60
+          }
+        },
+        "TITLE_SCREEN": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 1,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 10,
+            "volume": 60
+          }
+        },
+        "WIN": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 4,
+          "volume": 60
+        },
+        "WIN_CASTLE": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 6,
+          "volume": 60
+        }
+      },
+      "themePlayList": {}
+    },
+    "12": {
+      "gameClass": "GameSuperMarioBros2",
+      "overridableMusicTypes": [],
+      "typePlayList": {
+        "castle": {
+          "manifestKey": "GameSuperMarioBros2_Nsfe",
+          "track": 4,
+          "volume": 50
+        },
+        "cheepCheep": {
+          "manifestKey": "GameSuperMarioBros2_Nsfe",
+          "track": 3,
+          "volume": 50
+        },
+        "coinHeaven": {
+          "manifestKey": "GameSuperMarioBros2_Nsfe",
+          "track": 6,
+          "volume": 50
+        },
+        "intro": {
+          "manifestKey": "GameSuperMarioBros2_Nsfe",
+          "track": 6,
+          "volume": 50
+        },
+        "normal": {
+          "manifestKey": "GameSuperMarioBros2_Nsfe",
+          "track": 3,
+          "volume": 50
+        },
+        "pipeBonus": {
+          "manifestKey": "GameSuperMarioBros2_Nsfe",
+          "track": 4,
+          "volume": 50
+        },
+        "platform": {
+          "manifestKey": "GameSuperMarioBros2_Nsfe",
+          "track": 3,
+          "volume": 50
+        },
+        "underGround": {
+          "manifestKey": "GameSuperMarioBros2_Nsfe",
+          "track": 4,
+          "volume": 50
+        },
+        "water": {
+          "manifestKey": "GameSuperMarioBros2_Nsfe",
+          "track": 6,
+          "volume": 50
+        },
+        "darkEpic": {
+          "manifestKey": "GameSuperMarioBros2_Nsfe",
+          "track": 3,
+          "volume": 50
+        },
+        "BOSS": {
+          "manifestKey": "GameSuperMarioBros2_Nsfe",
+          "track": 7,
+          "volume": 50
+        },
+        "CHAR_SEL": {
+          "manifestKey": "GameSuperMarioBros2_Nsfe",
+          "track": 2,
+          "volume": 50
+        },
+        "INTRO_LEVEL": {
+          "manifestKey": "GameSuperMarioBros2_Nsfe",
+          "track": 8,
+          "volume": 50
+        },
+        "CREDITS": {
+          "manifestKey": "GameSuperMarioBros2_Nsfe",
+          "track": 14,
+          "volume": 50
+        },
+        "DIE": {
+          "manifestKey": "GameSuperMarioBros2_Nsfe",
+          "track": 10,
+          "volume": 50
+        },
+        "FINAL_BOSS": {
+          "manifestKey": "GameSuperMarioBros2_Nsfe",
+          "track": 11,
+          "volume": 50
+        },
+        "GAME_OVER": {
+          "manifestKey": "GameSuperMarioBros2_Nsfe",
+          "track": 13,
+          "volume": 50
+        },
+        "HURRY": {
+          "manifestKey": "GameSuperMarioBros2_Nsfe",
+          "track": 7,
+          "volume": 50
+        },
+        "TITLE_SCREEN": {
+          "manifestKey": "GameSuperMarioBros2_Nsfe",
+          "track": 3,
+          "volume": 50
+        },
+        "STAR": {
+          "manifestKey": "GameSuperMarioBros2_Nsfe",
+          "track": 5,
+          "volume": 50
+        },
+        "WIN": {
+          "manifestKey": "GameSuperMarioBros2_Nsfe",
+          "track": 9,
+          "volume": 50
+        },
+        "WIN_CASTLE": {
+          "manifestKey": "GameSuperMarioBros2_Nsfe",
+          "track": 12,
+          "volume": 50
+        }
+      },
+      "themePlayList": {
+        "1:3": {
+          "normal": {
+            "manifestKey": "GameSuperMarioBros2_Nsfe",
+            "track": 6,
+            "volume": 50
+          }
+        },
+        "3:2": {
+          "castle": {
+            "manifestKey": "GameSuperMarioBros2_Nsfe",
+            "track": 6,
+            "volume": 50
+          }
+        },
+        "5:1": {
+          "platform": {
+            "manifestKey": "GameSuperMarioBros2_Nsfe",
+            "track": 4,
+            "volume": 50
+          }
+        },
+        "13:2": {
+          "water": {
+            "manifestKey": "GameSuperMarioBros2_Nsfe",
+            "track": 4,
+            "volume": 50
+          }
+        }
+      }
+    },
+    "13": {
+      "gameClass": "GameSuperMarioBros2Snes",
+      "overridableMusicTypes": [],
+      "typePlayList": {
+        "castle": {
+          "manifestKey": "GameSuperMarioBros2Snes_UnderworldData",
+          "track": -1,
+          "volume": 80
+        },
+        "cheepCheep": {
+          "manifestKey": "GameSuperMarioBros2Snes_OverworldData",
+          "track": -1,
+          "volume": 80
+        },
+        "coinHeaven": {
+          "manifestKey": "GameSuperMarioBros2Snes_SubspaceData",
+          "track": -1,
+          "volume": 80
+        },
+        "intro": {
+          "manifestKey": "GameSuperMarioBros2Snes_BonusGameData",
+          "track": -1,
+          "volume": 80
+        },
+        "normal": {
+          "manifestKey": "GameSuperMarioBros2Snes_OverworldData",
+          "track": -1,
+          "volume": 80
+        },
+        "pipeBonus": {
+          "manifestKey": "GameSuperMarioBros2Snes_UnderworldData",
+          "track": -1,
+          "volume": 80
+        },
+        "platform": {
+          "manifestKey": "GameSuperMarioBros2Snes_OverworldData",
+          "track": -1,
+          "volume": 80
+        },
+        "underGround": {
+          "manifestKey": "GameSuperMarioBros2Snes_UnderworldData",
+          "track": -1,
+          "volume": 80
+        },
+        "water": {
+          "manifestKey": "GameSuperMarioBros2Snes_SubspaceData",
+          "track": -1,
+          "volume": 80
+        },
+        "darkEpic": {
+          "manifestKey": "GameSuperMarioBros2Snes_OverworldData",
+          "track": -1,
+          "volume": 80
+        },
+        "BOSS": {
+          "manifestKey": "GameSuperMarioBros2Snes_BirdoData",
+          "track": -1,
+          "volume": 80
+        },
+        "CHAR_SEL": {
+          "manifestKey": "GameSuperMarioBros2Snes_PlayerSelectData",
+          "track": -1,
+          "volume": 80
+        },
+        "INTRO_LEVEL": {
+          "manifestKey": "GameSuperMarioBros2Snes_PowerUpFanfareData",
+          "track": -1,
+          "volume": 80
+        },
+        "CREDITS": {
+          "manifestKey": "GameSuperMarioBros2Snes_EndingData",
+          "track": -1,
+          "volume": 80
+        },
+        "DIE": {
+          "manifestKey": "GameSuperMarioBros2Snes_PlayerDownData",
+          "track": -1,
+          "volume": 80
+        },
+        "FINAL_BOSS": {
+          "manifestKey": "GameSuperMarioBros2Snes_WartData",
+          "track": -1,
+          "volume": 80
+        },
+        "GAME_OVER": {
+          "manifestKey": "GameSuperMarioBros2Snes_GameOverData",
+          "track": -1,
+          "volume": 80
+        },
+        "HURRY": {
+          "manifestKey": "GameSuperMarioBros2Snes_BirdoData",
+          "track": -1,
+          "volume": 80
+        },
+        "TITLE_SCREEN": {
+          "manifestKey": "GameSuperMarioBros2Snes_OverworldData",
+          "track": -1,
+          "volume": 80
+        },
+        "STAR": {
+          "manifestKey": "GameSuperMarioBrosSnes_Invincible",
+          "track": -1,
+          "volume": 80
+        },
+        "WIN": {
+          "manifestKey": "GameSuperMarioBros2Snes_VictoryData",
+          "track": -1,
+          "volume": 80
+        },
+        "WIN_CASTLE": {
+          "manifestKey": "GameSuperMarioBros2Snes_WorldClearData",
+          "track": -1,
+          "volume": 80
+        }
+      },
+      "themePlayList": {
+        "13:2": {
+          "water": {
+            "manifestKey": "GameSuperMarioBros2Snes_UnderworldData",
+            "track": -1,
+            "volume": 80
+          }
+        }
+      }
+    },
+    "14": {
+      "gameClass": "GameSuperMarioBrosSpecial",
+      "overridableMusicTypes": [
+        "normal"
+      ],
+      "typePlayList": {
+        "castle": {
+          "manifestKey": "GameSuperMarioBrosDeluxe_Gbs",
+          "track": 7,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 13,
+            "volume": 60
+          }
+        },
+        "cheepCheep": {
+          "manifestKey": "GameSuperMarioBrosDeluxe_Gbs",
+          "track": 1,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 10,
+            "volume": 60
+          }
+        },
+        "coinHeaven": {
+          "manifestKey": "GameSuperMarioBrosDeluxe_Gbs",
+          "track": 13,
+          "volume": 60
+        },
+        "intro": {
+          "manifestKey": "GameSuperMarioBrosDeluxe_Gbs",
+          "track": 16,
+          "volume": 60
+        },
+        "normal": {
+          "manifestKey": "GameSuperMarioBrosDeluxe_Gbs",
+          "track": 1,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 10,
+            "volume": 60
+          }
+        },
+        "pipeBonus": {
+          "manifestKey": "GameSuperMarioBrosDeluxe_Gbs",
+          "track": 2,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 12,
+            "volume": 60
+          }
+        },
+        "platform": {
+          "manifestKey": "GameSuperMarioBrosDeluxe_Gbs",
+          "track": 1,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 10,
+            "volume": 60
+          }
+        },
+        "underGround": {
+          "manifestKey": "GameSuperMarioBrosDeluxe_Gbs",
+          "track": 2,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 12,
+            "volume": 60
+          }
+        },
+        "water": {
+          "manifestKey": "GameSuperMarioBrosDeluxe_Gbs",
+          "track": 5,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 11,
+            "volume": 60
+          }
+        },
+        "darkEpic": {
+          "manifestKey": "GameSuperMarioBrosDeluxe_Gbs",
+          "track": 1,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 10,
+            "volume": 60
+          }
+        },
+        "BOSS": {
+          "manifestKey": "GameSuperMarioBrosDeluxe_Gbs",
+          "track": 7,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 13,
+            "volume": 60
+          }
+        },
+        "CHAR_SEL": {
+          "manifestKey": "GameSuperMarioBrosDeluxe_Gbs",
+          "track": 19,
+          "volume": 60
+        },
+        "INTRO_LEVEL": {
+          "manifestKey": "GameSuperMarioBrosDeluxe_Gbs",
+          "track": 16,
+          "volume": 60
+        },
+        "CREDITS": {
+          "manifestKey": "GameSuperMarioBrosDeluxe_Gbs",
+          "track": 9,
+          "volume": 60
+        },
+        "DIE": {
+          "manifestKey": "GameSuperMarioBrosDeluxe_Gbs",
+          "track": 6,
+          "volume": 60
+        },
+        "FINAL_BOSS": {
+          "manifestKey": "GameSuperMarioBrosDeluxe_Gbs",
+          "track": 7,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 13,
+            "volume": 60
+          }
+        },
+        "GAME_OVER": {
+          "manifestKey": "GameSuperMarioBrosDeluxe_Gbs",
+          "track": 8,
+          "volume": 60
+        },
+        "HURRY": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 10,
+          "volume": 60
+        },
+        "STAR": {
+          "manifestKey": "GameSuperMarioBrosDeluxe_Gbs",
+          "track": 4,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 14,
+            "volume": 60
+          }
+        },
+        "TITLE_SCREEN": {
+          "manifestKey": "GameSuperMarioBrosDeluxe_Gbs",
+          "track": 21,
+          "volume": 60
+        },
+        "WIN": {
+          "manifestKey": "GameSuperMarioBrosDeluxe_Gbs",
+          "track": 3,
+          "volume": 60
+        },
+        "WIN_CASTLE": {
+          "manifestKey": "GameSuperMarioBrosDeluxe_Gbs",
+          "track": 10,
+          "volume": 60
+        }
+      },
+      "themePlayList": {}
+    },
+    "15": {
+      "gameClass": "GameCastlevania",
+      "overridableMusicTypes": [
+        "normal"
+      ],
+      "typePlayList": {
+        "castle": {
+          "manifestKey": "GameCastlevania_Nsf",
+          "track": 8,
+          "volume": 80
+        },
+        "cheepCheep": {
+          "manifestKey": "GameCastlevania_Nsf",
+          "track": 5,
+          "volume": 80
+        },
+        "coinHeaven": {
+          "manifestKey": "GameCastlevania_Nsf",
+          "track": 3,
+          "volume": 80
+        },
+        "intro": {
+          "manifestKey": "GameCastlevania_Nsf",
+          "track": 2,
+          "volume": 80
+        },
+        "normal": {
+          "manifestKey": "GameCastlevania_Nsf",
+          "track": 2,
+          "volume": 80
+        },
+        "pipeBonus": {
+          "manifestKey": "GameCastlevania_Nsf",
+          "track": 6,
+          "volume": 80
+        },
+        "platform": {
+          "manifestKey": "GameCastlevania_Nsf",
+          "track": 5,
+          "volume": 80
+        },
+        "underGround": {
+          "manifestKey": "GameCastlevania_Nsf",
+          "track": 6,
+          "volume": 80
+        },
+        "water": {
+          "manifestKey": "GameCastlevania_Nsf",
+          "track": 7,
+          "volume": 80
+        },
+        "darkEpic": {
+          "manifestKey": "GameCastlevania_Nsf",
+          "track": 4,
+          "volume": 80
+        },
+        "BOSS": {
+          "manifestKey": "GameCastlevania_Nsf",
+          "track": 9,
+          "volume": 80
+        },
+        "CHAR_SEL": {
+          "manifestKey": "GameCastlevania_Nsf",
+          "track": 6,
+          "volume": 80
+        },
+        "INTRO_LEVEL": {
+          "manifestKey": "GameCastlevania_Nsf",
+          "track": 1,
+          "volume": 80
+        },
+        "CREDITS": {
+          "manifestKey": "GameCastlevania_Nsf",
+          "track": 11,
+          "volume": 80
+        },
+        "DIE": {
+          "manifestKey": "GameCastlevania_Nsf",
+          "track": 14,
+          "volume": 80
+        },
+        "FINAL_BOSS": {
+          "manifestKey": "GameCastlevania_Nsf",
+          "track": 10,
+          "volume": 80
+        },
+        "GAME_OVER": {
+          "manifestKey": "GameCastlevania_Nsf",
+          "track": 15,
+          "volume": 80
+        },
+        "HURRY": {
+          "manifestKey": "GameCastlevania_Nsf",
+          "track": 10,
+          "volume": 80
+        },
+        "STAR": {
+          "manifestKey": "GameCastlevania_Nsf",
+          "track": 9,
+          "volume": 80
+        },
+        "TITLE_SCREEN": {
+          "manifestKey": "GameCastlevania_Nsf",
+          "track": 3,
+          "volume": 80
+        },
+        "WIN": {
+          "manifestKey": "GameCastlevania_Nsf",
+          "track": 12,
+          "volume": 80
+        },
+        "WIN_CASTLE": {
+          "manifestKey": "GameCastlevania_Nsf",
+          "track": 13,
+          "volume": 80
+        }
+      },
+      "themePlayList": {}
+    },
+    "16": {
+      "gameClass": "GameSuperMarioBrosAllNightNippon",
+      "overridableMusicTypes": [
+        "normal",
+        "cheepCheep",
+        "platform"
+      ],
+      "typePlayList": {
+        "castle": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 5,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 13,
+            "volume": 60
+          }
+        },
+        "cheepCheep": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 1,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 10,
+            "volume": 60
+          }
+        },
+        "coinHeaven": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 7,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 14,
+            "volume": 60
+          }
+        },
+        "intro": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 8,
+          "volume": 60
+        },
+        "normal": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 1,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 10,
+            "volume": 60
+          }
+        },
+        "pipeBonus": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 3,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 12,
+            "volume": 60
+          }
+        },
+        "platform": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 1,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 10,
+            "volume": 60
+          }
+        },
+        "underGround": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 3,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 12,
+            "volume": 60
+          }
+        },
+        "water": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 2,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 11,
+            "volume": 60
+          }
+        },
+        "darkEpic": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 1,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 10,
+            "volume": 60
+          }
+        },
+        "BOSS": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 5,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 13,
+            "volume": 60
+          }
+        },
+        "CHAR_SEL": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 21,
+          "volume": 60
+        },
+        "INTRO_LEVEL": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 8,
+          "volume": 60
+        },
+        "CREDITS": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 17,
+          "volume": 60
+        },
+        "DIE": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 15,
+          "volume": 60
+        },
+        "FINAL_BOSS": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 5,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 13,
+            "volume": 60
+          }
+        },
+        "GAME_OVER": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 16,
+          "volume": 60
+        },
+        "HURRY": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 10,
+          "volume": 60
+        },
+        "STAR": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 7,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 14,
+            "volume": 60
+          }
+        },
+        "TITLE_SCREEN": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 1,
+          "volume": 60,
+          "hurry": {
+            "manifestKey": "GameSuperMarioBros_NSF",
+            "track": 10,
+            "volume": 60
+          }
+        },
+        "WIN": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 4,
+          "volume": 60
+        },
+        "WIN_CASTLE": {
+          "manifestKey": "GameSuperMarioBros_NSF",
+          "track": 6,
+          "volume": 60
+        }
+      },
+      "themePlayList": {}
+    }
+  }
+}
