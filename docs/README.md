@@ -19,6 +19,7 @@ This folder tracks the design, ActionScript 3 parity audits, bug root causes, an
 11. **[Sophia AS3 ↔ TypeScript Review — 2026-12-04](./sophia-as3-typescript-review-2026-12-04.md)** — Source-to-port contract matrix, untested behavior gaps, correction evidence and verification limits.
 12. **[Comparative Research: 3.1.21 vs 4.0 — 2026-12-04](./research-3.1.21-vs-4.0-2026-12-04.md)** — Binary/build inspection, AS3 source contracts, Unity architecture findings, certainty levels and safe takeaways for the 1:1 port.
 13. **[Development Rules](./development-rules.md)** — Mandatory rules for evidence-led implementation, original-game parity, tests, CI, manual validation, repository hygiene and reporting.
+14. **[Claude Phase 3 Branch Audit — 2026-12-06](./claude-phase3-audit-2026-12-06.md)** — Static comparison of Claude's Phaser Phase 3 with the current React/Canvas port, original AS3 contracts, transferable parity fixes, test-quality findings and integration recommendation.
 
 ## Mandatory engineering rules
 
@@ -34,4 +35,3 @@ At minimum:
 - **Manual validation remains mandatory where appropriate:** rendering, animation timing, audio, controls and full gameplay flows must be compared in-browser against the original.
 - **Protect assets and references:** do not commit extracted copyrighted assets, secrets, or modify canonical source/reference files without explicit authorization.
 - **Report evidence honestly:** distinguish inspected code, recorded CI results, local execution and unverified/manual work.
-
