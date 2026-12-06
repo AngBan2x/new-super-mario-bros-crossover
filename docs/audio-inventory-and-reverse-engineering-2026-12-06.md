@@ -22,6 +22,18 @@ He inspeccionado directamente el SWF 1.2.03 del ZIP aportado, descomprimido de C
 
 El inventario de 1.2.03 sí contiene el sonido que falta a Sophia, además de los demás sonidos específicos del vehículo. Este SWF también contiene 16 tags DefineBinaryData: 15 payloads con cabecera NSF y uno con datos XML de niveles. A diferencia de 4.0, en este build no aparece un banco de música SPC/GBS/SAP; el código de esa versión y sus recursos binarios deben analizarse por separado.
 
+Los 84 símbolos de audio identificados, agrupados por prefijo original, son:
+- Game (19): GamePointsSnd, GameItemAppearSnd, GameBowserFireSnd, GameCharacterSelectCursorSnd, GameFlagPoleSnd, GameBrickBreakSnd, GameSecondsLeftIntroSnd, GamePauseSnd, GameBowserFallSnd, GameCanonSnd, GameStompSnd, GameVineSnd, GameKickShellSnd, GameHitCeilingSnd, GameNewLifeSnd, GamePowerUpSnd, GameBridgeBreakSnd, GameCoinSnd, GamePipeSnd.
+- Samus (14): SamusDieSnd, SamusGetMissileSnd, SamusLandSnd, SamusShootMissileSnd, SamusJumpSnd, SamusBombSetSnd, SamusBombExplodeSnd, SamusStepSnd, SamusShortBeamSnd, SamusMorphBallSnd, SamusBulletProofSnd, SamusHitEnemySnd, SamusLongBeamSnd, SamusWaveBeamSnd.
+- Sophia (11): SophiaHoverSnd, SophiaKillEnemySnd, SophiaOpenSnd, SophiaBulletExplodeSnd, SophiaGetPickupSnd, SophiaLandSnd, SophiaMissileSnd, SophiaJumpSnd, SophiaShootSnd, SophiaDieSnd, SophiaHitEnemySnd.
+- Mega Man (9): MegaManFireSnd, MegaManLandSnd, MegaManChargeLoopSnd, MegaManShootSnd, MegaManDeflectSnd, MegaManHitEnemySnd, MegaManTeleportSnd, MegaManChargeShotSnd, MegaManChargeStartSnd.
+- Link (7): LinkShootSwordSnd, LinkStabSnd, LinkDieSnd, LinkIntroLevelSnd, LinkBoomerangSnd, LinkHitEnemySnd, LinkGetItemSnd.
+- Simon (7): SimonHitSnd, SimonHitEnemySnd, SimonGetBigHeartSnd, SimonAxeSnd, SimonFlameWhipSnd, SimonWhipSnd, SimonHitCandleSnd.
+- Bill (7): BillElectrecuteSnd, BillNormalShotSnd, BillLandSnd, BillMachineGunSnd, BillShotHitSnd, BillSpreadSnd, BillDieSnd.
+- Ryu (6): RyuAttackSnd, RyuDamageEnemySnd, RyuTakeDamageSnd, RyuThrowBigStarSnd, RyuJumpSnd, RyuThrowSmallStarSnd.
+- Mario (3): MarioJumpBigSnd, MarioJumpSmallSnd, MarioFireballSnd.
+- Global (1): RepeatingSilenceSnd.
+
 | Símbolo | ID | Códec | Frecuencia | Muestras | Duración aprox. |
 |---|---:|---|---:|---:|---:|
 | SophiaGetPickupSnd | 1929 | ADPCM | 22.05 kHz | 13,184 | 598 ms |
