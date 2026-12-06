@@ -4161,6 +4161,32 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(state.player.unlockedWeapons).toContain('sophia_missile');
   });
 
+  it('uses the original 150px/s impulse and 1000px/s² gravity for block bounce', () => {
+    const state = createTestState('mario');
+    const block = makeTile('qblock', { item: 'Coin', coinsLeft: 1 });
+    state.tiles[5][6] = block;
+    state.player.x = 64;
+    hitBlockFromBelow(state, 6, 5, false);
+    expect(block.bumpOffset).toBe(0);
+    expect(block.bumpVel).toBe(-150);
+
+    for (let frame = 0; frame < 9; frame++) {
+      updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, {
+        onChangeArea: () => {}, onLevelClear: () => {}, onPlayerDeath: () => {},
+      });
+    }
+    expect(block.bumpOffset).toBeLessThan(-9);
+    expect(block.bumpOffset).toBeGreaterThan(-12.6);
+
+    for (let frame = 9; frame < 24; frame++) {
+      updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, {
+        onChangeArea: () => {}, onLevelClear: () => {}, onPlayerDeath: () => {},
+      });
+    }
+    expect(block.bumpOffset).toBe(0);
+    expect(block.bumpVel).toBe(0);
+  });
+
   it('activates the same item-block contents and bump motion from below and from projectiles', () => {
     const fromBelow = createTestState('sophia');
     const fromProjectile = createTestState('sophia');
@@ -4178,8 +4204,8 @@ describe('Sophia hover and projectile parity regressions', () => {
       expect(block.kind).toBe('hard');
       expect(block.used).toBe(true);
       expect(block.item).toBeUndefined();
-      expect(block.bumpOffset).toBe(-9);
-      expect(block.bumpVel).toBe(75);
+      expect(block.bumpOffset).toBe(0);
+      expect(block.bumpVel).toBe(-150);
     }
   });
 
@@ -4473,8 +4499,8 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(block.kind).toBe('hard');
     expect(block.used).toBe(true);
     expect(block.item).toBeUndefined();
-    expect(block.bumpOffset).toBe(-9);
-    expect(block.bumpVel).toBe(75);
+    expect(block.bumpOffset).toBe(0);
+    expect(block.bumpVel).toBe(-150);
     expect(state.pickups).toHaveLength(1);
     expect(state.pickups[0]?.kind).toBe('UPG_hover');
   });

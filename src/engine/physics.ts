@@ -833,8 +833,8 @@ function hitEnemiesAboveBlock(state: GameState, col: number, row: number): void 
 function bounceItemBlock(state: GameState, col: number, row: number, tile: TileData): boolean {
   if (!tile.item || (tile.coinsLeft ?? (tile.item === 'MultiCoin' ? 15 : 1)) <= 0) return false;
 
-  tile.bumpOffset = -9;
-  tile.bumpVel = 75;
+  tile.bumpOffset = 0;
+  tile.bumpVel = -150;
   const itemToSpawn = tile.item;
   tile.coinsLeft = (tile.coinsLeft ?? (itemToSpawn === 'MultiCoin' ? 15 : 1)) - 1;
   const multiCoinFinishedByTimeout = itemToSpawn === 'MultiCoin' && Boolean(tile.multiCoinLastHit);
@@ -873,8 +873,8 @@ export function hitBlockWithProjectile(state: GameState, col: number, row: numbe
 
   if (tile.kind === 'qblock') {
     // ItemBlock.breakBrick() delegates to bounce(); an empty item block still bumps.
-    tile.bumpOffset = -9;
-    tile.bumpVel = 75;
+    tile.bumpOffset = 0;
+    tile.bumpVel = -150;
     hitEnemiesAboveBlock(state, col, row);
     soundManager.playSound('bump');
     return true;
@@ -939,8 +939,8 @@ export function hitBlockFromBelow(state: GameState, col: number, row: number, ca
         spawnBrickDebris(state, col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE + TILE_SIZE / 2);
         state.score += 50;
       } else {
-        tile.bumpOffset = -9;
-        tile.bumpVel = 75;
+        tile.bumpOffset = 0;
+        tile.bumpVel = -150;
         hitEnemiesAboveBlock(state, col, row);
         soundManager.playSound('bump');
       }
@@ -948,8 +948,8 @@ export function hitBlockFromBelow(state: GameState, col: number, row: number, ca
     }
 
     // Empty question blocks retain their original bump response.
-    tile.bumpOffset = -9;
-    tile.bumpVel = 75;
+    tile.bumpOffset = 0;
+    tile.bumpVel = -150;
     hitEnemiesAboveBlock(state, col, row);
     soundManager.playSound('bump');
     return true;
@@ -1277,9 +1277,10 @@ export function updatePlayerPhysics(
         tile.multiCoinTimer = Math.max(0, tile.multiCoinTimer - dt);
         if (tile.multiCoinTimer === 0) tile.multiCoinLastHit = true;
       }
-      if (tile.bumpOffset && tile.bumpOffset < 0) {
-        tile.bumpOffset += (tile.bumpVel ?? 75) * dt;
-        if (tile.bumpOffset >= 0) {
+      if ((tile.bumpVel ?? 0) !== 0 || (tile.bumpOffset ?? 0) < 0) {
+        tile.bumpOffset = (tile.bumpOffset ?? 0) + (tile.bumpVel ?? 0) * dt;
+        tile.bumpVel = (tile.bumpVel ?? 0) + 1000 * dt;
+        if (tile.bumpOffset >= 0 && tile.bumpVel > 0) {
           tile.bumpOffset = 0;
           tile.bumpVel = 0;
         }
