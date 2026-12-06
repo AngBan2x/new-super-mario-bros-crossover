@@ -34,6 +34,22 @@ export function getFlagpoleFlagFrame(elapsedTime: number): 'flag' | 'flagEnd' {
   return Math.floor(Math.max(0, elapsedTime) / 0.13) % 2 === 0 ? 'flag' : 'flagEnd';
 }
 
+const SOPHIA_UPGRADE_ICON_ORDER = [
+  ['UPG_missile', 'missile'],
+  ['UPG_homingMissile', 'homingMissile'],
+  ['UPG_crusher', 'crusher'],
+  ['UPG_hover', 'hover'],
+  ['UPG_wallClimb', 'wallClimb'],
+  ['UPG_ceilingClimb', 'ceilingClimb'],
+] as const;
+
+/** Sophia.ICON_ORDER_ARR from the original HUD, filtered to collected upgrades. */
+export function getSophiaUpgradeIconFrames(upgrades: readonly string[]): string[] {
+  return SOPHIA_UPGRADE_ICON_ORDER
+    .filter(([upgrade]) => upgrades.includes(upgrade))
+    .map(([, frame]) => frame);
+}
+
 export function renderGame(
   ctx: CanvasRenderingContext2D,
   state: GameState,
@@ -404,7 +420,7 @@ export function renderGame(
 
   // 17. Authentic Retro Top HUD (suppressed on TitleLevel demo matching AS3)
   if (state.mode !== 'title') {
-    drawTopHud(ctx, state);
+    drawTopHud(ctx, state, env);
   }
 }
 
@@ -1225,13 +1241,13 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
   }
 }
 
-function drawTopHud(ctx: CanvasRenderingContext2D, state: GameState): void {
+function drawTopHud(ctx: CanvasRenderingContext2D, state: GameState, env: DrawEnv): void {
   const p = state.player;
   const meta = CHAR_META[p.type];
 
   ctx.save();
   ctx.fillStyle = 'rgba(8, 11, 18, 0.72)';
-  ctx.fillRect(0, 0, SCREEN_WIDTH, 40);
+  ctx.fillRect(0, 0, SCREEN_WIDTH, p.type === 'sophia' ? 76 : 40);
 
   ctx.font = 'bold 12px monospace';
   ctx.fillStyle = '#FFFFFF';
@@ -1277,6 +1293,16 @@ function drawTopHud(ctx: CanvasRenderingContext2D, state: GameState): void {
   ctx.fillText(resText, 376, 6);
   ctx.fillStyle = '#FDBA74';
   ctx.fillText(p.subWeapon === 'none' ? meta.consoleTag : p.subWeapon.replace('_', ' ').toUpperCase().slice(0, 14), 376, 21);
+
+  if (p.type === 'sophia') {
+    const upgradeFrames = getSophiaUpgradeIconFrames(p.upgrades);
+    upgradeFrames.forEach((frame, index) => {
+      assets.drawClipFrame(ctx, 'SophiaIcon', frame, 56 + index * 16, 59, {
+        ...env,
+        charVariantCol: 0,
+      });
+    });
+  }
 
   // Time
   ctx.textAlign = 'right';

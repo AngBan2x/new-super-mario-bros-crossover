@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { drawSpriteLayer, resolveEffectiveFrameLabel, resolveVisibleLayersForClip, SpriteClipDef } from '../engine/assets';
-import { getFlagpoleFlagFrame } from '../engine/renderer';
+import { getFlagpoleFlagFrame, getSophiaUpgradeIconFrames } from '../engine/renderer';
+
+
+describe('Sophia collected-upgrade HUD order', () => {
+  it('shows only collected upgrades in the original Sophia.ICON_ORDER_ARR order', () => {
+    expect(getSophiaUpgradeIconFrames([
+      'UPG_wallClimb', 'UPG_missile', 'UPG_hover', 'UPG_ceilingClimb',
+    ])).toEqual(['missile', 'hover', 'wallClimb', 'ceilingClimb']);
+  });
+});
 
 describe('AS3 CustomMovieClip layer & subClip visibility parity', () => {
   it('does not render the SkinMask subclip used only as a Flash display mask', () => {
