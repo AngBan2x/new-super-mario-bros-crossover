@@ -1559,15 +1559,17 @@ export function updatePlayerPhysics(
     : (directionalInput.right ? 1 : 0) - (directionalInput.left ? 1 : 0);
   if (p.type === 'sophia') {
     // Sophia.movePlayer() keeps reading held tangential input in ST_CLIMB;
-    // only ST_WALL_TRANS suppresses these updates. The two side-wall contact
-    // flags block only movement into the attached wall, not movement away.
+    // only ST_WALL_TRANS suppresses these updates. Surface remapping has
+    // already converted physical Up/Down into the tangent axis on side walls.
     if (!p.sophiaWallTransitionActive) {
-      const orientation = sophiaGeometry?.orientation ?? 'floor';
-      const wallOnRight = orientation === 'right-wall';
-      const wallOnLeft = orientation === 'left-wall';
-      const heldDirection = directionalInput.right && !directionalInput.left && !wallOnRight
+      // Directional input is already remapped into the surface tangent axis.
+      // Do not gate it with wallOnLeft/wallOnRight: those flags describe the
+      // attached collision side, not a blocked tangent direction. In
+      // particular, Up on the left wall and Down on the right wall must turn
+      // the chassis while it travels along the wall.
+      const heldDirection = directionalInput.right && !directionalInput.left
         ? 1
-        : directionalInput.left && !directionalInput.right && !wallOnLeft ? -1 : 0;
+        : directionalInput.left && !directionalInput.right ? -1 : 0;
       const pressedDirection = directionalInput.right && !previousDirectionalInput.right
         ? 1
         : directionalInput.left && !previousDirectionalInput.left ? -1 : 0;

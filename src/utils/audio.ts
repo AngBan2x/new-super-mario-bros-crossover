@@ -130,7 +130,7 @@ export function crossfadeLoopSamples(samples: Float32Array, fadeSamples: number)
 }
 
 function createSeamlessLoopBuffer(ctx: AudioContext, source: AudioBuffer): AudioBuffer {
-  const fadeSamples = Math.min(Math.floor(source.sampleRate * 0.08), Math.floor(source.length / 4));
+  const fadeSamples = Math.min(Math.floor(source.sampleRate * 0.16), Math.floor(source.length / 4));
   if (fadeSamples === 0) return source;
   const loop = ctx.createBuffer(source.numberOfChannels, source.length - fadeSamples, source.sampleRate);
   for (let channel = 0; channel < source.numberOfChannels; channel += 1) {

@@ -3467,38 +3467,40 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(player.sophiaTurnTimer).toBe(0);
   });
 
-  it('updates held facing while attached to a wall, but not into the wall itself', () => {
-    const movingAway = createTestState('sophia');
-    movingAway.player.sophiaOrientation = 'left-wall';
-    movingAway.player.sophiaVertical = true;
-    movingAway.player.wallClinging = true;
-    movingAway.player.sophiaScaleX = -1;
-    movingAway.player.facing = -1;
+  it('turns Sophia in both tangential directions on either side wall while aiming', () => {
+    const leftWallUp = createTestState('sophia');
+    leftWallUp.player.sophiaOrientation = 'left-wall';
+    leftWallUp.player.sophiaVertical = true;
+    leftWallUp.player.wallClinging = true;
+    leftWallUp.player.sophiaScaleX = 1;
+    leftWallUp.player.facing = 1;
+    // Physical Up moves upward; Right is remapped to Sophia's up-aim pose.
     updatePlayerPhysics(
-      movingAway,
-      emptyInput({ down: true }),
-      emptyInput({ down: true }),
+      leftWallUp,
+      emptyInput({ up: true, right: true }),
+      emptyInput({ up: true, right: true }),
       1 / 60,
       NOOP_CALLBACKS
     );
-    expect(movingAway.player.facing).toBe(1);
-    expect(movingAway.player.sophiaScaleX).toBe(1);
+    expect(leftWallUp.player.facing).toBe(-1);
+    expect(leftWallUp.player.sophiaScaleX).toBe(-1);
 
-    const movingIntoWall = createTestState('sophia');
-    movingIntoWall.player.sophiaOrientation = 'left-wall';
-    movingIntoWall.player.sophiaVertical = true;
-    movingIntoWall.player.wallClinging = true;
-    movingIntoWall.player.sophiaScaleX = 1;
-    movingIntoWall.player.facing = 1;
+    const rightWallDown = createTestState('sophia');
+    rightWallDown.player.sophiaOrientation = 'right-wall';
+    rightWallDown.player.sophiaVertical = true;
+    rightWallDown.player.wallClinging = true;
+    rightWallDown.player.sophiaScaleX = -1;
+    rightWallDown.player.facing = -1;
+    // Physical Down moves downward; Left is remapped to Sophia's up-aim pose.
     updatePlayerPhysics(
-      movingIntoWall,
-      emptyInput({ up: true }),
-      emptyInput({ up: true }),
+      rightWallDown,
+      emptyInput({ down: true, left: true }),
+      emptyInput({ down: true, left: true }),
       1 / 60,
       NOOP_CALLBACKS
     );
-    expect(movingIntoWall.player.facing).toBe(1);
-    expect(movingIntoWall.player.sophiaScaleX).toBe(1);
+    expect(rightWallDown.player.facing).toBe(1);
+    expect(rightWallDown.player.sophiaScaleX).toBe(1);
   });
 
   it('stops hover on jump-button release and does not spend fuel immediately on activation', () => {

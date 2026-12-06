@@ -10,9 +10,9 @@ Reviewed `comportamiento sophia paredes.mp4` (30.65 s, 1280x720, 60 fps) and ext
 
 ## Wall movement investigation
 
-Compared `Sophia.as` `pressUpBtn`/`pressDwnBtn`/`pressLftBtn`/`pressRhtBtn` remapping with `mapSophiaDirectionalInput()` and the movement integrator. On both vertical walls, physical Up/Down become Sophia's tangential left/right controls; physical Left/Right become aim up/down. The code currently derives this remapping from `sophiaOrientation`. The facing update additionally blocks the local direction toward the attached side, matching the existing regression `updates held facing while attached to a wall, but not into the wall itself`.
+Compared `Sophia.as` `pressUpBtn`/`pressDwnBtn`/`pressLftBtn`/`pressRhtBtn` remapping with `mapSophiaDirectionalInput()` and the movement integrator. On both vertical walls, physical Up/Down become Sophia's tangential left/right controls; physical Left/Right become aim up/down. The code currently derives this remapping from `sophiaOrientation`. The facing update additionally blocked the local tangent direction whose sign happened to match the attached side (`left` on a left wall, `right` on a right wall). That gate was incorrect: after the physical controls are remapped, these local directions mean travel along the wall, not movement into it. The regression had encoded the same incorrect assumption.
 
-An attempted relaxation of this facing gate failed that existing regression and was reverted. No unsupported physics change is retained. The next wall investigation must capture the exact input direction and whether the reported reverse is chassis motion or only facing/orientation, then trace `vy` and `sophiaScaleX` through the wall attach/detach transition. Do not alter original acceleration/friction without that evidence.
+The user supplied symmetric reproductions: on a left wall, physical Up plus Right aim must update facing; on a right wall, physical Down plus Left aim must update facing. Removed the side-wall gate from the held-tangent facing update and replaced the misleading regression with both exact input combinations. Movement acceleration, friction, and wall collision constraints are unchanged.
 
 ## Hover audio investigation
 
@@ -21,4 +21,5 @@ The original `LoopingSoundEffect` restarts its Sound on `soundComplete`; the web
 ## Validation
 
 - Focused tests after the HUD correction: 329 passed in 2 files.
+- Focused wall and Sophia tests after the facing correction: 328 passed in 2 files.
 - Full suite/build/lint and browser listening test: pending.
