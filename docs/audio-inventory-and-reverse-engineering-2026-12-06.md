@@ -20,7 +20,7 @@ El archivo Trilogy con SWF 1.2.03, 2.1.11 y 3.1.21 no está montado en el Codesp
 
 He inspeccionado directamente el SWF 1.2.03 del ZIP aportado, descomprimido de CWS a FWS (versión SWF 10). Contiene 84 tags DefineSound y los 84 tienen un símbolo exportado con nombre. La distribución es 63 ADPCM y 21 MP3; 83 muestras están a 22.05 kHz y una a 11.025 kHz. Las 84 muestras son mono.
 
-El inventario de 1.2.03 sí contiene el sonido que falta a Sophia, además de los demás sonidos específicos del vehículo:
+El inventario de 1.2.03 sí contiene el sonido que falta a Sophia, además de los demás sonidos específicos del vehículo. Este SWF también contiene 16 tags DefineBinaryData: 15 payloads con cabecera NSF y uno con datos XML de niveles. A diferencia de 4.0, en este build no aparece un banco de música SPC/GBS/SAP; el código de esa versión y sus recursos binarios deben analizarse por separado.
 
 | Símbolo | ID | Códec | Frecuencia | Muestras | Duración aprox. |
 |---|---:|---|---:|---:|---:|
