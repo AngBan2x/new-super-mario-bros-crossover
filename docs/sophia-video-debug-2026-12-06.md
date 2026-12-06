@@ -18,8 +18,16 @@ The user supplied symmetric reproductions: on a left wall, physical Up plus Righ
 
 The original `LoopingSoundEffect` restarts its Sound on `soundComplete`; the web implementation uses one `AudioBufferSourceNode` with native looping and a preprocessed equal-power overlap. The recording's audio autocorrelation contains a strong repeated component around 1.24 s, close to the recovered 1.30 s cue after overlap preparation. Signal inspection alone cannot establish whether the perceived cut is an audible waveform seam or a state-driven stop/restart. The recovered cue still comes from the 1.2.03 archive; equivalence to 3.1.21 remains unproven. No arbitrary sound edit was made in this follow-up.
 
+## In-game validation reported by the user
+
+After commit `fd9766d`, the user confirmed that Sophia now faces correctly on both side-wall cases. The user also confirmed that the hover loop no longer has perceptible cuts after the overlap was increased to 160 ms. These two observations are now validated in the running game; do not reopen either change without a reproducible regression. The recovered hover cue still originates from archive 1.2.03, so its equivalence to later original releases remains unproven.
+
+## Follow-up source audit
+
+Continued comparing `Sophia.as`, `SophiaBullet.as`, and the TypeScript movement/combat paths. The reviewed movement, jump/hover timers, standard cannon, triple missiles, and homing-missile limits/trajectory constants have corresponding implementations in the port. This pass did not establish a new concrete mismatch, so no speculative behavior change was made. Further parity work should continue from targeted source-to-port comparisons and reproducible cases.
+
 ## Validation
 
 - Focused tests after the HUD correction: 329 passed in 2 files.
 - Focused wall and Sophia tests after the facing correction: 328 passed in 2 files.
-- Full suite/build/lint and browser listening test: pending.
+- Full suite, TypeScript check, and production build: passed (389 tests across 9 files; build retains the existing large-chunk warning).

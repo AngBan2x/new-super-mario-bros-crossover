@@ -6,7 +6,7 @@ Reviewed the new 30.65-second wall recording and confirmed a one-based Flash vs 
 
 The user's precise symmetric wall repros exposed an incorrect facing gate: after remapping, physical Up on a left wall and physical Down on a right wall are tangent movement, not movement into the wall. Removed that gate from held-facing updates and replaced the old misleading test with both repro combinations. No acceleration, friction, or collision constants changed.
 
-The hover audio remains under investigation. The web player already uses a single native looping AudioBufferSourceNode; the loop seam overlap was lengthened from 80 ms to 160 ms to soften the remaining sample seam. The original cue was recovered from archive 1.2.03; equivalence to 3.1.21 and subjective continuity in-browser remain unverified. Details: `docs/sophia-video-debug-2026-12-06.md`.
+The user has now confirmed in-game that the hover loop has no perceptible cuts after the overlap was lengthened from 80 ms to 160 ms. The user has also confirmed that the two side-wall facing cases now behave correctly. Both fixes are considered validated; do not modify them absent a regression. The recovered hover cue still comes from archive 1.2.03, and equivalence to 3.1.21 remains unproven. A further source-to-port review of movement, jump/hover, and projectile behavior did not yet establish another concrete mismatch. Details: `docs/sophia-video-debug-2026-12-06.md`.
 
 ## Validation
 
