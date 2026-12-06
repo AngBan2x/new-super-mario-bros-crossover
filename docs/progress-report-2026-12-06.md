@@ -21,3 +21,11 @@ The user has now confirmed in-game that the hover loop has no perceptible cuts a
 - Source comparison against `Sophia.takeDamageStart()` and `detachFromWall()` found that cancelling `ST_WALL_TRANS` must leave Sophia airborne: original detach sets `onGround` only when the prior state is `ST_CLIMB`.
 - Corrected `cancelSophiaWallTransition()` to clear floor support and retain airborne state for both floor-origin and wall/ceiling-origin interrupted transfers. Regression coverage asserts `sophiaSupport='none'` and `onGround=false` after damage interrupts a transfer.
 - See `docs/sophia-video-debug-2026-12-06.md` for the source-level reasoning.
+
+### Sophia ammo HUD and enemy-drop presentation
+
+- Corrected Sophia's HUD to read the currently selected missile reserve (`sophiaMissileAmmo` or `sophiaHomingMissileAmmo`) rather than the unused generic `ammo` field.
+- Removed block-style upward emergence from enemy-dropped ammo pickups. Delayed reveal after Sophia's enemy-death effect is preserved.
+- Added a regression asserting enemy drops have no emergence timer/offset; focused drop tests pass (11/11).
+- Source audit confirms classic Fire Flower damage intentionally removes wall/ceiling-climb upgrades (`Sophia.classicLoseFireFlowerUpgrades()`); do not treat this as a regression without checking the active damage/powerup mode.
+- Wall-jump-to-platform behavior remains under investigation; existing source/port paths align at takeoff, but a targeted in-game reproduction is still needed to isolate the reported anomaly.

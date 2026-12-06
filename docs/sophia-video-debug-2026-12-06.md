@@ -38,3 +38,17 @@ Continued comparing `Sophia.as`, `SophiaBullet.as`, and the TypeScript movement/
 The follow-up comparison found one concrete state mismatch. In `Sophia.as`, `wallTransStart()` places the character in `ST_WALL_TRANS`; `takeDamageStart()` then calls `detachFromWall()` for that state. The original detach routine sets `onGround = (cState == ST_CLIMB)`, so damage during an unfinished wall transfer must leave Sophia airborne (`onGround=false`, floor support cleared), even when the transfer began on the floor.
 
 The port's `cancelSophiaWallTransition()` previously restored floor support and `onGround=true` when the transition's source orientation was floor, contradicting that source sequence. Cancellation now returns to floor orientation with no support and airborne state; cancellation from a wall/ceiling also explicitly detaches airborne. The damage regression now asserts both `sophiaSupport === 'none'` and `onGround === false`. Ordinary completed wall detachment remains unchanged.
+
+## Enemy ammo drops and weapon HUD follow-up
+
+The HUD was displaying the generic `player.ammo` field for Sophia even though her weapon logic consumes the independent `sophiaMissileAmmo` and `sophiaHomingMissileAmmo` reserves. The HUD now displays the reserve for the currently selected Sophia missile weapon (`MSL` or `HOM`) alongside HP; other characters retain their existing generic ammo display.
+
+Enemy-generated Sophia ammo pickups were initialized with the same 0.36-second emergence timer and 32px lower start position used by block pickups. This caused the renderer to replay the block's bottom-to-top emergence animation after an enemy drop. Enemy drops now start at their actual spawn position without block emergence; the existing delayed reveal after Sophia's enemy-death effect remains unchanged.
+
+## Wall-climb upgrade loss on damage — original behavior distinction
+
+The original source explicitly lists `SOPHIA_WALL_CLIMB` and `SOPHIA_CEILING_CLIMB` in `Sophia.classicLoseFireFlowerUpgrades()`, while missile upgrades are in `NEVER_LOSE_UPGRADES`. Therefore, losing wall/ceiling climb after damage while using the classic Fire Flower upgrade path is consistent with the original game; it should not be “fixed” by preserving those upgrades globally. If the loss is happening outside that classic damage path, it needs a separate reproduction/settings check.
+
+## Wall jump onto platforms — audit status
+
+The source `Sophia.jump()` applies a horizontal impulse when attached to a vertical wall and clears `attachedToPlatform`/`onPlatform` when the jump starts. The port mirrors the wall-normal impulse and releases its platform support at takeoff. The landing code supports one-way moving-platform tops, but the current test coverage does not yet reproduce the reported wall-jump-to-platform anomaly. No speculative collision change was made; this needs a concrete sequence (wall side, platform type/position, input direction, and whether the anomaly occurs at takeoff, mid-flight, or landing).
