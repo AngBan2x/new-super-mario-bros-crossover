@@ -7,7 +7,7 @@ import { updateGameState, updateLevelClearPresentation } from '../engine/state';
 import { InputSnapshot } from '../engine/input';
 import { buildGameStateFromParsedLevel, createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
 import { parseLevelDataXml, serializeAreaToXml } from '../engine/levelData';
-import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, spawnDebugPickup, getSophiaVisibleGridGround, hitBlockFromBelow, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
+import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, spawnDebugPickup, getSophiaVisibleGridGround, hitBlockFromBelow, hitBlockWithProjectile, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
 import { attachSophiaToSurfaceImmediately, getSophiaGeometry, getSophiaRenderPose, getSophiaRenderTransform, setSophiaGeometry, startSophiaWallTransition } from '../engine/sophia';
 import { assets } from '../engine/assets';
 import { CharacterId, GameState, TileData, TileKind } from '../types';
@@ -4080,6 +4080,48 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(state.player.unlockedWeapons).toContain('sophia_missile');
   });
 
+  it('activates the same item-block contents and bump motion from below and from projectiles', () => {
+    const fromBelow = createTestState('sophia');
+    const fromProjectile = createTestState('sophia');
+    const belowBlock = makeTile('qblock', { item: 'Mushroom', coinsLeft: 1 });
+    const projectileBlock = makeTile('qblock', { item: 'Mushroom', coinsLeft: 1 });
+    fromBelow.tiles[5][6] = belowBlock;
+    fromProjectile.tiles[5][6] = projectileBlock;
+
+    expect(hitBlockFromBelow(fromBelow, 6, 5, false)).toBe(true);
+    expect(hitBlockWithProjectile(fromProjectile, 6, 5, 100)).toBe(true);
+
+    expect(fromBelow.pickups.map(pickup => pickup.kind)).toEqual(['mushroom']);
+    expect(fromProjectile.pickups.map(pickup => pickup.kind)).toEqual(['mushroom']);
+    for (const block of [belowBlock, projectileBlock]) {
+      expect(block.kind).toBe('hard');
+      expect(block.used).toBe(true);
+      expect(block.item).toBeUndefined();
+      expect(block.bumpOffset).toBe(-9);
+      expect(block.bumpVel).toBe(75);
+    }
+  });
+
+  it('dispenses multi-coin block contents identically for head and projectile hits', () => {
+    const fromBelow = createTestState('sophia');
+    const fromProjectile = createTestState('sophia');
+    const belowBlock = makeTile('qblock', { item: 'MultiCoin', coinsLeft: 3 });
+    const projectileBlock = makeTile('qblock', { item: 'MultiCoin', coinsLeft: 3 });
+    fromBelow.tiles[5][6] = belowBlock;
+    fromProjectile.tiles[5][6] = projectileBlock;
+
+    hitBlockFromBelow(fromBelow, 6, 5, false);
+    hitBlockWithProjectile(fromProjectile, 6, 5, 100);
+
+    expect(fromBelow.coins).toBe(fromProjectile.coins);
+    expect(belowBlock.coinsLeft).toBe(2);
+    expect(projectileBlock.coinsLeft).toBe(2);
+    expect(belowBlock.used).toBeFalsy();
+    expect(projectileBlock.used).toBeFalsy();
+    expect(belowBlock.bumpOffset).toBe(projectileBlock.bumpOffset);
+    expect(belowBlock.bumpVel).toBe(projectileBlock.bumpVel);
+  });
+
   it('applies Sophia normal-shot brick damage using the original 125 health threshold', () => {
     const state = createTestState('sophia');
     const brick = makeTile('brick');
@@ -4165,7 +4207,7 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(player.vy).toBe(0);
   });
 
-  it('makes Sophia cannon shots bounce and disable item blocks without releasing the contained pickup', () => {
+  it('makes Sophia cannon shots bounce item blocks and release their contained pickup', () => {
     const state = createTestState('sophia');
     const block = makeTile('qblock', { item: 'UPG_hover', coinsLeft: 1 });
     state.tiles[5][6] = block;
@@ -4179,10 +4221,13 @@ describe('Sophia hover and projectile parity regressions', () => {
     updateProjectiles(state, 1 / 60);
 
     expect(state.projectiles).toHaveLength(0);
-    expect(block.kind).toBe('qblock');
+    expect(block.kind).toBe('hard');
     expect(block.used).toBe(true);
-    expect(block.item).toBe('UPG_hover');
-    expect(state.pickups).toHaveLength(0);
+    expect(block.item).toBeUndefined();
+    expect(block.bumpOffset).toBe(-9);
+    expect(block.bumpVel).toBe(75);
+    expect(state.pickups).toHaveLength(1);
+    expect(state.pickups[0]?.kind).toBe('UPG_hover');
   });
 });
 

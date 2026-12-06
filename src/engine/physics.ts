@@ -810,28 +810,59 @@ export function spawnPickupFromBlock(state: GameState, itemName: string, col: nu
   state.pickups.push(pickup);
 }
 
+/** Apply the original Brick.startBounce() side effects to anything standing above a block. */
+function hitEnemiesAboveBlock(state: GameState, col: number, row: number): void {
+  const blockLeft = col * TILE_SIZE;
+  const blockRight = blockLeft + TILE_SIZE;
+  const blockTop = row * TILE_SIZE;
+  for (const enemy of state.enemies) {
+    if (enemy.state === 'dead' || enemy.state === 'squished') continue;
+    if (enemy.x + enemy.width / 2 > blockLeft && enemy.x - enemy.width / 2 < blockRight && Math.abs(enemy.y - blockTop) < 10) {
+      enemy.vy = -260;
+      enemy.hp = 0;
+      enemy.state = 'dead';
+      enemy.stateTimer = 0.8;
+      enemy.gravityAffected = true;
+      soundManager.playSound('kick');
+      spawnScoreEffect(state, enemy.x, enemy.y - 24, enemy.scoreValue);
+    }
+  }
+}
+
+/** Shared Brick.bounce() item-block transition for head hits and projectile hits. */
+function bounceItemBlock(state: GameState, col: number, row: number, tile: TileData): boolean {
+  if (!tile.item || (tile.coinsLeft ?? 0) <= 0) return false;
+
+  tile.bumpOffset = -9;
+  tile.bumpVel = 75;
+  const itemToSpawn = tile.item;
+  tile.coinsLeft = (tile.coinsLeft ?? 1) - 1;
+  if (tile.coinsLeft <= 0) {
+    tile.kind = 'hard';
+    tile.used = true;
+    tile.token = 'groundBlock';
+    tile.variant = 'groundBlock';
+    tile.item = undefined;
+  }
+  hitEnemiesAboveBlock(state, col, row);
+  spawnPickupFromBlock(state, itemToSpawn, col, row);
+  soundManager.playSound('bump');
+  return true;
+}
+
 /** Apply the original Brick.confirmedHitProj() behavior for Sophia cannon shots. */
 export function hitBlockWithProjectile(state: GameState, col: number, row: number, damageAmount: number): boolean {
   if (row < 0 || row >= state.rows || col < 0 || col >= state.cols) return false;
   const tile = state.tiles[row]?.[col];
   if (!tile || tile.broken || tile.used || (tile.kind !== 'brick' && tile.kind !== 'qblock')) return false;
 
-  if (tile.item) {
-    // Brick.bounce() disables an ordinary item block but does not call addObj().
-    // Only coin blocks dispense their coin on a projectile hit.
-    tile.bumpOffset = -10;
-    tile.bumpVel = 80;
-    const item = tile.item.toLowerCase().replace(/^upg_/, '');
-    if (item === 'coin' || item === 'multicoin') {
-      spawnPickupFromBlock(state, tile.item, col, row);
-      if (item === 'multicoin' && (tile.coinsLeft ?? 1) > 1) {
-        tile.coinsLeft = (tile.coinsLeft ?? 1) - 1;
-      } else {
-        tile.used = true;
-      }
-    } else {
-      tile.used = true;
-    }
+  if (tile.item && bounceItemBlock(state, col, row, tile)) return true;
+
+  if (tile.kind === 'qblock') {
+    // ItemBlock.breakBrick() delegates to bounce(); an empty item block still bumps.
+    tile.bumpOffset = -9;
+    tile.bumpVel = 75;
+    hitEnemiesAboveBlock(state, col, row);
     soundManager.playSound('bump');
     return true;
   }
@@ -842,6 +873,7 @@ export function hitBlockWithProjectile(state: GameState, col: number, row: numbe
     if (tile.hitCount >= 125) {
       tile.kind = 'empty';
       tile.broken = true;
+      hitEnemiesAboveBlock(state, col, row);
       soundManager.playSound('brickBreak');
       spawnBrickDebris(state, col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE + TILE_SIZE / 2);
       state.score += 50;
@@ -864,56 +896,33 @@ export function hitBlockFromBelow(state: GameState, col: number, row: number, ca
   }
 
   if (tile.kind === 'brick' || tile.kind === 'qblock') {
-    // Check if there are enemies standing directly above this block and launch/kill them!
-    const blockLeft = col * TILE_SIZE;
-    const blockRight = blockLeft + TILE_SIZE;
-    const blockTop = row * TILE_SIZE;
-    for (const en of state.enemies) {
-      if (en.state === 'dead' || en.state === 'squished') continue;
-      if (en.x + en.width / 2 > blockLeft && en.x - en.width / 2 < blockRight && Math.abs(en.y - blockTop) < 10) {
-        en.vy = -260;
-        en.hp = 0;
-        en.state = 'dead';
-        en.stateTimer = 0.8;
-        en.gravityAffected = true;
-        soundManager.playSound('kick');
-        spawnScoreEffect(state, en.x, en.y - 24, en.scoreValue);
-      }
-    }
-
-    if (tile.item && (tile.coinsLeft ?? 0) > 0) {
-      tile.bumpOffset = -10;
-      tile.bumpVel = 80;
-      const itemToSpawn = tile.item;
-      tile.coinsLeft = (tile.coinsLeft ?? 1) - 1;
-      if (tile.coinsLeft <= 0) {
-        tile.kind = 'hard';
-        tile.used = true;
-        tile.token = 'groundBlock';
-        tile.variant = 'groundBlock';
-        tile.item = undefined;
-      }
-      spawnPickupFromBlock(state, itemToSpawn, col, row);
-      return true;
-    }
+    if (tile.item && bounceItemBlock(state, col, row, tile)) return true;
 
     if (tile.kind === 'brick') {
       if (canBreakBrick) {
         tile.kind = 'empty';
         tile.broken = true;
+        hitEnemiesAboveBlock(state, col, row);
         soundManager.playSound('brickBreak');
         spawnBrickDebris(state, col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE + TILE_SIZE / 2);
         state.score += 50;
       } else {
         tile.bumpOffset = -9;
         tile.bumpVel = 75;
+        hitEnemiesAboveBlock(state, col, row);
         soundManager.playSound('bump');
       }
       return true;
     }
+
+    // Empty question blocks retain their original bump response.
+    tile.bumpOffset = -9;
+    tile.bumpVel = 75;
+    hitEnemiesAboveBlock(state, col, row);
+    soundManager.playSound('bump');
+    return true;
   }
 
-  soundManager.playSound('bump');
   return false;
 }
 
