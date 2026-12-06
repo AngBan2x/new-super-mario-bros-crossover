@@ -38,9 +38,9 @@ export function getSophiaDamagePaletteColumn(elapsedDamageTime: number): number 
   return ticks === 0 ? 0 : (ticks % 10) + 1;
 }
 
-/** SophiaHoverBar.updateDisplay() selects Flash frame hoverRemaining + 1. */
+/** Return the zero-based manifest index for the original one-based Flash HUD frame. */
 export function getSophiaHoverBarFrame(hoverFuel: number): number {
-  return Math.max(0, Math.min(8, Math.floor(hoverFuel))) + 1;
+  return Math.max(0, Math.min(8, Math.floor(hoverFuel)));
 }
 
 /** Back-wheel phase from SophiaWheel.checkFrame(): copy the front label, then rewind one frame. */

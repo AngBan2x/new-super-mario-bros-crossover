@@ -42,12 +42,13 @@ describe('Sophia damage palette animation', () => {
 });
 
 describe('Sophia hover meter frame mapping', () => {
-  it('uses the original one-based Flash frame for all nine fuel states', () => {
-    expect(getSophiaHoverBarFrame(0)).toBe(1);
-    expect(getSophiaHoverBarFrame(1)).toBe(2);
-    expect(getSophiaHoverBarFrame(4)).toBe(5);
-    expect(getSophiaHoverBarFrame(8)).toBe(9);
-    expect(getSophiaHoverBarFrame(8.9)).toBe(9);
+  it('maps the one-based Flash fuel frame to the zero-based extracted frame index', () => {
+    expect(getSophiaHoverBarFrame(0)).toBe(0);
+    expect(getSophiaHoverBarFrame(1)).toBe(1);
+    expect(getSophiaHoverBarFrame(4)).toBe(4);
+    expect(getSophiaHoverBarFrame(8)).toBe(8);
+    expect(getSophiaHoverBarFrame(8.9)).toBe(8);
+    expect(getSophiaHoverBarFrame(0.9)).toBe(0);
   });
 });
 
