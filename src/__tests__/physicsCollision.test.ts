@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { updateEffects } from '../engine/effects';
 import { CHAR_META, DEFAULT_SETTINGS, TILE_SIZE } from '../data/catalog';
 import { applyPickupToHero, collectPickups, handlePlayerCombat, updateProjectiles } from '../engine/combat';
 import { updateCamera } from '../engine/camera';
@@ -4159,6 +4160,34 @@ describe('Sophia hover and projectile parity regressions', () => {
       'crusher', 'UPG_wallClimb', 'UPG_ceilingClimb',
     ]));
     expect(state.player.unlockedWeapons).toContain('sophia_missile');
+  });
+
+  it('matches FlyingCoin launch, explosion, and delayed 200-point score from coin blocks', () => {
+    const state = createTestState('mario');
+    const block = makeTile('qblock', { item: 'Coin', coinsLeft: 1 });
+    state.tiles[5][6] = block;
+    state.player.x = 64;
+    hitBlockFromBelow(state, 6, 5, false);
+
+    const coin = state.effects.find(effect => effect.kind === 'coin_pop');
+    expect(state.coins).toBe(1);
+    expect(coin).toBeDefined();
+    expect(coin?.x).toBe(6 * TILE_SIZE + TILE_SIZE / 2);
+    expect(coin?.y).toBe(5 * TILE_SIZE + TILE_SIZE / 2);
+    expect(coin?.vy).toBe(-620);
+    expect(coin?.maxAge).toBeCloseTo(0.63);
+    const initialY = coin!.y;
+    expect(state.score).toBe(0);
+
+    for (let frame = 0; frame < 6; frame++) updateEffects(state, 0.05);
+    updateEffects(state, 0.04);
+    expect(coin?.explodedAt).toBeCloseTo(0.34);
+    expect(coin?.explosionY).toBeLessThan(initialY - 100);
+    expect(state.score).toBe(0);
+
+    for (let frame = 0; frame < 6; frame++) updateEffects(state, 0.05);
+    expect(state.score).toBe(200);
+    expect(state.effects.some(effect => effect.kind === 'text' && effect.text === '200')).toBe(true);
   });
 
   it('delays block pickup emergence until the bounce ends, then rises at the original 40px/s', () => {

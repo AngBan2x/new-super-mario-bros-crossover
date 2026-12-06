@@ -678,6 +678,11 @@ export interface EffectEntity {
   frameEnd?: number;
   /** Sophia ammo generated after the enemy-death clip reaches its terminal frame. */
   pendingPickup?: PickupEntity;
+  /** FlyingCoin transitions into its stationary CoinExplosion clip at this age. */
+  explodedAt?: number;
+  explosionX?: number;
+  explosionY?: number;
+  scoreY?: number;
 }
 
 export type GameModeOption = 'standard' | 'single_char' | 'random_char' | 'survival';

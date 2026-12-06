@@ -40,9 +40,10 @@ export function spawnCoinPop(state: GameState, x: number, y: number): void {
     x,
     y,
     vx: 0,
-    vy: -260,
+    vy: -620,
     age: 0,
-    maxAge: 0.45,
+    maxAge: 0.63,
+    scoreY: y - 62,
   });
 }
 
@@ -208,9 +209,18 @@ export function updateEffects(state: GameState, dt: number): void {
   for (let i = state.effects.length - 1; i >= 0; i--) {
     const ef = state.effects[i];
     ef.age += dt;
+    if (ef.kind === 'coin_pop' && ef.explodedAt === undefined && ef.age >= 0.33) {
+      // FlyingCoin explodes 120px above its start point, then awards 200 points
+      // after the original 300ms score-pop delay.
+      ef.explodedAt = ef.age;
+      ef.explosionX = ef.x;
+      ef.explosionY = ef.y;
+      ef.vx = 0;
+      ef.vy = 0;
+    }
     if (ef.age >= ef.maxAge) {
       if (ef.kind === 'coin_pop') {
-        spawnScoreEffect(state, ef.x, ef.y, 200);
+        spawnScoreEffect(state, ef.x, ef.scoreY ?? ef.y, 200);
       }
       if (ef.pendingPickup) {
         state.pickups.push(ef.pendingPickup);
@@ -223,8 +233,8 @@ export function updateEffects(state: GameState, dt: number): void {
     ef.x += ef.vx * dt;
     ef.y += ef.vy * dt;
 
-    if (ef.kind === 'brick' || ef.kind === 'coin_pop') {
-      ef.vy += 980 * dt;
+    if (ef.kind === 'brick' || (ef.kind === 'coin_pop' && ef.explodedAt === undefined)) {
+      ef.vy += (ef.kind === 'coin_pop' ? 1550 : 980) * dt;
     } else if (ef.kind === 'spark') {
       ef.vx *= 0.92;
       ef.vy *= 0.92;

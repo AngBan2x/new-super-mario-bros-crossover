@@ -763,7 +763,7 @@ export function spawnPickupFromBlock(state: GameState, itemName: string, col: nu
     } else {
       soundManager.playSound('coin');
     }
-    spawnCoinPop(state, cx, topY - 6);
+    spawnCoinPop(state, cx, topY + TILE_SIZE / 2);
     return;
   }
 

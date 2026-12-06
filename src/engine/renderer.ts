@@ -183,6 +183,17 @@ export function renderGame(
   // FlyingCoin inherits behindGround in AS3, so coin collection animation stays behind ground.
   for (const ef of state.effects) {
     if (ef.kind !== 'coin_pop') continue;
+    if (ef.explodedAt !== undefined) {
+      assets.drawClipFrame(
+        ctx,
+        'CoinExplosion',
+        Math.min(1, Math.floor((ef.age - ef.explodedAt) / 0.1)),
+        ef.explosionX ?? ef.x,
+        ef.explosionY ?? ef.y,
+        env
+      );
+      continue;
+    }
     const drew = assets.drawClipFrame(ctx, 'FlyingCoin', Math.floor(ef.age * 16) % 5, ef.x, ef.y, env);
     if (!drew) {
       ctx.fillStyle = '#FACC15';
