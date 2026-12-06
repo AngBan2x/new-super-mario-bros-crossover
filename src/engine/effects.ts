@@ -49,22 +49,23 @@ export function spawnCoinPop(state: GameState, x: number, y: number): void {
 
 export function spawnBrickDebris(state: GameState, x: number, y: number, color = '#C84C0C'): void {
   const dirs = [
-    { vx: -95, vy: -310 },
-    { vx: 95, vy: -310 },
-    { vx: -70, vy: -190 },
-    { vx: 70, vy: -190 },
+    { x: -8, y: -8, vx: -100, vy: -600 },
+    { x: 8, y: -8, vx: 100, vy: -600 },
+    { x: -8, y: 8, vx: -100, vy: -300 },
+    { x: 8, y: 8, vx: 100, vy: -300 },
   ];
   for (const d of dirs) {
     state.effects.push({
       id: nextUid('ef'),
       kind: 'brick',
-      x,
-      y,
+      x: x + d.x,
+      y: y + d.y,
       vx: d.vx,
       vy: d.vy,
       age: 0,
-      maxAge: 0.9,
+      maxAge: 6,
       color,
+      destroyOffScreen: true,
     });
   }
 }
@@ -234,10 +235,14 @@ export function updateEffects(state: GameState, dt: number): void {
     ef.y += ef.vy * dt;
 
     if (ef.kind === 'brick' || (ef.kind === 'coin_pop' && ef.explodedAt === undefined)) {
-      ef.vy += (ef.kind === 'coin_pop' ? 1550 : 980) * dt;
+      ef.vy += (ef.kind === 'coin_pop' ? 1550 : 1600) * dt;
     } else if (ef.kind === 'spark') {
       ef.vx *= 0.92;
       ef.vy *= 0.92;
+    }
+
+    if (ef.destroyOffScreen && ef.y > state.worldHeight + 100) {
+      state.effects.splice(i, 1);
     }
   }
 }

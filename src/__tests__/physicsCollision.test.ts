@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { updateEffects } from '../engine/effects';
+import { spawnBrickDebris, updateEffects } from '../engine/effects';
 import { CHAR_META, DEFAULT_SETTINGS, TILE_SIZE } from '../data/catalog';
 import { applyPickupToHero, collectPickups, handlePlayerCombat, updateProjectiles } from '../engine/combat';
 import { updateCamera } from '../engine/camera';
@@ -4209,6 +4209,24 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(pickup.emergeTimer).toBeCloseTo(0.4);
     collectPickups(state, 0.4);
     expect(pickup.emergeTimer).toBe(0);
+  });
+
+  it('matches original BrickPiece spawn positions, launch speeds, gravity and off-screen lifetime', () => {
+    const state = createTestState('mario');
+    spawnBrickDebris(state, 6 * TILE_SIZE + 16, 5 * TILE_SIZE + 16);
+    const pieces = state.effects.filter(effect => effect.kind === 'brick');
+    expect(pieces).toHaveLength(4);
+    expect(pieces.map(({ x, y, vx, vy }) => ({ x, y, vx, vy }))).toEqual([
+      { x: 6 * TILE_SIZE + 8, y: 5 * TILE_SIZE + 8, vx: -100, vy: -600 },
+      { x: 6 * TILE_SIZE + 24, y: 5 * TILE_SIZE + 8, vx: 100, vy: -600 },
+      { x: 6 * TILE_SIZE + 8, y: 5 * TILE_SIZE + 24, vx: -100, vy: -300 },
+      { x: 6 * TILE_SIZE + 24, y: 5 * TILE_SIZE + 24, vx: 100, vy: -300 },
+    ]);
+    expect(pieces.every(piece => piece.destroyOffScreen && piece.maxAge === 6)).toBe(true);
+
+    updateEffects(state, 0.1);
+    expect(pieces[0].vy).toBe(-440);
+    expect(pieces[0].y).toBe(5 * TILE_SIZE + 8 - 60);
   });
 
   it('only affects enemies actually standing on the block, not enemies passing above it', () => {

@@ -687,6 +687,8 @@ export interface EffectEntity {
   explosionX?: number;
   explosionY?: number;
   scoreY?: number;
+  /** Original BrickPiece.destroyOffScreen lifecycle. */
+  destroyOffScreen?: boolean;
 }
 
 export type GameModeOption = 'standard' | 'single_char' | 'random_char' | 'survival';

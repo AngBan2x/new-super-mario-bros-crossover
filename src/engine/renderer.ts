@@ -333,18 +333,11 @@ export function renderGame(
         state.themeNum === 2 ? 'blue' : 'brown',
         ef.x,
         ef.y,
-        {
-          ...env,
-          rotationDeg: (ef.age * 720) % 360,
-        }
+        env
       );
       if (!drewBrick) {
         ctx.fillStyle = ef.color || '#C84C0C';
-        ctx.save();
-        ctx.translate(ef.x, ef.y);
-        ctx.rotate(ef.age * 12);
-        ctx.fillRect(-6, -6, 12, 12);
-        ctx.restore();
+        ctx.fillRect(ef.x - 6, ef.y - 6, 12, 12);
       }
     } else if (ef.kind === 'explosion') {
       const r = 10 + (ef.age / ef.maxAge) * 24;
