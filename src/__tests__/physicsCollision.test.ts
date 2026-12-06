@@ -1773,6 +1773,42 @@ describe('Sophia wheel animation state', () => {
     expect(player.walkFrame).not.toBe(0);
   });
 
+  it('freezes surface wheel frames as soon as residual speed falls below the original threshold', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.onGround = true;
+    setSophiaGeometry(player, 'floor', 'floor');
+    player.vx = 4.99;
+    player.walkFrame = 2;
+    player.sophiaWheelTimer = 0.04;
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+
+    expect(player.vx).toBe(0);
+    expect(player.walkFrame).toBe(2);
+    expect(player.sophiaWheelTimer).toBe(0);
+  });
+
+  it('stops both surface wheel clips after Sophia friction brings her to rest', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    player.onGround = true;
+    setSophiaGeometry(player, 'floor', 'floor');
+    player.vx = 185;
+
+    for (let frame = 0; frame < 60; frame += 1) {
+      updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    }
+    expect(player.vx).toBe(0);
+    const stoppedFrame = player.walkFrame;
+
+    for (let frame = 0; frame < 30; frame += 1) {
+      updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    }
+    expect(player.walkFrame).toBe(stoppedFrame);
+    expect(player.sophiaWheelTimer).toBe(0);
+  });
+
   it('freezes airborne wheel frames after tangential input is released', () => {
     const state = createTestState('sophia');
     const player = state.player;
