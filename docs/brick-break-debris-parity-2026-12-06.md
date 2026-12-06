@@ -12,7 +12,7 @@
 
 ## Correction
 
-The port previously spawned all four debris at the block center, used lower launch speeds, 980px/s² gravity, rotated each piece and removed them after 900ms. Updated positions and velocities to match `BrickPiece`, applied the original gravity, removed artificial rotation, and made debris lifetime end when it falls below the level rather than after a fixed short timeout.
+The port previously spawned all four debris at the block center, used lower launch speeds, 980px/s² gravity, rotated each piece and removed them after 900ms. Updated positions and velocities to match `BrickPiece`, applied the original gravity, removed artificial rotation, and made debris lifetime end when it falls below the level rather than after a fixed short timeout. Also restored Sophia's `canGetAmmoFromBricks` drop path for empty Brick breaks, with the exact 6.25% chance (base 25% × Brick multiplier 0.25) and identical behavior for head-break and projectile-break paths.
 
 ## Regression coverage
 

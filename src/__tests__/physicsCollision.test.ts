@@ -4250,6 +4250,38 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(airborne.hp).toBe(1);
   });
 
+  it('uses the original 6.25% Sophia drop chance when an empty Brick breaks', () => {
+    const state = createTestState('sophia');
+    state.settingsSnapshot = { ...DEFAULT_SETTINGS, powerupMode: 'modern' };
+    const brick = makeTile('brick', { coinsLeft: 0 });
+    state.tiles[5][6] = brick;
+    const random = vi.spyOn(Math, 'random');
+    random.mockReturnValueOnce(0.05).mockReturnValueOnce(0.1);
+
+    hitBlockFromBelow(state, 6, 5, true);
+
+    expect(brick.broken).toBe(true);
+    expect(state.pickups).toHaveLength(1);
+    expect(state.pickups[0].kind).toBe('REG_missileAmmo');
+    random.mockRestore();
+  });
+
+  it('applies the same Sophia brick-drop rule to projectile breaks', () => {
+    const state = createTestState('sophia');
+    state.settingsSnapshot = { ...DEFAULT_SETTINGS, powerupMode: 'modern' };
+    const brick = makeTile('brick', { coinsLeft: 0 });
+    state.tiles[5][6] = brick;
+    const random = vi.spyOn(Math, 'random');
+    random.mockReturnValueOnce(0.05).mockReturnValueOnce(0.1);
+
+    hitBlockWithProjectile(state, 6, 5, 125);
+
+    expect(brick.broken).toBe(true);
+    expect(state.pickups).toHaveLength(1);
+    expect(state.pickups[0].kind).toBe('REG_missileAmmo');
+    random.mockRestore();
+  });
+
   it('applies Sophia enemy ammo drops when a block bounce kills a supported enemy', () => {
     const state = createTestState('sophia');
     state.settingsSnapshot = { ...DEFAULT_SETTINGS, powerupMode: 'modern' };

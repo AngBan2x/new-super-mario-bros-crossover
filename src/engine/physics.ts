@@ -917,6 +917,19 @@ function bounceItemBlock(state: GameState, col: number, row: number, tile: TileD
 }
 
 /** Apply the original Brick.confirmedHitProj() behavior for Sophia cannon shots. */
+function maybeDropSophiaAmmoFromBrokenBrick(state: GameState, col: number, row: number): void {
+  if (state.player.type !== 'sophia') return;
+  // RandomDropGenerator multiplies the character's 25% drop rate by .25 for
+  // an empty Brick: the resulting chance is 6.25%.
+  spawnSophiaAmmoDrop(
+    state,
+    { x: col * TILE_SIZE + TILE_SIZE / 2, y: (row + 1) * TILE_SIZE, height: TILE_SIZE },
+    undefined,
+    undefined,
+    0.0625
+  );
+}
+
 export function hitBlockWithProjectile(state: GameState, col: number, row: number, damageAmount: number): boolean {
   if (row < 0 || row >= state.rows || col < 0 || col >= state.cols) return false;
   const tile = state.tiles[row]?.[col];
@@ -947,6 +960,7 @@ export function hitBlockWithProjectile(state: GameState, col: number, row: numbe
     if (tile.hitCount >= 125) {
       tile.kind = 'empty';
       tile.broken = true;
+      maybeDropSophiaAmmoFromBrokenBrick(state, col, row);
       hitEnemiesAboveBlock(state, col, row);
       soundManager.playSound('brickBreak');
       spawnBrickDebris(state, col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE + TILE_SIZE / 2);
@@ -996,6 +1010,7 @@ export function hitBlockFromBelow(state: GameState, col: number, row: number, ca
       if (canBreakBrick) {
         tile.kind = 'empty';
         tile.broken = true;
+        maybeDropSophiaAmmoFromBrokenBrick(state, col, row);
         hitEnemiesAboveBlock(state, col, row);
         soundManager.playSound('brickBreak');
         spawnBrickDebris(state, col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE + TILE_SIZE / 2);
