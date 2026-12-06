@@ -45,9 +45,10 @@ function runUntil(g: Game, cond: () => boolean, maxSecs: number, inp = idle): nu
   runUntil(g, () => g.stage === 'axe', 3, { ...idle, right: true });
   ok(g.stage === 'axe' && !g.clockRunning && axe.removed, 'touching the axe starts the walk, stops the clock and removes the axe');
   runUntil(g, () => g.stage === 'exit', 8);
-  ok(g.stage === 'exit' && g.mario.x + g.mario.hitW / 2 >= exit.x, 'Mario walks to the level exit on his own');
+  ok(g.stage === 'exit' && g.mario.x + g.mario.hitW / 2 >= exit.x - 60, 'Mario walks to the level exit on his own');
   runUntil(g, () => g.stage === 'thanks', 5);
   ok(g.stage === 'thanks' && g.mario.visible && g.mario.vx === 0, 'Mario stops (still visible) at the exit and Toad speaks');
+  ok(Math.abs(g.mario.x - exit.x) < 12, `Mario rests at the exit cell edge, not on Toad (x ${g.mario.x.toFixed(1)}, exit ${exit.x})`);
   runUntil(g, () => g.stage === 'complete', 10);
   ok(g.stage === 'complete' && g.state.time === time0, 'the level completes without converting the remaining time');
 }

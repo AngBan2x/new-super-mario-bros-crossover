@@ -454,7 +454,8 @@ export class PlayScene extends Phaser.Scene {
       }
       this.marioSprite.update(dt);
     });
-    if (this.wantedMarioPalKey() !== this.marioPalKey) this.applyMarioPalette();
+    // A palette swap recreates Mario's images: redraw him in the same frame or he would vanish for one render per swap.
+    if (this.wantedMarioPalKey() !== this.marioPalKey) { this.applyMarioPalette(); this.marioSprite.update(0); }
     this.updateThanks();
     if (this.play.stage === 'complete' && !this.completeHandled) this.onLevelComplete();
     if (this.play.warpTo && !this.completeHandled) this.onWarp(this.play.warpTo);

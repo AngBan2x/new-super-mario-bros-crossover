@@ -57,6 +57,8 @@ interface Transfer { dest: string; exit: number; delay: number; frozen: boolean;
 export type Stage = 'play' | 'flag' | 'walk' | 'timeScore' | 'castle' | 'complete' | 'axe' | 'exit' | 'thanks';
 /** If Mario never reaches the castle door (blocked), the level is completed after this many seconds of walking. */
 const WALK_TIMEOUT = 20;
+/** Distance Mario still travels after the buttons are released at speed `vx` (Character: vx *= 0.075^dt until MIN_WALK_SPEED 40). */
+export function castleSlide(vx: number): number { return vx > 40 ? (vx - 40) / Math.log(1 / 0.075) : 0; }
 /** Character.AXE_FALL_TMR_DEL: after this, a Mario still left of the axe is moved to its right side. */
 const AXE_FALL_DELAY = 0.3;
 const AXE_WALK_SPEED = 175; // vx = vxMax (walk) when the axe is grabbed
@@ -273,7 +275,9 @@ export class Game {
         if (axeSpot && m.x + m.hitW / 2 < axeSpot.x) m.relocate(axeSpot.x + TILE, axeSpot.y + TILE);
       }
       const exit = this.world.byKind('levelExit')[0];
-      if ((exit && m.x + m.hitW / 2 >= exit.x) || this.stageTime > WALK_TIMEOUT) { this.stage = 'exit'; this.stageTime = 0; }
+      // The original Mario comes to rest on the exit cell's left edge (measured on 1-4: centre 4864.7 vs exit.x 4864), not past it:
+      // release when the friction slide (vx *= FX_WALK^t down to MIN_WALK_SPEED) would end exactly there.
+      if ((exit && m.x + castleSlide(m.vx) >= exit.x) || this.stageTime > WALK_TIMEOUT) { this.stage = 'exit'; this.stageTime = 0; }
     } else if (this.stage === 'exit') {
       // Character.touchLevelExit (castle): buttons released, Mario is visible and slows down to a stop.
       if (m.vx === 0 || this.stageTime > 3) { m.vx = 0; this.stage = 'thanks'; this.stageTime = 0; }

@@ -74,11 +74,11 @@ export class MovingPlatform extends ActorBase {
     switch (this.platType) {
       case 'ConstantRise':
         this.y -= Y_SPEED * dt;
-        if (this.y < this.wrapTop) this.y = this.stageH;
+        if (this.y < this.wrapTop) { this.y = this.stageH; this.lastY = this.y; } // a respawn is not movement: dy must stay small (landing tolerance)
         break;
       case 'ConstantFall':
         this.y += Y_SPEED * dt;
-        if (this.y > this.stageH) this.y = this.wrapTop;
+        if (this.y > this.stageH) { this.y = this.wrapTop; this.lastY = this.y; }
         break;
       case 'StepConstantRight':
         if (this.charOnPlat) this.active = true;
