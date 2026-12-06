@@ -897,6 +897,14 @@ export function hitBlockWithProjectile(state: GameState, col: number, row: numbe
   return false;
 }
 
+/** Match Character.brickState / Brick.hitCharacterBounceOrBreak() for head impacts. */
+export function canBreakBricksOnHeadHit(player: HeroEntity, alwaysBreak = false): boolean {
+  if (alwaysBreak) return true;
+  if (player.type === 'mario' || player.type === 'luigi') return player.powerTier > 0;
+  // MegaManBase grants BRICK_BREAKER only to the two original Cut Man skins.
+  return player.type === 'megaman' && (player.skinNum === 13 || player.skinNum === 21);
+}
+
 export function hitBlockFromBelow(state: GameState, col: number, row: number, canBreakBrick: boolean): boolean {
   if (row < 0 || row >= state.rows || col < 0 || col >= state.cols) return false;
   const tile = state.tiles[row][col];
@@ -2640,12 +2648,10 @@ export function updatePlayerPhysics(
           p.jumpTargetY = undefined;
           p.jumpMinY = undefined;
           p.jumpReleased = false;
-          const canBreak =
-            p.powerTier > 0 ||
-            p.type === 'sophia' ||
-            p.type === 'simon' ||
-            p.type === 'ryu' ||
-            Boolean(state.activeCheats?.alwaysBreakBricks);
+          const canBreak = canBreakBricksOnHeadHit(
+            p,
+            Boolean(state.activeCheats?.alwaysBreakBricks)
+          );
           if (p.type === 'sophia') {
             for (const c of candidates) {
               hitBlockFromBelow(state, c, headRow, canBreak);

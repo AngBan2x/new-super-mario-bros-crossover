@@ -7,7 +7,7 @@ import { updateGameState, updateLevelClearPresentation } from '../engine/state';
 import { InputSnapshot } from '../engine/input';
 import { buildGameStateFromParsedLevel, createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
 import { parseLevelDataXml, serializeAreaToXml } from '../engine/levelData';
-import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, spawnDebugPickup, getSophiaVisibleGridGround, hitBlockFromBelow, hitBlockWithProjectile, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
+import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, spawnDebugPickup, canBreakBricksOnHeadHit, getSophiaVisibleGridGround, hitBlockFromBelow, hitBlockWithProjectile, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
 import { attachSophiaToSurfaceImmediately, getSophiaGeometry, getSophiaRenderPose, getSophiaRenderTransform, setSophiaGeometry, startSophiaWallTransition } from '../engine/sophia';
 import { assets } from '../engine/assets';
 import { CharacterId, GameState, TileData, TileKind } from '../types';
@@ -4245,6 +4245,23 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(brick.kind).toBe('empty');
     expect(brick.broken).toBe(true);
     expect(state.projectiles).toHaveLength(0);
+  });
+
+  it('matches original character-specific brick-breaking states for head impacts', () => {
+    const hero = (type: Parameters<typeof createHeroEntity>[0], skinNum = 0, powerTier: 0 | 1 | 2 = 0) => ({
+      ...createHeroEntity(type, skinNum, 0, 0), powerTier,
+    });
+
+    expect(canBreakBricksOnHeadHit(hero('mario'))).toBe(false);
+    expect(canBreakBricksOnHeadHit(hero('mario', 0, 1))).toBe(true);
+    expect(canBreakBricksOnHeadHit(hero('luigi', 0, 2))).toBe(true);
+    expect(canBreakBricksOnHeadHit(hero('megaman', 13))).toBe(true);
+    expect(canBreakBricksOnHeadHit(hero('megaman', 21))).toBe(true);
+    expect(canBreakBricksOnHeadHit(hero('megaman', 0, 2))).toBe(false);
+    for (const type of ['samus', 'simon', 'ryu', 'sophia', 'link', 'bill', 'bass'] as const) {
+      expect(canBreakBricksOnHeadHit(hero(type, 0, 2))).toBe(false);
+    }
+    expect(canBreakBricksOnHeadHit(hero('samus'), true)).toBe(true);
   });
 
   it('applies the original 125-point brick threshold to non-Sophia projectiles', () => {
