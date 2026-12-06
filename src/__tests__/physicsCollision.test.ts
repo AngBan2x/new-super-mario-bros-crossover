@@ -2002,6 +2002,45 @@ describe('Sophia moving-platform support', () => {
     expect(player.vy).toBeGreaterThan(0);
   });
 
+  it('releases Sophia from a falling platform when the vertical chassis contacts solid ground', () => {
+    const state = createTestState('sophia', 20, 15);
+    const player = state.player;
+    const platform = {
+      id: 'step-fall-under-wall', x: 160, y: 400, width: 64, height: 16,
+      vx: 0, vy: 225, baseX: 160, baseY: 400, platformType: 'StepFall',
+      phase: 0, falling: true, triggered: true,
+    };
+    state.platforms.push(platform);
+    player.x = 176;
+    player.y = 430;
+    player.vy = 0;
+    player.onGround = false;
+    player.onPlatform = true;
+    player.standingPlatformId = platform.id;
+    player.standingPlatformX = platform.x;
+    player.standingPlatformY = platform.y;
+    setSophiaGeometry(player, 'right-wall', 'right-wall', 1, true);
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.y).toBe(429);
+    expect(player.onPlatform).toBe(false);
+    expect(player.standingPlatformId).toBeUndefined();
+    // groundBelow() returns after this vertical snap; checkState reevaluates
+    // the now-unattached wall support on the following frame.
+    expect(player.sophiaOrientation).toBe('right-wall');
+
+    updatePlayerPhysics(state, emptyInput({ up: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.sophiaOrientation).toBe('floor');
+    expect(player.onGround).toBe(true);
+    expect(player.onPlatform).toBe(false);
+
+    const groundedX = player.x;
+    updatePlayerPhysics(state, emptyInput({ right: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(player.x).toBeGreaterThan(groundedX);
+  });
+
   it('keeps platforms moving and carries the transition target during a wall transfer', () => {
     const state = createTestState('sophia', 20, 15);
     const phase = 1;

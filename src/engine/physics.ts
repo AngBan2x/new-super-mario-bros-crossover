@@ -651,8 +651,16 @@ export function spawnDebugPickup(state: GameState, kind: string): void {
   // Debug pickups must overlap Sophia's oriented HRect. The standing
   // character height is not valid while the vehicle is attached to a wall.
   const hitbox = getHeroCollisionBounds(player);
+  const hitboxCenterX = (hitbox.left + hitbox.right) / 2;
   const hitboxCenterY = (hitbox.top + hitbox.bottom) / 2;
-  const pickupX = player.x + player.facing * ((hitbox.right - hitbox.left) / 2 + 8);
+  const pickupWidth = 26;
+  const pickupHeight = 28;
+  // Sophia's registration point sits on a different HRect edge for each wall
+  // orientation. Use the true center and overlap the HRect by 6px so every
+  // facing/orientation combination can collect the QA pickup immediately.
+  const pickupX = hitboxCenterX + player.facing * (
+    (hitbox.right - hitbox.left) / 2 + pickupWidth / 2 - 6
+  );
   const y = hitboxCenterY + 14;
   state.pickups.push({
     id: nextUid('pk'),
@@ -661,8 +669,8 @@ export function spawnDebugPickup(state: GameState, kind: string): void {
     y,
     vx: moves ? player.facing * 85 : 0,
     vy: bounces ? -240 : 0,
-    width: 26,
-    height: 28,
+    width: pickupWidth,
+    height: pickupHeight,
     emergeTimer: 0,
     emergeStartY: y,
     bounces,
@@ -1209,6 +1217,9 @@ export function updatePlayerPhysics(
   const p = state.player;
   const meta = CHAR_META[p.type];
   const wasGrounded = p.onGround || p.onPlatform;
+  // Match Sophia.groundBelow(): a solid tile below a wall-attached chassis
+  // releases any moving-platform support before resolving the vertical contact.
+  let sophiaPlatformReleasedByGround = false;
   if (p.type === 'sophia' && !p.pipeState) {
     if ((p.sophiaLandingBounceTimer ?? 0) > 0) {
       p.sophiaLandingBounceTimer = Math.max(0, (p.sophiaLandingBounceTimer ?? 0) - dt);
@@ -2316,6 +2327,13 @@ export function updatePlayerPhysics(
             });
             p.y = decision.snapY ?? (p.y - yBounds.bottom + contactRow * TILE_SIZE);
             p.vy = 0;
+            if (p.onPlatform) {
+              p.onPlatform = false;
+              p.standingPlatformId = undefined;
+              p.standingPlatformX = undefined;
+              p.standingPlatformY = undefined;
+              sophiaPlatformReleasedByGround = true;
+            }
             break;
           }
         }
@@ -2906,5 +2924,10 @@ export function updatePlayerPhysics(
 
   const detachedFromCeiling = resolveSophiaCeilingContact(state, p);
   const attachedToOppositeWall = !detachedFromCeiling && resolveSophiaSideContact(state, p, input);
-  if (!detachedFromCeiling && !attachedToOppositeWall) evaluateSophiaSurfaceMovement(state, p, input);
+  // Original groundBelow() returns immediately after releasing a platform and
+  // snapping a vertical Sophia to solid ground. checkState() reevaluates wall
+  // support on the next frame; doing it here would collapse that frame ordering.
+  if (!detachedFromCeiling && !attachedToOppositeWall && !sophiaPlatformReleasedByGround) {
+    evaluateSophiaSurfaceMovement(state, p, input);
+  }
 }

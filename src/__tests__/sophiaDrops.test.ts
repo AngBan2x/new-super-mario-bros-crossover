@@ -57,6 +57,38 @@ describe('Sophia debug pickup test fixture', () => {
     expect(state.pickups).toHaveLength(0);
   });
 
+  it('collects debug ammo on a right wall when the wall attachment keeps a forward-facing scale', () => {
+    const state = makeState();
+    const player = state.player;
+    player.x = 100;
+    player.y = 100;
+    player.facing = 1;
+    player.sophiaMissileAmmo = 0;
+    player.sophiaHomingMissileAmmo = 0;
+    player.onGround = false;
+    player.onPlatform = true;
+    player.standingPlatformId = 'falling-platform-side';
+    // Platform-side attachment from a left wall to a right wall preserves
+    // scaleX=1 while reverseScaleX flips the rendered chassis.
+    setSophiaGeometry(player, 'right-wall', 'right-wall', 1, true);
+
+    spawnDebugPickup(state, 'REG_missileAmmo');
+    spawnDebugPickup(state, 'REG_homingMissileAmmo');
+
+    const hitbox = getHeroCollisionBounds(player);
+    for (const pickup of state.pickups) {
+      expect(pickup.x - pickup.width / 2).toBeLessThan(hitbox.right);
+      expect(pickup.x + pickup.width / 2).toBeGreaterThan(hitbox.left);
+      expect(pickup.y).toBeGreaterThan(hitbox.top);
+      expect(pickup.y - pickup.height).toBeLessThan(hitbox.bottom);
+    }
+
+    collectPickups(state, 1 / 60);
+    expect(player.sophiaMissileAmmo).toBe(6);
+    expect(player.sophiaHomingMissileAmmo).toBe(2);
+    expect(state.pickups).toHaveLength(0);
+  });
+
   it('does not inject Sophia pickups for another character', () => {
     const state = {
       ...makeState(),
