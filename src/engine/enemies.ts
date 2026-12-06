@@ -41,8 +41,10 @@ function createSophiaAmmoPickup(
     vy: 0,
     width: 22,
     height: 22,
-    emergeTimer: 0.36,
-    emergeStartY: y + TILE_SIZE,
+    // Enemy drops appear at the death location; only block pickups use
+    // Pickup.exitBrickStart()'s bottom-to-top emergence animation.
+    emergeTimer: 0,
+    emergeStartY: y,
     bounces: false,
     gravityScale: 0,
     age: 0,

@@ -65,6 +65,11 @@ describe('Sophia enemy ammo drops', () => {
 
     expect(spawnSophiaAmmoDrop(state, enemy, 0.249)).toBe(true);
     expect(state.pickups).toHaveLength(1);
+    expect(state.pickups[0]).toMatchObject({
+      emergeTimer: 0,
+      emergeStartY: state.pickups[0].y,
+      gravityScale: 0,
+    });
     expect(spawnSophiaAmmoDrop(state, enemy, 0.25)).toBe(false);
     expect(state.pickups).toHaveLength(1);
   });
