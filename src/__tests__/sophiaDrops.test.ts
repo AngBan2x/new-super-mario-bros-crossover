@@ -139,6 +139,9 @@ describe('Sophia enemy ammo drops', () => {
 
     expect(state.player.sophiaMissileAmmo).toBe(6);
     expect(state.player.sophiaHomingMissileAmmo).toBe(2);
+    expect(state.player.unlockedWeapons).toContain('sophia_missile');
+    expect(state.player.unlockedWeapons).toContain('homing_missile');
+    expect(state.player.subWeapon).toBe('sophia_missile');
     expect(state.pickups).toHaveLength(0);
   });
 

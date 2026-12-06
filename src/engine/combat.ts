@@ -1591,7 +1591,12 @@ export function applyPickupToHero(state: GameState, kind: string): void {
     case 'REG_missileAmmo':
     case 'REG_homingMissileAmmo': {
       if (p.type === 'sophia') {
-        if (kind === 'REG_missileAmmo') {
+        // Sophia.hitPickup() treats ammo pickups as weapon unlocks too:
+        // add the weapon, select it, then add the pickup's ammo value.
+        const weapon = kind === 'REG_missileAmmo' ? 'sophia_missile' : 'homing_missile';
+        unlockWeapon(p, weapon);
+        p.subWeapon = weapon;
+        if (weapon === 'sophia_missile') {
           p.sophiaMissileAmmo = Math.min(60, (p.sophiaMissileAmmo ?? 0) + 6);
         } else {
           p.sophiaHomingMissileAmmo = Math.min(20, (p.sophiaHomingMissileAmmo ?? 0) + 2);
