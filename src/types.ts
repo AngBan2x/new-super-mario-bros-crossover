@@ -715,6 +715,10 @@ export interface GameSettingsState {
   gameMode: GameModeOption;
   powerupMode: PowerupModeOption;
   mapSkin: number; // 0..16
+  /** Original MusicSets enum: CHARACTER=0, MAP=1, RANDOM=2. */
+  musicSet?: 0 | 1 | 2;
+  /** Original ConsoleType enum: NES=0, SNES=1, GB=2, CHARACTER=3, MAP=4, RANDOM=5. */
+  musicType?: 0 | 1 | 2 | 3 | 4 | 5;
   randomMapSkin: boolean;
   enemySkin: number; // -1 = match map, or 0..15
   interfaceSkin: number; // -1 = match map, or 0..16

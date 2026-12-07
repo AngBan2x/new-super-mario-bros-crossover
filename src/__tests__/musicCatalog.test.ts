@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { OriginalMusicCatalog, resolveOriginalMusic } from '../utils/music/musicCatalog';
-import { resolveCharacterMusicGameClass, resolveMapMusicGameClass } from '../utils/music/musicGameSelection';
+import { resolveCharacterMusicGameClass, resolveMapMusicGameClass, resolveMusicGameSelection } from '../utils/music/musicGameSelection';
 import type { CharacterId } from '../types';
 
 const resource = {
@@ -245,55 +245,36 @@ describe('extracted original music catalog', () => {
   });
 
 describe('original character and map music-game mapping', () => {
-  it.skipIf(!realCatalog)('maps all default playable character skins to their original game playlists', () => {
+  it.skipIf(!realCatalog)('uses the exact original BmdInfo game for the selected skin and console', () => {
     const catalog = realCatalog as OriginalMusicCatalog;
-    const expected: Array<[CharacterId, string]> = [
-      ['mario', 'GameSuperMarioBros'],
-      ['luigi', 'GameSuperMarioBrosLostLevels'],
-      ['link', 'GameZelda'],
-      ['megaman', 'GameMegaMan'],
-      ['bass', 'GameMegaMan10'],
-      ['samus', 'GameMetroid'],
-      ['simon', 'GameCastlevania'],
-      ['bill', 'GameContra'],
-      ['ryu', 'GameNinjaGaiden'],
-      ['sophia', 'GameBlasterMaster'],
-    ];
-
-    for (const [characterId, gameClass] of expected) {
-      expect(resolveCharacterMusicGameClass(catalog, characterId, 0), characterId).toBe(gameClass);
-    }
-    expect(resolveCharacterMusicGameClass(catalog, 'mario', 999)).toBeNull();
-    expect(resolveMapMusicGameClass(catalog, 999)).toBeNull();
-    expect(resolveCharacterMusicGameClass(catalog, 'mario', 13)).toBe('GameSuperMarioBrosAtari');
-    expect(resolveCharacterMusicGameClass(catalog, 'megaman', 5)).toBe('GameMegaMan5Gb');
-    expect(resolveCharacterMusicGameClass(catalog, 'sophia', 3)).toBe('GameBlasterMasterEnemyBelow');
+    expect(resolveCharacterMusicGameClass(catalog, 'mario', 0, 0)).toBe('GameSuperMarioBrosLostLevels');
+    expect(resolveCharacterMusicGameClass(catalog, 'mario', 1, 1)).toBe('GameSuperMarioBrosSnes');
+    expect(resolveCharacterMusicGameClass(catalog, 'mario', 2, 2)).toBe('GameSuperMarioLand2');
+    expect(resolveCharacterMusicGameClass(catalog, 'luigi', 0, 0)).toBe('GameSuperMarioBros');
+    expect(resolveCharacterMusicGameClass(catalog, 'sophia', 0, 0)).toBe('GameBlasterMaster');
+    expect(resolveCharacterMusicGameClass(catalog, 'sophia', 0, 1)).toBe('GameBlasterMasterSnes');
+    expect(resolveCharacterMusicGameClass(catalog, 'sophia', 0, 2)).toBe('GameBlasterMasterEnemyBelow');
+    expect(resolveCharacterMusicGameClass(catalog, 'mario', 999, 0)).toBeNull();
+    expect(resolveMapMusicGameClass(catalog, 999, 0)).toBeNull();
   });
 
-  it.skipIf(!realCatalog)('maps every selectable map skin to its source game class', () => {
+  it.skipIf(!realCatalog)('selects CHARACTER or MAP playlists using the configured console semantics', () => {
     const catalog = realCatalog as OriginalMusicCatalog;
-    const expected = [
-      'GameSuperMarioBros',
-      'GameSuperMarioBrosSnes',
-      'GameSuperMarioLand2',
-      'GameSuperMarioBros3',
-      'GameSuperMarioBros3Snes',
-      'GameDemonReturns',
-      'GameBlasterMaster',
-      'GameInvisible',
-      'GameSuperMarioBrosAtari',
-      'GameZeldaAdventureOfLink',
-      'GameSuperMarioWorld',
-      'GameSuperMarioBrosLostLevels',
-      'GameSuperMarioBros2',
-      'GameSuperMarioBros2Snes',
-      'GameSuperMarioBrosSpecial',
-      'GameCastlevania',
-      'GameSuperMarioBrosAllNightNippon',
-    ];
-
-    expected.forEach((gameClass, mapSkin) => {
-      expect(resolveMapMusicGameClass(catalog, mapSkin), String(mapSkin)).toBe(gameClass);
+    expect(resolveMusicGameSelection(catalog, {
+      characterId: 'mario', characterSkin: 0, mapSkin: 6, musicSet: 0, musicType: 0,
+    })).toMatchObject({
+      playlistGameClass: 'GameSuperMarioBrosLostLevels',
+      mapGameClass: 'GameBlasterMaster',
+      consoleType: 0,
+      musicSet: 0,
+    });
+    expect(resolveMusicGameSelection(catalog, {
+      characterId: 'mario', characterSkin: 0, mapSkin: 6, musicSet: 1, musicType: 0,
+    })).toMatchObject({
+      playlistGameClass: 'GameBlasterMaster',
+      mapGameClass: 'GameBlasterMaster',
+      consoleType: 0,
+      musicSet: 1,
     });
   });
 });

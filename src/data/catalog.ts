@@ -506,6 +506,8 @@ export const DEFAULT_SETTINGS: GameSettingsState = {
   gameMode: 'standard',
   powerupMode: 'modern',
   mapSkin: 0,
+  musicSet: 0,
+  musicType: 3,
   randomMapSkin: false,
   enemySkin: -1,
   interfaceSkin: -1,
