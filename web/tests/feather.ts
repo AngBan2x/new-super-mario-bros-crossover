@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { featherVisible, FEATHER_FRAMES } from '../src/graphics/featherFrames.ts';
+import { fixPipeFeather, featherVisible, FEATHER_FRAMES } from '../src/graphics/featherFrames.ts';
 import { ok, done } from './helpers.ts';
 const data = JSON.parse(readFileSync('public/assets/atlas.json', 'utf8'));
 const labels = new Set<string>((data.clips.MarioMc?.frames ?? []).map((f: { label?: string }) => f.label ?? ''));
@@ -8,4 +8,9 @@ ok(!featherVisible(true, 2, 'crouch_2') && !featherVisible(true, 14, 'crouch_1')
 ok(featherVisible(true, 2, 'stand_2') && featherVisible(true, 14, 'walk-1_2'), 'feather in listed frames');
 ok(!featherVisible(false, 2, 'stand_2'), 'no feather without fire');
 ok(!featherVisible(true, 0, 'stand_2') && !featherVisible(true, 5, 'stand_2'), 'no feather in other skins');
+const fr = JSON.parse(JSON.stringify(data.clips.MarioMc.frames));
+fixPipeFeather(fr);
+const g = (l: string) => fr.find((f: { label: string }) => f.label === l).layers[1];
+ok(g('pipe_2').offX === g('stand_2').offX && g('pipe_2').offY === g('stand_2').offY, 'pipe_2 feather sits on the head');
+ok(g('crouch_2').offX === -48, 'other frames untouched');
 done();

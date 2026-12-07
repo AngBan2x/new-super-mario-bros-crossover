@@ -14,3 +14,13 @@ export const FEATHER_SKINS: readonly number[] = [2, 12, 14];
 export function featherVisible(fire: boolean, skin: number, label: string): boolean {
   return fire && FEATHER_SKINS.includes(skin) && FEATHER_FRAMES.has(label);
 }
+
+/**
+ * In the exported MarioMc the feather layer of `pipe_2` sits at the crouch position (-48,-82) while the body is the standing pose,
+ * so the feather floats beside the head when entering/leaving a vertical pipe. Put it where `stand_2` has it.
+ */
+export function fixPipeFeather(frames: { label: string | null; layers: { offX: number; offY: number }[] }[]): void {
+  const stand = frames.find((f) => f.label === 'stand_2'), pipe = frames.find((f) => f.label === 'pipe_2');
+  if (!stand || !pipe || !stand.layers[1] || !pipe.layers[1]) return;
+  pipe.layers[1].offX = stand.layers[1].offX; pipe.layers[1].offY = stand.layers[1].offY;
+}

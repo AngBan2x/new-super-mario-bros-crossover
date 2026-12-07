@@ -1,3 +1,6 @@
+import { SKY_COLOR_BY_SKIN, clearExteriorSky, skyRects } from '../graphics/skySheet.ts';
+import { backgroundLayers } from '../graphics/backgrounds.ts';
+import { BackgroundView, textureKey } from '../graphics/backgroundView.ts';
 import Phaser from 'phaser';
 import { parseLevel, levelIds, type Area } from '../core/levelParser.ts';
 import { Game, THANKS_LINE_DELAY } from '../core/game.ts';
@@ -11,7 +14,7 @@ import { FixedStep } from '../core/fixedStep.ts';
 import { FPS_OPTIONS, DIFFICULTIES, loadSettings, saveSettings } from '../core/settings.ts';
 import { Mario, type Input } from '../entities/mario.ts';
 import { MarioSprite } from '../graphics/marioSprite.ts';
-import { Atlas, type AtlasData } from '../graphics/atlas.ts';
+import { Atlas, SHEET_IDS, type AtlasData } from '../graphics/atlas.ts';
 import { LevelView } from '../graphics/levelView.ts';
 import { themeShift } from '../graphics/themes.ts';
 import { PaletteSheet, frameDelay } from '../core/paletteSheet.ts';
@@ -37,6 +40,9 @@ export class PlayScene extends Phaser.Scene {
   private settings = loadSettings();
   private start = { x: 0, y: 0 };
   private cameraX = 0;
+  private bgView?: BackgroundView;
+  private fgView?: BackgroundView;
+  private bgSig = '';
   private showBounds = false;
   private showInput = true;
   private inputGfx?: Phaser.GameObjects.Graphics;
@@ -73,7 +79,7 @@ export class PlayScene extends Phaser.Scene {
     this.carry = data?.carry;
     this.completeHandled = false; this.thanksTxt = []; this.gameOverShown = false;
     // A restarted scene keeps this instance: drop display objects of the previous run (they are destroyed with it).
-    this.inputGfx = undefined; this.inputLabels = []; this.outline = undefined; this.bannerTxt = undefined; this.loadingSkin = false;
+    this.bgView = undefined; this.fgView = undefined; this.bgSig = ''; this.inputGfx = undefined; this.inputLabels = []; this.outline = undefined; this.bannerTxt = undefined; this.loadingSkin = false;
   }
 
   preload(): void {
@@ -248,13 +254,39 @@ export class PlayScene extends Phaser.Scene {
       const raw = this.raws.get(`src:${kind}${this.skin}`)!;
       const c = document.createElement('canvas'); c.width = raw.width; c.height = raw.height;
       const img = new ImageData(new Uint8ClampedArray(raw.data), raw.width, raw.height);
+      const sky = SKY_COLOR_BY_SKIN[this.skin];
+      if (sky !== undefined) { // transparent sprite corners (before the recolor, while the sky still has the sheet's own colour)
+        const ox = kind === 'theme' ? sh.dx / 2 : 0, oy = kind === 'theme' ? sh.dy / 2 : 0;
+        clearExteriorSky(img, skyRects((this.cache.json.get('atlas') as AtlasData).clips, SHEET_IDS[kind]).map((r) => ({ ...r, x: r.x + ox, y: r.y + oy })), sky);
+      }
       recolorSheet(img, pal, kind, g.set, g.theme, sh.dx / 2, sh.dy / 2);
       c.getContext('2d')!.putImageData(img, 0, 0);
       this.atlas.swapSheetSource(kind, c, { width: img.width, height: img.height, data: img.data });
     }
     this.atlas.setShift('theme', sh.dx, sh.dy);
     this.applySky();
+    this.applyBackgrounds();
     this.rebuildView();
+  }
+
+  /** Level backgrounds of the current skin / theme / set (non-parallax layers only); their images are loaded on demand. */
+  private applyBackgrounds(): void {
+    const layers = [...backgroundLayers(this.skin, this.group.theme, this.group.set, 'bg'), ...backgroundLayers(this.skin, this.group.theme, this.group.set, 'fg')];
+    const sig = `${this.skin}|${this.area.cols}|` + layers.map((l) => l.file).join();
+    if (sig === this.bgSig) return;
+    this.bgSig = sig;
+    const missing = layers.filter((l) => !this.textures.exists(textureKey(l.file)));
+    const build = (): void => {
+      if (this.bgSig !== sig) return; // another theme was applied while loading
+      this.bgView?.destroy();
+      this.bgView = new BackgroundView(this, layers.filter((l) => l.kind === 'bg'), this.area.cols * TILE);
+      this.fgView?.destroy();
+      this.fgView = new BackgroundView(this, layers.filter((l) => l.kind === 'fg'), this.area.cols * TILE, 5);
+    };
+    if (!missing.length) { build(); return; }
+    for (const l of new Set(missing.map((m) => m.file))) this.load.image(textureKey(l), `assets/images/${l}.png`);
+    this.load.once('complete', build);
+    this.load.start();
   }
 
   private cycleGroup(): void {
@@ -268,7 +300,7 @@ export class PlayScene extends Phaser.Scene {
     this.actorsView?.destroy(); // composite sprites (platforms) die with the recolored sheets; views are recreated on the next sync
     const pal = this.paletteOf(this.skin);
     // ItemBlock=55, Coin=57, Brick=51 (MapInfo.as): ticks extra del primer frame segun la hoja de paletas del skin.
-    this.view = new LevelView(this, this.atlas, this.area, this.world, { itemBlock: frameDelay(pal, 55), coin: frameDelay(pal, 57), brick: frameDelay(pal, 51) });
+    this.view = new LevelView(this, this.atlas, this.area, this.world, { itemBlock: frameDelay(pal, 55), coin: frameDelay(pal, 57), brick: frameDelay(pal, 51) }, this.skin);
     this.marioSprite.skin = this.skin;
     this.marioSprite.refresh();
   }
@@ -374,7 +406,7 @@ export class PlayScene extends Phaser.Scene {
     this.levelFullId = `${this.levelId}${this.area.id}`;
     const g = this.groupsOfSkin.length ? themeFor(this.skin, this.levelFullId, this.area.type) : undefined;
     if (g && g.name !== this.group?.name) { this.groupIdx = Math.max(0, this.groupsOfSkin.findIndex((x) => x.name === g.name)); this.applyGroup(g); } // recolors and rebuilds the view
-    else if (this.view) this.rebuildView();
+    else if (this.view) { this.applyBackgrounds(); this.rebuildView(); }
     this.cameraX = Math.max(0, Math.min(this.mario.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W));
     // The left wall follows the camera: refresh it now or the steps left in this frame clamp Mario to the old area's camera x (he would be shoved to x ~3100 of a 512 px room and fall).
     this.mario.wallX = this.settings.leftWall ? this.cameraX : null;

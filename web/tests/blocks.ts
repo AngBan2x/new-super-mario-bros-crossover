@@ -25,6 +25,7 @@ import { idle, ok, done, mkArea, stand, bump, run } from './helpers.ts';
   let pieces = 0;
   for (let i = 0; i < 90; i++) { g.step(SIM_DT, { ...idle, jump: true }); pieces = Math.max(pieces, g.world.actors.filter((a) => a.type === 'brickPiece').length); }
   ok(g.state.score === 50 && !g.world.solidAt(5, 4), 'big Mario: brick breaks (+50, no longer solid)');
+  ok(g.world.brokenBlockAt(5, 4) && !g.world.brokenBlockAt(6, 4), 'a broken brick is reported so rebuilt views do not redraw it');
   ok(pieces === 4, `four brick pieces spawn (${pieces})`);
   run(g, 3);
   ok(g.world.actors.length === 0, 'pieces and effects are purged');

@@ -9,6 +9,7 @@ import type { RawImage } from '../core/png.ts';
  * - Los frames con varias capas (p. ej. Mario grande) se componen en un canvas la primera vez que se piden.
  */
 import { normalizeFlips } from './atlasFlip.ts';
+import { fixPipeFeather } from './featherFrames.ts';
 
 export interface AtlasLayer { srcX: number; srcY: number; w: number; h: number; offX: number; offY: number; sheet: number; flipX?: boolean; flipY?: boolean }
 export interface AtlasBox { kind: 'hit' | 'hit2' | 'attack'; x: number; y: number; w: number; h: number }
@@ -36,6 +37,7 @@ export class Atlas {
 
   constructor(scene: Phaser.Scene, data: AtlasData, sheets: Record<SheetName, string>, shift: Atlas['shift'] = {}) {
     this.scene = scene; this.data = normalizeFlips(data); this.shift = shift;
+    if (this.data.clips.MarioMc) fixPipeFeather(this.data.clips.MarioMc.frames);
     for (const name of Object.keys(sheets) as SheetName[]) this.scaleSheet(name, sheets[name]);
     for (const [clip, v] of Object.entries(data.clips)) {
       const m = new Map<string, number>();

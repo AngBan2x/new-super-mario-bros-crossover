@@ -95,6 +95,12 @@ export class World {
     return e && !e.removed ? e : undefined;
   }
 
+  /** A brick that was broken (its entity is gone): views rebuilt later (theme / skin change) must not draw it again. */
+  brokenBlockAt(col: number, row: number): boolean {
+    const e = this.blocks.get(row * this.area.cols + col);
+    return !!e && e.removed;
+  }
+
   /** An invisible block that has not been revealed yet (it collides only when hit from below). */
   hiddenBlockAt(col: number, row: number): LevelEntity | undefined {
     const e = this.blockAt(col, row);

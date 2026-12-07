@@ -1,3 +1,4 @@
+import { castleHidden } from './castles.ts';
 import Phaser from 'phaser';
 import type { Area, Cell } from '../core/levelParser.ts';
 import type { World } from '../core/world.ts';
@@ -38,7 +39,7 @@ export class LevelView {
   /** etiquetas pedidas que no existen en el atlas (para pruebas y depuracion) */
   readonly missing = new Set<string>();
 
-  constructor(private scene: Phaser.Scene, private atlas: Atlas, private area: Area, private world: World, private delays: FrameDelays = { itemBlock: 0, coin: 0, brick: 0 }) {
+  constructor(private scene: Phaser.Scene, private atlas: Atlas, private area: Area, private world: World, private delays: FrameDelays = { itemBlock: 0, coin: 0, brick: 0 }, private skin = 0) {
     for (let r = 0; r < area.rows; r++) for (let c = 0; c < area.cols; c++) this.drawCell(r, c, area.cells[r]![c]!);
   }
 
@@ -131,6 +132,7 @@ export class LevelView {
 
   /** Block (brick / item block / invisible block): normal animation plus hit sprites; state comes from the entity. */
   private drawBlock(n: string, x: number, y: number, r: number, c: number): void {
+    if (this.world.brokenBlockAt(c, r)) return; // destroyed bricks stay gone when the view is rebuilt (theme / skin change)
     const e = this.world.blockAt(c, r);
     const isBrick = n === 'brick';
     const clip = isBrick ? 'BrickMc' : 'ItemBlockMc';
@@ -280,6 +282,8 @@ export class LevelView {
         // Scenery.as turns the bottom label into an NPC drawn from the character's icon clip (MarioBaseIconMc 'toad' / 'princess').
         s = this.sprite('MarioBaseIconMc', n === 'toad' ? 'toad' : 'princess');
         if (s) this.put(s, x + TILE / 2, y + TILE, DEPTH.scenery + 0.25);
+      } else if (castleHidden(n, r, this.skin)) {
+        // top castle of a stacked castle: not drawn in these skins
       } else if (this.atlas.indexOf('SceneryMc', n) >= 0) {
         // La bandera cuelga a la izquierda del asta: FlagPole.rcvFlag() hace flag.x = nx - TILE, con nx = celda + TILE/2.
         const fx = n === 'flag' ? x - TILE / 2 : x;
