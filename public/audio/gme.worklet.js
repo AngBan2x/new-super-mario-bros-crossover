@@ -64,7 +64,7 @@ class SmbcGmeOutputProcessor extends AudioWorkletProcessor {
       }
     }
 
-    if (written < left.length) {
+    if (written < left.length && this.audioPort) {
       this.audioPort.postMessage({ type: 'underrun', frames: left.length - written });
     }
 

@@ -1,0 +1,84 @@
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { describe, expect, it } from 'vitest';
+
+type Message = { type: string; [key: string]: unknown };
+
+function createWorklet() {
+  let Processor: new () => {
+    port: { onmessage: ((event: { data: Message }) => void) | null };
+    process: (_inputs: unknown[], outputs: Float32Array[][]) => boolean;
+  };
+  const processorPort = { onmessage: null as ((event: { data: Message }) => void) | null };
+  class MockAudioWorkletProcessor {
+    port = processorPort;
+  }
+  runInNewContext(readFileSync('public/audio/gme.worklet.js', 'utf8'), {
+    AudioWorkletProcessor: MockAudioWorkletProcessor,
+    registerProcessor: (_name: string, value: typeof Processor) => { Processor = value; },
+    Int16Array,
+    ArrayBuffer,
+    Math,
+  });
+  return { processor: new Processor!(), processorPort };
+}
+
+function createAudioPort() {
+  const sent: Message[] = [];
+  const port = {
+    onmessage: null as ((event: { data: Message }) => void) | null,
+    start: () => undefined,
+    postMessage: (message: Message) => sent.push(message),
+  };
+  return { port, sent };
+}
+
+describe('GME AudioWorklet output', () => {
+  it('starts silent safely before the worker MessagePort is connected', () => {
+    const { processor } = createWorklet();
+    const left = new Float32Array(128);
+    const right = new Float32Array(128);
+    expect(processor.process([], [[left, right]])).toBe(true);
+    expect(left.every((sample) => sample === 0)).toBe(true);
+    expect(right.every((sample) => sample === 0)).toBe(true);
+  });
+
+  it('requests PCM, outputs interleaved stereo and recycles a completed block', () => {
+    const { processor, processorPort } = createWorklet();
+    const { port, sent } = createAudioPort();
+    processorPort.onmessage?.({ data: { type: 'connect', port } });
+    expect(sent[0]).toEqual({ type: 'need-block' });
+
+    const samples = new Int16Array(512 * 2);
+    for (let frame = 0; frame < 512; frame += 1) {
+      samples[frame * 2] = 12000;
+      samples[frame * 2 + 1] = -6000;
+    }
+    port.onmessage?.({ data: { type: 'block', buffer: samples.buffer } });
+
+    const left = new Float32Array(128);
+    const right = new Float32Array(128);
+    for (let block = 0; block < 4; block += 1) {
+      processor.process([], [[left, right]]);
+    }
+    expect(left[0]).toBeCloseTo(12000 / 32768, 6);
+    expect(right[0]).toBeCloseTo(-6000 / 32768, 6);
+    expect(sent.some((message) => message.type === 'recycle')).toBe(true);
+    expect(sent.filter((message) => message.type === 'need-block').length).toBeGreaterThan(1);
+  });
+
+  it('reports an underrun and fills the remaining output with silence', () => {
+    const { processor, processorPort } = createWorklet();
+    const { port, sent } = createAudioPort();
+    processorPort.onmessage?.({ data: { type: 'connect', port } });
+    sent.length = 0;
+
+    const left = new Float32Array(128).fill(1);
+    const right = new Float32Array(128).fill(1);
+    processor.process([], [[left, right]]);
+
+    expect(sent).toContainEqual({ type: 'underrun', frames: 128 });
+    expect(left.every((sample) => sample === 0)).toBe(true);
+    expect(right.every((sample) => sample === 0)).toBe(true);
+  });
+});
