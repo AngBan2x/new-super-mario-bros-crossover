@@ -1,0 +1,53 @@
+# Mapeo del banco musical original — 2026-12-06
+
+## Resultado del enlace SWF → clases ActionScript
+
+Se cruzó el inventario de `DefineBinaryData` con el tag SWF `SymbolClass` del SWF v14 Offline/4.0. El cruce se puede aplicar al SWF anidado extraído de 3.1.21 porque se verificó previamente que coinciden los 499 IDs, las 499 clases y los 499 payloads binarios, byte por byte.
+
+- 499/499 recursos binarios tienen una clase `SymbolClass`.
+- 436 recursos son bancos de música reconocibles por cabecera: 371 SPC, 30 NSF, 20 GBS, 10 NSFE, 4 SAP y 1 KSS.
+- Los 436 recursos musicales se asocian a 436 clases: 434 en `com.explodingRabbit.cross.games` y 2 en `com.smbc.sound`.
+- Los 63 restantes son datos auxiliares, incluyendo 60 símbolos `sample.libgme.*`; no son pistas musicales.
+- Las dos clases de música bajo `MusicInfo` son `MusicInfo_MegaMan4Nsf` (ID 495, NSF, 24,704 bytes) y `MusicInfo_NinjaGaiden3Nsf` (ID 974, NSF, 53,376 bytes). La mayoría de los datos se empaquetan como clases `Game{Juego}_{Pista}Data` o `Game{Juego}_{Formato}`.
+
+El inventario íntegro, con CharacterID, clase, formato, tamaño, exportaciones y SHA-256, está en [`audio-binary-symbol-inventory-2026-12-06.json`](./audio-binary-symbol-inventory-2026-12-06.json). No se han renombrado ni reescrito los datos originales.
+
+## Relación con MusicInfo y playlists
+
+La lectura estática de `src/com/smbc/sound/MusicInfo.as` encontró:
+
+- 161 directivas `Embed` en el archivo (incluye declaraciones comentadas y ejemplos heredados).
+- 116 asignaciones a `SONG_DCT`.
+- 228 declaraciones de playlists `public static const ...:Array`.
+- Las playlists combinan clases de bancos de distintos formatos y definen índice de pista, volumen, desplazamiento de inicio y, en ciertos casos, variantes por consola/personaje. La asociación final se resuelve mediante `getArr()` y las constantes de playlist.
+
+Los recuentos son estáticos del archivo fuente, no equivalen a 228 pistas únicas ni a 116 archivos de música. Los recursos de música están en clases distribuidas por los paquetes de juegos; no todos se declaran como Embed dentro de MusicInfo.
+
+## Contrato de reproducción original
+
+La implementación consultada permite concretar el contrato que el port debe preservar:
+
+1. `Song.as` almacena clase de datos, formato, índice de pista, volumen, tiempo inicial, punto de loop y comienzo de fade.
+2. `SoundManager.playMusic()` elige la variante de consola de la playlist, crea el byte array del recurso, suma el offset de pista NSF, carga el emulador correspondiente, inicia la pista, aplica seek inicial y volumen.
+3. `GameMusicEmu.as` usa libgme para reproducir SPC, NSF, NSFE, GBS, SAP y KSS; incluye seek, set-fade, control de volumen, pausa/reanudación y fades temporizados. El motor genera audio PCM flotante a 44.1 kHz.
+4. `SoundManager.changeMusic()` decide la música por personaje, juego, consola, tipo de nivel, tema, estrella, cuenta atrás y cambios de estado; usa dos reproductores (principal/secundario) para algunas transiciones.
+
+Por ello, convertir indiscriminadamente cada banco a MP3 no es una reproducción equivalente: perdería selección de pista y potencialmente seek, loop, fade y transición de estado. La estrategia del port debe usar un reproductor GME/WASM o una implementación compatible, alimentada con los blobs originales y el metadato de playlists.
+
+## Estado real del port web tras esta auditoría
+
+- No se encontraron archivos `.spc`, `.nsf`, `.nsfe`, `.gbs`, `.sap` ni `.kss` bajo `public/assets`.
+- El runtime web actual tiene integración de SFX en `src/utils/audio.ts`, pero no se encontró una capa web equivalente que cargue estos bancos, seleccione pistas GME ni reproduzca las playlists de `MusicInfo.as`.
+- Por tanto, el banco musical está localizado e identificado, pero **la música original todavía no está integrada en el port web**. Los hallazgos de esta fase son de inventario y trazabilidad; no se declara audio musical funcionando.
+
+## Próximos pasos técnicos
+
+1. Extraer de forma reproducible los 436 payloads musicales desde el SWF v14/3.1.21, con nombre de clase, ID, formato, tamaño y SHA-256; mantener los 60 símbolos internos de libgme fuera del directorio de pistas.
+2. Generar un manifiesto de playlists desde MusicInfo y los metadatos de juegos, conservando consola, índice de pista, volumen, start, loop y fade.
+3. Evaluar una compilación WASM de libgme o un paquete mantenido compatible con los formatos observados; verificar licencias y procedencia antes de incorporar binarios de terceros.
+4. Implementar una API web de audio con carga bajo demanda, pausa, reanudación, seek, volumen, fades y selección de pista; después conectar transiciones del motor de juego.
+5. Añadir pruebas de integridad de blobs, resolución de playlists y comportamiento del reproductor. La validación auditiva en navegador seguirá siendo necesaria.
+
+## Validación de esta fase
+
+Las cifras anteriores se obtuvieron mediante un script de inspección del inventario JSON y lectura estática del ActionScript original. No se modificó el runtime musical ni se extrajeron o distribuyeron aquí los bancos de ROM. El inventario binario fuente y la tabla de clases ya están versionados en el repositorio.
