@@ -10,4 +10,7 @@ ok(backgroundLayers(0, 99, 1).length === 0, 'unknown theme: no layers');
 const all = (rows as { skin: number; theme: number; set: number }[]).flatMap((r) => [...backgroundLayers(r.skin, r.theme, r.set, 'bg'), ...backgroundLayers(r.skin, r.theme, r.set, 'fg')]);
 const missing = [...new Set(all.map((x) => x.file))].filter((f) => !existsSync(`public/assets/images/${f}.png`));
 ok(missing.length === 0, `every drawn background image was extracted (${missing.slice(0, 3).join(',')})`);
+const w = backgroundLayers(1, 4, 1, 'fg');
+ok(w.length === 1 && w[0]!.screen && w[0]!.haze, 'SNES water: the fg haze uses SCREEN blending (opaque otherwise, it hid the tiles)');
+ok(backgroundLayers(1, 4, 1).every((x) => !x.haze), 'special animated water classes are not drawn as plain layers');
 done();

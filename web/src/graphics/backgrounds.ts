@@ -7,18 +7,24 @@
  */
 import rows from '../data/backgrounds.json' with { type: 'json' };
 
-export interface BgLayer { kind: 'bg' | 'fg'; layer: number; speed: number; file: string }
+export interface BgLayer { kind: 'bg' | 'fg'; layer: number; speed: number; file: string; screen: boolean; haze: boolean }
+
+/** Layers drawn by special Background subclasses with their own animation (rising / shifting water): not implemented yet. */
+const UNSUPPORTED_CLASSES = new Set(['RisingWater', 'WaterShiftingBg']);
+
+/** WaterHaze.MASK_RECT: the haze only shows in this 1x band of the screen (the original also bobs it up and down 2 px; not implemented). */
+export const HAZE_MASK = { x: 0, y: 40, w: 256, h: 200 } as const;
 
 /** Background.initiateGraphic: the bitmap is drawn at 2x and shifted up by this many pixels (Y_OFS). */
 export const BG_Y_OFS = -14;
 export const BG_SCALE = 2;
 
-interface Row { kind: string; skin: number; theme: number; set: number; layer: number; speed: number; repeat: boolean; anim: number; file: string | null }
+interface Row { cls?: string | null; blend?: string | null; kind: string; skin: number; theme: number; set: number; layer: number; speed: number; repeat: boolean; anim: number; file: string | null }
 
 /** Layers of a skin / theme / set that this port draws now, back to front. */
 export function backgroundLayers(skin: number, theme: number, set: number, kind: 'bg' | 'fg' = 'bg'): BgLayer[] {
   return (rows as Row[])
-    .filter((r) => r.kind === kind && r.skin === skin && r.theme === theme && r.set === set && (r.speed === 0 || r.speed === 1) && !r.anim && r.file && r.file.startsWith('BackgroundInfo_'))
+    .filter((r) => r.kind === kind && r.skin === skin && r.theme === theme && r.set === set && (r.speed === 0 || r.speed === 1) && !r.anim && !(r.cls && UNSUPPORTED_CLASSES.has(r.cls)) && r.file && r.file.startsWith('BackgroundInfo_'))
     .sort((a, b) => a.layer - b.layer)
-    .map((r) => ({ kind, layer: r.layer, speed: r.speed, file: r.file! }));
+    .map((r) => ({ kind, layer: r.layer, speed: r.speed, file: r.file!, screen: r.blend === 'screen', haze: r.cls === 'WaterHaze' }));
 }

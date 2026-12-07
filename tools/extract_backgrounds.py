@@ -28,10 +28,12 @@ def main(swf, src='src/com/smbc/graphics/BackgroundInfo.as', out='web/src/data/b
         extra = [x.strip() for x in rest.split(',')[1:] if x.strip()]
         repeat = extra[0] != 'false' if extra else True
         anim = int(extra[1]) if len(extra) > 1 and extra[1].isdigit() else 0
-        short = extra[2].strip('"') if len(extra) > 2 else None
+        short = extra[2].strip('"') if len(extra) > 2 and extra[2] != 'null' else None
+        cls_ = extra[3] if len(extra) > 3 and extra[3] != 'null' else None  # special Background subclass (WaterHaze, RisingWater, WaterShiftingBg)
+        blend = extra[4].replace('BlendMode.', '').lower() if len(extra) > 4 else None
         i = alias.get(cls)
         rows.append({'kind': kind, 'skin': int(skin), 'theme': int(theme), 'set': int(st), 'layer': int(layer), 'speed': speeds[spd],
-                     'repeat': repeat, 'anim': anim, 'short': short, 'file': last.get(i) if i is not None else None})
+                     'repeat': repeat, 'anim': anim, 'short': short, 'cls': cls_, 'blend': blend, 'file': last.get(i) if i is not None else None})
     json.dump(rows, open(out, 'w'), indent=0)
     print(len(rows), 'capas;', sum(1 for r in rows if not r['file']), 'sin imagen')
 
