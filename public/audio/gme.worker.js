@@ -54,6 +54,8 @@ function loadSlot({ slot, bytes, requestId }) {
     handle,
     tracks,
     gain: 1,
+    paused: false,
+    trackEnded: false,
     pcm: moduleInstance._malloc(SAMPLES_PER_BLOCK * Int16Array.BYTES_PER_ELEMENT),
   });
   sendControl('loaded', { slot, tracks, requestId });
@@ -74,6 +76,14 @@ function runAudioCommand(message) {
   switch (message.type) {
     case 'start':
       error = moduleInstance._smbc_gme_start_track(current.handle, message.track ?? 0);
+      current.trackEnded = false;
+      current.paused = false;
+      break;
+    case 'pause':
+      current.paused = true;
+      break;
+    case 'resume':
+      current.paused = false;
       break;
     case 'seek':
       error = moduleInstance._smbc_gme_seek(current.handle, message.milliseconds);
@@ -98,11 +108,19 @@ function renderBlock(recycledBuffer) {
   const mixed = new Int16Array(buffer);
   mixed.fill(0);
 
-  for (const current of slots.values()) {
+  for (const [slot, current] of slots) {
+    if (current.paused) continue;
     const error = moduleInstance._smbc_gme_render(current.handle, BLOCK_FRAMES, current.pcm);
     if (error) {
       sendControl('error', { error: messageError(error) });
       continue;
+    }
+    if (!current.trackEnded && moduleInstance._smbc_gme_track_ended(current.handle)) {
+      current.trackEnded = true;
+      sendControl('track-ended', {
+        slot,
+        positionMs: moduleInstance._smbc_gme_tell(current.handle),
+      });
     }
     const pcm = moduleInstance.HEAP16.subarray(
       current.pcm / Int16Array.BYTES_PER_ELEMENT,

@@ -13,6 +13,7 @@ export interface GmeMusicEngineOptions {
   workletUrl?: string;
   onError?: (error: Error) => void;
   onUnderrun?: (missingFrames: number) => void;
+  onTrackEnd?: (slot: MusicSlot, positionMs: number) => void;
 }
 
 interface PendingRequest {
@@ -26,6 +27,7 @@ export class GmeMusicEngine {
   private readonly context: AudioContext;
   private readonly onError?: (error: Error) => void;
   private readonly onUnderrun?: (missingFrames: number) => void;
+  private readonly onTrackEnd?: (slot: MusicSlot, positionMs: number) => void;
   private readonly pendingLoads = new Map<string, PendingRequest>();
   private nextRequestId = 1;
   private disposed = false;
@@ -36,12 +38,14 @@ export class GmeMusicEngine {
     node: AudioWorkletNode,
     onError?: (error: Error) => void,
     onUnderrun?: (missingFrames: number) => void,
+    onTrackEnd?: (slot: MusicSlot, positionMs: number) => void,
   ) {
     this.context = context;
     this.worker = worker;
     this.node = node;
     this.onError = onError;
     this.onUnderrun = onUnderrun;
+    this.onTrackEnd = onTrackEnd;
     this.worker.onmessage = ({ data }) => {
       if (data.type === 'loaded' && data.requestId) {
         const pending = this.pendingLoads.get(data.requestId);
@@ -49,6 +53,8 @@ export class GmeMusicEngine {
         this.pendingLoads.delete(data.requestId);
       } else if (data.type === 'underrun') {
         this.onUnderrun?.(data.frames);
+      } else if (data.type === 'track-ended') {
+        this.onTrackEnd?.(data.slot, data.positionMs);
       } else if (data.type === 'error') {
         const error = new Error(data.error || 'GME worker error');
         if (data.requestId && this.pendingLoads.has(data.requestId)) {
@@ -100,7 +106,7 @@ export class GmeMusicEngine {
       node.port.postMessage({ type: 'connect', port: channel.port1 }, [channel.port1]);
       worker.postMessage({ type: 'connect', port: channel.port2 }, [channel.port2]);
       node.connect(context.destination);
-      return new GmeMusicEngine(context, worker, node, options.onError, options.onUnderrun);
+      return new GmeMusicEngine(context, worker, node, options.onError, options.onUnderrun, options.onTrackEnd);
     } catch (error) {
       worker.terminate();
       throw error;
@@ -123,6 +129,14 @@ export class GmeMusicEngine {
 
   start(slot: MusicSlot, track = 0): void {
     this.post({ type: 'start', slot, track });
+  }
+
+  pause(slot: MusicSlot): void {
+    this.post({ type: 'pause', slot });
+  }
+
+  resume(slot: MusicSlot): void {
+    this.post({ type: 'resume', slot });
   }
 
   seek(slot: MusicSlot, milliseconds: number): void {

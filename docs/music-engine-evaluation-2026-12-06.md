@@ -60,7 +60,7 @@ Esta prueba demuestra compatibilidad de carga/render de los recursos observados 
 
 ## Medición de coste de render
 
-Se midieron dos emuladores activos simultáneamente (SPC + NSF), simulando el máximo de dos reproductores que utiliza el SoundManager original durante determinadas transiciones. Se midieron bloques PCM estéreo a 48 kHz. Cada valor resume varias centenas o miles de bloques en Node.js con WASM:
+Se midieron dos emuladores activos simultáneamente (SPC + NSF) como prueba de estrés del mezclador y del coste de dos instancias. El SoundManager original mantiene dos instancias BGM (main/minor), pero su método `pauseOppositeMusicPlayer()` pausa la opuesta al cambiar; por tanto, no debe asumirse que el juego mezcla ambas durante sus transiciones. Se midieron bloques PCM estéreo a 48 kHz. Cada valor resume varias centenas o miles de bloques en Node.js con WASM:
 
 | Bloque | Tiempo disponible | Media | P95 | Máximo observado |
 |---:|---:|---:|---:|---:|
@@ -177,3 +177,19 @@ La frecuencia de muestreo se toma de `AudioContext.sampleRate` al inicializar el
 El módulo WASM y los bancos de música no se incluyen en el repositorio. La aplicación debe pasar URLs de los artefactos compilados al crear `GmeMusicEngine`. La ejecución en navegador real y las pruebas de underrun/latencia siguen pendientes; el build de Vite solo verifica empaquetado y TypeScript, no que AudioWorklet haya emitido sonido.
 
 La prueba automatizada `src/__tests__/gmeWorklet.test.ts` ejecuta el procesador con un puerto simulado y verifica el handshake del MessageChannel, conversión PCM16→Float32, devolución del ArrayBuffer y política de silencio/contador de underrun. Esta prueba valida el protocolo del Worklet, no sustituye una prueba de audio real en Chromium/Firefox.
+
+## Hallazgos adicionales del contrato original (SoundManager / GameMusicEmu)
+
+La lectura directa del código ActionScript aclara comportamientos que el motor web debe respetar:
+
+- `SoundManager.initiate()` crea cuatro instancias GME: `musicPlayerMain`, `musicPlayerMinor`, `sfxPlayer` y `otherPlayer`. El pipeline web actual implementa solamente las dos ranuras BGM; los SFX continúan en Web Audio.
+- `changeMusic()` usa main para la música normal y minor para star power o áreas secundarias. `pauseOppositeMusicPlayer()` pausa la instancia opuesta. Por eso main/minor son reproductores persistentes e intercambiables, no una orden de mezclar dos canciones siempre.
+- `pauseBgm()` pausa el emulador activo y `resumeBgm()` reanuda la misma instancia. El prototipo añade pause/resume por ranura sin destruir el estado ni reiniciar la pista.
+- `MusicInfo.TRACK_OFFSET = -1`. El código del juego suma ese offset a `Song.track` antes de llamar a `gme_start_track`. La futura capa de playlists debe convertir el número de pista original a índice GME con `Math.max(0, track + TRACK_OFFSET)`; el motor WASM recibe índices GME cero-basados.
+- `GameMusicEmu.onSampleData()` renderiza y consulta `gme_track_ended()`. SoundManager usa `TRACK_END` para la pista especial de advertencia de tiempo agotado y luego espera `GAME_LOOP_END` para cambiar la música. El puente C expone ahora `track_ended` y `tell`; el Worker notifica una sola vez el final por pista y comunica la posición.
+- `Song.fadeStart` se aplica mediante `gme_set_fade` al iniciar la pista. El parámetro `fadeDur` del constructor de Song no se almacena en un campo ni tiene getter en el código consultado.
+- Aunque `Song` almacena `loop` y expone getter, no se encontró consumo de `Song.loop` en el flujo actual de SoundManager/GameMusicEmu. No se debe inventar una semántica de repetición a partir de ese parámetro.
+
+Fuentes de implementación en el repositorio: `src/com/smbc/managers/SoundManager.as`, `src/com/gme/GameMusicEmu.as`, `src/com/explodingRabbit/cross/games/Game.as`, `src/com/explodingRabbit/cross/sound/Song.as` y `src/com/smbc/sound/MusicInfo.as`. Estos hallazgos proceden del código ActionScript del propio proyecto, no de suposiciones sobre libgme.
+
+El contrato C del prototipo ahora incluye `smbc_gme_track_ended` y `smbc_gme_tell`. El Worker emite `track-ended` una vez por pista y soporta pausa/reanudación por ranura sin destruir el emulador. La capa TypeScript expone `pause`, `resume` y el callback `onTrackEnd`. El inicio de pista negativo se normaliza a índice cero, como hace `GameMusicEmu.startTrack()` original.

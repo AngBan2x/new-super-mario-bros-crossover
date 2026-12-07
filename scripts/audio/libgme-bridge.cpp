@@ -23,7 +23,16 @@ int smbc_gme_track_count(Music_Emu* emulator) {
 }
 
 const char* smbc_gme_start_track(Music_Emu* emulator, int track_index) {
+  if (track_index < 0) track_index = 0;
   return emulator ? gme_start_track(emulator, track_index) : "No music loaded";
+}
+
+int smbc_gme_track_ended(Music_Emu* emulator) {
+  return emulator ? gme_track_ended(emulator) : 0;
+}
+
+int smbc_gme_tell(Music_Emu* emulator) {
+  return emulator ? gme_tell(emulator) : 0;
 }
 
 const char* smbc_gme_seek(Music_Emu* emulator, int milliseconds) {

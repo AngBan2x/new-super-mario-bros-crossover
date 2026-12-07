@@ -62,7 +62,7 @@ em++ -O3 -I"$LIBGME_SOURCE_DIR/gme" \
   -sENVIRONMENT=web,worker \
   -sALLOW_MEMORY_GROWTH=1 \
   -sFILESYSTEM=0 \
-  -sEXPORTED_FUNCTIONS='["_malloc","_free","_smbc_gme_create","_smbc_gme_last_error","_smbc_gme_track_count","_smbc_gme_start_track","_smbc_gme_seek","_smbc_gme_set_fade","_smbc_gme_render","_smbc_gme_destroy"]' \
+  -sEXPORTED_FUNCTIONS='["_malloc","_free","_smbc_gme_create","_smbc_gme_last_error","_smbc_gme_track_count","_smbc_gme_start_track","_smbc_gme_track_ended","_smbc_gme_tell","_smbc_gme_seek","_smbc_gme_set_fade","_smbc_gme_render","_smbc_gme_destroy"]' \
   -sEXPORTED_RUNTIME_METHODS='["HEAPU8","HEAP16","UTF8ToString"]'
 
 echo "Built:"
