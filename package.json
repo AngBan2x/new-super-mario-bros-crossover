@@ -14,7 +14,9 @@
     "extract": "python3 scripts/extract_smbc_assets.py",
     "extract:check": "python3 scripts/extract_smbc_assets.py --check",
     "audio:extract": "python3 scripts/extract_swf_music.py original/smbc-original-extracted.swf --out public/assets/extracted/music && python3 scripts/build_music_catalog.py",
-    "audio:catalog": "python3 scripts/build_music_catalog.py"
+    "audio:catalog": "python3 scripts/build_music_catalog.py",
+    "audio:setup": "bash scripts/audio/bootstrap-emsdk.sh",
+    "audio:build": "bash scripts/audio/build-libgme-wasm.sh"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

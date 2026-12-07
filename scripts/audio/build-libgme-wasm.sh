@@ -2,14 +2,14 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-LIBGME_SOURCE_DIR="${LIBGME_SOURCE_DIR:-}"
-OUTPUT_DIR="${OUTPUT_DIR:-$ROOT_DIR/build/audio/libgme}"
+LIBGME_SOURCE_DIR="${LIBGME_SOURCE_DIR:-$ROOT_DIR/third_party/libgme}"
+OUTPUT_DIR="${OUTPUT_DIR:-$ROOT_DIR/public/audio}"
 BUILD_DIR="${BUILD_DIR:-$ROOT_DIR/build/audio/libgme-cmake}"
 EXPECTED_LIBGME_COMMIT="579fc3b64ae20fe3c1adbd4561c44c9f222136b9"
 EXPECTED_EMSCRIPTEN_VERSION="7.0.3"
 
-if [[ -z "$LIBGME_SOURCE_DIR" || ! -f "$LIBGME_SOURCE_DIR/CMakeLists.txt" ]]; then
-  echo "Set LIBGME_SOURCE_DIR to a checkout of libgme $EXPECTED_LIBGME_COMMIT" >&2
+if [[ ! -f "$LIBGME_SOURCE_DIR/CMakeLists.txt" ]]; then
+  echo "libgme source not found at $LIBGME_SOURCE_DIR" >&2
   exit 2
 fi
 if ! command -v emcc >/dev/null 2>&1 || ! command -v emcmake >/dev/null 2>&1; then
@@ -17,7 +17,11 @@ if ! command -v emcc >/dev/null 2>&1 || ! command -v emcmake >/dev/null 2>&1; th
   exit 2
 fi
 
-ACTUAL_COMMIT="$(git -C "$LIBGME_SOURCE_DIR" rev-parse HEAD)"
+if [[ -d "$LIBGME_SOURCE_DIR/.git" ]]; then
+  ACTUAL_COMMIT="$(git -C "$LIBGME_SOURCE_DIR" rev-parse HEAD)"
+else
+  ACTUAL_COMMIT="$(cat "$LIBGME_SOURCE_DIR/UPSTREAM_REVISION" 2>/dev/null || true)"
+fi
 if [[ "$ACTUAL_COMMIT" != "$EXPECTED_LIBGME_COMMIT" ]]; then
   echo "Unexpected libgme revision: $ACTUAL_COMMIT" >&2
   echo "Expected: $EXPECTED_LIBGME_COMMIT" >&2
