@@ -81,3 +81,11 @@ Se revisaron opciones públicas de reproducción GME en navegador y el estado de
 - En el Codespace de esta auditoría está disponible CMake, pero no `emcc` ni `emcmake`. Por tanto, no es posible compilar y probar el motor WASM en el entorno actual sin instalar/configurar Emscripten.
 
 Decisión provisional: integrar una build propia de libgme con Emscripten, aislada detrás de un adaptador TypeScript pequeño. Antes de hacerlo hay que fijar la versión/commit de libgme, conservar avisos LGPL y su código fuente correspondiente, y diseñar la ABI para `load(data, format)`, `startTrack(index)`, `seek(ms)`, `setFade(ms)`, `render(frames)` y ciclo de vida/liberación. No se ha añadido ninguna de estas dependencias ni se ha declarado un reproductor operativo.
+
+## Ampliación del manifiesto de playlists
+
+El inventario se amplió para registrar la firma completa de cada `addSong()`: banco, número de pista, juego asociado, volumen, start, loop, fadeStart y fadeDur. Se resolvieron las expresiones numéricas de volumen a partir de constantes locales de cada clase; 1.601/1.601 valores de volumen quedan resueltos. El JSON incorpora un catálogo normalizado de 436 recursos por SymbolClass con CharacterID, formato, tamaño y SHA-256 del SWF; los Embed y las canciones referencian sus bancos por nombre de variable/clase, evitando duplicar los metadatos de cada blob.
+
+También se registran 358 declaraciones `ThemeGroup` con sus identificadores de tema/set y override de tipo, además de las 76 asignaciones temáticas con sus level types ya separadas correctamente. Las 1.672 asignaciones de playlist por tipo y las 55 relaciones de hurry se conservan estructuradas como pares de relaciones, sin partir incorrectamente los arrays anidados.
+
+De las 1.601 definiciones Song, 16 apuntan al banco no resuelto de `GameGradius2.Nsfe`; son canciones declaradas en ActionScript, pero no existe un recurso con esa clase en el SWF analizado. El segundo Embed sin clase, `GameSuperMarioBrosAtari.NSF`, no es referenciado por ninguna definición Song. El inventario permite distinguir el banco faltante de la declaración sin uso, sin asignarles recursos de otro juego.

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import ast
 import json
+import operator
 import re
 from pathlib import Path
 
@@ -24,14 +26,124 @@ def uncomment(source: str) -> str:
     return re.sub(r"//[^\n]*", "", source)
 
 
+def split_arguments(value: str) -> list[str]:
+    """Split ActionScript call arguments without splitting nested arrays/calls."""
+    result = []
+    start = 0
+    depth = 0
+    quote = None
+    escaped = False
+    for index, char in enumerate(value):
+        if quote:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == quote:
+                quote = None
+            continue
+        if char in ("'", '"'):
+            quote = char
+        elif char in "([{":
+            depth += 1
+        elif char in ")]}":
+            depth -= 1
+        elif char == "," and depth == 0:
+            result.append(value[start:index].strip())
+            start = index + 1
+    result.append(value[start:].strip())
+    return result
+
+
+def read_call_arguments(source: str, open_paren: int) -> tuple[list[str], int]:
+    depth = 1
+    quote = None
+    escaped = False
+    for index in range(open_paren + 1, len(source)):
+        char = source[index]
+        if quote:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == quote:
+                quote = None
+            continue
+        if char in ("'", '"'):
+            quote = char
+        elif char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0:
+                return split_arguments(source[open_paren + 1:index]), index + 1
+    raise ValueError("Unclosed ActionScript call")
+
+
+def extract_calls(source: str, function_name: str):
+    pattern = re.compile(r"\b" + re.escape(function_name) + r"\s*\(")
+    for match in pattern.finditer(source):
+        prefix = source[max(0, match.start() - 24):match.start()]
+        if re.search(r"\bfunction\s*$", prefix):
+            continue
+        yield read_call_arguments(source, match.end() - 1)[0]
+
+
+def integer_or_expression(value: str):
+    try:
+        return int(value, 0)
+    except ValueError:
+        return value
+
+
+def evaluate_numeric_expression(expression: str, constants: dict[str, str], stack: tuple[str, ...] = ()):
+    operators = {
+        ast.Add: operator.add,
+        ast.Sub: operator.sub,
+        ast.Mult: operator.mul,
+        ast.Div: operator.truediv,
+        ast.FloorDiv: operator.floordiv,
+    }
+    try:
+        node = ast.parse(expression, mode="eval").body
+    except SyntaxError:
+        return None
+
+    def visit(current):
+        if isinstance(current, ast.Constant) and isinstance(current.value, (int, float)):
+            return current.value
+        if isinstance(current, ast.Name):
+            if current.id in stack or current.id not in constants:
+                raise ValueError("Unresolved constant")
+            return evaluate_numeric_expression(constants[current.id], constants, stack + (current.id,))
+        if isinstance(current, ast.UnaryOp) and isinstance(current.op, (ast.UAdd, ast.USub)):
+            value = visit(current.operand)
+            return value if isinstance(current.op, ast.UAdd) else -value
+        if isinstance(current, ast.BinOp) and type(current.op) in operators:
+            return operators[type(current.op)](visit(current.left), visit(current.right))
+        raise ValueError("Unsupported expression")
+
+    try:
+        return visit(node)
+    except (ValueError, TypeError, ZeroDivisionError):
+        return None
+
+
 def inventory(source_root: Path, swf_inventory: Path | None = None) -> dict:
-    known_classes: set[str] = set()
+    known_resources: dict[str, dict] = {}
     if swf_inventory:
         data = json.loads(swf_inventory.read_text(encoding="utf-8"))
-        known_classes = {
-            item["symbolClass"] for item in data.get("binaryData", [])
-            if item.get("symbolClass")
+        known_resources = {
+            item["symbolClass"]: {
+                "characterId": item.get("characterId"),
+                "format": item.get("kind"),
+                "bytes": item.get("bytes"),
+                "sha256": item.get("sha256"),
+            }
+            for item in data.get("binaryData", [])
+            if item.get("symbolClass") and item.get("kind") in {"NSF", "NSFE", "SPC", "GBS", "SAP", "KSS"}
         }
+    known_classes = set(known_resources)
 
     games = []
     all_songs = 0
@@ -82,35 +194,75 @@ def inventory(source_root: Path, swf_inventory: Path | None = None) -> dict:
                     embed["matchedBy"] = "identical-embed-source"
                     embed["resourceClassMatched"] = True
 
-        songs = []
-        for match in re.finditer(
-            r'(?:public|private|protected)\s+const\s+(Sng\w+)\s*:\s*Song\s*=\s*addSong\(\s*(\w+)\s*,\s*(-?\d+)\s*,\s*([^,]+?)\s*,\s*([^,)]+)',
+        constant_expressions = dict(re.findall(
+            r'(?:public|private|protected)\s+(?:static\s+)?const\s+(\w+)\s*:\s*(?:int|Number)\s*=\s*([^;]+);',
             source,
-        ):
-            name, bank, track, game, volume = match.groups()
+        ))
+        songs = []
+        song_pattern = re.compile(
+            r'(?:public|private|protected)\s+const\s+(Sng\w+)\s*:\s*Song\s*=\s*addSong\s*\('
+        )
+        for match in song_pattern.finditer(source):
+            args, _ = read_call_arguments(source, match.end() - 1)
+            if not args:
+                continue
+            args += [""] * (8 - len(args))
+            name = match.group(1)
+            bank, track, game, volume, start, loop, fade_start, fade_duration = args[:8]
             songs.append({
                 "name": name,
                 "bankVariable": bank,
-                "track": int(track),
-                "gameArgument": game.strip(),
-                "volumeArgument": volume.strip(),
-                "embed": embeds.get(bank),
+                "track": integer_or_expression(track or "-1"),
+                "gameArgument": game or "null",
+                "volumeArgument": volume or "100",
+                "volumeValue": evaluate_numeric_expression(volume or "100", constant_expressions),
+                "startArgument": integer_or_expression(start or "0"),
+                "startValue": evaluate_numeric_expression(start or "0", constant_expressions),
+                "loopArgument": integer_or_expression(loop or "0"),
+                "loopValue": evaluate_numeric_expression(loop or "0", constant_expressions),
+                "fadeStartArgument": integer_or_expression(fade_start or "0"),
+                "fadeStartValue": evaluate_numeric_expression(fade_start or "0", constant_expressions),
+                "fadeDurationArgument": integer_or_expression(fade_duration or "0"),
+                "fadeDurationValue": evaluate_numeric_expression(fade_duration or "0", constant_expressions),
+            })
+
+        theme_groups = []
+        theme_group_pattern = re.compile(
+            r'(?:public|private|protected)\s+const\s+(\w+)\s*:\s*ThemeGroup\s*=\s*addThemeGroup\s*\('
+        )
+        for match in theme_group_pattern.finditer(source):
+            args, _ = read_call_arguments(source, match.end() - 1)
+            args += [""] * (3 - len(args))
+            theme_groups.append({
+                "name": match.group(1),
+                "theme": integer_or_expression(args[0]),
+                "set": integer_or_expression(args[1]),
+                "musicType": args[2] or None,
             })
 
         type_playlists = []
-        for match in re.finditer(r'(?m)^\s*addToTypePlayList\(\s*([^,\n]+?)\s*,\s*([^;\n]+?)\s*\);', source):
-            type_playlists.append({
-                "musicType": match.group(1).strip(),
-                "songs": [value.strip() for value in match.group(2).split(",")],
-            })
+        for args in extract_calls(source, "addToTypePlayList"):
+            if args:
+                type_playlists.append({"musicType": args[0], "songs": args[1:]})
 
-        theme_playlists = [
-            {"arguments": [value.strip() for value in match.group(1).split(",")]}
-            for match in re.finditer(r'(?m)^\s*addToThemePlayList\(([^;\n]+?)\);', source)
-        ]
+        theme_playlists = []
+        for args in extract_calls(source, "addToThemePlayList"):
+            if len(args) >= 3:
+                level_types = args[2].strip()
+                if level_types.startswith("[") and level_types.endswith("]"):
+                    level_types = [value for value in split_arguments(level_types[1:-1]) if value]
+                else:
+                    level_types = [level_types]
+                theme_playlists.append({
+                    "themeGroup": args[0],
+                    "song": args[1],
+                    "levelTypes": level_types,
+                })
+
         hurry_links = [
-            {"arguments": [value.strip() for value in match.group(1).split(",")]}
-            for match in re.finditer(r'(?m)^\s*addHurryVersionOfSong\(([^;\n]+?)\);', source)
+            {"song": args[0], "hurrySong": args[1]}
+            for args in extract_calls(source, "addHurryVersionOfSong")
+            if len(args) >= 2
         ]
 
         if embeds or songs or type_playlists or theme_playlists or hurry_links:
@@ -118,6 +270,7 @@ def inventory(source_root: Path, swf_inventory: Path | None = None) -> dict:
                 "sourceFile": str(path),
                 "gameClass": path.stem,
                 "embeds": embeds,
+                "themeGroups": theme_groups,
                 "songs": songs,
                 "typePlaylists": type_playlists,
                 "themePlaylists": theme_playlists,
@@ -144,6 +297,7 @@ def inventory(source_root: Path, swf_inventory: Path | None = None) -> dict:
 
     return {
         "sourceRoot": str(source_root),
+        "resources": known_resources,
         "gameClasses": len(games),
         "totals": {
             "activeEmbeds": all_embeds,
