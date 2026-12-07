@@ -1,8 +1,8 @@
 /**
  * GME music output pipeline.
  *
- * This remains independent from SoundManager until playlist selection and transition
- * semantics have been ported and verified. The original track offset is applied here.
+ * SoundManager owns playlist selection and transitions; this class owns bank loading,
+ * GME worker lifecycle and playback commands. The original track offset is applied here.
  */
 export type MusicSlot = 'primary' | 'secondary';
 
@@ -23,6 +23,8 @@ export interface GmeMusicEngineOptions {
   onTrackEnd?: (slot: MusicSlot, positionMs: number) => void;
 }
 
+const MUSIC_RESOURCE_CACHE = new Map<string, Promise<ArrayBuffer>>();
+
 interface PendingRequest {
   resolve: (value: number) => void;
   reject: (error: Error) => void;
@@ -36,6 +38,9 @@ export class GmeMusicEngine {
   private readonly onUnderrun?: (missingFrames: number) => void;
   private readonly onTrackEnd?: (slot: MusicSlot, positionMs: number) => void;
   private readonly pendingLoads = new Map<string, PendingRequest>();
+  private readonly pendingPositions = new Map<string, PendingRequest>();
+  private readonly loadedSlots = new Map<MusicSlot, { url: string; tracks: number }>();
+  private readonly slotLoads = new Map<MusicSlot, { url: string; promise: Promise<number> }>();
   private nextRequestId = 1;
   private disposed = false;
 
@@ -58,6 +63,9 @@ export class GmeMusicEngine {
         const pending = this.pendingLoads.get(data.requestId);
         pending?.resolve(data.tracks);
         this.pendingLoads.delete(data.requestId);
+      } else if (data.type === 'position' && data.requestId) {
+        this.pendingPositions.get(data.requestId)?.resolve(data.positionMs);
+        this.pendingPositions.delete(data.requestId);
       } else if (data.type === 'underrun') {
         this.onUnderrun?.(data.frames);
       } else if (data.type === 'track-ended') {
@@ -67,11 +75,29 @@ export class GmeMusicEngine {
         if (data.requestId && this.pendingLoads.has(data.requestId)) {
           this.pendingLoads.get(data.requestId)?.reject(error);
           this.pendingLoads.delete(data.requestId);
+        } else if (data.requestId && this.pendingPositions.has(data.requestId)) {
+          this.pendingPositions.get(data.requestId)?.reject(error);
+          this.pendingPositions.delete(data.requestId);
         } else {
           this.onError?.(error);
         }
       }
     };
+  }
+
+  static preload(url: string): Promise<ArrayBuffer> {
+    let cached = MUSIC_RESOURCE_CACHE.get(url);
+    if (!cached) {
+      cached = fetch(url).then((response) => {
+        if (!response.ok) throw new Error(`Music request failed (${response.status}): ${url}`);
+        return response.arrayBuffer();
+      }).catch((error) => {
+        MUSIC_RESOURCE_CACHE.delete(url);
+        throw error;
+      });
+      MUSIC_RESOURCE_CACHE.set(url, cached);
+    }
+    return cached;
   }
 
   static async create(
@@ -122,15 +148,44 @@ export class GmeMusicEngine {
 
   async load(slot: MusicSlot, url: string): Promise<number> {
     this.assertActive();
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`Music request failed (${response.status}): ${url}`);
-    const bytes = await response.arrayBuffer();
+    const inFlight = this.slotLoads.get(slot);
+    if (inFlight) {
+      if (inFlight.url === url) return inFlight.promise;
+      await inFlight.promise.catch(() => undefined);
+    }
+    const loaded = this.loadedSlots.get(slot);
+    if (loaded?.url === url) return loaded.tracks;
+
+    const bytesPromise = GmeMusicEngine.preload(url);
+
+    const promise = (async () => {
+      const bytes = await bytesPromise;
+      this.assertActive();
+      const requestId = String(this.nextRequestId++);
+      const result = new Promise<number>((resolve, reject) => {
+        this.pendingLoads.set(requestId, { resolve, reject });
+      });
+      const transferable = bytes.slice(0);
+      this.worker.postMessage({ type: 'load', slot, bytes: transferable, requestId }, [transferable]);
+      const tracks = await result;
+      this.loadedSlots.set(slot, { url, tracks });
+      return tracks;
+    })();
+    this.slotLoads.set(slot, { url, promise });
+    try {
+      return await promise;
+    } finally {
+      if (this.slotLoads.get(slot)?.promise === promise) this.slotLoads.delete(slot);
+    }
+  }
+
+  async getPosition(slot: MusicSlot): Promise<number> {
     this.assertActive();
     const requestId = String(this.nextRequestId++);
     const result = new Promise<number>((resolve, reject) => {
-      this.pendingLoads.set(requestId, { resolve, reject });
+      this.pendingPositions.set(requestId, { resolve, reject });
     });
-    this.worker.postMessage({ type: 'load', slot, bytes, requestId }, [bytes]);
+    this.worker.postMessage({ type: 'tell', slot, requestId });
     return result;
   }
 
@@ -166,6 +221,7 @@ export class GmeMusicEngine {
 
   stop(slot: MusicSlot): void {
     this.post({ type: 'stop', slot });
+    this.loadedSlots.delete(slot);
   }
 
   dispose(): void {
@@ -176,7 +232,11 @@ export class GmeMusicEngine {
     this.worker.postMessage({ type: 'dispose' });
     this.worker.terminate();
     this.pendingLoads.forEach(({ reject }) => reject(new Error('GME engine disposed')));
+    this.pendingPositions.forEach(({ reject }) => reject(new Error('GME engine disposed')));
     this.pendingLoads.clear();
+    this.pendingPositions.clear();
+    this.loadedSlots.clear();
+    this.slotLoads.clear();
   }
 
   private post(message: Record<string, unknown>): void {

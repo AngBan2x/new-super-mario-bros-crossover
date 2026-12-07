@@ -42,3 +42,8 @@ Los bancos extraídos y music-catalog.json permanecen ignorados por Git por cont
 ## Pendiente de validación manual
 
 Probar en navegador la selección por personaje/skin de mapa, los cambios entre áreas principal/secundaria, STAR, HURRY, pausa/reanudación, volumen y navegadores sin AudioWorklet. La selección y el motor están cubiertos por pruebas unitarias y smoke tests; no se afirma todavía paridad auditiva 1:1.
+
+
+## Correcciones del 2026-12-07
+
+La primera tabla de skin a juego fue sustituida por el mapeo exacto de BmdInfo.as y Games.as, que tiene en cuenta la consola y la opción MusicSet. También se añadió caché de bancos y restauración de posiciones. Ver [music-runtime-corrections-2026-12-07.md](./music-runtime-corrections-2026-12-07.md).

@@ -215,9 +215,12 @@ class SoundManager {
   private hurryUp = false;
   private gmeEngine: GmeMusicEngine | null = null;
   private gmeEnginePromise: Promise<GmeMusicEngine> | null = null;
-  private gmePrimaryRequestKey: string | null = null;
-  private gmeSecondaryRequestKey: string | null = null;
-  private bgmRequestKey: string | null = null;
+  private gmePrimaryResourceKey: string | null = null;
+  private gmeSecondaryResourceKey: string | null = null;
+  private gmePrimarySongKey: string | null = null;
+  private gmeSecondarySongKey: string | null = null;
+  private readonly gmePlaybackPositions = new Map<string, number>();
+  private gmeActiveSlot: 'primary' | 'secondary' | null = null;
   private bgmRequestVersion = 0;
   private bgmPaused = false;
   private activeLoops = new Map<string, { osc?: OscillatorNode; gain?: GainNode; source?: AudioBufferSourceNode }>();
@@ -555,6 +558,8 @@ class SoundManager {
       characterId: state.player.type,
       characterSkin: state.player.skinNum,
       mapSkin: state.settingsSnapshot?.mapSkin ?? 0,
+      musicSet: state.settingsSnapshot?.musicSet ?? 0,
+      musicType: state.settingsSnapshot?.musicType ?? 3,
     });
     if (!selection) throw new Error('No exact original music game mapping for this character/map skin');
 
@@ -574,14 +579,32 @@ class SoundManager {
     }
     if (requestVersion !== this.bgmRequestVersion) return;
 
+    // Fetch the music bank while the worker initializes libgme/WASM.
+    const bankPreload = GmeMusicEngine.preload(resolved.resource.url);
+
+    // Warm the two most common transitions. Identical banks share one fetch.
+    const warmRequests = [
+      resolveOriginalMusic(catalog, { ...selection, musicType, theme: state.themeNum, themeSet: state.themeSet, hurry: true, isLevelMusic: true }),
+      resolveOriginalMusic(catalog, { ...selection, musicType, theme: state.themeNum, themeSet: state.themeSet, star: true }),
+    ];
+    for (const warm of warmRequests) {
+      if (warm?.resource?.url && warm.song.resourceAvailable && warm.resource.url !== resolved.resource.url) {
+        void GmeMusicEngine.preload(warm.resource.url).catch(() => undefined);
+      }
+    }
+
     if (!this.gmeEngine) {
       if (!this.gmeEnginePromise) {
         this.gmeEnginePromise = GmeMusicEngine.create(ctx, {
           moduleUrl: '/audio/smbc-gme.js',
           wasmUrl: '/audio/smbc-gme.wasm',
           onError: () => {
-            this.gmePrimaryRequestKey = null;
-            this.gmeSecondaryRequestKey = null;
+            this.gmePrimaryResourceKey = null;
+            this.gmeSecondaryResourceKey = null;
+            this.gmePrimarySongKey = null;
+            this.gmeSecondarySongKey = null;
+            this.gmePlaybackPositions.clear();
+            this.gmeActiveSlot = null;
           },
         }).finally(() => {
           this.gmeEnginePromise = null;
@@ -589,31 +612,60 @@ class SoundManager {
       }
       this.gmeEngine = await this.gmeEnginePromise;
     }
+    await bankPreload;
     if (requestVersion !== this.bgmRequestVersion) return;
 
     const slot = resolved.slot;
-    const requestKey = [resolved.gameClass, resolved.song.name, resolved.resource.sha256, resolved.song.track].join(':');
-    const previousKey = slot === 'primary' ? this.gmePrimaryRequestKey : this.gmeSecondaryRequestKey;
-    if (previousKey !== requestKey) {
-      await this.gmeEngine.load(slot, resolved.resource.url);
+    const songKey = [resolved.gameClass, resolved.resource.sha256, resolved.song.name, resolved.song.track].join(':');
+    const resourceKey = [resolved.resource.sha256, resolved.resource.url].join(':');
+    const previousSongKey = slot === 'primary' ? this.gmePrimarySongKey : this.gmeSecondarySongKey;
+    const previousResourceKey = slot === 'primary' ? this.gmePrimaryResourceKey : this.gmeSecondaryResourceKey;
+
+    if (previousSongKey !== songKey) {
+      if (previousSongKey) {
+        const position = await this.gmeEngine.getPosition(slot).catch(() => 0);
+        if (Number.isFinite(position) && position > 0) {
+          this.gmePlaybackPositions.set(previousSongKey, position);
+          if (this.gmePlaybackPositions.size > 32) {
+            const oldestKey = this.gmePlaybackPositions.keys().next().value;
+            if (oldestKey) this.gmePlaybackPositions.delete(oldestKey);
+          }
+        }
+      }
       if (requestVersion !== this.bgmRequestVersion) return;
+
+      if (previousResourceKey !== resourceKey) {
+        await this.gmeEngine.load(slot, resolved.resource.url);
+        if (slot === 'primary') {
+          this.gmePrimaryResourceKey = resourceKey;
+          this.gmePrimarySongKey = null;
+        } else {
+          this.gmeSecondaryResourceKey = resourceKey;
+          this.gmeSecondarySongKey = null;
+        }
+      }
+      if (requestVersion !== this.bgmRequestVersion) return;
+
       this.gmeEngine.start(slot, resolved.song.track);
-      if (resolved.song.start > 0) this.gmeEngine.seek(slot, resolved.song.start);
+      const savedPosition = this.gmePlaybackPositions.get(songKey);
+      const startPosition = savedPosition ?? resolved.song.start;
+      if (startPosition > 0) this.gmeEngine.seek(slot, startPosition);
       this.gmeEngine.setSlotGain(slot, Math.max(0, Math.min(1, resolved.song.volume / 100)));
-      if (slot === 'primary') this.gmePrimaryRequestKey = requestKey;
-      else this.gmeSecondaryRequestKey = requestKey;
+      if (slot === 'primary') this.gmePrimarySongKey = songKey;
+      else this.gmeSecondarySongKey = songKey;
     }
 
     const opposite = slot === 'primary' ? 'secondary' : 'primary';
     this.gmeEngine.pause(opposite);
-    if (this.bgmPaused) this.gmeEngine.pause(slot);
+    if (this.bgmPaused || requestVersion !== this.bgmRequestVersion) this.gmeEngine.pause(slot);
     else this.gmeEngine.resume(slot);
     this.gmeEngine.setMasterGain(this.bgmVolume);
-    this.bgmRequestKey = requestKey;
+    this.gmeActiveSlot = slot;
   }
 
   public pauseBgm(): void {
     this.bgmPaused = true;
+    this.bgmRequestVersion += 1;
     this.clearFallbackBgmTimer();
     this.gmeEngine?.pause('primary');
     this.gmeEngine?.pause('secondary');
@@ -621,18 +673,18 @@ class SoundManager {
 
   public resumeBgm(): void {
     this.bgmPaused = false;
-    if (this.bgmRequestKey) {
-      if (this.gmePrimaryRequestKey === this.bgmRequestKey) this.gmeEngine?.resume('primary');
-      if (this.gmeSecondaryRequestKey === this.bgmRequestKey) this.gmeEngine?.resume('secondary');
-    }
+    if (this.gmeActiveSlot) this.gmeEngine?.resume(this.gmeActiveSlot);
   }
 
   private stopOriginalMusic(): void {
     this.gmeEngine?.stop('primary');
     this.gmeEngine?.stop('secondary');
-    this.gmePrimaryRequestKey = null;
-    this.gmeSecondaryRequestKey = null;
-    this.bgmRequestKey = null;
+    this.gmePrimaryResourceKey = null;
+    this.gmeSecondaryResourceKey = null;
+    this.gmePrimarySongKey = null;
+    this.gmeSecondarySongKey = null;
+    this.gmePlaybackPositions.clear();
+    this.gmeActiveSlot = null;
   }
 
   private clearFallbackBgmTimer(): void {

@@ -159,6 +159,14 @@ self.onmessage = async ({ data }) => {
       audioPort.start();
     } else if (data.type === 'load') {
       loadSlot(data);
+    } else if (data.type === 'tell') {
+      const current = slots.get(data.slot);
+      if (!current) throw new Error(`No music loaded in slot ${data.slot}`);
+      sendControl('position', {
+        slot: data.slot,
+        requestId: data.requestId,
+        positionMs: moduleInstance._smbc_gme_tell(current.handle),
+      });
     } else if (data.type === 'stop') {
       stopSlot(data.slot);
     } else if (data.type === 'dispose') {

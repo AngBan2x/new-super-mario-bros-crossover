@@ -125,6 +125,14 @@ async function command(type, slot, extra = {}) {
   worker.postMessage({ type, slot, ...extra, requestId });
   return completed;
 }
+async function getPosition(slot) {
+  const requestId = String(++commandNumber);
+  const position = waitForControl((message) => (
+    message.type === 'position' && message.requestId === requestId
+  ));
+  worker.postMessage({ type: 'tell', slot, requestId });
+  return (await position).positionMs;
+}
 
 try {
   const names = [
@@ -149,6 +157,7 @@ try {
   await command('start', 'secondary', { track: 0 });
   await command('seek', 'primary', { milliseconds: 250 });
   await command('fade-start', 'primary', { startMilliseconds: 1500 });
+  await command('seek', 'secondary', { milliseconds: 250 });
   await command('resume', 'primary');
   await command('resume', 'secondary');
 
@@ -158,14 +167,21 @@ try {
   const firstEnergy = firstPcm.reduce((sum, sample) => sum + Math.abs(sample), 0);
   if (!firstEnergy) throw new Error('Two-slot PCM render produced silence');
   channel.port1.postMessage({ type: 'recycle', buffer: first.buffer }, [first.buffer]);
+  const positionBeforePause = await getPosition('secondary');
+  if (positionBeforePause < 250) throw new Error('GME tell did not report the sought playback position');
 
   await command('pause', 'primary');
   await command('pause', 'secondary');
+  const pausedPosition = await getPosition('secondary');
   channel.port1.postMessage({ type: 'need-block' });
   const paused = await nextBlock();
   const pausedEnergy = new Int16Array(paused.buffer).reduce((sum, sample) => sum + Math.abs(sample), 0);
   if (pausedEnergy !== 0) throw new Error('Paused emulators continued advancing/rendering audio');
   channel.port1.postMessage({ type: 'recycle', buffer: paused.buffer }, [paused.buffer]);
+  const positionWhilePaused = await getPosition('secondary');
+  if (Math.abs(positionWhilePaused - pausedPosition) > 5) {
+    throw new Error('Paused emulator playback position advanced');
+  }
 
   await command('resume', 'primary');
   channel.port1.postMessage({ type: 'need-block' });
@@ -181,6 +197,8 @@ try {
     simultaneousPcmEnergy: firstEnergy,
     pausedPcmEnergy: pausedEnergy,
     resumedPcmEnergy: resumedEnergy,
+    positionBeforePause,
+    positionWhilePaused,
     transferableBufferRecycled: true,
     controls: ['start', 'pause', 'resume', 'seek', 'fade-start'],
   }, null, 2));

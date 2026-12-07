@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { toGmeTrackIndex } from '../utils/music/gmeMusicEngine';
 
 type Message = { type: string; [key: string]: unknown };
@@ -91,5 +91,29 @@ describe('original GME track indexing', () => {
     expect(toGmeTrackIndex(16)).toBe(15);
     expect(toGmeTrackIndex(0)).toBe(0);
     expect(toGmeTrackIndex(-1)).toBe(0);
+  });
+});
+
+
+describe('GME music resource cache', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('shares a pending bank fetch and reuses the resolved bytes', async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(32),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const url = '/audio-test-cache/unique-bank.nsf';
+
+    const [first, second] = await Promise.all([
+      import('../utils/music/gmeMusicEngine').then(({ GmeMusicEngine }) => GmeMusicEngine.preload(url)),
+      import('../utils/music/gmeMusicEngine').then(({ GmeMusicEngine }) => GmeMusicEngine.preload(url)),
+    ]);
+    const third = await import('../utils/music/gmeMusicEngine').then(({ GmeMusicEngine }) => GmeMusicEngine.preload(url));
+
+    expect(first).toBe(second);
+    expect(second).toBe(third);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
