@@ -40,9 +40,25 @@ Por ello, convertir indiscriminadamente cada banco a MP3 no es una reproducción
 - El runtime web actual tiene integración de SFX en `src/utils/audio.ts`, pero no se encontró una capa web equivalente que cargue estos bancos, seleccione pistas GME ni reproduzca las playlists de `MusicInfo.as`.
 - Por tanto, el banco musical está localizado e identificado, pero **la música original todavía no está integrada en el port web**. Los hallazgos de esta fase son de inventario y trazabilidad; no se declara audio musical funcionando.
 
+## Extracción reproducible verificada
+
+Se añadió `scripts/extract_swf_music.py`, que lee FWS/CWS sin ejecutar ActionScript, enlaza `DefineBinaryData` con `SymbolClass`, identifica el formato por cabecera y exporta cada payload con ID y nombre de clase. El manifiesto resultante registra formato, tamaño y SHA-256.
+
+Prueba ejecutada sobre `original/smbc-original-extracted.swf`:
+- 436/436 blobs exportados a `/tmp/smbc-music-bank` (28 MiB).
+- Distribución verificada: 371 SPC, 30 NSF, 10 NSFE, 20 GBS, 4 SAP y 1 KSS.
+- Se volvieron a calcular tamaño y SHA-256 de los 436 archivos exportados; todos coinciden con el manifiesto.
+- La extracción queda fuera del repositorio y del directorio público para no redistribuir automáticamente las pistas originales. Los blobs no se han convertido a MP3 ni se ha alterado su contenido.
+
+Comando reproducible:
+
+```bash
+python3 scripts/extract_swf_music.py original/smbc-original-extracted.swf --out /tmp/smbc-music-bank
+```
+
 ## Próximos pasos técnicos
 
-1. Extraer de forma reproducible los 436 payloads musicales desde el SWF v14/3.1.21, con nombre de clase, ID, formato, tamaño y SHA-256; mantener los 60 símbolos internos de libgme fuera del directorio de pistas.
+1. Resolver la distribución/licencia de los recursos antes de servirlos desde la aplicación; conservar el inventario y la extracción forense separada del paquete público.
 2. Generar un manifiesto de playlists desde MusicInfo y los metadatos de juegos, conservando consola, índice de pista, volumen, start, loop y fade.
 3. Evaluar una compilación WASM de libgme o un paquete mantenido compatible con los formatos observados; verificar licencias y procedencia antes de incorporar binarios de terceros.
 4. Implementar una API web de audio con carga bajo demanda, pausa, reanudación, seek, volumen, fades y selección de pista; después conectar transiciones del motor de juego.
@@ -50,4 +66,4 @@ Por ello, convertir indiscriminadamente cada banco a MP3 no es una reproducción
 
 ## Validación de esta fase
 
-Las cifras anteriores se obtuvieron mediante un script de inspección del inventario JSON y lectura estática del ActionScript original. No se modificó el runtime musical ni se extrajeron o distribuyeron aquí los bancos de ROM. El inventario binario fuente y la tabla de clases ya están versionados en el repositorio.
+Las cifras anteriores se obtuvieron mediante inspección del SWF, verificación criptográfica de los archivos extraídos y lectura estática del ActionScript original. La extracción forense se dejó en `/tmp` y no se añadieron blobs musicales al repositorio ni al paquete público. El runtime musical no se modificó. El inventario binario fuente y la tabla de clases están versionados en el repositorio.
