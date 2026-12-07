@@ -1,7 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { resolveEffectiveFrameLabel, resolveVisibleLayersForClip, SpriteClipDef } from '../engine/assets';
+import { drawSpriteLayer, resolveEffectiveFrameLabel, resolveVisibleLayersForClip, SpriteClipDef } from '../engine/assets';
+import { getFlagpoleFlagFrame, getSophiaUpgradeIconFrames } from '../engine/renderer';
+
+
+describe('Sophia collected-upgrade HUD order', () => {
+  it('shows only collected upgrades in the original Sophia.ICON_ORDER_ARR order', () => {
+    expect(getSophiaUpgradeIconFrames([
+      'UPG_wallClimb', 'UPG_missile', 'UPG_hover', 'UPG_ceilingClimb',
+    ])).toEqual(['missile', 'hover', 'wallClimb', 'ceilingClimb']);
+  });
+});
 
 describe('AS3 CustomMovieClip layer & subClip visibility parity', () => {
+  it('does not render the SkinMask subclip used only as a Flash display mask', () => {
+    const hidden = resolveVisibleLayersForClip('SophiaBullet', 'missile').hiddenSubClips;
+    expect(hidden.has('SkinMask')).toBe(true);
+    expect(hidden.has('HRect')).toBe(true);
+  });
+
+
   it('hides Mario featherStg unless capeFeather is active on a valid feather frame', () => {
     expect(resolveVisibleLayersForClip('Mario', 'stand_2', { hasFeather: false }).hiddenLayers.has('featherStg')).toBe(true);
     expect(resolveVisibleLayersForClip('Mario', 'crouch_2', { hasFeather: true }).hiddenLayers.has('featherStg')).toBe(true);
@@ -30,7 +47,7 @@ describe('AS3 CustomMovieClip layer & subClip visibility parity', () => {
     expect(main.hiddenLayers.has('baseSkin')).toBe(true);
     expect(main.hiddenLayers.has('frontWheelSkin')).toBe(true);
     expect(main.hiddenLayers.has('backWheelSkin')).toBe(true);
-    expect(main.hiddenSubClips.size).toBe(0);
+    expect(main.hiddenSubClips.has('SkinMask')).toBe(true);
 
     const trans = resolveVisibleLayersForClip('Sophia', 'wallTransStart');
     expect(trans.hiddenLayers.size).toBe(0);
@@ -42,7 +59,8 @@ describe('AS3 CustomMovieClip layer & subClip visibility parity', () => {
   it('hides Bill fullBody on main and hides BillLegs/BillTorso on crouch/jump frames', () => {
     const main = resolveVisibleLayersForClip('Bill', 'main');
     expect(main.hiddenLayers.has('billFullBody')).toBe(true);
-    expect(main.hiddenSubClips.size).toBe(0);
+    expect(main.hiddenSubClips.has('SkinMask')).toBe(true);
+    expect(main.hiddenSubClips.has('HRect')).toBe(true);
 
     const crouch = resolveVisibleLayersForClip('Bill', 'crouch');
     expect(crouch.hiddenLayers.size).toBe(0);
@@ -75,4 +93,82 @@ describe('AS3 CustomMovieClip layer & subClip visibility parity', () => {
     };
     expect(resolveEffectiveFrameLabel(mockClip, mockClip.frames[2])).toBe('crouch');
   });
+});
+
+
+describe('original flagpole scenery animation', () => {
+  it('alternates Scenery.flag and flagEnd every 130ms', () => {
+    expect(getFlagpoleFlagFrame(0)).toBe('flag');
+    expect(getFlagpoleFlagFrame(0.129)).toBe('flag');
+    expect(getFlagpoleFlagFrame(0.13)).toBe('flagEnd');
+    expect(getFlagpoleFlagFrame(0.259)).toBe('flagEnd');
+    expect(getFlagpoleFlagFrame(0.26)).toBe('flag');
+  });
+});
+
+
+describe('Flash bitmap layer transforms', () => {
+  it('applies negative scale as a real transform for SophiaBase.turnStart', () => {
+    const calls: Array<[string, ...number[]]> = [];
+    const ctx = {
+      save: () => calls.push(['save']),
+      translate: (x: number, y: number) => calls.push(['translate', x, y]),
+      rotate: (angle: number) => calls.push(['rotate', angle]),
+      scale: (x: number, y: number) => calls.push(['scale', x, y]),
+      drawImage: (...args: unknown[]) => calls.push(['drawImage', ...(args.slice(1) as number[])]),
+      restore: () => calls.push(['restore']),
+    } as unknown as CanvasRenderingContext2D;
+
+    drawSpriteLayer(ctx, {} as CanvasImageSource, [106, 7, 41, 41], {
+      bmpCid: 1, uv: [106, 7, 41, 41], x: -40, y: -66, scaleX: 1, scaleY: -1, rotation: 180,
+      transformOrigin: 'bounds',
+    });
+
+    expect(calls).toEqual([
+      ['save'], ['translate', 1, -25], ['rotate', Math.PI], ['scale', 1, -1],
+      ['drawImage', 106, 7, 41, 41, -41, -41, 82, 82], ['restore'],
+    ]);
+  });
+
+  it('keeps direct bitmap transforms anchored to their matrix translation', () => {
+    const calls: Array<[string, ...number[]]> = [];
+    const ctx = {
+      save: () => calls.push(['save']),
+      translate: (x: number, y: number) => calls.push(['translate', x, y]),
+      rotate: (angle: number) => calls.push(['rotate', angle]),
+      scale: (x: number, y: number) => calls.push(['scale', x, y]),
+      drawImage: (...args: unknown[]) => calls.push(['drawImage', ...(args.slice(-4) as number[])]),
+      restore: () => calls.push(['restore']),
+    } as unknown as CanvasRenderingContext2D;
+
+    drawSpriteLayer(ctx, {} as CanvasImageSource, [0, 0, 24, 15], {
+      bmpCid: 4, uv: [0, 0, 24, 15], x: -24, y: -14, scaleX: 1, scaleY: -1, rotation: 0,
+      transformOrigin: 'matrix',
+    });
+
+    expect(calls).toContainEqual(['translate', -24, -14]);
+    expect(calls).toContainEqual(['drawImage', 0, 0, 48, 30]);
+  });
+
+  it('keeps Sophia wall-transition layers centered in their rotated bounds', () => {
+    const calls: Array<[string, ...number[]]> = [];
+    const ctx = {
+      save: () => calls.push(['save']),
+      translate: (x: number, y: number) => calls.push(['translate', x, y]),
+      rotate: (angle: number) => calls.push(['rotate', angle]),
+      scale: (x: number, y: number) => calls.push(['scale', x, y]),
+      drawImage: (...args: unknown[]) => calls.push(['drawImage', ...(args.slice(-4) as number[])]),
+      restore: () => calls.push(['restore']),
+    } as unknown as CanvasRenderingContext2D;
+
+    drawSpriteLayer(ctx, {} as CanvasImageSource, [64, 7, 41, 41], {
+      bmpCid: 103, uv: [64, 7, 41, 41], x: -52, y: -65.98, scaleX: 1, scaleY: 1, rotation: -90,
+      transformOrigin: 'bounds',
+    });
+
+    expect(calls).toContainEqual(['translate', -11, -24.98]);
+    expect(calls).toContainEqual(['rotate', -Math.PI / 2]);
+    expect(calls).toContainEqual(['drawImage', -41, -41, 82, 82]);
+  });
+
 });
