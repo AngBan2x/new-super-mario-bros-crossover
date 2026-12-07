@@ -23,7 +23,7 @@ La primera cuenta lexical del archivo `src/com/smbc/sound/MusicInfo.as` mezclaba
 
 El SWF demuestra que los blobs musicales están empaquetados como clases `Game{Juego}_{Pista}Data` en el paquete de cada juego, además de clases bajo `MusicInfo`. La fuente efectiva de playlists es `Game*.as`: `Game.as` implementa `addSong()`, `addToTypePlayList()`, `addToThemePlayList()` y `addHurryVersionOfSong()`, y cada juego declara sus bancos, canciones y reglas. Se añadió `scripts/inventory_as_music.py` y su salida versionada `docs/actionscript-music-inventory-2026-12-06.json` para registrar ese vínculo.
 
-La extracción estática, tras quitar comentarios, cubre 79 clases de juego, 438 Embed activos, 1.601 canciones `addSong`, 1.672 asignaciones de playlist por tipo, 76 asignaciones temáticas y 55 asociaciones de versiones rápidas. Se mejoró el enlace de recursos para contemplar las diferencias de mayúsculas/minúsculas de los nombres de clase y la deduplicación de Embed con la misma ruta de origen dentro de un juego. Así, los casos `GameArkistasRing_NSF`, `GameSuperMarioBros_NSF` y el alias de `GameSuperMarioWorld_KingBowserFastData` quedaron resueltos. `GameMegaMan4` se enlaza con el alias existente `MusicInfo_MegaMan4Nsf`. Persisten dos casos sin resolver: `GameGradius2.Nsfe`, que sí se utiliza en canciones pero no tiene clase correspondiente en el SWF (el recurso `GameGradius_Nsfe` tiene otra ruta de origen y no se le debe equiparar), y `GameSuperMarioBrosAtari.NSF`, que no se utiliza en ninguna canción de esa clase. El JSON actualizado distingue los enlaces directos, los alias por ruta idéntica y los casos sin coincidencia.
+La extracción estática, tras quitar comentarios, ahora contempla 83 clases: 78 declaran directamente bancos y canciones (438 Embed activos, 1.601 canciones `addSong`), y cinco clases heredan listas mediante `setGameToUseAsPlayList()`. Se registran 1.672 asignaciones de playlist por tipo, 76 asignaciones temáticas, 55 asociaciones de versiones rápidas y 426 declaraciones `ThemeGroup`. El inventario resuelve el alias de `Games.*` a su clase concreta en `Games.as` y deja explícito que las cinco clases comparten los diccionarios/listas de su juego fuente. Se mejoró el enlace de recursos para contemplar las diferencias de mayúsculas/minúsculas de los nombres de clase y la deduplicación de Embed con la misma ruta de origen dentro de un juego. Así, los casos `GameArkistasRing_NSF`, `GameSuperMarioBros_NSF` y el alias de `GameSuperMarioWorld_KingBowserFastData` quedaron resueltos. `GameMegaMan4` se enlaza con el alias existente `MusicInfo_MegaMan4Nsf`. Persisten dos casos sin resolver: `GameGradius2.Nsfe`, que sí se utiliza en canciones pero no tiene clase correspondiente en el SWF (el recurso `GameGradius_Nsfe` tiene otra ruta de origen y no se le debe equiparar), y `GameSuperMarioBrosAtari.NSF`, que no se utiliza en ninguna canción de esa clase. El JSON actualizado distingue los enlaces directos, los alias por ruta idéntica y los casos sin coincidencia.
 
 ## Contrato de reproducción original
 
@@ -78,14 +78,29 @@ Se revisaron opciones públicas de reproducción GME en navegador y el estado de
 - El proyecto oficial `libgme/game-music-emu` es C++ y se publica bajo LGPL-2.1; es la referencia adecuada para mantener compatibilidad con el motor original. Fuente: https://github.com/libgme/game-music-emu
 - `Web-GME-Player` compila libgme con Emscripten y demuestra el camino técnico, pero su README lo describe como un reproductor de una sola pista con loop infinito. No expone, según esa documentación, el contrato completo que necesitamos para cambiar de pista, controlar seek/fade y coordinar dos instancias del juego. Fuente: https://github.com/Thysbelon/Web-GME-Player
 - `chip-player-js` ofrece un motor GME compilado con Emscripten y controles avanzados, pero su repositorio está bajo GPL-3.0. No se adopta como dependencia del port sin una decisión explícita sobre el impacto de esa licencia. Fuente: https://github.com/mmontag/chip-player-js
-- En el Codespace de esta auditoría está disponible CMake, pero no `emcc` ni `emcmake`. Por tanto, no es posible compilar y probar el motor WASM en el entorno actual sin instalar/configurar Emscripten.
+- Se instaló Emscripten 7.0.3 en `/tmp/emsdk-eval` para esta evaluación y se fijó libgme al commit `579fc3b64ae20fe3c1adbd4561c44c9f222136b9` (versión 0.6.6). La instalación y los binarios compilados permanecen fuera del repositorio.
 
-Decisión provisional: integrar una build propia de libgme con Emscripten, aislada detrás de un adaptador TypeScript pequeño. Antes de hacerlo hay que fijar la versión/commit de libgme, conservar avisos LGPL y su código fuente correspondiente, y diseñar la ABI para `load(data, format)`, `startTrack(index)`, `seek(ms)`, `setFade(ms)`, `render(frames)` y ciclo de vida/liberación. No se ha añadido ninguna de estas dependencias ni se ha declarado un reproductor operativo.
+La build propia ya está compilada y el adaptador Worker/AudioWorklet está implementado de forma aislada de `SoundManager`. El módulo experimental pesa 199.144 bytes de WASM y 6.905 bytes de JavaScript; con gzip, 84.746 y 2.506 bytes. Aún no se ha conectado a las playlists del juego ni se ha validado en un navegador real. Se conservan los avisos LGPL y el commit de fuente fijado; los binarios no se versionan.
 
 ## Ampliación del manifiesto de playlists
 
 El inventario se amplió para registrar la firma completa de cada `addSong()`: banco, número de pista, juego asociado, volumen, start, loop, fadeStart y fadeDur. Se resolvieron las expresiones numéricas de volumen a partir de constantes locales de cada clase; 1.601/1.601 valores de volumen quedan resueltos. El JSON incorpora un catálogo normalizado de 436 recursos por SymbolClass con CharacterID, formato, tamaño y SHA-256 del SWF; los Embed y las canciones referencian sus bancos por nombre de variable/clase, evitando duplicar los metadatos de cada blob.
 
-También se registran 358 declaraciones `ThemeGroup` con sus identificadores de tema/set y override de tipo, además de las 76 asignaciones temáticas con sus level types ya separadas correctamente. Las 1.672 asignaciones de playlist por tipo y las 55 relaciones de hurry se conservan estructuradas como pares de relaciones, sin partir incorrectamente los arrays anidados.
+También se registran 426 declaraciones `ThemeGroup` con sus identificadores de tema/set y override de tipo, además de las 76 asignaciones temáticas con sus level types ya separadas correctamente. Las 1.672 asignaciones de playlist por tipo y las 55 relaciones de hurry se conservan estructuradas como pares de relaciones, sin partir incorrectamente los arrays anidados.
 
 De las 1.601 definiciones Song, 16 apuntan al banco no resuelto de `GameGradius2.Nsfe`; son canciones declaradas en ActionScript, pero no existe un recurso con esa clase en el SWF analizado. El segundo Embed sin clase, `GameSuperMarioBrosAtari.NSF`, no es referenciado por ninguna definición Song. El inventario permite distinguir el banco faltante de la declaración sin uso, sin asignarles recursos de otro juego.
+
+
+## Herencia de playlists resuelta
+
+La revisión de `Game.as` encontró que `setGameToUseAsPlayList(game)` no copia una playlist: comparte por referencia `typePlayListDct`, `hurrySongsDct` y `themePlayListArr` con el juego fuente. El inventario ahora analiza `Games.as` y resuelve los cinco alias encontrados:
+
+| Clase | Juego que aporta la playlist |
+|---|---|
+| `GameDemonReturns` | `GameGimmick` |
+| `GameInvisible` | `GameSuperMarioBros` |
+| `GameSuperMarioBrosAllNightNippon` | `GameSuperMarioBros` |
+| `GameSuperMarioBrosLostLevels` | `GameSuperMarioBros` |
+| `GameSuperMarioBrosSpecial` | `GameSuperMarioBrosDeluxe` |
+
+`GameDemonReturns` además añade una entrada temática propia a la lista compartida, por lo que no basta con sustituir el identificador del juego: el port debe preservar el orden de inicialización y la mutación de la playlist compartida. Los otros cuatro casos delegan la selección de tipos y hurry en su fuente. Los 83 archivos/clases considerados incluyen estas cinco clases delegadas; 78 tienen declaraciones directas de bancos/canciones.

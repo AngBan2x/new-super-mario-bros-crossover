@@ -40,7 +40,19 @@ class MusicInventoryTests(unittest.TestCase):
             ROOT / "src/com/explodingRabbit/cross/games",
             ROOT / "docs/audio-binary-symbol-inventory-2026-12-06.json",
         )
-        self.assertEqual(result["gameClasses"], 79)
+        self.assertEqual(result["gameClasses"], 83)
+        self.assertEqual(result["gameClassesWithSongs"], 78)
+        self.assertEqual(result["gameClassesWithEmbeds"], 78)
+        playlist_inheritors = {game["gameClass"]: game["playlistSourceGameClass"] for game in result["games"] if game["playlistSource"]}
+        self.assertEqual(playlist_inheritors, {
+            "GameDemonReturns": "GameGimmick",
+            "GameInvisible": "GameSuperMarioBros",
+            "GameSuperMarioBrosAllNightNippon": "GameSuperMarioBros",
+            "GameSuperMarioBrosLostLevels": "GameSuperMarioBros",
+            "GameSuperMarioBrosSpecial": "GameSuperMarioBrosDeluxe",
+        })
+        self.assertTrue(all(game["playlistSourceResolved"] for game in result["games"] if game["playlistSource"]))
+        self.assertEqual(sum(len(game["overridableMusicTypes"]) for game in result["games"]), 83)
         self.assertEqual(result["totals"]["songs"], 1601)
         self.assertEqual(result["totals"]["typePlaylistLinks"], 1672)
         self.assertEqual(result["totals"]["themePlaylistLinks"], 76)
@@ -58,7 +70,7 @@ class MusicInventoryTests(unittest.TestCase):
         )
         self.assertEqual(
             sum(len(game["themeGroups"]) for game in result["games"]),
-            358,
+            426,
         )
 
 

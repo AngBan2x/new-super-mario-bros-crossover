@@ -2618,7 +2618,9 @@
       "sha256": "b4faa5b064e11dcc7a9c62871de0041df11c651cc9cb18b32a9bd8789b5c55da"
     }
   },
-  "gameClasses": 79,
+  "gameClasses": 83,
+  "gameClassesWithSongs": 78,
+  "gameClassesWithEmbeds": 78,
   "totals": {
     "activeEmbeds": 438,
     "songs": 1601,
@@ -2909,7 +2911,11 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameBlasterMaster.as",
@@ -4005,7 +4011,13 @@
           ]
         }
       ],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameBlasterMasterEnemyBelow.as",
@@ -4392,7 +4404,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameBlasterMasterSnes.as",
@@ -4693,7 +4711,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameCastlevania.as",
@@ -5202,7 +5226,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameCastlevania2.as",
@@ -5518,7 +5548,15 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL",
+        "LT_CHEEP_CHEEP",
+        "LT_PLATFORM"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameCastlevania3.as",
@@ -6122,7 +6160,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameCastlevania3J.as",
@@ -6726,7 +6770,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameCastlevaniaAdventure.as",
@@ -7106,7 +7156,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameCastlevaniaDraculaX.as",
@@ -7693,7 +7749,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameCastlevaniaLegends.as",
@@ -8217,7 +8279,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameContra.as",
@@ -8599,7 +8667,15 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL",
+        "LT_PLATFORM",
+        "LT_CHEEP_CHEEP"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameContra3.as",
@@ -9108,7 +9184,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameDemonReturns.as",
@@ -9271,7 +9353,11 @@
           ]
         }
       ],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [],
+      "playlistSource": "Games.gimmick",
+      "playlistSourceGameClass": "GameGimmick",
+      "playlistSourceResolved": true
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameDragonWarrior.as",
@@ -9715,7 +9801,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameDragonWarriorGb.as",
@@ -10143,7 +10235,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameDragonWarriorSnes.as",
@@ -10704,7 +10802,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameFinalFantasy.as",
@@ -11180,7 +11284,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameFinalFantasy3.as",
@@ -11688,7 +11798,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameFinalFantasy4.as",
@@ -12379,7 +12495,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameFinalFantasy5.as",
@@ -13070,7 +13192,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameFinalFantasy6.as",
@@ -13745,7 +13873,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameFinalFantasyAdventure.as",
@@ -14189,7 +14323,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameFinalFantasyMysticQuest.as",
@@ -14802,7 +14942,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameGimmick.as",
@@ -15294,7 +15440,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameGradius.as",
@@ -15642,7 +15794,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameGradius2.as",
@@ -15921,7 +16079,56 @@
       ],
       "typePlaylists": [],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
+    },
+    {
+      "sourceFile": "src/com/explodingRabbit/cross/games/GameInvisible.as",
+      "gameClass": "GameInvisible",
+      "embeds": {},
+      "themeGroups": [
+        {
+          "name": "TG_DAY",
+          "theme": 1,
+          "set": 1,
+          "musicType": null
+        },
+        {
+          "name": "TG_NIGHT",
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        {
+          "name": "TG_BLACK",
+          "theme": 1,
+          "set": 3,
+          "musicType": null
+        },
+        {
+          "name": "TG_WATER",
+          "theme": 1,
+          "set": 4,
+          "musicType": null
+        },
+        {
+          "name": "TG_WATER_NIGHT",
+          "theme": 1,
+          "set": 5,
+          "musicType": null
+        }
+      ],
+      "songs": [],
+      "typePlaylists": [],
+      "themePlaylists": [],
+      "hurryVersions": [],
+      "overridableMusicTypes": [],
+      "playlistSource": "Games.superMarioBros",
+      "playlistSourceGameClass": "GameSuperMarioBros",
+      "playlistSourceResolved": true
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameKidIcarus.as",
@@ -16269,7 +16476,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameKrionConquest.as",
@@ -16729,7 +16942,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameLifeForce.as",
@@ -16912,7 +17131,11 @@
       ],
       "typePlaylists": [],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameMegaMan.as",
@@ -17324,7 +17547,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameMegaMan10.as",
@@ -18216,7 +18445,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameMegaMan2.as",
@@ -18740,7 +18975,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameMegaMan2Gb.as",
@@ -19152,7 +19393,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameMegaMan3.as",
@@ -19708,7 +19955,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameMegaMan3Gb.as",
@@ -20264,7 +20517,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameMegaMan4.as",
@@ -20837,7 +21096,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameMegaMan4Gb.as",
@@ -21569,7 +21834,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameMegaMan5.as",
@@ -22093,7 +22364,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameMegaMan5Gb.as",
@@ -22809,7 +23086,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameMegaMan6.as",
@@ -23285,7 +23568,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameMegaMan7.as",
@@ -23976,7 +24265,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameMegaMan9.as",
@@ -24719,7 +25014,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameMegaManAndBass.as",
@@ -25306,7 +25607,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameMegaManGb.as",
@@ -25702,7 +26009,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameMetroid.as",
@@ -26050,7 +26363,15 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL",
+        "LT_PLATFORM",
+        "LT_CHEEP_CHEEP"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameMetroid2.as",
@@ -26510,7 +26831,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameNinjaGaiden.as",
@@ -27130,7 +27457,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameNinjaGaiden2.as",
@@ -27526,7 +27859,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameNinjaGaidenShadow.as",
@@ -27890,7 +28229,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameNinjaGaidenSms.as",
@@ -28318,7 +28663,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameNinjaGaidenSnes.as",
@@ -28931,7 +29282,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameOperationC.as",
@@ -29311,7 +29668,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameRiverCityRansom.as",
@@ -29755,7 +30118,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameShadowOfTheNinja.as",
@@ -30103,7 +30472,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameSuperC.as",
@@ -30483,7 +30858,15 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL",
+        "LT_PLATFORM",
+        "LT_CHEEP_CHEEP"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameSuperCastlevania4.as",
@@ -31174,7 +31557,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameSuperMarioBros.as",
@@ -31816,7 +32205,15 @@
           "song": "SngWater",
           "hurrySong": "SngWaterHurry"
         }
-      ]
+      ],
+      "overridableMusicTypes": [
+        "LT_NORMAL",
+        "LT_CHEEP_CHEEP",
+        "LT_PLATFORM"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameSuperMarioBros2.as",
@@ -32376,7 +32773,11 @@
           ]
         }
       ],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameSuperMarioBros2Snes.as",
@@ -33092,7 +33493,11 @@
           ]
         }
       ],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameSuperMarioBros3.as",
@@ -34186,7 +34591,13 @@
           "song": "SngUnderground",
           "hurrySong": "SngUnderGroundHurry"
         }
-      ]
+      ],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameSuperMarioBros3Snes.as",
@@ -35378,7 +35789,166 @@
           "song": "SngUnderworld",
           "hurrySong": "SngUnderworldFast"
         }
-      ]
+      ],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
+    },
+    {
+      "sourceFile": "src/com/explodingRabbit/cross/games/GameSuperMarioBrosAllNightNippon.as",
+      "gameClass": "GameSuperMarioBrosAllNightNippon",
+      "embeds": {},
+      "themeGroups": [
+        {
+          "name": "TG_OVERWORLD",
+          "theme": 1,
+          "set": 1,
+          "musicType": null
+        },
+        {
+          "name": "TG_OVERWORLD_NIGHT",
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        {
+          "name": "TG_OVERWORLD_SNOW",
+          "theme": 1,
+          "set": 3,
+          "musicType": null
+        },
+        {
+          "name": "TG_OVERWORLD_SNOW_NIGHT",
+          "theme": 1,
+          "set": 4,
+          "musicType": "MT_DARK_EPIC"
+        },
+        {
+          "name": "TG_OVERWORLD_GRAY",
+          "theme": 1,
+          "set": 5,
+          "musicType": "MT_DARK_EPIC"
+        },
+        {
+          "name": "TG_UNDERGROUND",
+          "theme": 1,
+          "set": 6,
+          "musicType": null
+        },
+        {
+          "name": "TG_UNDERGROUND_WATER",
+          "theme": 1,
+          "set": 7,
+          "musicType": null
+        },
+        {
+          "name": "TG_OVERWORLD_CASTLE_WALL",
+          "theme": 1,
+          "set": 8,
+          "musicType": null
+        },
+        {
+          "name": "TG_UNDERGROUND_SCENERY",
+          "theme": 1,
+          "set": 9,
+          "musicType": null
+        },
+        {
+          "name": "TG_MUSHROOM_PLATFORM",
+          "theme": 2,
+          "set": 1,
+          "musicType": null
+        },
+        {
+          "name": "TG_MUSHROOM_PLATFORM_ORANGE",
+          "theme": 2,
+          "set": 2,
+          "musicType": null
+        },
+        {
+          "name": "TG_COIN_HEAVEN",
+          "theme": 3,
+          "set": 1,
+          "musicType": null
+        },
+        {
+          "name": "TG_COIN_HEAVEN_NIGHT",
+          "theme": 3,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        {
+          "name": "TG_COIN_HEAVEN_BLUE",
+          "theme": 3,
+          "set": 3,
+          "musicType": null
+        },
+        {
+          "name": "TG_COIN_HEAVEN_GRAY",
+          "theme": 3,
+          "set": 4,
+          "musicType": null
+        },
+        {
+          "name": "TG_WATER",
+          "theme": 4,
+          "set": 1,
+          "musicType": null
+        },
+        {
+          "name": "TG_WATER_NIGHT",
+          "theme": 4,
+          "set": 2,
+          "musicType": null
+        },
+        {
+          "name": "TG_CASTLE",
+          "theme": 5,
+          "set": 1,
+          "musicType": null
+        },
+        {
+          "name": "TG_CASTLE_WATER",
+          "theme": 5,
+          "set": 2,
+          "musicType": null
+        },
+        {
+          "name": "TG_CLOUDS",
+          "theme": 6,
+          "set": 1,
+          "musicType": null
+        },
+        {
+          "name": "TG_OVERWORLD_WATER",
+          "theme": 7,
+          "set": 1,
+          "musicType": null
+        },
+        {
+          "name": "TG_WATER_GRAY",
+          "theme": 7,
+          "set": 2,
+          "musicType": null
+        },
+        {
+          "name": "TG_CASTLE_OVERWORLD",
+          "theme": 8,
+          "set": 1,
+          "musicType": null
+        }
+      ],
+      "songs": [],
+      "typePlaylists": [],
+      "themePlaylists": [],
+      "hurryVersions": [],
+      "overridableMusicTypes": [],
+      "playlistSource": "Games.superMarioBros",
+      "playlistSourceGameClass": "GameSuperMarioBros",
+      "playlistSourceResolved": true
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameSuperMarioBrosAtari.as",
@@ -35917,7 +36487,11 @@
           ]
         }
       ],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameSuperMarioBrosDeluxe.as",
@@ -36718,7 +37292,160 @@
           "song": "SngWater",
           "hurrySong": "Games.superMarioBros.SngWaterHurry"
         }
-      ]
+      ],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
+    },
+    {
+      "sourceFile": "src/com/explodingRabbit/cross/games/GameSuperMarioBrosLostLevels.as",
+      "gameClass": "GameSuperMarioBrosLostLevels",
+      "embeds": {},
+      "themeGroups": [
+        {
+          "name": "TG_OVERWORLD",
+          "theme": 1,
+          "set": 1,
+          "musicType": null
+        },
+        {
+          "name": "TG_OVERWORLD_NIGHT",
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        {
+          "name": "TG_OVERWORLD_SNOW",
+          "theme": 1,
+          "set": 3,
+          "musicType": null
+        },
+        {
+          "name": "TG_OVERWORLD_SNOW_NIGHT",
+          "theme": 1,
+          "set": 4,
+          "musicType": "MT_DARK_EPIC"
+        },
+        {
+          "name": "TG_OVERWORLD_GRAY",
+          "theme": 1,
+          "set": 5,
+          "musicType": "MT_DARK_EPIC"
+        },
+        {
+          "name": "TG_OVERWORLD_CASTLE_WALL",
+          "theme": 1,
+          "set": 6,
+          "musicType": null
+        },
+        {
+          "name": "TG_UNDERGROUND",
+          "theme": 1,
+          "set": 7,
+          "musicType": null
+        },
+        {
+          "name": "TG_UNDERGROUND_SCENERY",
+          "theme": 1,
+          "set": 8,
+          "musicType": null
+        },
+        {
+          "name": "TG_UNDERGROUND_WATER",
+          "theme": 1,
+          "set": 9,
+          "musicType": null
+        },
+        {
+          "name": "TG_WATER",
+          "theme": 2,
+          "set": 1,
+          "musicType": null
+        },
+        {
+          "name": "TG_WATER_NIGHT",
+          "theme": 2,
+          "set": 2,
+          "musicType": null
+        },
+        {
+          "name": "TG_CASTLE",
+          "theme": 3,
+          "set": 1,
+          "musicType": null
+        },
+        {
+          "name": "TG_CASTLE_WATER",
+          "theme": 3,
+          "set": 2,
+          "musicType": null
+        },
+        {
+          "name": "TG_CLOUDS",
+          "theme": 4,
+          "set": 1,
+          "musicType": null
+        },
+        {
+          "name": "TG_CLOUDS_OVERWORLD",
+          "theme": 4,
+          "set": 2,
+          "musicType": null
+        },
+        {
+          "name": "TG_COIN_HEAVEN",
+          "theme": 5,
+          "set": 1,
+          "musicType": null
+        },
+        {
+          "name": "TG_COIN_HEAVEN_NIGHT",
+          "theme": 5,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        {
+          "name": "TG_COIN_HEAVEN_GRAY",
+          "theme": 5,
+          "set": 3,
+          "musicType": "MT_DARK_EPIC"
+        },
+        {
+          "name": "TG_COIN_HEAVEN_BLUE",
+          "theme": 5,
+          "set": 4,
+          "musicType": null
+        },
+        {
+          "name": "TG_OVERWORLD_WATER",
+          "theme": 6,
+          "set": 1,
+          "musicType": null
+        },
+        {
+          "name": "TG_WATER_GRAY",
+          "theme": 6,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        {
+          "name": "TG_CASTLE_OVERWORLD",
+          "theme": 7,
+          "set": 1,
+          "musicType": null
+        }
+      ],
+      "songs": [],
+      "typePlaylists": [],
+      "themePlaylists": [],
+      "hurryVersions": [],
+      "overridableMusicTypes": [],
+      "playlistSource": "Games.superMarioBros",
+      "playlistSourceGameClass": "GameSuperMarioBros",
+      "playlistSourceResolved": true
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameSuperMarioBrosSnes.as",
@@ -37747,7 +38474,134 @@
           "song": "SngWater",
           "hurrySong": "SngWaterFast"
         }
-      ]
+      ],
+      "overridableMusicTypes": [],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
+    },
+    {
+      "sourceFile": "src/com/explodingRabbit/cross/games/GameSuperMarioBrosSpecial.as",
+      "gameClass": "GameSuperMarioBrosSpecial",
+      "embeds": {},
+      "themeGroups": [
+        {
+          "name": "TG_OVERWORLD",
+          "theme": 1,
+          "set": 1,
+          "musicType": null
+        },
+        {
+          "name": "TG_OVERWORLD_NIGHT",
+          "theme": 1,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        {
+          "name": "TG_UNDER_GROUND",
+          "theme": 1,
+          "set": 3,
+          "musicType": null
+        },
+        {
+          "name": "TG_UNDER_GROUND_WATER",
+          "theme": 1,
+          "set": 4,
+          "musicType": null
+        },
+        {
+          "name": "TG_OVERWORLD_CASTLE_WALL",
+          "theme": 1,
+          "set": 5,
+          "musicType": null
+        },
+        {
+          "name": "TG_UNDER_GROUND_SCENERY",
+          "theme": 1,
+          "set": 6,
+          "musicType": null
+        },
+        {
+          "name": "TG_MUSHROOM_PLATFORM",
+          "theme": 2,
+          "set": 1,
+          "musicType": null
+        },
+        {
+          "name": "TG_COIN_HEAVEN",
+          "theme": 3,
+          "set": 1,
+          "musicType": null
+        },
+        {
+          "name": "TG_COIN_HEAVEN_NIGHT",
+          "theme": 3,
+          "set": 2,
+          "musicType": "MT_DARK_EPIC"
+        },
+        {
+          "name": "TG_COIN_HEAVEN_BLUE",
+          "theme": 3,
+          "set": 3,
+          "musicType": null
+        },
+        {
+          "name": "TG_WATER",
+          "theme": 4,
+          "set": 1,
+          "musicType": null
+        },
+        {
+          "name": "TG_WATER_NIGHT",
+          "theme": 4,
+          "set": 2,
+          "musicType": null
+        },
+        {
+          "name": "TG_CASTLE",
+          "theme": 5,
+          "set": 1,
+          "musicType": null
+        },
+        {
+          "name": "TG_CASTLE_WATER",
+          "theme": 5,
+          "set": 2,
+          "musicType": null
+        },
+        {
+          "name": "TG_CLOUDS",
+          "theme": 6,
+          "set": 1,
+          "musicType": null
+        },
+        {
+          "name": "TG_OVERWORLD_WATER",
+          "theme": 7,
+          "set": 1,
+          "musicType": null
+        },
+        {
+          "name": "TG_WATER_BLACK",
+          "theme": 7,
+          "set": 2,
+          "musicType": null
+        },
+        {
+          "name": "TG_CASTLE_OVERWORLD",
+          "theme": 8,
+          "set": 1,
+          "musicType": null
+        }
+      ],
+      "songs": [],
+      "typePlaylists": [],
+      "themePlaylists": [],
+      "hurryVersions": [],
+      "overridableMusicTypes": [],
+      "playlistSource": "Games.superMarioBrosDeluxe",
+      "playlistSourceGameClass": "GameSuperMarioBrosDeluxe",
+      "playlistSourceResolved": true
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameSuperMarioLand.as",
@@ -38175,7 +39029,11 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameSuperMarioLand2.as",
@@ -39138,7 +39996,13 @@
           ]
         }
       ],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameSuperMarioWorld.as",
@@ -40415,7 +41279,15 @@
           "song": "SngOverworldYoshi",
           "hurrySong": "SngOverworldYoshiFast"
         }
-      ]
+      ],
+      "overridableMusicTypes": [
+        "LT_NORMAL",
+        "LT_CHEEP_CHEEP",
+        "LT_PLATFORM"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameSuperMetroid.as",
@@ -41028,7 +41900,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameTetris.as",
@@ -41296,7 +42174,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameTetrisDrMario.as",
@@ -41882,7 +42766,13 @@
           "song": "SngMixedMusic3",
           "hurrySong": "SngMixedMusic3Hurry"
         }
-      ]
+      ],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameTetrisGb.as",
@@ -42198,7 +43088,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameZelda.as",
@@ -42546,7 +43442,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameZeldaAdventureOfLink.as",
@@ -43162,7 +44064,14 @@
           ]
         }
       ],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL",
+        "LT_PLATFORM"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameZeldaBs.as",
@@ -43567,7 +44476,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameZeldaLinkToThePast.as",
@@ -44206,7 +45121,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameZeldaLinksAwakening.as",
@@ -45978,7 +46899,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameZeldaOracleOfAges.as",
@@ -46454,7 +47381,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     },
     {
       "sourceFile": "src/com/explodingRabbit/cross/games/GameZeldaOracleOfSeasons.as",
@@ -46930,7 +47863,13 @@
         }
       ],
       "themePlaylists": [],
-      "hurryVersions": []
+      "hurryVersions": [],
+      "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "playlistSource": null,
+      "playlistSourceGameClass": null,
+      "playlistSourceResolved": null
     }
   ]
 }

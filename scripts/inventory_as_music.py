@@ -264,8 +264,15 @@ def inventory(source_root: Path, swf_inventory: Path | None = None) -> dict:
             for args in extract_calls(source, "addHurryVersionOfSong")
             if len(args) >= 2
         ]
+        overridable_music_types = [
+            music_type
+            for args in extract_calls(source, "addOverridableMusicTypes")
+            for music_type in args
+        ]
+        playlist_source_calls = list(extract_calls(source, "setGameToUseAsPlayList"))
+        playlist_source = playlist_source_calls[0][0] if playlist_source_calls and playlist_source_calls[0] else None
 
-        if embeds or songs or type_playlists or theme_playlists or hurry_links:
+        if embeds or songs or type_playlists or theme_playlists or hurry_links or overridable_music_types or playlist_source:
             games.append({
                 "sourceFile": str(path),
                 "gameClass": path.stem,
@@ -275,12 +282,38 @@ def inventory(source_root: Path, swf_inventory: Path | None = None) -> dict:
                 "typePlaylists": type_playlists,
                 "themePlaylists": theme_playlists,
                 "hurryVersions": hurry_links,
+                "overridableMusicTypes": overridable_music_types,
+                "playlistSource": playlist_source,
+                "playlistSourceGameClass": None,
+                "playlistSourceResolved": None,
             })
             all_embeds += len(embeds)
             all_songs += len(songs)
             all_type_links += len(type_playlists)
             all_theme_links += len(theme_playlists)
             all_hurry_links += len(hurry_links)
+
+    # Resolve Games.<alias> references used by setGameToUseAsPlayList().
+    # These subclasses share the referenced game's type, theme and hurry playlists.
+    games_registry = source_root / "Games.as"
+    game_aliases = {}
+    if games_registry.exists():
+        registry_source = uncomment(games_registry.read_text(encoding="utf-8-sig", errors="replace"))
+        for alias, _, class_name in re.findall(
+            r"public\s+static\s+const\s+(\w+)\s*:\s*(\w+)\s*=\s*storeGame\s*\(\s*new\s+(\w+)\s*\(",
+            registry_source,
+        ):
+            game_aliases[alias] = class_name
+    for game in games:
+        source_alias = game["playlistSource"]
+        game["playlistSourceGameClass"] = (
+            game_aliases.get(source_alias.removeprefix("Games."))
+            if source_alias else None
+        )
+        game["playlistSourceResolved"] = (
+            game["playlistSourceGameClass"] is not None
+            if source_alias else None
+        )
 
     unmatched = []
     if known_classes:
@@ -299,6 +332,8 @@ def inventory(source_root: Path, swf_inventory: Path | None = None) -> dict:
         "sourceRoot": str(source_root),
         "resources": known_resources,
         "gameClasses": len(games),
+        "gameClassesWithSongs": sum(bool(game["songs"]) for game in games),
+        "gameClassesWithEmbeds": sum(bool(game["embeds"]) for game in games),
         "totals": {
             "activeEmbeds": all_embeds,
             "songs": all_songs,
@@ -321,6 +356,8 @@ def main():
     args.json.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({
         "gameClasses": result["gameClasses"],
+        "gameClassesWithSongs": result["gameClassesWithSongs"],
+        "gameClassesWithEmbeds": result["gameClassesWithEmbeds"],
         "totals": result["totals"],
         "unmatchedEmbedClasses": result["unmatchedEmbedClasses"],
         "output": str(args.json),
