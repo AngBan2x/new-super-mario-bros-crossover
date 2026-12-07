@@ -1,0 +1,161 @@
+# Evaluación del motor musical WASM — 2026-12-06
+
+## Resumen ejecutivo
+
+Se compiló libgme para WebAssembly y se probó contra los 436 recursos musicales extraídos del SWF original. Los 436 se cargaron, reportaron pistas, iniciaron su última pista, aceptaron seek y fade, y generaron PCM sin errores. El inventario suma 6.047 pistas.
+
+La recomendación de arquitectura queda refinada a:
+
+- Web Audio convencional para SFX.
+- libgme en WASM dentro de un Web Worker para emulación musical.
+- AudioWorklet como consumidor de PCM, mezclador y salida de audio.
+- Bloques PCM transferibles y reutilizables mediante MessagePort/MessageChannel.
+- No exigir SharedArrayBuffer, pthreads, Wasm Workers ni cabeceras COOP/COEP para la primera versión.
+
+El módulo de prueba ocupa 202.086 bytes de WASM y 6.704 bytes de JavaScript; el WASM comprimido con gzip ocupa 84.668 bytes. No se añadieron los binarios al repositorio ni se distribuyeron los bancos originales.
+
+## Dependencias y compilación fijadas
+
+| Componente | Versión / revisión |
+|---|---|
+| libgme | 0.6.6 |
+| libgme commit | `579fc3b64ae20fe3c1adbd4561c44c9f222136b9` |
+| Licencia libgme | LGPL-2.1 |
+| Emscripten SDK | 7.0.3 |
+| emsdk repository commit | `6f5f24bb9f054458008a460357f4c012f5808513` |
+| Emscripten release | `2762556ab2453559dda8ae47fd0649e65afcf424` |
+| Build | CMake Release, biblioteca estática, salida WASM modular ES module |
+
+La compilación activa solo los formatos presentes en el inventario del juego: SPC, NSF, NSFE, GBS, SAP y KSS. Desactiva AY, GYM, HES, VGM y SP2; también desactiva soporte zlib porque los 436 recursos inspeccionados tienen cabeceras directas de esos seis formatos y todos pasan las pruebas. Si aparece un banco comprimido o un formato nuevo, habrá que revisar estas opciones.
+
+La salida Emscripten se configura con `ENVIRONMENT=web,worker`, `MODULARIZE=1`, `EXPORT_ES6=1`, `ALLOW_MEMORY_GROWTH=1` y sin pthreads. El puente C expone carga, conteo de pistas, inicio, seek, fade, render PCM y liberación. El render escribe PCM estéreo signed 16-bit directamente en memoria suministrada por el llamador, sin asignaciones C++ por bloque.
+
+La compilación produjo una advertencia de Emscripten sobre una versión de Binaryen distinta de la esperada (134 frente a 133); el build terminó correctamente. Debe resolverse o documentarse al fijar la toolchain de producción.
+
+## Pruebas funcionales del banco
+
+Se probó el módulo WASM con los 436 archivos del banco extraído:
+
+- 436/436 cargados correctamente.
+- 6.047 pistas reportadas en total.
+- Se inició la última pista de cada recurso, no solamente la pista cero.
+- Se ejecutó seek a 250 ms y se configuró fade a 1.500 ms.
+- Se renderizaron 512 frames estéreo a 48 kHz por recurso.
+- El buffer de entrada se liberó inmediatamente después de cargar el recurso.
+- 0 errores.
+
+Distribución de los formatos del inventario:
+
+| Formato | Recursos |
+|---|---:|
+| SPC | 371 |
+| NSF | 30 |
+| GBS | 20 |
+| NSFE | 10 |
+| SAP | 4 |
+| KSS | 1 |
+| **Total** | **436** |
+
+Esta prueba demuestra compatibilidad de carga/render de los recursos observados con esta build de libgme. No demuestra todavía paridad auditiva 1:1, selección de playlists, offsets de pista por consola, ni sincronización de transiciones con el juego.
+
+## Medición de coste de render
+
+Se midieron dos emuladores activos simultáneamente (SPC + NSF), simulando el máximo de dos reproductores que utiliza el SoundManager original durante determinadas transiciones. Se midieron bloques PCM estéreo a 48 kHz. Cada valor resume varias centenas o miles de bloques en Node.js con WASM:
+
+| Bloque | Tiempo disponible | Media | P95 | Máximo observado |
+|---:|---:|---:|---:|---:|
+| 128 frames | 2,667 ms | 0,0196 ms | 0,2008 ms | 2,4964 ms |
+| 512 frames | 10,667 ms | 0,0922 ms | 0,4336 ms | 2,0574 ms |
+| 1.024 frames | 21,333 ms | 0,1451 ms | 0,4489 ms | 2,1851 ms |
+| 2.048 frames | 42,667 ms | 0,2796 ms | 0,7086 ms | 2,6758 ms |
+
+Son mediciones de ejecución WASM en Node.js, no de un AudioWorklet real. Incluyen ruido del proceso anfitrión y no incluyen aún el coste de mezcla final y conversión PCM16 → Float32. Los máximos aislados muestran por qué no conviene depender del plazo de 2,667 ms del callback de audio aunque las medias sean pequeñas.
+
+La diferencia entre 128 y 512 frames favorece producir bloques mayores en el Worker: hay mucho más margen temporal para absorber jitter del scheduler y el Worklet queda limitado a copiar/mezclar PCM. Un bloque de 512 frames equivale a 10,67 ms a 48 kHz; una precarga de tres bloques representa unos 32 ms de audio.
+
+## Arquitectura recomendada
+
+```text
+SoundManager / MusicEngine (TypeScript, hilo principal)
+  ├── comandos: load, startTrack, seek, fade, pause, resume, stop
+  ├── AudioContext compartido con los SFX
+  └── AudioWorkletNode
+        ▲
+        │ MessageChannel: bloques PCM transferibles + devolución de buffers
+        │
+GME Worker
+  ├── instancia libgme WASM
+  ├── mantiene hasta dos Music_Emu simultáneos
+  ├── renderiza cada fuente en bloques de 512 frames
+  ├── empaqueta ambas fuentes en un único bloque transferible
+  └── recicla buffers transferidos
+```
+
+El plano de control (comandos de TypeScript) y el plano de datos (PCM) deben estar separados. El Worker puede recibir comandos del hilo principal, mientras un MessageChannel conecta directamente Worker y AudioWorklet para que el hilo principal no tenga que reenviar cada bloque.
+
+Propuesta para la primera implementación:
+
+1. Un Worker de música y una instancia WASM por AudioContext.
+2. Hasta dos handles libgme simultáneos, conforme al SoundManager original.
+3. Bloques de 512 frames, PCM estéreo signed 16-bit.
+4. Pool acotado de 4–6 ArrayBuffers transferibles; precargar 3 bloques antes de habilitar la salida.
+5. AudioWorklet consume el bloque a la granularidad de 128 frames, aplica ganancias/transiciones y convierte PCM16 a Float32.
+6. Al terminar un bloque, el Worklet devuelve el mismo ArrayBuffer al Worker para rellenarlo. No crear un ArrayBuffer nuevo por bloque.
+7. En underrun, el Worklet emite silencio y registra un contador; nunca espera, bloquea ni ejecuta fetch.
+8. Los cambios de pista, seek y fade se aplican en límites de bloque definidos y se validan contra las reglas del SoundManager original.
+
+El buffer compartido puede evaluarse más adelante si las mediciones del navegador muestran que MessagePort/transferables son un cuello de botella. No es requisito de la arquitectura inicial. Evitarlo permite no imponer aislamiento entre orígenes mediante COOP/COEP y evita pthreads/Wasm Workers.
+
+## Por qué no ejecutar libgme directamente en AudioWorklet todavía
+
+Una variante directa también se compiló y se midió. Aunque el coste medio de render fue muy bajo, el máximo aislado observado en bloques de 128 frames se acercó al presupuesto de un quantum de audio. Además, el Worklet tendría que mezclar y convertir PCM sin bloquear el hilo de audio. La emulación en Worker mantiene esa carga fuera del callback de tiempo real y permite absorber picos con una cola pequeña.
+
+No se descarta una implementación directa en el futuro. Debe compararse en navegadores reales, dispositivos de gama baja y transiciones de dos reproductores antes de decidir si aporta una mejora suficiente.
+
+## Validación de navegador pendiente
+
+Se intentó preparar una prueba headless con Chromium y AudioWorklet en el Codespace, pero el binario disponible no pudo arrancar porque faltan bibliotecas del sistema (entre ellas ATK, CUPS, ALSA, GBM y bibliotecas X11). Por tanto, no se declara todavía validada la ejecución real en navegador, el transporte MessagePort, el comportamiento del AudioWorklet ni el audio audible.
+
+La siguiente prueba de integración debe ejecutarse en Chromium/Firefox reales y medir:
+- underruns y profundidad de cola;
+- tiempo de render del Worker y tiempo de consumo del Worklet;
+- latencia de inicio y respuesta a seek;
+- dos emuladores simultáneos y crossfade;
+- suspensión/reanudación del AudioContext;
+- salida a 44,1 y 48 kHz;
+- carga CPU y memoria en escritorio y móvil.
+
+## Licencias y distribución de recursos
+
+libgme se publica bajo LGPL-2.1. Antes de distribuir el módulo WASM deben conservarse los avisos, la licencia y la fuente exacta/modificada; también debe revisarse cómo cumplir los requisitos de la LGPL para una biblioteca enlazada estáticamente dentro del WASM, incluyendo el mecanismo aplicable para sustituir/re-enlazar la biblioteca. Esta evaluación técnica no constituye una revisión legal.
+
+Los 436 bancos de música originales siguen fuera del repositorio y del paquete público. La licencia de libgme no concede derechos sobre la música del juego. La distribución de esos recursos requiere una revisión separada de derechos.
+
+## Artefactos de evaluación versionados
+
+- `scripts/audio/libgme-bridge.cpp`: ABI C mínima para WASM.
+- `scripts/audio/build-libgme-wasm.sh`: build reproducible con revisiones fijadas.
+- `scripts/audio/evaluate-libgme-wasm.mjs`: prueba del banco completo y benchmark de dos instancias.
+
+Los archivos WASM/JS compilados, el checkout de libgme y los bancos extraídos se mantienen fuera del repositorio. Para reproducir:
+
+```bash
+# Activar previamente el Emscripten SDK 7.0.3.
+export LIBGME_SOURCE_DIR=/path/to/game-music-emu
+scripts/audio/build-libgme-wasm.sh
+
+node scripts/audio/evaluate-libgme-wasm.mjs \
+  build/audio/libgme/smbc-gme.js \
+  build/audio/libgme/smbc-gme.wasm \
+  /path/to/extracted-music-bank
+```
+
+La prueba exige que el checkout externo de libgme esté exactamente en el commit indicado en este documento. No se ha añadido dependencia npm ni se ha integrado aún el motor al juego.
+
+## Referencias técnicas
+
+- libgme upstream y licencia: https://github.com/libgme/game-music-emu
+- Emscripten Wasm Audio Worklets: https://emscripten.org/docs/api_reference/wasm_audio_worklets.html
+- Emscripten Wasm Workers: https://emscripten.org/docs/api_reference/wasm_workers.html
+- MDN AudioWorklet: https://developer.mozilla.org/en-US/docs/Web/API/AudioWorklet
+- MDN cross-origin isolation y SharedArrayBuffer: https://developer.mozilla.org/en-US/docs/Web/API/Window/crossOriginIsolated
