@@ -20,6 +20,7 @@ This folder tracks the design, ActionScript 3 parity audits, bug root causes, an
 12. **[Comparative Research: 3.1.21 vs 4.0 — 2026-12-04](./research-3.1.21-vs-4.0-2026-12-04.md)** — Binary/build inspection, AS3 source contracts, Unity architecture findings, certainty levels and safe takeaways for the 1:1 port.
 13. **[Development Rules](./development-rules.md)** — Mandatory rules for evidence-led implementation, original-game parity, tests, CI, manual validation, repository hygiene and reporting.
 14. **[Claude Phase 3 Branch Audit — 2026-12-06](./claude-phase3-audit-2026-12-06.md)** — Static comparison of Claude's Phaser Phase 3 with the current React/Canvas port, original AS3 contracts, transferable parity fixes, test-quality findings and integration recommendation.
+15. **[Weekly Technical Report — 2026-12-07](./weekly-technical-report-2026-12-07.md)** — Consolidated findings, corrections, verification evidence, open issues and next steps.
 
 ## Mandatory engineering rules
 
