@@ -1,3 +1,4 @@
+import { featherVisible } from './featherFrames.ts';
 import { DEL, timerPeriod } from '../core/animTiming.ts';
 import Phaser from 'phaser';
 import type { Atlas } from './atlas.ts';
@@ -144,7 +145,8 @@ export class MarioSprite {
     const fi = this.frameIndex();
     if (m.onGround) { this.heldFrame = fi; this.heldWasStand = fi === this.atlas.indexOf(CLIP, `stand${m.power === 'big' ? '_2' : '_1'}`) || (m.phase === 'pipe' && m.pipeMode !== 'enterH'); }
     // La pluma solo aparece con la flor de fuego (y solo en los skins que la dibujan).
-    const s = this.atlas.sprite(CLIP, fi, m.fire ? [] : MarioSprite.FEATHER_LAYER);
+    const showFeather = featherVisible(m.fire, this.skin, this.atlas.labelAt(CLIP, fi));
+    const s = this.atlas.sprite(CLIP, fi, showFeather ? [] : MarioSprite.FEATHER_LAYER);
     if (!s) return;
     const flip = m.facing === -1, key = `${s.tex}|${s.frame}|${flip ? 1 : 0}`;
     let img = this.pool.get(key);

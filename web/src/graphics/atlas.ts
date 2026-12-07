@@ -87,6 +87,9 @@ export class Atlas {
 
   hasClip(clip: string): boolean { return this.data.clips[clip] !== undefined; }
   frameCount(clip: string): number { return this.data.clips[clip]?.frames.length ?? 0; }
+  /** Label of frame `i` of `clip` ('' when none). */
+  labelAt(clip: string, i: number): string { return this.data.clips[clip]?.frames[i]?.label ?? ''; }
+
   indexOf(clip: string, label: string): number { return this.labelIdx.get(clip)?.get(label) ?? -1; }
   frameData(clip: string, index: number): AtlasFrame | undefined { return this.data.clips[clip]?.frames[index]; }
   labels(clip: string): string[] { return [...(this.labelIdx.get(clip)?.keys() ?? [])]; }

@@ -1,0 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { featherVisible, FEATHER_FRAMES } from '../src/graphics/featherFrames.ts';
+import { ok, done } from './helpers.ts';
+const data = JSON.parse(readFileSync('public/assets/atlas.json', 'utf8'));
+const labels = new Set<string>((data.clips.MarioMc?.frames ?? []).map((f: { label?: string }) => f.label ?? ''));
+ok([...FEATHER_FRAMES].every((l) => labels.has(l)), 'every feather frame label exists in MarioMc');
+ok(!featherVisible(true, 2, 'crouch_2') && !featherVisible(true, 14, 'crouch_1'), 'no feather while crouching');
+ok(featherVisible(true, 2, 'stand_2') && featherVisible(true, 14, 'walk-1_2'), 'feather in listed frames');
+ok(!featherVisible(false, 2, 'stand_2'), 'no feather without fire');
+ok(!featherVisible(true, 0, 'stand_2') && !featherVisible(true, 5, 'stand_2'), 'no feather in other skins');
+done();
