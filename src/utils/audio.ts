@@ -163,8 +163,17 @@ export type SoundCue =
   | 'ryuSlash'
   | 'shuriken'
   | 'fireWheel'
+  | 'sophiaJump'
+  | 'sophiaLand'
+  | 'sophiaHover'
+  | 'sophiaOpen'
   | 'sophiaCannon'
   | 'sophiaMissile'
+  | 'sophiaGetPickup'
+  | 'sophiaBulletExplode'
+  | 'sophiaKillEnemy'
+  | 'sophiaDie'
+  | 'sophiaHitEnemy'
   | 'bowserFire'
   | 'bowserFall'
   | 'bulletCannon'
@@ -172,11 +181,22 @@ export type SoundCue =
   | 'freeze';
 
 const EXTRACTED_BUFFER_MAP: Partial<Record<SoundCue, string>> = {
+  jump: 'MarioJumpSmallSnd',
+  bigJump: 'MarioJumpBigSnd',
   linkJump: 'LinkJumpSnd',
   boomerang: 'LinkBoomerangSnd',
   cursor: 'GameCharacterSelectCursorSnd',
   points: 'GamePointsSnd',
   bridgeBreak: 'GameBridgeBreakSnd',
+  brickBreak: 'GameBrickBreakSnd',
+  coin: 'GameCoinSnd',
+  powerupAppear: 'GameItemAppearSnd',
+  powerup: 'GamePowerUpSnd',
+  pipe: 'GamePipeSnd',
+  flagpole: 'GameFlagPoleSnd',
+  stomp: 'GameStompSnd',
+  vine: 'GameVineSnd',
+  fireball: 'MarioFireballSnd',
   billShot: 'BillNormalShotSnd',
   billMachine: 'BillMachineGunSnd',
   screwCrusher: 'MegaManScrewCrusherSnd',
@@ -184,7 +204,92 @@ const EXTRACTED_BUFFER_MAP: Partial<Record<SoundCue, string>> = {
   samusShot: 'SamusLongBeamSnd',
   samusIce: 'SamusIceBeamSnd',
   samusStep: 'SamusStepSnd',
+  sophiaBulletExplode: 'SophiaBulletExplodeSnd',
+  sophiaJump: 'SophiaJumpSnd',
+  sophiaLand: 'SophiaLandSnd',
+  sophiaHover: 'SophiaHoverSnd',
+  sophiaOpen: 'SophiaOpenSnd',
+  sophiaCannon: 'SophiaShootSnd',
+  sophiaMissile: 'SophiaMissileSnd',
+  sophiaKillEnemy: 'SophiaKillEnemySnd',
+  sophiaDie: 'SophiaDieSnd',
+  sophiaHitEnemy: 'SophiaHitEnemySnd',
+  sophiaGetPickup: 'SophiaGetPickupSnd',
 };
+
+// Offsets from the original SoundLevels.SFX_REF (77); the source divides the result by 100.
+const EXTRACTED_SOUND_LEVEL_OFFSET: Partial<Record<SoundCue, number>> = {
+  jump: -13,
+  bigJump: 0,
+  linkJump: -12,
+  boomerang: -4,
+  cursor: 10,
+  points: -14,
+  bridgeBreak: 0,
+  brickBreak: -10,
+  coin: -15,
+  powerupAppear: 5,
+  powerup: -8,
+  pipe: -4,
+  flagpole: -5,
+  stomp: -4,
+  vine: 0,
+  fireball: 10,
+  billShot: -16,
+  billMachine: -16,
+  screwCrusher: 20,
+  waterShield: -10,
+  samusShot: 0,
+  samusIce: 0,
+  samusStep: -5,
+  bowserFire: 0,
+  bowserFall: 7,
+  bulletCannon: 10,
+  sophiaHover: 10,
+  sophiaJump: 20,
+  sophiaLand: 20,
+  sophiaOpen: 23,
+  sophiaCannon: 15,
+  sophiaMissile: 15,
+  sophiaBulletExplode: 15,
+  sophiaKillEnemy: 10,
+  sophiaDie: 15,
+  sophiaHitEnemy: 23,
+  sophiaGetPickup: 10,
+};
+
+export function getOriginalSfxGain(cue: SoundCue): number {
+  const level = 77 + (EXTRACTED_SOUND_LEVEL_OFFSET[cue] ?? 0);
+  return Math.max(0, Math.min(1, level / 100));
+}
+
+/** Crossfade an audio loop's tail into its head to remove a hard MP3 loop seam. */
+export function crossfadeLoopSamples(samples: Float32Array, fadeSamples: number): Float32Array {
+  const fade = Math.max(0, Math.min(Math.floor(fadeSamples), Math.floor(samples.length / 4)));
+  if (fade === 0) return samples.slice();
+
+  const loop = new Float32Array(samples.length - fade);
+  const tailStart = samples.length - fade;
+  loop.set(samples.subarray(fade, tailStart));
+  for (let i = 0; i < fade; i += 1) {
+    const progress = fade === 1 ? 1 : i / (fade - 1);
+    const angle = (progress * Math.PI) / 2;
+    const tailWeight = Math.cos(angle);
+    const headWeight = Math.sin(angle);
+    loop[tailStart - fade + i] = samples[tailStart + i] * tailWeight + samples[i] * headWeight;
+  }
+  return loop;
+}
+
+function createSeamlessLoopBuffer(ctx: AudioContext, source: AudioBuffer): AudioBuffer {
+  const fadeSamples = Math.min(Math.floor(source.sampleRate * 0.16), Math.floor(source.length / 4));
+  if (fadeSamples === 0) return source;
+  const loop = ctx.createBuffer(source.numberOfChannels, source.length - fadeSamples, source.sampleRate);
+  for (let channel = 0; channel < source.numberOfChannels; channel += 1) {
+    loop.getChannelData(channel).set(crossfadeLoopSamples(source.getChannelData(channel), fadeSamples));
+  }
+  return loop;
+}
 
 class SoundManager {
   private ctx: AudioContext | null = null;
@@ -314,7 +419,8 @@ class SoundManager {
             const res = await fetch(entry.url);
             if (!res.ok) return;
             const arr = await res.arrayBuffer();
-            const buf = await ctx.decodeAudioData(arr);
+            const decoded = await ctx.decodeAudioData(arr);
+            const buf = name === 'SophiaHoverSnd' ? createSeamlessLoopBuffer(ctx, decoded) : decoded;
             this.decodedBuffers.set(name, buf);
           } catch {
             // Graceful fallback to synthesized Web Audio SFX
@@ -339,7 +445,7 @@ class SoundManager {
         const src = ctx.createBufferSource();
         src.buffer = buf;
         const g = ctx.createGain();
-        g.gain.value = this.sfxVolume * 0.75;
+        g.gain.value = Math.min(1, this.sfxVolume * getOriginalSfxGain(cue));
         src.connect(g);
         g.connect(ctx.destination);
         src.start();
@@ -430,8 +536,18 @@ class SoundManager {
         break;
       case 'samusMissile':
       case 'sophiaMissile':
+      case 'sophiaBulletExplode':
         this.noiseBurst(ctx, now, 0.12, vol * 0.9);
         this.sweep(ctx, now, 420, 140, 0.15, 'sawtooth', vol * 0.8);
+        break;
+      case 'sophiaGetPickup':
+        this.arpeggio(ctx, now, [523, 659, 784, 1046], 0.05, 'square', vol);
+        break;
+      case 'sophiaJump':
+        this.sweep(ctx, now, 220, 560, 0.14, 'square', vol);
+        break;
+      case 'sophiaLand':
+        this.sweep(ctx, now, 180, 90, 0.07, 'triangle', vol);
         break;
       case 'whip':
         this.noiseBurst(ctx, now, 0.09, vol * 1.1);
@@ -486,6 +602,7 @@ class SoundManager {
         this.arpeggio(ctx, now, [523, 659, 784, 1046, 988, 1046, 1318], 0.13, 'square', vol);
         break;
       case 'die':
+      case 'sophiaDie':
         this.arpeggio(ctx, now, [659, 622, 587, 523, 440, 349, 262], 0.1, 'square', vol);
         break;
       case 'gameOver':
@@ -498,6 +615,8 @@ class SoundManager {
         this.tone(ctx, now, 784, 0.04, 'square', vol * 0.7);
         break;
       case 'enemyHit':
+      case 'sophiaHitEnemy':
+      case 'sophiaKillEnemy':
         this.sweep(ctx, now, 480, 210, 0.07, 'square', vol * 0.8);
         break;
       default:
@@ -506,8 +625,31 @@ class SoundManager {
     }
   }
 
+  /** Keep an extracted looping cue synchronized with a simulation state. */
+  public setLoop(id: string, cue: SoundCue, enabled: boolean): void {
+    if (!enabled || !this.sfxEnabled || this.sfxVolume <= 0.01) {
+      this.stopLoop(id);
+      return;
+    }
+    if (this.activeLoops.has(id)) return;
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const key = EXTRACTED_BUFFER_MAP[cue];
+    const buffer = key ? this.decodedBuffers.get(key) : undefined;
+    if (!buffer) return;
+    const source = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    gain.gain.value = Math.min(1, this.sfxVolume * getOriginalSfxGain(cue));
+    source.connect(gain);
+    gain.connect(ctx.destination);
+    source.start();
+    this.activeLoops.set(id, { source, gain });
+  }
+
   public startChargeLoop(): void {
-    if (this.activeLoops.has('charge') || this.sfxVolume <= 0.01) return;
+    if (this.activeLoops.has('charge') || !this.sfxEnabled || this.sfxVolume <= 0.01) return;
     const ctx = this.unlock();
     if (!ctx) return;
     const osc = ctx.createOscillator();

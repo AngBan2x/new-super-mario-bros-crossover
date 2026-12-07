@@ -605,8 +605,27 @@ def check_extracted_assets() -> bool:
     has_campaigns = isinstance(ci, list) and len(ci) >= 3
     has_sfx = isinstance(sfx, dict) and len(sfx) >= 1
     has_music = isinstance(mus, dict) and len(mus) >= 400
-    required_direct_clips = ["HammerBro", "Lakitu", "BulletBill", "Bloopa"]
+    required_direct_clips = [
+        "HammerBro", "Lakitu", "BulletBill", "Bloopa",
+        "Sophia", "SophiaBase", "SophiaFrontWheel", "SophiaBackWheel",
+        "SophiaBullet", "SophiaExplosion", "SophiaPickup", "SophiaHoverBar",
+    ]
     missing_direct = [name for name in required_direct_clips if name not in sm or not sm[name].get("frames")]
+    required_clip_labels = {
+        "SophiaBase": ["horz", "turnStart", "turn-2", "turnEnd", "diag", "up", "open"],
+        "SophiaFrontWheel": ["start", "roll-1", "roll-3", "roll-4", "end", "water-1", "water-2", "hoverTrans", "hover", "hoverBigFlame", "hoverSmallFlame"],
+        "SophiaBackWheel": ["start", "roll-1", "roll-3", "roll-4", "end", "water-1", "water-2", "hoverTrans", "hover", "hoverBigFlame", "hoverSmallFlame"],
+        "SophiaBullet": ["normalStart", "normalEnd", "missile", "missileFlameStart", "missileFlameEnd", "hyperStart", "crusherStart", "crusherEnd"],
+        "SophiaExplosion": ["bulletExplodeStart", "bulletExplodeEnd", "enemyDieStart", "enemyDieEnd", "playerDieStart", "playerDieEnd"],
+        "SophiaPickup": ["hyper", "crusher", "hover", "wallClimb", "ceilingClimb", "homingMissile", "missile", "thunder", "homingMissileAmmo", "missileAmmo", "thunderAmmo", "hoverAmmo", "power"],
+    }
+    for clip_name, labels in required_clip_labels.items():
+        available = sm.get(clip_name, {}).get("labels", {})
+        missing_labels = [label for label in labels if label not in available]
+        if missing_labels:
+            missing_direct.append(f"{clip_name} labels: {', '.join(missing_labels)}")
+    if len(sm.get("SophiaHoverBar", {}).get("frames", [])) < 9:
+        missing_direct.append("SophiaHoverBar (expected 9 hover-meter frames)")
     if not (has_core_bmd and has_clips and has_campaigns and has_sfx and has_music) or missing_direct:
         print(
             f"Extracted SMBC manifests failed structural validation. "
@@ -1031,6 +1050,7 @@ def main():
                                 "scaleX": sx,
                                 "scaleY": sy,
                                 "rotation": rot,
+                                "transformOrigin": "bounds",
                             })
                             i += 1  # consume mask item
                         else:
@@ -1047,6 +1067,7 @@ def main():
                                     "scaleX": sx,
                                     "scaleY": sy,
                                     "rotation": mat_rotation_deg(imat),
+                                    "transformOrigin": "matrix",
                                 })
                     elif ic in sym_map and sym_map[ic].startswith("com.smbc.data.MovieClipInfo_"):
                         child_mc = sym_map[ic][len("com.smbc.data.MovieClipInfo_") :]
@@ -1135,6 +1156,23 @@ def main():
             "samples": sample_count,
         }
         sfx_count += 1
+
+    # Preserve separately recovered Sophia cues from the 1.2.03 archive.
+    # They are not embedded in the 3.1.x source SWFs, so preserving them ensures
+    # re-extractions keep Sophia hover/jump/land playback intact.
+    recovered_sophia_sfx = {
+        "SophiaHoverSnd": ("SophiaHoverSnd.mp3", "mp3", 22050, 28665),
+        "SophiaLandSnd": ("SophiaLandSnd.wav", "wav", 22050, 1094),
+        "SophiaJumpSnd": ("SophiaJumpSnd.wav", "wav", 22050, 4320),
+    }
+    for name, (filename, audio_format, sample_rate, samples) in recovered_sophia_sfx.items():
+        if (SFX_DIR / filename).is_file():
+            sfx_manifest[name] = {
+                "url": f"/assets/extracted/sfx/{filename}",
+                "format": audio_format,
+                "sampleRate": sample_rate,
+                "samples": samples,
+            }
 
     (OUT_DIR / "sfx-manifest.json").write_text(json.dumps(sfx_manifest, indent=2), encoding="utf-8")
     print(f"Extracted {sfx_count} SFX audio clips.")
