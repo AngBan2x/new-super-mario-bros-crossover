@@ -138,8 +138,19 @@ try {
 
   await load('primary', names[0], 'primary-load');
   await load('secondary', names[1], 'secondary-load');
+
+  channel.port1.postMessage({ type: 'need-block' });
+  const beforeStart = await nextBlock();
+  const beforeStartEnergy = new Int16Array(beforeStart.buffer).reduce((sum, sample) => sum + Math.abs(sample), 0);
+  if (beforeStartEnergy !== 0) throw new Error('A newly loaded song rendered before explicit playback start');
+  channel.port1.postMessage({ type: 'recycle', buffer: beforeStart.buffer }, [beforeStart.buffer]);
+
   await command('start', 'primary', { track: 0 });
   await command('start', 'secondary', { track: 0 });
+  await command('seek', 'primary', { milliseconds: 250 });
+  await command('fade-start', 'primary', { startMilliseconds: 1500 });
+  await command('resume', 'primary');
+  await command('resume', 'secondary');
 
   channel.port1.postMessage({ type: 'need-block' });
   const first = await nextBlock();
@@ -157,8 +168,6 @@ try {
   channel.port1.postMessage({ type: 'recycle', buffer: paused.buffer }, [paused.buffer]);
 
   await command('resume', 'primary');
-  await command('seek', 'primary', { milliseconds: 250 });
-  await command('fade', 'primary', { milliseconds: 1500 });
   channel.port1.postMessage({ type: 'need-block' });
   const resumed = await nextBlock();
   const resumedEnergy = new Int16Array(resumed.buffer).reduce((sum, sample) => sum + Math.abs(sample), 0);
@@ -168,11 +177,12 @@ try {
   console.log(JSON.stringify({
     worker: 'ready',
     loadedSlots: 2,
+    preStartPcmEnergy: beforeStartEnergy,
     simultaneousPcmEnergy: firstEnergy,
     pausedPcmEnergy: pausedEnergy,
     resumedPcmEnergy: resumedEnergy,
     transferableBufferRecycled: true,
-    controls: ['start', 'pause', 'resume', 'seek', 'fade'],
+    controls: ['start', 'pause', 'resume', 'seek', 'fade-start'],
   }, null, 2));
 } finally {
   worker.postMessage({ type: 'dispose' });

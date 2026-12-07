@@ -12,7 +12,7 @@ La recomendación de arquitectura queda refinada a:
 - Bloques PCM transferibles y reutilizables mediante MessagePort/MessageChannel.
 - No exigir SharedArrayBuffer, pthreads, Wasm Workers ni cabeceras COOP/COEP para la primera versión.
 
-La compilación actual produce 199.144 bytes de WASM y 6.905 bytes de JavaScript; comprimidos con gzip ocupan 84.746 y 2.506 bytes, respectivamente. No se añadieron los binarios al repositorio ni se distribuyeron los bancos originales.
+La compilación actual produce 199.217 bytes de WASM y 6.905 bytes de JavaScript; comprimidos con gzip ocupan 84.753 y 2.506 bytes, respectivamente. No se añadieron los binarios al repositorio ni se distribuyeron los bancos originales.
 
 ## Dependencias y compilación fijadas
 
@@ -20,7 +20,7 @@ La compilación actual produce 199.144 bytes de WASM y 6.905 bytes de JavaScript
 |---|---|
 | libgme | 0.6.6 |
 | libgme commit | `579fc3b64ae20fe3c1adbd4561c44c9f222136b9` |
-| Licencia libgme | LGPL-2.1 |
+| Licencia libgme | LGPL-2.1 ([texto y avisos](../licenses/THIRD_PARTY_AUDIO.md)) |
 | Emscripten SDK | 7.0.3 |
 | emsdk repository commit | `6f5f24bb9f054458008a460357f4c012f5808513` |
 | Emscripten release | `2762556ab2453559dda8ae47fd0649e65afcf424` |
@@ -64,10 +64,10 @@ Se midieron dos emuladores activos simultáneamente (SPC + NSF) como prueba de e
 
 | Bloque | Tiempo disponible | Media | P95 | Máximo observado |
 |---:|---:|---:|---:|---:|
-| 128 frames | 2,667 ms | 0,0178 ms | 0,1983 ms | 0,7162 ms |
-| 512 frames | 10,667 ms | 0,0616 ms | 0,2533 ms | 0,4955 ms |
-| 1.024 frames | 21,333 ms | 0,1214 ms | 0,2781 ms | 0,9468 ms |
-| 2.048 frames | 42,667 ms | 0,2451 ms | 0,5394 ms | 1,2400 ms |
+| 128 frames | 2,667 ms | 0,0175 ms | 0,1995 ms | 0,5068 ms |
+| 512 frames | 10,667 ms | 0,0620 ms | 0,2532 ms | 0,5050 ms |
+| 1.024 frames | 21,333 ms | 0,1219 ms | 0,2779 ms | 0,7095 ms |
+| 2.048 frames | 42,667 ms | 0,2452 ms | 0,5353 ms | 1,1743 ms |
 
 Son mediciones de ejecución WASM en Node.js, no de un AudioWorklet real. Incluyen ruido del proceso anfitrión y no incluyen aún el coste de mezcla final y conversión PCM16 → Float32. Los máximos aislados muestran por qué no conviene depender del plazo de 2,667 ms del callback de audio aunque las medias sean pequeñas.
 
@@ -217,3 +217,18 @@ node scripts/audio/test-gme-worker.mjs \
 ```
 
 El test automatiza el Worker y el canal PCM, pero no sustituye AudioWorklet en un navegador. Chromium headless del Codespace no puede arrancar por dependencias de sistema ausentes (ATK, CUPS, ALSA, GBM y X11); el entorno no permite instalar paquetes de sistema con privilegios. La prueba de navegador real queda pendiente.
+
+
+## Prueba de integración Worker + WASM
+
+Se añadió `scripts/audio/test-gme-worker.mjs`, que ejecuta `public/audio/gme.worker.js` dentro de un Worker Thread real de Node, importa el módulo Emscripten y conecta un MessageChannel. Con los bancos SPC y NSF del SWF original se obtuvo:
+
+- Dos ranuras cargadas de forma independiente.
+- PCM antes de `resume`: energía absoluta 0; cargar/preparar no inicia audio prematuramente.
+- PCM con ambos reproductores activos: energía absoluta 897.723.
+- PCM con ambos en pausa: energía 0.
+- PCM tras reanudar el SPC: energía 954.196.
+- Transferencia y reciclaje de `ArrayBuffer` comprobados.
+- Comandos comprobados: selección de pista, pausa, reanudación, seek y `fade-start`.
+
+La prueba también fija el orden original: `start` selecciona la pista (sin llamar a `gme_start_track` para SPC); `resume` inicia el render. La API TypeScript convierte el índice ActionScript con `MusicInfo.TRACK_OFFSET = -1`. El test valida el Worker y el transporte de PCM, no sustituye la prueba del AudioWorklet en navegador real.

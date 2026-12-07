@@ -57,7 +57,7 @@ function loadSlot({ slot, bytes, requestId }) {
     tracks,
     format,
     gain: 1,
-    paused: false,
+    paused: true,
     trackEnded: false,
     pcm: moduleInstance._malloc(SAMPLES_PER_BLOCK * Int16Array.BYTES_PER_ELEMENT),
   });
@@ -83,7 +83,6 @@ function runAudioCommand(message) {
         error = moduleInstance._smbc_gme_start_track(current.handle, message.track ?? 0);
       }
       current.trackEnded = false;
-      current.paused = false;
       break;
     case 'pause':
       current.paused = true;
@@ -94,8 +93,8 @@ function runAudioCommand(message) {
     case 'seek':
       error = moduleInstance._smbc_gme_seek(current.handle, message.milliseconds);
       break;
-    case 'fade':
-      moduleInstance._smbc_gme_set_fade(current.handle, message.milliseconds);
+    case 'fade-start':
+      moduleInstance._smbc_gme_set_fade(current.handle, message.startMilliseconds);
       break;
     case 'gain':
       current.gain = Math.max(0, Math.min(1, message.gain));

@@ -104,3 +104,18 @@ La revisión de `Game.as` encontró que `setGameToUseAsPlayList(game)` no copia 
 | `GameSuperMarioBrosSpecial` | `GameSuperMarioBrosDeluxe` |
 
 `GameDemonReturns` además añade una entrada temática propia a la lista compartida, por lo que no basta con sustituir el identificador del juego: el port debe preservar el orden de inicialización y la mutación de la playlist compartida. Los otros cuatro casos delegan la selección de tipos y hurry en su fuente. Los 83 archivos/clases considerados incluyen estas cinco clases delegadas; 78 tienen declaraciones directas de bancos/canciones.
+
+
+## Contrato exacto de carga y arranque
+
+La lectura directa de `SoundManager.playMusic()`, `Song.as`, `GameMusicEmu.as` y `MusicInfo.as` precisa el orden que debe reproducir el adaptador:
+
+1. `MusicInfo.TRACK_OFFSET` vale `-1` y `SoundManager.playMusic()` lo suma a todos los índices declarados en `Song.track`/playlist antes de llamar a `startTrack()`. Por tanto, el contrato del adaptador recibe el índice ActionScript original y lo convierte a índice libgme con `max(0, track - 1)`.
+2. Carga del banco y selección de pista (excepto SPC), seguida de `seek(song.start)` si el inicio es distinto de cero.
+3. Volumen del objeto `Song`: `song.volume / SoundLevels.LEVEL_DIVISOR`, con divisor 100.
+4. Si `song.fadeStart` es distinto de cero, `GameMusicEmu.play()` llama a `setFade(song.fadeStart)`. Es el instante absoluto en que libgme comienza su fade interno, no la duración del fade.
+5. Solo después se llama a `play()`. En el port, la ranura queda pausada tras cargar y el cliente debe enviar `resume` después de configurar pista, seek, volumen y fade.
+
+`SoundManager` no llama a `startTrack()` para SPC. La capa C inicializa la pista cero de SPC al abrir el recurso porque libgme upstream, a diferencia del wrapper Flash, no emite PCM SPC tras `gme_open_data()` sin esa inicialización; la orden de selección de pista no invoca `gme_start_track()` para SPC.
+
+Aunque `Song` y `addSong()` aceptan `loop` y `fadeDur`, `Song.as` no conserva `fadeDur` y no hay referencias activas a `Song.loop` en `GameMusicEmu`/`SoundManager`; no se deben inventar loops manuales o duraciones específicas basándose solo en esos argumentos. El comportamiento que sí se observa es el fade integrado de libgme por `fadeStart`.

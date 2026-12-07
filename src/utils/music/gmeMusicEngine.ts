@@ -1,10 +1,17 @@
 /**
  * GME music output pipeline.
  *
- * This is intentionally independent from SoundManager until original playlist,
- * track-offset and transition semantics have been ported and verified.
+ * This remains independent from SoundManager until playlist selection and transition
+ * semantics have been ported and verified. The original track offset is applied here.
  */
 export type MusicSlot = 'primary' | 'secondary';
+
+/** SoundManager adds MusicInfo.TRACK_OFFSET (-1) before calling gme_start_track. */
+export const ORIGINAL_GME_TRACK_OFFSET = -1;
+
+export function toGmeTrackIndex(originalTrack: number): number {
+  return Math.max(0, Math.trunc(originalTrack) + ORIGINAL_GME_TRACK_OFFSET);
+}
 
 export interface GmeMusicEngineOptions {
   moduleUrl: string;
@@ -127,8 +134,9 @@ export class GmeMusicEngine {
     return result;
   }
 
-  start(slot: MusicSlot, track = 0): void {
-    this.post({ type: 'start', slot, track });
+  /** Accepts the original ActionScript Song.track value (normally 1-based). */
+  start(slot: MusicSlot, originalTrack = -1): void {
+    this.post({ type: 'start', slot, track: toGmeTrackIndex(originalTrack) });
   }
 
   pause(slot: MusicSlot): void {
@@ -143,8 +151,9 @@ export class GmeMusicEngine {
     this.post({ type: 'seek', slot, milliseconds: Math.max(0, milliseconds) });
   }
 
-  fade(slot: MusicSlot, milliseconds: number): void {
-    this.post({ type: 'fade', slot, milliseconds: Math.max(0, milliseconds) });
+  /** Sets the absolute playback position at which libgme begins its built-in fade. */
+  setFadeStart(slot: MusicSlot, startMilliseconds: number): void {
+    this.post({ type: 'fade-start', slot, startMilliseconds: Math.max(0, startMilliseconds) });
   }
 
   setSlotGain(slot: MusicSlot, gain: number): void {

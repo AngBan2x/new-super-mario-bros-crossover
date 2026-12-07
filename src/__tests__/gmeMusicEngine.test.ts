@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
+import { toGmeTrackIndex } from '../utils/music/gmeMusicEngine';
 
 type Message = { type: string; [key: string]: unknown };
 
@@ -80,5 +81,15 @@ describe('GME AudioWorklet output', () => {
     expect(sent).toContainEqual({ type: 'underrun', frames: 128 });
     expect(left.every((sample) => sample === 0)).toBe(true);
     expect(right.every((sample) => sample === 0)).toBe(true);
+  });
+});
+
+describe('original GME track indexing', () => {
+  it('applies the original -1 track offset and clamps invalid/default tracks to zero', () => {
+    expect(toGmeTrackIndex(1)).toBe(0);
+    expect(toGmeTrackIndex(2)).toBe(1);
+    expect(toGmeTrackIndex(16)).toBe(15);
+    expect(toGmeTrackIndex(0)).toBe(0);
+    expect(toGmeTrackIndex(-1)).toBe(0);
   });
 });
