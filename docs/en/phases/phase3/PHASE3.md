@@ -84,6 +84,8 @@ Suggested order (each one leaves the game playable and with tests; dependencies 
 ### 3I. `bg_*`/`fg_*` backgrounds and per-area theme (own subphase, after 3F)
 - [x] 3I.1 Per-area theme when changing `Area`: `PlayScene.syncArea` recomputes the group with `themeFor(skin, level+area, type)` and recolors (1-1 area b = underground, black sky). Verified in the browser.
 - [~] 3I.2 `bg_*`/`fg_*` backgrounds: the NES skin (0) only uses flat color fills (already covered by the theme's sky, `applySky`); the parallax backgrounds (`BackgroundInfo.addBg`, speeds 0 / .25 / .525 / .8 / 1) belong to the other skins and are **deferred to Phase 7** (skins/characters) together with 2C.4.
+- [x] 3I.3 Backgrounds without parallax (L19): screen-fixed (`NO_SCROLL`) and level-scrolling (`REG_SCROLL`) layers, `bg_*` and `fg_*`, for every skin (`tools/extract_backgrounds.py`, `graphics/backgrounds.ts`, `BackgroundView`). Only parallax and animated layers remain in 3I.2.
+- [ ] 3I.4 Game Boy recolor of backgrounds and sprites (the original uses its own palette in GB mode, `GraphicsManager`): deferred to **Phase 7** together with 3I.2 (skins). Not implemented.
 
 ### 3H. Platforms and springs
 - [x] 3H.1 `movingPlatform` (`type`, `width`), pulleys (`pullyRope*`), springs (`springRed`/`springGreen`). See L10 (pulley rope approximated; spring sides do not block).

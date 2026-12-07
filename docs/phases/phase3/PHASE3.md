@@ -84,6 +84,8 @@ Orden sugerido (cada una deja el juego jugable y con pruebas; las dependencias e
 ### 3I. Fondos `bg_*`/`fg_*` y tema por area (subfase propia, tras 3F)
 - [x] 3I.1 Tema por area al cambiar de `Area`: `PlayScene.syncArea` recalcula el grupo con `themeFor(skin, nivel+area, tipo)` y recolorea (1-1 area b = subterraneo, cielo negro). Verificado en el navegador.
 - [~] 3I.2 Fondos `bg_*`/`fg_*`: el skin NES (0) solo usa rellenos planos de color (ya cubiertos por el cielo del tema, `applySky`); los fondos con parallax (`BackgroundInfo.addBg`, velocidades 0 / .25 / .525 / .8 / 1) son de los demas skins y se **difieren a la Fase 7** (skins/personajes) junto con 2C.4.
+- [x] 3I.3 Fondos sin parallax (L19): capas fijas en pantalla (`NO_SCROLL`) y que se mueven con el nivel (`REG_SCROLL`), `bg_*` y `fg_*`, de todas las skins (`tools/extract_backgrounds.py`, `graphics/backgrounds.ts`, `BackgroundView`). Quedan en 3I.2 solo las capas con parallax y las animadas.
+- [ ] 3I.4 Recoloreado Game Boy de fondos y sprites (el original usa una paleta propia en modo GB, `GraphicsManager`): diferido a la **Fase 7** junto con 3I.2 (skins). No esta implementado.
 
 ### 3H. Plataformas y resortes
 - [x] 3H.1 `movingPlatform` (`type`, `width`), poleas (`pullyRope*`), resortes (`springRed`/`springGreen`). Ver L10 (cuerda de poleas aproximada; lados del resorte no bloquean).
