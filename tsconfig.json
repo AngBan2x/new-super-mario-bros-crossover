@@ -22,5 +22,11 @@
     },
     "allowImportingTsExtensions": true,
     "noEmit": true
-  }
+  },
+  "exclude": [
+    "build",
+    "dist",
+    "coverage",
+    "node_modules"
+  ]
 }

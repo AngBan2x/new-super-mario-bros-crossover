@@ -1472,7 +1472,7 @@ export function applyPickupToHero(state: GameState, kind: string): void {
     case 'star': {
       p.starTimer = 10.5;
       soundManager.playSound('powerup');
-      soundManager.setBgm('star', state.hurryUp);
+      soundManager.setBgm('star', state.hurryUp, state);
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
     }
@@ -1481,7 +1481,7 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       state.timeLeft += 100;
       if (state.hurryUp && state.timeLeft > 100) {
         state.hurryUp = false;
-        soundManager.setBgm(p.starTimer > 0 ? 'star' : state.areaType, false);
+        soundManager.setBgm(p.starTimer > 0 ? 'star' : state.areaType, false, state);
       }
       soundManager.playSound('powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000, '100 SEC');

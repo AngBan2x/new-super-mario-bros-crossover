@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { OriginalMusicCatalog, resolveOriginalMusic } from '../utils/music/musicCatalog';
+import { resolveCharacterMusicGameClass, resolveMapMusicGameClass } from '../utils/music/musicGameSelection';
+import type { CharacterId } from '../types';
 
 const resource = {
   characterId: 1,
@@ -241,3 +243,54 @@ describe('extracted original music catalog', () => {
       musicType: 'LT_NORMAL',
     })).toBeNull();
   });
+
+describe('original character and map music-game mapping', () => {
+  it.skipIf(!realCatalog)('maps all default playable character skins to their original game playlists', () => {
+    const catalog = realCatalog as OriginalMusicCatalog;
+    const expected: Array<[CharacterId, string]> = [
+      ['mario', 'GameSuperMarioBros'],
+      ['luigi', 'GameSuperMarioBrosLostLevels'],
+      ['link', 'GameZelda'],
+      ['megaman', 'GameMegaMan'],
+      ['bass', 'GameMegaMan10'],
+      ['samus', 'GameMetroid'],
+      ['simon', 'GameCastlevania'],
+      ['bill', 'GameContra'],
+      ['ryu', 'GameNinjaGaiden'],
+      ['sophia', 'GameBlasterMaster'],
+    ];
+
+    for (const [characterId, gameClass] of expected) {
+      expect(resolveCharacterMusicGameClass(catalog, characterId, 0), characterId).toBe(gameClass);
+    }
+    expect(resolveCharacterMusicGameClass(catalog, 'mario', 999)).toBeNull();
+    expect(resolveMapMusicGameClass(catalog, 999)).toBeNull();
+  });
+
+  it.skipIf(!realCatalog)('maps every selectable map skin to its source game class', () => {
+    const catalog = realCatalog as OriginalMusicCatalog;
+    const expected = [
+      'GameSuperMarioBros',
+      'GameSuperMarioBrosSnes',
+      'GameSuperMarioLand2',
+      'GameSuperMarioBros3',
+      'GameSuperMarioBros3Snes',
+      'GameDemonReturns',
+      'GameBlasterMaster',
+      'GameInvisible',
+      'GameSuperMarioBrosAtari',
+      'GameZeldaAdventureOfLink',
+      'GameSuperMarioWorld',
+      'GameSuperMarioBrosLostLevels',
+      'GameSuperMarioBros2',
+      'GameSuperMarioBros2Snes',
+      'GameSuperMarioBrosSpecial',
+      'GameCastlevania',
+      'GameSuperMarioBrosAllNightNippon',
+    ];
+
+    expected.forEach((gameClass, mapSkin) => {
+      expect(resolveMapMusicGameClass(catalog, mapSkin), String(mapSkin)).toBe(gameClass);
+    });
+  });
+});

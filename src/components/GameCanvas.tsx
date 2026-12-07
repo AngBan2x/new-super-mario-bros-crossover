@@ -249,7 +249,7 @@ export default function GameCanvas({
     if (modeRef.current === 'playing') {
       const vols = resolveEffectiveAudioVolumes(settingsRef.current);
       soundManager.setVolumes(vols.sfx, vols.bgm);
-      soundManager.setBgm(built.areaType, false);
+      soundManager.setBgm(built.areaType, false, built);
     }
   }, [campaignId, level, character, resetToken, isPlaytestingEditor, initialCarry]);
 
@@ -259,16 +259,18 @@ export default function GameCanvas({
     if (!st) return;
     st.mode = mode;
     st.player.skinNum = settings.perCharSkin[character] ?? 0;
+    st.settingsSnapshot = settings;
     st.activeCheats = settings.cheats;
 
     const vols = resolveEffectiveAudioVolumes(settings);
     soundManager.setVolumes(vols.sfx, vols.bgm);
 
     if (mode === 'playing') {
-      soundManager.setBgm(st.player.starTimer > 0 ? 'star' : st.areaType, st.hurryUp);
+      soundManager.setBgm(st.player.starTimer > 0 ? 'star' : st.areaType, st.hurryUp, st);
     } else {
       soundManager.stopAllLoops();
-      soundManager.stopBgm();
+      if (mode === 'paused') soundManager.pauseBgm();
+      else soundManager.stopBgm();
     }
   }, [mode, settings, character]);
 
@@ -338,7 +340,7 @@ export default function GameCanvas({
                   nextState.checkpoint = st.checkpoint;
                   nextState.mode = 'playing';
                   stateRef.current = nextState;
-                  soundManager.setBgm(nextState.areaType, nextState.hurryUp);
+                  soundManager.setBgm(nextState.areaType, nextState.hurryUp, nextState);
                 },
                 onLevelClear: () => {
                   st.mode = 'level_clear';
@@ -377,7 +379,7 @@ export default function GameCanvas({
                   });
                   respawnState.mode = 'playing';
                   stateRef.current = respawnState;
-                  soundManager.setBgm(respawnState.areaType, false);
+                  soundManager.setBgm(respawnState.areaType, false, respawnState);
                 },
               });
             }

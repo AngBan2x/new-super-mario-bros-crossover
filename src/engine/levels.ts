@@ -701,6 +701,7 @@ export function buildGameStateFromParsedLevel(params: {
     campaignId,
     levelId: level.id,
     areaId: area.id,
+    mainAreaId: level.mainArea || area.id,
     areaType,
     themeNum,
     themeSet: setNum,

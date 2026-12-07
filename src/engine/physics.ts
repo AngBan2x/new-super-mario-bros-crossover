@@ -1628,7 +1628,7 @@ export function updatePlayerPhysics(
     if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
     if (p.starTimer > 0) {
       p.starTimer = Math.max(0, p.starTimer - dt);
-      if (p.starTimer === 0) soundManager.setBgm(state.areaType, state.hurryUp);
+      if (p.starTimer === 0) soundManager.setBgm(state.areaType, state.hurryUp, state);
     }
     if (p.shootAnimTimer > 0) p.shootAnimTimer = Math.max(0, p.shootAnimTimer - dt);
     // Level updates platforms independently of Sophia's 25ms transition timer.
@@ -1659,7 +1659,7 @@ export function updatePlayerPhysics(
   if (p.starTimer > 0) {
     p.starTimer = Math.max(0, p.starTimer - dt);
     if (p.starTimer === 0) {
-      soundManager.setBgm(state.areaType, state.hurryUp);
+      soundManager.setBgm(state.areaType, state.hurryUp, state);
     }
   }
   if (p.attackTimer > 0) p.attackTimer = Math.max(0, p.attackTimer - dt);

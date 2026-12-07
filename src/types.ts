@@ -739,6 +739,8 @@ export interface GameState {
   campaignId: CampaignId;
   levelId: string;
   areaId: string;
+  /** Main area identifier used to preserve the original primary/secondary music players. */
+  mainAreaId?: string;
   areaType: AreaType;
   themeNum: number;
   themeSet: number;

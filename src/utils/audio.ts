@@ -4,7 +4,21 @@
  */
 
 import { assets } from '../engine/assets';
-import { AreaType } from '../types';
+import { GmeMusicEngine } from './music/gmeMusicEngine';
+import { resolveOriginalMusic } from './music/musicCatalog';
+import { resolveMusicGameSelection } from './music/musicGameSelection';
+import type { AreaType, GameState } from '../types';
+
+const AREA_MUSIC_TYPE: Record<AreaType, string> = {
+  normal: 'LT_NORMAL',
+  underGround: 'LT_UNDER_GROUND',
+  water: 'LT_WATER',
+  castle: 'LT_CASTLE',
+  platform: 'LT_PLATFORM',
+  pipeBonus: 'LT_PIPE_BONUS',
+  coinHeaven: 'LT_COIN_HEAVEN',
+  cheepCheep: 'LT_CHEEP_CHEEP',
+};
 
 export type SoundCue =
   | 'jump'
@@ -199,6 +213,13 @@ class SoundManager {
   private bgmTrack: string | null = null;
   private bgmStep = 0;
   private hurryUp = false;
+  private gmeEngine: GmeMusicEngine | null = null;
+  private gmeEnginePromise: Promise<GmeMusicEngine> | null = null;
+  private gmePrimaryRequestKey: string | null = null;
+  private gmeSecondaryRequestKey: string | null = null;
+  private bgmRequestKey: string | null = null;
+  private bgmRequestVersion = 0;
+  private bgmPaused = false;
   private activeLoops = new Map<string, { osc?: OscillatorNode; gain?: GainNode; source?: AudioBufferSourceNode }>();
 
   public unlock(): AudioContext | null {
@@ -220,6 +241,7 @@ class SoundManager {
   public setVolumes(sfx: number, bgm: number): void {
     this.sfxVolume = Math.max(0, Math.min(1, sfx));
     this.bgmVolume = Math.max(0, Math.min(1, bgm));
+    this.gmeEngine?.setMasterGain(this.bgmVolume);
   }
 
   private async preloadExtractedSfx(): Promise<void> {
@@ -494,14 +516,139 @@ class SoundManager {
     }
   }
 
-  public setBgm(track: AreaType | 'star' | 'none', hurry = false): void {
+  public setBgm(track: AreaType | 'star' | 'none', hurry = false, state?: GameState): void {
     const normalized = track === 'none' ? null : track;
-    if (this.bgmTrack === normalized && this.hurryUp === hurry && this.bgmTimer !== null) return;
-    this.stopBgm();
-    if (!normalized || !this.bgmEnabled) return;
+    if (!normalized || !this.bgmEnabled) {
+      this.stopBgm();
+      return;
+    }
+    if (!state) {
+      this.stopOriginalMusic();
+      this.startFallbackBgm(normalized, hurry);
+      return;
+    }
+
+    this.bgmPaused = false;
+    this.clearFallbackBgmTimer();
+    this.bgmTrack = normalized;
+    this.hurryUp = hurry;
+    const requestVersion = ++this.bgmRequestVersion;
+    void this.playOriginalBgm(normalized, hurry, state, requestVersion).catch(() => {
+      if (requestVersion !== this.bgmRequestVersion) return;
+      this.stopOriginalMusic();
+      this.startFallbackBgm(normalized, hurry);
+    });
+  }
+
+  private async playOriginalBgm(
+    track: AreaType | 'star',
+    hurry: boolean,
+    state: GameState,
+    requestVersion: number,
+  ): Promise<void> {
+    const ctx = this.unlock();
+    if (!ctx) throw new Error('Web Audio is unavailable');
+    const catalog = await assets.ensureMusicCatalogLoaded();
+    if (!catalog || requestVersion !== this.bgmRequestVersion) throw new Error('Original music catalog unavailable');
+
+    const selection = resolveMusicGameSelection(catalog, {
+      characterId: state.player.type,
+      characterSkin: state.player.skinNum,
+      mapSkin: state.settingsSnapshot?.mapSkin ?? 0,
+    });
+    if (!selection) throw new Error('No exact original music game mapping for this character/map skin');
+
+    const musicType = AREA_MUSIC_TYPE[state.areaType] ?? 'LT_NORMAL';
+    const resolved = resolveOriginalMusic(catalog, {
+      ...selection,
+      musicType,
+      theme: state.themeNum,
+      themeSet: state.themeSet,
+      hurry,
+      isLevelMusic: true,
+      star: track === 'star',
+      slot: track === 'star' ? 'secondary' : (state.areaId === state.mainAreaId ? 'primary' : 'secondary'),
+    });
+    if (!resolved?.resource?.url || !resolved.song.resourceAvailable) {
+      throw new Error('Original playlist has no extracted music resource');
+    }
+    if (requestVersion !== this.bgmRequestVersion) return;
+
+    if (!this.gmeEngine) {
+      if (!this.gmeEnginePromise) {
+        this.gmeEnginePromise = GmeMusicEngine.create(ctx, {
+          moduleUrl: '/audio/smbc-gme.js',
+          wasmUrl: '/audio/smbc-gme.wasm',
+          onError: () => {
+            this.gmePrimaryRequestKey = null;
+            this.gmeSecondaryRequestKey = null;
+          },
+        }).finally(() => {
+          this.gmeEnginePromise = null;
+        });
+      }
+      this.gmeEngine = await this.gmeEnginePromise;
+    }
+    if (requestVersion !== this.bgmRequestVersion) return;
+
+    const slot = resolved.slot;
+    const requestKey = [resolved.gameClass, resolved.song.name, resolved.resource.sha256, resolved.song.track].join(':');
+    const previousKey = slot === 'primary' ? this.gmePrimaryRequestKey : this.gmeSecondaryRequestKey;
+    if (previousKey !== requestKey) {
+      await this.gmeEngine.load(slot, resolved.resource.url);
+      if (requestVersion !== this.bgmRequestVersion) return;
+      this.gmeEngine.start(slot, resolved.song.track);
+      if (resolved.song.start > 0) this.gmeEngine.seek(slot, resolved.song.start);
+      this.gmeEngine.setSlotGain(slot, Math.max(0, Math.min(1, resolved.song.volume / 100)));
+      if (slot === 'primary') this.gmePrimaryRequestKey = requestKey;
+      else this.gmeSecondaryRequestKey = requestKey;
+    }
+
+    const opposite = slot === 'primary' ? 'secondary' : 'primary';
+    this.gmeEngine.pause(opposite);
+    if (this.bgmPaused) this.gmeEngine.pause(slot);
+    else this.gmeEngine.resume(slot);
+    this.gmeEngine.setMasterGain(this.bgmVolume);
+    this.bgmRequestKey = requestKey;
+  }
+
+  public pauseBgm(): void {
+    this.bgmPaused = true;
+    this.clearFallbackBgmTimer();
+    this.gmeEngine?.pause('primary');
+    this.gmeEngine?.pause('secondary');
+  }
+
+  public resumeBgm(): void {
+    this.bgmPaused = false;
+    if (this.bgmRequestKey) {
+      if (this.gmePrimaryRequestKey === this.bgmRequestKey) this.gmeEngine?.resume('primary');
+      if (this.gmeSecondaryRequestKey === this.bgmRequestKey) this.gmeEngine?.resume('secondary');
+    }
+  }
+
+  private stopOriginalMusic(): void {
+    this.gmeEngine?.stop('primary');
+    this.gmeEngine?.stop('secondary');
+    this.gmePrimaryRequestKey = null;
+    this.gmeSecondaryRequestKey = null;
+    this.bgmRequestKey = null;
+  }
+
+  private clearFallbackBgmTimer(): void {
+    if (this.bgmTimer !== null) {
+      clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    }
+  }
+
+  private startFallbackBgm(track: AreaType | 'star', hurry: boolean): void {
+    const normalized = track;
+    this.clearFallbackBgmTimer();
     this.bgmTrack = normalized;
     this.hurryUp = hurry;
     this.bgmStep = 0;
+    if (!this.bgmEnabled) return;
 
     const melodies: Record<string, number[]> = {
       normal: [659, 659, 0, 659, 0, 523, 659, 0, 784, 0, 0, 0, 392, 0, 0, 0],
@@ -532,10 +679,10 @@ class SoundManager {
   }
 
   public stopBgm(): void {
-    if (this.bgmTimer !== null) {
-      clearInterval(this.bgmTimer);
-      this.bgmTimer = null;
-    }
+    this.bgmPaused = false;
+    this.bgmRequestVersion += 1;
+    this.clearFallbackBgmTimer();
+    this.stopOriginalMusic();
     this.bgmTrack = null;
   }
 

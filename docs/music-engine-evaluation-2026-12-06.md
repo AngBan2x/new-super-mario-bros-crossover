@@ -172,7 +172,7 @@ El plano de datos usa un MessageChannel directo entre Worker y Worklet. Los Arra
 
 La frecuencia de muestreo se toma de `AudioContext.sampleRate` al inicializar el Worker; no se fija a 48 kHz, para no cambiar la velocidad de reproducción cuando el navegador crea un contexto a 44,1 kHz.
 
-**Límites deliberados del prototipo:** no elige canciones, no interpreta playlists, no implementa offsets NSF por consola ni hurry/star variants, no controla el ciclo de vida de las transiciones originales y todavía no está conectado a SoundManager. La API permite hacer crossfade entre dos slots ajustando sus ganancias, pero el controlador de transiciones debe reproducir la semántica de `SoundManager.as` antes de considerarse equivalente al original.
+**Estado posterior:** el catálogo, la resolución de playlists y el ciclo de vida de los slots ya están conectados a `SoundManager`; el estado actual y sus pruebas se documentan en [music-runtime-integration-2026-12-07.md](./music-runtime-integration-2026-12-07.md). La paridad auditiva en navegador continúa pendiente de validación manual.
 
 El módulo WASM y los bancos de música no se incluyen en el repositorio. La aplicación debe pasar URLs de los artefactos compilados al crear `GmeMusicEngine`. La ejecución en navegador real y las pruebas de underrun/latencia siguen pendientes; el build de Vite solo verifica empaquetado y TypeScript, no que AudioWorklet haya emitido sonido.
 
@@ -187,7 +187,7 @@ La lectura directa del código ActionScript aclara comportamientos que el motor 
 - `pauseBgm()` pausa el emulador activo y `resumeBgm()` reanuda la misma instancia. El prototipo añade pause/resume por ranura sin destruir el estado ni reiniciar la pista.
 - `MusicInfo.TRACK_OFFSET = -1`. El código del juego suma ese offset a `Song.track` antes de llamar a `gme_start_track`. La futura capa de playlists debe convertir el número de pista original a índice GME con `Math.max(0, track + TRACK_OFFSET)`; el motor WASM recibe índices GME cero-basados.
 - `GameMusicEmu.onSampleData()` renderiza y consulta `gme_track_ended()`. SoundManager usa `TRACK_END` para la pista especial de advertencia de tiempo agotado y luego espera `GAME_LOOP_END` para cambiar la música. El puente C expone ahora `track_ended` y `tell`; el Worker notifica una sola vez el final por pista y comunica la posición.
-- `Song.fadeStart` se aplica mediante `gme_set_fade` al iniciar la pista. El parámetro `fadeDur` del constructor de Song no se almacena en un campo ni tiene getter en el código consultado.
+- `Song.fadeStart` se conserva en el catálogo, pero no aparece consumido en el camino original `SoundManager.playMusic()` inspeccionado; por fidelidad no se pasa a `gme_set_fade`. El parámetro `fadeDur` del constructor de Song tampoco se almacena en un campo ni tiene getter en el código consultado.
 - Aunque `Song` almacena `loop` y expone getter, no se encontró consumo de `Song.loop` en el flujo actual de SoundManager/GameMusicEmu. No se debe inventar una semántica de repetición a partir de ese parámetro.
 
 Fuentes de implementación en el repositorio: `src/com/smbc/managers/SoundManager.as`, `src/com/gme/GameMusicEmu.as`, `src/com/explodingRabbit/cross/games/Game.as`, `src/com/explodingRabbit/cross/sound/Song.as` y `src/com/smbc/sound/MusicInfo.as`. Estos hallazgos proceden del código ActionScript del propio proyecto, no de suposiciones sobre libgme.
@@ -255,4 +255,4 @@ Resultado del catálogo actual:
 
 La suite incluye pruebas con fixtures y pruebas de integración contra el catálogo extraído (SMB NES normal/hurry/star y el override nocturno de SMB3). Las pruebas con datos reales se omiten si el usuario aún no ha generado los assets locales; el resto de la suite sigue ejecutándose en un checkout limpio.
 
-**Importante:** los bancos y el catálogo generados están bajo `public/assets/`, que permanece ignorado por Git intencionalmente. Un checkout nuevo necesita recibir el SWF original en `original/smbc-original-extracted.swf` y ejecutar `npm run audio:extract` antes de probar el reproductor en navegador. El motor todavía no está conectado a las llamadas de `SoundManager.setBgm()`; esta fase deja preparada y validada la resolución de canciones, no declara que el BGM ya esté reproduciéndose en el juego.
+**Importante:** los bancos y el catálogo generados están bajo `public/assets/`, que permanece ignorado por Git intencionalmente. Un checkout nuevo necesita recibir el SWF original en `original/smbc-original-extracted.swf` y ejecutar `npm run audio:extract` antes de probar el reproductor en navegador. La conexión al runtime se documenta en [music-runtime-integration-2026-12-07.md](./music-runtime-integration-2026-12-07.md). La validación de reproducción y selección en navegador continúa pendiente.
