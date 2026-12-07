@@ -10,7 +10,7 @@ Se conecta el catálogo generado desde los Embed y las playlists ActionScript al
 - La skin del mapa determina el juego que aporta el ThemeGroup.
 - Se resuelve MusicType desde el tipo de área, además de tema y set.
 - Se aplican las reglas catalogadas de playlist por tema/tipo, versiones HURRY y STAR, así como la herencia de playlists entre juegos.
-- Los identificadores de skin no reconocidos no se asignan a una banda sonora aproximada: la selección falla de forma explícita y se activa el fallback temporal de Web Audio.
+- Los identificadores de skin no reconocidos no se asignan a una banda sonora aproximada: la selección falla de forma explícita y se activa el fallback temporal de Web Audio. Los aliases explícitos también cubren SMB Atari, Mega Man V (GB) y Blaster Master: Enemy Below.
 
 ## Reproducción y transiciones
 

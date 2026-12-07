@@ -265,6 +265,9 @@ describe('original character and map music-game mapping', () => {
     }
     expect(resolveCharacterMusicGameClass(catalog, 'mario', 999)).toBeNull();
     expect(resolveMapMusicGameClass(catalog, 999)).toBeNull();
+    expect(resolveCharacterMusicGameClass(catalog, 'mario', 13)).toBe('GameSuperMarioBrosAtari');
+    expect(resolveCharacterMusicGameClass(catalog, 'megaman', 5)).toBe('GameMegaMan5Gb');
+    expect(resolveCharacterMusicGameClass(catalog, 'sophia', 3)).toBe('GameBlasterMasterEnemyBelow');
   });
 
   it.skipIf(!realCatalog)('maps every selectable map skin to its source game class', () => {
