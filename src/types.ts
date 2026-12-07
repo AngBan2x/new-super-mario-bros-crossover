@@ -123,6 +123,20 @@ export interface CharacterMeta {
   runSpeed: number;
   jumpPower: number;
   gravity: number;
+  /** Original character movement constants (stage pixels / second). */
+  acceleration?: number;
+  runAcceleration?: number;
+  groundFriction?: number;
+  skidFriction?: number;
+  crouchFriction?: number;
+  jumpSpeedNormal?: number;
+  jumpSpeedRun?: number;
+  jumpRunThreshold?: number;
+  maxFallSpeed?: number;
+  jumpHeightMin?: number;
+  jumpHeightNormal?: number;
+  jumpHeightRun?: number;
+  jumpCutFriction?: number;
 }
 
 export interface MapSkinSetDef {
@@ -243,12 +257,15 @@ export interface TileData {
   /** Remaining multi-coin timer in seconds (Brick.as: 6000ms from first hit). */
   multiCoinTimer?: number;
   multiCoinStarted?: boolean;
+  multiCoinLastHit?: boolean;
   hitCount?: number;
   bumpOffset?: number;
   bumpVel?: number;
   blasterCooldown?: number;
   broken?: boolean;
   used?: boolean;
+  usedBlockType?: string;
+  usedInvisible?: boolean;
   hidden?: boolean;
   revealed?: boolean;
 }
@@ -304,11 +321,14 @@ export interface MovingPlatform {
   vy: number;
   baseX: number;
   baseY: number;
+  /** Original XML cell anchor; platform.x/baseX are the rendered left edge. */
+  anchorX?: number;
   platformType: string;
   phase: number;
   falling: boolean;
   triggered: boolean;
   charOnPlat?: boolean;
+  charOnPlatform?: boolean;
   moved?: boolean;
   /** Paired Pully & PullyRope fields from Platform.as */
   partnerId?: string;
@@ -319,6 +339,12 @@ export interface MovingPlatform {
   ropeX?: number;
   ropeTopY?: number;
   ropeHeight?: number;
+  pulleyLink?: boolean;
+  pulleyPartnerId?: string;
+  pulleyYMin?: number;
+  pulleyYMid?: number;
+  pulleyYMax?: number;
+  pulleyLoc?: 'top' | 'mid' | 'bottom';
 }
 
 export interface SpringEntity {
@@ -344,6 +370,11 @@ export interface VineEntity {
   dest?: string;
   pipeNum?: number;
   fromBottom?: boolean;
+  autoClimb?: boolean;
+  autoClimbStarted?: boolean;
+  yStart?: number;
+  vineDest?: string;
+  vineExitNumber?: number;
 }
 
 export interface FireBarEntity {
@@ -379,14 +410,52 @@ export interface HeroEntity {
   onGround: boolean;
   inWater: boolean;
   crouching: boolean;
+  /** Mario/Luigi keep their crouch pose and low hitbox during a crouch jump. */
+  crouchJump?: boolean;
+  /** Original Character.screenScrollPosOffset, applied only to camera threshold checks. */
+  screenScrollPosOffset?: number;
+  /** Original Sophia.scrollDist, used to ease camera offset between surface changes. */
+  screenScrollDist?: number;
+  /** Final transform applied when Sophia's original wall-transfer timer completes. */
+  sophiaWallTransition?: {
+    orientation: 'floor' | 'left-wall' | 'ceiling' | 'right-wall';
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    reverseScaleX: boolean;
+    frameIndex: number;
+    platformId?: string;
+    platformX?: number;
+    platformY?: number;
+  };
+  sophiaWallTransitionFrameIndex?: number;
+  sophiaWallTransitionActive?: boolean;
+  sophiaDirectionSyncPending?: boolean;
+  sophiaWallTransitionScrollIncrement?: number;
+  sophiaWallTransitionFramesRemaining?: number;
+  sophiaWallTransitionElapsed?: number;
+  sophiaOrientation?: 'floor' | 'left-wall' | 'ceiling' | 'right-wall';
+  sophiaViewedUpgrades?: string[];
+  sophiaVertical?: boolean;
+  sophiaReverseScaleX?: boolean;
+  sophiaScaleX?: 1 | -1;
+  sophiaSupport?: 'none' | 'floor' | 'left-wall' | 'ceiling' | 'right-wall';
   morphBall: boolean;
   climbingVine: boolean;
   activeVineId?: string;
+  vineHidden?: boolean;
+  vineId?: string;
+  vineExitPending?: boolean;
+  vineAutoClimb?: boolean;
   wallClinging: boolean;
   wallSide: -1 | 0 | 1;
   /** Sophia wall/ceiling rotation in degrees (0=floor, 90=leftWall, -90=rightWall, 180=ceiling). */
   wallRotation: 0 | 90 | -90 | 180;
   onPlatform: boolean;
+  standingPlatformId?: string;
+  standingPlatformX?: number;
+  standingPlatformY?: number;
   jumpsRemaining: number;
   maxJumps: number;
   powerTier: 0 | 1 | 2; // 0=base/small, 1=super/mushroom, 2=fire/varia/powered
@@ -397,6 +466,9 @@ export interface HeroEntity {
   wingTimer: number;
   hammerTimer: number;
   hammerFrame?: 'above' | 'side';
+  hammerWeaponTimer?: number;
+  hammerWeaponFrameTimer?: number;
+  hammerWeaponPose?: 'above' | 'side';
   attackTimer: number;
   attackCooldown: number;
   attackStep: number;
@@ -407,9 +479,30 @@ export interface HeroEntity {
   slideTimer: number;
   hoverFuel: number;
   maxHoverFuel: number;
+  sophiaHovering?: boolean;
+  sophiaHoverEngaged?: boolean;
+  sophiaHoverTransitionTimer?: number;
+  sophiaHoverExitTimer?: number;
+  sophiaHoverFlameTimer?: number;
+  sophiaHoverFlameFrame?: 'big' | 'small';
+  sophiaJumpReleased?: boolean;
+  sophiaWheelTimer?: number;
+  sophiaBaseBounceTimer?: number;
+  sophiaBaseBounceOffsetY?: 0 | 2;
+  sophiaBaseBounceActive?: boolean;
+  sophiaLandingBounceTimer?: number;
+  sophiaLandingBouncePose?: boolean;
+  sophiaTurnTimer?: number;
+  sophiaJumpStartTimer?: number;
+  sophiaAimUpProgress?: number;
+  sophiaAimPoseTimer?: number;
+  sophiaHoverDrainTimer?: number;
+  sophiaHoverRechargeTimer?: number;
   /** Generic weapon/ammo resource (hearts, missiles, energy, ninjitsu). */
   ammo: number;
   maxAmmo: number;
+  sophiaMissileAmmo?: number;
+  sophiaHomingMissileAmmo?: number;
   /** Per-weapon energy bars (Mega Man / Bass MAX_WPN_ENGY = 112). */
   weaponEnergy: Record<string, number>;
   subWeapon: SubWeaponId;
@@ -419,6 +512,11 @@ export interface HeroEntity {
   animTimer: number;
   walkFrame: number;
   jumpSpinTimer: number;
+  jumpRise?: boolean;
+  sophiaJumpTargetX?: number;
+  jumpTargetY?: number;
+  jumpMinY?: number;
+  jumpReleased?: boolean;
   dead: boolean;
   deathTimer: number;
   /** Pipe transition animation state. */
@@ -431,10 +529,22 @@ export interface HeroEntity {
   };
   /** Flagpole slide & castle walk state. */
   goalState?: {
-    phase: 'sliding' | 'walking' | 'counting' | 'entering' | 'bridge_break' | 'done';
+    phase: 'sliding' | 'flag_delay' | 'walking' | 'counting' | 'entering' | 'bridge_break' | 'time_bonus' | 'celebrating' | 'done';
     timer: number;
     flagY: number;
     tickAccum?: number;
+    fireworkPositions?: Array<{ x: number; y: number }>;
+    fireworkIndex?: number;
+    fireworkTimer?: number;
+    fireworksFinished?: boolean;
+    celebrationDuration?: number;
+    timeBonusRemaining?: number;
+    timeBonusAccumulator?: number;
+    fireworkDigit?: number;
+    winMusicDelay?: number;
+    winMusicRemaining?: number;
+    waitForWinMusic?: boolean;
+    fireworkTargetX?: number;
   };
   /** Link / Simon / Samus / Bill / MegaMan / Sophia state extras. */
   shieldActive?: boolean;
@@ -504,12 +614,15 @@ export interface EnemyEntity {
   baseY: number;
   winged: boolean;
   gravityAffected: boolean;
+  gravity?: number;
+  angry?: boolean;
   shellSpeed: number;
   shootTimer: number;
   jumpTimer: number;
   /** Bowser/SpikeTop/Piranha/Special AI metadata */
   armored: boolean;
   fireImmune: boolean;
+  behindGround?: boolean;
   upsideDown?: boolean;
   bowserType?: 'Fireball' | 'FireballHammer' | 'Hammer';
   poorBowserFighter?: boolean;
@@ -547,6 +660,13 @@ export interface ProjectileEntity {
   pierceCount?: number;
   hitIds?: string[];
   color?: string;
+  /** Sophia missile steering metadata. */
+  missileAxis?: 'x' | 'y';
+  missileDirection?: -1 | 1;
+  missileSpeed?: number;
+  targetEnemyId?: string;
+  inactiveTimer?: number;
+  rotationDeg?: number;
 }
 
 export interface PickupEntity {
@@ -561,9 +681,13 @@ export interface PickupEntity {
   height: number;
   emergeTimer: number;
   emergeStartY: number;
+  emergeDelay?: number;
+  emergeDuration?: number;
   bounces: boolean;
   gravityScale: number;
   age: number;
+  fadeAt?: number;
+  expiresAt?: number;
   collected: boolean;
   rushState?: 'fall' | 'land' | 'wait' | 'spring' | 'exit';
   rushTimer?: number;
@@ -571,7 +695,7 @@ export interface PickupEntity {
 
 export interface EffectEntity {
   id: string;
-  kind: 'text' | 'brick' | 'spark' | 'explosion' | 'fireball_pop' | 'coin_pop' | 'firework' | 'star_burst' | 'slash_arc';
+  kind: 'text' | 'brick' | 'spark' | 'explosion' | 'fireball_pop' | 'coin_pop' | 'firework' | 'star_burst' | 'slash_arc' | 'sophia_explosion';
   x: number;
   y: number;
   vx: number;
@@ -581,6 +705,16 @@ export interface EffectEntity {
   text?: string;
   color?: string;
   scale?: number;
+  scoreY?: number;
+  destroyOffScreen?: boolean;
+  explodedAt?: number;
+  explosionX?: number;
+  explosionY?: number;
+  sophiaExplosionType?: 'bullet' | 'enemy' | 'player';
+  frameStart?: number;
+  frameEnd?: number;
+  /** Sophia ammo generated after the enemy-death clip reaches its terminal frame. */
+  pendingPickup?: PickupEntity;
 }
 
 export type GameModeOption = 'standard' | 'single_char' | 'random_char' | 'survival';
@@ -685,6 +819,7 @@ export interface GameSettingsState {
   classicSpecialInput: boolean;
   classicDamageResponse: ClassicDamageResponseOption;
   classicWeapons: ClassicWeaponsConfig;
+  sophiaWeapon?: 'triple_missile' | 'sophia_missile' | 'homing_missile';
   initialLivesCount: 1 | 3 | 5 | 10 | 99;
   attackStrength: AttackStrengthOption;
   enemySpeed: EnemySpeedOption;
@@ -722,6 +857,18 @@ export interface GameState {
   cameraX: number;
   cameraY: number;
   minCameraX: number;
+  cameraDisabled?: boolean;
+  cameraScrollsLeft?: boolean;
+  cameraForceScrollLeft?: boolean;
+  cameraPlayerUncentered?: boolean;
+  cameraRightScrollOverride?: number;
+  cameraLeftScrollOverride?: number;
+  cameraLeftScrollPosition?: number;
+  cameraRightScrollPosition?: number;
+  cameraForceShiftToPlayer?: boolean;
+  cameraKeepPlayerOnRight?: boolean;
+  cameraAutoScroll?: boolean;
+  cameraAutoScrollSpeed?: number;
   worldWidth: number;
   worldHeight: number;
   rows: number;
@@ -752,6 +899,11 @@ export interface GameState {
     x: number;
     y: number;
     castleFlagY?: number;
+  } | null;
+  castleFlag?: {
+    x: number;
+    y: number;
+    endY: number;
   } | null;
   checkpoint: {
     col: number;
