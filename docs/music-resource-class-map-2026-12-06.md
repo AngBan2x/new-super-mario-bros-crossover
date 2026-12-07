@@ -12,16 +12,18 @@ Se cruzó el inventario de `DefineBinaryData` con el tag SWF `SymbolClass` del S
 
 El inventario íntegro, con CharacterID, clase, formato, tamaño, exportaciones y SHA-256, está en [`audio-binary-symbol-inventory-2026-12-06.json`](./audio-binary-symbol-inventory-2026-12-06.json). No se han renombrado ni reescrito los datos originales.
 
-## Relación con MusicInfo y playlists
+## Relación con MusicInfo y playlists: advertencia sobre código comentado
 
-La lectura estática de `src/com/smbc/sound/MusicInfo.as` encontró:
+La primera cuenta lexical del archivo `src/com/smbc/sound/MusicInfo.as` mezclaba código activo con dos grandes bloques de comentarios. Tras retirar comentarios de bloque y revisar las directivas línea a línea, el resultado correcto es:
 
-- 161 directivas `Embed` en el archivo (incluye declaraciones comentadas y ejemplos heredados).
-- 116 asignaciones a `SONG_DCT`.
-- 228 declaraciones de playlists `public static const ...:Array`.
-- Las playlists combinan clases de bancos de distintos formatos y definen índice de pista, volumen, desplazamiento de inicio y, en ciertos casos, variantes por consola/personaje. La asociación final se resuelve mediante `getArr()` y las constantes de playlist.
+- El archivo contiene 161 apariciones de `Embed` en bruto, pero solo **4 directivas Embed activas**: `NinjaGaiden2.nsf`, `NinjaGaiden3.nsf`, `MegaMan4.nsf` y `MegaMan5.nsf`. Una quinta aparición corresponde a un ejemplo `.ogg` comentado.
+- Hay 116 apariciones de `SONG_DCT` en bruto, pero solo una referencia activa al diccionario (`SONG_DCT[str]` dentro de `getArr()`). Las asignaciones que lo llenaban pertenecen a un bloque comentado.
+- Hay 228 declaraciones `public static const ...:Array` en bruto; al excluir comentarios quedan **153 arrays activos**, de los cuales 149 son definiciones `SFX_*` y solo 4 no llevan ese prefijo. Por tanto, 228 no es el número de playlists musicales activas.
+- Una gran parte de la antigua definición de música y de sus playlists está comentada en este archivo. No se debe usar ese bloque histórico como fuente directa de las playlists de la build 4.0.
 
-Los recuentos son estáticos del archivo fuente, no equivalen a 228 pistas únicas ni a 116 archivos de música. Los recursos de música están en clases distribuidas por los paquetes de juegos; no todos se declaran como Embed dentro de MusicInfo.
+El SWF demuestra que los blobs musicales están empaquetados como clases `Game{Juego}_{Pista}Data` en el paquete de cada juego, además de clases bajo `MusicInfo`. La fuente efectiva de playlists es `Game*.as`: `Game.as` implementa `addSong()`, `addToTypePlayList()`, `addToThemePlayList()` y `addHurryVersionOfSong()`, y cada juego declara sus bancos, canciones y reglas. Se añadió `scripts/inventory_as_music.py` y su salida versionada `docs/actionscript-music-inventory-2026-12-06.json` para registrar ese vínculo.
+
+La extracción estática, tras quitar comentarios, cubre 79 clases de juego, 438 Embed activos, 1.601 canciones `addSong`, 1.672 asignaciones de playlist por tipo, 76 asignaciones temáticas y 55 asociaciones de versiones rápidas. Se compararon los candidatos de clase con los símbolos del SWF; cinco candidatos no encontraron coincidencia directa: `GameArkistasRing_Nsf`, `GameGradius2_Nsfe`, `GameSuperMarioBros_Nsf`, `GameSuperMarioBrosAtari_Nsf` y `GameSuperMarioWorld_KingBowserFastData`. `GameMegaMan4` sí se enlazó con el alias de clase existente `MusicInfo_MegaMan4Nsf`. Las cinco discrepancias requieren cotejar versiones del código y SWF antes de concluir que esos bancos faltan del juego; el JSON conserva las rutas originales para rastrearlas.
 
 ## Contrato de reproducción original
 
