@@ -64,10 +64,10 @@ Se midieron dos emuladores activos simultáneamente (SPC + NSF) como prueba de e
 
 | Bloque | Tiempo disponible | Media | P95 | Máximo observado |
 |---:|---:|---:|---:|---:|
-| 128 frames | 2,667 ms | 0,0173 ms | 0,1980 ms | 0,5964 ms |
-| 512 frames | 10,667 ms | 0,0668 ms | 0,2604 ms | 0,4655 ms |
-| 1.024 frames | 21,333 ms | 0,1222 ms | 0,2811 ms | 0,7074 ms |
-| 2.048 frames | 42,667 ms | 0,2407 ms | 0,5383 ms | 1,1656 ms |
+| 128 frames | 2,667 ms | 0,0178 ms | 0,1983 ms | 0,7162 ms |
+| 512 frames | 10,667 ms | 0,0616 ms | 0,2533 ms | 0,4955 ms |
+| 1.024 frames | 21,333 ms | 0,1214 ms | 0,2781 ms | 0,9468 ms |
+| 2.048 frames | 42,667 ms | 0,2451 ms | 0,5394 ms | 1,2400 ms |
 
 Son mediciones de ejecución WASM en Node.js, no de un AudioWorklet real. Incluyen ruido del proceso anfitrión y no incluyen aún el coste de mezcla final y conversión PCM16 → Float32. Los máximos aislados muestran por qué no conviene depender del plazo de 2,667 ms del callback de audio aunque las medias sean pequeñas.
 
@@ -193,3 +193,27 @@ La lectura directa del código ActionScript aclara comportamientos que el motor 
 Fuentes de implementación en el repositorio: `src/com/smbc/managers/SoundManager.as`, `src/com/gme/GameMusicEmu.as`, `src/com/explodingRabbit/cross/games/Game.as`, `src/com/explodingRabbit/cross/sound/Song.as` y `src/com/smbc/sound/MusicInfo.as`. Estos hallazgos proceden del código ActionScript del propio proyecto, no de suposiciones sobre libgme.
 
 El contrato C del prototipo ahora incluye `smbc_gme_track_ended` y `smbc_gme_tell`. El Worker emite `track-ended` una vez por pista y soporta pausa/reanudación por ranura sin destruir el emulador. La capa TypeScript expone `pause`, `resume` y el callback `onTrackEnd`. El inicio de pista negativo se normaliza a índice cero, como hace `GameMusicEmu.startTrack()` original.
+
+## Prueba de integración del Worker con WASM real
+
+Se añadió `scripts/audio/test-gme-worker.mjs`, que ejecuta el Worker real en un Node Worker Thread, carga el módulo WASM compilado, conecta un MessageChannel y procesa recursos SPC + NSF. Resultado de la ejecución actual:
+
+- Dos bancos cargados en ranuras independientes.
+- PCM simultáneo: energía absoluta acumulada 1.487.105 (no silencio).
+- Pausa de ambas ranuras: energía 0.
+- Reanudación de SPC: energía 897.723.
+- Se verificó la devolución y reutilización de ArrayBuffers transferidos.
+- Se ejecutaron start, pause, resume, seek y fade con confirmación de comando.
+
+La prueba detectó una diferencia importante de inicialización: el código original no llama a `startTrack()` para SPC. En libgme upstream 0.6.6, `gme_open_data()` deja el SPC sin salida PCM hasta iniciar la pista cero. El puente C realiza esa inicialización al cargar el SPC, de modo que el contrato de alto nivel sigue sin emitir un `startTrack()` para ese formato. La salida PCM se verificó antes/después de este ajuste; no se debe confundir esta compatibilidad técnica con una comparación auditiva final frente al Flash original.
+
+Comando reproducible, después de extraer el banco y compilar el módulo:
+
+```bash
+node scripts/audio/test-gme-worker.mjs \
+  /path/to/smbc-gme.js \
+  /path/to/smbc-gme.wasm \
+  /path/to/extracted-music-bank
+```
+
+El test automatiza el Worker y el canal PCM, pero no sustituye AudioWorklet en un navegador. Chromium headless del Codespace no puede arrancar por dependencias de sistema ausentes (ATK, CUPS, ALSA, GBM y X11); el entorno no permite instalar paquetes de sistema con privilegios. La prueba de navegador real queda pendiente.

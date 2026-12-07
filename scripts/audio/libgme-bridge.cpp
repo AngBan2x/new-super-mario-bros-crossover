@@ -3,6 +3,7 @@
  * The libgme source remains an external, pinned LGPL-2.1 dependency.
  */
 #include <stdint.h>
+#include <cstring>
 #include "gme.h"
 
 static const char* last_error = 0;
@@ -11,7 +12,18 @@ extern "C" {
 Music_Emu* smbc_gme_create(const void* data, int size, int sample_rate) {
   Music_Emu* emulator = 0;
   last_error = gme_open_data(data, size, &emulator, sample_rate);
-  return last_error ? 0 : emulator;
+  if (last_error) return 0;
+
+  // The original Flash gme_play_float path starts SPC playback during its first render.
+  // Upstream gme_open_data leaves SPC silent until track zero is explicitly started.
+  if (size >= 4 && std::memcmp(data, "SNES", 4) == 0) {
+    last_error = gme_start_track(emulator, 0);
+    if (last_error) {
+      gme_delete(emulator);
+      return 0;
+    }
+  }
+  return emulator;
 }
 
 const char* smbc_gme_last_error() {

@@ -48,7 +48,9 @@ for (const file of files) {
     const count = Module._smbc_gme_track_count(handle);
     if (count < 1) throw new Error('No tracks reported');
     totalTracks += count;
-    let error = Module._smbc_gme_start_track(handle, count - 1);
+    let error = file.toLowerCase().endsWith('.spc')
+      ? 0
+      : Module._smbc_gme_start_track(handle, count - 1);
     if (!error) error = Module._smbc_gme_seek(handle, 250);
     Module._smbc_gme_set_fade(handle, 1500);
     if (!error) error = Module._smbc_gme_render(handle, 512, output);

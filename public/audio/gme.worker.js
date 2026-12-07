@@ -45,6 +45,8 @@ function loadSlot({ slot, bytes, requestId }) {
   const handle = moduleInstance._smbc_gme_create(input, bytes.byteLength, outputSampleRate);
   moduleInstance._free(input);
   if (!handle) throw new Error(messageError(moduleInstance._smbc_gme_last_error()) || 'Unsupported music data');
+  const signature = new TextDecoder().decode(new Uint8Array(bytes, 0, Math.min(4, bytes.byteLength)));
+  const format = signature === 'SNES' ? 'SPC' : 'GME';
   const tracks = moduleInstance._smbc_gme_track_count(handle);
   if (tracks < 1) {
     moduleInstance._smbc_gme_destroy(handle);
@@ -53,6 +55,7 @@ function loadSlot({ slot, bytes, requestId }) {
   slots.set(slot, {
     handle,
     tracks,
+    format,
     gain: 1,
     paused: false,
     trackEnded: false,
@@ -75,7 +78,10 @@ function runAudioCommand(message) {
   let error = 0;
   switch (message.type) {
     case 'start':
-      error = moduleInstance._smbc_gme_start_track(current.handle, message.track ?? 0);
+      // The original SoundManager does not call gme_start_track for SPC files.
+      if (current.format !== 'SPC') {
+        error = moduleInstance._smbc_gme_start_track(current.handle, message.track ?? 0);
+      }
       current.trackEnded = false;
       current.paused = false;
       break;
@@ -166,6 +172,11 @@ self.onmessage = async ({ data }) => {
       masterGain = Math.max(0, Math.min(1, data.gain));
     } else {
       runAudioCommand(data);
+      sendControl('command-complete', {
+        command: data.type,
+        slot: data.slot,
+        requestId: data.requestId,
+      });
     }
   } catch (error) {
     sendControl('error', { error: String(error), requestId: data.requestId });
