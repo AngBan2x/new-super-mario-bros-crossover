@@ -255,6 +255,22 @@ export function getUpgradeIconClipLabel(upgrade: string, subWeapon: SubWeaponId)
   return map[upgrade] ?? map[subWeapon] ?? null;
 }
 
+export const SOPHIA_UPGRADE_ICON_ORDER = [
+  ['UPG_missile', 'missile'],
+  ['UPG_homingMissile', 'homingMissile'],
+  ['UPG_crusher', 'crusher'],
+  ['UPG_hover', 'hover'],
+  ['UPG_wallClimb', 'wallClimb'],
+  ['UPG_ceilingClimb', 'ceilingClimb'],
+] as const;
+
+/** Sophia.ICON_ORDER_ARR from the original HUD, filtered to collected upgrades. */
+export function getSophiaUpgradeIconFrames(upgrades: readonly string[]): string[] {
+  return SOPHIA_UPGRADE_ICON_ORDER
+    .filter(([upgrade]) => upgrades.includes(upgrade))
+    .map(([, frame]) => frame);
+}
+
 function getInterfaceSheet(interfaceSkin: number, gameBoyFilter: boolean): HTMLImageElement | HTMLCanvasElement | null {
   assets.preloadInterfaceSkin(interfaceSkin);
   return assets.getStyledSheet({
@@ -1358,6 +1374,8 @@ export function drawTopScreenTextHud(
     ammo: number;
     upgrades: string[];
     weaponEnergy?: number;
+    sophiaMissileAmmo?: number;
+    sophiaHomingMissileAmmo?: number;
     hoverFuel?: number;
     maxHoverFuel?: number;
     bowserHp?: number;
@@ -1504,33 +1522,54 @@ export function drawTopScreenTextHud(
 
   // Upgrade icons row (`UPG_ICONS_START_PNT = (70, 48)`, spaced 16px)
   if (settings.powerupMode !== 'classic') {
-    const shownLabels = new Set<string>();
-    let ux = 70;
-    for (const u of opts.upgrades) {
-      const label = getUpgradeIconClipLabel(u, opts.subWeapon);
-      if (!label || shownLabels.has(label)) continue;
-      shownLabels.add(label);
-      assets.drawClipFrame(ctx, iconClip, label, ux, 48, {
-        charId,
-        charSkin,
-        mapSkin,
-        enemySkin: mapSkin,
-        interfaceSkin,
-        themeNum: 1,
-        setNum: 1,
-        gameBoyFilter: gb,
+    if (charId === 'sophia') {
+      const upgradeFrames = getSophiaUpgradeIconFrames(opts.upgrades);
+      upgradeFrames.forEach((frame, index) => {
+        assets.drawClipFrame(ctx, 'SophiaIcon', frame, 70 + index * 16, 48, {
+          charId,
+          charSkin,
+          charVariantCol: 0,
+          mapSkin,
+          enemySkin: mapSkin,
+          interfaceSkin,
+          themeNum: 1,
+          setNum: 1,
+          gameBoyFilter: gb,
+        });
       });
-      ux += 16;
-      if (ux > 240) break;
+    } else {
+      const shownLabels = new Set<string>();
+      let ux = 70;
+      for (const u of opts.upgrades) {
+        const label = getUpgradeIconClipLabel(u, opts.subWeapon);
+        if (!label || shownLabels.has(label)) continue;
+        shownLabels.add(label);
+        assets.drawClipFrame(ctx, iconClip, label, ux, 48, {
+          charId,
+          charSkin,
+          mapSkin,
+          enemySkin: mapSkin,
+          interfaceSkin,
+          themeNum: 1,
+          setNum: 1,
+          gameBoyFilter: gb,
+        });
+        ux += 16;
+        if (ux > 240) break;
+      }
     }
   }
 
   // Ammo / subweapon icon + count
+  const isSophiaMissileWeapon =
+    charId === 'sophia' &&
+    (opts.subWeapon === 'sophia_missile' || opts.subWeapon === 'homing_missile');
   const showAmmo =
     charId === 'simon' ||
     charId === 'ryu' ||
     (charId === 'link' && opts.subWeapon !== 'none') ||
     (charId === 'samus' && opts.subWeapon === 'missile') ||
+    isSophiaMissileWeapon ||
     ((charId === 'megaman' || charId === 'bass') && opts.subWeapon !== 'none');
   if (showAmmo) {
     const ammoLab = getUpgradeIconClipLabel('', opts.subWeapon);
@@ -1538,6 +1577,7 @@ export function drawTopScreenTextHud(
       assets.drawClipFrame(ctx, iconClip, ammoLab, 6, 70, {
         charId,
         charSkin,
+        charVariantCol: charId === 'sophia' ? 0 : undefined,
         mapSkin,
         enemySkin: mapSkin,
         interfaceSkin,
@@ -1547,7 +1587,13 @@ export function drawTopScreenTextHud(
       });
     }
     if (charId !== 'megaman' && charId !== 'bass') {
-      const ammoVal = settings.cheats.infiniteAmmo ? 99 : Math.max(0, opts.ammo);
+      const rawAmmo =
+        charId === 'sophia'
+          ? opts.subWeapon === 'sophia_missile'
+            ? (opts.sophiaMissileAmmo ?? 0)
+            : (opts.sophiaHomingMissileAmmo ?? 0)
+          : opts.ammo;
+      const ammoVal = settings.cheats.infiniteAmmo ? 99 : Math.max(0, rawAmmo);
       drawBitmapText(ctx, {
         text: `*${String(ammoVal).padStart(2, '0')}`,
         x: 20,
@@ -1565,22 +1611,6 @@ export function drawTopScreenTextHud(
     const ratio = Math.max(0, Math.min(1, opts.weaponEnergy / 112));
     const frameIdx = Math.round((1 - ratio) * 28);
     assets.drawClipFrame(ctx, 'MegaManEnergyBar', frameIdx, 20, 74, {
-      charId,
-      charSkin,
-      mapSkin,
-      enemySkin: mapSkin,
-      interfaceSkin,
-      themeNum: 1,
-      setNum: 1,
-      gameBoyFilter: gb,
-    });
-  }
-
-  // Sophia Hover Bar
-  if (charId === 'sophia' && opts.maxHoverFuel && opts.maxHoverFuel > 0) {
-    const ratio = Math.max(0, Math.min(1, (opts.hoverFuel ?? 0) / opts.maxHoverFuel));
-    const frameIdx = Math.round((1 - ratio) * 8);
-    assets.drawClipFrame(ctx, 'SophiaHoverBar', frameIdx, 34, 72, {
       charId,
       charSkin,
       mapSkin,

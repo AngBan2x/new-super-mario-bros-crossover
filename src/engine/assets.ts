@@ -24,6 +24,8 @@ export interface SpriteLayer {
   scaleX: number;
   scaleY: number;
   rotation: number;
+  /** `bounds` means x/y are the transformed AABB top-left; `matrix` means translation. */
+  transformOrigin?: 'bounds' | 'matrix';
 }
 
 export interface SubClipRef {
@@ -48,6 +50,47 @@ export interface SpriteFrame {
 export interface SpriteClipDef {
   labels: Record<string, number>;
   frames: SpriteFrame[];
+}
+
+/** Draw one Flash bitmap layer using its actual translate/rotate/scale matrix. */
+export function drawSpriteLayer(
+  ctx: CanvasRenderingContext2D,
+  sheet: CanvasImageSource,
+  uv: [number, number, number, number],
+  layer: SpriteLayer
+): void {
+  const [sourceX, sourceY, width, height] = uv;
+  const scaleX = layer.scaleX ?? 1;
+  const scaleY = layer.scaleY ?? 1;
+  if (layer.rotation || scaleX !== 1 || scaleY !== 1) {
+    const drawWidth = width * 2;
+    const drawHeight = height * 2;
+    const radians = (layer.rotation * Math.PI) / 180;
+    ctx.save();
+    if (layer.transformOrigin === 'bounds') {
+      const absCos = Math.abs(Math.cos(radians));
+      const absSin = Math.abs(Math.sin(radians));
+      const boundsWidth = absCos * drawWidth * Math.abs(scaleX) + absSin * drawHeight * Math.abs(scaleY);
+      const boundsHeight = absSin * drawWidth * Math.abs(scaleX) + absCos * drawHeight * Math.abs(scaleY);
+      // SkinMask layers store the transformed AABB top-left, not matrix tx/ty.
+      ctx.translate(
+        Math.round((layer.x + boundsWidth / 2) * 100) / 100,
+        Math.round((layer.y + boundsHeight / 2) * 100) / 100
+      );
+      if (layer.rotation) ctx.rotate(radians);
+      if (scaleX !== 1 || scaleY !== 1) ctx.scale(scaleX, scaleY);
+      ctx.drawImage(sheet, sourceX, sourceY, width, height, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
+    } else {
+      // Direct bitmap placements store the actual matrix translation.
+      ctx.translate(layer.x, layer.y);
+      if (layer.rotation) ctx.rotate(radians);
+      if (scaleX !== 1 || scaleY !== 1) ctx.scale(scaleX, scaleY);
+      ctx.drawImage(sheet, sourceX, sourceY, width, height, 0, 0, drawWidth, drawHeight);
+    }
+    ctx.restore();
+    return;
+  }
+  ctx.drawImage(sheet, sourceX, sourceY, width, height, Math.round(layer.x), Math.round(layer.y), width * 2, height * 2);
 }
 
 export interface ModMetadata {
@@ -168,6 +211,10 @@ export function resolveVisibleLayersForClip(
 } {
   const hiddenLayers = new Set<string>();
   const hiddenSubClips = new Set<string>();
+  // CustomMovieClip.as assigns SkinMask as a DisplayObject.mask; Flash never
+  // renders the mask object itself. Keep the mask-only subclip out of the canvas.
+  hiddenSubClips.add('SkinMask');
+  hiddenSubClips.add('HRect');
   const label = frameLabel || '';
 
   if (clipName === 'Mario' || clipName === 'Luigi') {
@@ -772,7 +819,10 @@ class AssetRegistry {
       themeNum: number;
       setNum: number;
       gameBoyFilter?: boolean;
+      themeTileOffset?: boolean;
       overrideSubClipFrames?: Record<string, string | number>;
+      overrideSubClipOffsets?: Record<string, { x?: number; y?: number }>;
+      overrideSubClipRotations?: Record<string, number>;
       hiddenSubClips?: string[];
       hasFeather?: boolean;
       swordExtension?: boolean;
@@ -801,10 +851,12 @@ class AssetRegistry {
 
     ctx.save();
     ctx.translate(Math.round(worldX), Math.round(worldY));
+    // Flash composes a DisplayObject transform as translate * rotate * scale.
+    // Canvas calls post-multiply, so rotation must be applied before scale.
+    if (opts.rotationDeg) ctx.rotate((opts.rotationDeg * Math.PI) / 180);
     const sx = (opts.facing ?? 1) * (opts.scaleX ?? 1);
     const sy = opts.scaleY ?? 1;
     if (sx !== 1 || sy !== 1) ctx.scale(sx, sy);
-    if (opts.rotationDeg) ctx.rotate((opts.rotationDeg * Math.PI) / 180);
     if (opts.alpha !== undefined && opts.alpha < 1) ctx.globalAlpha *= opts.alpha;
 
     let drewAny = false;
@@ -830,22 +882,23 @@ class AssetRegistry {
       const sheetW = sheet instanceof HTMLImageElement ? sheet.naturalWidth : sheet.width;
       const sheetH = sheet instanceof HTMLImageElement ? sheet.naturalHeight : sheet.height;
 
-      const [ux, uy, uw, uh] = layer.uv;
+      let [ux, uy, uw, uh] = layer.uv;
+
+      // For GroundTheme / SceneryTheme (cid 163), apply theme offset inside theme_NNN.png when within theme 1
+      if (opts.themeTileOffset && layer.bmpCid === 163 && opts.themeNum > 1) {
+        const colIdx = (opts.themeNum - 1) % 4;
+        const rowIdx = Math.floor((opts.themeNum - 1) / 4);
+        const candX = ux + colIdx * 221;
+        const candY = uy + rowIdx * 238;
+        if (candX + uw <= sheetW && candY + uh <= sheetH) {
+          ux = candX;
+          uy = candY;
+        }
+      }
 
       if (ux < 0 || uy < 0 || ux + uw > sheetW || uy + uh > sheetH) continue;
 
-      const dw = uw * 2 * (layer.scaleX ?? 1);
-      const dh = uh * 2 * (layer.scaleY ?? 1);
-
-      if (layer.rotation) {
-        ctx.save();
-        ctx.translate(layer.x, layer.y);
-        ctx.rotate((layer.rotation * Math.PI) / 180);
-        ctx.drawImage(sheet, ux, uy, uw, uh, 0, 0, dw, dh);
-        ctx.restore();
-      } else {
-        ctx.drawImage(sheet, ux, uy, uw, uh, Math.round(layer.x), Math.round(layer.y), dw, dh);
-      }
+      drawSpriteLayer(ctx, sheet, [ux, uy, uw, uh], layer);
       drewAny = true;
     }
 
@@ -855,13 +908,17 @@ class AssetRegistry {
         continue;
       }
       const targetFrame = opts.overrideSubClipFrames?.[sc.clip] ?? opts.overrideSubClipFrames?.[sc.name || ''] ?? 0;
-      const ok = this.drawClipFrame(ctx, sc.clip, targetFrame, sc.x, sc.y, {
+      const offset = opts.overrideSubClipOffsets?.[sc.clip] ?? opts.overrideSubClipOffsets?.[sc.name || ''];
+      const rotation = opts.overrideSubClipRotations?.[sc.clip] ?? opts.overrideSubClipRotations?.[sc.name || ''] ?? sc.rotation;
+      const ok = this.drawClipFrame(ctx, sc.clip, targetFrame, sc.x + (offset?.x ?? 0), sc.y + (offset?.y ?? 0), {
         ...opts,
+        overrideSubClipOffsets: undefined,
+        overrideSubClipRotations: undefined,
         hiddenSubClips: undefined, // parent visibility set does not hide child internal layers
         facing: 1, // parent already flipped
         scaleX: sc.scaleX,
         scaleY: sc.scaleY,
-        rotationDeg: sc.rotation,
+        rotationDeg: rotation,
       });
       if (ok) drewAny = true;
     }

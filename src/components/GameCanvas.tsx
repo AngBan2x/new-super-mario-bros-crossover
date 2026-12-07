@@ -26,7 +26,7 @@ import { buildGameStateFromParsedLevel } from '../engine/levels';
 import { resolveEffectiveAudioVolumes, ScreenRoute } from '../engine/menuState';
 import { updatePlayerPhysics } from '../engine/physics';
 import { renderGame } from '../engine/renderer';
-import { updateGameState } from '../engine/state';
+import { updateGameState, updateLevelClearPresentation } from '../engine/state';
 import {
   ActionMappings,
   CampaignId,
@@ -496,18 +496,26 @@ export default function GameCanvas({
       }
     };
 
-    const blur = () => {
+    const clearPressedKeys = () => {
       keysPressedRef.current = {};
+      prevInputRef.current = EMPTY_INPUT;
       as3MenuRuntimeRef.current.fastForwardKeyDown = false;
+    };
+    const visibilityChange = () => {
+      if (document.hidden) clearPressedKeys();
     };
 
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
-    window.addEventListener('blur', blur);
+    window.addEventListener('blur', clearPressedKeys);
+    window.addEventListener('pagehide', clearPressedKeys);
+    document.addEventListener('visibilitychange', visibilityChange);
     return () => {
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
-      window.removeEventListener('blur', blur);
+      window.removeEventListener('blur', clearPressedKeys);
+      window.removeEventListener('pagehide', clearPressedKeys);
+      document.removeEventListener('visibilitychange', visibilityChange);
     };
   }, []);
 
@@ -739,7 +747,10 @@ export default function GameCanvas({
                       subWeapon: st.player.subWeapon,
                       unlockedWeapons: st.player.unlockedWeapons,
                       upgrades: st.player.upgrades,
+                      sophiaViewedUpgrades: st.player.sophiaViewedUpgrades,
                       ammo: st.player.ammo,
+                      sophiaMissileAmmo: st.player.sophiaMissileAmmo,
+                      sophiaHomingMissileAmmo: st.player.sophiaHomingMissileAmmo,
                       hp: st.player.hp,
                     },
                     spawnAtPipeNumber: pipeNum,
@@ -760,8 +771,12 @@ export default function GameCanvas({
                     themeNum: nextTheme.themeNum,
                     setNum: nextTheme.setNum,
                     musicType: nextTheme.musicType,
+                    charId: st.player.type,
                   });
-                  soundManager.setBgm(nextState.areaType, nextState.hurryUp);
+                  soundManager.setBgm(
+                    st.player.starTimer > 0 ? 'star' : nextState.areaType,
+                    nextState.hurryUp
+                  );
                 },
                 onLevelClear: () => {
                   flushStats(st);
@@ -826,6 +841,7 @@ export default function GameCanvas({
                     themeNum: respawnTheme.themeNum,
                     setNum: respawnTheme.setNum,
                     musicType: respawnTheme.musicType,
+                    charId: st.player.type,
                   });
                   soundManager.setBgm(respawnState.areaType, false);
                 },
@@ -837,6 +853,11 @@ export default function GameCanvas({
               st.mode = 'playing';
               callbacksRef.current.onModeChange('playing');
             }
+          }
+
+          const activeState = stateRef.current;
+          if (activeState?.mode === 'level_clear') {
+            updateLevelClearPresentation(activeState, dt);
           }
         }
 
@@ -885,7 +906,14 @@ export default function GameCanvas({
             areaId: st.areaId,
             subWeapon: st.player.subWeapon,
             hp: st.player.hp,
-            ammo: st.player.ammo,
+            ammo:
+              st.player.type === 'sophia'
+                ? st.player.subWeapon === 'sophia_missile'
+                  ? st.player.sophiaMissileAmmo ?? 0
+                  : st.player.subWeapon === 'homing_missile'
+                    ? st.player.sophiaHomingMissileAmmo ?? 0
+                    : 0
+                : st.player.ammo,
             checkpointReached: Boolean(st.checkpoint?.reached),
             bowserHp: bowser ? bowser.hp : null,
             bowserMaxHp: bowser ? bowser.maxHp : null,

@@ -18,8 +18,22 @@ import {
 import { getBushAnimIndex, getItemBlockAnimIndex, getWaveAnimIndex } from './animTiming';
 import { assets } from './assets';
 import { drawBitmapText, FONT_HUD_TYPE_NORMAL } from './bitmapFont';
-import { drawScorePopEffect, drawTopScreenTextHud } from './bitmapUi';
+import { drawScorePopEffect, drawTopScreenTextHud, getSophiaUpgradeIconFrames } from './bitmapUi';
 import { ScreenRoute } from './menuState';
+import {
+  getSophiaBackWheelFrame,
+  getSophiaDamagePaletteColumn,
+  getSophiaHoverBarFrame,
+  getSophiaRenderPose,
+  getSophiaRenderTransform,
+} from './sophia';
+
+export { getSophiaUpgradeIconFrames };
+
+/** Scenery.flag uses ANIM_SLOWEST_TMR (130ms) and alternates flag/flagEnd. */
+export function getFlagpoleFlagFrame(elapsedTime: number): 'flag' | 'flagEnd' {
+  return Math.floor(Math.max(0, elapsedTime) / 0.13) % 2 === 0 ? 'flag' : 'flagEnd';
+}
 
 interface DrawEnv {
   charId: HeroEntity['type'];
@@ -42,7 +56,7 @@ function buildHeroDrawEnv(
   let charVariantCol = 0;
   if (hero.starTimer > 0) {
     charVariantCol = 2 + (Math.floor(elapsedTime * 18) % 3);
-  } else if (hero.powerTier >= 2) {
+  } else if (hero.powerTier >= 2 && hero.type !== 'sophia') {
     charVariantCol = 1;
   }
   return {
@@ -115,14 +129,65 @@ export function renderGame(
   ctx.save();
   ctx.translate(-Math.round(state.cameraX), -Math.round(state.cameraY));
 
+  // CastleFlag inserted near the back of the level and raised after flagpole clear
+  if (state.castleFlag && (state.mode === 'level_clear' || state.mode === 'victory')) {
+    assets.drawClipFrame(
+      ctx,
+      'CastleFlag',
+      Math.floor(state.elapsedTime * 2) % 2,
+      state.castleFlag.x,
+      state.castleFlag.y,
+      env
+    );
+  } else if (state.castleDoor && state.castleDoor.castleFlagY !== undefined) {
+    const fx = state.castleDoor.x;
+    const fy = state.castleDoor.castleFlagY;
+    ctx.fillStyle = '#E2E8F0';
+    ctx.fillRect(fx - 1, fy, 2, 20);
+    ctx.fillStyle = '#EF4444';
+    ctx.fillRect(fx - 14, fy, 13, 10);
+  }
+
   const minCol = Math.max(0, Math.floor(state.cameraX / TILE_SIZE) - 2);
   const maxCol = Math.min(state.cols - 1, Math.ceil((state.cameraX + SCREEN_WIDTH) / TILE_SIZE) + 2);
 
-  // 3. Scenery (hills, bushes, clouds, castles, railings, fences, warp text)
+  // 3. Original SMBC scenery depth groups
+  const sceneryBack: SceneryItem[] = [];
+  const sceneryNormal: SceneryItem[] = [];
+  const sceneryFront: SceneryItem[] = [];
+  const sceneryTop: SceneryItem[] = [];
   for (const sc of state.scenery) {
-    if (sc.x < state.cameraX - 160 || sc.x > state.cameraX + SCREEN_WIDTH + 160) continue;
-    drawSceneryItem(ctx, sc, state, env);
+    const token = sc.token.split('&&')[0];
+    const layerableTop =
+      (effectiveMapSkin === 1 || effectiveMapSkin === 13) &&
+      (token.startsWith('wavesDay') || token === 'wavesLava' || token === 'colorRed');
+    if (layerableTop) sceneryTop.push(sc);
+    else if (token === 'railing' || token === 'castleSmall' || token === 'castleBig') sceneryFront.push(sc);
+    else if (
+      token === 'wavesNight' ||
+      token === 'colorLightBlue' ||
+      token.startsWith('wavesDay') ||
+      token === 'wavesLava' ||
+      token === 'colorRed' ||
+      token.startsWith('cloud') ||
+      token.startsWith('hill') ||
+      token.startsWith('bush') ||
+      token === 'fence' ||
+      token.startsWith('tree')
+    ) {
+      sceneryBack.push(sc);
+    } else {
+      sceneryNormal.push(sc);
+    }
   }
+  const drawSceneryGroup = (items: SceneryItem[]) => {
+    for (const sc of items) {
+      if (sc.x < state.cameraX - 160 || sc.x > state.cameraX + SCREEN_WIDTH + 160) continue;
+      drawSceneryItem(ctx, sc, state, env);
+    }
+  };
+  drawSceneryGroup(sceneryBack);
+  drawSceneryGroup(sceneryNormal);
 
   // 4. Vines
   for (const vine of state.vines) {
@@ -136,34 +201,49 @@ export function renderGame(
     }
   }
 
-  // 5. Flagpole
+  // 5. Flagpole flag (the pole pieces come from Scenery.flagPole / flagPoleTop)
   if (state.flagpole) {
     const fp = state.flagpole;
-    const h = fp.bottomY - fp.topY;
-    ctx.fillStyle = '#22C55E';
-    ctx.fillRect(fp.x - 2, fp.topY + 8, 4, h - 8);
-    ctx.fillStyle = '#FACC15';
-    ctx.beginPath();
-    ctx.arc(fp.x, fp.topY + 6, 7, 0, Math.PI * 2);
-    ctx.fill();
-    const drewFlag = assets.drawClipFrame(ctx, 'Scenery', 'flag', fp.x - 16, fp.flagY + 24, env);
+    const drewFlag = assets.drawClipFrame(
+      ctx,
+      'Scenery',
+      getFlagpoleFlagFrame(state.elapsedTime),
+      fp.x - TILE_SIZE,
+      fp.flagY,
+      env
+    );
     if (!drewFlag) {
-      ctx.fillStyle = '#EF4444';
+      const h = fp.bottomY - fp.topY;
+      ctx.fillStyle = '#22C55E';
+      ctx.fillRect(fp.x - 2, fp.topY + 8, 4, h - 8);
+      ctx.fillStyle = '#FACC15';
       ctx.beginPath();
-      ctx.moveTo(fp.x - 2, fp.flagY);
-      ctx.lineTo(fp.x - 28, fp.flagY + 12);
-      ctx.lineTo(fp.x - 2, fp.flagY + 24);
+      ctx.arc(fp.x, fp.topY + 6, 7, 0, Math.PI * 2);
       ctx.fill();
+      ctx.fillStyle = '#EF4444';
+      ctx.fillRect(fp.x - TILE_SIZE, fp.flagY, 24, 14);
     }
   }
+  drawSceneryGroup(sceneryFront);
 
-  if (state.castleDoor && state.castleDoor.castleFlagY !== undefined) {
-    const fx = state.castleDoor.x;
-    const fy = state.castleDoor.castleFlagY;
-    ctx.fillStyle = '#E2E8F0';
-    ctx.fillRect(fx - 1, fy, 2, 20);
-    ctx.fillStyle = '#EF4444';
-    ctx.fillRect(fx - 14, fy, 13, 10);
+  // Original depth order: coins & FlyingCoin & behindGround enemies render behind ground tiles.
+  for (const pk of state.pickups) {
+    if (pk.kind !== 'coin') continue;
+    if (pk.x < state.cameraX - 48 || pk.x > state.cameraX + SCREEN_WIDTH + 48) continue;
+    drawPickup(ctx, pk, state.elapsedTime, env);
+  }
+  for (const ef of state.effects) {
+    if (ef.kind !== 'coin_pop') continue;
+    const drew = assets.drawClipFrame(ctx, 'FlyingCoin', Math.floor(ef.age * 16) % 5, ef.x, ef.y, env);
+    if (!drew) {
+      ctx.fillStyle = '#FACC15';
+      ctx.fillRect(ef.x - 5, ef.y - 12, 10, 14);
+    }
+  }
+  for (const en of state.enemies) {
+    if (!en.behindGround) continue;
+    if (en.x < state.cameraX - 80 || en.x > state.cameraX + SCREEN_WIDTH + 80) continue;
+    drawEnemy(ctx, en, state.elapsedTime, env);
   }
 
   // 6. Tiles (Invisible mode skin 7 hides standard ground/brick until revealed)
@@ -174,6 +254,17 @@ export function renderGame(
       if (!tile || tile.kind === 'empty' || tile.broken) continue;
       if (tile.hidden && !tile.revealed) continue;
       if (invisibleSkin && (tile.kind === 'ground' || tile.kind === 'brick')) continue;
+      if ((tile.bumpOffset ?? 0) < 0) continue;
+      drawTile(ctx, tile, c, r, state.elapsedTime, env);
+    }
+  }
+  // Bumping bricks / item blocks draw after normal ground
+  for (let r = 0; r < state.rows; r++) {
+    for (let c = minCol; c <= maxCol; c++) {
+      const tile = state.tiles[r][c];
+      if (!tile || tile.kind === 'empty' || tile.broken || (tile.bumpOffset ?? 0) >= 0) continue;
+      if (tile.hidden && !tile.revealed) continue;
+      if (invisibleSkin && (tile.kind === 'ground' || tile.kind === 'brick')) continue;
       drawTile(ctx, tile, c, r, state.elapsedTime, env);
     }
   }
@@ -182,7 +273,7 @@ export function renderGame(
   for (const spr of state.springs) {
     const clip = spr.kind === 'red' ? 'SpringRed' : 'SpringGreen';
     const frame = spr.compressTimer > 0 ? 3 : 0;
-    const drew = assets.drawClipFrame(ctx, clip, frame, spr.x, spr.y, env);
+    const drew = assets.drawClipFrame(ctx, clip, frame, spr.x, spr.y - 32, env);
     if (!drew) {
       ctx.fillStyle = spr.kind === 'red' ? '#EF4444' : '#22C55E';
       ctx.fillRect(spr.x - 14, spr.y - (spr.compressTimer > 0 ? 16 : 28), 28, spr.compressTimer > 0 ? 16 : 28);
@@ -191,7 +282,11 @@ export function renderGame(
 
   // 8. Pully Ropes & Moving Platforms
   for (const plat of state.platforms) {
-    if ((plat.platformType === 'pully' || plat.platformType === 'pully_falling') && plat.ropeX !== undefined && plat.ropeTopY !== undefined) {
+    const isPully =
+      plat.platformType === 'pully' ||
+      plat.platformType === 'pully_falling' ||
+      plat.platformType === 'Pully';
+    if (isPully && plat.ropeX !== undefined && plat.ropeTopY !== undefined) {
       const ropeH = Math.max(0, plat.y - plat.ropeTopY);
       if (ropeH > 0) {
         const drewEnd = assets.drawClipFrame(ctx, 'PullyRopeEnd', 'gray', plat.ropeX, plat.ropeTopY + 12, env);
@@ -205,13 +300,20 @@ export function renderGame(
     }
     const wTiles = Math.max(2, Math.round(plat.width / TILE_SIZE));
     const frameLabel = wTiles >= 6 ? 'normal-6' : wTiles === 4 ? 'normal-4' : wTiles === 2 ? 'normal-2' : 'normal-3';
-    const drew = assets.drawClipFrame(ctx, 'Platform', frameLabel, plat.x + plat.width / 2, plat.y + plat.height, env);
+    const drew = assets.drawClipFrame(ctx, 'Platform', frameLabel, plat.x + plat.width / 2, plat.y + 4, env);
     if (!drew) {
       ctx.fillStyle = '#F59E0B';
       ctx.fillRect(plat.x, plat.y, plat.width, plat.height);
       ctx.fillStyle = '#78350F';
       ctx.fillRect(plat.x, plat.y + 4, plat.width, 4);
     }
+  }
+
+  // Emerging power-ups & pickups (after platforms)
+  for (const pk of state.pickups) {
+    if (pk.kind === 'coin') continue;
+    if (pk.x < state.cameraX - 48 || pk.x > state.cameraX + SCREEN_WIDTH + 48) continue;
+    drawPickup(ctx, pk, state.elapsedTime, env);
   }
 
   // 9. Bowser Axe
@@ -222,12 +324,6 @@ export function renderGame(
       ctx.fillStyle = '#FACC15';
       ctx.fillRect(state.axe.x - 10, state.axe.y - 28, 20, 20);
     }
-  }
-
-  // 10. Pickups, Coins & Rush Companion
-  for (const pk of state.pickups) {
-    if (pk.x < state.cameraX - 48 || pk.x > state.cameraX + SCREEN_WIDTH + 48) continue;
-    drawPickup(ctx, pk, state.elapsedTime, env);
   }
 
   // 11. FireBars
@@ -245,24 +341,21 @@ export function renderGame(
     }
   }
 
-  // 12. Enemies
+  // 12. Foreground Enemies
   for (const en of state.enemies) {
+    if (en.behindGround) continue;
     if (en.x < state.cameraX - 80 || en.x > state.cameraX + SCREEN_WIDTH + 80) continue;
     drawEnemy(ctx, en, state.elapsedTime, env);
   }
 
-  // 13a. Attract-mode guest heroes (TitleLevel 10-hero ensemble!)
+  // 13a. Attract-mode guest heroes (TitleLevel 10-hero ensemble)
+  const classicMode = (state.settingsSnapshot?.powerupMode ?? settings.powerupMode) === 'classic';
   if (state.attractHeroes && state.attractHeroes.length > 0) {
     for (const guest of state.attractHeroes) {
       if (guest.x < state.cameraX - 64 || guest.x > state.cameraX + SCREEN_WIDTH + 64) continue;
       const gEnv = buildHeroDrawEnv(guest, baseEnv, state.elapsedTime, settings.disableSkins);
-      drawPlayer(ctx, guest, state.elapsedTime, gEnv);
+      drawPlayer(ctx, guest, state.elapsedTime, gEnv, classicMode);
     }
-  }
-
-  // 13b. Primary Player (unless flickering out of invuln frames)
-  if (!(p.invulnTimer > 0 && Math.floor(p.invulnTimer * 18) % 2 === 0)) {
-    drawPlayer(ctx, p, state.elapsedTime, env);
   }
 
   // 14. Projectiles
@@ -272,7 +365,19 @@ export function renderGame(
 
   // 15. Particle & Score Effects
   for (const ef of state.effects) {
-    if (ef.kind === 'text' && ef.text) {
+    if (ef.kind === 'coin_pop') continue;
+    if (ef.kind === 'sophia_explosion') {
+      const frame = Math.min(ef.frameEnd ?? 0, (ef.frameStart ?? 0) + Math.floor(ef.age * 30));
+      const drew = assets.drawClipFrame(ctx, 'SophiaExplosion', frame, ef.x, ef.y, env);
+      if (!drew) {
+        const radius = 8 + Math.min(1, ef.age / ef.maxAge) * 22;
+        ctx.strokeStyle = '#F97316';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(ef.x, ef.y, radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (ef.kind === 'text' && ef.text) {
       drawScorePopEffect(
         ctx,
         ef.text,
@@ -301,12 +406,6 @@ export function renderGame(
         ctx.fillRect(-6, -6, 12, 12);
         ctx.restore();
       }
-    } else if (ef.kind === 'coin_pop') {
-      const drew = assets.drawClipFrame(ctx, 'FlyingCoin', Math.floor(ef.age * 16) % 5, ef.x, ef.y, env);
-      if (!drew) {
-        ctx.fillStyle = '#FACC15';
-        ctx.fillRect(ef.x - 5, ef.y - 12, 10, 14);
-      }
     } else if (ef.kind === 'explosion') {
       const r = 10 + (ef.age / ef.maxAge) * 24;
       ctx.strokeStyle = ef.color || '#F97316';
@@ -315,11 +414,15 @@ export function renderGame(
       ctx.arc(ef.x, ef.y, r, 0, Math.PI * 2);
       ctx.stroke();
     } else if (ef.kind === 'firework') {
-      const r = 6 + (ef.age / ef.maxAge) * 38;
-      for (let k = 0; k < 8; k++) {
-        const a = (Math.PI * 2 * k) / 8;
-        ctx.fillStyle = k % 2 === 0 ? '#FDE047' : '#F43F5E';
-        ctx.fillRect(ef.x + Math.cos(a) * r - 2, ef.y + Math.sin(a) * r - 2, 5, 5);
+      const frame = Math.min(3, Math.floor(ef.age / 0.115));
+      const drew = assets.drawClipFrame(ctx, 'Firework', frame, ef.x, ef.y, env);
+      if (!drew) {
+        const r = 6 + (ef.age / ef.maxAge) * 38;
+        for (let k = 0; k < 8; k++) {
+          const a = (Math.PI * 2 * k) / 8;
+          ctx.fillStyle = k % 2 === 0 ? '#FDE047' : '#F43F5E';
+          ctx.fillRect(ef.x + Math.cos(a) * r - 2, ef.y + Math.sin(a) * r - 2, 5, 5);
+        }
       }
     } else if (ef.kind === 'spark' || ef.kind === 'fireball_pop' || ef.kind === 'star_burst') {
       ctx.fillStyle = ef.color || '#FDBA74';
@@ -334,7 +437,33 @@ export function renderGame(
     }
   }
 
+  // 13b. Primary Player (Sophia recolors on damage instead of blinking)
+  if (p.type !== 'sophia' || !p.dead) {
+    if (p.type === 'sophia' || !(p.invulnTimer > 0 && Math.floor(p.invulnTimer * 18) % 2 === 0)) {
+      drawPlayer(ctx, p, state.elapsedTime, env, classicMode);
+    }
+  }
+
+  if (typeof window !== 'undefined' && window.location.hash.includes('debug-anchors')) {
+    drawEntityAnchorDiagnostics(ctx, p, state.enemies);
+  }
+
+  drawSceneryGroup(sceneryTop);
+
   ctx.restore();
+
+  // SophiaHoverBar.as is rendered at fixed stage position (30, 100)
+  if (
+    p.type === 'sophia' &&
+    p.upgrades.includes('UPG_hover') &&
+    state.mode !== 'title' &&
+    state.mode !== 'editor'
+  ) {
+    assets.drawClipFrame(ctx, 'SophiaHoverBar', getSophiaHoverBarFrame(p.hoverFuel), 30, 100, {
+      ...env,
+      charVariantCol: 0,
+    });
+  }
 
   // 16. Game Boy tint / CRT Scanline overlay
   if (settings.crtScanlines) {
@@ -364,6 +493,7 @@ function drawSceneryItem(
   env: DrawEnv
 ): void {
   const t = sc.token;
+  if (state.areaType === 'castle' && (t === 'castleSmall' || t === 'castleBig')) return;
   if (t.startsWith('sceneryText_')) {
     const drewText = assets.drawClipFrame(ctx, 'Scenery', t, sc.x, sc.y, env);
     if (drewText) return;
@@ -402,7 +532,10 @@ function drawSceneryItem(
         : t === 'standardPlatformStem'
           ? 'standardPlatformStemMid'
           : t;
-    const drew = assets.drawClipFrame(ctx, 'SceneryTheme', themeLabel, sc.x, sc.y, env);
+    const drew = assets.drawClipFrame(ctx, 'SceneryTheme', themeLabel, sc.x, sc.y, {
+      ...env,
+      themeTileOffset: true,
+    });
     if (drew) return;
   }
 
@@ -475,7 +608,11 @@ function drawTile(
   }
 
   if (tile.used) {
-    const drew = assets.drawClipFrame(ctx, 'ItemBlock', 'hitResting', cx, botY, env);
+    const blockClip = tile.usedBlockType === 'brick' ? 'Brick' : 'ItemBlock';
+    const blockFrame = (tile.bumpOffset ?? 0) < 0
+      ? 'hitMoving'
+      : tile.usedInvisible ? 'hitRestingInvisible' : 'hitResting';
+    const drew = assets.drawClipFrame(ctx, blockClip, blockFrame, x, y, env);
     if (drew) return;
     ctx.fillStyle = '#78350F';
     ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
@@ -486,7 +623,7 @@ function drawTile(
 
   if (tile.kind === 'qblock') {
     const frame = getItemBlockAnimIndex(elapsed);
-    const drew = assets.drawClipFrame(ctx, 'ItemBlock', frame, cx, botY, env);
+    const drew = assets.drawClipFrame(ctx, 'ItemBlock', frame, x, y, env);
     if (drew) return;
     ctx.fillStyle = '#F59E0B';
     ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
@@ -501,7 +638,7 @@ function drawTile(
   }
 
   if (tile.kind === 'brick') {
-    const drew = assets.drawClipFrame(ctx, 'Brick', 0, cx, botY, env);
+    const drew = assets.drawClipFrame(ctx, 'Brick', 0, x, y, env);
     if (drew) return;
     ctx.fillStyle = '#B45309';
     ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
@@ -520,7 +657,7 @@ function drawTile(
   }
 
   if (tile.kind === 'bridge') {
-    const drew = assets.drawClipFrame(ctx, 'BowserBridge', 'normal', cx, botY, env);
+    const drew = assets.drawClipFrame(ctx, 'BowserBridge', 'normal', x, y, env);
     if (drew) return;
     ctx.fillStyle = '#92400E';
     ctx.fillRect(x, y, TILE_SIZE, 14);
@@ -528,13 +665,13 @@ function drawTile(
   }
 
   if (tile.token === 'groundBillBlasterTop') {
-    const drewCanon = assets.drawClipFrame(ctx, 'Canon', 0, cx, botY, env);
+    const drewCanon = assets.drawClipFrame(ctx, 'Canon', 0, x, y, env);
     if (drewCanon) return;
   }
 
   if (tile.kind.startsWith('pipe') || tile.kind === 'blaster') {
     const simpleLabel = tile.variant || tile.token;
-    const drew = assets.drawClipFrame(ctx, 'SimpleGround', simpleLabel, cx, botY, env);
+    const drew = assets.drawClipFrame(ctx, 'SimpleGround', simpleLabel, x, y, env);
     if (drew) return;
     ctx.fillStyle = tile.kind === 'blaster' ? '#334155' : '#16A34A';
     ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
@@ -544,7 +681,10 @@ function drawTile(
   }
 
   const variant = tile.variant || 'groundBlock';
-  const drew = assets.drawClipFrame(ctx, 'GroundTheme', variant, cx, botY, env);
+  const drew = assets.drawClipFrame(ctx, 'GroundTheme', variant, x, y, {
+    ...env,
+    themeTileOffset: true,
+  });
   if (drew) return;
 
   ctx.fillStyle = tile.kind === 'hard' ? '#92400E' : '#C84C0C';
@@ -575,9 +715,36 @@ function drawPickup(ctx: CanvasRenderingContext2D, pk: PickupEntity, elapsed: nu
     return;
   }
 
-  const emergeProgress = pk.emergeTimer > 0 ? 1 - pk.emergeTimer / 0.36 : 1;
+  const emergeDelay = pk.emergeDelay ?? 0;
+  const emergeDuration = pk.emergeDuration ?? 0.36;
+  const emergeProgress =
+    pk.emergeTimer > emergeDelay
+      ? Math.max(0, Math.min(1, 1 - (pk.emergeTimer - emergeDelay) / emergeDuration))
+      : 1;
   const drawY = pk.emergeTimer > 0 ? pk.emergeStartY - (pk.emergeStartY - pk.y) * emergeProgress : pk.y;
   const frame4 = Math.floor(elapsed * 8) % 4;
+
+  // SophiaPickup.as renders every UPG_/REG_ identifier through its own labelled clip.
+  if (
+    env.charId === 'sophia' &&
+    (pk.kind.startsWith('UPG_') || pk.kind.startsWith('REG_'))
+  ) {
+    const label = pk.kind.slice(4);
+    const drew = assets.drawClipFrame(ctx, 'SophiaPickup', label, pk.x, drawY, {
+      ...env,
+      alpha: pk.fadeAt !== undefined && pk.age >= pk.fadeAt ? 0.65 : 1,
+    });
+    if (!drew) {
+      ctx.fillStyle = pk.kind.includes('Missile') || pk.kind.includes('missile') ? '#38BDF8' : '#A855F7';
+      ctx.fillRect(pk.x - 10, drawY - 10, 20, 20);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 8px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label.slice(0, 3).toUpperCase(), pk.x, drawY);
+    }
+    return;
+  }
 
   let clip = 'Mushroom';
   let label: string | number = 'redStart';
@@ -751,13 +918,13 @@ function drawEnemy(ctx: CanvasRenderingContext2D, en: EnemyEntity, elapsed: numb
     ctx.rotate((rotDeg * Math.PI) / 180);
     drew = assets.drawClipFrame(ctx, clip, label, 0, en.height / 2, {
       ...env,
-      facing: (-en.facing) as 1 | -1,
+      facing: en.facing,
     });
     ctx.restore();
   } else {
     drew = assets.drawClipFrame(ctx, clip, label, en.x, drawY, {
       ...env,
-      facing: (-en.facing) as 1 | -1,
+      facing: en.facing,
       scaleY,
     });
   }
@@ -770,6 +937,45 @@ function drawEnemy(ctx: CanvasRenderingContext2D, en: EnemyEntity, elapsed: numb
   drawFrozenOverlay(ctx, en);
 }
 
+function drawEntityAnchorDiagnostics(
+  ctx: CanvasRenderingContext2D,
+  player: HeroEntity,
+  enemies: EnemyEntity[]
+): void {
+  ctx.save();
+  ctx.lineWidth = 1;
+  ctx.font = '10px monospace';
+  ctx.textAlign = 'left';
+
+  const drawAnchor = (
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    color: string,
+    label: string
+  ) => {
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.strokeRect(Math.round(x - width / 2) + 0.5, Math.round(y - height) + 0.5, width, height);
+    ctx.beginPath();
+    ctx.moveTo(x - 6, y);
+    ctx.lineTo(x + 6, y);
+    ctx.moveTo(x, y - 6);
+    ctx.lineTo(x, y + 6);
+    ctx.stroke();
+    ctx.fillText(label, x + 8, y - height - 3);
+  };
+
+  drawAnchor(player.x, player.y, player.width, player.height, '#00FFFF', 'PLAYER');
+
+  for (const enemy of enemies) {
+    if (enemy.x < player.x - SCREEN_WIDTH || enemy.x > player.x + SCREEN_WIDTH) continue;
+    drawAnchor(enemy.x, enemy.y, enemy.width, enemy.height, '#FF40FF', enemy.kind);
+  }
+  ctx.restore();
+}
+
 function drawFrozenOverlay(ctx: CanvasRenderingContext2D, en: EnemyEntity): void {
   if (en.state !== 'frozen') return;
   ctx.fillStyle = 'rgba(125, 211, 252, 0.55)';
@@ -778,7 +984,24 @@ function drawFrozenOverlay(ctx: CanvasRenderingContext2D, en: EnemyEntity): void
   ctx.strokeRect(en.x - en.width / 2 - 2, en.y - en.height - 2, en.width + 4, en.height + 4);
 }
 
-function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: number, env: DrawEnv): void {
+function drawPlayer(
+  ctx: CanvasRenderingContext2D,
+  p: HeroEntity,
+  elapsed: number,
+  env: DrawEnv,
+  classicMode: boolean
+): void {
+  if (p.vineHidden) return;
+
+  const playerEnv = p.type === 'sophia'
+    ? {
+        ...env,
+        charVariantCol: p.starTimer > 0
+          ? env.charVariantCol
+          : p.invulnTimer > 0 ? getSophiaDamagePaletteColumn(1.25 - p.invulnTimer) : 0,
+      }
+    : env;
+
   const walking = p.onGround && Math.abs(p.vx) > 12;
   const shooting = p.shootAnimTimer > 0;
   let drew = false;
@@ -787,7 +1010,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
     const tier = p.powerTier >= 1 ? 2 : 1;
     let label = `stand_${tier}`;
     if (p.dead) label = 'die_1';
-    else if (p.climbingVine) label = `climbStart_${tier}`;
+    else if (p.climbingVine || p.goalState?.phase === 'sliding' || p.goalState?.phase === 'flag_delay') label = `climbStart_${tier}`;
     else if (p.crouching) label = `crouch_${tier}`;
     else if (!p.onGround) label = p.inWater ? `paddleFastStart_${tier}` : p.vy < 0 ? `jumpStart_${tier}` : `fallStart_${tier}`;
     else if (walking) {
@@ -801,6 +1024,13 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
       facing: p.facing,
       hasFeather: p.upgrades.includes('capeFeather'),
     });
+    if (!drew && label === `fallStart_${tier}`) {
+      drew = assets.drawClipFrame(ctx, 'Mario', `jumpStart_${tier}`, p.x, p.y, {
+        ...env,
+        facing: p.facing,
+        hasFeather: p.upgrades.includes('capeFeather'),
+      });
+    }
   } else if (p.type === 'megaman' || p.type === 'bass') {
     let label = 'stand';
     if (p.slideTimer > 0) label = 'slide';
@@ -816,6 +1046,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
     drew = assets.drawClipFrame(ctx, 'MegaMan', label, p.x, p.y, {
       ...env,
       facing: p.facing,
+      hiddenSubClips: p.type === 'bass' ? ['MegaManHead', 'head'] : undefined,
       overrideSubClipFrames: {
         MegaManArm: armLabel,
         MegaManHead: 'openClosed_1',
@@ -966,33 +1197,46 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
       swordExtension: p.upgrades.includes('swordExtension'),
     });
   } else if (p.type === 'sophia') {
-    const wheelLabel = walking ? ['start', 'roll-1', 'roll-3', 'roll-4'][p.walkFrame % 4] : 'start';
-    const baseLabel = p.aimY < 0 ? 'up' : 'horz';
-    if (p.wallRotation !== 0) {
-      ctx.save();
-      ctx.translate(Math.round(p.x), Math.round(p.y - p.height / 2));
-      ctx.rotate((p.wallRotation * Math.PI) / 180);
-      drew = assets.drawClipFrame(ctx, 'Sophia', 'main', 0, p.height / 2, {
-        ...env,
-        facing: p.facing,
-        overrideSubClipFrames: {
-          SophiaBase: baseLabel,
-          SophiaFrontWheel: wheelLabel,
-          SophiaBackWheel: wheelLabel,
-        },
-      });
-      ctx.restore();
-    } else {
-      drew = assets.drawClipFrame(ctx, 'Sophia', 'main', p.x, p.y, {
-        ...env,
-        facing: p.facing,
-        overrideSubClipFrames: {
-          SophiaBase: baseLabel,
-          SophiaFrontWheel: wheelLabel,
-          SophiaBackWheel: wheelLabel,
-        },
-      });
+    const pose = getSophiaRenderPose(p, elapsed, classicMode);
+    const transform = getSophiaRenderTransform(p);
+    const climbingVine = p.climbingVine;
+    const frontWheelFrame = climbingVine ? 'start' : pose.frontWheelFrame;
+    let backWheelFrame: string | number = climbingVine ? 'roll-4' : pose.backWheelFrame;
+    if (!climbingVine && pose.syncBackWheelFrame) {
+      backWheelFrame = getSophiaBackWheelFrame(pose.frontWheelFrame);
     }
+    const sophiaFrame = !climbingVine && p.sophiaWallTransitionActive && p.sophiaWallTransitionFrameIndex !== undefined
+      ? p.sophiaWallTransitionFrameIndex
+      : 'main';
+    drew = assets.drawClipFrame(ctx, 'Sophia', sophiaFrame, p.x, p.y, {
+      ...playerEnv,
+      facing: transform.facing,
+      scaleX: transform.scaleX,
+      rotationDeg: transform.rotationDeg,
+      overrideSubClipFrames: {
+        SophiaBase: climbingVine ? 'horz' : pose.baseFrame,
+        SophiaFrontWheel: frontWheelFrame,
+        SophiaBackWheel: backWheelFrame,
+      },
+      overrideSubClipOffsets: climbingVine
+        ? {
+            SophiaBase: { x: 11, y: -15 },
+            SophiaFrontWheel: { x: -9, y: -27 },
+            SophiaBackWheel: { x: 23, y: 5 },
+          }
+        : {
+            SophiaBase: { y: pose.baseOffsetY },
+            SophiaFrontWheel: { x: pose.frontWheelOffsetX, y: pose.wheelOffsetY },
+            SophiaBackWheel: { x: pose.backWheelOffsetX, y: pose.wheelOffsetY },
+          },
+      overrideSubClipRotations: climbingVine
+        ? {
+            SophiaBase: -90,
+            SophiaFrontWheel: -90,
+            SophiaBackWheel: -90,
+          }
+        : undefined,
+    });
   }
 
   if (!drew) {
@@ -1013,18 +1257,15 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
   }
 
   // Active HammerWeapon swing overlay
-  if (p.hammerTimer > 0 && !p.dead) {
-    const isAbove = p.hammerFrame !== 'side';
-    const hx = isAbove ? p.x : p.x + p.facing * 20;
-    const hy = isAbove ? p.y - p.height - 6 : p.y - p.height * 0.45;
-    const drewH = assets.drawClipFrame(
-      ctx,
-      'HammerWeapon',
-      isAbove ? 'above' : 'side',
-      hx,
-      hy,
-      { ...env, facing: p.facing }
-    );
+  const hammerActive = (p.hammerWeaponTimer ?? p.hammerTimer) > 0;
+  if (hammerActive && !p.dead) {
+    const pose = p.hammerWeaponPose ?? (p.hammerFrame !== 'side' ? 'above' : 'side');
+    const hx = pose === 'above' ? p.x : p.x + p.facing * (p.width / 2);
+    const hy = pose === 'above' ? p.y - p.height : p.y - 16;
+    const drewH = assets.drawClipFrame(ctx, 'HammerWeapon', pose, hx, hy, {
+      ...env,
+      facing: p.facing,
+    });
     if (!drewH) {
       ctx.fillStyle = '#B45309';
       ctx.fillRect(hx - 10, hy - 14, 20, 14);
@@ -1136,7 +1377,8 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
           : 'normalStart';
   } else if (pr.kind === 'sophia_missile' || pr.kind === 'homing_missile') {
     clip = 'SophiaBullet';
-    label = 'missile';
+    const inactiveHoming = pr.kind === 'homing_missile' && pr.targetEnemyId === undefined;
+    label = inactiveHoming || Math.floor(pr.age * 30) % 2 === 1 ? 'missile' : 'missileFlameStart';
   } else if (pr.kind === 'bowser_fire') {
     clip = 'BowserFireBall';
     label = 'start';
@@ -1147,9 +1389,23 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
 
   let drew = false;
   if (clip) {
-    drew = assets.drawClipFrame(ctx, clip, label, pr.x, pr.y + pr.height / 2, {
-      ...env,
-      facing: pr.facing,
+    const isSophiaProjectile =
+      pr.kind === 'sophia_bullet' ||
+      pr.kind === 'sophia_hyper' ||
+      pr.kind === 'sophia_crusher' ||
+      pr.kind === 'sophia_missile' ||
+      pr.kind === 'homing_missile';
+    const renderY = isSophiaProjectile ? pr.y : pr.y + pr.height / 2;
+    const projectileEnv = isSophiaProjectile
+      ? {
+          ...env,
+          charVariantCol: pr.age < 0.4 ? 2 + (Math.floor(pr.age * 30) % 3) : 0,
+        }
+      : env;
+    drew = assets.drawClipFrame(ctx, clip, label, pr.x, renderY, {
+      ...projectileEnv,
+      facing: pr.kind === 'homing_missile' ? 1 : pr.facing,
+      rotationDeg: pr.rotationDeg,
     });
   }
   if (!drew) {
@@ -1210,6 +1466,8 @@ function drawTopHud(
           ? 112
           : p.weaponEnergy[p.subWeapon] ?? 112
         : undefined,
+    sophiaMissileAmmo: p.sophiaMissileAmmo,
+    sophiaHomingMissileAmmo: p.sophiaHomingMissileAmmo,
     hoverFuel: p.hoverFuel,
     maxHoverFuel: p.maxHoverFuel,
     bowserHp: boss ? boss.hp : undefined,
