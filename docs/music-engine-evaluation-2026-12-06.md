@@ -2,7 +2,7 @@
 
 ## Resumen ejecutivo
 
-Se compiló libgme para WebAssembly y se probó contra los 436 recursos musicales extraídos del SWF original. Los 436 se cargaron, reportaron pistas, iniciaron su última pista, aceptaron seek y fade, y generaron PCM sin errores. El inventario suma 6.047 pistas.
+Se compiló libgme para WebAssembly y se probó contra los 436 recursos musicales extraídos del SWF original. Los 436 se cargaron, reportaron pistas, iniciaron su última pista, aceptaron seek y fade, generaron PCM sin errores y devolvieron estados válidos mediante `gme_track_ended()` y `gme_tell()`. El inventario suma 6.047 pistas.
 
 La recomendación de arquitectura queda refinada a:
 
@@ -12,7 +12,7 @@ La recomendación de arquitectura queda refinada a:
 - Bloques PCM transferibles y reutilizables mediante MessagePort/MessageChannel.
 - No exigir SharedArrayBuffer, pthreads, Wasm Workers ni cabeceras COOP/COEP para la primera versión.
 
-El módulo de prueba ocupa 202.086 bytes de WASM y 6.704 bytes de JavaScript; el WASM comprimido con gzip ocupa 84.668 bytes. No se añadieron los binarios al repositorio ni se distribuyeron los bancos originales.
+La compilación actual produce 199.144 bytes de WASM y 6.905 bytes de JavaScript; comprimidos con gzip ocupan 84.746 y 2.506 bytes, respectivamente. No se añadieron los binarios al repositorio ni se distribuyeron los bancos originales.
 
 ## Dependencias y compilación fijadas
 
@@ -64,10 +64,10 @@ Se midieron dos emuladores activos simultáneamente (SPC + NSF) como prueba de e
 
 | Bloque | Tiempo disponible | Media | P95 | Máximo observado |
 |---:|---:|---:|---:|---:|
-| 128 frames | 2,667 ms | 0,0196 ms | 0,2008 ms | 2,4964 ms |
-| 512 frames | 10,667 ms | 0,0922 ms | 0,4336 ms | 2,0574 ms |
-| 1.024 frames | 21,333 ms | 0,1451 ms | 0,4489 ms | 2,1851 ms |
-| 2.048 frames | 42,667 ms | 0,2796 ms | 0,7086 ms | 2,6758 ms |
+| 128 frames | 2,667 ms | 0,0173 ms | 0,1980 ms | 0,5964 ms |
+| 512 frames | 10,667 ms | 0,0668 ms | 0,2604 ms | 0,4655 ms |
+| 1.024 frames | 21,333 ms | 0,1222 ms | 0,2811 ms | 0,7074 ms |
+| 2.048 frames | 42,667 ms | 0,2407 ms | 0,5383 ms | 1,1656 ms |
 
 Son mediciones de ejecución WASM en Node.js, no de un AudioWorklet real. Incluyen ruido del proceso anfitrión y no incluyen aún el coste de mezcla final y conversión PCM16 → Float32. Los máximos aislados muestran por qué no conviene depender del plazo de 2,667 ms del callback de audio aunque las medias sean pequeñas.
 

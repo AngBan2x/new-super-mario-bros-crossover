@@ -53,6 +53,11 @@ for (const file of files) {
     Module._smbc_gme_set_fade(handle, 1500);
     if (!error) error = Module._smbc_gme_render(handle, 512, output);
     if (error) throw new Error(errorText(error));
+    const ended = Module._smbc_gme_track_ended(handle);
+    const positionMs = Module._smbc_gme_tell(handle);
+    if (![0, 1].includes(ended) || !Number.isInteger(positionMs) || positionMs < 0) {
+      throw new Error(`Invalid track state: ended=${ended}, position=${positionMs}`);
+    }
     successful += 1;
   } catch (error) {
     failures.push({ file, error: String(error) });
