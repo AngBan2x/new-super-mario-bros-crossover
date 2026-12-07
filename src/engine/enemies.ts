@@ -6,9 +6,13 @@
 import { SCREEN_WIDTH, TILE_SIZE } from '../data/catalog';
 import { EnemyEntity, GameState, ItemDropRateOption, StatusPropertyTag } from '../types';
 import { soundManager } from '../utils/audio';
-import { spawnExplosion, spawnScoreEffect, spawnStarBurst } from './effects';
+import { spawnExplosion, spawnScoreEffect, spawnSophiaExplosion, spawnStarBurst } from './effects';
 import { getEnemyDimensions, getEnemyMaxHp, nextUid } from './levels';
-import { aabbOverlap, damagePlayer, hitBlockFromBelow, isSolidAt } from './physics';
+import { aabbOverlap, damagePlayer, getHeroCollisionBounds, hitBlockFromBelow, isSolidAt } from './physics';
+import { getSophiaGeometry } from './sophia';
+import { createSophiaAmmoPickup, spawnSophiaAmmoDrop } from './sophiaDrops';
+
+export { createSophiaAmmoPickup, spawnSophiaAmmoDrop };
 
 const DROP_OFFSET: Record<ItemDropRateOption, number> = {
   very_low: -0.08,
@@ -25,14 +29,17 @@ function getEnemySpeedFactor(state: GameState): number {
 function maybeDropAmmoItem(state: GameState, enemy: EnemyEntity): void {
   if (state.mode === 'title') return;
   const p = state.player;
+  if (p.type === 'sophia') {
+    spawnSophiaAmmoDrop(state, enemy);
+    return;
+  }
   const usesAmmo =
     p.type === 'link' ||
     p.type === 'megaman' ||
     p.type === 'bass' ||
     p.type === 'samus' ||
     p.type === 'simon' ||
-    p.type === 'ryu' ||
-    p.type === 'sophia';
+    p.type === 'ryu';
   if (!usesAmmo) return;
 
   const offset = DROP_OFFSET[state.settingsSnapshot?.itemDropRate ?? 'normal'] ?? 0;
@@ -80,12 +87,12 @@ export function damageEnemy(
   enemy: EnemyEntity,
   dmg: number,
   properties: StatusPropertyTag[],
-  sourceX: number
+  sourceX: number,
+  source: 'sophia' | 'other' = 'other'
 ): void {
   if (enemy.state === 'dead' || enemy.state === 'squished') return;
 
   if (properties.includes('freeze') && enemy.kind !== 'bowser' && enemy.kind !== 'podoboo' && enemy.kind !== 'fire_enemy') {
-    // Ice Man charge shot freezes for 2s (MegaMan.FREEZE_DUR = 2000ms); Samus Ice Beam freezes for 6s
     const isIceMan = state.player.type === 'megaman' && state.player.skinNum === 14;
     enemy.frozenTimer = isIceMan ? 2.0 : 6.0;
     enemy.state = 'frozen';
@@ -94,7 +101,6 @@ export function damageEnemy(
     return;
   }
 
-  // FireEnemy is immune to all normal attacks except Star / ScrewAttack / Hammer (>= 999999 or 'star')
   if (enemy.kind === 'fire_enemy' && !properties.includes('star') && dmg < 999999) {
     soundManager.playSound('bump');
     return;
@@ -115,20 +121,19 @@ export function damageEnemy(
     return;
   }
 
-  // Crab.as: first hit drops HP to <= 400 (angry state at 1.66x speed) rather than insta-dying from fireballs
   if (enemy.kind === 'crab' && enemy.hp > 400 && dmg < 999999 && !properties.includes('star')) {
     enemy.hp = Math.min(400, Math.max(1, enemy.hp - dmg));
     enemy.hitFlashTimer = 0.14;
     const speed = 65 * 1.66 * getEnemySpeedFactor(state);
     enemy.facing = state.player.x < enemy.x ? -1 : 1;
     enemy.vx = enemy.facing * speed;
-    soundManager.playSound('enemyHit');
+    soundManager.playSound(source === 'sophia' ? 'sophiaHitEnemy' : 'enemyHit');
     return;
   }
 
   enemy.hp -= dmg;
   enemy.hitFlashTimer = 0.14;
-  soundManager.playSound('enemyHit');
+  soundManager.playSound(source === 'sophia' ? 'sophiaHitEnemy' : 'enemyHit');
 
   if (enemy.hp <= 0) {
     enemy.state = 'dead';
@@ -137,12 +142,33 @@ export function damageEnemy(
     enemy.vy = -240;
     enemy.vx = enemy.x >= sourceX ? 85 : -85;
     if (enemy.kind === 'bowser_fake') {
-      enemy.fakeDisguiseKind = undefined; // Reveal true Bowser sprite upon projectile defeat (SMB1!)
+      enemy.fakeDisguiseKind = undefined;
     }
     recordEnemyDefeatedStats(state, enemy);
+    const pendingSophiaDrop = state.mode === 'title' ? null : createSophiaAmmoPickup(state, enemy);
+    if (source === 'sophia') {
+      const idx = state.enemies.indexOf(enemy);
+      if (idx >= 0) state.enemies.splice(idx, 1);
+      spawnScoreEffect(state, enemy.x, enemy.y - enemy.height, enemy.scoreValue);
+      if (spawnSophiaExplosion(state, 'enemy', enemy.x, enemy.y - enemy.height / 2)) {
+        const effect = state.effects[state.effects.length - 1];
+        if (effect && pendingSophiaDrop) effect.pendingPickup = pendingSophiaDrop;
+      } else if (pendingSophiaDrop) {
+        state.pickups.push(pendingSophiaDrop);
+        soundManager.playSound('powerupAppear');
+      }
+      return;
+    }
     soundManager.playSound(enemy.kind === 'bowser' || enemy.kind === 'bowser_fake' ? 'bowserFall' : 'kick');
     spawnScoreEffect(state, enemy.x, enemy.y - enemy.height, enemy.scoreValue);
-    maybeDropAmmoItem(state, enemy);
+    if (state.player.type === 'sophia') {
+      if (pendingSophiaDrop && state.mode !== 'title') {
+        state.pickups.push(pendingSophiaDrop);
+        soundManager.playSound('powerupAppear');
+      }
+    } else {
+      maybeDropAmmoItem(state, enemy);
+    }
     if (enemy.kind === 'bowser' || enemy.kind === 'bowser_fake') {
       spawnExplosion(state, enemy.x, enemy.y - 28, '#FACC15');
     }
@@ -157,6 +183,50 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
     state.stopwatchTimer = Math.max(0, state.stopwatchTimer - dt);
   }
 
+  // HammerWeapon.as: 10s attached projectile alternating above/side every 75ms
+  if (p.dead) {
+    p.hammerWeaponTimer = 0;
+    p.hammerTimer = 0;
+  }
+  const activeHammerTime = Math.max(p.hammerWeaponTimer ?? 0, p.hammerTimer ?? 0);
+  if (activeHammerTime > 0) {
+    const nextHammer = Math.max(0, activeHammerTime - dt);
+    p.hammerWeaponTimer = nextHammer;
+    p.hammerTimer = nextHammer;
+    p.hammerWeaponFrameTimer = (p.hammerWeaponFrameTimer ?? 0.075) - dt;
+    if (p.hammerWeaponFrameTimer <= 0) {
+      const nextPose = p.hammerWeaponPose === 'above' ? 'side' : 'above';
+      p.hammerWeaponPose = nextPose;
+      p.hammerFrame = nextPose;
+      p.hammerWeaponFrameTimer += 0.075;
+    }
+    if (nextHammer === 0) {
+      p.hammerFrame = undefined;
+    } else if (!p.dead && !p.pipeState && p.goalState?.phase !== 'sliding') {
+      const pose = p.hammerWeaponPose ?? 'above';
+      const hammerX = pose === 'above' ? p.x : p.x + (p.facing * p.width) / 2;
+      const hammerY = pose === 'above' ? p.y - p.height : p.y - 16;
+      const hammerLeft = hammerX - 16;
+      const hammerTop = hammerY - 16;
+      for (const enemy of [...state.enemies]) {
+        if (enemy.state === 'dead' || enemy.state === 'squished') continue;
+        const enemyLeft = enemy.x - enemy.width / 2;
+        const enemyTop = enemy.y - enemy.height;
+        if (
+          hammerLeft < enemyLeft + enemy.width &&
+          hammerLeft + 32 > enemyLeft &&
+          hammerTop < enemyTop + enemy.height &&
+          hammerTop + 32 > enemyTop
+        ) {
+          damageEnemy(state, enemy, 999999, ['pierce_always', 'pierce_armor'], p.x);
+        }
+      }
+    }
+  } else {
+    p.hammerWeaponTimer = 0;
+    p.hammerTimer = 0;
+  }
+
   // Update FireBars (Fire Man skin = immune per MegaManBase.as:1342)
   const isFireMan = p.type === 'megaman' && p.skinNum === 24;
   for (const fb of state.fireBars) {
@@ -164,11 +234,23 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
       fb.angle += fb.speed * dt;
     }
     if (!isFireMan && !p.dead && !p.goalState && !p.pipeState && p.starTimer <= 0 && p.invulnTimer <= 0 && !state.activeCheats?.invincible) {
+      const bounds = getHeroCollisionBounds(p);
       for (let idx = 1; idx < fb.length; idx++) {
         const dist = idx * 14;
         const bx = fb.x + Math.cos(fb.angle) * dist;
         const by = fb.y + Math.sin(fb.angle) * dist;
-        if (aabbOverlap(p.x - p.width / 2, p.y - p.height, p.width, p.height, bx - 6, by - 6, 12, 12)) {
+        if (
+          aabbOverlap(
+            bounds.left,
+            bounds.top,
+            bounds.right - bounds.left,
+            bounds.bottom - bounds.top,
+            bx - 6,
+            by - 6,
+            12,
+            12
+          )
+        ) {
           damagePlayer(state, fb.x);
           break;
         }
@@ -452,12 +534,13 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
 
     // Player vs Enemy Collision
     if (!p.dead && !p.goalState && !p.pipeState) {
+      const bounds = getHeroCollisionBounds(p);
       if (
         aabbOverlap(
-          p.x - p.width / 2,
-          p.y - p.height,
-          p.width,
-          p.height,
+          bounds.left,
+          bounds.top,
+          bounds.right - bounds.left,
+          bounds.bottom - bounds.top,
           en.x - en.width / 2,
           en.y - en.height,
           en.width,
@@ -471,8 +554,9 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
         }
 
         // Frozen enemies act safely as solid platforms
+        const floorOriented = p.type !== 'sophia' || getSophiaGeometry(p).orientation === 'floor';
         if (en.state === 'frozen') {
-          if (p.vy >= 0 && p.y <= en.y - en.height + 16) {
+          if (floorOriented && p.vy >= 0 && bounds.bottom <= en.y - en.height + 16) {
             p.y = en.y - en.height;
             p.vy = 0;
             p.onGround = true;
@@ -492,8 +576,8 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
         }
 
         // Stomp check with AS3 STOMP_PADDING = 15
-        const playerFalling = p.vy >= 0;
-        const prevBottom = p.y - p.vy * dt;
+        const playerFalling = p.vy >= 0 && floorOriented;
+        const prevBottom = bounds.bottom - p.vy * dt;
         const enemyTop = en.y - en.height;
         const playerAbove = prevBottom <= enemyTop + Math.max(15, en.height * 0.45);
         const stompImmune =
@@ -1015,7 +1099,8 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number, speedMult:
           dirSign > 0
             ? wallCol * TILE_SIZE - en.width / 2 - 0.5
             : (wallCol + 1) * TILE_SIZE + en.width / 2 + 0.5;
-        if (en.state === 'sliding_shell' && state.tiles[hitWallRow]?.[wallCol]?.kind === 'brick') {
+        const struckTile = state.tiles[hitWallRow]?.[wallCol];
+        if (en.state === 'sliding_shell' && (struckTile?.kind === 'brick' || struckTile?.kind === 'qblock')) {
           hitBlockFromBelow(state, wallCol, hitWallRow, true);
         }
         en.vx = -en.vx;

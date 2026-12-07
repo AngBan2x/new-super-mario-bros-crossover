@@ -4,7 +4,9 @@
  */
 
 import { EffectEntity, GameState } from '../types';
+import { assets } from './assets';
 import { nextUid } from './levels';
+import { soundManager } from '../utils/audio';
 
 export function spawnScoreEffect(
   state: GameState,
@@ -38,30 +40,32 @@ export function spawnCoinPop(state: GameState, x: number, y: number): void {
     x,
     y,
     vx: 0,
-    vy: -260,
+    vy: -620,
     age: 0,
-    maxAge: 0.45,
+    maxAge: 0.63,
+    scoreY: y - 62,
   });
 }
 
 export function spawnBrickDebris(state: GameState, x: number, y: number, color = '#C84C0C'): void {
   const dirs = [
-    { vx: -95, vy: -310 },
-    { vx: 95, vy: -310 },
-    { vx: -70, vy: -190 },
-    { vx: 70, vy: -190 },
+    { x: -8, y: -8, vx: -100, vy: -600 },
+    { x: 8, y: -8, vx: 100, vy: -600 },
+    { x: -8, y: 8, vx: -100, vy: -300 },
+    { x: 8, y: 8, vx: 100, vy: -300 },
   ];
   for (const d of dirs) {
     state.effects.push({
       id: nextUid('ef'),
       kind: 'brick',
-      x,
-      y,
+      x: x + d.x,
+      y: y + d.y,
       vx: d.vx,
       vy: d.vy,
       age: 0,
-      maxAge: 0.9,
+      maxAge: 6,
       color,
+      destroyOffScreen: true,
     });
   }
 }
@@ -93,6 +97,56 @@ export function spawnExplosion(state: GameState, x: number, y: number, color = '
       color,
     });
   }
+}
+
+export type SophiaExplosionType = 'bullet' | 'enemy' | 'player';
+
+const SOPHIA_EXPLOSION_LABELS: Record<SophiaExplosionType, [string, string]> = {
+  bullet: ['bulletExplodeStart', 'bulletExplodeEnd'],
+  enemy: ['enemyDieStart', 'enemyDieEnd'],
+  player: ['playerDieStart', 'playerDieEnd'],
+};
+
+/** Replays the original SophiaExplosion timeline at AnimationTimers.ANIM_FAST_TMR (30 fps). */
+export function spawnSophiaExplosion(
+  state: GameState,
+  type: SophiaExplosionType,
+  x: number,
+  y: number
+): boolean {
+  const sound = type === 'bullet'
+    ? 'sophiaBulletExplode'
+    : type === 'enemy'
+      ? 'sophiaKillEnemy'
+      : 'sophiaDie';
+  soundManager.playSound(sound);
+
+  const clip = assets.getClip('SophiaExplosion');
+  const labels = SOPHIA_EXPLOSION_LABELS[type];
+  const start = clip?.labels[labels[0]];
+  const end = clip?.labels[labels[1]];
+  if (!start || !end || end < start || !clip?.frames.length) {
+    spawnExplosion(state, x, y);
+    return false;
+  }
+
+  const frameStart = start - 1;
+  const frameEnd = end - 1;
+  state.effects.push({
+    id: nextUid('ef'),
+    kind: 'sophia_explosion',
+    sophiaExplosionType: type,
+    frameStart,
+    frameEnd,
+    x,
+    y,
+    vx: 0,
+    vy: 0,
+    age: 0,
+    // Keep the terminal frame visible for one 30 fps tick after timeline advance.
+    maxAge: (frameEnd - frameStart + 1) / 30,
+  });
+  return true;
 }
 
 export function spawnFireballPop(state: GameState, x: number, y: number): void {
@@ -146,18 +200,32 @@ export function spawnFirework(state: GameState, x: number, y: number): void {
     vx: 0,
     vy: 0,
     age: 0,
-    maxAge: 0.65,
+    maxAge: 0.4,
     color: '#FDE047',
   });
+  soundManager.playSound('bulletCannon'); // Original Firework uses SFX_GAME_CANON.
 }
 
 export function updateEffects(state: GameState, dt: number): void {
   for (let i = state.effects.length - 1; i >= 0; i--) {
     const ef = state.effects[i];
     ef.age += dt;
+    if (ef.kind === 'coin_pop' && ef.explodedAt === undefined && ef.age >= 0.33) {
+      // FlyingCoin explodes 120px above its start point, then awards 200 points
+      // after the original 300ms score-pop delay.
+      ef.explodedAt = ef.age;
+      ef.explosionX = ef.x;
+      ef.explosionY = ef.y;
+      ef.vx = 0;
+      ef.vy = 0;
+    }
     if (ef.age >= ef.maxAge) {
       if (ef.kind === 'coin_pop') {
-        spawnScoreEffect(state, ef.x, ef.y, 200);
+        spawnScoreEffect(state, ef.x, ef.scoreY ?? ef.y, 200);
+      }
+      if (ef.pendingPickup) {
+        state.pickups.push(ef.pendingPickup);
+        soundManager.playSound('powerupAppear');
       }
       state.effects.splice(i, 1);
       continue;
@@ -166,11 +234,15 @@ export function updateEffects(state: GameState, dt: number): void {
     ef.x += ef.vx * dt;
     ef.y += ef.vy * dt;
 
-    if (ef.kind === 'brick' || ef.kind === 'coin_pop') {
-      ef.vy += 980 * dt;
+    if (ef.kind === 'brick' || (ef.kind === 'coin_pop' && ef.explodedAt === undefined)) {
+      ef.vy += (ef.kind === 'coin_pop' ? 1550 : 1600) * dt;
     } else if (ef.kind === 'spark') {
       ef.vx *= 0.92;
       ef.vy *= 0.92;
+    }
+
+    if (ef.destroyOffScreen && ef.y > state.worldHeight + 100) {
+      state.effects.splice(i, 1);
     }
   }
 }

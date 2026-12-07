@@ -5,6 +5,7 @@
 
 import { GameState } from '../types';
 import { soundManager } from '../utils/audio';
+import { updateCamera } from './camera';
 import { collectPickups, handlePlayerCombat, updateProjectiles } from './combat';
 import { spawnFirework, updateEffects } from './effects';
 import { updateEnemiesAndHazards } from './enemies';
@@ -12,6 +13,16 @@ import { InputSnapshot } from './input';
 import { damagePlayer, PhysicsCallbacks, updatePlayerPhysics } from './physics';
 
 export interface SimulationCallbacks extends PhysicsCallbacks {}
+
+/** Advances visual-only victory presentation after gameplay input is locked. */
+export function updateLevelClearPresentation(state: GameState, dt: number): void {
+  if (state.mode !== 'level_clear') return;
+  const stepDt = Math.min(dt, 0.05);
+  updateEffects(state, stepDt);
+  if (state.castleFlag && state.castleFlag.y > state.castleFlag.endY) {
+    state.castleFlag.y = Math.max(state.castleFlag.endY, state.castleFlag.y - 90 * stepDt);
+  }
+}
 
 export function updateGameState(
   state: GameState,
@@ -60,9 +71,20 @@ export function updateGameState(
   }
 
   updatePlayerPhysics(state, input, prevInput, stepDt, callbacks);
+  if (
+    state.player.goalState?.phase === 'time_bonus' ||
+    state.player.goalState?.phase === 'celebrating' ||
+    (state.player.goalState?.phase === 'done' && state.player.goalState.waitForWinMusic === true)
+  ) {
+    updateEffects(state, stepDt);
+    return;
+  }
+  if (state.mode !== 'playing') return;
+
   handlePlayerCombat(state, input, prevInput, stepDt);
   updateProjectiles(state, stepDt);
   collectPickups(state, stepDt);
   updateEnemiesAndHazards(state, stepDt);
   updateEffects(state, stepDt);
+  updateCamera(state, stepDt);
 }

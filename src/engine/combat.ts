@@ -18,12 +18,48 @@ import {
   spawnFireballPop,
   spawnScoreEffect,
   spawnSlashArc,
+  spawnSophiaExplosion,
   spawnStarBurst,
 } from './effects';
 import { damageEnemy } from './enemies';
 import { InputSnapshot, isJustPressed } from './input';
 import { nextUid } from './levels';
-import { aabbOverlap, damagePlayer, hitBlockFromBelow, isSolidAt } from './physics';
+import { aabbOverlap, damagePlayer, getHeroCollisionBounds, hitBlockFromBelow, hitBlockWithProjectile, isSolidAt } from './physics';
+import { getSophiaBulletRotation, getSophiaCannonAim, getSophiaTripleMissileRotation } from './sophia';
+
+function isSophiaHomingTargetEligible(state: GameState, enemy: GameState['enemies'][number]): boolean {
+  if (enemy.state === 'dead' || enemy.state === 'squished') return false;
+  const left = state.cameraX;
+  const right = state.cameraX + SCREEN_WIDTH;
+  const top = state.cameraY;
+  const bottom = state.cameraY + 480;
+  return (
+    enemy.x + enemy.width / 2 >= left &&
+    enemy.x - enemy.width / 2 <= right &&
+    enemy.y >= top &&
+    enemy.y - enemy.height <= bottom
+  );
+}
+
+function findSophiaHomingTarget(
+  state: GameState,
+  x: number,
+  y: number
+): GameState['enemies'][number] | undefined {
+  let target: GameState['enemies'][number] | undefined;
+  let initialDistance = Number.POSITIVE_INFINITY;
+  for (const enemy of state.enemies) {
+    if (!isSophiaHomingTargetEligible(state, enemy)) continue;
+    const distance = Math.hypot(enemy.x - x, enemy.y - enemy.height / 2 - y);
+    if (!target) {
+      target = enemy;
+      initialDistance = distance;
+    } else if (distance < initialDistance) {
+      target = enemy;
+    }
+  }
+  return target;
+}
 
 const MAX_WPN_ENGY = 112;
 
@@ -75,6 +111,29 @@ export function findOverlappingSolidTiles(
   return hits;
 }
 
+function findOverlappingBlockTiles(
+  state: GameState,
+  x: number,
+  y: number,
+  width: number,
+  height: number
+): Array<{ col: number; row: number }> {
+  const c0 = Math.floor(x / TILE_SIZE);
+  const c1 = Math.floor((x + Math.max(0.01, width) - 0.01) / TILE_SIZE);
+  const r0 = Math.floor(y / TILE_SIZE);
+  const r1 = Math.floor((y + Math.max(0.01, height) - 0.01) / TILE_SIZE);
+  const hits: Array<{ col: number; row: number }> = [];
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c <= c1; c++) {
+      const tile = state.tiles[r]?.[c];
+      if (tile && !tile.broken && (tile.kind === 'brick' || tile.kind === 'qblock' || tile.kind === 'ice_block')) {
+        hits.push({ col: c, row: r });
+      }
+    }
+  }
+  return hits;
+}
+
 function hitTilesInMeleeBox(
   state: GameState,
   x: number,
@@ -84,12 +143,8 @@ function hitTilesInMeleeBox(
   canBreakBrick: boolean
 ): void {
   const effectiveBreak = canBreakBrick || Boolean(state.activeCheats?.alwaysBreakBricks);
-  const hits = findOverlappingSolidTiles(state, x, y, width, height);
-  for (const { col, row } of hits) {
-    const tile = state.tiles[row]?.[col];
-    if (tile && (tile.kind === 'brick' || tile.kind === 'qblock' || tile.kind === 'ice_block')) {
-      hitBlockFromBelow(state, col, row, effectiveBreak);
-    }
+  for (const { col, row } of findOverlappingBlockTiles(state, x, y, width, height)) {
+    hitBlockFromBelow(state, col, row, effectiveBreak);
   }
 }
 
@@ -147,34 +202,18 @@ function canMegaManCharge(p: HeroEntity): boolean {
   return true;
 }
 
-function updateHammerPickupAura(state: GameState, dt: number): void {
+function updateHammerPickupAura(state: GameState): void {
   const p = state.player;
-  if (p.hammerTimer <= 0) return;
+  const timer = Math.max(p.hammerWeaponTimer ?? 0, p.hammerTimer ?? 0);
+  if (timer <= 0) return;
 
-  p.hammerTimer = Math.max(0, p.hammerTimer - dt);
-  if (p.hammerTimer === 0) {
-    p.hammerFrame = undefined;
-    soundManager.setBgm(p.starTimer > 0 ? 'star' : state.areaType, state.hurryUp);
-    return;
-  }
-
-  // Toggle HammerWeapon frame between 'above' and 'side' every 0.14s (HammerWeapon.as)
-  const tick = Math.floor(p.hammerTimer / 0.14) % 2;
-  p.hammerFrame = tick === 0 ? 'above' : 'side';
-
+  const pose = p.hammerWeaponPose ?? p.hammerFrame ?? 'above';
   const dir = p.facing;
-  const hx = p.hammerFrame === 'above' ? p.x - 16 : dir > 0 ? p.x + 8 : p.x - 42;
-  const hy = p.hammerFrame === 'above' ? p.y - p.height - 28 : p.y - p.height * 0.78;
-  const hw = p.hammerFrame === 'above' ? 32 : 34;
+  const hx = pose === 'above' ? p.x - 16 : dir > 0 ? p.x + 8 : p.x - 42;
+  const hy = pose === 'above' ? p.y - p.height - 28 : p.y - p.height * 0.78;
+  const hw = pose === 'above' ? 32 : 34;
   const hh = 28;
 
-  for (const en of state.enemies) {
-    if (en.state === 'dead' || en.state === 'squished') continue;
-    if (aabbOverlap(hx, hy, hw, hh, en.x - en.width / 2, en.y - en.height, en.width, en.height)) {
-      damageEnemy(state, en, 999999, ['pierce_armor', 'pierce_always'], p.x);
-    }
-  }
-  // Deflect / destroy enemy projectiles touched by the hammer
   for (let i = state.projectiles.length - 1; i >= 0; i--) {
     const pr = state.projectiles[i];
     if (pr.owner !== 'enemy') continue;
@@ -215,7 +254,7 @@ function firePharaohShot(state: GameState, holdDuration: number): void {
   });
 }
 
-function fireSubWeapon(state: GameState): void {
+function fireSubWeapon(state: GameState, input: InputSnapshot): void {
   const p = state.player;
   const dir = p.facing;
   const cx = p.x + dir * 14;
@@ -252,6 +291,70 @@ function fireSubWeapon(state: GameState): void {
   }
 
   p.shootAnimTimer = 0.22;
+
+  if (p.type === 'sophia' && (p.subWeapon === 'sophia_missile' || p.subWeapon === 'homing_missile')) {
+    const aim = getSophiaCannonAim(p, input);
+    if (p.subWeapon === 'sophia_missile') {
+      if (state.projectiles.some((projectile) => projectile.kind === 'sophia_missile')) return;
+      if (!state.activeCheats?.infiniteAmmo && (p.sophiaMissileAmmo ?? 0) < 3) return;
+      if (!state.activeCheats?.infiniteAmmo) p.sophiaMissileAmmo = (p.sophiaMissileAmmo ?? 0) - 3;
+      const axis = aim.x !== 0 ? 'x' : 'y';
+      const direction = (axis === 'x' ? aim.x : aim.y) as -1 | 1;
+      const launchRotation = getSophiaTripleMissileRotation(p, aim);
+      for (const spread of [-1, 0, 1]) {
+        state.projectiles.push({
+          id: nextUid('prj'),
+          owner: 'player',
+          kind: 'sophia_missile',
+          x: aim.originX,
+          y: aim.originY,
+          vx: axis === 'x' ? 0 : spread * 120,
+          vy: axis === 'y' ? 0 : spread * 120,
+          width: 24,
+          height: 14,
+          damage: 3,
+          facing: aim.facing,
+          age: 0,
+          maxAge: 2.8,
+          bounces: 0,
+          gravityScale: 0,
+          properties: [],
+          missileAxis: axis,
+          missileDirection: direction,
+          ...(launchRotation === undefined ? {} : { rotationDeg: launchRotation }),
+        });
+      }
+    } else {
+      const count = state.projectiles.filter((projectile) => projectile.kind === 'homing_missile').length;
+      if (count >= 4) return;
+      const target = findSophiaHomingTarget(state, aim.originX, aim.originY);
+      if (!target || (!state.activeCheats?.infiniteAmmo && (p.sophiaHomingMissileAmmo ?? 0) < 1)) return;
+      if (!state.activeCheats?.infiniteAmmo) p.sophiaHomingMissileAmmo = (p.sophiaHomingMissileAmmo ?? 0) - 1;
+      state.projectiles.push({
+        id: nextUid('prj'),
+        owner: 'player',
+        kind: 'homing_missile',
+        x: aim.originX,
+        y: aim.originY,
+        vx: 0,
+        vy: 0,
+        width: 24,
+        height: 14,
+        damage: 3,
+        facing: aim.facing,
+        age: 0,
+        maxAge: 12,
+        bounces: 0,
+        gravityScale: 0,
+        properties: [],
+        targetEnemyId: target.id,
+        missileSpeed: 0,
+        inactiveTimer: 0,
+      });
+    }
+    soundManager.playSound('sophiaMissile');
+    return;
+  }
 
   switch (p.subWeapon) {
     case 'boomerang':
@@ -485,10 +588,9 @@ function fireSubWeapon(state: GameState): void {
       });
       break;
     }
-    case 'missile':
-    case 'sophia_missile': {
+    case 'missile': {
       if (!spendWeaponEnergyOrAmmo(state, p, p.subWeapon, 1)) return;
-      soundManager.playSound(p.type === 'samus' ? 'samusMissile' : 'sophiaMissile');
+      soundManager.playSound('samusMissile');
       state.projectiles.push({
         id: nextUid('prj'),
         owner: 'player',
@@ -507,31 +609,6 @@ function fireSubWeapon(state: GameState): void {
         gravityScale: 0,
         properties: ['explosive', 'pierce_armor'],
       });
-      break;
-    }
-    case 'homing_missile': {
-      if (!spendWeaponEnergyOrAmmo(state, p, 'homing_missile', 2)) return;
-      soundManager.playSound('sophiaMissile');
-      for (const vyOff of [-110, 0, 110]) {
-        state.projectiles.push({
-          id: nextUid('prj'),
-          owner: 'player',
-          kind: 'homing_missile',
-          x: cx,
-          y: cy,
-          vx: dir * 380,
-          vy: vyOff,
-          width: 22,
-          height: 14,
-          damage: scaleDamage(state, 400),
-          facing: dir,
-          age: 0,
-          maxAge: 2.0,
-          bounces: 0,
-          gravityScale: 0,
-          properties: ['explosive', 'pierce_armor'],
-        });
-      }
       break;
     }
     case 'dagger': {
@@ -698,7 +775,7 @@ export function handlePlayerCombat(
   const p = state.player;
   if (p.dead || p.goalState || p.pipeState) return;
 
-  updateHammerPickupAura(state, dt);
+  updateHammerPickupAura(state);
 
   const pressedAttack = isJustPressed(input, prevInput, 'attack');
   const pressedRun = isJustPressed(input, prevInput, 'run');
@@ -762,6 +839,7 @@ export function handlePlayerCombat(
 
   if (
     usesRunAsSub &&
+    !(p.type === 'sophia' && (p.sophiaWallTransitionActive || p.climbingVine)) &&
     p.attackCooldown <= 0 &&
     (pressedRun || (pressedAttack && input.up && p.type === 'simon')) &&
     p.subWeapon !== 'none'
@@ -770,7 +848,7 @@ export function handlePlayerCombat(
       p.attackTimer = 0.24;
     }
     p.attackCooldown = 0.22;
-    fireSubWeapon(state);
+    fireSubWeapon(state, input);
     return;
   }
 
@@ -850,6 +928,7 @@ export function handlePlayerCombat(
   const wantsAutoBill = p.type === 'bill' && p.subWeapon === 'machine_gun' && input.attack;
   const wantsBassAuto = p.type === 'bass' && input.attack;
   if (!pressedAttack && !wantsAutoBill && !wantsBassAuto) return;
+  if (p.type === 'sophia' && (p.sophiaWallTransitionActive || p.climbingVine)) return;
   if (p.attackCooldown > 0) return;
 
   const dir = p.facing;
@@ -1251,28 +1330,28 @@ export function handlePlayerCombat(
     case 'sophia': {
       p.attackCooldown = 0.16;
       p.shootAnimTimer = 0.2;
-      const shootUp = input.up && !input.down;
-      const hasCrusher = p.upgrades.includes('crusher') || p.powerTier >= 2;
-      const hasHyper = p.upgrades.includes('hyper') || p.powerTier >= 1;
-      const baseDmg = hasCrusher ? 300 : hasHyper ? 200 : 100;
+      const aim = getSophiaCannonAim(p, input);
+      const isCrusher = p.upgrades.includes('crusher');
+      const isHyper = !isCrusher && p.upgrades.includes('hyper');
       soundManager.playSound('sophiaCannon');
       state.projectiles.push({
         id: nextUid('prj'),
         owner: 'player',
-        kind: hasCrusher ? 'sophia_crusher' : hasHyper ? 'sophia_hyper' : 'sophia_bullet',
-        x: shootUp ? p.x : p.x + dir * 22,
-        y: shootUp ? p.y - p.height - 6 : centerY,
-        vx: shootUp ? 0 : dir * 480,
-        vy: shootUp ? -480 : 0,
-        width: hasCrusher ? 20 : 18,
-        height: hasCrusher ? 16 : 14,
-        damage: scaleDamage(state, baseDmg),
-        facing: dir,
+        kind: isCrusher ? 'sophia_crusher' : isHyper ? 'sophia_hyper' : 'sophia_bullet',
+        x: aim.originX,
+        y: aim.originY,
+        vx: aim.x * 450,
+        vy: aim.y * 450,
+        width: aim.vertical ? 14 : 18,
+        height: aim.vertical ? 18 : 14,
+        damage: isCrusher ? 3 : isHyper ? 2 : 1,
+        facing: aim.facing,
         age: 0,
         maxAge: 1.0,
         bounces: 0,
         gravityScale: 0,
-        properties: hasCrusher ? ['pierce_armor', 'explosive'] : [],
+        properties: [],
+        rotationDeg: getSophiaBulletRotation(p, aim),
       });
       break;
     }
@@ -1285,7 +1364,7 @@ export function updateProjectiles(state: GameState, dt: number): void {
   for (let i = state.projectiles.length - 1; i >= 0; i--) {
     const pr = state.projectiles[i];
     pr.age += dt;
-    if (pr.age >= pr.maxAge) {
+    if (pr.kind !== 'homing_missile' && pr.kind !== 'sophia_missile' && pr.age >= pr.maxAge) {
       if (pr.kind === 'morph_bomb' || pr.kind === 'link_bomb') {
         triggerBombExplosion(state, pr);
       }
@@ -1333,17 +1412,51 @@ export function updateProjectiles(state: GameState, dt: number): void {
       }
       pr.x += pr.vx * dt;
       pr.y += pr.vy * dt;
-    } else if (pr.kind === 'homing_missile') {
-      const target = state.enemies.find((e) => e.state === 'active');
-      if (target) {
-        const dx = target.x - pr.x;
-        const dy = target.y - target.height / 2 - pr.y;
-        const d = Math.hypot(dx, dy) || 1;
-        pr.vx += ((dx / d) * 440 - pr.vx) * Math.min(1, dt * 6);
-        pr.vy += ((dy / d) * 440 - pr.vy) * Math.min(1, dt * 6);
+    } else if (pr.kind === 'sophia_missile') {
+      const direction = pr.missileDirection ?? pr.facing;
+      if (pr.missileAxis === 'x') {
+        pr.vx = Math.max(-425, Math.min(425, pr.vx + direction * 700 * dt));
+        pr.vy *= Math.pow(0.6, dt);
+      } else {
+        pr.vy = Math.max(-425, Math.min(425, pr.vy + direction * 700 * dt));
+        pr.vx *= Math.pow(0.6, dt);
       }
       pr.x += pr.vx * dt;
       pr.y += pr.vy * dt;
+    } else if (pr.kind === 'homing_missile') {
+      let target = state.enemies.find(
+        (enemy) => enemy.id === pr.targetEnemyId && isSophiaHomingTargetEligible(state, enemy)
+      );
+      if (!target) {
+        target = findSophiaHomingTarget(state, pr.x, pr.y);
+      }
+      if (target) {
+        pr.targetEnemyId = target.id;
+        pr.inactiveTimer = 0;
+        const dx = target.x - pr.x;
+        const dy = target.y - target.height / 2 - pr.y;
+        const distance = Math.hypot(dx, dy) || 1;
+        pr.missileSpeed = (pr.missileSpeed ?? 0) + 3000 * dt;
+        pr.vx += (dx / distance) * pr.missileSpeed * dt;
+        pr.vy += (dy / distance) * pr.missileSpeed * dt;
+        const friction = Math.pow(0.1, dt);
+        pr.vx = Math.max(-425, Math.min(425, pr.vx * friction));
+        pr.vy = Math.max(-425, Math.min(425, pr.vy * friction));
+        pr.facing = 1;
+        pr.rotationDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+        pr.x += pr.vx * dt;
+        pr.y += pr.vy * dt;
+      } else {
+        pr.targetEnemyId = undefined;
+        pr.inactiveTimer = (pr.inactiveTimer ?? 0) + dt;
+        pr.x += pr.vx * dt;
+        pr.y += pr.vy * dt;
+        if (pr.inactiveTimer >= 2) {
+          spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
+          state.projectiles.splice(i, 1);
+          continue;
+        }
+      }
     } else {
       if (pr.gravityScale > 0) {
         pr.vy += 1200 * pr.gravityScale * dt;
@@ -1352,11 +1465,13 @@ export function updateProjectiles(state: GameState, dt: number): void {
       pr.y += pr.vy * dt;
     }
 
-    // Remove out of world bounds
+    // Remove out of world bounds (tracking homing missiles bypass cull)
+    const trackingHomingMissile = pr.kind === 'homing_missile' && pr.targetEnemyId !== undefined;
     if (
-      pr.x < state.cameraX - 80 ||
-      pr.x > state.cameraX + SCREEN_WIDTH + 108 ||
-      pr.y > state.worldHeight + 60
+      !trackingHomingMissile &&
+      (pr.x < state.cameraX - 80 ||
+        pr.x > state.cameraX + SCREEN_WIDTH + 108 ||
+        pr.y > state.worldHeight + 60)
     ) {
       state.projectiles.splice(i, 1);
       continue;
@@ -1371,10 +1486,59 @@ export function updateProjectiles(state: GameState, dt: number): void {
       pr.kind === 'bowser_fire' ||
       pr.kind === 'enemy_hammer';
 
-    if (!isPassThrough) {
+    if (pr.kind === 'sophia_missile') {
+      const boxLeft = pr.x - pr.width / 2;
+      const boxTop = pr.y - pr.height / 2;
+      const brickHits = findOverlappingBlockTiles(state, boxLeft, boxTop, pr.width, pr.height);
+      if (brickHits.length > 0) {
+        for (const hit of brickHits) hitBlockWithProjectile(state, hit.col, hit.row, 400);
+        state.projectiles.splice(i, 1);
+        continue;
+      }
+    } else if (
+      (pr.kind === 'sophia_bullet' || pr.kind === 'sophia_hyper' || pr.kind === 'sophia_crusher') &&
+      !isPassThrough
+    ) {
       const boxLeft = pr.x - pr.width / 2;
       const boxTop = pr.y - pr.height / 2;
       const tileHits = findOverlappingSolidTiles(state, boxLeft, boxTop, pr.width, pr.height);
+      const blockHits = findOverlappingBlockTiles(state, boxLeft, boxTop, pr.width, pr.height);
+      if (blockHits.length > 0) {
+        const blockDamage = pr.damage * 100;
+        for (const hit of blockHits) hitBlockWithProjectile(state, hit.col, hit.row, blockDamage);
+        spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
+        state.projectiles.splice(i, 1);
+        continue;
+      }
+      const hitTerrain = tileHits.some((hit) => {
+        const tile = state.tiles[hit.row]?.[hit.col];
+        return tile?.kind !== 'brick' && tile?.kind !== 'qblock';
+      });
+      if (hitTerrain) {
+        spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
+        state.projectiles.splice(i, 1);
+        continue;
+      }
+    } else if (pr.kind !== 'homing_missile' && !isPassThrough) {
+      const boxLeft = pr.x - pr.width / 2;
+      const boxTop = pr.y - pr.height / 2;
+      const ignoresBricks = pr.kind === 'mario_fireball' || pr.kind === 'holy_water';
+      const solidHits = findOverlappingSolidTiles(state, boxLeft, boxTop, pr.width, pr.height).filter(
+        (hit) => {
+          if (!ignoresBricks) return true;
+          const tile = state.tiles[hit.row]?.[hit.col];
+          return tile?.kind !== 'brick' && tile?.kind !== 'qblock';
+        }
+      );
+      const blockHits = ignoresBricks
+        ? []
+        : findOverlappingBlockTiles(state, boxLeft, boxTop, pr.width, pr.height);
+      const tileHits = [
+        ...solidHits,
+        ...blockHits.filter(
+          (block) => !solidHits.some((solid) => solid.col === block.col && solid.row === block.row)
+        ),
+      ];
       if (tileHits.length > 0) {
         const bottomRow = Math.floor((pr.y + pr.height / 2 - 0.01) / TILE_SIZE);
         const prevBottom = pr.y - pr.vy * dt + pr.height / 2;
@@ -1390,7 +1554,6 @@ export function updateProjectiles(state: GameState, dt: number): void {
           pr.bounces -= 1;
         } else if (pr.kind === 'holy_water') {
           if (!pr.phase) {
-            // Bottle shatters into lingering flame (DamageValue.HOLY_WATER_FLAME = 200)
             pr.phase = 1;
             pr.damage = scaleDamage(state, 200);
             pr.hitIds = [];
@@ -1412,14 +1575,23 @@ export function updateProjectiles(state: GameState, dt: number): void {
           pr.vy = 0;
           pr.y = tileHits[0].row * TILE_SIZE - pr.height / 2;
         } else {
-          if (pr.kind === 'sophia_crusher' || pr.kind === 'hard_knuckle') {
+          if (pr.kind === 'hard_knuckle') {
             for (const { col, row } of tileHits) {
               if (state.tiles[row]?.[col]?.kind === 'brick') {
                 hitBlockFromBelow(state, col, row, true);
               }
             }
+          } else if (pr.owner === 'player' && !ignoresBricks) {
+            const brickDamage = pr.damage <= 20 ? pr.damage * 100 : pr.damage;
+            for (const hit of tileHits) {
+              const tile = state.tiles[hit.row]?.[hit.col];
+              if (tile?.kind === 'brick' || tile?.kind === 'qblock') {
+                hitBlockWithProjectile(state, hit.col, hit.row, brickDamage);
+                break;
+              }
+            }
           }
-          if (pr.properties.includes('explosive') && pr.kind !== 'sophia_crusher') {
+          if (pr.properties.includes('explosive')) {
             triggerBombExplosion(state, pr);
           } else {
             spawnFireballPop(state, pr.x, pr.y);
@@ -1450,20 +1622,44 @@ export function updateProjectiles(state: GameState, dt: number): void {
         ) {
           if (!pr.hitIds) pr.hitIds = [];
           pr.hitIds.push(en.id);
-          damageEnemy(state, en, pr.damage, pr.properties, pr.x);
-          if (
-            !pr.properties.includes('pierce_always') &&
-            !state.activeCheats?.allWeaponsPierce &&
-            pr.kind !== 'holy_water' &&
-            pr.kind !== 'flame_blast'
-          ) {
-            if (pr.properties.includes('explosive')) {
-              triggerBombExplosion(state, pr);
+          if (pr.kind === 'boomerang' || pr.kind === 'magic_boomerang') {
+            pr.returning = true;
+          } else if (pr.kind === 'sophia_missile' || pr.kind === 'homing_missile') {
+            if (en.armored && !state.activeCheats?.allWeaponsPierce) {
+              spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
             } else {
-              spawnFireballPop(state, pr.x, pr.y);
+              damageEnemy(
+                state,
+                en,
+                scaleDamage(state, pr.damage * 100),
+                state.activeCheats?.allWeaponsPierce ? ['pierce_armor'] : [],
+                pr.x,
+                'sophia'
+              );
             }
             consumed = true;
             break;
+          } else if (pr.kind === 'sophia_bullet' || pr.kind === 'sophia_hyper' || pr.kind === 'sophia_crusher') {
+            damageEnemy(state, en, scaleDamage(state, pr.damage * 100), pr.properties, pr.x, 'sophia');
+            spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
+            consumed = true;
+            break;
+          } else {
+            damageEnemy(state, en, pr.damage, pr.properties, pr.x);
+            if (
+              !pr.properties.includes('pierce_always') &&
+              !state.activeCheats?.allWeaponsPierce &&
+              pr.kind !== 'holy_water' &&
+              pr.kind !== 'flame_blast'
+            ) {
+              if (pr.properties.includes('explosive')) {
+                triggerBombExplosion(state, pr);
+              } else {
+                spawnFireballPop(state, pr.x, pr.y);
+              }
+              consumed = true;
+              break;
+            }
           }
         }
       }
@@ -1473,6 +1669,7 @@ export function updateProjectiles(state: GameState, dt: number): void {
       }
     } else {
       // Enemy projectile vs Player (Check Proto Man & Link shield deflection!)
+      const pBounds = getHeroCollisionBounds(p);
       if (
         !p.dead &&
         aabbOverlap(
@@ -1480,10 +1677,10 @@ export function updateProjectiles(state: GameState, dt: number): void {
           pr.y - pr.height / 2,
           pr.width,
           pr.height,
-          p.x - p.width / 2,
-          p.y - p.height,
-          p.width,
-          p.height
+          pBounds.left,
+          pBounds.top,
+          pBounds.right - pBounds.left,
+          pBounds.bottom - pBounds.top
         )
       ) {
         const isProtoMan =
@@ -1518,17 +1715,6 @@ function triggerBombExplosion(state: GameState, pr: ProjectileEntity): void {
       damageEnemy(state, en, pr.damage, ['explosive', 'pierce_armor'], pr.x);
     }
   }
-  const c0 = Math.floor((pr.x - 32) / TILE_SIZE);
-  const c1 = Math.floor((pr.x + 32) / TILE_SIZE);
-  const r0 = Math.floor((pr.y - 32) / TILE_SIZE);
-  const r1 = Math.floor((pr.y + 32) / TILE_SIZE);
-  for (let r = r0; r <= r1; r++) {
-    for (let c = c0; c <= c1; c++) {
-      if (state.tiles[r]?.[c]?.kind === 'brick') {
-        hitBlockFromBelow(state, c, r, true);
-      }
-    }
-  }
 
   // Samus Morph Ball Bomb Boost (Samus.as: BOMB_BOOST = 230)
   const p = state.player;
@@ -1554,6 +1740,24 @@ function unlockWeapon(p: HeroEntity, w: SubWeaponId): void {
   }
 }
 
+/** Sophia.updSubWeapon(): preserve the selected missile when both are unlocked. */
+function updateSophiaSubWeapon(p: HeroEntity): void {
+  const hasStandard = p.unlockedWeapons.includes('sophia_missile');
+  const hasHoming = p.unlockedWeapons.includes('homing_missile');
+
+  if (hasStandard && hasHoming) {
+    if (p.subWeapon !== 'sophia_missile' && p.subWeapon !== 'homing_missile') {
+      p.subWeapon = 'sophia_missile';
+    }
+  } else if (hasStandard) {
+    p.subWeapon = 'sophia_missile';
+  } else if (hasHoming) {
+    p.subWeapon = 'homing_missile';
+  } else {
+    p.subWeapon = 'none';
+  }
+}
+
 function refillAllWeaponEnergy(p: HeroEntity): void {
   if (p.type === 'megaman' || p.type === 'bass') {
     for (const w of p.unlockedWeapons) {
@@ -1564,8 +1768,12 @@ function refillAllWeaponEnergy(p: HeroEntity): void {
   p.ammo = p.maxAmmo;
 }
 
-function fullyPowerupHero(p: HeroEntity): void {
-  p.powerTier = 2;
+function fullyPowerupHero(state: GameState): void {
+  const p = state.player;
+  const classicSophiaUpgrades = Boolean(
+    state.settingsSnapshot?.classicUpgrades || state.settingsSnapshot?.powerupMode === 'classic'
+  );
+  p.powerTier = p.type === 'sophia' && !classicSophiaUpgrades ? 1 : 2;
   p.hp = p.maxHp;
   p.height = CHAR_META[p.type].tallHeight;
   refillAllWeaponEnergy(p);
@@ -1624,15 +1832,27 @@ function fullyPowerupHero(p: HeroEntity): void {
   } else if (p.type === 'sophia') {
     addUpgrade(p, 'hyper');
     addUpgrade(p, 'crusher');
-    unlockWeapon(p, 'sophia_missile');
-    unlockWeapon(p, 'homing_missile');
-    p.subWeapon = 'homing_missile';
+    addUpgrade(p, 'UPG_hover');
+    addUpgrade(p, 'UPG_wallClimb');
+    addUpgrade(p, 'UPG_ceilingClimb');
+    p.hoverFuel = p.maxHoverFuel;
+    p.sophiaMissileAmmo = 60;
+    p.sophiaHomingMissileAmmo = 20;
+    if (classicSophiaUpgrades) {
+      const weapon =
+        state.settingsSnapshot?.sophiaWeapon === 'homing_missile' ? 'homing_missile' : 'sophia_missile';
+      unlockWeapon(p, weapon);
+      p.subWeapon = weapon;
+    }
   }
 }
 
 export function applyPickupToHero(state: GameState, kind: string, upgradeKey?: string): void {
   const p = state.player;
   const powerupMode = state.settingsSnapshot?.powerupMode ?? 'classic';
+  const classicSophiaUpgrades = Boolean(
+    state.settingsSnapshot?.classicUpgrades || state.settingsSnapshot?.powerupMode === 'classic'
+  );
   const cw = state.settingsSnapshot?.classicWeapons;
 
   switch (kind) {
@@ -1680,15 +1900,17 @@ export function applyPickupToHero(state: GameState, kind: string, upgradeKey?: s
       break;
     }
     case 'wing': {
-      // Wing.as / Character.as: grants 10s air swim
       p.wingTimer = 10.0;
+      p.inWater = true;
       soundManager.playSound('powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000, 'WING');
       break;
     }
     case 'hammer': {
-      // HammerPickup.as / Character.as: grants 10s Donkey Kong hammer aura
       p.hammerTimer = 10.0;
+      p.hammerWeaponTimer = 10.0;
+      p.hammerWeaponFrameTimer = 0.075;
+      p.hammerWeaponPose = 'above';
       p.hammerFrame = 'above';
       soundManager.playSound('powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000, 'HAMMER');
@@ -1697,9 +1919,14 @@ export function applyPickupToHero(state: GameState, kind: string, upgradeKey?: s
     case 'atom': {
       // Atom.as: destroys all on-screen enemies
       soundManager.playSound('bomb');
-      for (const en of state.enemies) {
+      for (const en of [...state.enemies]) {
         if (en.state === 'dead' || en.state === 'squished') continue;
-        if (en.x >= state.cameraX - 24 && en.x <= state.cameraX + SCREEN_WIDTH + 24) {
+        if (
+          en.x + en.width / 2 >= state.cameraX - 48 &&
+          en.x - en.width / 2 <= state.cameraX + SCREEN_WIDTH + 48 &&
+          en.y >= state.cameraY - 48 &&
+          en.y - en.height <= state.cameraY + 480 + 48
+        ) {
           damageEnemy(state, en, 999999, ['explosive', 'pierce_armor', 'pierce_always'], p.x);
         }
       }
@@ -1708,13 +1935,12 @@ export function applyPickupToHero(state: GameState, kind: string, upgradeKey?: s
       break;
     }
     case 'hudsonBee': {
-      soundManager.playSound('1up');
+      soundManager.playSound('powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 8000, '8000');
       break;
     }
     case 'explodingRabbit': {
-      // ExplodingRabbitPowerup.as: fully powers up hero!
-      fullyPowerupHero(p);
+      fullyPowerupHero(state);
       soundManager.playSound('powerup');
       spawnStarBurst(state, p.x, p.y - p.height / 2, '#FACC15');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000, 'MAX POWER');
@@ -1766,12 +1992,14 @@ export function applyPickupToHero(state: GameState, kind: string, upgradeKey?: s
         }
       } else if (p.type === 'sophia') {
         addUpgrade(p, 'hyper');
+        if (classicSophiaUpgrades) addUpgrade(p, 'UPG_hover');
       }
       soundManager.playSound('powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
     }
     case 'fireFlower': {
+      const hadFireFlower = p.powerTier === 2;
       p.powerTier = 2;
       p.hp = p.maxHp;
       refillAllWeaponEnergy(p);
@@ -1832,14 +2060,75 @@ export function applyPickupToHero(state: GameState, kind: string, upgradeKey?: s
         unlockWeapon(p, ryuWpn);
         unlockWeapon(p, 'windmill_shuriken');
       } else if (p.type === 'sophia') {
-        const sophiaWpn = powerupMode === 'classic' && cw ? cw.sophia : 'homing_missile';
-        p.subWeapon = sophiaWpn;
-        unlockWeapon(p, sophiaWpn);
-        addUpgrade(p, 'hyper');
-        addUpgrade(p, 'crusher');
+        if (classicSophiaUpgrades) {
+          addUpgrade(p, 'crusher');
+          addUpgrade(p, 'UPG_wallClimb');
+          addUpgrade(p, 'UPG_ceilingClimb');
+          const weapon =
+            state.settingsSnapshot?.sophiaWeapon === 'homing_missile'
+              ? 'homing_missile'
+              : cw?.sophia || 'sophia_missile';
+          unlockWeapon(p, weapon);
+          if (p.subWeapon === 'none' || p.subWeapon === weapon) p.subWeapon = weapon;
+          if (hadFireFlower) {
+            if (weapon === 'homing_missile') {
+              p.sophiaHomingMissileAmmo = Math.min(20, (p.sophiaHomingMissileAmmo ?? 0) + 4);
+            } else {
+              p.sophiaMissileAmmo = Math.min(60, (p.sophiaMissileAmmo ?? 0) + 12);
+            }
+          }
+        } else {
+          p.subWeapon = 'homing_missile';
+          unlockWeapon(p, 'homing_missile');
+          addUpgrade(p, 'hyper');
+        }
       }
       soundManager.playSound('powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+      break;
+    }
+    case 'UPG_wallClimb':
+    case 'UPG_ceilingClimb':
+    case 'UPG_hover': {
+      addUpgrade(p, kind);
+      soundManager.playSound(p.type === 'sophia' ? 'sophiaGetPickup' : 'powerup');
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+      break;
+    }
+    case 'UPG_crusher':
+    case 'UPG_hyper': {
+      if (p.type === 'sophia') addUpgrade(p, kind === 'UPG_crusher' ? 'crusher' : 'hyper');
+      soundManager.playSound(p.type === 'sophia' ? 'sophiaGetPickup' : 'powerup');
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+      break;
+    }
+    case 'UPG_missile':
+    case 'UPG_homingMissile': {
+      if (p.type === 'sophia') {
+        const weapon = kind === 'UPG_missile' ? 'sophia_missile' : 'homing_missile';
+        unlockWeapon(p, weapon);
+        updateSophiaSubWeapon(p);
+      }
+      soundManager.playSound(p.type === 'sophia' ? 'sophiaGetPickup' : 'powerup');
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+      break;
+    }
+    case 'REG_missileAmmo':
+    case 'REG_homingMissileAmmo': {
+      if (p.type === 'sophia') {
+        const weapon = kind === 'REG_missileAmmo' ? 'sophia_missile' : 'homing_missile';
+        unlockWeapon(p, weapon);
+        updateSophiaSubWeapon(p);
+        if (weapon === 'sophia_missile') {
+          p.sophiaMissileAmmo = Math.min(60, (p.sophiaMissileAmmo ?? 0) + 6);
+        } else {
+          p.sophiaHomingMissileAmmo = Math.min(20, (p.sophiaHomingMissileAmmo ?? 0) + 2);
+        }
+      }
+      state.statDeltas = state.statDeltas || {};
+      state.statDeltas.ammoPickupsCollected = (state.statDeltas.ammoPickupsCollected ?? 0) + 1;
+      soundManager.playSound(p.type === 'sophia' ? 'sophiaGetPickup' : 'powerup');
+      spawnScoreEffect(state, p.x, p.y - p.height, 200);
       break;
     }
     case 'charUpgrade': {
@@ -1862,6 +2151,10 @@ export function collectPickups(state: GameState, dt: number): void {
       continue;
     }
     pk.age += dt;
+    if (pk.expiresAt !== undefined && pk.age >= pk.expiresAt) {
+      state.pickups.splice(i, 1);
+      continue;
+    }
 
     // Physical Rush Companion state machine (Rush.as)
     if (pk.kind === 'rush_companion') {
@@ -1882,13 +2175,14 @@ export function collectPickups(state: GameState, dt: number): void {
           state.pickups.splice(i, 1);
           continue;
         }
+        const bounds = getHeroCollisionBounds(p);
         if (
           !p.dead &&
           p.vy >= 0 &&
           aabbOverlap(
-            p.x - p.width / 2,
-            p.y - 10,
-            p.width,
+            bounds.left,
+            bounds.bottom - 10,
+            bounds.right - bounds.left,
             12,
             pk.x - pk.width / 2,
             pk.y - pk.height,
@@ -1897,7 +2191,7 @@ export function collectPickups(state: GameState, dt: number): void {
           )
         ) {
           p.y = pk.y - pk.height;
-          p.vy = -800; // Rush.as spring velocity!
+          p.vy = -800;
           p.onGround = false;
           pk.rushState = 'spring';
           pk.rushTimer = 0.65;
@@ -1918,7 +2212,7 @@ export function collectPickups(state: GameState, dt: number): void {
 
     if (pk.emergeTimer > 0) {
       pk.emergeTimer = Math.max(0, pk.emergeTimer - dt);
-    } else if (pk.kind !== 'coin' && pk.kind !== 'fireFlower' && pk.kind !== 'clock' && pk.kind !== 'wing' && pk.kind !== 'atom' && pk.kind !== 'hudsonBee') {
+    } else if (pk.kind !== 'coin' && pk.kind !== 'fireFlower' && pk.kind !== 'clock' && pk.kind !== 'wing' && pk.kind !== 'atom' && pk.kind !== 'hudsonBee' && pk.kind !== 'hammer') {
       if (pk.gravityScale > 0) {
         pk.vy += 1050 * pk.gravityScale * dt;
       }
@@ -1946,17 +2240,29 @@ export function collectPickups(state: GameState, dt: number): void {
       }
     }
 
+    // Interpolate emerging pickup position and allow collection during emergence (Pickup.exitBrickStart())
+    const emergeDelay = pk.emergeDelay ?? 0;
+    const emergeDuration = pk.emergeDuration ?? 0.36;
+    const emergeProgress =
+      pk.emergeTimer > emergeDelay
+        ? Math.max(0, Math.min(1, 1 - (pk.emergeTimer - emergeDelay) / emergeDuration))
+        : 1;
+    const pickupY =
+      pk.emergeTimer > 0
+        ? pk.emergeStartY - (pk.emergeStartY - pk.y) * emergeProgress
+        : pk.y;
+
     // Player collection check
+    const bounds = getHeroCollisionBounds(p);
     if (
       !p.dead &&
-      pk.emergeTimer <= 0.12 &&
       aabbOverlap(
-        p.x - p.width / 2,
-        p.y - p.height,
-        p.width,
-        p.height,
+        bounds.left,
+        bounds.top,
+        bounds.right - bounds.left,
+        bounds.bottom - bounds.top,
         pk.x - pk.width / 2,
-        pk.y - pk.height,
+        pickupY - pk.height,
         pk.width,
         pk.height
       )

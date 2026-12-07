@@ -43,26 +43,7 @@ export function nextUid(prefix = 'ent'): string {
 }
 
 export function getHeroDefaultSubWeapon(charId: CharacterId): SubWeaponId {
-  switch (charId) {
-    case 'mario':
-    case 'luigi':
-      return 'none';
-    case 'link':
-      return 'boomerang';
-    case 'megaman':
-    case 'bass':
-      return 'metal_blade';
-    case 'samus':
-      return 'missile';
-    case 'simon':
-      return 'dagger';
-    case 'bill':
-      return 'none';
-    case 'ryu':
-      return 'shuriken';
-    case 'sophia':
-      return 'sophia_missile';
-  }
+  return charId === 'link' ? 'boomerang' : 'none';
 }
 
 export function createHeroEntity(
@@ -110,6 +91,9 @@ export function createHeroEntity(
     starTimer: prev?.starTimer ?? 0,
     wingTimer: prev?.wingTimer ?? 0,
     hammerTimer: prev?.hammerTimer ?? 0,
+    hammerWeaponTimer: prev?.hammerWeaponTimer ?? prev?.hammerTimer ?? 0,
+    hammerWeaponFrameTimer: 0.075,
+    hammerWeaponPose: 'above',
     attackTimer: 0,
     attackCooldown: 0,
     attackStep: 0,
@@ -119,9 +103,34 @@ export function createHeroEntity(
     dashTimer: 0,
     slideTimer: 0,
     hoverFuel: charId === 'sophia' ? (prev?.hoverFuel ?? 8) : 0,
-    maxHoverFuel: 8,
-    ammo: prev?.ammo ?? (charId === 'simon' || charId === 'ryu' ? 25 : charId === 'samus' || charId === 'sophia' ? 10 : 28),
-    maxAmmo: 99,
+    maxHoverFuel: charId === 'sophia' ? 8 : 0,
+    sophiaHovering: false,
+    sophiaHoverEngaged: false,
+    sophiaHoverTransitionTimer: 0,
+    sophiaHoverExitTimer: 0,
+    sophiaViewedUpgrades: prev?.sophiaViewedUpgrades ? [...prev.sophiaViewedUpgrades] : [],
+    sophiaJumpReleased: true,
+    sophiaWheelTimer: 0,
+    sophiaBaseBounceTimer: 0,
+    sophiaBaseBounceOffsetY: 0,
+    sophiaBaseBounceActive: false,
+    sophiaLandingBounceTimer: 0,
+    sophiaLandingBouncePose: false,
+    sophiaTurnTimer: 0,
+    sophiaJumpStartTimer: 0,
+    sophiaAimUpProgress: 0,
+    sophiaAimPoseTimer: 0,
+    sophiaHoverDrainTimer: 0.3,
+    sophiaHoverRechargeTimer: 2,
+    sophiaOrientation: 'floor',
+    sophiaSupport: 'none',
+    sophiaVertical: false,
+    sophiaScaleX: 1,
+    sophiaReverseScaleX: false,
+    ammo: prev?.ammo ?? (charId === 'sophia' ? 0 : charId === 'simon' || charId === 'ryu' ? 25 : charId === 'samus' ? 10 : 28),
+    maxAmmo: charId === 'sophia' ? 0 : 99,
+    sophiaMissileAmmo: prev?.sophiaMissileAmmo ?? (charId === 'sophia' ? 9 : 0),
+    sophiaHomingMissileAmmo: prev?.sophiaHomingMissileAmmo ?? (charId === 'sophia' ? 3 : 0),
     weaponEnergy: prev?.weaponEnergy ? { ...prev.weaponEnergy } : {},
     subWeapon,
     unlockedWeapons: prev?.unlockedWeapons ? [...prev.unlockedWeapons] : [subWeapon],
@@ -320,6 +329,7 @@ export function makeEnemy(
     armored: kind === 'beetle' || kind === 'spiketop' || kind === 'spiny',
     fireImmune: kind === 'beetle' || kind === 'spiketop' || kind === 'podoboo' || kind === 'fire_enemy',
     upsideDown: kind.endsWith('_down'),
+    behindGround: kind.startsWith('piranha'),
     bowserType: bType,
     poorBowserFighter: Boolean(mods?.poorBowserFighter),
     fakeDisguiseKind: kind === 'bowser_fake' ? getBowserFakeDisguise(levelId) : undefined,
@@ -443,6 +453,8 @@ export function buildGameStateFromParsedLevel(params: {
   let flagpole: GameState['flagpole'] = null;
   let axe: GameState['axe'] = null;
   let castleDoor: GameState['castleDoor'] = null;
+  let castleFlag: GameState['castleFlag'] = null;
+  let levelExitAnchor: { x: number; y: number } | null = null;
   let checkpoint: GameState['checkpoint'] = null;
 
   const difficulty: Difficulty = settings.mapDifficulty || settings.difficulty;
@@ -522,30 +534,36 @@ export function buildGameStateFromParsedLevel(params: {
           settings.mapDifficulty === 'normal';
         checkpoint = { col: c, row: r, areaId: area.id, reached: false, locked: isLocked };
       } else if (t === 'flagPole' || t === 'flagPoleTop') {
+        const poleBottomY = SCREEN_HEIGHT - TILE_SIZE * 3;
+        const poleTopY = poleBottomY - 300;
         if (!flagpole) {
           flagpole = {
             x: c * TILE_SIZE + TILE_SIZE / 2,
-            topY: r * TILE_SIZE,
-            bottomY: (rows - 3) * TILE_SIZE,
-            flagY: r * TILE_SIZE + 12,
+            topY: poleTopY,
+            bottomY: poleBottomY,
+            flagY: poleTopY + TILE_SIZE / 2,
             triggered: false,
           };
-        } else {
-          flagpole.topY = Math.min(flagpole.topY, r * TILE_SIZE);
-          flagpole.bottomY = Math.max(flagpole.bottomY, (r + 1) * TILE_SIZE);
         }
-        if (t === 'flagPoleTop') {
-          flagpole.topY = r * TILE_SIZE;
-          flagpole.flagY = r * TILE_SIZE + 16;
-        }
+        scenery.push({
+          token: t,
+          col: c,
+          row: r,
+          x: c * TILE_SIZE + shiftX,
+          y: r * TILE_SIZE + shiftY,
+          mods: item.mods,
+        });
       } else if (t === 'bowserAxe') {
         axe = { x: centerX, y: bottomY, triggered: false };
       } else if (t === 'levelExit' || t === 'castleSmall' || t === 'castleBig' || t === 'peach' || t === 'toad') {
         if (t === 'levelExit' || t === 'peach' || t === 'toad') {
-          castleDoor = { x: centerX, y: bottomY };
+          castleDoor = { x: c * TILE_SIZE + shiftX, y: r * TILE_SIZE + shiftY };
+        }
+        if (t === 'levelExit') {
+          levelExitAnchor = { x: c * TILE_SIZE + shiftX, y: r * TILE_SIZE + shiftY };
         }
         if (t !== 'levelExit') {
-          scenery.push({ token: t, col: c, row: r, x: centerX, y: bottomY, mods: item.mods });
+          scenery.push({ token: t, col: c, row: r, x: c * TILE_SIZE + shiftX, y: r * TILE_SIZE + shiftY, mods: item.mods });
         }
       } else if (t === 'pipeTransporterGlobalVert' || t === 'pipeTransporterGlobalVertEnd') {
         pipeWarps.push({
@@ -619,16 +637,20 @@ export function buildGameStateFromParsedLevel(params: {
           wTiles = Math.max(2, wTiles - 2);
         }
         const platType = isCloud ? 'StepConstantRight' : item.mods.type || 'WaveVertical';
+        const platformWidth = wTiles * TILE_SIZE;
+        const platformAnchorX = c * TILE_SIZE + TILE_SIZE / 2 + shiftX;
+        const platformLeftX = platformAnchorX - platformWidth / 2;
         const plat: MovingPlatform = {
           id: nextUid('plat'),
-          x: c * TILE_SIZE,
+          x: platformLeftX,
           y: r * TILE_SIZE + shiftY,
-          width: wTiles * TILE_SIZE,
+          width: platformWidth,
           height: 16,
           vx: 0,
           vy: 0,
-          baseX: c * TILE_SIZE,
+          baseX: platformLeftX,
           baseY: r * TILE_SIZE + shiftY,
+          anchorX: platformAnchorX,
           platformType: platType,
           phase: 0,
           falling: false,
@@ -654,13 +676,17 @@ export function buildGameStateFromParsedLevel(params: {
         vines.push({
           id: nextUid('vine'),
           x: centerX,
-          y: rows * TILE_SIZE,
-          topY: rows * TILE_SIZE,
-          targetTopY: (rows - 5) * TILE_SIZE,
+          y: bottomY,
+          topY: bottomY,
+          targetTopY: bottomY - TILE_SIZE * 5,
           active: true,
+          autoClimb: true,
+          yStart: bottomY,
           color: vineColor,
           dest: item.mods.pTransDest || undefined,
           pipeNum: item.mods.number,
+          vineDest: item.mods.pTransDest || '',
+          vineExitNumber: item.mods.number || 0,
           fromBottom: true,
         });
       } else if (t === 'coin') {
@@ -723,7 +749,7 @@ export function buildGameStateFromParsedLevel(params: {
         t !== 'vineStart' &&
         t !== 'levelExit'
       ) {
-        scenery.push({ token: t, col: c, row: r, x: centerX, y: bottomY, mods: item.mods });
+        scenery.push({ token: t, col: c, row: r, x: c * TILE_SIZE + shiftX, y: r * TILE_SIZE + shiftY, mods: item.mods });
       }
     }
   }
@@ -780,10 +806,12 @@ export function buildGameStateFromParsedLevel(params: {
         const yMin = corner.y + TILE_SIZE;
         const yMaxTemp = Math.max(TILE_SIZE, entry.plat.y - yMin);
         entry.plat.yMin = yMin;
+        entry.plat.pulleyYMin = yMin;
         entry.plat.ropeX = corner.x + TILE_SIZE * 0.5;
         entry.plat.ropeTopY = yMin;
         entry.plat.ropeHeight = Math.max(0, entry.plat.y - yMin);
         entry.plat.pullyLoc = 'mid';
+        entry.plat.pulleyLoc = 'mid';
         if (partnerCorner) {
           meta.set(entry.plat.id, { partnerCornerX: partnerCorner.x, yMin, yMaxTemp });
         }
@@ -796,9 +824,13 @@ export function buildGameStateFromParsedLevel(params: {
       if (partnerEntry) {
         const partnerMeta = meta.get(partnerEntry.plat.id);
         entry.plat.partnerId = partnerEntry.plat.id;
+        entry.plat.pulleyPartnerId = partnerEntry.plat.id;
         const pMaxTemp = partnerMeta ? partnerMeta.yMaxTemp : m.yMaxTemp;
-        entry.plat.yMax = m.yMin + m.yMaxTemp + pMaxTemp;
-        entry.plat.yMid = (m.yMin + entry.plat.yMax) * 0.5;
+        const ownMax = m.yMin + m.yMaxTemp + pMaxTemp;
+        entry.plat.yMax = ownMax;
+        entry.plat.pulleyYMax = ownMax;
+        entry.plat.yMid = (m.yMin + ownMax) * 0.5;
+        entry.plat.pulleyYMid = entry.plat.yMid;
       }
     }
   }
@@ -877,8 +909,21 @@ export function buildGameStateFromParsedLevel(params: {
   } else {
     var player = createHeroEntity(charId, charSkin, spawnX, spawnY, carry);
   }
+  player.vineHidden = vines.some((vine) => vine.autoClimb && !vine.autoClimbStarted);
   player.inWater = areaType === 'water' || Boolean(settings.cheats?.waterMode);
   if (exitPipeState) player.pipeState = exitPipeState;
+
+  const hasGoalFlag =
+    Boolean(flagpole) ||
+    scenery.some((sc) => sc.token.toLowerCase().includes('flag') && !sc.token.toLowerCase().includes('flagpole'));
+  const hasBigCastle = scenery.some((sc) => sc.token === 'castleBig');
+  if (levelExitAnchor && hasGoalFlag && !hasBigCastle) {
+    castleFlag = {
+      x: levelExitAnchor.x - TILE_SIZE * 1.5,
+      y: levelExitAnchor.y - TILE_SIZE * 4,
+      endY: levelExitAnchor.y - TILE_SIZE * 4.85,
+    };
+  }
 
   const worldWidth = cols * TILE_SIZE;
   const worldHeight = Math.max(SCREEN_HEIGHT, rows * TILE_SIZE);
@@ -902,6 +947,7 @@ export function buildGameStateFromParsedLevel(params: {
     cameraX: startCamX,
     cameraY: Math.max(0, worldHeight - SCREEN_HEIGHT),
     minCameraX: startCamX,
+    cameraScrollsLeft: true,
     worldWidth,
     worldHeight,
     rows,
@@ -919,6 +965,7 @@ export function buildGameStateFromParsedLevel(params: {
     flagpole,
     axe,
     castleDoor,
+    castleFlag,
     checkpoint,
     playerStart,
     player,
