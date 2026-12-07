@@ -159,3 +159,21 @@ La prueba exige que el checkout externo de libgme esté exactamente en el commit
 - Emscripten Wasm Workers: https://emscripten.org/docs/api_reference/wasm_workers.html
 - MDN AudioWorklet: https://developer.mozilla.org/en-US/docs/Web/API/AudioWorklet
 - MDN cross-origin isolation y SharedArrayBuffer: https://developer.mozilla.org/en-US/docs/Web/API/Window/crossOriginIsolated
+
+## Prototipo de transporte Worker–AudioWorklet
+
+Se añadió un primer pipeline independiente de SoundManager, todavía no conectado a las reglas de música del juego:
+
+- `public/audio/gme.worker.js`: carga el módulo WASM, crea hasta dos emuladores, aplica comandos y genera PCM de 512 frames.
+- `public/audio/gme.worklet.js`: consume los bloques en quanta del AudioWorklet, convierte PCM16 a Float32 y rellena con silencio si falta un bloque.
+- `src/utils/music/gmeMusicEngine.ts`: API TypeScript para crear el pipeline, cargar recursos, iniciar pistas, hacer seek/fade, controlar ganancias y liberar recursos.
+
+El plano de datos usa un MessageChannel directo entre Worker y Worklet. Los ArrayBuffers se transfieren y se devuelven al Worker para reutilización; no se usa SharedArrayBuffer. El Worklet mantiene una cola acotada de hasta tres bloques y comunica underruns para que la integración posterior pueda medirlos. El Worker mezcla dos fuentes con ganancia independiente y satura el resultado a PCM16.
+
+La frecuencia de muestreo se toma de `AudioContext.sampleRate` al inicializar el Worker; no se fija a 48 kHz, para no cambiar la velocidad de reproducción cuando el navegador crea un contexto a 44,1 kHz.
+
+**Límites deliberados del prototipo:** no elige canciones, no interpreta playlists, no implementa offsets NSF por consola ni hurry/star variants, no controla el ciclo de vida de las transiciones originales y todavía no está conectado a SoundManager. La API permite hacer crossfade entre dos slots ajustando sus ganancias, pero el controlador de transiciones debe reproducir la semántica de `SoundManager.as` antes de considerarse equivalente al original.
+
+El módulo WASM y los bancos de música no se incluyen en el repositorio. La aplicación debe pasar URLs de los artefactos compilados al crear `GmeMusicEngine`. La ejecución en navegador real y las pruebas de underrun/latencia siguen pendientes; el build de Vite solo verifica empaquetado y TypeScript, no que AudioWorklet haya emitido sonido.
+
+La prueba automatizada `src/__tests__/gmeWorklet.test.ts` ejecuta el procesador con un puerto simulado y verifica el handshake del MessageChannel, conversión PCM16→Float32, devolución del ArrayBuffer y política de silencio/contador de underrun. Esta prueba valida el protocolo del Worklet, no sustituye una prueba de audio real en Chromium/Firefox.
