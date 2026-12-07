@@ -2913,6 +2913,7 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [],
+      "declaredOverridableMusicTypes": [],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -4015,6 +4016,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -4408,6 +4412,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -4713,6 +4720,9 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,
@@ -5230,6 +5240,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -5550,6 +5563,11 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL",
+        "LT_CHEEP_CHEEP",
+        "LT_PLATFORM"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL",
         "LT_CHEEP_CHEEP",
         "LT_PLATFORM"
@@ -6164,6 +6182,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -6774,6 +6795,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -7158,6 +7182,9 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,
@@ -7753,6 +7780,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -8283,6 +8313,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -8669,6 +8702,11 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL",
+        "LT_PLATFORM",
+        "LT_CHEEP_CHEEP"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL",
         "LT_PLATFORM",
         "LT_CHEEP_CHEEP"
@@ -9188,6 +9226,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -9355,6 +9396,7 @@
       ],
       "hurryVersions": [],
       "overridableMusicTypes": [],
+      "declaredOverridableMusicTypes": [],
       "playlistSource": "Games.gimmick",
       "playlistSourceGameClass": "GameGimmick",
       "playlistSourceResolved": true
@@ -9805,6 +9847,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -10237,6 +10282,9 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,
@@ -10806,6 +10854,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -11286,6 +11337,9 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,
@@ -11800,6 +11854,9 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,
@@ -12499,6 +12556,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -13196,6 +13256,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -13877,6 +13940,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -14325,6 +14391,9 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,
@@ -14946,6 +15015,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -15444,6 +15516,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -15798,6 +15873,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -16081,6 +16159,7 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [],
+      "declaredOverridableMusicTypes": [],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -16126,6 +16205,7 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [],
+      "declaredOverridableMusicTypes": [],
       "playlistSource": "Games.superMarioBros",
       "playlistSourceGameClass": "GameSuperMarioBros",
       "playlistSourceResolved": true
@@ -16478,6 +16558,9 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,
@@ -16946,6 +17029,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -17133,6 +17219,7 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [],
+      "declaredOverridableMusicTypes": [],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -17549,6 +17636,9 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,
@@ -18449,6 +18539,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -18979,6 +19072,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -19395,6 +19491,9 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,
@@ -19959,6 +20058,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -20519,6 +20621,9 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,
@@ -21098,6 +21203,9 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,
@@ -21838,6 +21946,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -22366,6 +22477,9 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,
@@ -23090,6 +23204,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -23570,6 +23687,9 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,
@@ -24267,6 +24387,9 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,
@@ -25018,6 +25141,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -25611,6 +25737,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -26013,6 +26142,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -26365,6 +26497,11 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL",
+        "LT_PLATFORM",
+        "LT_CHEEP_CHEEP"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL",
         "LT_PLATFORM",
         "LT_CHEEP_CHEEP"
@@ -26833,6 +26970,9 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,
@@ -27461,6 +27601,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -27863,6 +28006,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -28231,6 +28377,9 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,
@@ -28665,6 +28814,9 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,
@@ -29286,6 +29438,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -29670,6 +29825,9 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,
@@ -30122,6 +30280,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -30474,6 +30635,9 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,
@@ -30860,6 +31024,11 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL",
+        "LT_PLATFORM",
+        "LT_CHEEP_CHEEP"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL",
         "LT_PLATFORM",
         "LT_CHEEP_CHEEP"
@@ -31561,6 +31730,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -32211,6 +32383,11 @@
         "LT_CHEEP_CHEEP",
         "LT_PLATFORM"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL",
+        "LT_CHEEP_CHEEP",
+        "LT_PLATFORM"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -32775,6 +32952,7 @@
       ],
       "hurryVersions": [],
       "overridableMusicTypes": [],
+      "declaredOverridableMusicTypes": [],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -33495,6 +33673,7 @@
       ],
       "hurryVersions": [],
       "overridableMusicTypes": [],
+      "declaredOverridableMusicTypes": [],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -34593,6 +34772,9 @@
         }
       ],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,
@@ -35793,6 +35975,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -35946,6 +36131,7 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [],
+      "declaredOverridableMusicTypes": [],
       "playlistSource": "Games.superMarioBros",
       "playlistSourceGameClass": "GameSuperMarioBros",
       "playlistSourceResolved": true
@@ -36489,6 +36675,7 @@
       ],
       "hurryVersions": [],
       "overridableMusicTypes": [],
+      "declaredOverridableMusicTypes": [],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -37296,6 +37483,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -37443,6 +37633,7 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [],
+      "declaredOverridableMusicTypes": [],
       "playlistSource": "Games.superMarioBros",
       "playlistSourceGameClass": "GameSuperMarioBros",
       "playlistSourceResolved": true
@@ -38476,6 +38667,7 @@
         }
       ],
       "overridableMusicTypes": [],
+      "declaredOverridableMusicTypes": [],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -38599,6 +38791,7 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [],
+      "declaredOverridableMusicTypes": [],
       "playlistSource": "Games.superMarioBrosDeluxe",
       "playlistSourceGameClass": "GameSuperMarioBrosDeluxe",
       "playlistSourceResolved": true
@@ -39031,6 +39224,7 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [],
+      "declaredOverridableMusicTypes": [],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -39998,6 +40192,9 @@
       ],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,
@@ -41285,6 +41482,11 @@
         "LT_CHEEP_CHEEP",
         "LT_PLATFORM"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL",
+        "LT_CHEEP_CHEEP",
+        "LT_PLATFORM"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -41904,6 +42106,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -42176,6 +42381,9 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,
@@ -42770,6 +42978,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -43090,6 +43301,9 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,
@@ -43444,6 +43658,9 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,
@@ -44069,6 +44286,10 @@
         "LT_NORMAL",
         "LT_PLATFORM"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL",
+        "LT_PLATFORM"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -44478,6 +44699,9 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,
@@ -45123,6 +45347,9 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,
@@ -46903,6 +47130,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -47385,6 +47615,9 @@
       "overridableMusicTypes": [
         "LT_NORMAL"
       ],
+      "declaredOverridableMusicTypes": [
+        "LT_NORMAL"
+      ],
       "playlistSource": null,
       "playlistSourceGameClass": null,
       "playlistSourceResolved": null
@@ -47865,6 +48098,9 @@
       "themePlaylists": [],
       "hurryVersions": [],
       "overridableMusicTypes": [
+        "LT_NORMAL"
+      ],
+      "declaredOverridableMusicTypes": [
         "LT_NORMAL"
       ],
       "playlistSource": null,

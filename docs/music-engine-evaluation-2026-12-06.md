@@ -129,7 +129,7 @@ La siguiente prueba de integración debe ejecutarse en Chromium/Firefox reales y
 
 libgme se publica bajo LGPL-2.1. Antes de distribuir el módulo WASM deben conservarse los avisos, la licencia y la fuente exacta/modificada; también debe revisarse cómo cumplir los requisitos de la LGPL para una biblioteca enlazada estáticamente dentro del WASM, incluyendo el mecanismo aplicable para sustituir/re-enlazar la biblioteca. Esta evaluación técnica no constituye una revisión legal.
 
-Los 436 bancos de música originales siguen fuera del repositorio y del paquete público. La licencia de libgme no concede derechos sobre la música del juego. La distribución de esos recursos requiere una revisión separada de derechos.
+Los 436 bancos de música se generan localmente bajo `public/assets/extracted/music/`, pero la regla de `.gitignore` mantiene esos recursos fuera del repositorio. Si se ejecuta la extracción antes de `vite build`, Vite los incluye en el paquete estático. La licencia de libgme no concede derechos sobre la música del juego; la distribución de esos recursos requiere una revisión separada de derechos.
 
 ## Artefactos de evaluación versionados
 
@@ -232,3 +232,27 @@ Se añadió `scripts/audio/test-gme-worker.mjs`, que ejecuta `public/audio/gme.w
 - Comandos comprobados: selección de pista, pausa, reanudación, seek y `fade-start`.
 
 La prueba también fija el orden original: `start` selecciona la pista (sin llamar a `gme_start_track` para SPC); `resume` inicia el render. La API TypeScript convierte el índice ActionScript con `MusicInfo.TRACK_OFFSET = -1`. El test valida el Worker y el transporte de PCM, no sustituye la prueba del AudioWorklet en navegador real.
+
+
+## Catálogo de música para runtime
+
+Se añadieron dos pasos reproducibles:
+
+```bash
+npm run audio:extract
+```
+
+Este comando lee `original/smbc-original-extracted.swf`, extrae los 436 bancos a `public/assets/extracted/music/` y genera `manifest.json` con formato, tamaño, SHA-256 y URL pública. Después `scripts/build_music_catalog.py` genera `public/assets/extracted/music-catalog.json`, enlazando las declaraciones de `Game*.as` con los `SymbolClass` y bancos reales.
+
+Resultado del catálogo actual:
+
+- 83 clases de juego; 78 con canciones y bancos propios y cinco delegadas mediante `setGameToUseAsPlayList()`.
+- 1.601 declaraciones de canciones y 436 recursos binarios.
+- 1.585 canciones enlazadas a un recurso; 16 canciones de `GameGradius2` permanecen sin recurso porque el símbolo/banco no está en el SWF analizado. No se sustituyen por otro banco de nombre parecido.
+- El catálogo JSON ocupa aproximadamente 1,1 MB y se carga bajo demanda mediante `assets.ensureMusicCatalogLoaded()`.
+
+`src/utils/music/musicCatalog.ts` implementa un resolver puro que replica las reglas verificadas de `Game.as`: primera canción de playlist por tipo, playlist temática por tema/set/tipo, override de tipo por `ThemeGroup`, versión hurry o playlist `HURRY`, fallback de música STAR al juego del mapa y ranura secundaria. También respeta las playlists heredadas y la anulación de `overridableMusicTypes` en clases delegadas.
+
+La suite incluye pruebas con fixtures y pruebas de integración contra el catálogo extraído (SMB NES normal/hurry/star y el override nocturno de SMB3). Las pruebas con datos reales se omiten si el usuario aún no ha generado los assets locales; el resto de la suite sigue ejecutándose en un checkout limpio.
+
+**Importante:** los bancos y el catálogo generados están bajo `public/assets/`, que permanece ignorado por Git intencionalmente. Un checkout nuevo necesita recibir el SWF original en `original/smbc-original-extracted.swf` y ejecutar `npm run audio:extract` antes de probar el reproductor en navegador. El motor todavía no está conectado a las llamadas de `SoundManager.setBgm()`; esta fase deja preparada y validada la resolución de canciones, no declara que el BGM ya esté reproduciéndose en el juego.

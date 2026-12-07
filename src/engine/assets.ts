@@ -5,6 +5,7 @@
 
 import { CharacterId } from '../types';
 import { CHAR_META } from '../data/catalog';
+import type { OriginalMusicCatalog } from '../utils/music/musicCatalog';
 
 export interface SpriteLayer {
   name?: string;
@@ -331,7 +332,9 @@ class AssetRegistry {
   public spritesManifest: Record<string, SpriteClipDef> | null = null;
   public campaignsIndex: CampaignsIndex | null = null;
   public sfxManifest: Record<string, SfxEntry> | null = null;
+  public musicCatalog: OriginalMusicCatalog | null = null;
 
+  private musicCatalogPromise: Promise<OriginalMusicCatalog | null> | null = null;
   private loaded = false;
   private status: AssetLoadStatus = 'idle';
   private errorReason: string | null = null;
@@ -370,6 +373,34 @@ class AssetRegistry {
     this.status = 'idle';
     this.errorReason = null;
     await this.ensureLoaded();
+  }
+
+  /** Loads the larger music catalog on demand so it does not delay initial game assets. */
+  public async ensureMusicCatalogLoaded(): Promise<OriginalMusicCatalog | null> {
+    if (this.musicCatalog) return this.musicCatalog;
+    if (this.musicCatalogPromise) return this.musicCatalogPromise;
+
+    this.musicCatalogPromise = (async () => {
+      try {
+        const response = await fetch('/assets/extracted/music-catalog.json');
+        if (!response.ok) {
+          this.musicCatalogPromise = null;
+          return null;
+        }
+        const catalog = await response.json() as OriginalMusicCatalog;
+        if (catalog.schemaVersion !== 1 || !Array.isArray(catalog.games) || !Array.isArray(catalog.resources)) {
+          this.musicCatalogPromise = null;
+          return null;
+        }
+        this.musicCatalog = catalog;
+        return catalog;
+      } catch {
+        this.musicCatalogPromise = null;
+        return null;
+      }
+    })();
+
+    return this.musicCatalogPromise;
   }
 
   public async ensureLoaded(): Promise<void> {

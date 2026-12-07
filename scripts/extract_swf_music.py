@@ -90,6 +90,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("swf", type=Path)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--base-url", default="/assets/extracted/music")
     args = parser.parse_args()
 
     resources = read_resources(args.swf.read_bytes())
@@ -100,6 +101,7 @@ def main():
         path = args.out / filename
         path.write_bytes(resource.pop("payload"))
         resource["file"] = filename
+        resource["url"] = f'{args.base_url.rstrip("/")}/{filename}'
         manifest.append(resource)
 
     (args.out / "manifest.json").write_text(

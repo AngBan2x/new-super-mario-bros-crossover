@@ -23,7 +23,7 @@ La primera cuenta lexical del archivo `src/com/smbc/sound/MusicInfo.as` mezclaba
 
 El SWF demuestra que los blobs musicales están empaquetados como clases `Game{Juego}_{Pista}Data` en el paquete de cada juego, además de clases bajo `MusicInfo`. La fuente efectiva de playlists es `Game*.as`: `Game.as` implementa `addSong()`, `addToTypePlayList()`, `addToThemePlayList()` y `addHurryVersionOfSong()`, y cada juego declara sus bancos, canciones y reglas. Se añadió `scripts/inventory_as_music.py` y su salida versionada `docs/actionscript-music-inventory-2026-12-06.json` para registrar ese vínculo.
 
-La extracción estática, tras quitar comentarios, ahora contempla 83 clases: 78 declaran directamente bancos y canciones (438 Embed activos, 1.601 canciones `addSong`), y cinco clases heredan listas mediante `setGameToUseAsPlayList()`. Se registran 1.672 asignaciones de playlist por tipo, 76 asignaciones temáticas, 55 asociaciones de versiones rápidas y 426 declaraciones `ThemeGroup`. El inventario resuelve el alias de `Games.*` a su clase concreta en `Games.as` y deja explícito que las cinco clases comparten los diccionarios/listas de su juego fuente. Se mejoró el enlace de recursos para contemplar las diferencias de mayúsculas/minúsculas de los nombres de clase y la deduplicación de Embed con la misma ruta de origen dentro de un juego. Así, los casos `GameArkistasRing_NSF`, `GameSuperMarioBros_NSF` y el alias de `GameSuperMarioWorld_KingBowserFastData` quedaron resueltos. `GameMegaMan4` se enlaza con el alias existente `MusicInfo_MegaMan4Nsf`. Persisten dos casos sin resolver: `GameGradius2.Nsfe`, que sí se utiliza en canciones pero no tiene clase correspondiente en el SWF (el recurso `GameGradius_Nsfe` tiene otra ruta de origen y no se le debe equiparar), y `GameSuperMarioBrosAtari.NSF`, que no se utiliza en ninguna canción de esa clase. El JSON actualizado distingue los enlaces directos, los alias por ruta idéntica y los casos sin coincidencia.
+La extracción estática, tras quitar comentarios, ahora contempla 83 clases: 78 declaran directamente bancos y canciones (438 Embed activos, 1.601 canciones `addSong`), y cinco clases heredan listas mediante `setGameToUseAsPlayList()`. Se registran 1.672 asignaciones de playlist por tipo, 76 asignaciones temáticas, 55 asociaciones de versiones rápidas y 426 declaraciones `ThemeGroup`. El inventario resuelve el alias de `Games.*` a su clase concreta en `Games.as` y deja explícito que las cinco clases comparten los diccionarios/listas de su juego fuente. También refleja que `Game.initiate()` anula `overridableMusicTypes` cuando se delega la playlist: las declaraciones locales de esas cinco clases no deben aplicarse en runtime. Se mejoró el enlace de recursos para contemplar las diferencias de mayúsculas/minúsculas de los nombres de clase y la deduplicación de Embed con la misma ruta de origen dentro de un juego. Así, los casos `GameArkistasRing_NSF`, `GameSuperMarioBros_NSF` y el alias de `GameSuperMarioWorld_KingBowserFastData` quedaron resueltos. `GameMegaMan4` se enlaza con el alias existente `MusicInfo_MegaMan4Nsf`. Persisten dos casos sin resolver: `GameGradius2.Nsfe`, que sí se utiliza en canciones pero no tiene clase correspondiente en el SWF (el recurso `GameGradius_Nsfe` tiene otra ruta de origen y no se le debe equiparar), y `GameSuperMarioBrosAtari.NSF`, que no se utiliza en ninguna canción de esa clase. El JSON actualizado distingue los enlaces directos, los alias por ruta idéntica y los casos sin coincidencia.
 
 ## Contrato de reproducción original
 
@@ -34,41 +34,41 @@ La implementación consultada permite concretar el contrato que el port debe pre
 3. `GameMusicEmu.as` usa libgme para reproducir SPC, NSF, NSFE, GBS, SAP y KSS; incluye seek, set-fade, control de volumen, pausa/reanudación y fades temporizados. El motor genera audio PCM flotante a 44.1 kHz.
 4. `SoundManager.changeMusic()` decide la música por personaje, juego, consola, tipo de nivel, tema, estrella, cuenta atrás y cambios de estado; usa dos reproductores (principal/secundario) para algunas transiciones.
 
-Por ello, convertir indiscriminadamente cada banco a MP3 no es una reproducción equivalente: perdería selección de pista y potencialmente seek, loop, fade y transición de estado. La estrategia del port debe usar un reproductor GME/WASM o una implementación compatible, alimentada con los blobs originales y el metadato de playlists.
+Por ello, convertir indiscriminadamente cada banco a MP3 no es una reproducción equivalente: perdería selección de pista, seek, posición inicial y fade de libgme. Aunque `addSong()` acepta `loop` y `fadeDur`, esos argumentos no forman parte del comportamiento activo observado en `SoundManager`/`GameMusicEmu`. La estrategia del port usa un reproductor GME/WASM alimentado con los blobs originales y el metadato de playlists.
 
 ## Estado real del port web tras esta auditoría
 
-- No se encontraron archivos `.spc`, `.nsf`, `.nsfe`, `.gbs`, `.sap` ni `.kss` bajo `public/assets`.
+- En la auditoría inicial no había bancos musicales bajo `public/assets`. Después se generaron localmente en `public/assets/extracted/music/`; esa carpeta sigue ignorada por Git.
 - El runtime web actual tiene integración de SFX en `src/utils/audio.ts`, pero no se encontró una capa web equivalente que cargue estos bancos, seleccione pistas GME ni reproduzca las playlists de `MusicInfo.as`.
-- Por tanto, el banco musical está localizado e identificado, pero **la música original todavía no está integrada en el port web**. Los hallazgos de esta fase son de inventario y trazabilidad; no se declara audio musical funcionando.
+- Por tanto, los bancos y playlists ya están inventariados y se pueden resolver desde el catálogo, pero **la música original todavía no está conectada a `SoundManager.setBgm()` ni reproduciéndose durante el juego**. No se declara BGM funcionando.
 
 ## Extracción reproducible verificada
 
-Se añadió `scripts/extract_swf_music.py`, que lee FWS/CWS sin ejecutar ActionScript, enlaza `DefineBinaryData` con `SymbolClass`, identifica el formato por cabecera y exporta cada payload con ID y nombre de clase. El manifiesto resultante registra formato, tamaño y SHA-256.
+Se añadió `scripts/extract_swf_music.py`, que lee FWS/CWS sin ejecutar ActionScript, enlaza `DefineBinaryData` con `SymbolClass`, identifica el formato por cabecera y exporta cada payload con ID y nombre de clase. El manifiesto registra formato, tamaño, SHA-256 y URL pública. `npm run audio:extract` genera los bancos locales y el catálogo compacto consumido por runtime.
 
 Prueba ejecutada sobre `original/smbc-original-extracted.swf`:
-- 436/436 blobs exportados a `/tmp/smbc-music-bank` (28 MiB).
+- 436/436 blobs exportados a `public/assets/extracted/music/` (28 MiB).
 - Distribución verificada: 371 SPC, 30 NSF, 10 NSFE, 20 GBS, 4 SAP y 1 KSS.
 - Se volvieron a calcular tamaño y SHA-256 de los 436 archivos exportados; todos coinciden con el manifiesto.
-- La extracción queda fuera del repositorio y del directorio público para no redistribuir automáticamente las pistas originales. Los blobs no se han convertido a MP3 ni se ha alterado su contenido.
+- Los archivos generados están en el directorio público local para que Vite pueda servirlos, pero `.gitignore` evita incluirlos en Git por defecto. Los blobs no se han convertido a MP3 ni se ha alterado su contenido.
 
 Comando reproducible:
 
 ```bash
-python3 scripts/extract_swf_music.py original/smbc-original-extracted.swf --out /tmp/smbc-music-bank
+npm run audio:extract
 ```
 
 ## Próximos pasos técnicos
 
-1. Resolver la distribución/licencia de los recursos antes de servirlos desde la aplicación; conservar el inventario y la extracción forense separada del paquete público.
-2. Generar un manifiesto de playlists desde MusicInfo y los metadatos de juegos, conservando consola, índice de pista, volumen, start, loop y fade.
-3. Evaluar una compilación WASM de libgme o un paquete mantenido compatible con los formatos observados; verificar licencias y procedencia antes de incorporar binarios de terceros.
-4. Implementar una API web de audio con carga bajo demanda, pausa, reanudación, seek, volumen, fades y selección de pista; después conectar transiciones del motor de juego.
-5. Añadir pruebas de integridad de blobs, resolución de playlists y comportamiento del reproductor. La validación auditiva en navegador seguirá siendo necesaria.
+1. Conectar el catálogo y `GmeMusicEngine` a `SoundManager.setBgm()` pasando personaje/skin, map skin, MusicSet, MusicType, tema, estrella y hurry.
+2. Portar la elección de `MusicSet`/`ConsoleType` y los cambios de música entre área principal/secundaria; conservar la semántica de los dos reproductores.
+3. Decidir el empaquetado final de libgme WASM, el código fuente/objeto relinkable exigido por LGPL-2.1 y los avisos del runtime Emscripten.
+4. Validar el AudioWorklet en navegador real, incluyendo suspensión/reanudación, carga tardía, pausa, volumen, seek, fade y simultaneidad; la prueba Node Worker no sustituye esta etapa.
+5. Comparar auditivamente pistas representativas y transiciones con el original antes de afirmar paridad.
 
 ## Validación de esta fase
 
-Las cifras anteriores se obtuvieron mediante inspección del SWF, verificación criptográfica de los archivos extraídos y lectura estática del ActionScript original. La extracción forense se dejó en `/tmp` y no se añadieron blobs musicales al repositorio ni al paquete público. El runtime musical no se modificó. El inventario binario fuente y la tabla de clases están versionados en el repositorio.
+Las cifras anteriores se obtuvieron mediante inspección del SWF, verificación criptográfica de los 436 archivos extraídos, lectura estática del ActionScript y pruebas automatizadas del resolver. Los bancos y el catálogo se generaron localmente en `public/assets/extracted/music/` y `public/assets/extracted/music-catalog.json`; ambos están ignorados por Git. El motor GME y el resolver de playlists están implementados, pero aún no están conectados al BGM del juego. El inventario binario y la tabla de clases sí están versionados.
 
 
 ## Evaluación del motor WASM
@@ -78,9 +78,9 @@ Se revisaron opciones públicas de reproducción GME en navegador y el estado de
 - El proyecto oficial `libgme/game-music-emu` es C++ y se publica bajo LGPL-2.1; es la referencia adecuada para mantener compatibilidad con el motor original. Fuente: https://github.com/libgme/game-music-emu
 - `Web-GME-Player` compila libgme con Emscripten y demuestra el camino técnico, pero su README lo describe como un reproductor de una sola pista con loop infinito. No expone, según esa documentación, el contrato completo que necesitamos para cambiar de pista, controlar seek/fade y coordinar dos instancias del juego. Fuente: https://github.com/Thysbelon/Web-GME-Player
 - `chip-player-js` ofrece un motor GME compilado con Emscripten y controles avanzados, pero su repositorio está bajo GPL-3.0. No se adopta como dependencia del port sin una decisión explícita sobre el impacto de esa licencia. Fuente: https://github.com/mmontag/chip-player-js
-- Se instaló Emscripten 7.0.3 en `/tmp/emsdk-eval` para esta evaluación y se fijó libgme al commit `579fc3b64ae20fe3c1adbd4561c44c9f222136b9` (versión 0.6.6). La instalación y los binarios compilados permanecen fuera del repositorio.
+- Se instaló Emscripten 7.0.3 en `/home/codespace/.cache/smbc-gme-eval/emsdk` para esta evaluación y se fijó libgme al commit `579fc3b64ae20fe3c1adbd4561c44c9f222136b9` (versión 0.6.6). La instalación, la fuente de compilación y los binarios compilados permanecen fuera del repositorio.
 
-La build propia ya está compilada y el adaptador Worker/AudioWorklet está implementado de forma aislada de `SoundManager`. El módulo experimental pesa 199.144 bytes de WASM y 6.905 bytes de JavaScript; con gzip, 84.746 y 2.506 bytes. Aún no se ha conectado a las playlists del juego ni se ha validado en un navegador real. Se conservan los avisos LGPL y el commit de fuente fijado; los binarios no se versionan.
+La build propia ya está compilada y el adaptador Worker/AudioWorklet está implementado de forma aislada de `SoundManager`. El módulo experimental pesa 199.217 bytes de WASM y 6.905 bytes de JavaScript; con gzip, 84.753 y 2.506 bytes. Aún no se ha conectado a las playlists del juego ni se ha validado en un navegador real. Se conservan los avisos LGPL y el commit de fuente fijado; los binarios no se versionan.
 
 ## Ampliación del manifiesto de playlists
 

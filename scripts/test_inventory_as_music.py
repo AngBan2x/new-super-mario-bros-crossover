@@ -52,7 +52,12 @@ class MusicInventoryTests(unittest.TestCase):
             "GameSuperMarioBrosSpecial": "GameSuperMarioBrosDeluxe",
         })
         self.assertTrue(all(game["playlistSourceResolved"] for game in result["games"] if game["playlistSource"]))
-        self.assertEqual(sum(len(game["overridableMusicTypes"]) for game in result["games"]), 83)
+        self.assertEqual(sum(len(game["declaredOverridableMusicTypes"]) for game in result["games"]), 83)
+        self.assertEqual(
+            sum(len(game["overridableMusicTypes"]) for game in result["games"]),
+            83 - sum(len(game["declaredOverridableMusicTypes"]) for game in result["games"] if game["playlistSource"]),
+        )
+        self.assertTrue(all(not game["overridableMusicTypes"] for game in result["games"] if game["playlistSource"]))
         self.assertEqual(result["totals"]["songs"], 1601)
         self.assertEqual(result["totals"]["typePlaylistLinks"], 1672)
         self.assertEqual(result["totals"]["themePlaylistLinks"], 76)

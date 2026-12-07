@@ -264,13 +264,15 @@ def inventory(source_root: Path, swf_inventory: Path | None = None) -> dict:
             for args in extract_calls(source, "addHurryVersionOfSong")
             if len(args) >= 2
         ]
-        overridable_music_types = [
+        declared_overridable_music_types = [
             music_type
             for args in extract_calls(source, "addOverridableMusicTypes")
             for music_type in args
         ]
         playlist_source_calls = list(extract_calls(source, "setGameToUseAsPlayList"))
         playlist_source = playlist_source_calls[0][0] if playlist_source_calls and playlist_source_calls[0] else None
+        # Game.initiate() clears overridableMusicTypes for delegated playlist games.
+        overridable_music_types = [] if playlist_source else declared_overridable_music_types
 
         if embeds or songs or type_playlists or theme_playlists or hurry_links or overridable_music_types or playlist_source:
             games.append({
@@ -283,6 +285,7 @@ def inventory(source_root: Path, swf_inventory: Path | None = None) -> dict:
                 "themePlaylists": theme_playlists,
                 "hurryVersions": hurry_links,
                 "overridableMusicTypes": overridable_music_types,
+                "declaredOverridableMusicTypes": declared_overridable_music_types,
                 "playlistSource": playlist_source,
                 "playlistSourceGameClass": None,
                 "playlistSourceResolved": None,
