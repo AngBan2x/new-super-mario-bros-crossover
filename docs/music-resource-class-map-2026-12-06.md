@@ -69,3 +69,15 @@ python3 scripts/extract_swf_music.py original/smbc-original-extracted.swf --out 
 ## Validación de esta fase
 
 Las cifras anteriores se obtuvieron mediante inspección del SWF, verificación criptográfica de los archivos extraídos y lectura estática del ActionScript original. La extracción forense se dejó en `/tmp` y no se añadieron blobs musicales al repositorio ni al paquete público. El runtime musical no se modificó. El inventario binario fuente y la tabla de clases están versionados en el repositorio.
+
+
+## Evaluación del motor WASM
+
+Se revisaron opciones públicas de reproducción GME en navegador y el estado del entorno de desarrollo:
+
+- El proyecto oficial `libgme/game-music-emu` es C++ y se publica bajo LGPL-2.1; es la referencia adecuada para mantener compatibilidad con el motor original. Fuente: https://github.com/libgme/game-music-emu
+- `Web-GME-Player` compila libgme con Emscripten y demuestra el camino técnico, pero su README lo describe como un reproductor de una sola pista con loop infinito. No expone, según esa documentación, el contrato completo que necesitamos para cambiar de pista, controlar seek/fade y coordinar dos instancias del juego. Fuente: https://github.com/Thysbelon/Web-GME-Player
+- `chip-player-js` ofrece un motor GME compilado con Emscripten y controles avanzados, pero su repositorio está bajo GPL-3.0. No se adopta como dependencia del port sin una decisión explícita sobre el impacto de esa licencia. Fuente: https://github.com/mmontag/chip-player-js
+- En el Codespace de esta auditoría está disponible CMake, pero no `emcc` ni `emcmake`. Por tanto, no es posible compilar y probar el motor WASM en el entorno actual sin instalar/configurar Emscripten.
+
+Decisión provisional: integrar una build propia de libgme con Emscripten, aislada detrás de un adaptador TypeScript pequeño. Antes de hacerlo hay que fijar la versión/commit de libgme, conservar avisos LGPL y su código fuente correspondiente, y diseñar la ABI para `load(data, format)`, `startTrack(index)`, `seek(ms)`, `setFade(ms)`, `render(frames)` y ciclo de vida/liberación. No se ha añadido ninguna de estas dependencias ni se ha declarado un reproductor operativo.
