@@ -8,13 +8,24 @@ import re
 from pathlib import Path
 
 
+FORMAT_SUFFIXES = {
+    "NSF": ("NSF", "Nsf"),
+    "NSFE": ("NSFE", "Nsfe"),
+    "SPC": ("SPC", "Spc"),
+    "GBS": ("GBS", "Gbs"),
+    "SAP": ("SAP", "Sap"),
+    "KSS": ("KSS", "Kss"),
+    "VGM": ("VGM", "Vgm"),
+}
+
+
 def uncomment(source: str) -> str:
     source = re.sub(r"/\*.*?\*/", lambda match: "\n" * match.group(0).count("\n"), source, flags=re.S)
     return re.sub(r"//[^\n]*", "", source)
 
 
 def inventory(source_root: Path, swf_inventory: Path | None = None) -> dict:
-    known_classes = set()
+    known_classes: set[str] = set()
     if swf_inventory:
         data = json.loads(swf_inventory.read_text(encoding="utf-8"))
         known_classes = {
@@ -36,22 +47,40 @@ def inventory(source_root: Path, swf_inventory: Path | None = None) -> dict:
             r'\[Embed\(source="([^"]+)"[^\]]*\)\]\s*(?:public|private|protected)\s+const\s+(\w+)\s*:\s*Class',
             source,
         ):
-            suffix = {
-                "NSF": "Nsf", "NSFE": "Nsfe", "SPC": "Spc",
-                "GBS": "Gbs", "SAP": "Sap", "KSS": "Kss", "VGM": "Vgm",
-            }.get(variable.upper(), variable[0].upper() + variable[1:])
-            symbol_class = f"com.explodingRabbit.cross.games.{path.stem}_{suffix}"
-            candidates = [symbol_class]
+            variable_suffix = variable[0].upper() + variable[1:]
+            suffixes = list(FORMAT_SUFFIXES.get(variable.upper(), (variable_suffix,)))
+            if variable_suffix not in suffixes:
+                suffixes.append(variable_suffix)
+            candidates = [
+                f"com.explodingRabbit.cross.games.{path.stem}_{suffix}"
+                for suffix in suffixes
+            ]
             if path.stem == "GameMegaMan4":
                 candidates.append("com.smbc.sound.MusicInfo_MegaMan4Nsf")
             matched = next((candidate for candidate in candidates if candidate in known_classes), None)
+            matched_by = "symbol-class" if matched else None
             embeds[variable] = {
                 "source": asset_path,
-                "symbolClassCandidate": symbol_class,
+                "symbolClassCandidate": candidates[0],
                 "resourceClassCandidates": candidates,
                 "matchedResourceClass": matched,
+                "matchedBy": matched_by,
                 "resourceClassMatched": bool(matched) if known_classes else None,
             }
+
+        # Flash can deduplicate two Embed declarations that reference the same
+        # source file within one game package. Resolve only same-game exact-path aliases.
+        if known_classes:
+            source_aliases = {
+                embed["source"]: embed["matchedResourceClass"]
+                for embed in embeds.values()
+                if embed["matchedResourceClass"]
+            }
+            for embed in embeds.values():
+                if not embed["matchedResourceClass"] and embed["source"] in source_aliases:
+                    embed["matchedResourceClass"] = source_aliases[embed["source"]]
+                    embed["matchedBy"] = "identical-embed-source"
+                    embed["resourceClassMatched"] = True
 
         songs = []
         for match in re.finditer(
@@ -110,6 +139,7 @@ def inventory(source_root: Path, swf_inventory: Path | None = None) -> dict:
                         "variable": variable,
                         "candidateSymbolClass": embed["symbolClassCandidate"],
                         "source": embed["source"],
+                        "usedBySongs": any(song["bankVariable"] == variable for song in game["songs"]),
                     })
 
     return {
@@ -138,7 +168,7 @@ def main():
     print(json.dumps({
         "gameClasses": result["gameClasses"],
         "totals": result["totals"],
-        "unmatchedEmbedClasses": len(result["unmatchedEmbedClasses"]),
+        "unmatchedEmbedClasses": result["unmatchedEmbedClasses"],
         "output": str(args.json),
     }, indent=2))
 
