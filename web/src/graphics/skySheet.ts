@@ -45,3 +45,33 @@ export function skyRects(clips: Record<string, { frames: { label?: string | null
   }
   return out;
 }
+
+/**
+ * Sky colour of another theme block. Each block of the theme sheet is drawn with its own colours, so the sky of the water theme is not
+ * the one of block 1. The border pixels that are sky in block 1 (`sky`, rects at their block-1 position) are read at the same place in the
+ * block displaced by (ox, oy) and the most common opaque colour wins. Returns `sky` when nothing is found.
+ */
+export function blockSkyColor(img: Img, rects: PixRect[], sky: number, ox: number, oy: number): number {
+  if (!ox && !oy) return sky;
+  const r = (sky >> 16) & 255, g = (sky >> 8) & 255, b = sky & 255, d = img.data, votes = new Map<number, number>();
+  const at = (x: number, y: number): number => (y * img.width + x) * 4;
+  for (const rc of rects) {
+    const pts: [number, number][] = [];
+    for (let x = rc.x; x < rc.x + rc.w; x++) pts.push([x, rc.y], [x, rc.y + rc.h - 1]);
+    for (let y = rc.y; y < rc.y + rc.h; y++) pts.push([rc.x, y], [rc.x + rc.w - 1, y]);
+    for (const [x, y] of pts) {
+      if (x < 0 || y < 0 || x >= img.width || y >= img.height) continue;
+      const p = at(x, y);
+      if (d[p + 3] !== 255 || d[p] !== r || d[p + 1] !== g || d[p + 2] !== b) continue;
+      const sx = x + ox, sy = y + oy;
+      if (sx < 0 || sy < 0 || sx >= img.width || sy >= img.height) continue;
+      const q = at(sx, sy);
+      if (d[q + 3] !== 255) continue;
+      const c = (d[q]! << 16) | (d[q + 1]! << 8) | d[q + 2]!;
+      votes.set(c, (votes.get(c) ?? 0) + 1);
+    }
+  }
+  let best = sky, n = 0;
+  for (const [c, v] of votes) if (v > n) { best = c; n = v; }
+  return best;
+}

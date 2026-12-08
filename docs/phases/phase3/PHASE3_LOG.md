@@ -118,3 +118,7 @@ Mismo formato que `PHASE2_LOG.md`. Observaciones del usuario (Brave, Windows) de
 
 ## L20. Tiles invisibles en niveles de agua de las skins SNES (2026-12-07)
 - **Causa (efecto de L19):** la capa `fg` de agua (`fg_001_04_01_00`, clase `WaterHaze`) es una neblina que el original dibuja con `BlendMode.SCREEN` y enmascarada a la franja y 40..240 (1x). La tabla de fondos ignoraba los dos ultimos parametros de `addBg`, asi que se dibujaba opaca a pantalla completa y tapaba los tiles (skins 1 y 13). `extract_backgrounds.py` ahora guarda `cls` y `blend`; `BackgroundView` aplica `SCREEN` y recorta la neblina a la franja. No se implementa aun el vaiven vertical de 2 px de `WaterHaze`, y las clases animadas `RisingWater`/`WaterShiftingBg` no se dibujan (quedan en 3I.2, fase 7).
+
+## L21. Trampolines solidos y transparencias en temas de agua (2026-12-08)
+- **Trampolines solidos:** `SpringRed`/`SpringGreen` extienden `Ground`, asi que su caja (x..x+TILE, de `bottom - height` al fondo del tile) bloquea tambien de lado y desde abajo, no solo al aterrizar encima. `Mario.springSides` y el tope de cabeza en `moveY` lo reproducen; la aterrizada y la compresion no cambian. `tests/platforms.ts`.
+- **Transparencias al cambiar a temas de agua:** cada bloque de la hoja de tema se dibuja con colores propios, y el color de cielo del bloque 1 no coincidia con el del bloque de agua, por lo que no se limpiaba. `blockSkyColor` lee el cielo del bloque desplazado en las mismas posiciones que son cielo en el bloque 1 y `clearExteriorSky` usa ese color. `tests/skySheet.ts`.

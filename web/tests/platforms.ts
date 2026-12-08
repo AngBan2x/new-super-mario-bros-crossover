@@ -55,6 +55,18 @@ ok(min < r.top, 'platform does not block Mario from below');
     ok(minY < sp.y, 'Mario rises above the spring');
   }
 }
+// Springs are solid like ground: they block Mario from the sides and from below
+{
+  const lv2 = parseLevel(xml, '2-1'); const a2 = lv2.areas.get('a')!;
+  const g2 = new Game(a2, { time: 400 }); const sp = g2.world.springs[0]!;
+  g2.mario.reset(sp.x - 40, sp.y + 32 - 1); g2.mario.vx = 0; // standing beside it, feet at the tile bottom
+  for (let i = 0; i < 90; i++) g2.step(SIM_DT, { ...idle, right: true });
+  ok(g2.mario.x + g2.mario.hitW / 2 <= sp.left + 1e-6, `spring blocks Mario walking into its side (x ${g2.mario.x.toFixed(1)}, left ${sp.left})`);
+  const g3 = new Game(a2, { time: 400 }); const s3 = g3.world.springs[0]!;
+  g3.mario.reset(s3.x + 16, s3.y + 32 + 60); g3.mario.vy = -600;
+  let minHead = 1e9; for (let i = 0; i < 12; i++) { g3.step(SIM_DT, idle); minHead = Math.min(minHead, g3.mario.y - g3.mario.hitH); }
+  ok(minHead >= s3.y + 32 - 1e-6, 'spring blocks Mario rising into its underside');
+}
 // Pulley: standing on the lowest platform snaps the rope (+1000) and both platforms fall, accelerating to 350 px/s
 {
   const lv3 = parseLevel(xml, '3-3'); const g3 = new Game(lv3.areas.get(lv3.mainArea)!, { time: 400 });

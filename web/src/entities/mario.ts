@@ -380,6 +380,20 @@ export class Mario {
     return false;
   }
 
+  /** SpringRed/SpringGreen are `Ground` objects: solid also from the sides (their box is x..x+TILE, top..bottom of the tile). */
+  private springSides(x0: number, nx: number): number {
+    const half = this.hitW / 2;
+    for (const sp of this.world.springs) {
+      const bottom = sp.y + TILE;
+      if (this.y <= sp.top + 1 || this.y - this.hitH >= bottom) continue; // standing on it / above it / below it
+      const wasOut = x0 + half <= sp.left || x0 - half >= sp.right;
+      if (!wasOut || (nx + half <= sp.left || nx - half >= sp.right)) continue;
+      this.vx = 0;
+      return x0 + half <= sp.left ? sp.left - half : sp.right + half;
+    }
+    return nx;
+  }
+
   private moveX(dt: number): void {
     let nx = this.x + this.vx * dt;
     // Crossing a one-tile gap at full speed: a few px of sink while over the gap must not turn the far ledge into a wall.
@@ -393,6 +407,7 @@ export class Mario {
       nx = this.vx > 0 ? Math.floor((nx + half) / TILE) * TILE - half : (Math.floor((nx - half) / TILE) + 1) * TILE + half;
       this.vx = 0;
     }
+    nx = this.springSides(this.x, nx);
     this.x = nx;
     this.crushed = false;
     if (this.wallX !== null && this.x - this.hitW / 2 < this.wallX) {
@@ -427,6 +442,14 @@ export class Mario {
           for (let c = c0; c <= c1; c++) if (this.world.solidAt(c, row) || this.world.hiddenBlockAt(c, row)) this.headHits.push({ col: c, row });
           ny = (row + 1) * TILE + hh; this.endRise(); this.vy = 0;
         }
+      }
+    }
+    if (this.vy < 0) { // head against the underside of a spring
+      const half = this.hitW / 2;
+      for (const sp of this.world.springs) {
+        const bottom = sp.y + TILE;
+        if (this.x + half <= sp.left || this.x - half >= sp.right) continue;
+        if (this.y - hh >= bottom - 1e-6 && ny - hh < bottom && ny > sp.top) { ny = bottom + hh; this.endRise(); this.vy = 0; }
       }
     }
     if (!this.onGround) {

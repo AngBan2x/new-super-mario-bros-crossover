@@ -117,3 +117,7 @@ Same format as `PHASE2_LOG.md`. User observations (Brave, Windows) from 2026-12-
 
 ## L20. Invisible tiles in SNES-skin water levels (2026-12-07)
 - **Cause (a side effect of L19):** the water `fg` layer (`fg_001_04_01_00`, class `WaterHaze`) is a haze that the original draws with `BlendMode.SCREEN`, masked to the y 40..240 band (1x). The backgrounds table ignored the last two `addBg` parameters, so it was drawn opaque over the whole screen and hid the tiles (skins 1 and 13). `extract_backgrounds.py` now stores `cls` and `blend`; `BackgroundView` applies `SCREEN` and crops the haze to the band. The 2 px vertical bobbing of `WaterHaze` is not implemented yet, and the animated `RisingWater`/`WaterShiftingBg` classes are not drawn (kept in 3I.2, Phase 7).
+
+## L21. Solid springs and transparency in water themes (2026-12-08)
+- **Solid springs:** `SpringRed`/`SpringGreen` extend `Ground`, so their box (x..x+TILE, from `bottom - height` to the tile bottom) also blocks from the side and from below, not only when landing on top. `Mario.springSides` and the head stop in `moveY` reproduce it; landing and compression are unchanged. `tests/platforms.ts`.
+- **Transparency when switching to water themes:** each block of the theme sheet is drawn with its own colours, and block 1's sky colour did not match the water block's, so nothing was cleared. `blockSkyColor` reads the displaced block's sky at the positions that are sky in block 1 and `clearExteriorSky` uses that colour. `tests/skySheet.ts`.
