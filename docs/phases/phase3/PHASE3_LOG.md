@@ -122,3 +122,6 @@ Mismo formato que `PHASE2_LOG.md`. Observaciones del usuario (Brave, Windows) de
 ## L21. Trampolines solidos y transparencias en temas de agua (2026-12-08)
 - **Trampolines solidos:** `SpringRed`/`SpringGreen` extienden `Ground`, asi que su caja (x..x+TILE, de `bottom - height` al fondo del tile) bloquea tambien de lado y desde abajo, no solo al aterrizar encima. `Mario.springSides` y el tope de cabeza en `moveY` lo reproducen; la aterrizada y la compresion no cambian. `tests/platforms.ts`.
 - **Transparencias al cambiar a temas de agua:** cada bloque de la hoja de tema se dibuja con colores propios, y el color de cielo del bloque 1 no coincidia con el del bloque de agua, por lo que no se limpiaba. `blockSkyColor` lee el cielo del bloque desplazado en las mismas posiciones que son cielo en el bloque 1 y `clearExteriorSky` usa ese color. `tests/skySheet.ts`.
+
+## L22. HUD de depuracion: indice del tema por skin (2026-12-08)
+- La linea `tema` ahora muestra la posicion del tema en la lista de la skin: `tema 3/12 TG_WATER (4,1)` (indice 1..N, total de temas de esa skin, nombre y `(tema,set)`), el mismo orden que recorre la tecla T.

@@ -519,7 +519,7 @@ export class PlayScene extends Phaser.Scene {
       (this.debug
         ? `\nDEBUG: G crecer · H golpe · K morir · N skin · T tema · V marco · U HUD\n${m.power} ${m.phase} · vx ${m.vx.toFixed(0)} · vy ${m.vy.toFixed(0)}\n` +
           `x ${m.x.toFixed(0)} · y ${m.y.toFixed(0)} · camara ${this.cameraX.toFixed(0)} · muertes ${this.deaths}${this.lastDeath ? ' (' + this.lastDeath + ')' : ''}\n` +
-          `skin ${this.skin} (${gameOfSkin(this.skin).replace('Game', '')})\ntema ${this.group.name} (${this.group.theme},${this.group.set})`
+          `skin ${this.skin} (${gameOfSkin(this.skin).replace('Game', '')})\ntema ${this.groupIdx + 1}/${this.groupsOfSkin.length} ${this.group.name} (${this.group.theme},${this.group.set})`
         : ''),
     );
   }
