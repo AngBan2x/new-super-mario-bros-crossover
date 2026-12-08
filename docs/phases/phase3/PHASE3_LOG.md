@@ -125,3 +125,4 @@ Mismo formato que `PHASE2_LOG.md`. Observaciones del usuario (Brave, Windows) de
 
 ## L22. HUD de depuracion: indice del tema por skin (2026-12-08)
 - La linea `tema` ahora muestra la posicion del tema en la lista de la skin: `tema 3/12 TG_WATER (4,1)` (indice 1..N, total de temas de esa skin, nombre y `(tema,set)`), el mismo orden que recorre la tecla T.
+- La linea `skin` sigue el mismo formato: `skin 2/16 [1] (SuperMarioBrosSnes)` (posicion 1..16 en la lista, el indice real 0..15 entre corchetes y el nombre).

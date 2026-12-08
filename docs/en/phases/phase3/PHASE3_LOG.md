@@ -124,3 +124,4 @@ Same format as `PHASE2_LOG.md`. User observations (Brave, Windows) from 2026-12-
 
 ## L22. Debug HUD: theme index per skin (2026-12-08)
 - The `tema` line now shows the theme's position in the skin's list: `tema 3/12 TG_WATER (4,1)` (index 1..N, number of themes of that skin, name and `(theme,set)`), in the order the T key cycles.
+- The `skin` line follows the same format: `skin 2/16 [1] (SuperMarioBrosSnes)` (position 1..16 in the list, the real 0..15 index in brackets, and the name).
