@@ -11,6 +11,7 @@
 import { ActorBase, ScorePop } from './actors.ts';
 import type { LevelEntity } from './levelEntities.ts';
 import type { World } from './world.ts';
+import type { MovingPlatform } from './platforms.ts';
 import { TILE } from './tiles.ts';
 
 export type PickupKind = 'mushroom' | 'oneUp' | 'fireFlower';
@@ -22,9 +23,9 @@ export const PICKUP_BOUNCE_GRAVITY = 1500;
 export const PICKUP_BOUNCE_AMT = 350;
 export const PICKUP_FALL_SPEED_MAX = 340;
 export const POWER_UP_SCORE = 1000;
-/** Collision box (feet at y, centred on x). The original sizes are not extracted; 26x28 fits a 32 px sprite. */
-export const PICKUP_W = 26;
-export const PICKUP_H = 28;
+/** Collision box (feet at y, centred on x): the HRect of MushroomMc (24x30), from the atlas. */
+export const PICKUP_W = 24;
+export const PICKUP_H = 30;
 
 export class Pickup extends ActorBase {
   readonly type = 'pickup';
@@ -45,6 +46,13 @@ export class Pickup extends ActorBase {
 
   get walks(): boolean { return this.kind !== 'fireFlower'; }
 
+  /** AnimatedObject.onGround / lastOnGround and Mushroom.gravity: gravity stays at BOUNCE_GRAVITY for a whole hop (also while falling) until the landing. */
+  private onGround = false;
+  private lastOnGround = false;
+  private gravity = PICKUP_FALL_GRAVITY;
+  private touchedWall = false;
+  private standingOn: MovingPlatform | null = null;
+
   protected step(dt: number, world: World): void {
     if (this.inBox) {
       this.y += this.vy * dt;
@@ -52,22 +60,51 @@ export class Pickup extends ActorBase {
       return;
     }
     if (!this.walks) return;
-    // Horizontal move: reverse on walls.
-    const nx = this.x + this.vx * dt;
+    // Mushroom.updateStats
+    if (this.vy < 0) this.gravity = PICKUP_BOUNCE_GRAVITY;
+    this.touchedWall = false;
+    // A platform carries what stands on it (AnimatedObject.groundBelow, platform branch).
+    const pl = this.standingOn;
+    if (pl && !pl.removed && world.platforms.includes(pl) && Math.abs(pl.top - this.y) <= 24 && this.vy >= 0) { this.x += pl.dx; this.y = pl.top; } else this.standingOn = null;
+    // AnimatedObject.gravityPull + updateLoc: no gravity while on the ground; vy is capped (vyMaxPsv) before moving.
+    if (!this.onGround) this.vy += this.gravity * dt;
+    this.lastOnGround = this.onGround; this.onGround = false;
+    if (this.vy > PICKUP_FALL_SPEED_MAX) this.vy = PICKUP_FALL_SPEED_MAX;
+    // Horizontal move: groundOnSide turns it around and puts it against the wall.
+    const nx = this.x + this.vx * dt, half = PICKUP_W / 2;
     if (this.overlaps(world, nx, this.y)) {
-      this.vx = -this.vx;
+      if (!this.touchedWall) {
+        this.x = this.vx > 0 ? Math.floor((nx + half) / TILE) * TILE - half : (Math.floor((nx - half) / TILE) + 1) * TILE + half;
+        this.vx = -this.vx;
+      }
+      this.touchedWall = true;
     } else this.x = nx;
     // Vertical move.
-    const g = this.vy < 0 ? PICKUP_BOUNCE_GRAVITY : PICKUP_FALL_GRAVITY;
-    this.vy = Math.min(this.vy + g * dt, PICKUP_FALL_SPEED_MAX);
+    const prevY = this.y;
     let ny = this.y + this.vy * dt;
     if (this.overlaps(world, this.x, ny)) {
-      if (this.vy > 0) ny = Math.floor(ny / TILE) * TILE;
+      if (this.vy > 0) { ny = Math.floor(ny / TILE) * TILE; this.land(); }
       else ny = (Math.floor((ny - PICKUP_H) / TILE) + 1) * TILE + PICKUP_H;
       this.vy = 0;
+    } else if (this.vy >= 0) {
+      for (const p of world.platforms) {
+        if (this.x + half <= p.left || this.x - half >= p.right) continue;
+        if (prevY <= p.top + 4 + Math.abs(p.dy) && ny >= p.top - 1e-6) { ny = p.top; this.vy = 0; this.land(); this.standingOn = p; break; }
+      }
+    }
+    // Resting on the ground counts as a ground hit every frame (the original's hit test sees the touching tile).
+    if (!this.onGround && this.vy >= 0 && ny % TILE === 0) {
+      const c0 = Math.floor((this.x - half) / TILE), c1 = Math.floor((this.x + half - 1e-6) / TILE);
+      for (let c = c0; c <= c1; c++) if (world.solidAt(c, ny / TILE)) { this.vy = 0; this.land(); break; }
     }
     this.y = ny;
     if (this.y > (world.area.rows + 2) * TILE || this.x < -TILE || this.x > (world.area.cols + 1) * TILE) this.removed = true;
+  }
+
+  /** Mushroom.groundBelow: after a hop that has been through the air gravity goes back to FALL_GRAVITY once it has stood on the ground. */
+  private land(): void {
+    if (this.onGround || this.lastOnGround) this.gravity = PICKUP_FALL_GRAVITY;
+    this.onGround = true;
   }
 
   private overlaps(world: World, x: number, y: number): boolean {
@@ -82,7 +119,7 @@ export class Pickup extends ActorBase {
     if (this.inBox || !this.walks) return;
     const standing = Math.abs(this.y - block.y) < 1 && Math.abs(this.x - (block.x + TILE / 2)) < TILE / 2 + PICKUP_W / 2;
     if (!standing) return;
-    this.vy = -PICKUP_BOUNCE_AMT;
+    this.vy = -PICKUP_BOUNCE_AMT; this.gravity = PICKUP_BOUNCE_GRAVITY; this.onGround = false; this.lastOnGround = false; this.standingOn = null;
     if (this.x < block.x + TILE / 2) this.vx = -this.vx;
   }
 

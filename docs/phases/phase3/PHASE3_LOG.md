@@ -126,3 +126,10 @@ Mismo formato que `PHASE2_LOG.md`. Observaciones del usuario (Brave, Windows) de
 ## L22. HUD de depuracion: indice del tema por skin (2026-12-08)
 - La linea `tema` ahora muestra la posicion del tema en la lista de la skin: `tema 3/12 TG_WATER (4,1)` (indice 1..N, total de temas de esa skin, nombre y `(tema,set)`), el mismo orden que recorre la tecla T.
 - La linea `skin` sigue el mismo formato: `skin 2/16 [1] (SuperMarioBrosSnes)` (posicion 1..16 en la lista, el indice real 0..15 entre corchetes y el nombre).
+
+## L23. Revision de hongos (rojo y 1UP) y poleas contra el original (2026-12-08)
+- **Hongos, caida tras el salto:** `Mushroom.gBounceHit` pone `gravity = BOUNCE_GRAVITY` (1500) y esta se mantiene todo el salto, tambien al bajar, hasta el aterrizaje (`groundBelow` la vuelve a 5000 al haber estado en el suelo). El port usaba 5000 al bajar el apex y caia ~0.1 s antes. Ahora se replican `onGround` / `lastOnGround` / `gravity` (`gravityPull`: sin gravedad en el suelo, tope `vyMaxPsv` 340 antes de mover). Salto medido: ~0.45 s y ~38 px. `tests/pickups.ts`.
+- **Caja de colision:** 24x30 (HRect de `MushroomMc` en el atlas), antes 26x28.
+- **Paredes:** `groundOnSide` coloca el hongo contra el muro (`nx = g.hRht + hWidth/2`) y `touchedWall` evita invertir dos veces en un frame; el port invertia sin ajustar la posicion.
+- **Plataformas:** el hongo prueba `HT_PLATFORM`: aterriza en plataformas moviles y viaja con ellas (antes las atravesaba).
+- **Poleas:** revisadas contra `Platform.as` (`setCharOnPlat`, `updatePully`, `movePartner`, `pullyFall`): aceleracion 200, tope 275, friccion `0.0006^dt` con umbral 20, caida 500 / 350, `yMin`/`yMax`/`yMid` y el corte de cuerda al estar en el fondo coinciden; en todos los niveles de SMB1 las dos esquinas de cada par estan a la misma altura, por lo que `yMin`/`yMax` compartidos equivalen a los de cada plataforma. Unica diferencia: el original mueve la polea en el mismo frame en que Mario aterriza y el port al siguiente (1/60 s). Sin cambios.

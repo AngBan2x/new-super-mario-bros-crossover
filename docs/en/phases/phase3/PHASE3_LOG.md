@@ -125,3 +125,10 @@ Same format as `PHASE2_LOG.md`. User observations (Brave, Windows) from 2026-12-
 ## L22. Debug HUD: theme index per skin (2026-12-08)
 - The `tema` line now shows the theme's position in the skin's list: `tema 3/12 TG_WATER (4,1)` (index 1..N, number of themes of that skin, name and `(theme,set)`), in the order the T key cycles.
 - The `skin` line follows the same format: `skin 2/16 [1] (SuperMarioBrosSnes)` (position 1..16 in the list, the real 0..15 index in brackets, and the name).
+
+## L23. Review of mushrooms (red and 1UP) and pulleys against the original (2026-12-08)
+- **Mushrooms, fall after the hop:** `Mushroom.gBounceHit` sets `gravity = BOUNCE_GRAVITY` (1500) and it stays for the whole hop, also while descending, until it lands (`groundBelow` sets it back to 5000 once it has stood on the ground). The port used 5000 after the apex and came down ~0.1 s early. `onGround` / `lastOnGround` / `gravity` are now replicated (`gravityPull`: no gravity on the ground, `vyMaxPsv` 340 cap before moving). Measured hop: ~0.45 s and ~38 px. `tests/pickups.ts`.
+- **Collision box:** 24x30 (HRect of `MushroomMc` in the atlas), was 26x28.
+- **Walls:** `groundOnSide` puts the mushroom against the wall (`nx = g.hRht + hWidth/2`) and `touchedWall` prevents turning twice in one frame; the port turned without adjusting the position.
+- **Platforms:** the mushroom tests `HT_PLATFORM`: it lands on moving platforms and rides them (it used to fall through).
+- **Pulleys:** reviewed against `Platform.as` (`setCharOnPlat`, `updatePully`, `movePartner`, `pullyFall`): acceleration 200, cap 275, friction `0.0006^dt` with a 20 threshold, fall 500 / 350, `yMin`/`yMax`/`yMid` and the rope snapping at the bottom all match; in every SMB1 level the two corners of each pair are at the same height, so the shared `yMin`/`yMax` equal each platform's own. Only difference: the original moves the pulley in the same frame Mario lands and the port in the next one (1/60 s). No changes.

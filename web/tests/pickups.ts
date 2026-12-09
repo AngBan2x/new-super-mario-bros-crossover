@@ -83,6 +83,17 @@ function hit(g: Game, x: number, big = false, secs = 1.0): void {
   g.world.hitObjectsAbove(b);
   ok(p.vy < -300, 'a pickup standing on a hit block hops');
 }
+// 7b. The hop keeps BOUNCE_GRAVITY (1500) also while falling (Mushroom.gBounceHit / groundBelow): ~0.47 s in the air, not ~0.33 s
+{
+  const g = new Game(mkArea([[5, 5, 'brick'], [5, 0, 'itemBlock&&ContainedItem=Mushroom']]));
+  const b = g.world.blockAt(5, 5)!;
+  const p = new Pickup('mushroom', g.world.blockAt(5, 0)!); p.inBox = false; p.x = 5 * TILE + 16; p.y = b.y; p.vx = 0; g.world.add(p);
+  g.world.hitObjectsAbove(b);
+  let t = 0, apex = p.y;
+  for (let i = 0; i < 120 && (t < 5 || p.y < b.y - 1e-6); i++) { g.step(SIM_DT, idle); t++; apex = Math.min(apex, p.y); if (p.y >= b.y - 1e-6 && t > 5) break; }
+  ok(t * SIM_DT > 0.42 && t * SIM_DT < 0.52, `hop lasts ~0.47 s (${(t * SIM_DT).toFixed(2)} s)`);
+  ok(b.y - apex > 36 && b.y - apex < 44, `hop height ~41 px (${(b.y - apex).toFixed(1)})`);
+}
 // 8. Unsupported items are ignored without errors
 {
   const g = new Game(mkArea([[5, 4, 'itemBlock&&ContainedItem=Star']]));
