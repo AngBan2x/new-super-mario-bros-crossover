@@ -2,7 +2,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { crossfadeLoopSamples, getOriginalSfxGain } from '../utils/audio';
 
-const sfxManifest = JSON.parse(readFileSync('public/assets/extracted/sfx-manifest.json', 'utf8')) as Record<string, { url: string; format: string; sampleRate: number; samples: number }>;
+const sfxManifest = JSON.parse(readFileSync('public/assets/extracted/sfx-manifest.json', 'utf8')) as Record<
+  string,
+  { url: string; format: string; sampleRate: number; samples: number; source?: string; track?: number }
+>;
 
 const sophiaSoundNames = [
   'SophiaHoverSnd',
@@ -13,9 +16,29 @@ const sophiaSoundNames = [
   'SophiaOpenSnd',
   'SophiaBulletExplodeSnd',
   'SophiaMissileSnd',
-  'SophiaShootSnd',
+  'SophiaSelectWeaponSnd',
+  'SophiaShootNormalSnd',
+  'SophiaShootHyperSnd',
+  'SophiaShootCrusherSnd',
+  'SophiaTakeDamageSnd',
   'SophiaDieSnd',
   'SophiaHitEnemySnd',
+] as const;
+
+const coreExtractedSfx = [
+  'GameCoinSnd',
+  'GamePowerUpSnd',
+  'GameNewLifeSnd',
+  'GamePauseSnd',
+  'GameKickShellSnd',
+  'GameHitCeilingSnd',
+  'MarioJumpSmallSnd',
+  'LinkStabSnd',
+  'MegaManShootSnd',
+  'SamusShootMissileSnd',
+  'SimonWhipSnd',
+  'BillSpreadSnd',
+  'RyuAttackSnd',
 ] as const;
 
 describe('original SFX volume calibration', () => {
@@ -27,25 +50,38 @@ describe('original SFX volume calibration', () => {
   });
 });
 
-describe('original Sophia sound effects', () => {
-  it('includes all 11 known 1.2.03 Sophia samples as playable assets', () => {
+describe('original v3.1.21 sound effects', () => {
+  it('includes all 15 v3.1.21 Sophia samples as lossless 44.1 kHz NSF-rendered WAVs', () => {
     for (const name of sophiaSoundNames) {
       const entry = sfxManifest[name];
       if (!entry) throw new Error(`Missing ${name} manifest entry`);
-      expect(entry.format).toMatch(/^(mp3|wav)$/);
-      expect(entry.sampleRate).toBe(22050);
+      expect(entry.format).toBe('wav');
+      expect(entry.sampleRate).toBe(44100);
+      expect(entry.source).toBe('nsf-libgme');
       expect(entry.samples).toBeGreaterThan(0);
       expect(existsSync(`public${entry.url}`), `${name} asset file`).toBe(true);
     }
   });
 
-  it('preserves the original pickup sound metadata', () => {
-    expect(sfxManifest.SophiaGetPickupSnd).toEqual({
-      url: '/assets/extracted/sfx/SophiaGetPickupSnd.mp3',
-      format: 'mp3',
-      sampleRate: 22050,
-      samples: 13185,
+  it('includes extracted v3.1.21 SFX across Mario and all crossover characters', () => {
+    expect(Object.keys(sfxManifest).length).toBeGreaterThanOrEqual(138);
+    for (const name of coreExtractedSfx) {
+      const entry = sfxManifest[name];
+      if (!entry) throw new Error(`Missing ${name} manifest entry`);
+      expect(entry.samples).toBeGreaterThan(0);
+      expect(existsSync(`public${entry.url}`), `${name} asset file`).toBe(true);
+    }
+  });
+
+  it('preserves authentic v3.1.21 Blaster Master NSF metadata for Sophia pickup SFX', () => {
+    expect(sfxManifest.SophiaGetPickupSnd).toMatchObject({
+      url: '/assets/extracted/sfx/SophiaGetPickupSnd.wav',
+      format: 'wav',
+      sampleRate: 44100,
+      source: 'nsf-libgme',
+      track: 45,
     });
+    expect(sfxManifest.SophiaGetPickupSnd.samples).toBeGreaterThan(10000);
   });
 });
 

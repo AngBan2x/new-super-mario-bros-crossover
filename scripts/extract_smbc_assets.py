@@ -11,10 +11,14 @@ Usage:
 
 import argparse
 import json
+import lzma
 import math
 import re
+import shutil
 import struct
+import subprocess
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
 import zlib
@@ -475,20 +479,25 @@ def parse_place_object2(sb: bytes):
 
 
 def find_embedded_swf(raw: bytes) -> bytes:
-    """Locate an embedded FWS/CWS SWF payload inside a .swf, .exe projector, or raw binary."""
-    if raw[:3] in (b"FWS", b"CWS"):
+    """Locate an embedded FWS/CWS/ZWS SWF payload inside a .swf, .exe projector, or raw binary."""
+    if raw[:3] in (b"FWS", b"CWS", b"ZWS"):
         return raw
 
-    # Flash projector EXEs append the SWF near the end of the binary; search backwards for FWS/CWS
+    # Flash projector EXEs append the SWF near the end of the binary; search backwards
     candidates = []
-    for sig in (b"FWS\x0e", b"CWS\x0e", b"FWS\x0d", b"CWS\x0d", b"FWS", b"CWS"):
+    for sig in (
+        b"FWS\x11", b"CWS\x11", b"ZWS\x11",
+        b"FWS\x0e", b"CWS\x0e", b"ZWS\x0e",
+        b"FWS\x0d", b"CWS\x0d", b"ZWS\x0d",
+        b"FWS", b"CWS", b"ZWS",
+    ):
         pos = raw.rfind(sig)
         while pos != -1:
             if pos + 8 <= len(raw):
                 version = raw[pos + 3]
                 file_len = struct.unpack_from("<I", raw, pos + 4)[0]
                 if 6 <= version <= 50 and 1024 <= file_len <= 150_000_000:
-                    candidates.append((pos, raw[pos : pos + file_len] if raw[:3] == b"FWS" else raw[pos:]))
+                    candidates.append((pos, raw[pos : pos + file_len] if sig[:3] == b"FWS" else raw[pos:]))
                     break
             pos = raw.rfind(sig, 0, pos)
         if candidates:
@@ -496,50 +505,202 @@ def find_embedded_swf(raw: bytes) -> bytes:
 
     if not candidates:
         raise RuntimeError(
-            "Could not find an embedded Flash SWF (FWS/CWS) header in the provided file. "
+            "Could not find an embedded Flash SWF (FWS/CWS/ZWS) header in the provided file. "
             "Please provide an authentic Super Mario Bros. Crossover .swf, .exe, or .zip archive."
         )
 
-    swf = candidates[0][1]
-    if swf[:3] == b"CWS":
-        try:
-            body = zlib.decompress(swf[8:])
-            swf = b"FWS" + swf[3:8] + body
-        except zlib.error as exc:
-            raise RuntimeError(f"Found compressed CWS header but failed to decompress SWF body: {exc}") from exc
-    return swf
+    return decompress_swf_if_needed(candidates[0][1])
 
 
 def decompress_swf_if_needed(swf: bytes) -> bytes:
-    if swf[:3] == b"CWS":
-        body = zlib.decompress(swf[8:])
-        return b"FWS" + swf[3:8] + body
-    if swf[:3] != b"FWS":
-        raise RuntimeError("Invalid SWF header (expected FWS or CWS).")
-    return swf
+    if len(swf) < 8:
+        raise RuntimeError("Invalid SWF data (truncated header).")
+    sig = swf[:3]
+    if sig == b"FWS":
+        return swf
+    if sig == b"CWS":
+        try:
+            body = zlib.decompress(swf[8:])
+            return b"FWS" + swf[3:8] + body
+        except zlib.error as exc:
+            raise RuntimeError(f"Failed to decompress CWS SWF body: {exc}") from exc
+    if sig == b"ZWS":
+        if len(swf) < 17:
+            raise RuntimeError("Invalid ZWS SWF header (truncated LZMA properties).")
+        ulen = struct.unpack_from("<I", swf, 4)[0]
+        props = swf[12:17]
+        lzma_stream = props + struct.pack("<Q", max(0, ulen - 8)) + swf[17:]
+        try:
+            body = lzma.decompress(lzma_stream, format=lzma.FORMAT_ALONE)
+            return b"FWS" + swf[3:8] + body
+        except lzma.LZMAError as exc:
+            raise RuntimeError(f"Failed to decompress ZWS SWF body: {exc}") from exc
+    raise RuntimeError(f"Invalid SWF header {sig!r} (expected FWS, CWS, or ZWS).")
 
 
-def load_swf_from_source(source_path: Path) -> bytes:
+def parse_swf_sections(swf: bytes):
+    """Parse SWF body tags into character definitions, Tag 87 binary blobs, and Tag 76 symbols."""
+    pos = 8
+    nbits = swf[pos] >> 3
+    pos += (5 + 4 * nbits + 7) // 8 + 4
+
+    tags_by_cid = {}
+    tags87_by_cid = {}
+    sym_map = {}
+    while pos < len(swf):
+        rc = struct.unpack_from("<H", swf, pos)[0]
+        pos += 2
+        t = rc >> 6
+        l = rc & 0x3F
+        if l == 0x3F:
+            l = struct.unpack_from("<I", swf, pos)[0]
+            pos += 4
+        b = swf[pos : pos + l]
+        pos += l
+        if t in (2, 14, 22, 32, 36, 39, 83):
+            cid = struct.unpack_from("<H", b, 0)[0]
+            tags_by_cid[cid] = (t, b)
+        elif t == 87:
+            cid = struct.unpack_from("<H", b, 0)[0]
+            tags87_by_cid[cid] = b[6:]
+        elif t == 76:
+            num = struct.unpack_from("<H", b, 0)[0]
+            p = 2
+            for _ in range(num):
+                cid = struct.unpack_from("<H", b, p)[0]
+                p += 2
+                end = b.index(0, p)
+                name = b[p:end].decode("utf-8", errors="replace")
+                p = end + 1
+                sym_map[cid] = name
+        if t == 0:
+            break
+    return tags_by_cid, tags87_by_cid, sym_map
+
+
+def is_authentic_smbc_core(tags_by_cid: dict, sym_map: dict) -> bool:
+    symbols = set(sym_map.values())
+    if not SMBC_REQUIRED_SYMBOLS.issubset(symbols):
+        return False
+    mc_count = sum(1 for s in symbols if s.startswith("com.smbc.data.MovieClipInfo_"))
+    bmd_count = sum(1 for s in symbols if s.startswith("com.smbc.graphics.BmdInfo_"))
+    bmp_count = sum(1 for (t, _) in tags_by_cid.values() if t == 36)
+    return mc_count >= 100 and bmd_count >= 50 and bmp_count >= 250
+
+
+def try_unwrap_binary_payload(payload: bytes) -> bytes | None:
+    """Attempt to interpret a Tag 87 binary blob as a nested SWF (FWS/CWS/ZWS or raw LZMA)."""
+    if len(payload) < 32:
+        return None
+    if payload[:3] in (b"FWS", b"CWS", b"ZWS"):
+        try:
+            return decompress_swf_if_needed(payload)
+        except Exception:
+            return None
+    # Matryoshka embeds raw FORMAT_ALONE LZMA (properties byte typically 0x5d)
+    if payload[0] == 0x5D and len(payload) > 13:
+        try:
+            raw = lzma.decompress(payload, format=lzma.FORMAT_ALONE)
+            if raw[:3] in (b"FWS", b"CWS", b"ZWS"):
+                return decompress_swf_if_needed(raw)
+        except Exception:
+            return None
+    return None
+
+
+def unwrap_smbc_swf(swf: bytes, max_depth: int = 5):
+    """
+    Unwrap nested Flash loaders (e.g. SmbcPreloader -> Matryoshka -> Core SMBC SWF)
+    until the core SMBC asset payload is reached.
+    """
+    cur = decompress_swf_if_needed(swf)
+    layer_trail = []
+    for depth in range(max_depth):
+        tags_by_cid, tags87_by_cid, sym_map = parse_swf_sections(cur)
+        layer_trail.append({
+            "depth": depth,
+            "size": len(cur),
+            "symbols": len(sym_map),
+            "bitmaps": sum(1 for (t, _) in tags_by_cid.values() if t == 36),
+            "rootSym": sym_map.get(0, ""),
+        })
+        if is_authentic_smbc_core(tags_by_cid, sym_map):
+            return cur, tags_by_cid, tags87_by_cid, sym_map, layer_trail
+
+        # Prioritize likely loader container symbols, then fall back to any large Tag 87 payload
+        ranked = sorted(
+            tags87_by_cid.items(),
+            key=lambda kv: (
+                0 if any(k in sym_map.get(kv[0], "") for k in ("MainSwf", "Matryoshka", "byteArrayAsset")) else 1,
+                -len(kv[1]),
+            ),
+        )
+        next_swf = None
+        for _, payload in ranked:
+            cand = try_unwrap_binary_payload(payload)
+            if cand is not None:
+                next_swf = cand
+                break
+        if next_swf is None:
+            break
+        cur = next_swf
+
+    tags_by_cid, tags87_by_cid, sym_map = parse_swf_sections(cur)
+    return cur, tags_by_cid, tags87_by_cid, sym_map, layer_trail
+
+
+def _version_sort_key(filename: str):
+    nums = [int(n) for n in re.findall(r"\d+", Path(filename).stem)]
+    return (1 if filename.lower().endswith(".swf") else 0, nums, filename)
+
+
+def load_swf_from_source(source_path: Path):
+    """
+    Load and unwrap the primary SMBC core SWF from a .swf, .exe, or .zip archive.
+    Returns (swf_bytes, tags_by_cid, tags87_by_cid, sym_map, layer_trail, extra_meta).
+    """
     if not source_path.exists():
         raise FileNotFoundError(f"Source file not found: {source_path}")
 
+    extra_meta = {"archiveMembers": [], "cheatsText": None}
     suffix = source_path.suffix.lower()
     if suffix == ".zip":
         with zipfile.ZipFile(source_path) as zf:
-            members = zf.namelist()
-            swf_members = [n for n in members if n.lower().endswith(".swf") and not n.startswith("__MACOSX")]
-            exe_members = [n for n in members if n.lower().endswith(".exe") and not n.startswith("__MACOSX")]
-            target_member = swf_members[0] if swf_members else (exe_members[0] if exe_members else None)
-            if not target_member:
+            members = [n for n in zf.namelist() if not n.startswith("__MACOSX") and not n.endswith("/")]
+            extra_meta["archiveMembers"] = members
+            txt_members = [n for n in members if n.lower().endswith(".txt")]
+            if txt_members:
+                extra_meta["cheatsText"] = zf.read(txt_members[0]).decode("utf-8", errors="replace").strip()
+
+            candidates = [
+                n for n in members
+                if n.lower().endswith((".swf", ".exe"))
+            ]
+            if not candidates:
                 raise RuntimeError(f"No .swf or .exe found inside zip archive: {source_path}")
-            print(f"Reading '{target_member}' from archive {source_path}...")
-            raw = zf.read(target_member)
+            candidates.sort(key=_version_sort_key, reverse=True)
+
+            last_err = None
+            for cand_name in candidates:
+                try:
+                    raw = zf.read(cand_name)
+                    embedded = find_embedded_swf(raw)
+                    swf, tags_by_cid, tags87_by_cid, sym_map, trail = unwrap_smbc_swf(embedded)
+                    validate_smbc_swf(tags_by_cid, sym_map)
+                    print(f"Loaded '{cand_name}' from archive {source_path} (unwrapped {len(trail)} layer(s))...")
+                    extra_meta["selectedArchiveMember"] = cand_name
+                    return swf, tags_by_cid, tags87_by_cid, sym_map, trail, extra_meta
+                except Exception as exc:
+                    last_err = exc
+            raise RuntimeError(f"Could not validate an SMBC v3.x SWF inside {source_path}: {last_err}")
     else:
         print(f"Reading Flash data from {source_path}...")
         raw = source_path.read_bytes()
-
-    swf = find_embedded_swf(raw)
-    return decompress_swf_if_needed(swf)
+        embedded = find_embedded_swf(raw)
+        swf, tags_by_cid, tags87_by_cid, sym_map, trail = unwrap_smbc_swf(embedded)
+        validate_smbc_swf(tags_by_cid, sym_map)
+        extra_meta["selectedArchiveMember"] = source_path.name
+        return swf, tags_by_cid, tags87_by_cid, sym_map, trail, extra_meta
 
 
 def discover_default_source() -> Path | None:
@@ -603,7 +764,7 @@ def check_extracted_assets() -> bool:
     has_core_bmd = isinstance(am.get("bmd"), dict) and "Mario000" in am["bmd"] and "Map000" in am["bmd"]
     has_clips = isinstance(sm, dict) and len(sm) >= 100
     has_campaigns = isinstance(ci, list) and len(ci) >= 3
-    has_sfx = isinstance(sfx, dict) and len(sfx) >= 1
+    has_sfx = isinstance(sfx, dict) and len(sfx) >= 120
     has_music = isinstance(mus, dict) and len(mus) >= 400
     required_direct_clips = [
         "HammerBro", "Lakitu", "BulletBill", "Bloopa",
@@ -629,8 +790,16 @@ def check_extracted_assets() -> bool:
     if not (has_core_bmd and has_clips and has_campaigns and has_sfx and has_music) or missing_direct:
         print(
             f"Extracted SMBC manifests failed structural validation. "
-            f"Missing clips: {missing_direct}, musicCount={len(mus) if isinstance(mus, dict) else 0}"
+            f"Missing clips: {missing_direct}, sfxCount={len(sfx) if isinstance(sfx, dict) else 0}, musicCount={len(mus) if isinstance(mus, dict) else 0}"
         )
+        return False
+
+    missing_sfx_files = [
+        name for name, entry in sfx.items()
+        if not entry.get("url") or not (ROOT / "public" / entry["url"].lstrip("/")).exists()
+    ]
+    if missing_sfx_files:
+        print(f"Extracted SMBC SFX files missing on disk: {missing_sfx_files[:5]}")
         return False
 
     logo_url = am.get("logo", "")
@@ -706,46 +875,8 @@ def main():
     MUSIC_DIR.mkdir(parents=True, exist_ok=True)
     CAMP_DIR.mkdir(parents=True, exist_ok=True)
 
-    swf = load_swf_from_source(source_path)
-
-    pos = 8
-    nbits = swf[pos] >> 3
-    pos += (5 + 4 * nbits + 7) // 8 + 4
-
-    tags_by_cid = {}
-    tags87_by_cid = {}
-    sym_map = {}
-    while pos < len(swf):
-        rc = struct.unpack_from("<H", swf, pos)[0]
-        pos += 2
-        t = rc >> 6
-        l = rc & 0x3F
-        if l == 0x3F:
-            l = struct.unpack_from("<I", swf, pos)[0]
-            pos += 4
-        b = swf[pos : pos + l]
-        pos += l
-        if t in (2, 14, 22, 32, 36, 39, 83):
-            cid = struct.unpack_from("<H", b, 0)[0]
-            tags_by_cid[cid] = (t, b)
-        elif t == 87:
-            cid = struct.unpack_from("<H", b, 0)[0]
-            tags87_by_cid[cid] = b[6:]
-        elif t == 76:
-            num = struct.unpack_from("<H", b, 0)[0]
-            p = 2
-            for _ in range(num):
-                cid = struct.unpack_from("<H", b, p)[0]
-                p += 2
-                end = b.index(0, p)
-                name = b[p:end].decode("utf-8", errors="replace")
-                p = end + 1
-                sym_map[cid] = name
-        if t == 0:
-            break
-
-    validate_smbc_swf(tags_by_cid, sym_map)
-    print("Validated authentic Super Mario Bros. Crossover SWF payload.")
+    swf, tags_by_cid, tags87_by_cid, sym_map, layer_trail, extra_meta = load_swf_from_source(source_path)
+    print(f"Validated authentic Super Mario Bros. Crossover SWF payload ({len(swf):,} bytes).")
 
     # Map sprite children back to symbols so unnamed bitmaps get clean descriptive names
     sprite_to_bitmap = {}
@@ -1157,26 +1288,6 @@ def main():
         }
         sfx_count += 1
 
-    # Preserve separately recovered Sophia cues from the 1.2.03 archive.
-    # They are not embedded in the 3.1.x source SWFs, so preserving them ensures
-    # re-extractions keep Sophia hover/jump/land playback intact.
-    recovered_sophia_sfx = {
-        "SophiaHoverSnd": ("SophiaHoverSnd.mp3", "mp3", 22050, 28665),
-        "SophiaLandSnd": ("SophiaLandSnd.wav", "wav", 22050, 1094),
-        "SophiaJumpSnd": ("SophiaJumpSnd.wav", "wav", 22050, 4320),
-    }
-    for name, (filename, audio_format, sample_rate, samples) in recovered_sophia_sfx.items():
-        if (SFX_DIR / filename).is_file():
-            sfx_manifest[name] = {
-                "url": f"/assets/extracted/sfx/{filename}",
-                "format": audio_format,
-                "sampleRate": sample_rate,
-                "samples": samples,
-            }
-
-    (OUT_DIR / "sfx-manifest.json").write_text(json.dumps(sfx_manifest, indent=2), encoding="utf-8")
-    print(f"Extracted {sfx_count} SFX audio clips.")
-
     # 3b. Extract all DefineBinaryData (Tag 87) chiptune music files
     music_manifest = {}
     used_music_names = set()
@@ -1225,6 +1336,148 @@ def main():
 
     (OUT_DIR / "music-manifest.json").write_text(json.dumps(music_manifest, indent=2), encoding="utf-8")
     print(f"Extracted {music_count} chiptune music binaries (SPC/NSF/NSFE/GBS/SAP/KSS).")
+
+    # 3c. Render all v3.1.21 NSF SFX cues referenced by MusicInfo.as via libgme
+    nsf_sfx_count = 0
+    music_info_as = ROOT / "src" / "com" / "smbc" / "sound" / "MusicInfo.as"
+    render_script = ROOT / "scripts" / "render_nsf_sfx.mjs"
+    nsf_class_to_manifest = {
+        "BlasterMasterSfxNsf": "GameBlasterMaster_NsfSfx",
+        "CastlevaniaNsf": "GameCastlevania_Nsf",
+        "Castlevania2Nsf": "GameCastlevania2_Nsf",
+        "Castlevania3Nsf": "GameCastlevania3_Nsf",
+        "ContraNsf": "GameContra_Nsf",
+        "KidIcarusNsf": "GameKidIcarus_Nsf",
+        "MegaManNsf": "GameMegaMan_Nsf",
+        "MegaMan2Nsf": "GameMegaMan2_Nsf",
+        "MegaMan3Nsf": "GameMegaMan3_Nsf",
+        "MegaMan4Nsf": "MusicInfo_MegaMan4Nsf",
+        "MegaMan5Nsf": "GameMegaMan5_Nsf",
+        "MegaMan6Nsf": "GameMegaMan6_Nsf",
+        "MetroidNsf": "GameMetroid_Nsf",
+        "NinjaGaidenNsf": "GameNinjaGaiden_Nsf",
+        "NinjaGaiden2Nsf": "GameNinjaGaiden2_Nsf",
+        "NinjaGaiden3Nsf": "MusicInfo_NinjaGaiden3Nsf",
+        "SuperCNsf": "GameSuperC_Nsf",
+        "SuperMarioBrosVsNsf": "GameSuperMarioBros_NSF",
+        "Zelda1Nsf": "GameZelda_Nsf",
+    }
+
+    if music_info_as.exists() and render_script.exists() and shutil.which("node"):
+        jobs = []
+        for line in music_info_as.read_text(encoding="utf-8", errors="replace").splitlines():
+            s = line.strip()
+            if s.startswith("//"):
+                continue
+            m = re.match(
+                r'public static const SFX_(\w+):Array\s*=\s*addSfx\(\s*\[\s*\[\s*'
+                r'(\w+),\s*(\w+),\s*(\d+),\s*([^,]+),\s*(\d+),\s*(\w+),\s*(\d+),\s*(\d+),\s*null\s*\]',
+                s,
+            )
+            if not m:
+                continue
+            name, cls, _fmt, trk, _vol, _start, _bt, dur, _loop = m.groups()
+            manifest_key = nsf_class_to_manifest.get(cls)
+            mentry = music_manifest.get(manifest_key) if manifest_key else None
+            if not mentry:
+                continue
+            nsf_disk = ROOT / "public" / mentry["url"].lstrip("/")
+            if nsf_disk.exists():
+                jobs.append({
+                    "name": name,
+                    "nsfPath": str(nsf_disk),
+                    "track": int(trk),
+                    "durationMs": int(dur),
+                })
+
+        if jobs:
+            with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as tf:
+                json.dump(jobs, tf)
+                jobs_tmp = Path(tf.name)
+            try:
+                proc = subprocess.run(
+                    ["node", str(render_script), str(jobs_tmp), str(SFX_DIR)],
+                    cwd=str(ROOT),
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                )
+                rendered = json.loads(proc.stdout)
+                for name, meta in rendered.items():
+                    sfx_manifest[name] = {
+                        "url": f"/assets/extracted/sfx/{meta['file']}",
+                        "format": "wav",
+                        "sampleRate": meta["sampleRate"],
+                        "samples": meta["samples"],
+                        "source": meta["source"],
+                        "track": meta["track"],
+                    }
+                    nsf_sfx_count += 1
+                print(f"Rendered {nsf_sfx_count} v3.1.21 NSF SFX cues via libgme (44100 Hz PCM WAV).")
+            finally:
+                jobs_tmp.unlink(missing_ok=True)
+    else:
+        print("Warning: Node or render_nsf_sfx.mjs unavailable; skipping v3.1.21 NSF SFX synthesis.", file=sys.stderr)
+
+    # Fallback ONLY if v3.x.x SFX cues (such as SophiaJumpSnd/Land/Hover) were not produced above
+    # AND can be recovered from a 1.2.03 SWF in the same archive or previously saved WAV/MP3s on disk.
+    needed_fallback_names = {
+        "SophiaHoverSnd",
+        "SophiaLandSnd",
+        "SophiaJumpSnd",
+        "SophiaShootNormalSnd",
+    }
+    missing_fallbacks = [n for n in needed_fallback_names if n not in sfx_manifest]
+    if missing_fallbacks and source_path.suffix.lower() == ".zip":
+        with zipfile.ZipFile(source_path) as zf:
+            v1_members = sorted(
+                [n for n in zf.namelist() if n.lower().endswith(".swf") and "1.2" in n and not n.startswith("__MACOSX")]
+            )
+            if v1_members:
+                swf1 = find_embedded_swf(zf.read(v1_members[0]))
+                t1_by_cid, _, sym1 = parse_swf_sections(swf1)
+                rates_map = [5512, 11025, 22050, 44100]
+                for cid, (t, b) in sorted(t1_by_cid.items()):
+                    if t != 14:
+                        continue
+                    short = sym1.get(cid, "").rsplit(".", 1)[-1]
+                    if short in sfx_manifest:
+                        continue
+                    if not (short in missing_fallbacks or short == "SophiaShootSnd"):
+                        continue
+                    flags = b[2]
+                    fmt = flags >> 4
+                    rate = rates_map[(flags >> 2) & 3]
+                    bits16 = (flags >> 1) & 1
+                    stereo = flags & 1
+                    scount = struct.unpack_from("<I", b, 3)[0]
+                    raudio = b[7:]
+                    if fmt == 1:
+                        fname = f"{short}.wav"
+                        (SFX_DIR / fname).write_bytes(wrap_wav(decode_swf_adpcm(raudio, scount, bool(stereo)), rate, 2 if stereo else 1, 16))
+                        aud_fmt = "wav"
+                    elif fmt == 2:
+                        fname = f"{short}.mp3"
+                        (SFX_DIR / fname).write_bytes(raudio[2:])
+                        aud_fmt = "mp3"
+                    elif fmt == 3:
+                        fname = f"{short}.wav"
+                        (SFX_DIR / fname).write_bytes(wrap_wav(raudio, rate, 2 if stereo else 1, 16 if bits16 else 8))
+                        aud_fmt = "wav"
+                    else:
+                        continue
+                    sfx_manifest[short] = {
+                        "url": f"/assets/extracted/sfx/{fname}",
+                        "format": aud_fmt,
+                        "sampleRate": rate,
+                        "samples": scount,
+                        "source": "v1.2.03-fallback",
+                    }
+                    sfx_count += 1
+
+    (OUT_DIR / "sfx-manifest.json").write_text(json.dumps(sfx_manifest, indent=2), encoding="utf-8")
+    total_sfx_count = len(sfx_manifest)
+    print(f"Total SFX manifest entries written: {total_sfx_count} ({sfx_count} DefineSound + {nsf_sfx_count} NSF libgme).")
 
     # 4. Extract & sanitize XML campaign files (preferring SWF Tag 87 embedded XMLs over disk copies)
     swf_xml_by_fname = {}
@@ -1301,7 +1554,11 @@ def main():
 
     (OUT_DIR / "campaigns-index.json").write_text(json.dumps(campaigns_index, indent=2), encoding="utf-8")
 
-    detected_version = "3.1.21" if b"3.1.21" in swf else ("3.1.2" if b"3.1.2" in swf else "3.1.x")
+    selected_name = str(extra_meta.get("selectedArchiveMember") or source_path.name)
+    detected_version = (
+        "3.1.21" if (b"3.1.21" in swf or "3.1.21" in selected_name)
+        else ("3.1.2" if (b"3.1.2" in swf or "3.1.2" in selected_name) else "3.1.x")
+    )
     skin_counts = {}
     for key in sorted(assets_manifest["bmd"].keys()):
         m = re.match(r"^([A-Za-z]+?)(\d{3})$", key)
@@ -1310,11 +1567,17 @@ def main():
             skin_counts.setdefault(grp, []).append(num)
     mod_meta = {
         "sourceArchive": source_path.name,
+        "selectedArchiveMember": selected_name,
+        "unwrapLayers": layer_trail,
+        "archiveMembers": extra_meta.get("archiveMembers", []),
+        "cheatsText": extra_meta.get("cheatsText"),
         "detectedVersion": detected_version,
         "isModArchive": "mod" in source_path.name.lower(),
         "xmlSources": xml_sources,
         "bmdSkinIndices": skin_counts,
-        "sfxCount": sfx_count,
+        "sfxCount": total_sfx_count,
+        "defineSoundCount": sfx_count,
+        "nsfSfxCount": nsf_sfx_count,
         "musicCount": music_count,
         "clipCount": len(sprites_manifest),
     }

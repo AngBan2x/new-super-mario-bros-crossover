@@ -6,6 +6,7 @@
 import { CHAR_META, SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE } from '../data/catalog';
 import { GameState, HeroEntity, PickupEntity, TileData } from '../types';
 import { soundManager } from '../utils/audio';
+import { getCharacterWalkDelayMs } from './animTiming';
 import { assets } from './assets';
 import {
   spawnBrickDebris,
@@ -44,6 +45,10 @@ import {
   updateSophiaTangentialVelocity,
   updateSophiaWallTransitionOffset,
 } from './sophia';
+import {
+  selectAndPrepareNextUpgrade,
+  stripUpgradesOnDamage,
+} from './upgrades';
 
 export interface PhysicsCallbacks {
   onChangeArea: (destAreaId: string, pipeNum: number) => void;
@@ -774,31 +779,14 @@ function getGreenSpringBoostPower(charId: HeroEntity['type']): number {
   }
 }
 
-function getDefaultSpringPower(charId: HeroEntity['type']): number {
-  switch (charId) {
-    case 'mario':
-    case 'luigi':
-    case 'bill':
-      return 400;
-    case 'samus':
-      return 300;
-    default:
-      return 500;
-  }
+function getDefaultSpringPower(_charId: HeroEntity['type']): number {
+  // AS3 SpringRed.as: defSpringPwr = 500 across all characters.
+  return 500;
 }
 
-function getRedSpringBoostPower(charId: HeroEntity['type']): number {
-  switch (charId) {
-    case 'mario':
-    case 'luigi':
-      return 950;
-    case 'bill':
-      return 800;
-    case 'samus':
-      return 700;
-    default:
-      return 1000;
-  }
+function getRedSpringBoostPower(_charId: HeroEntity['type']): number {
+  // AS3 SpringRed.as: boostSpringPwr = 1000 across all characters.
+  return 1000;
 }
 
 /** Match Level.createTestPickup(): place an oriented pickup overlapping Sophia's active HRect. */
@@ -859,42 +847,7 @@ export function resolveBlockPickupKind(
   }
 
   if (normalized === 'mushroom') {
-    if (player.type === 'mario' || player.type === 'luigi') {
-      return player.powerTier === 0 ? 'mushroom' : 'fireFlower';
-    }
-    if (player.powerTier === 0) return 'mushroom';
-    if (classicUpgrades) return 'fireFlower';
-    if (player.type === 'sophia') {
-      const viewed = player.sophiaViewedUpgrades ?? (player.sophiaViewedUpgrades = []);
-      const candidates: string[] = [];
-      if (!player.upgrades.includes('UPG_hover') && !viewed.includes('UPG_hover')) {
-        candidates.push('UPG_hover');
-      }
-      if (!player.upgrades.includes('crusher') && !viewed.includes('UPG_crusher')) {
-        candidates.push('UPG_crusher');
-      }
-      if (
-        !player.upgrades.includes('UPG_wallClimb') &&
-        !player.upgrades.includes('UPG_ceilingClimb') &&
-        !viewed.includes('UPG_wallClimb')
-      ) {
-        candidates.push('UPG_wallClimb');
-      } else if (
-        player.upgrades.includes('UPG_wallClimb') &&
-        !player.upgrades.includes('UPG_ceilingClimb') &&
-        !viewed.includes('UPG_ceilingClimb')
-      ) {
-        candidates.push('UPG_ceilingClimb');
-      }
-      if (candidates.length > 0) {
-        const selected =
-          candidates[Math.min(candidates.length - 1, Math.floor(random() * candidates.length))];
-        viewed.push(selected);
-        return selected;
-      }
-      return random() < 0.5 ? 'REG_homingMissileAmmo' : 'REG_missileAmmo';
-    }
-    return 'mushroom';
+    return selectAndPrepareNextUpgrade(player, classicUpgrades, random);
   }
   if (normalized === 'fireflower') {
     if (player.type === 'mario' || player.type === 'luigi') {
@@ -911,9 +864,10 @@ export function spawnPickupFromBlock(
   col: number,
   row: number
 ): void {
-  const classicSophiaUpgrades = Boolean(
-    state.settingsSnapshot?.classicUpgrades || state.settingsSnapshot?.powerupMode === 'classic'
-  );
+  const classicSophiaUpgrades =
+    state.settingsSnapshot?.powerupMode !== undefined
+      ? state.settingsSnapshot.powerupMode === 'classic'
+      : Boolean(state.settingsSnapshot?.classicUpgrades);
   const resolved = resolveBlockPickupKind(itemName, state.player, classicSophiaUpgrades);
   const cx = col * TILE_SIZE + TILE_SIZE / 2;
   const topY = row * TILE_SIZE;
@@ -984,6 +938,26 @@ export function spawnPickupFromBlock(
     age: 0,
     collected: false,
   };
+
+  // Mushroom.as:66-78: pop stored restorable upgrades when spawning a red Mushroom in Modern mode.
+  if (
+    resolved === 'mushroom' &&
+    !classicSophiaUpgrades &&
+    state.player.type !== 'mario' &&
+    state.player.type !== 'luigi' &&
+    state.player.storedUpgrades &&
+    state.player.storedUpgrades.length > 0
+  ) {
+    pickup.storedUpgrades = [...state.player.storedUpgrades];
+    pickup.storedViewedUpgrades = state.player.storedViewedUpgrades
+      ? [...state.player.storedViewedUpgrades]
+      : undefined;
+    pickup.storedUpgradeTier = state.player.storedUpgradeTier ?? null;
+    state.player.storedUpgrades = undefined;
+    state.player.storedViewedUpgrades = undefined;
+    state.player.storedUpgradeTier = null;
+  }
+
   state.pickups.push(pickup);
 }
 
@@ -1035,6 +1009,9 @@ function hitEnemiesAboveBlock(state: GameState, col: number, row: number): void 
         enemy.state = 'shell';
         enemy.height = dim.shellHeight ?? 26;
         enemy.stateTimer = 4.95;
+        enemy.shellStage = 1;
+        enemy.noHitShellTimer = 0;
+        enemy.shellCombo = 0;
       } else if (enemy.kind === 'crab' && !enemy.angry && enemy.frozenTimer <= 0) {
         enemy.angry = true;
         enemy.vx = (enemy.x < blockCenter ? -1 : 1) * Math.abs(enemy.vx) * 1.66;
@@ -1067,6 +1044,23 @@ function hitEnemiesAboveBlock(state: GameState, col: number, row: number): void 
     soundManager.playSound('kick');
     spawnScoreEffect(state, enemy.x, enemy.y - enemy.height - 50, scoreBelow);
     spawnStarBurst(state, enemy.x, enemy.y - enemy.height / 2);
+  }
+
+  // Mushroom.as:103-113: bouncing pickups above a bumped block flip direction when left of center.
+  for (const pk of state.pickups) {
+    if (
+      pk.emergeTimer <= 0 &&
+      pk.gravityScale > 0 &&
+      pk.vy === 0 &&
+      Math.abs(pk.y - blockTop) < 0.5 &&
+      pk.x + pk.width / 2 > blockLeft &&
+      pk.x - pk.width / 2 < blockRight
+    ) {
+      pk.vy = -350;
+      if (pk.x < blockCenter) {
+        pk.vx = -pk.vx;
+      }
+    }
   }
 }
 
@@ -1247,45 +1241,41 @@ export function damagePlayer(
   }
 
   const settings = state.settingsSnapshot;
-  const isClassicMode = settings?.powerupMode === 'classic';
+  const isClassicMode = settings?.powerupMode !== 'modern';
   const classicDmg = settings?.classicDamageResponse ?? 'lose_current';
   const modernDmg = settings?.damageResponse ?? 'lose_some';
+  const difficulty = settings?.difficulty ?? 'normal';
+  const billHasNoMushroom = !isClassicMode && p.type === 'bill';
 
   const canSurviveHit =
     !forceKill &&
+    !billHasNoMushroom &&
     !(isClassicMode && classicDmg === 'instant_death') &&
     (p.powerTier > 0 || p.hp > 1);
 
   if (canSurviveHit) {
-    const previousPowerTier = p.powerTier;
     if (p.hp > 1) {
       p.hp -= 1;
     }
-    if (isClassicMode && classicDmg === 'lose_everything') {
-      p.powerTier = 0;
-      p.hp = 1;
-      p.upgrades = [];
-      p.doubleShotLevel = 1;
-      p.rapidLevel = 0;
-    } else if (!isClassicMode && modernDmg === 'lose_everything') {
-      p.powerTier = 0;
-      p.hp = 1;
-      p.upgrades = [];
-      p.doubleShotLevel = 1;
-      p.rapidLevel = 0;
-    } else if (!isClassicMode && modernDmg === 'keep') {
-      if ((p.type === 'mario' || p.type === 'luigi') && p.powerTier > 0) {
+    if (isClassicMode) {
+      stripUpgradesOnDamage(p, 'classic', classicDmg, difficulty, settings?.classicWeapons);
+      if (classicDmg === 'lose_everything') {
+        p.powerTier = 0;
+        p.hp = 1;
+      } else if (p.powerTier > 0) {
         p.powerTier = (p.powerTier - 1) as 0 | 1 | 2;
       }
     } else {
-      if (p.powerTier > 0) {
+      stripUpgradesOnDamage(p, 'modern', modernDmg, difficulty, settings?.classicWeapons);
+      if (modernDmg === 'lose_everything') {
+        p.powerTier = 0;
+        p.hp = 1;
+      } else if (modernDmg === 'keep') {
+        if ((p.type === 'mario' || p.type === 'luigi') && p.powerTier > 0) {
+          p.powerTier = (p.powerTier - 1) as 0 | 1 | 2;
+        }
+      } else if (p.powerTier > 0) {
         p.powerTier = (p.powerTier - 1) as 0 | 1 | 2;
-      }
-      if (p.type === 'sophia' && settings?.classicUpgrades && previousPowerTier === 2) {
-        p.upgrades = p.upgrades.filter(
-          (upgrade) =>
-            upgrade !== 'crusher' && upgrade !== 'UPG_wallClimb' && upgrade !== 'UPG_ceilingClimb'
-        );
       }
     }
 
@@ -2213,13 +2203,11 @@ export function updatePlayerPhysics(
     }
 
     // Horizontal Movement
-    const isRunning =
-      !p.goalState &&
-      (p.type === 'mario' || p.type === 'luigi' || p.type === 'ryu' || p.type === 'sophia') &&
-      input.run;
+    const isRunning = !p.goalState && Boolean(meta.canSprint) && input.run;
     const baseWalk = isQuickMan ? meta.walkSpeed * 1.3 : meta.walkSpeed;
     const maxSpd = p.slideTimer > 0 ? 300 : isRunning ? meta.runSpeed : baseWalk;
-    const waterFactor = p.inWater ? 0.68 : 1;
+    const walksSlowInWater = p.type === 'mario' || p.type === 'luigi';
+    const waterFactor = p.inWater && walksSlowInWater ? 0.68 : 1;
 
     const groundAttackStop =
       p.onGround &&
@@ -2287,16 +2275,30 @@ export function updatePlayerPhysics(
         }
 
         const runSpeedAllowed = input.run && !p.inWater && !p.crouching;
+        const effectiveWalkMax = meta.walkSpeed * waterFactor;
         const maxSpeed =
-          runSpeedAllowed || (Math.abs(p.vx) > meta.walkSpeed && moveDir !== 0)
+          runSpeedAllowed || (Math.abs(p.vx) > effectiveWalkMax && moveDir !== 0)
             ? meta.runSpeed
-            : meta.walkSpeed;
+            : effectiveWalkMax;
         p.vx = Math.max(-maxSpeed, Math.min(maxSpeed, p.vx));
-        if (!runSpeedAllowed && Math.abs(p.vx) > meta.walkSpeed && moveDir !== 0) {
+        if (!runSpeedAllowed && Math.abs(p.vx) > effectiveWalkMax && moveDir !== 0) {
           p.vx *= Math.pow(0.02, dt);
+          if (accelerating && Math.abs(p.vx) < effectiveWalkMax) {
+            p.vx = Math.sign(p.vx) * effectiveWalkMax;
+          }
+        }
+      } else if (meta.instantMove) {
+        if (groundAttackStop || (p.crouching && !isPit && p.type !== 'samus')) {
+          p.vx = 0;
+        } else if (moveDir !== 0) {
+          p.vx = targetVx;
+        } else if (meta.preservesAirVxOnRelease && !p.onGround && !p.onPlatform) {
+          // Bill.as:347 keeps airborne vx when neither left nor right is pressed.
+        } else {
+          p.vx = 0;
         }
       } else {
-        const accel = p.onGround ? (p.type === 'luigi' ? 920 : 1250) : 780;
+        const accel = p.onGround ? 1250 : 780;
         if (p.vx < targetVx) p.vx = Math.min(targetVx, p.vx + accel * dt);
         else if (p.vx > targetVx) p.vx = Math.max(targetVx, p.vx - accel * dt);
       }
@@ -2342,25 +2344,37 @@ export function updatePlayerPhysics(
         } else {
           p.jumpBufferTimer = 0;
         }
-      } else if (p.inWater) {
+      } else if (p.inWater && (p.type === 'mario' || p.type === 'luigi')) {
         p.jumpBufferTimer = 0;
-        const swimPower =
-          p.type === 'mario' || p.type === 'luigi'
-            ? 200
-            : p.type === 'link'
-              ? 500
-              : p.type === 'ryu'
-                ? 400
-                : 265;
-        p.vy = -swimPower;
+        p.vy = -(meta.jumpPowerWater ?? 200);
+        p.jumpReleased = false;
+        p.jumpRise = false;
         soundManager.playSound('swim');
       } else if (p.wallClinging && p.type === 'ryu') {
         p.jumpBufferTimer = 0;
-        p.wallClinging = false;
-        p.vy = -meta.jumpPower * 0.96;
-        p.vx = -p.wallSide * 240;
-        p.facing = (-p.wallSide) as 1 | -1;
-        soundManager.playSound('jump');
+        if (input.down) {
+          p.wallClinging = false;
+          p.vy = 0;
+        } else {
+          const adjCol =
+            p.wallSide > 0
+              ? Math.floor((p.x + p.width / 2 + 1) / TILE_SIZE)
+              : Math.floor((p.x - p.width / 2 - 1) / TILE_SIZE);
+          const topAdjRow = Math.floor((p.y - p.height - 10) / TILE_SIZE);
+          const atTopJumpEdge = !isSolidAt(state, adjCol, topAdjRow);
+          const pressingAway =
+            (p.wallSide < 0 && input.right) || (p.wallSide > 0 && input.left);
+          if (pressingAway || atTopJumpEdge) {
+            p.wallClinging = false;
+            p.vy = -(atTopJumpEdge && !pressingAway ? 430 : 300);
+            if (pressingAway) {
+              p.vx = -p.wallSide * meta.walkSpeed;
+              p.facing = (-p.wallSide) as 1 | -1;
+            }
+            p.jumpReleased = false;
+            soundManager.playSound('jump');
+          }
+        }
       } else if (p.onGround || p.onPlatform || p.coyoteTimer > 0 || p.jumpsRemaining > 0) {
         if (!p.onGround && !p.onPlatform && p.coyoteTimer <= 0) {
           p.jumpsRemaining = Math.max(0, p.jumpsRemaining - 1);
@@ -2379,12 +2393,28 @@ export function updatePlayerPhysics(
         let jumpSpeed: number;
         if (isMarioFamily && meta.jumpSpeedNormal !== undefined) {
           jumpSpeed = isRunJump ? (meta.jumpSpeedRun ?? meta.jumpSpeedNormal) : meta.jumpSpeedNormal;
+        } else if (p.inWater) {
+          if (p.type === 'samus') {
+            jumpSpeed = p.upgrades.includes('highJump') ? 580 : 500;
+          } else if (p.type === 'bass' && !isQuickMan) {
+            jumpSpeed = p.upgrades.includes('highJump')
+              ? (meta.jumpPowerWaterHighJump ?? 560)
+              : (meta.jumpPowerWater ?? 500);
+          } else if (isQuickMan) {
+            jumpSpeed = meta.jumpPowerWaterHighJump ?? 560;
+          } else {
+            jumpSpeed = meta.jumpPowerWater ?? meta.jumpPower;
+          }
         } else if (isQuickMan) {
           jumpSpeed = 650;
         } else if (p.type === 'samus') {
-          jumpSpeed = p.upgrades.includes('highJump') ? 580 : 500;
+          jumpSpeed = p.upgrades.includes('highJump')
+            ? (meta.jumpPowerHighJump ?? 580)
+            : meta.jumpPower;
         } else if (p.type === 'megaman') {
           jumpSpeed = 650;
+        } else if (p.type === 'bass' && p.upgrades.includes('highJump')) {
+          jumpSpeed = meta.jumpPowerHighJump ?? 650;
         } else {
           jumpSpeed = meta.jumpPower;
           if (p.type === 'simon' && state.activeCheats?.classicSimon) {
@@ -2394,7 +2424,7 @@ export function updatePlayerPhysics(
         }
 
         const highJumpBonus =
-          p.upgrades.includes('highJump') && p.type !== 'samus' ? 1.14 : 1;
+          p.upgrades.includes('highJump') && p.type !== 'samus' && p.type !== 'bass' ? 1.14 : 1;
         p.vy = -jumpSpeed * highJumpBonus;
         p.jumpReleased = false;
 
@@ -2420,24 +2450,12 @@ export function updatePlayerPhysics(
       }
     }
 
-    // AS3 MarioBase variable jump cut
-    if (p.type !== 'sophia' && p.jumpRise && prevInput.jump && !input.jump) {
+    // AS3 relJmpBtn(): sets frictionY = true & jumpReleased = true ONLY for characters with variable jump cut.
+    if (p.type !== 'sophia' && meta.hasVariableJump && prevInput.jump && !input.jump) {
       p.jumpReleased = true;
-      if (p.jumpMinY !== undefined && p.y <= p.jumpMinY) {
+      if (p.jumpRise && p.jumpMinY !== undefined && p.y <= p.jumpMinY) {
         p.jumpRise = false;
       }
-    }
-
-    // Non-Mario variable jump cut
-    if (
-      p.type !== 'sophia' &&
-      p.type !== 'mario' &&
-      p.type !== 'luigi' &&
-      !input.jump &&
-      p.vy < -180 &&
-      !p.inWater
-    ) {
-      p.vy += meta.gravity * 1.45 * dt;
     }
 
     // Sophia's BASE_VERT_TMR waits 60ms after pressJmpBtn() before jump().
@@ -2600,10 +2618,7 @@ export function updatePlayerPhysics(
     if (p.climbingVine || sophiaAttached || (p.type === 'sophia' && p.inWater)) {
       grav = 0;
     } else if (p.inWater) {
-      if (p.type === 'link' || p.type === 'ryu') grav = 500;
-      else if (p.type === 'samus') grav = 400;
-      else if (p.type === 'mario' || p.type === 'luigi') grav = 350;
-      else grav = meta.gravity * 0.34;
+      grav = meta.gravityWater ?? meta.gravity * 0.34;
     } else if (p.wallClinging) {
       grav = p.type === 'ryu' ? 0 : 140;
     }
@@ -2621,7 +2636,7 @@ export function updatePlayerPhysics(
       const maxFallSpeed = p.inWater
         ? p.type === 'sophia'
           ? 250
-          : 260
+          : (meta.maxFallSpeedWater ?? meta.maxFallSpeed ?? 260)
         : (meta.maxFallSpeed ?? 720);
       p.vy = Math.min(maxFallSpeed, p.vy + grav * dt);
     }
@@ -2635,7 +2650,7 @@ export function updatePlayerPhysics(
     if (
       p.inWater &&
       (p.type === 'mario' || p.type === 'luigi') &&
-      state.pitVacuums.length > 0
+      (state.pitVacuums?.length ?? 0) > 0
     ) {
       const halfW = p.width / 2;
       for (const pv of state.pitVacuums) {
@@ -2892,8 +2907,15 @@ export function updatePlayerPhysics(
       p.vy *= Math.pow(p.sophiaJumpReleased ? 1e-11 : 0.5, dt);
     }
 
-    if (p.type !== 'sophia' && p.jumpReleased && !p.jumpRise && p.vy < 0) {
-      p.vy *= Math.pow(meta.jumpCutFriction ?? 0.000001, dt);
+    if (
+      p.type !== 'sophia' &&
+      meta.hasVariableJump &&
+      p.jumpReleased &&
+      !p.jumpRise &&
+      p.vy < 0 &&
+      meta.jumpCutFriction !== undefined
+    ) {
+      p.vy *= Math.pow(meta.jumpCutFriction, dt);
     }
 
     p.onGround = false;
@@ -3399,8 +3421,9 @@ export function updatePlayerPhysics(
         p.sophiaWheelTimer = 0;
       }
     } else if (p.onGround && Math.abs(p.vx) > 15) {
-      p.animTimer += dt * (Math.abs(p.vx) / 140);
-      p.walkFrame = Math.floor(p.animTimer * 6) % 4;
+      const delaySec = getCharacterWalkDelayMs(p.type, p.skinNum, Math.abs(p.vx), p.onGround, p.inWater) / 1000;
+      p.animTimer += dt / delaySec;
+      p.walkFrame = Math.floor(p.animTimer) % 12;
     } else {
       p.walkFrame = 0;
     }
@@ -3427,7 +3450,9 @@ export function updatePlayerPhysics(
       soundManager.playSound('pipe');
     } else if (state.activeCheats?.bouncyPits && !p.climbingVine) {
       p.y = state.worldHeight;
-      p.vy = -1000;
+      p.vy = -(meta.bouncyPitPower ?? 1000);
+      p.jumpReleased = true;
+      p.jumpRise = false;
       if (p.type === 'sophia') detachSophiaFromSurface(p, { onGround: false });
       soundManager.playSound('spring');
     } else {

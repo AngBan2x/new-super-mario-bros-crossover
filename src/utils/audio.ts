@@ -168,6 +168,8 @@ export type SoundCue =
   | 'sophiaHover'
   | 'sophiaOpen'
   | 'sophiaCannon'
+  | 'sophiaHyper'
+  | 'sophiaCrusher'
   | 'sophiaMissile'
   | 'sophiaGetPickup'
   | 'sophiaBulletExplode'
@@ -184,37 +186,65 @@ const EXTRACTED_BUFFER_MAP: Partial<Record<SoundCue, string>> = {
   jump: 'MarioJumpSmallSnd',
   bigJump: 'MarioJumpBigSnd',
   linkJump: 'LinkJumpSnd',
-  boomerang: 'LinkBoomerangSnd',
-  cursor: 'GameCharacterSelectCursorSnd',
-  points: 'GamePointsSnd',
-  bridgeBreak: 'GameBridgeBreakSnd',
+  kick: 'GameKickShellSnd',
+  bump: 'GameHitCeilingSnd',
   brickBreak: 'GameBrickBreakSnd',
   coin: 'GameCoinSnd',
   powerupAppear: 'GameItemAppearSnd',
   powerup: 'GamePowerUpSnd',
+  powerdown: 'GamePipeSnd',
+  '1up': 'GameNewLifeSnd',
+  fireball: 'MarioFireballSnd',
   pipe: 'GamePipeSnd',
   flagpole: 'GameFlagPoleSnd',
   stomp: 'GameStompSnd',
+  pause: 'GamePauseSnd',
+  cursor: 'GameCharacterSelectCursorSnd',
+  points: 'GamePointsSnd',
+  bridgeBreak: 'GameBridgeBreakSnd',
   vine: 'GameVineSnd',
-  fireball: 'MarioFireballSnd',
-  billShot: 'BillNormalShotSnd',
-  billMachine: 'BillMachineGunSnd',
+  swordSlash: 'LinkStabSnd',
+  swordBeam: 'LinkShootSwordSnd',
+  boomerang: 'LinkBoomerangSnd',
+  bow: 'LinkShootArrowSnd',
+  bomb: 'LinkBombExplodeSnd',
+  megaBuster: 'MegaManShootSnd',
+  chargeShot: 'MegaManChargeShotSnd',
   screwCrusher: 'MegaManScrewCrusherSnd',
   waterShield: 'MegaManWaterShieldSnd',
   samusShot: 'SamusLongBeamSnd',
   samusIce: 'SamusIceBeamSnd',
+  samusMissile: 'SamusShootMissileSnd',
   samusStep: 'SamusStepSnd',
+  whip: 'SimonWhipSnd',
+  dagger: 'SimonThrowDaggerSnd',
+  axe: 'SimonAxeSnd',
+  holyWater: 'SimonHolyWaterExplodeSnd',
+  stopwatch: 'SimonStopWatchSnd',
+  billShot: 'BillNormalShotSnd',
+  billMachine: 'BillMachineGunSnd',
+  billSpread: 'BillSpreadSnd',
+  billLaser: 'BillLaserSnd',
+  ryuSlash: 'RyuAttackSnd',
+  shuriken: 'RyuThrowSmallStarSnd',
+  fireWheel: 'RyuArtOfFireWheelSnd',
   sophiaBulletExplode: 'SophiaBulletExplodeSnd',
   sophiaJump: 'SophiaJumpSnd',
   sophiaLand: 'SophiaLandSnd',
   sophiaHover: 'SophiaHoverSnd',
   sophiaOpen: 'SophiaOpenSnd',
-  sophiaCannon: 'SophiaShootSnd',
+  sophiaCannon: 'SophiaShootNormalSnd',
+  sophiaHyper: 'SophiaShootHyperSnd',
+  sophiaCrusher: 'SophiaShootCrusherSnd',
   sophiaMissile: 'SophiaMissileSnd',
   sophiaKillEnemy: 'SophiaKillEnemySnd',
   sophiaDie: 'SophiaDieSnd',
   sophiaHitEnemy: 'SophiaHitEnemySnd',
   sophiaGetPickup: 'SophiaGetPickupSnd',
+  bowserFire: 'GameBowserFireSnd',
+  bowserFall: 'GameBowserFallSnd',
+  bulletCannon: 'GameCanonSnd',
+  enemyHit: 'MegaManHitEnemySnd',
 };
 
 // Offsets from the original SoundLevels.SFX_REF (77); the source divides the result by 100.
@@ -222,34 +252,59 @@ const EXTRACTED_SOUND_LEVEL_OFFSET: Partial<Record<SoundCue, number>> = {
   jump: -13,
   bigJump: 0,
   linkJump: -12,
-  boomerang: -4,
-  cursor: 10,
-  points: -14,
-  bridgeBreak: 0,
+  kick: -5,
+  bump: 7,
   brickBreak: -10,
   coin: -15,
   powerupAppear: 5,
   powerup: -8,
+  powerdown: -4,
+  '1up': -4,
+  fireball: 10,
   pipe: -4,
   flagpole: -5,
   stomp: -4,
+  pause: -4,
+  cursor: 10,
+  points: -14,
+  bridgeBreak: 0,
   vine: 0,
-  fireball: 10,
-  billShot: -16,
-  billMachine: -16,
+  swordSlash: 0,
+  swordBeam: 13,
+  boomerang: -4,
+  bow: 0,
+  bomb: 0,
+  megaBuster: -12,
+  chargeShot: 0,
   screwCrusher: 20,
   waterShield: -10,
   samusShot: 0,
   samusIce: 0,
+  samusMissile: 0,
   samusStep: -5,
+  whip: -12,
+  dagger: 0,
+  axe: -17,
+  holyWater: 0,
+  stopwatch: 0,
+  billShot: -16,
+  billMachine: -16,
+  billSpread: -12,
+  billLaser: 0,
+  ryuSlash: 0,
+  shuriken: -5,
+  fireWheel: 0,
   bowserFire: 0,
   bowserFall: 7,
   bulletCannon: 10,
+  enemyHit: -4,
   sophiaHover: 10,
   sophiaJump: 20,
   sophiaLand: 20,
   sophiaOpen: 23,
   sophiaCannon: 15,
+  sophiaHyper: 15,
+  sophiaCrusher: 15,
   sophiaMissile: 15,
   sophiaBulletExplode: 15,
   sophiaKillEnemy: 10,
@@ -438,6 +493,7 @@ class SoundManager {
     const ctx = this.unlock();
     if (!ctx) return;
 
+    const coinScale = cue === 'coin' && this.coinSoundType === 'quiet' ? 0.35 : 1;
     const extractedKey = EXTRACTED_BUFFER_MAP[cue];
     if (extractedKey) {
       const buf = this.decodedBuffers.get(extractedKey);
@@ -445,7 +501,7 @@ class SoundManager {
         const src = ctx.createBufferSource();
         src.buffer = buf;
         const g = ctx.createGain();
-        g.gain.value = Math.min(1, this.sfxVolume * getOriginalSfxGain(cue));
+        g.gain.value = Math.min(1, this.sfxVolume * getOriginalSfxGain(cue) * coinScale);
         src.connect(g);
         g.connect(ctx.destination);
         src.start();
@@ -454,7 +510,6 @@ class SoundManager {
     }
 
     const now = ctx.currentTime;
-    const coinScale = cue === 'coin' && this.coinSoundType === 'quiet' ? 0.35 : 1;
     const vol = this.sfxVolume * 0.25 * coinScale;
 
     switch (cue) {
@@ -575,6 +630,8 @@ class SoundManager {
         this.arpeggio(ctx, now, [880, 659, 880, 659], 0.07, 'square', vol);
         break;
       case 'sophiaCannon':
+      case 'sophiaHyper':
+      case 'sophiaCrusher':
         this.sweep(ctx, now, 520, 140, 0.11, 'square', vol);
         break;
       case 'spring':

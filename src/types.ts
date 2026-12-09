@@ -59,6 +59,9 @@ export type SubWeaponId =
   | 'screw_crusher'
   | 'water_shield'
   | 'hard_knuckle'
+  | 'super_arm'
+  | 'charge_kick'
+  | 'magma_bazooka'
   | 'rush_coil'
   // Samus
   | 'missile'
@@ -137,6 +140,17 @@ export interface CharacterMeta {
   jumpHeightNormal?: number;
   jumpHeightRun?: number;
   jumpCutFriction?: number;
+  gravityWater?: number;
+  jumpPowerWater?: number;
+  jumpPowerHighJump?: number;
+  jumpPowerWaterHighJump?: number;
+  maxFallSpeedWater?: number;
+  bouncyPitPower?: number;
+  bouncePower?: number;
+  hasVariableJump?: boolean;
+  instantMove?: boolean;
+  preservesAirVxOnRelease?: boolean;
+  canSprint?: boolean;
 }
 
 export interface MapSkinSetDef {
@@ -509,6 +523,13 @@ export interface HeroEntity {
   unlockedWeapons: SubWeaponId[];
   /** Character upgrade flags synced with PickupInfo strings. */
   upgrades: string[];
+  /** AS3 StatManager per-character upgrade pool & damage-restore state. */
+  upgradeTier?: number;
+  availableUpgrades?: string[];
+  viewedUpgrades?: string[];
+  storedUpgrades?: string[];
+  storedViewedUpgrades?: string[];
+  storedUpgradeTier?: number | null;
   animTimer: number;
   walkFrame: number;
   jumpSpinTimer: number;
@@ -617,6 +638,9 @@ export interface EnemyEntity {
   gravity?: number;
   angry?: boolean;
   shellSpeed: number;
+  noHitShellTimer?: number;
+  shellStage?: 1 | 2 | 3;
+  shellCombo?: number;
   shootTimer: number;
   jumpTimer: number;
   /** Bowser/SpikeTop/Piranha/Special AI metadata */
@@ -689,6 +713,10 @@ export interface PickupEntity {
   fadeAt?: number;
   expiresAt?: number;
   collected: boolean;
+  /** AS3 Mushroom.as: stored restorable upgrades attached when lose_some damage spawns a Mushroom. */
+  storedUpgrades?: string[];
+  storedViewedUpgrades?: string[];
+  storedUpgradeTier?: number | null;
   rushState?: 'fall' | 'land' | 'wait' | 'spring' | 'exit';
   rushTimer?: number;
 }

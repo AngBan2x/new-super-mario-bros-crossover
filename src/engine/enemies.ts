@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { SCREEN_WIDTH, TILE_SIZE } from '../data/catalog';
+import { CHAR_META, SCREEN_WIDTH, TILE_SIZE } from '../data/catalog';
 import { EnemyEntity, GameState, ItemDropRateOption, StatusPropertyTag } from '../types';
 import { soundManager } from '../utils/audio';
 import { spawnExplosion, spawnScoreEffect, spawnSophiaExplosion, spawnStarBurst } from './effects';
@@ -11,8 +11,11 @@ import { getEnemyDimensions, getEnemyMaxHp, nextUid } from './levels';
 import { aabbOverlap, damagePlayer, getHeroCollisionBounds, hitBlockFromBelow, isSolidAt } from './physics';
 import { getSophiaGeometry } from './sophia';
 import { createSophiaAmmoPickup, spawnSophiaAmmoDrop } from './sophiaDrops';
+import { hasCharUpgrade } from './upgrades';
 
 export { createSophiaAmmoPickup, spawnSophiaAmmoDrop };
+
+const SHELL_KICK_SEQ_SCORES = [500, 800, 1000, 2000, 4000, 5000, 8000] as const;
 
 const DROP_OFFSET: Record<ItemDropRateOption, number> = {
   very_low: -0.08,
@@ -88,7 +91,8 @@ export function damageEnemy(
   dmg: number,
   properties: StatusPropertyTag[],
   sourceX: number,
-  source: 'sophia' | 'other' = 'other'
+  source: 'sophia' | 'other' = 'other',
+  suppressScore = false
 ): void {
   if (enemy.state === 'dead' || enemy.state === 'squished') return;
 
@@ -149,7 +153,9 @@ export function damageEnemy(
     if (source === 'sophia') {
       const idx = state.enemies.indexOf(enemy);
       if (idx >= 0) state.enemies.splice(idx, 1);
-      spawnScoreEffect(state, enemy.x, enemy.y - enemy.height, enemy.scoreValue);
+      if (!suppressScore) {
+        spawnScoreEffect(state, enemy.x, enemy.y - enemy.height, enemy.scoreValue);
+      }
       if (spawnSophiaExplosion(state, 'enemy', enemy.x, enemy.y - enemy.height / 2)) {
         const effect = state.effects[state.effects.length - 1];
         if (effect && pendingSophiaDrop) effect.pendingPickup = pendingSophiaDrop;
@@ -160,7 +166,9 @@ export function damageEnemy(
       return;
     }
     soundManager.playSound(enemy.kind === 'bowser' || enemy.kind === 'bowser_fake' ? 'bowserFall' : 'kick');
-    spawnScoreEffect(state, enemy.x, enemy.y - enemy.height, enemy.scoreValue);
+    if (!suppressScore) {
+      spawnScoreEffect(state, enemy.x, enemy.y - enemy.height, enemy.scoreValue);
+    }
     if (state.player.type === 'sophia') {
       if (pendingSophiaDrop && state.mode !== 'title') {
         state.pickups.push(pendingSophiaDrop);
@@ -227,13 +235,14 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
     p.hammerTimer = 0;
   }
 
-  // Update FireBars (Fire Man skin = immune per MegaManBase.as:1342)
+  // Update FireBars (Fire Man skin per MegaManBase.as:1342 and Samus Varia Suit per Samus.as:1141)
   const isFireMan = p.type === 'megaman' && p.skinNum === 24;
+  const hasVariaSuit = p.type === 'samus' && hasCharUpgrade(p, 'UPG_variaSuit');
   for (const fb of state.fireBars) {
     if (!frozenAll) {
       fb.angle += fb.speed * dt;
     }
-    if (!isFireMan && !p.dead && !p.goalState && !p.pipeState && p.starTimer <= 0 && p.invulnTimer <= 0 && !state.activeCheats?.invincible) {
+    if (!isFireMan && !hasVariaSuit && !p.dead && !p.goalState && !p.pipeState && p.starTimer <= 0 && p.invulnTimer <= 0 && !state.activeCheats?.invincible) {
       const bounds = getHeroCollisionBounds(p);
       for (let idx = 1; idx < fb.length; idx++) {
         const dist = idx * 14;
@@ -472,6 +481,9 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
   for (let i = state.enemies.length - 1; i >= 0; i--) {
     const en = state.enemies[i];
     if (en.hitFlashTimer > 0) en.hitFlashTimer = Math.max(0, en.hitFlashTimer - dt);
+    if ((en.noHitShellTimer ?? 0) > 0) {
+      en.noHitShellTimer = Math.max(0, (en.noHitShellTimer ?? 0) - dt);
+    }
 
     if (en.state === 'squished') {
       en.stateTimer -= dt;
@@ -511,7 +523,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
       updateEnemyAI(state, en, dt, speedMult);
     }
 
-    // Shell vs other enemies
+    // Shell vs other enemies (KoopaGreen.as:439-495 sequential 500..8000 + 1UP streak)
     if (en.state === 'sliding_shell') {
       for (const other of state.enemies) {
         if (other.id === en.id || other.state === 'dead' || other.state === 'squished') continue;
@@ -527,7 +539,69 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
             other.height
           )
         ) {
-          damageEnemy(state, other, 999999, ['pierce_armor', 'explosive'], en.x);
+          en.shellCombo = (en.shellCombo ?? 0) + 1;
+          spawnStarBurst(state, other.x, other.y - other.height / 2);
+          if (en.shellCombo <= SHELL_KICK_SEQ_SCORES.length) {
+            const pts = SHELL_KICK_SEQ_SCORES[en.shellCombo - 1];
+            spawnScoreEffect(state, en.x, en.y - en.height, pts);
+          } else {
+            state.lives += 1;
+            soundManager.playSound('1up');
+            spawnScoreEffect(state, en.x, en.y - en.height, 0, '1UP');
+          }
+          damageEnemy(state, other, 999999, ['pierce_armor', 'explosive'], en.x, 'other', true);
+        }
+      }
+    } else if (
+      en.state === 'active' &&
+      en.gravityAffected &&
+      en.vy === 0 &&
+      en.vx !== 0 &&
+      !en.winged &&
+      !en.kind.startsWith('piranha') &&
+      en.kind !== 'podoboo' &&
+      en.kind !== 'icicle' &&
+      en.kind !== 'cheep_flying'
+    ) {
+      // Enemy.as:524-535 active grounded walkers reverse horizontally on contact
+      for (let j = i - 1; j >= 0; j--) {
+        const other = state.enemies[j];
+        if (
+          other.state === 'dead' ||
+          other.state === 'squished' ||
+          other.state === 'sliding_shell' ||
+          other.kind.startsWith('piranha') ||
+          other.kind === 'podoboo' ||
+          other.kind === 'icicle' ||
+          other.kind === 'cheep_flying' ||
+          other.kind === 'bullet_bill' ||
+          other.kind === 'lakitu'
+        ) {
+          continue;
+        }
+        if (
+          aabbOverlap(
+            en.x - en.width / 2,
+            en.y - en.height,
+            en.width,
+            en.height,
+            other.x - other.width / 2,
+            other.y - other.height,
+            other.width,
+            other.height
+          )
+        ) {
+          const enLeftOfOther = en.x <= other.x;
+          if ((enLeftOfOther && en.vx > 0) || (!enLeftOfOther && en.vx < 0)) {
+            en.vx = -en.vx;
+            en.facing = (en.vx >= 0 ? 1 : -1) as -1 | 1;
+          }
+          if (other.state === 'active' && other.vx !== 0) {
+            if ((enLeftOfOther && other.vx < 0) || (!enLeftOfOther && other.vx > 0)) {
+              other.vx = -other.vx;
+              other.facing = (other.vx >= 0 ? 1 : -1) as -1 | 1;
+            }
+          }
         }
       }
     }
@@ -553,6 +627,11 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
           continue;
         }
 
+        // KoopaGreen.as:239, 426 NO_HIT_SHELL_TMR (0.25s) prevents kicked shell re-hit/damage
+        if ((en.state === 'sliding_shell' || en.state === 'shell') && (en.noHitShellTimer ?? 0) > 0) {
+          continue;
+        }
+
         // Frozen enemies act safely as solid platforms
         const floorOriented = p.type !== 'sophia' || getSophiaGeometry(p).orientation === 'floor';
         if (en.state === 'frozen') {
@@ -564,14 +643,22 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
           continue;
         }
 
-        // Stopped Koopa/Beetle shell kick
+        // Stopped Koopa/Beetle shell kick (KoopaGreen.as:398-426, ScoreValue.as:69-72)
         if (en.state === 'shell') {
           const kickDir = p.x < en.x ? 1 : -1;
+          const stage = en.shellStage ?? (en.stateTimer > 1.15 ? 1 : en.stateTimer > 0.25 ? 2 : 3);
+          const kickPts = stage === 3 ? 1000 : stage === 2 || p.stompCombo > 0 ? 500 : 400;
+          const kickSpeed = en.vy !== 0 ? 190 : en.shellSpeed || 360;
           en.state = 'sliding_shell';
-          en.vx = kickDir * en.shellSpeed;
+          en.vx = kickDir * kickSpeed;
+          en.facing = kickDir;
+          en.noHitShellTimer = 0.25;
+          en.shellStage = 1;
+          en.shellCombo = 0;
           en.x += kickDir * 10;
           soundManager.playSound('kick');
-          spawnScoreEffect(state, en.x, en.y - 24, 400);
+          spawnStarBurst(state, en.x, en.y - en.height / 2);
+          spawnScoreEffect(state, en.x, en.y - 24, kickPts);
           continue;
         }
 
@@ -595,7 +682,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
         if (playerFalling && playerAbove) {
           if (stompImmune) {
             if (p.type === 'link' && p.attackTimer > 0) {
-              p.vy = -420;
+              p.vy = -(CHAR_META[p.type].bouncePower ?? 325);
             } else {
               damagePlayer(state, en.x);
             }
@@ -632,7 +719,10 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
               en.state = 'shell';
               en.vx = 0;
               en.height = dim.shellHeight ?? 26;
-              en.stateTimer = 6.0;
+              en.stateTimer = 4.95; // 3.8s + 0.9s + 0.25s AS3 SHELL_TMR_1..3
+              en.shellStage = 1;
+              en.noHitShellTimer = 0;
+              en.shellCombo = 0;
               spawnScoreEffect(state, en.x, en.y - en.height, comboPts);
             } else if (en.kind === 'crab' && en.hp > 400) {
               // everyoneCanStomp hitting Crab's shell turns it angry first
@@ -1071,13 +1161,20 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number, speedMult:
 
   if (en.state === 'shell') {
     en.stateTimer -= dt;
+    en.shellStage = en.stateTimer > 1.15 ? 1 : en.stateTimer > 0.25 ? 2 : 3;
     if (en.stateTimer <= 0) {
       const dim = getEnemyDimensions(en.kind);
       en.state = 'active';
+      en.shellStage = undefined;
       en.height = dim.height;
       en.vx = en.facing * 65 * speedMult;
     }
   } else {
+    if (en.state === 'sliding_shell' && en.vx !== 0) {
+      const dirSign = en.vx >= 0 ? 1 : -1;
+      const onFloor = en.vy === 0 && isSolidAt(state, Math.floor(en.x / TILE_SIZE), Math.floor((en.y + 2) / TILE_SIZE));
+      en.vx = dirSign * (onFloor ? en.shellSpeed || 360 : 190);
+    }
     en.x += en.vx * (en.state === 'sliding_shell' ? 1 : speedMult) * dt;
     if (en.vx !== 0) {
       const dirSign = Math.sign(en.vx);
@@ -1106,6 +1203,7 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number, speedMult:
         en.vx = -en.vx;
         en.facing = (en.vx >= 0 ? 1 : -1) as -1 | 1;
         if (en.state === 'sliding_shell') {
+          spawnStarBurst(state, en.x + dirSign * (en.width / 2), en.y - en.height / 2);
           soundManager.playSound('bump');
         }
       } else if (en.kind === 'koopa_red' && en.state === 'active' && en.vy === 0) {
@@ -1120,12 +1218,13 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number, speedMult:
   }
 
   if (en.gravityAffected) {
-    en.vy = Math.min(620, en.vy + 1180 * dt);
+    en.vy = Math.min(620, en.vy + (en.gravity ?? 1180) * dt);
     en.y += en.vy * dt;
     const footRow = Math.floor(en.y / TILE_SIZE);
     const col = Math.floor(en.x / TILE_SIZE);
     if (en.vy >= 0 && isSolidAt(state, col, footRow)) {
       en.y = footRow * TILE_SIZE;
+      en.gravity = undefined;
       if (en.kind === 'spiny' && en.stateTimer > 0) {
         en.stateTimer = 0;
         en.facing = p.x < en.x ? -1 : 1;

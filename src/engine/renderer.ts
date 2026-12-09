@@ -15,7 +15,21 @@ import {
   SceneryItem,
   TileData,
 } from '../types';
-import { getBushAnimIndex, getItemBlockAnimIndex, getWaveAnimIndex } from './animTiming';
+import {
+  ANIM_DEL_FAST_MS,
+  ANIM_DEL_MIN_FAST_MS,
+  ANIM_DEL_MODERATE_MS,
+  ANIM_DEL_SLOW_MS,
+  animFrameIndex,
+  getBushAnimIndex,
+  getCoinAnimIndex,
+  getFireFlowerAnimIndex,
+  getItemBlockAnimIndex,
+  getKoopaShellFeetLabel,
+  getRyuAttackStepSuffix,
+  getStarAnimIndex,
+  getWaveAnimIndex,
+} from './animTiming';
 import { assets } from './assets';
 import { drawBitmapText, FONT_HUD_TYPE_NORMAL } from './bitmapFont';
 import { drawScorePopEffect, drawTopScreenTextHud, getSophiaUpgradeIconFrames } from './bitmapUi';
@@ -722,26 +736,46 @@ function drawPickup(ctx: CanvasRenderingContext2D, pk: PickupEntity, elapsed: nu
       ? Math.max(0, Math.min(1, 1 - (pk.emergeTimer - emergeDelay) / emergeDuration))
       : 1;
   const drawY = pk.emergeTimer > 0 ? pk.emergeStartY - (pk.emergeStartY - pk.y) * emergeProgress : pk.y;
-  const frame4 = Math.floor(elapsed * 8) % 4;
+  const frameSlow4 = animFrameIndex(elapsed, ANIM_DEL_SLOW_MS, 4);
 
-  // SophiaPickup.as renders every UPG_/REG_ identifier through its own labelled clip.
-  if (
-    env.charId === 'sophia' &&
-    (pk.kind.startsWith('UPG_') || pk.kind.startsWith('REG_'))
-  ) {
-    const label = pk.kind.slice(4);
-    const drew = assets.drawClipFrame(ctx, 'SophiaPickup', label, pk.x, drawY, {
+  // AS3 character Pickup clips render UPG_/REG_ identifiers using <CharClass>Pickup + label
+  if (pk.kind.startsWith('UPG_') || pk.kind.startsWith('REG_')) {
+    const rawLabel = pk.kind.slice(4);
+    const clipMap: Record<string, string> = {
+      link: 'LinkPickup',
+      samus: 'SamusPickup',
+      megaman: 'MegaManPickup',
+      bass: 'MegaManPickup',
+      simon: 'SimonPickup',
+      bill: 'BillPickup',
+      ryu: 'RyuPickup',
+      sophia: 'SophiaPickup',
+    };
+    const pickupClip = clipMap[env.charId] ?? 'SophiaPickup';
+    let label = rawLabel;
+    if (pickupClip === 'BillPickup' && (rawLabel === 'rapid1' || rawLabel === 'rapid2')) {
+      label = pk.emergeTimer > 0 ? 'rapidSmall' : 'rapid';
+    } else if (pickupClip === 'BillPickup' && pk.emergeTimer > 0) {
+      label = `${rawLabel}Small`;
+    }
+    const drew = assets.drawClipFrame(ctx, pickupClip, label, pk.x, drawY, {
       ...env,
       alpha: pk.fadeAt !== undefined && pk.age >= pk.fadeAt ? 0.65 : 1,
     });
     if (!drew) {
-      ctx.fillStyle = pk.kind.includes('Missile') || pk.kind.includes('missile') ? '#38BDF8' : '#A855F7';
+      ctx.fillStyle =
+        pk.kind.includes('Missile') || pk.kind.includes('missile') || pk.kind.startsWith('REG_')
+          ? '#38BDF8'
+          : '#A855F7';
       ctx.fillRect(pk.x - 10, drawY - 10, 20, 20);
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(pk.x - 10, drawY - 10, 20, 20);
       ctx.fillStyle = '#FFFFFF';
       ctx.font = 'bold 8px monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(label.slice(0, 3).toUpperCase(), pk.x, drawY);
+      ctx.fillText(rawLabel.slice(0, 3).toUpperCase(), pk.x, drawY);
     }
     return;
   }
@@ -750,7 +784,7 @@ function drawPickup(ctx: CanvasRenderingContext2D, pk: PickupEntity, elapsed: nu
   let label: string | number = 'redStart';
   if (pk.kind === 'coin') {
     clip = 'Coin';
-    label = frame4;
+    label = getCoinAnimIndex(elapsed);
   } else if (pk.kind === 'oneUp') {
     clip = 'Mushroom';
     label = 'greenStart';
@@ -759,28 +793,28 @@ function drawPickup(ctx: CanvasRenderingContext2D, pk: PickupEntity, elapsed: nu
     label = 'poisonStart';
   } else if (pk.kind === 'fireFlower') {
     clip = 'FireFlower';
-    label = frame4;
+    label = getFireFlowerAnimIndex(elapsed, env.themeNum);
   } else if (pk.kind === 'star') {
     clip = 'Star';
-    label = frame4;
+    label = getStarAnimIndex(elapsed);
   } else if (pk.kind === 'hammer') {
     clip = 'HammerPickup';
-    label = frame4;
+    label = frameSlow4;
   } else if (pk.kind === 'clock') {
     clip = 'Clock';
-    label = frame4;
+    label = frameSlow4;
   } else if (pk.kind === 'wing') {
     clip = 'Wing';
-    label = frame4;
+    label = frameSlow4;
   } else if (pk.kind === 'hudsonBee') {
     clip = 'HudsonBee';
-    label = frame4;
+    label = frameSlow4;
   } else if (pk.kind === 'atom') {
     clip = 'Atom';
     label = 0;
   } else if (pk.kind === 'explodingRabbit') {
     clip = 'ExplodingRabbitPowerup';
-    label = frame4;
+    label = frameSlow4;
   } else if (pk.kind === 'ammo') {
     clip = 'SimonProjectile';
     label = 'heart';
@@ -807,7 +841,8 @@ function getEnemyVisualSpec(
   en: EnemyEntity,
   elapsed: number
 ): { clip: string; label: string | number } {
-  const f2 = Math.floor(en.animTimer * 6) % 2;
+  const f2 = animFrameIndex(en.animTimer, ANIM_DEL_SLOW_MS, 2);
+  const shellSpinF2 = animFrameIndex(en.animTimer, ANIM_DEL_FAST_MS, 2);
   if (kind === 'goomba') {
     return { clip: 'Goomba', label: en.state === 'squished' ? 'die' : f2 === 0 ? 'walkStart' : 'walkEnd' };
   }
@@ -816,11 +851,11 @@ function getEnemyVisualSpec(
       clip: 'KoopaGreen',
       label:
         en.state === 'sliding_shell'
-          ? f2 === 0
+          ? shellSpinF2 === 0
             ? 'shellSpinStart'
             : 'shellSpinEnd'
           : en.state === 'shell'
-            ? 'shell'
+            ? getKoopaShellFeetLabel(kind, en.stateTimer, en.animTimer)
             : en.winged
               ? f2 === 0
                 ? 'wingStart'
@@ -835,11 +870,11 @@ function getEnemyVisualSpec(
       clip: 'KoopaRed',
       label:
         en.state === 'sliding_shell'
-          ? f2 === 0
+          ? shellSpinF2 === 0
             ? 'shellSpinStart'
             : 'shellSpinEnd'
           : en.state === 'shell'
-            ? 'shell'
+            ? getKoopaShellFeetLabel(kind, en.stateTimer, en.animTimer)
             : en.winged
               ? f2 === 0
                 ? 'wingStart'
@@ -873,9 +908,9 @@ function getEnemyVisualSpec(
     return { clip: 'HammerBro', label: en.shootTimer < 0.28 ? (f2 === 0 ? 'throw-1' : 'throw-2') : f2 === 0 ? 'walk-1' : 'walk-2' };
   }
   if (kind === 'bullet_bill') {
-    return { clip: 'BulletBill', label: ['flyStart', 'fly-2', 'fly-3', 'fly-4'][Math.floor(en.animTimer * 10) % 4] };
+    return { clip: 'BulletBill', label: ['flyStart', 'fly-2', 'fly-3', 'fly-4'][animFrameIndex(en.animTimer, ANIM_DEL_MIN_FAST_MS, 4)] };
   }
-  if (kind === 'podoboo') return { clip: 'LavaFireBall', label: Math.floor(elapsed * 8) % 3 };
+  if (kind === 'podoboo') return { clip: 'LavaFireBall', label: animFrameIndex(elapsed, ANIM_DEL_MIN_FAST_MS, 3) };
   if (kind === 'bowser') {
     return { clip: 'Bowser', label: en.shootTimer < 0.25 ? 'breatheFire' : en.vy !== 0 ? 'jump' : f2 === 0 ? 'walkStart' : 'walkEnd' };
   }
@@ -890,9 +925,9 @@ function getEnemyVisualSpec(
     };
   }
   if (kind === 'fly') return { clip: 'Fly', label: f2 === 0 ? 'flyStart' : 'flyEnd' };
-  if (kind === 'fire_enemy') return { clip: 'FireEnemy', label: Math.floor(en.animTimer * 8) % 4 };
-  if (kind === 'barrel') return { clip: 'Barrel', label: Math.floor(en.animTimer * 10) % 4 };
-  if (kind === 'icicle') return { clip: 'Icicle', label: Math.floor(en.animTimer * 6) % 4 };
+  if (kind === 'fire_enemy') return { clip: 'FireEnemy', label: animFrameIndex(en.animTimer, ANIM_DEL_MIN_FAST_MS, 4) };
+  if (kind === 'barrel') return { clip: 'Barrel', label: animFrameIndex(en.animTimer, ANIM_DEL_SLOW_MS, 4) };
+  if (kind === 'icicle') return { clip: 'Icicle', label: animFrameIndex(en.animTimer, ANIM_DEL_SLOW_MS, 4) };
   return { clip: 'Goomba', label: f2 === 0 ? 'walkStart' : 'walkEnd' };
 }
 
@@ -1155,7 +1190,7 @@ function drawPlayer(
         facing: p.facing,
       });
     } else if (!p.onGround) {
-      drew = assets.drawClipFrame(ctx, 'Bill', `jump-${(Math.floor(elapsed * 14) % 2) + 2}`, p.x, p.y, {
+      drew = assets.drawClipFrame(ctx, 'Bill', `jump-${animFrameIndex(elapsed, ANIM_DEL_MODERATE_MS, 2) + 2}`, p.x, p.y, {
         ...env,
         facing: p.facing,
       });
@@ -1178,9 +1213,10 @@ function drawPlayer(
     }
   } else if (p.type === 'ryu') {
     let label = 'standStart';
+    const hasSwordExt = p.upgrades.includes('swordExtension') || p.upgrades.includes('UPG_swordExtension');
     if (p.wallClinging) label = 'climbStop';
     else if (p.attackTimer > 0) {
-      const step = p.attackTimer > 0.14 ? 'Start' : p.attackTimer > 0.06 ? '-2' : '-3';
+      const step = getRyuAttackStepSuffix(p.attackTimer, hasSwordExt);
       if (!p.onGround) {
         label = `fallAttack${step}`;
       } else if (p.crouching) {
@@ -1189,12 +1225,12 @@ function drawPlayer(
         label = `attack${step}`;
       }
     } else if (p.crouching) label = 'crouch';
-    else if (!p.onGround) label = `flip-${(Math.floor(elapsed * 14) % 3) + 2}`;
+    else if (!p.onGround) label = `flip-${animFrameIndex(elapsed, ANIM_DEL_FAST_MS, 3) + 2}`;
     else if (walking) label = ['walkStart', 'walk-2', 'walk-3', 'walkEnd'][p.walkFrame % 4];
     drew = assets.drawClipFrame(ctx, 'Ryu', label, p.x, p.y, {
       ...env,
       facing: p.facing,
-      swordExtension: p.upgrades.includes('swordExtension'),
+      swordExtension: hasSwordExt,
     });
   } else if (p.type === 'sophia') {
     const pose = getSophiaRenderPose(p, elapsed, classicMode);

@@ -26,6 +26,12 @@ import { InputSnapshot, isJustPressed } from './input';
 import { nextUid } from './levels';
 import { aabbOverlap, damagePlayer, getHeroCollisionBounds, hitBlockFromBelow, hitBlockWithProjectile, isSolidAt } from './physics';
 import { getSophiaBulletRotation, getSophiaCannonAim, getSophiaTripleMissileRotation } from './sophia';
+import {
+  UPGRADE_TO_SUBWEAPON,
+  addUpgradeFlag,
+  applySingleExclusionAndReplaceable,
+  hasCharUpgrade,
+} from './upgrades';
 
 function isSophiaHomingTargetEligible(state: GameState, enemy: GameState['enemies'][number]): boolean {
   if (enemy.state === 'dead' || enemy.state === 'squished') return false;
@@ -151,16 +157,18 @@ function hitTilesInMeleeBox(
 function getWeaponEnergyCost(subWeapon: SubWeaponId): number {
   switch (subWeapon) {
     case 'metal_blade':
-      return 2;
     case 'screw_crusher':
-      return 4;
+    case 'magma_bazooka':
+      return 2;
     case 'pharaoh_shot':
+    case 'rush_coil':
+    case 'charge_kick':
     case 'flame_blast':
+      return 4;
+    case 'super_arm':
     case 'hard_knuckle':
       return 8;
     case 'water_shield':
-      return 14;
-    case 'rush_coil':
       return 16;
     default:
       return 1;
@@ -185,10 +193,8 @@ function spendWeaponEnergyOrAmmo(state: GameState, p: HeroEntity, subWeapon: Sub
       ? 5
       : p.type === 'ryu' && subWeapon === 'shuriken'
       ? 3
-      : p.type === 'ryu' && subWeapon === 'windmill_shuriken'
+      : p.type === 'ryu' && (subWeapon === 'windmill_shuriken' || subWeapon === 'fire_wheel')
       ? 5
-      : p.type === 'ryu' && subWeapon === 'fire_wheel'
-      ? 10
       : fallbackCost;
   if (p.ammo < cost) return false;
   p.ammo -= cost;
@@ -227,9 +233,9 @@ function updateHammerPickupAura(state: GameState): void {
 
 function firePharaohShot(state: GameState, holdDuration: number): void {
   const p = state.player;
-  if (!spendWeaponEnergyOrAmmo(state, p, 'pharaoh_shot', 8)) return;
   const dir = p.facing;
   const tier = holdDuration >= 0.85 ? 'big' : holdDuration >= 0.35 ? 'med' : 'small';
+  if (!spendWeaponEnergyOrAmmo(state, p, 'pharaoh_shot', tier === 'big' ? 8 : 4)) return;
   const baseDmg = tier === 'big' ? 400 : tier === 'med' ? 200 : 150;
   const size = tier === 'big' ? 32 : tier === 'med' ? 24 : 18;
   soundManager.playSound('chargeShot');
@@ -736,8 +742,64 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       });
       break;
     }
+    case 'magma_bazooka': {
+      if (!spendWeaponEnergyOrAmmo(state, p, 'magma_bazooka', 2)) return;
+      soundManager.playSound('fireball');
+      for (const angDeg of [-22, 0, 22]) {
+        const ang = (angDeg * Math.PI) / 180;
+        state.projectiles.push({
+          id: nextUid('prj'),
+          owner: 'player',
+          kind: 'flame_blast',
+          x: cx,
+          y: cy,
+          vx: dir * Math.cos(ang) * 390,
+          vy: Math.sin(ang) * 390,
+          width: 18,
+          height: 18,
+          damage: scaleDamage(state, 150),
+          facing: dir,
+          age: 0,
+          maxAge: 1.0,
+          bounces: 0,
+          gravityScale: 0,
+          properties: ['fire', 'pierce_armor'],
+        });
+      }
+      break;
+    }
+    case 'charge_kick': {
+      if (!spendWeaponEnergyOrAmmo(state, p, 'charge_kick', 4)) return;
+      p.slideTimer = 0.38;
+      p.vx = dir * 320;
+      soundManager.playSound('chargeShot');
+      break;
+    }
+    case 'super_arm': {
+      if (!spendWeaponEnergyOrAmmo(state, p, 'super_arm', 8)) return;
+      soundManager.playSound('chargeShot');
+      state.projectiles.push({
+        id: nextUid('prj'),
+        owner: 'player',
+        kind: 'hard_knuckle',
+        x: cx,
+        y: cy,
+        vx: dir * 340,
+        vy: -120,
+        width: 28,
+        height: 28,
+        damage: scaleDamage(state, 400),
+        facing: dir,
+        age: 0,
+        maxAge: 1.5,
+        bounces: 0,
+        gravityScale: 0.75,
+        properties: ['pierce_armor', 'pierce_always'],
+      });
+      break;
+    }
     case 'fire_wheel': {
-      if (!spendWeaponEnergyOrAmmo(state, p, 'fire_wheel', 10)) return;
+      if (!spendWeaponEnergyOrAmmo(state, p, 'fire_wheel', 5)) return;
       soundManager.playSound('fireWheel');
       for (let i = -1; i <= 1; i++) {
         state.projectiles.push({
@@ -1014,14 +1076,14 @@ export function handlePlayerCombat(
         if (aabbOverlap(sx, sy, sw, sh, en.x - en.width / 2, en.y - en.height, en.width, en.height)) {
           damageEnemy(state, en, swordDmg, ['pierce_armor'], p.x);
           if (isDownThrust) {
-            p.vy = -440;
+            p.vy = -(CHAR_META[p.type].bouncePower ?? 325);
           }
         }
       }
       hitTilesInMeleeBox(state, sx, sy, sw, sh, true);
 
-      // Full-HP Sword Beam (Link.as)
-      if (p.hp >= p.maxHp && !isUpThrust && !isDownThrust) {
+      // Sword Beam: Full HP OR Link's Red Ring (Link.as:1271)
+      if ((p.hp >= p.maxHp || hasCharUpgrade(p, 'UPG_redRing')) && !isUpThrust && !isDownThrust) {
         const activeBeams = state.projectiles.filter((pr) => pr.kind === 'sword_beam').length;
         if (activeBeams === 0) {
           soundManager.playSound('swordBeam');
@@ -1184,8 +1246,8 @@ export function handlePlayerCombat(
       p.attackTimer = 0.25;
       p.attackCooldown = 0.3;
       soundManager.playSound('whip');
-      const isLv3 = p.upgrades.includes('whipLevel3') || p.powerTier >= 2;
-      const isLv2 = !isLv3 && p.powerTier >= 1;
+      const isLv3 = hasCharUpgrade(p, 'UPG_whipLevel3') || p.powerTier >= 2;
+      const isLv2 = !isLv3 && (hasCharUpgrade(p, 'UPG_whipLevel2') || p.powerTier >= 1);
       const whipRange = isLv3 ? 74 : 54;
       const whipDmg = scaleDamage(state, isLv3 ? 400 : isLv2 ? 275 : 200);
       const wx = dir > 0 ? p.x + 8 : p.x - 8 - whipRange;
@@ -1201,7 +1263,7 @@ export function handlePlayerCombat(
     }
 
     case 'bill': {
-      const rapid = p.rapidLevel ? 0.72 : 1;
+      const rapid = p.rapidLevel === 2 ? 0.55 : p.rapidLevel ? 0.72 : 1;
       const weap = p.subWeapon;
       p.attackCooldown = (weap === 'machine_gun' ? 0.11 : weap === 'laser_gun' ? 0.28 : 0.18) * rapid;
       p.shootAnimTimer = 0.2;
@@ -1309,13 +1371,22 @@ export function handlePlayerCombat(
       const isHaggleMan = p.skinNum === 3 || p.skinNum === 4;
       p.attackTimer = isHaggleMan ? 0.13 : 0.2;
       p.attackCooldown = isHaggleMan ? 0.14 : 0.22;
+      const canJumpSlash =
+        !p.onGround &&
+        hasCharUpgrade(p, 'UPG_jumpSlash') &&
+        (hasCharUpgrade(p, 'UPG_infiniteJumpSlash') ||
+          state.activeCheats?.infiniteAmmo ||
+          p.ammo >= 5);
+      if (canJumpSlash && !hasCharUpgrade(p, 'UPG_infiniteJumpSlash') && !state.activeCheats?.infiniteAmmo) {
+        p.ammo -= 5;
+      }
       soundManager.playSound('ryuSlash');
-      const isJumpSlash = !p.onGround && (p.upgrades.includes('jumpSlash') || p.powerTier >= 1);
-      const sx = isJumpSlash ? p.x - 24 : dir > 0 ? p.x + 8 : p.x - 48;
-      const sy = isJumpSlash ? p.y - p.height : p.y - p.height * 0.78;
-      const sw = isJumpSlash ? 48 : 40;
-      const sh = isJumpSlash ? 44 : 26;
-      const slashDmg = scaleDamage(state, isJumpSlash ? 800 : 400);
+      const hasSwordExt = hasCharUpgrade(p, 'UPG_swordExtension');
+      const sw = canJumpSlash ? 48 : hasSwordExt ? (p.crouching ? 79 : 75) : 40;
+      const sh = canJumpSlash ? 44 : hasSwordExt ? 32 : 26;
+      const sx = canJumpSlash ? p.x - 24 : dir > 0 ? p.x + 8 : p.x - 8 - sw;
+      const sy = canJumpSlash ? p.y - p.height : hasSwordExt ? p.y - (p.crouching ? 38 : 50) : p.y - p.height * 0.78;
+      const slashDmg = scaleDamage(state, canJumpSlash ? 800 : 400);
       spawnSlashArc(state, sx + sw / 2, sy + sh / 2, dir, '#60A5FA');
       for (const en of state.enemies) {
         if (en.state === 'dead' || en.state === 'squished') continue;
@@ -1333,7 +1404,9 @@ export function handlePlayerCombat(
       const aim = getSophiaCannonAim(p, input);
       const isCrusher = p.upgrades.includes('crusher');
       const isHyper = !isCrusher && p.upgrades.includes('hyper');
-      soundManager.playSound('sophiaCannon');
+      soundManager.playSound(
+        isCrusher ? 'sophiaCrusher' : isHyper ? 'sophiaHyper' : 'sophiaCannon'
+      );
       state.projectiles.push({
         id: nextUid('prj'),
         owner: 'player',
@@ -1728,7 +1801,7 @@ function triggerBombExplosion(state: GameState, pr: ProjectileEntity): void {
 }
 
 function addUpgrade(p: HeroEntity, key: string): void {
-  if (!p.upgrades.includes(key)) p.upgrades.push(key);
+  addUpgradeFlag(p, key);
 }
 
 function unlockWeapon(p: HeroEntity, w: SubWeaponId): void {
@@ -1737,6 +1810,35 @@ function unlockWeapon(p: HeroEntity, w: SubWeaponId): void {
   }
   if (p.type === 'megaman' || p.type === 'bass') {
     p.weaponEnergy[w] = MAX_WPN_ENGY;
+  }
+}
+
+/** MegaManBase.as:2115-2116: Energy Balancer fills the unlocked weapon with least energy. */
+function refillMegaManWeaponEnergy(p: HeroEntity, amount: number): void {
+  let targetWeapon: SubWeaponId | null =
+    p.subWeapon !== 'none' && p.subWeapon !== 'rush_coil' ? p.subWeapon : null;
+
+  if (
+    hasCharUpgrade(p, 'UPG_energyBalancer') &&
+    (!targetWeapon || (p.weaponEnergy[targetWeapon] ?? MAX_WPN_ENGY) >= MAX_WPN_ENGY)
+  ) {
+    let leastAmt = MAX_WPN_ENGY;
+    for (const w of p.unlockedWeapons) {
+      if (w === 'none') continue;
+      const cur = p.weaponEnergy[w] ?? MAX_WPN_ENGY;
+      if (cur < leastAmt) {
+        leastAmt = cur;
+        targetWeapon = w;
+      }
+    }
+  }
+
+  if (targetWeapon) {
+    const cur = p.weaponEnergy[targetWeapon] ?? MAX_WPN_ENGY;
+    p.weaponEnergy[targetWeapon] = Math.min(MAX_WPN_ENGY, cur + amount);
+    if (targetWeapon === p.subWeapon) {
+      p.ammo = Math.round((p.weaponEnergy[targetWeapon] / MAX_WPN_ENGY) * p.maxAmmo);
+    }
   }
 }
 
@@ -1770,9 +1872,10 @@ function refillAllWeaponEnergy(p: HeroEntity): void {
 
 function fullyPowerupHero(state: GameState): void {
   const p = state.player;
-  const classicSophiaUpgrades = Boolean(
-    state.settingsSnapshot?.classicUpgrades || state.settingsSnapshot?.powerupMode === 'classic'
-  );
+  const classicSophiaUpgrades =
+    state.settingsSnapshot?.powerupMode !== undefined
+      ? state.settingsSnapshot.powerupMode === 'classic'
+      : Boolean(state.settingsSnapshot?.classicUpgrades);
   p.powerTier = p.type === 'sophia' && !classicSophiaUpgrades ? 1 : 2;
   p.hp = p.maxHp;
   p.height = CHAR_META[p.type].tallHeight;
@@ -1781,8 +1884,14 @@ function fullyPowerupHero(state: GameState): void {
     unlockWeapon(p, 'fire_flower');
     p.subWeapon = 'fire_flower';
   } else if (p.type === 'link') {
+    addUpgrade(p, 'UPG_blueRing');
+    addUpgrade(p, 'UPG_redRing');
     addUpgrade(p, 'magicShield');
     addUpgrade(p, 'magicSword');
+    addUpgrade(p, 'UPG_bombBag');
+    addUpgrade(p, 'UPG_quiver');
+    p.maxAmmo = 40;
+    p.ammo = 40;
     unlockWeapon(p, 'boomerang');
     unlockWeapon(p, 'magic_boomerang');
     unlockWeapon(p, 'bow');
@@ -1795,7 +1904,11 @@ function fullyPowerupHero(state: GameState): void {
     unlockWeapon(p, 'water_shield');
     unlockWeapon(p, 'screw_crusher');
     unlockWeapon(p, 'hard_knuckle');
+    unlockWeapon(p, 'super_arm');
+    unlockWeapon(p, 'charge_kick');
+    unlockWeapon(p, 'magma_bazooka');
     unlockWeapon(p, 'rush_coil');
+    addUpgrade(p, 'UPG_energyBalancer');
     p.subWeapon = 'pharaoh_shot';
   } else if (p.type === 'samus') {
     addUpgrade(p, 'morphBall');
@@ -1803,12 +1916,17 @@ function fullyPowerupHero(state: GameState): void {
     addUpgrade(p, 'longBeam');
     addUpgrade(p, 'iceBeam');
     addUpgrade(p, 'waveBeam');
+    addUpgrade(p, 'UPG_variaSuit');
     addUpgrade(p, 'highJump');
     addUpgrade(p, 'screwAttack');
+    addUpgrade(p, 'UPG_missileExpansion');
+    p.maxAmmo = 99;
+    p.ammo = 99;
     unlockWeapon(p, 'missile');
     p.subWeapon = 'missile';
   } else if (p.type === 'simon') {
     addUpgrade(p, 'whipLevel3');
+    addUpgrade(p, 'UPG_triple');
     p.doubleShotLevel = 3;
     unlockWeapon(p, 'dagger');
     unlockWeapon(p, 'axe');
@@ -1817,6 +1935,8 @@ function fullyPowerupHero(state: GameState): void {
     unlockWeapon(p, 'stopwatch');
     p.subWeapon = 'cross';
   } else if (p.type === 'bill') {
+    addUpgrade(p, 'UPG_rapid1');
+    addUpgrade(p, 'UPG_rapid2');
     p.rapidLevel = 2;
     unlockWeapon(p, 'machine_gun');
     unlockWeapon(p, 'spread_gun');
@@ -1825,6 +1945,10 @@ function fullyPowerupHero(state: GameState): void {
     p.subWeapon = 'spread_gun';
   } else if (p.type === 'ryu') {
     addUpgrade(p, 'jumpSlash');
+    addUpgrade(p, 'swordExtension');
+    addUpgrade(p, 'UPG_scroll');
+    p.maxAmmo = 200;
+    p.ammo = 200;
     unlockWeapon(p, 'shuriken');
     unlockWeapon(p, 'windmill_shuriken');
     unlockWeapon(p, 'fire_wheel');
@@ -1847,12 +1971,22 @@ function fullyPowerupHero(state: GameState): void {
   }
 }
 
-export function applyPickupToHero(state: GameState, kind: string, upgradeKey?: string): void {
+export function applyPickupToHero(
+  state: GameState,
+  kind: string,
+  upgradeKey?: string,
+  sourcePickup?: {
+    storedUpgrades?: string[];
+    storedViewedUpgrades?: string[];
+    storedUpgradeTier?: number | null;
+  }
+): void {
   const p = state.player;
   const powerupMode = state.settingsSnapshot?.powerupMode ?? 'classic';
-  const classicSophiaUpgrades = Boolean(
-    state.settingsSnapshot?.classicUpgrades || state.settingsSnapshot?.powerupMode === 'classic'
-  );
+  const classicSophiaUpgrades =
+    state.settingsSnapshot?.powerupMode !== undefined
+      ? state.settingsSnapshot.powerupMode === 'classic'
+      : Boolean(state.settingsSnapshot?.classicUpgrades);
   const cw = state.settingsSnapshot?.classicWeapons;
 
   switch (kind) {
@@ -1949,9 +2083,7 @@ export function applyPickupToHero(state: GameState, kind: string, upgradeKey?: s
     case 'ammo': {
       p.ammo = Math.min(p.maxAmmo, p.ammo + 5);
       if (p.type === 'megaman' || p.type === 'bass') {
-        const cur = p.weaponEnergy[p.subWeapon] ?? MAX_WPN_ENGY;
-        p.weaponEnergy[p.subWeapon] = Math.min(MAX_WPN_ENGY, cur + 28);
-        p.ammo = Math.round((p.weaponEnergy[p.subWeapon] / MAX_WPN_ENGY) * p.maxAmmo);
+        refillMegaManWeaponEnergy(p, 28);
       }
       state.statDeltas = state.statDeltas || {};
       state.statDeltas.ammoPickupsCollected = (state.statDeltas.ammoPickupsCollected ?? 0) + 1;
@@ -1959,8 +2091,50 @@ export function applyPickupToHero(state: GameState, kind: string, upgradeKey?: s
       spawnScoreEffect(state, p.x, p.y - p.height, 100, '+AMMO');
       break;
     }
+    case 'REG_arrowAmmo':
+    case 'REG_bombAmmo': {
+      p.ammo = Math.min(p.maxAmmo, p.ammo + 2);
+      state.statDeltas = state.statDeltas || {};
+      state.statDeltas.ammoPickupsCollected = (state.statDeltas.ammoPickupsCollected ?? 0) + 1;
+      soundManager.playSound('coin');
+      spawnScoreEffect(state, p.x, p.y - p.height, 200);
+      break;
+    }
+    case 'REG_weaponEnergyBig':
+    case 'REG_weaponEnergySmall': {
+      const amount = kind === 'REG_weaponEnergyBig' ? 40 : 8;
+      if (p.type === 'megaman' || p.type === 'bass') {
+        refillMegaManWeaponEnergy(p, amount);
+      } else {
+        p.ammo = Math.min(p.maxAmmo, p.ammo + amount);
+      }
+      state.statDeltas = state.statDeltas || {};
+      state.statDeltas.ammoPickupsCollected = (state.statDeltas.ammoPickupsCollected ?? 0) + 1;
+      soundManager.playSound('coin');
+      spawnScoreEffect(state, p.x, p.y - p.height, kind === 'REG_weaponEnergyBig' ? 200 : 100);
+      break;
+    }
+    case 'REG_heartBig':
+    case 'REG_heartSmall': {
+      p.ammo = Math.min(p.maxAmmo, p.ammo + (kind === 'REG_heartBig' ? 5 : 1));
+      state.statDeltas = state.statDeltas || {};
+      state.statDeltas.ammoPickupsCollected = (state.statDeltas.ammoPickupsCollected ?? 0) + 1;
+      soundManager.playSound('coin');
+      spawnScoreEffect(state, p.x, p.y - p.height, kind === 'REG_heartBig' ? 200 : 100);
+      break;
+    }
+    case 'REG_ninjitsuAmmoBig':
+    case 'REG_ninjitsuAmmoSmall': {
+      p.ammo = Math.min(p.maxAmmo, p.ammo + (kind === 'REG_ninjitsuAmmoBig' ? 10 : 5));
+      state.statDeltas = state.statDeltas || {};
+      state.statDeltas.ammoPickupsCollected = (state.statDeltas.ammoPickupsCollected ?? 0) + 1;
+      soundManager.playSound('coin');
+      spawnScoreEffect(state, p.x, p.y - p.height, kind === 'REG_ninjitsuAmmoBig' ? 200 : 100);
+      break;
+    }
     case 'mushroom': {
       p.powerTier = Math.max(1, p.powerTier) as 0 | 1 | 2;
+      addUpgrade(p, 'UPG_mushroom');
       p.hp = Math.min(p.maxHp, p.hp + 1);
       refillAllWeaponEnergy(p);
       p.height = CHAR_META[p.type].tallHeight;
@@ -1969,6 +2143,7 @@ export function applyPickupToHero(state: GameState, kind: string, upgradeKey?: s
         p.subWeapon = firstWpn;
         unlockWeapon(p, firstWpn);
       } else if (p.type === 'link') {
+        addUpgrade(p, 'UPG_blueRing');
         addUpgrade(p, 'magicShield');
         if (powerupMode === 'classic' && cw) {
           unlockWeapon(p, cw.link);
@@ -1978,29 +2153,50 @@ export function applyPickupToHero(state: GameState, kind: string, upgradeKey?: s
         addUpgrade(p, 'morphBall');
         addUpgrade(p, 'bomb');
         addUpgrade(p, 'longBeam');
+        if (powerupMode === 'classic') {
+          unlockWeapon(p, 'missile');
+          if (p.subWeapon === 'none') p.subWeapon = 'missile';
+        }
+      } else if (p.type === 'megaman') {
+        addUpgrade(p, 'UPG_chargeShot');
       } else if (p.type === 'simon') {
+        addUpgrade(p, 'whipLevel2');
         p.doubleShotLevel = Math.max(p.doubleShotLevel ?? 1, 2) as 1 | 2 | 3;
         if (powerupMode === 'classic' && cw) {
           unlockWeapon(p, cw.simonStart);
           p.subWeapon = cw.simonStart;
         }
       } else if (p.type === 'ryu') {
-        addUpgrade(p, 'jumpSlash');
-        if (powerupMode === 'classic' && cw) {
-          unlockWeapon(p, cw.ryuStart);
-          p.subWeapon = cw.ryuStart;
+        if (powerupMode === 'classic') {
+          addUpgrade(p, 'swordExtension');
+          if (cw) {
+            unlockWeapon(p, cw.ryuStart);
+            p.subWeapon = cw.ryuStart;
+          }
         }
       } else if (p.type === 'sophia') {
         addUpgrade(p, 'hyper');
         if (classicSophiaUpgrades) addUpgrade(p, 'UPG_hover');
       }
+      // Restore AS3 Mushroom stored upgrades (Mushroom.as:144-152) in Modern mode
+      if (powerupMode === 'modern' && p.type !== 'mario' && p.type !== 'luigi' && sourcePickup?.storedUpgrades) {
+        if (sourcePickup.storedViewedUpgrades) {
+          p.viewedUpgrades = [...sourcePickup.storedViewedUpgrades];
+          if (p.type === 'sophia') p.sophiaViewedUpgrades = [...sourcePickup.storedViewedUpgrades];
+        }
+        for (const upg of sourcePickup.storedUpgrades) {
+          applyPickupToHero(state, upg);
+        }
+      }
       soundManager.playSound('powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
     }
+    case 'UPG_fireFlower':
     case 'fireFlower': {
       const hadFireFlower = p.powerTier === 2;
       p.powerTier = 2;
+      addUpgrade(p, 'UPG_fireFlower');
       p.hp = p.maxHp;
       refillAllWeaponEnergy(p);
       p.height = CHAR_META[p.type].tallHeight;
@@ -2021,12 +2217,18 @@ export function applyPickupToHero(state: GameState, kind: string, upgradeKey?: s
         addUpgrade(p, 'iceBeam');
         addUpgrade(p, 'waveBeam');
         addUpgrade(p, 'screwAttack');
+        addUpgrade(p, 'UPG_missileExpansion');
+        p.maxAmmo = 99;
         const samusWpn = powerupMode === 'classic' && cw ? cw.samus : 'missile';
         p.subWeapon = samusWpn;
         unlockWeapon(p, samusWpn);
       } else if (p.type === 'link') {
+        addUpgrade(p, 'UPG_redRing');
         addUpgrade(p, 'magicShield');
         addUpgrade(p, 'magicSword');
+        addUpgrade(p, 'UPG_bombBag');
+        addUpgrade(p, 'UPG_quiver');
+        p.maxAmmo = 40;
         const linkWpn = powerupMode === 'classic' && cw ? cw.link : 'magic_boomerang';
         p.subWeapon = linkWpn;
         unlockWeapon(p, linkWpn);
@@ -2034,6 +2236,7 @@ export function applyPickupToHero(state: GameState, kind: string, upgradeKey?: s
         unlockWeapon(p, 'bomb');
       } else if (p.type === 'simon') {
         addUpgrade(p, 'whipLevel3');
+        addUpgrade(p, 'UPG_triple');
         p.doubleShotLevel = 3;
         const simonWpn = powerupMode === 'classic' && cw ? cw.simonExtra : 'cross';
         p.subWeapon = simonWpn;
@@ -2055,6 +2258,9 @@ export function applyPickupToHero(state: GameState, kind: string, upgradeKey?: s
         p.subWeapon = megaWpn;
       } else if (p.type === 'ryu') {
         addUpgrade(p, 'jumpSlash');
+        addUpgrade(p, 'swordExtension');
+        addUpgrade(p, 'UPG_scroll');
+        p.maxAmmo = 200;
         const ryuWpn = powerupMode === 'classic' && cw ? cw.ryuExtra : 'fire_wheel';
         p.subWeapon = ryuWpn;
         unlockWeapon(p, ryuWpn);
@@ -2097,7 +2303,7 @@ export function applyPickupToHero(state: GameState, kind: string, upgradeKey?: s
     }
     case 'UPG_crusher':
     case 'UPG_hyper': {
-      if (p.type === 'sophia') addUpgrade(p, kind === 'UPG_crusher' ? 'crusher' : 'hyper');
+      addUpgrade(p, kind === 'UPG_crusher' ? 'crusher' : 'hyper');
       soundManager.playSound(p.type === 'sophia' ? 'sophiaGetPickup' : 'powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
@@ -2108,6 +2314,10 @@ export function applyPickupToHero(state: GameState, kind: string, upgradeKey?: s
         const weapon = kind === 'UPG_missile' ? 'sophia_missile' : 'homing_missile';
         unlockWeapon(p, weapon);
         updateSophiaSubWeapon(p);
+      } else if (kind === 'UPG_missile') {
+        addUpgrade(p, kind);
+        unlockWeapon(p, 'missile');
+        if (p.subWeapon === 'none') p.subWeapon = 'missile';
       }
       soundManager.playSound(p.type === 'sophia' ? 'sophiaGetPickup' : 'powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
@@ -2124,6 +2334,11 @@ export function applyPickupToHero(state: GameState, kind: string, upgradeKey?: s
         } else {
           p.sophiaHomingMissileAmmo = Math.min(20, (p.sophiaHomingMissileAmmo ?? 0) + 2);
         }
+      } else {
+        addUpgrade(p, 'UPG_missile');
+        unlockWeapon(p, 'missile');
+        if (p.subWeapon === 'none') p.subWeapon = 'missile';
+        p.ammo = Math.min(p.maxAmmo, p.ammo + 2);
       }
       state.statDeltas = state.statDeltas || {};
       state.statDeltas.ammoPickupsCollected = (state.statDeltas.ammoPickupsCollected ?? 0) + 1;
@@ -2137,6 +2352,38 @@ export function applyPickupToHero(state: GameState, kind: string, upgradeKey?: s
       }
       soundManager.playSound('powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+      break;
+    }
+    default: {
+      if (kind.startsWith('UPG_')) {
+        applySingleExclusionAndReplaceable(p, kind);
+        const mappedWeapon = UPGRADE_TO_SUBWEAPON[kind];
+        if (mappedWeapon) {
+          unlockWeapon(p, mappedWeapon);
+          p.subWeapon = mappedWeapon;
+        }
+        // Character-specific derived upgrade effects (AS3 <Char>.as hitPickup)
+        if (kind === 'UPG_bombBag' || kind === 'UPG_quiver') {
+          p.maxAmmo = 40;
+          p.ammo = Math.min(p.maxAmmo, p.ammo + 10);
+        } else if (kind === 'UPG_missileExpansion') {
+          p.maxAmmo = 99;
+          p.ammo = Math.min(99, p.ammo + 10);
+        } else if (kind === 'UPG_double') {
+          p.doubleShotLevel = Math.max(p.doubleShotLevel ?? 1, 2) as 1 | 2 | 3;
+        } else if (kind === 'UPG_triple') {
+          p.doubleShotLevel = 3;
+        } else if (kind === 'UPG_rapid1') {
+          p.rapidLevel = Math.max(p.rapidLevel ?? 0, 1) as 0 | 1 | 2;
+        } else if (kind === 'UPG_rapid2') {
+          p.rapidLevel = 2;
+        } else if (kind === 'UPG_scroll') {
+          p.maxAmmo = 200;
+          p.ammo = Math.min(200, p.ammo + 20);
+        }
+        soundManager.playSound('powerup');
+        spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+      }
       break;
     }
   }
@@ -2213,25 +2460,53 @@ export function collectPickups(state: GameState, dt: number): void {
     if (pk.emergeTimer > 0) {
       pk.emergeTimer = Math.max(0, pk.emergeTimer - dt);
     } else if (pk.kind !== 'coin' && pk.kind !== 'fireFlower' && pk.kind !== 'clock' && pk.kind !== 'wing' && pk.kind !== 'atom' && pk.kind !== 'hudsonBee' && pk.kind !== 'hammer') {
+      // AS3 Mushroom.as: BOUNCE_GRAVITY = 1500 while rising (vy < 0), FALL_GRAVITY = 5000 & FALL_SPEED = 340 otherwise
       if (pk.gravityScale > 0) {
-        pk.vy += 1050 * pk.gravityScale * dt;
+        const grav = pk.vy < 0 ? 1500 : 5000;
+        pk.vy = Math.min(340, pk.vy + grav * pk.gravityScale * dt);
       }
       pk.x += pk.vx * dt;
       pk.y += pk.vy * dt;
 
-      // Wall turn
-      const col = Math.floor((pk.x + Math.sign(pk.vx) * 14) / TILE_SIZE);
-      const midRow = Math.floor((pk.y - 12) / TILE_SIZE);
-      if (pk.vx !== 0 && isSolidAt(state, col, midRow)) {
-        pk.vx = -pk.vx;
+      // Full AABB horizontal wall turn
+      if (pk.vx !== 0) {
+        const dirSign = Math.sign(pk.vx);
+        const edgeX = pk.x + dirSign * (pk.width / 2);
+        const wallCol = Math.floor(edgeX / TILE_SIZE);
+        const topRow = Math.floor((pk.y - pk.height + 2) / TILE_SIZE);
+        const botRow = Math.floor((pk.y - 2) / TILE_SIZE);
+        let hitWall = false;
+        for (let r = topRow; r <= botRow; r++) {
+          if (isSolidAt(state, wallCol, r)) {
+            hitWall = true;
+            break;
+          }
+        }
+        if (hitWall) {
+          pk.x =
+            dirSign > 0
+              ? wallCol * TILE_SIZE - pk.width / 2
+              : (wallCol + 1) * TILE_SIZE + pk.width / 2;
+          pk.vx = -pk.vx;
+        }
       }
 
-      // Ground landing / Star bouncing
-      const footRow = Math.floor(pk.y / TILE_SIZE);
-      const pkCol = Math.floor(pk.x / TILE_SIZE);
-      if (pk.vy > 0 && isSolidAt(state, pkCol, footRow)) {
-        pk.y = footRow * TILE_SIZE;
-        pk.vy = pk.bounces ? -340 : 0;
+      // Full AABB ground landing / Star bouncing across left & right feet
+      if (pk.vy > 0) {
+        const footRow = Math.floor(pk.y / TILE_SIZE);
+        const leftCol = Math.floor((pk.x - pk.width / 2 + 2) / TILE_SIZE);
+        const rightCol = Math.floor((pk.x + pk.width / 2 - 2) / TILE_SIZE);
+        let landed = false;
+        for (let c = leftCol; c <= rightCol; c++) {
+          if (isSolidAt(state, c, footRow)) {
+            landed = true;
+            break;
+          }
+        }
+        if (landed) {
+          pk.y = footRow * TILE_SIZE;
+          pk.vy = pk.bounces ? -340 : 0;
+        }
       }
 
       if (pk.y > state.worldHeight + 60) {
@@ -2268,7 +2543,7 @@ export function collectPickups(state: GameState, dt: number): void {
       )
     ) {
       pk.collected = true;
-      applyPickupToHero(state, pk.kind, pk.upgradeKey);
+      applyPickupToHero(state, pk.kind, pk.upgradeKey, pk);
       state.pickups.splice(i, 1);
     }
   }

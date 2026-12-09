@@ -35,6 +35,7 @@ import {
   shouldSpawnWithModifiers,
   tokenToTileKind,
 } from './levelData';
+import { initializeHeroUpgrades } from './upgrades';
 
 let uidCounter = 1;
 export function nextUid(prefix = 'ent'): string {
@@ -58,7 +59,7 @@ export function createHeroEntity(
   const height = powerTier > 0 ? meta.tallHeight : meta.baseHeight;
   const subWeapon = prev?.subWeapon ?? getHeroDefaultSubWeapon(charId);
 
-  return {
+  const hero: HeroEntity = {
     id: 'player',
     type: charId,
     skinNum,
@@ -128,13 +129,19 @@ export function createHeroEntity(
     sophiaScaleX: 1,
     sophiaReverseScaleX: false,
     ammo: prev?.ammo ?? (charId === 'sophia' ? 0 : charId === 'simon' || charId === 'ryu' ? 25 : charId === 'samus' ? 10 : 28),
-    maxAmmo: charId === 'sophia' ? 0 : 99,
+    maxAmmo: prev?.maxAmmo ?? (charId === 'sophia' ? 0 : charId === 'link' ? 20 : charId === 'samus' ? 40 : 99),
     sophiaMissileAmmo: prev?.sophiaMissileAmmo ?? (charId === 'sophia' ? 9 : 0),
     sophiaHomingMissileAmmo: prev?.sophiaHomingMissileAmmo ?? (charId === 'sophia' ? 3 : 0),
     weaponEnergy: prev?.weaponEnergy ? { ...prev.weaponEnergy } : {},
     subWeapon,
     unlockedWeapons: prev?.unlockedWeapons ? [...prev.unlockedWeapons] : [subWeapon],
     upgrades: prev?.upgrades ? [...prev.upgrades] : [],
+    upgradeTier: prev?.upgradeTier,
+    availableUpgrades: prev?.availableUpgrades ? [...prev.availableUpgrades] : undefined,
+    viewedUpgrades: prev?.viewedUpgrades ? [...prev.viewedUpgrades] : [],
+    storedUpgrades: prev?.storedUpgrades ? [...prev.storedUpgrades] : undefined,
+    storedViewedUpgrades: prev?.storedViewedUpgrades ? [...prev.storedViewedUpgrades] : undefined,
+    storedUpgradeTier: prev?.storedUpgradeTier,
     animTimer: 0,
     walkFrame: 0,
     jumpSpinTimer: 0,
@@ -150,6 +157,8 @@ export function createHeroEntity(
     stompCombo: 0,
     canSwitchCharTimer: 0,
   };
+  initializeHeroUpgrades(hero, prev);
+  return hero;
 }
 
 export function getEnemyDimensions(kind: EnemyKind): {
@@ -323,7 +332,7 @@ export function makeEnemy(
     baseY: y,
     winged: kind.startsWith('parakoopa'),
     gravityAffected: !isFlyer,
-    shellSpeed: 310,
+    shellSpeed: 360,
     shootTimer: 1.4 + Math.random(),
     jumpTimer: 1.5 + Math.random(),
     armored: kind === 'beetle' || kind === 'spiketop' || kind === 'spiny',

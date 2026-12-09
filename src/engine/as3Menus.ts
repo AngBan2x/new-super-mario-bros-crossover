@@ -1171,7 +1171,7 @@ function executeMenuItemAction(
     } else if (itemId === 'powerup_mode') {
       soundManager.playSound('cursor');
       const next: PowerupModeOption = s.powerupMode === 'classic' ? 'modern' : 'classic';
-      ctx.onUpdateSettings((p) => ({ ...p, powerupMode: next }));
+      ctx.onUpdateSettings((p) => ({ ...p, powerupMode: next, classicUpgrades: next === 'classic' }));
     } else if (itemId === 'customize_weapons') {
       if (s.powerupMode === 'classic') {
         soundManager.playSound('coin');
