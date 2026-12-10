@@ -307,3 +307,11 @@ Port comparison:
 - The current port's bridge completion immediately sets Bowser state to dead. The original instead enters breakingBridge, holds position while the pieces are removed, then releases gravity and lets the normal fall/death lifecycle continue. These are distinct phases and should not be collapsed into a single dead-state transition without a behavior comparison.
 
 **Decision:** keep the existing derived-state architecture; do not add redundant Bowser or bridge registries solely to imitate AS3 storage. Before claiming parity, correct the fake-versus-real Bowser distinction and model the bridge sequence as explicit phases (start, per-piece animation/tick, end/fall). Add tests for a real Bowser, a BowserFake without a real Bowser, a missing/dead Bowser, and ordered bridge pieces. Preserve the current source files under src/com/ as read-only references.
+#### BowserFake bridge-drop correction (2026-12-10)
+
+The audited mismatch is now corrected in the port:
+- Axe activation only enumerates/collapses bridge tiles when an active real Bowser exists. BowserFake is excluded, matching the AS3 constructor's explicit decision not to assign level.bowser for that subclass.
+- Bridge-collapse completion applies the fall/death transition only to an active real Bowser; BowserFake remains unaffected.
+- Regression tests cover a fake-only bridge encounter and a mixed real/fake encounter where only the real Bowser is dropped.
+
+This narrows the remaining gap: the real Bowser's complete breakingBridge start/inc/end animation and gravity-release lifecycle is still represented by the port's simpler bridge-collapse/death transition. Bridge piece visual replacement and exact per-piece timer cadence also still require parity validation.

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { CHAR_SELECT_GRID_ORDER, DEFAULT_CHEATS, DEFAULT_SETTINGS } from '../data/catalog';
 import { EMPTY_INPUT } from '../engine/input';
 import { parseLevelDataXml, serializeAreaToXml } from '../engine/levelData';
-import { buildGameStateFromParsedLevel } from '../engine/levels';
+import { buildGameStateFromParsedLevel, makeEnemy } from '../engine/levels';
 import {
   advanceKonamiBuffer,
   advanceTitleCamera,
@@ -158,6 +158,57 @@ describe('Bowser axe without bridge tiles', () => {
   });
 });
 
+describe('Bowser axe real-boss registration parity', () => {
+  it('does not collapse bridge tiles for BowserFake when no real Bowser is registered', () => {
+    const st = makeCheatedState({});
+    st.player.x = 100;
+    st.player.y = 300;
+    st.player.vx = 0;
+    st.player.vy = 0;
+    st.axe = { x: 100, y: 300, triggered: false };
+    st.tiles[10][10].kind = 'bridge';
+    const fake = makeEnemy('bowser_fake', 400, 300);
+    st.enemies.push(fake);
+
+    updateGameState(st, EMPTY_INPUT, EMPTY_INPUT, 1 / 60, {
+      onChangeArea: () => {},
+      onLevelClear: () => {},
+      onPlayerDeath: () => {},
+    });
+
+    expect(st.axe.triggered).toBe(true);
+    expect(st.bridgeCollapse).toBeUndefined();
+    expect(fake.state).toBe('active');
+  });
+
+  it('drops the real Bowser but leaves a BowserFake untouched after bridge collapse', () => {
+    const st = makeCheatedState({});
+    st.player.x = 100;
+    st.player.y = 300;
+    st.player.vx = 0;
+    st.player.vy = 0;
+    st.axe = { x: 100, y: 300, triggered: false };
+    st.tiles[10][10].kind = 'bridge';
+    const bowser = makeEnemy('bowser', 400, 300);
+    const fake = makeEnemy('bowser_fake', 450, 300);
+    st.enemies.push(bowser, fake);
+
+    updateGameState(st, EMPTY_INPUT, EMPTY_INPUT, 1 / 60, {
+      onChangeArea: () => {},
+      onLevelClear: () => {},
+      onPlayerDeath: () => {},
+    });
+    expect(st.bridgeCollapse?.tiles).toHaveLength(1);
+
+    updateGameState(st, EMPTY_INPUT, EMPTY_INPUT, 0.1, {
+      onChangeArea: () => {},
+      onLevelClear: () => {},
+      onPlayerDeath: () => {},
+    });
+    expect(bowser.state).toBe('dead');
+    expect(fake.state).toBe('active');
+  });
+});
 describe('Mario flagpole camera override', () => {
   it('pins the right scroll threshold to MarioBase after flag delay', () => {
     const st = makeCheatedState({});

@@ -1408,7 +1408,7 @@ export function updatePlayerPhysics(
       if (state.bridgeCollapse.tiles.length === 0) {
         // Drop Bowser!
         for (const en of state.enemies) {
-          if (en.kind === 'bowser' || en.kind === 'bowser_fake') {
+          if (en.kind === 'bowser' && en.state !== 'dead' && en.state !== 'squished') {
             en.state = 'dead';
             en.vy = 20;
             en.gravityAffected = true;
@@ -3043,8 +3043,9 @@ export function updatePlayerPhysics(
       soundManager.playSound('worldClear');
       spawnExplosion(state, state.axe.x, state.axe.y - 16, '#FACC15');
 
+      const hasActiveBowser = state.enemies.some((enemy) => enemy.kind === 'bowser' && enemy.state !== 'dead' && enemy.state !== 'squished');
       const bridgeTiles: Array<{ row: number; col: number }> = [];
-      for (let c = state.cols - 1; c >= 0; c--) {
+      for (let c = state.cols - 1; hasActiveBowser && c >= 0; c--) {
         for (let r = 0; r < state.rows; r++) {
           if (state.tiles[r][c]?.kind === 'bridge') {
             bridgeTiles.push({ row: r, col: c });
