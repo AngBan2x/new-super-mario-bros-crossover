@@ -5,6 +5,7 @@ import { updateFlyBehavior } from '../engine/enemies';
 describe('Fly enemy behavior', () => {
   it('uses the original gravity and starts in the airborne state', () => {
     const fly = makeEnemy('fly', 100, 200);
+    expect(fly.vx).toBe(0);
     expect(fly.gravityAffected).toBe(true);
     expect(fly.gravity).toBe(560);
     expect(fly.flyOnGround).toBe(false);

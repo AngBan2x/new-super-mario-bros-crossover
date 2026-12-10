@@ -1,29 +1,29 @@
-Ôªø# Auditor√≠a de animaciones de escenario ‚Äî 2026-12-10
+# AuditorÌa de animaciones de escenario ó 2026-12-10
 
 ## Alcance y resultado
 
-Se contrastaron src/com/smbc/graphics/Scenery.as, src/com/smbc/level/Level.as, src/com/smbc/data/AnimationTimers.as, src/com/explodingRabbit/utils/CustomTimer.as, los manifiestos extra√≠dos y el renderer TypeScript.
+Se contrastaron src/com/smbc/graphics/Scenery.as, src/com/smbc/level/Level.as, src/com/smbc/data/AnimationTimers.as, src/com/explodingRabbit/utils/CustomTimer.as, los manifiestos extraÌdos y el renderer TypeScript.
 
-**Resultado:** hay dos discrepancias de paridad confirmadas en el renderer: la animaci√≥n de arbustos y la selecci√≥n alterna de ondas diurnas. No se aplica todav√≠a una correcci√≥n visual aproximada: el ciclo AS3 est√° gobernado por temporizadores compartidos y por el ciclo de vida del nivel, aspectos que GameState.elapsedTime no representa por s√≠ solo.
+**Resultado:** hay dos discrepancias de paridad confirmadas en el renderer: la animaciÛn de arbustos y la selecciÛn alterna de ondas diurnas. No se aplica todavÌa una correcciÛn visual aproximada: el ciclo AS3 est· gobernado por temporizadores compartidos y por el ciclo de vida del nivel, aspectos que GameState.elapsedTime no representa por sÌ solo.
 
 ## 1. Arbustos verdes
 
 ### Evidencia original
 
 - Scenery.as: bushGreen, bushGreenLeft, bushGreenMid, bushGreenRight y bushGreenSmall.
-- Scenery.checkIfAnimated(): registra ANIM_SUPER_SLOWEST_TMR para bushGreen, bushGreenLeft, bushGreenMid y bushGreenRight. bushGreenSmall no est√° en esa condici√≥n.
+- Scenery.checkIfAnimated(): registra ANIM_SUPER_SLOWEST_TMR para bushGreen, bushGreenLeft, bushGreenMid y bushGreenRight. bushGreenSmall no est· en esa condiciÛn.
 - AnimationTimers.as: DEL_SUPER_SLOWEST = 280 ms.
 - Scenery.animate(): al alcanzar bushGreenLeftEnd, bushGreenMidEnd, bushGreenRightEnd o bushGreenSmallEnd, vuelve al label inicial correspondiente.
-- Level.as, autoDetectScenery(): clasifica bushGreen como izquierda, centro, derecha o aislado (bushGreenSmall) seg√∫n vecinos a una baldosa. El objeto se registra como animado durante su construcci√≥n antes de esta reclasificaci√≥n.
-- sprites-manifest.json, SceneryTheme: cada variante ocupa cuatro frames consecutivos. Los frames 1‚Äì4, 5‚Äì8, 9‚Äì12 y 13‚Äì16 corresponden a izquierda, centro, derecha y peque√±a.
+- Level.as, autoDetectScenery(): clasifica bushGreen como izquierda, centro, derecha o aislado (bushGreenSmall) seg˙n vecinos a una baldosa. El objeto se registra como animado durante su construcciÛn antes de esta reclasificaciÛn.
+- sprites-manifest.json, SceneryTheme: cada variante ocupa cuatro frames consecutivos. Los frames 1ñ4, 5ñ8, 9ñ12 y 13ñ16 corresponden a izquierda, centro, derecha y pequeÒa.
 
 ### Diferencia del port
 
 renderer.ts::drawSceneryItem() traduce bushGreen directamente a bushGreenSmall y dibuja un label fijo para las variantes. No reproduce la secuencia de cuatro frames ni el timer de 280 ms.
 
-### Por qu√© no se parchea con elapsedTime todav√≠a
+### Por quÈ no se parchea con elapsedTime todavÌa
 
-El original no calcula el frame a partir de un reloj local de cada objeto: Level despacha ticks desde ACTIVE_ANIM_TMRS_DCT hacia los objetos registrados en ALWAYS_ANIM_DCT. CustomTimer es compartido. El grupo ALWAYS_ANIM_DCT se despacha incluso durante freeze, aunque los grupos ordinarios se filtran en ese estado. Por tanto, floor(elapsedTime / 0.28) no reproduce la fase compartida ni la pausa/resume. Hace falta modelar el reloj/tick de animaci√≥n antes de afirmar paridad.
+El original no calcula el frame a partir de un reloj local de cada objeto: Level despacha ticks desde ACTIVE_ANIM_TMRS_DCT hacia los objetos registrados en ALWAYS_ANIM_DCT. CustomTimer es compartido. El grupo ALWAYS_ANIM_DCT se despacha incluso durante freeze, aunque los grupos ordinarios se filtran en ese estado. Por tanto, floor(elapsedTime / 0.28) no reproduce la fase compartida ni la pausa/resume. Hace falta modelar el reloj/tick de animaciÛn antes de afirmar paridad.
 
 ## 2. Ondas diurnas
 
@@ -34,39 +34,39 @@ El original no calcula el frame a partir de un reloj local de cada objeto: Level
 - checkIfAnimated() asigna ANIM_SLOWEST_TMR a ambas variantes.
 - AnimationTimers.as: DEL_SLOWEST = 130 ms.
 - Scenery.animate() vuelve de wavesDayEvenEnd a wavesDayEven y de wavesDayOddEnd a wavesDayOdd.
-- El manifiesto Scenery confirma las secuencias de 8 frames para ambas variantes (frames 50‚Äì65).
+- El manifiesto Scenery confirma las secuencias de 8 frames para ambas variantes (frames 50ñ65).
 
 ### Diferencia del port
 
-renderer.ts::drawSceneryItem() traduce todo wavesDay a wavesDayEven; no conserva la alternancia de construcci√≥n ni el estado est√°tico compartido.
+renderer.ts::drawSceneryItem() traduce todo wavesDay a wavesDayEven; no conserva la alternancia de construcciÛn ni el estado est·tico compartido.
 
-### Restricci√≥n para una correcci√≥n fiel
+### RestricciÛn para una correcciÛn fiel
 
-No basta con alternar por √≠ndice del array de renderizado. En AS3 la elecci√≥n ocurre durante la construcci√≥n de cada instancia, en el orden en que Level recorre y crea los objetos; lastWaveStr sobrevive a la creaci√≥n de instancias posteriores porque es est√°tico. Una soluci√≥n correcta debe preservar ese orden y la continuidad entre √°reas/niveles de la misma sesi√≥n, adem√°s de no alterar el resultado por renders repetidos, reinicios de componentes o vistas previas del editor.
+No basta con alternar por Ìndice del array de renderizado. En AS3 la elecciÛn ocurre durante la construcciÛn de cada instancia, en el orden en que Level recorre y crea los objetos; lastWaveStr sobrevive a la creaciÛn de instancias posteriores porque es est·tico. Una soluciÛn correcta debe preservar ese orden y la continuidad entre ·reas/niveles de la misma sesiÛn, adem·s de no alterar el resultado por renders repetidos, reinicios de componentes o vistas previas del editor.
 
 ## 3. Estado y siguientes pasos
 
-| Comportamiento | Estado | Acci√≥n requerida |
+| Comportamiento | Estado | AcciÛn requerida |
 |---|---|---|
-| Arbustos bushGreen* | Discrepancia confirmada; causa temporal identificada | Introducir un reloj de ticks compartidos compatible con freeze, o una representaci√≥n equivalente fiel; probar l√≠mites de 280 ms. |
-| Ondas wavesDay | Discrepancia confirmada; sem√°ntica est√°tica identificada | Modelar la secuencia de construcci√≥n de Scenery a nivel de sesi√≥n y asignar odd/even una sola vez al crear cada instancia. |
-| wavesNight, wavesLava | Animaci√≥n AS3 identificada; fuera del alcance de esta auditor√≠a | Comparar sus frames y temporizadores con las implementaciones actuales en una pasada posterior. |
+| Arbustos bushGreen* | Discrepancia confirmada; causa temporal identificada | Introducir un reloj de ticks compartidos compatible con freeze, o una representaciÛn equivalente fiel; probar lÌmites de 280 ms. |
+| Ondas wavesDay | Discrepancia confirmada; sem·ntica est·tica identificada | Modelar la secuencia de construcciÛn de Scenery a nivel de sesiÛn y asignar odd/even una sola vez al crear cada instancia. |
+| wavesNight, wavesLava | AnimaciÛn AS3 identificada; fuera del alcance de esta auditorÌa | Comparar sus frames y temporizadores con las implementaciones actuales en una pasada posterior. |
 
-### Validaci√≥n pendiente
+### ValidaciÛn pendiente
 
-- Comparaci√≥n visual en navegador contra el original para las cuatro variantes de arbusto, en estado normal y congelado/pausado.
-- Comparaci√≥n de dos o m√°s instancias wavesDay en una misma √°rea y entre transiciones de √°rea, verificando continuidad de lastWaveStr.
-- Tests deterministas de l√≠mites (279/280 ms y 129/130 ms), sin sustituir la comparaci√≥n visual.
+- ComparaciÛn visual en navegador contra el original para las cuatro variantes de arbusto, en estado normal y congelado/pausado.
+- ComparaciÛn de dos o m·s instancias wavesDay en una misma ·rea y entre transiciones de ·rea, verificando continuidad de lastWaveStr.
+- Tests deterministas de lÌmites (279/280 ms y 129/130 ms), sin sustituir la comparaciÛn visual.
 - No se declara paridad 1:1 de estas animaciones.
 
-## Referencias de c√≥digo
+## Referencias de cÛdigo
 
 - Original: src/com/smbc/graphics/Scenery.as (constructor, checkIfAnimated, animate).
-- Original: src/com/smbc/level/Level.as (autoDetectScenery, creaci√≥n de Scenery, despacho ALWAYS_ANIM_DCT).
+- Original: src/com/smbc/level/Level.as (autoDetectScenery, creaciÛn de Scenery, despacho ALWAYS_ANIM_DCT).
 - Original: src/com/smbc/data/AnimationTimers.as (DEL_SLOWEST, DEL_SUPER_SLOWEST).
 - Original: src/com/explodingRabbit/utils/CustomTimer.as (ciclo de vida del timer).
 - Port: src/engine/renderer.ts (drawSceneryItem).
-- Port: src/engine/levels.ts (construcci√≥n de GameState.scenery).
+- Port: src/engine/levels.ts (construcciÛn de GameState.scenery).
 - Assets: public/assets/extracted/sprites-manifest.json (Scenery, SceneryTheme).
 
 ## 4. Flagpole flag: correction applied
@@ -281,3 +281,12 @@ Implemented in the web port (subject to browser parity validation):
 - Unit coverage verifies initialization, timer-gated takeoff, both facing directions, descent friction, and grounded area rearm.
 
 Remaining Fly parity work: verify actual Flash clip label/frame timing in-browser; model the `SpringRed` object handoff/launch (the current spring entity pipeline is player-focused, so the AS3 `groundBelow(SpringRed)` exception is not yet fully represented); verify collision edge cases and area re-entry in a live level. Do not treat Fly as fully 1:1 until these checks pass.
+
+#### Follow-up: Fly initial velocity and SpringRed source trace (2026-12-10)
+
+- makeEnemy('fly') previously inherited generic vx = -65. AS3 Fly.setStats() calls landOnGround() when initially grounded, and landOnGround() sets vx = 0; the port now initializes Fly with zero horizontal velocity. A regression assertion covers this factory invariant.
+- SpringRed.as confirms that sprBounce() starts its animation and registers the spring in Level.ALWAYS_ANIM_DCT. AnimatedObject's spring-contact path saves sprVX/sprNX, stops horizontal motion, calls sprBounce(), and registers the contacting object in SPRING_OBJS_DCT. At SpringRed.checkFrame() reaching the color End label, it launches every stored AnimatedObject with its saved horizontal velocity and vertical impulse -defSpringPwr (500), then clears the dictionary. Non-Character objects such as Fly use 500.
+- The web port's current SpringEntity/compressTimer flow is player-focused and does not preserve an object queue, saved horizontal velocity, or delayed launch on the spring animation's end frame. Do not approximate this with an immediate bounce: it contradicts the observed AS3 animation/queue ordering.
+- SpringRed.as also changes its collision points to a raised spring surface and restores the prior points during its animation; this dynamic collision geometry is not modeled by the current static SpringEntity.
+
+Decision: fix the proven Fly spawn-velocity mismatch now; defer Fly-SpringRed integration until the port models the spring animation lifecycle and queued AnimatedObject handoff, with tests for both Character and non-Character launch behavior.

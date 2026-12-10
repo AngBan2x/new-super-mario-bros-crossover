@@ -218,7 +218,7 @@ export function makeEnemy(
     kind,
     x,
     y,
-    vx: kind.startsWith('piranha') || kind === 'podoboo' || kind === 'icicle' ? 0 : kind === 'cheep_fast' ? -130 : -65,
+    vx: kind === 'fly' || kind.startsWith('piranha') || kind === 'podoboo' || kind === 'icicle' ? 0 : kind === 'cheep_fast' ? -130 : -65,
     vy: 0,
     width,
     height,
