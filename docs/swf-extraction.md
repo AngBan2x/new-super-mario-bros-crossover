@@ -82,7 +82,7 @@ La validación de manifiestos se incorporó a `extract_smbc_assets.py --check` m
 - Secuencia de frames y correspondencia con `totalFrames`.
 - Etiquetas dentro del rango de cada clip.
 - Existencia de cada `bmpCid` y cada referencia a subclip.
-- Ausencia de ciclos en el grafo de subclips, para evitar recursi?n infinita del renderer.
+- Ausencia de ciclos en el grafo de subclips, para evitar recursión infinita del renderer.
 - Formato y valores finitos de UV, transformaciones y rectángulos de colisión.
 
 Sobre los manifiestos extraídos localmente: 189 clips, 2.302 frames y 2.881 capas directas; cero referencias de hoja/subclip ausentes, cero etiquetas fuera de rango, cero secuencias de frames discontinuas y cero geometrías/transformaciones no finitas. `--check` aprobó con esta validación adicional.
