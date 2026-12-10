@@ -353,3 +353,12 @@ Validation note: the SWF timing/frame labels are confirmed against the supplied 
 - Regression tests verify Ryu's 400ms timer and attack exclusion, Simon's green-only launch flag, temporary air-control override, and landing cleanup.
 - Automated checks run locally on Windows: targeted Vitest cases passed (2/2), 'bun run lint' passed, and 'bun run build' passed. The build retains the existing >500KB chunk-size warning. Full test suite and browser comparison remain required.
 - Remaining visual acceptance: compare the Ryu spring flip's exact SWF label cadence and final frame against the original in-browser. The AS3 timer constants are source-confirmed, but this implementation still requires visual verification across Ryu skins. Also verify Simon's movement transition in an actual green-spring level, including takeoff while attacking/damaged.
+
+
+#### Bowser bridge timer cadence correction (2026-12-10)
+
+- BowserAxe.as defines 'killBridgeDur = 75' and constructs 'CustomTimer(killBridgeDur, level.bbVec.length)'. Each timer event breaks exactly one bridge segment, shifts it from the descending-x vector, and calls Bowser.breakBridgeInc().
+- The port previously used a 40ms initial delay and 55ms repeat interval. Both are now 75ms, matching the source timer. The regression test checks that a segment remains intact after 50ms and the real Bowser enters the falling phase only after the additional 25ms.
+- The bridge sequence freezes the player with 'Level.freezePlayer()' (gameState='freezePlayer') until killBridgeTmrCompLsr() unfreezes the player. This prevents ordinary area traversal during the sequence; the per-area cache therefore does not need to persist an in-flight bridge timer for normal gameplay. Bowser's own bridge phase remains part of the cached enemy state.
+- Bowser.rearm() only delegates to LevObj.rearm() and restores the real-boss level pointer; BowserFake is explicitly excluded. BowserBridge.rearm() re-registers the bridge object in bbVec. The port continues to derive the ordered bridge segments from bridge tiles instead of duplicating these AS3 registries.
+- Remaining gap: the port still replaces each bridge tile with empty/broken debris rather than instantiating the original BowserBridge break clip. Exact bridge-segment animation, timer cadence under frame throttling, and Bowser's post-bridge fall/off-screen lifecycle still require visual validation.

@@ -200,7 +200,15 @@ describe('Bowser axe real-boss registration parity', () => {
     });
     expect(st.bridgeCollapse?.tiles).toHaveLength(1);
 
-    updateGameState(st, EMPTY_INPUT, EMPTY_INPUT, 0.1, {
+    updateGameState(st, EMPTY_INPUT, EMPTY_INPUT, 0.05, {
+      onChangeArea: () => {},
+      onLevelClear: () => {},
+      onPlayerDeath: () => {},
+    });
+    expect(st.bridgeCollapse?.tiles).toHaveLength(1);
+    expect(bowser.bowserBridgePhase).toBe('breaking');
+
+    updateGameState(st, EMPTY_INPUT, EMPTY_INPUT, 0.025, {
       onChangeArea: () => {},
       onLevelClear: () => {},
       onPlayerDeath: () => {},

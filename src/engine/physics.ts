@@ -1407,7 +1407,7 @@ export function updatePlayerPhysics(
         spawnBrickDebris(state, nextTile.col * TILE_SIZE + 16, nextTile.row * TILE_SIZE + 16, '#92400E');
         soundManager.playSound('bridgeBreak');
       }
-      state.bridgeCollapse.timer = 0.055;
+      state.bridgeCollapse.timer = 0.075;
       const bowser = state.enemies.find((enemy) => enemy.kind === 'bowser' && enemy.state !== 'dead' && enemy.state !== 'squished');
       if (bowser) {
         bowser.bowserBridgeFrame = bowser.bowserBridgeFrame === 'fallStart' ? 'fallEnd' : 'fallStart';
@@ -3100,7 +3100,7 @@ export function updatePlayerPhysics(
           }
         }
       }
-      state.bridgeCollapse = bridgeTiles.length > 0 ? { tiles: bridgeTiles, timer: 0.04 } : undefined;
+      state.bridgeCollapse = bridgeTiles.length > 0 ? { tiles: bridgeTiles, timer: 0.075 } : undefined;
       if (bridgeTiles.length > 0) {
         const bowser = state.enemies.find((enemy) => enemy.kind === 'bowser' && enemy.state !== 'dead' && enemy.state !== 'squished');
         if (bowser) {
