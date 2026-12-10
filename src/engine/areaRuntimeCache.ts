@@ -57,4 +57,14 @@ export function restoreAreaRuntime<T extends GameState>(
   cached: CachedAreaRuntime
 ): void {
   Object.assign(state, cached);
+
+  // PiranhaGreen.rearm() in the original explicitly returns the plant below
+  // its pipe, resets its rise state and zeroes vertical velocity. In this
+  // data-driven port, animTimer=0 is the hidden phase of updateEnemyAI().
+  for (const enemy of state.enemies) {
+    if (!enemy.kind.startsWith('piranha')) continue;
+    enemy.animTimer = 0;
+    enemy.vy = 0;
+    enemy.y = enemy.baseY;
+  }
 }

@@ -44,6 +44,40 @@ describe('area runtime cache', () => {
     if (platform) expect(rebuilt.platforms[0].x).toBe(platform.x);
   });
 
+  it('rearms cached Piranha plants below their pipes on area re-entry', () => {
+    const level = makeTestLevel();
+    const state = buildGameStateFromParsedLevel({
+      campaignId: 'smb',
+      level,
+      areaId: 'a',
+      charId: 'mario',
+      settings: structuredClone(DEFAULT_SETTINGS),
+    });
+    const piranha = {
+      ...state.enemies[0],
+      kind: 'piranha_green' as const,
+      baseY: 192,
+      y: 160,
+      vy: -80,
+      animTimer: 2.1,
+    };
+    state.enemies = [piranha];
+    const cached = captureAreaRuntime(state);
+
+    const rebuilt = buildGameStateFromParsedLevel({
+      campaignId: 'smb',
+      level,
+      areaId: 'a',
+      charId: 'mario',
+      settings: structuredClone(DEFAULT_SETTINGS),
+    });
+    restoreAreaRuntime(rebuilt, cached);
+
+    expect(rebuilt.enemies[0].animTimer).toBe(0);
+    expect(rebuilt.enemies[0].vy).toBe(0);
+    expect(rebuilt.enemies[0].y).toBe(192);
+  });
+
   it('does not include transient projectiles or effects in the area cache', () => {
     const level = makeTestLevel();
     const state = buildGameStateFromParsedLevel({

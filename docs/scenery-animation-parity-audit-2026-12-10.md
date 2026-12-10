@@ -229,3 +229,10 @@ The implementation intentionally does not claim complete 1:1 scenery animation p
 - PiranhaGreen.rearm() explicitly returns the plant below its pipe (ny = inY), resets rise state/readiness and vertical velocity, and resets its wait timer.
 - Fly.rearm() invokes its landing routine when it was grounded.
 - The port currently restores cached entity objects and spawner timer values but has no generic timer/listener rearm layer and does not replay these type-specific reset hooks. In particular, cached piranha/fly state may differ from original on area re-entry. This is an explicit remaining parity gap, not silently treated as equivalent.
+
+
+### Piranha area rearm implemented
+
+The cached-area restore now reproduces the observable PiranhaGreen.rearm() reset: return to the hidden pipe position, clear vertical velocity, and restart its rise cycle. The port models the rise phase with EnemyEntity.animTimer, so zeroing that timer places the plant in the hidden phase. Source evidence: src/com/smbc/enemies/PiranhaGreen.as, PiranhaGreen.rearm() (setState("below"), ny = inY, y = ny, abovePipe = false, readyToRise = true, vy = 0, WAIT_TMR.reset()). Regression test covers restoration after the plant had risen.
+
+Other class-specific rearm behavior (notably Fly.landOnGround(), Bowser's level registration, BowserBridge registration, Vine/player attachment, and timer/listener restoration) remains open. Do not infer those effects are covered by this Piranha-specific reset.
