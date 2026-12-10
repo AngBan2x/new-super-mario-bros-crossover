@@ -20,6 +20,11 @@ import zipfile
 import zlib
 from pathlib import Path
 
+try:
+    from .swf_container import iter_embedded_swfs, normalize_swf, parse_swf_definitions
+except ImportError:  # Direct execution: python scripts/extract_smbc_assets.py
+    from swf_container import iter_embedded_swfs, normalize_swf, parse_swf_definitions
+
 ROOT = Path(__file__).resolve().parent.parent
 XML_SRC_DIR = ROOT / "assets" / "documents"
 OUT_DIR = ROOT / "public" / "assets" / "extracted"
@@ -506,23 +511,15 @@ def find_embedded_swf(raw: bytes) -> bytes:
             "Please provide an authentic Super Mario Bros. Crossover .swf, .exe, or .zip archive."
         )
 
-    swf = candidates[0][1]
-    if swf[:3] == b"CWS":
-        try:
-            body = zlib.decompress(swf[8:])
-            swf = b"FWS" + swf[3:8] + body
-        except zlib.error as exc:
-            raise RuntimeError(f"Found compressed CWS header but failed to decompress SWF body: {exc}") from exc
-    return swf
+    return candidates[0][1]
 
 
 def decompress_swf_if_needed(swf: bytes) -> bytes:
-    if swf[:3] == b"CWS":
-        body = zlib.decompress(swf[8:])
-        return b"FWS" + swf[3:8] + body
-    if swf[:3] != b"FWS":
-        raise RuntimeError("Invalid SWF header (expected FWS or CWS).")
-    return swf
+    """Normalize FWS/CWS with declared-size and decompression limits."""
+    try:
+        return normalize_swf(swf)
+    except (ValueError, zlib.error) as exc:
+        raise RuntimeError(f"Invalid or truncated SWF payload: {exc}") from exc
 
 
 def load_swf_from_source(source_path: Path) -> bytes:
@@ -699,42 +696,44 @@ def main():
     SFX_DIR.mkdir(parents=True, exist_ok=True)
     CAMP_DIR.mkdir(parents=True, exist_ok=True)
 
-    swf = load_swf_from_source(source_path)
+    source_swf = load_swf_from_source(source_path)
 
-    pos = 8
-    nbits = swf[pos] >> 3
-    pos += (5 + 4 * nbits + 7) // 8 + 4
+    # The 3.1.21 loader wraps the real resource movie in nested
+    # DefineBinaryData payloads. Validate each layer independently; never
+    # merge character IDs from unrelated loader/resource movies.
+    valid_layers = []
+    layer_failures = []
+    for layer_index, layer_swf in enumerate(iter_embedded_swfs(source_swf)):
+        try:
+            layer_tags, layer_symbols = parse_swf_definitions(layer_swf)
+            validate_smbc_swf(layer_tags, layer_symbols)
+        except (RuntimeError, ValueError) as exc:
+            layer_failures.append(f"layer {layer_index}: {exc}")
+            continue
 
-    tags_by_cid = {}
-    sym_map = {}
-    while pos < len(swf):
-        rc = struct.unpack_from("<H", swf, pos)[0]
-        pos += 2
-        t = rc >> 6
-        l = rc & 0x3F
-        if l == 0x3F:
-            l = struct.unpack_from("<I", swf, pos)[0]
-            pos += 4
-        b = swf[pos : pos + l]
-        pos += l
-        if t in (2, 14, 22, 32, 36, 39, 83):
-            cid = struct.unpack_from("<H", b, 0)[0]
-            tags_by_cid[cid] = (t, b)
-        elif t == 76:
-            num = struct.unpack_from("<H", b, 0)[0]
-            p = 2
-            for _ in range(num):
-                cid = struct.unpack_from("<H", b, p)[0]
-                p += 2
-                end = b.index(0, p)
-                name = b[p:end].decode("utf-8", errors="replace")
-                p = end + 1
-                sym_map[cid] = name
-        if t == 0:
-            break
+        symbols = set(layer_symbols.values())
+        score = (
+            sum(name.startswith("com.smbc.data.MovieClipInfo_") for name in symbols),
+            sum(name.startswith("com.smbc.graphics.BmdInfo_") for name in symbols),
+            sum(tag_type == 36 for tag_type, _ in layer_tags.values()),
+            sum(tag_type == 14 for tag_type, _ in layer_tags.values()),
+        )
+        valid_layers.append((score, layer_tags, layer_symbols, layer_index))
 
-    validate_smbc_swf(tags_by_cid, sym_map)
-    print("Validated authentic Super Mario Bros. Crossover SWF payload.")
+    if not valid_layers:
+        details = "\n".join(layer_failures)
+        raise RuntimeError(
+            "No nested SWF layer passed Super Mario Bros. Crossover validation.\n"
+            f"{details}"
+        )
+
+    _, tags_by_cid, sym_map, selected_layer = max(
+        valid_layers, key=lambda candidate: candidate[0]
+    )
+    print(
+        "Validated authentic Super Mario Bros. Crossover SWF payload "
+        f"(nested layer {selected_layer})."
+    )
 
     # Map sprite children back to symbols so unnamed bitmaps get clean descriptive names
     sprite_to_bitmap = {}
@@ -1160,6 +1159,14 @@ def main():
         "SophiaHoverSnd": ("SophiaHoverSnd.mp3", "mp3", 22050, 28665),
         "SophiaLandSnd": ("SophiaLandSnd.wav", "wav", 22050, 1094),
         "SophiaJumpSnd": ("SophiaJumpSnd.wav", "wav", 22050, 4320),
+        "SophiaGetPickupSnd": ("SophiaGetPickupSnd.mp3", "mp3", 22050, 13185),
+        "SophiaKillEnemySnd": ("SophiaKillEnemySnd.mp3", "mp3", 22050, 12777),
+        "SophiaOpenSnd": ("SophiaOpenSnd.mp3", "mp3", 22050, 5060),
+        "SophiaBulletExplodeSnd": ("SophiaBulletExplodeSnd.mp3", "mp3", 22050, 4728),
+        "SophiaMissileSnd": ("SophiaMissileSnd.mp3", "mp3", 22050, 21367),
+        "SophiaShootSnd": ("SophiaShootSnd.mp3", "mp3", 22050, 5832),
+        "SophiaDieSnd": ("SophiaDieSnd.mp3", "mp3", 22050, 32351),
+        "SophiaHitEnemySnd": ("SophiaHitEnemySnd.mp3", "mp3", 22050, 5060),
     }
     for name, (filename, audio_format, sample_rate, samples) in recovered_sophia_sfx.items():
         if (SFX_DIR / filename).is_file():
