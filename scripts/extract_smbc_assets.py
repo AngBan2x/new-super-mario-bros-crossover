@@ -527,6 +527,16 @@ def parse_place_object3(sb: bytes):
     return flags, depth, ch, mat, name
 
 
+def placed_character_id(tag_type: int, body: bytes) -> int | None:
+    """Return the placed character ID from PlaceObject2/3, if present."""
+    if not body or not (body[0] & 0x02):
+        return None
+    offset = 3 if tag_type == 26 else 4 if tag_type == 70 else None
+    if offset is None or len(body) < offset + 2:
+        return None
+    return struct.unpack_from("<H", body, offset)[0]
+
+
 def find_embedded_swf(raw: bytes) -> bytes:
     """Locate an embedded FWS/CWS SWF payload inside a .swf, .exe projector, or raw binary."""
     if raw[:3] in (b"FWS", b"CWS"):
@@ -919,11 +929,7 @@ def main():
             _, fc, subs = parse_sprite(b)
             sprite_parsed[cid] = (fc, subs)
             for st, sb in subs:
-                ch = None
-                if st == 26 and (sb[0] & 0x02):
-                    ch = struct.unpack_from("<H", sb, 3)[0]
-                elif st == 70 and (sb[0] & 0x02):
-                    ch = struct.unpack_from("<H", sb, 4)[0]
+                ch = placed_character_id(st, sb)
                 if ch is not None and ch in tags_by_cid and tags_by_cid[ch][0] == 36:
                     sprite_to_bitmap[cid] = ch
                     bitmap_to_sprites.setdefault(ch, []).append(cid)
@@ -932,10 +938,9 @@ def main():
     parent_of_sprite = {}
     for cid, (_, subs) in sprite_parsed.items():
         for st, sb in subs:
-            if st == 26 and (sb[0] & 0x02):
-                ch = struct.unpack_from("<H", sb, 3)[0]
-                if ch in tags_by_cid and tags_by_cid[ch][0] == 39:
-                    parent_of_sprite.setdefault(ch, []).append(cid)
+            ch = placed_character_id(st, sb)
+            if ch in tags_by_cid and tags_by_cid[ch][0] == 39:
+                parent_of_sprite.setdefault(ch, []).append(cid)
 
     # Discover ExplodingRabbitLogo bitmap CID(s) from its DefineSprite -> DefineShape chain
     logo_bmp_cids = set()
@@ -943,12 +948,11 @@ def main():
         if sym == "com.smbc.graphics.ExplodingRabbitLogo" and cid in sprite_parsed:
             _, subs = sprite_parsed[cid]
             for st, sb in subs:
-                if st == 26 and (sb[0] & 0x02):
-                    ch = struct.unpack_from("<H", sb, 3)[0]
-                    if ch in tags_by_cid:
-                        for bcid in parse_shape_bitmap_cids(tags_by_cid[ch][0], tags_by_cid[ch][1]):
-                            if bcid in tags_by_cid and tags_by_cid[bcid][0] == 36:
-                                logo_bmp_cids.add(bcid)
+                ch = placed_character_id(st, sb)
+                if ch in tags_by_cid:
+                    for bcid in parse_shape_bitmap_cids(tags_by_cid[ch][0], tags_by_cid[ch][1]):
+                        if bcid in tags_by_cid and tags_by_cid[bcid][0] == 36:
+                            logo_bmp_cids.add(bcid)
 
     # 1. Extract all DefineBitsLossless2 images
     assets_manifest = {
@@ -1053,14 +1057,13 @@ def main():
                     if cur in sprite_parsed:
                         _, subs = sprite_parsed[cur]
                         for st, sb in subs:
-                            if st == 26 and (sb[0] & 0x02):
-                                ch = struct.unpack_from("<H", sb, 3)[0]
-                                if ch in tags_by_cid:
-                                    if tags_by_cid[ch][0] == 36:
-                                        found_url = assets_manifest["spritesheetsByCid"][str(ch)]["url"]
-                                        break
-                                    elif tags_by_cid[ch][0] == 39:
-                                        queue.append(ch)
+                            ch = placed_character_id(st, sb)
+                            if ch in tags_by_cid:
+                                if tags_by_cid[ch][0] == 36:
+                                    found_url = assets_manifest["spritesheetsByCid"][str(ch)]["url"]
+                                    break
+                                elif tags_by_cid[ch][0] == 39:
+                                    queue.append(ch)
                 if found_url:
                     assets_manifest["backgrounds"][short] = found_url
 

@@ -3,6 +3,7 @@ import unittest
 from scripts.extract_smbc_assets import (
     get_display_obj_local_bounds,
     parse_place_object3,
+    placed_character_id,
     validate_sprite_manifest,
 )
 
@@ -77,6 +78,11 @@ class PlaceObject3BoundsTests(unittest.TestCase):
         body = bytes([0x02, 0x00]) + struct.pack("<HH", 3, 42)
         flags, depth, character_id, matrix, name = parse_place_object3(body)
         self.assertEqual((flags, depth, character_id, matrix, name), (0x02, 3, 42, None, None))
+
+    def test_extracts_character_id_from_both_placement_tags(self):
+        self.assertEqual(placed_character_id(26, bytes([0x02]) + struct.pack("<HH", 3, 42)), 42)
+        self.assertEqual(placed_character_id(70, bytes([0x02, 0x00]) + struct.pack("<HH", 3, 42)), 42)
+        self.assertIsNone(placed_character_id(70, bytes([0x00, 0x00, 0x03, 0x00])))
 
     def test_bounds_include_place_object3_children(self):
         # DefineShape with a tiny RECT: Nbits=2, x/y bounds 0..1 twip.
