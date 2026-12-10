@@ -139,6 +139,33 @@ describe('SpringRed character queue lifecycle', () => {
     expect(state.player.onGround).toBe(false);
   });
 
+  it('applies the original boosted impulse for every playable character', () => {
+    const cases: Array<[CharacterId, SpringEntity['kind'], number]> = [
+      ['mario', 'red', 1000], ['sophia', 'red', 1000],
+      ['mario', 'green', 2750], ['luigi', 'green', 2750],
+      ['megaman', 'green', 3000], ['bass', 'green', 3000],
+      ['bill', 'green', 2150], ['link', 'green', 2750],
+      ['ryu', 'green', 2750], ['samus', 'green', 1750],
+      ['simon', 'green', 4250], ['sophia', 'green', 3500],
+    ];
+
+    for (const [character, kind, expectedPower] of cases) {
+      const state = createTestState(character);
+      const spring: SpringEntity = {
+        id: 'spring-boost-test', x: 160, y: 400, width: 28, height: 32,
+        kind, compressTimer: 0.2, pendingPlayerVx: 75, pendingPlayerX: 160,
+      };
+      state.springs.push(spring);
+      updateGameState(state, { ...emptyInput(), jump: true }, emptyInput(), 0.05, NOOP_CALLBACKS);
+      for (let tick = 0; tick < 8 && spring.pendingPlayerVx !== undefined; tick++) {
+        updateGameState(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+      }
+      expect(state.player.vy, character + '/' + kind).toBe(-expectedPower);
+      expect(state.player.vx).toBe(75);
+      expect(state.player.springBoost).toBe(false);
+      expect(spring.pendingPlayerVx).toBeUndefined();
+    }
+  });
   it('lets Fly land on a spring as ordinary ground without activating the character queue', () => {
     const state = createTestState('mario');
     const spring: SpringEntity = {

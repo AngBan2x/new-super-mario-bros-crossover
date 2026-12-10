@@ -2789,6 +2789,7 @@ export function updatePlayerPhysics(
     // SpringRed queues Characters until its brownEnd frame (4 ticks at 20fps).
     for (const spr of state.springs) {
       if (spr.pendingPlayerVx !== undefined) {
+        if (isJustPressed(input, prevInput, 'jump')) p.springBoost = true;
         spr.compressTimer = Math.max(0, spr.compressTimer - dt);
         p.x = spr.pendingPlayerX ?? p.x;
         p.y = spr.y - spr.height;
@@ -2799,7 +2800,16 @@ export function updatePlayerPhysics(
 
         if (spr.compressTimer <= 0) {
           p.vx = spr.pendingPlayerVx;
-          p.vy = -500;
+          const springLaunchPower = p.springBoost
+            ? spr.kind === 'red' ? 1000 : ({
+                mario: 2750, luigi: 2750, megaman: 3000, bass: 3000,
+                bill: 2150, link: 2750, ryu: 2750, samus: 1750,
+                simon: 4250, sophia: 3500,
+              } as const)[p.type]
+            : 500;
+          p.vy = -springLaunchPower;
+          p.springBoost = false;
+          p.jumpBufferTimer = 0;
           p.onGround = false;
           p.onPlatform = false;
           p.jumpsRemaining = Math.max(0, p.maxJumps - 1);

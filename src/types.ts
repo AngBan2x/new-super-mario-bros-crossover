@@ -385,6 +385,8 @@ export interface HeroEntity {
   aimX: number; // -1, 0, 1
   aimY: number; // -1 (up), 0, 1 (down)
   onGround: boolean;
+  /** Character.pressJmpBtn() while queued on a spring. */
+  springBoost?: boolean;
   inWater: boolean;
   /** Remaining 10s temporary water-level effect from the original Wing pickup. */
   wingTimer?: number;

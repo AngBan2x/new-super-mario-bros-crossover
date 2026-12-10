@@ -332,3 +332,10 @@ Remaining validation: compare exact frame-label availability and gravity timing 
 - The AS3 springBoost path can select boostSpringPwr (1000 for SpringRed, character-specific values for SpringGreen); the port has no corresponding character state yet, so that special boost remains explicitly unsupported.
 
 Validation note: the SWF timing/frame labels are confirmed against the supplied 1.2.03 asset. Verify that the active target build uses the same SpringObj timeline before claiming exact animation parity.
+#### Spring boost implementation (2026-12-10)
+
+- Character.pressJmpBtn() sets springBoost only when onSpring is true. The port now detects a fresh jump press while the player is queued during spring compression and remembers that boost until launch.
+- SpringRed boosted impulse is 1000 for every character.
+- SpringGreen boosted impulse follows the exact SpringGreen constructor class mapping: Mario/Luigi 2750; MegaMan/Bass 3000; Bill 2150; Link/Ryu 2750; Samus 1750; Simon 4250; Sophia 3500. Bass inherits MegaManBase.
+- Normal (non-boosted) launch remains 500. Horizontal velocity is restored from sprVX equivalent. Boost state and buffered jump are cleared on launch.
+- Regression coverage includes all ten playable character IDs across the applicable red/green boost values.
