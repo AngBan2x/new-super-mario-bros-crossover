@@ -220,3 +220,12 @@ Important: in AS3 the constructor stores stopFrame = "bushGreen" and registers t
 - No browser visual comparison has yet verified all animation frames against the original SWF at runtime.
 
 The implementation intentionally does not claim complete 1:1 scenery animation parity until those remaining lifecycle and visual checks are completed.
+
+
+### Entity rearm differences verified in AS3
+
+- LevObj.rearm() restores the Level/player references, re-registers custom timers, reattaches listeners, resumes timers, re-adds the object to the display list, and redraws it.
+- EnemySpawner.rearm() additionally sets its active flag to true; disarm() sets it false.
+- PiranhaGreen.rearm() explicitly returns the plant below its pipe (ny = inY), resets rise state/readiness and vertical velocity, and resets its wait timer.
+- Fly.rearm() invokes its landing routine when it was grounded.
+- The port currently restores cached entity objects and spawner timer values but has no generic timer/listener rearm layer and does not replay these type-specific reset hooks. In particular, cached piranha/fly state may differ from original on area re-entry. This is an explicit remaining parity gap, not silently treated as equivalent.

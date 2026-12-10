@@ -53,7 +53,9 @@ describe('area runtime cache', () => {
       charId: 'mario',
       settings: structuredClone(DEFAULT_SETTINGS),
     });
+    state.spawners.push({ kind: 'bulletStart', x: 320, y: 0, timer: 0.73 });
     const cached = captureAreaRuntime(state);
+    expect(cached.spawners[0]).toEqual({ kind: 'bulletStart', x: 320, y: 0, timer: 0.73 });
     expect(cached).not.toHaveProperty('projectiles');
     expect(cached).not.toHaveProperty('effects');
     expect(cached).not.toHaveProperty('player');
