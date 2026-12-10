@@ -163,12 +163,13 @@ export abstract class Enemy extends ActorBase {
     return false;
   }
 
-  /** Enemy.die: flips, hops away from Mario and falls through everything. */
+  /** Enemy.die: flips (mirrored about its feet, then lifted by its bitmap height), hops away from Mario and falls through everything. */
   die(world: World): void {
     if (this.state === 'die') return;
     this.state = 'die'; this.stompable = false;
     this.vx = world.playerX > this.x ? -ENEMY_DIE_BOOST_X : ENEMY_DIE_BOOST_X;
     this.vy = -ENEMY_DIE_BOOST_Y;
+    this.y -= BODY_HEIGHT; // `scaleY = -1; ny -= height`: the flipped sprite hangs from its origin, so it ends up above where it stood
     this.onGround = false; this.standingOn = null;
     this.updDirection();
   }

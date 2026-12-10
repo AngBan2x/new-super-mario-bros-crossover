@@ -9,3 +9,11 @@ Format: symptom, diagnosis, cause, fix, verification, files. Numbered L1, L2, ..
 - **Fix:** `Enemy.tickAnim` with its own counter on `World.time` (new; only advances while the world is not frozen); `Fireball` uses the camera edge (`World.viewLeft`) and half the clip width; without a camera (tests) it keeps the 540 px limit.
 - **Verification:** `tests/enemies.ts` (cases 10 and 11).
 - **Files:** `core/enemies.ts`, `core/actors.ts`, `core/world.ts`, `graphics/actorsView.ts`.
+
+## L2. Goomba position when it dies flipped (2026-12-10)
+- **Symptom (video `goomba_dsede_abajo.mp4`):** the Goomba hit from below flipped in place; it did not behave like the original.
+- **Check:** measuring the video, the walk cycle does match (frame change every ~6 frames at 60 fps = 100 ms).
+- **Cause:** `Enemy.die` does `scaleY = -1; ny -= height; y = ny`. With `scaleY = -1` the sprite is mirrored about its origin (the feet) and then lifted by its height (`height` = 48 px bitmap), so the flipped body ends up ~16 px **higher** than where it stood. I had approximated it by mirroring about the hit box centre (in place).
+- **Fix:** `Enemy.die` subtracts `BODY_HEIGHT` (48) from `y` and the view mirrors the sprite about the origin (`y - offY - h`). Score pop and `StarBurst` positions are computed before the shift, as in the original.
+- **Verification:** `tests/enemies.ts` case 9 (the dead Goomba jumps up 48 px at once).
+- **Files:** `core/enemies.ts`, `graphics/actorsView.ts`.

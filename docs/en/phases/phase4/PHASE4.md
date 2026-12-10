@@ -49,6 +49,6 @@ Order agreed on 2026-12-09 (each leaves the game playable, with tests and a log 
 
 ## 5. 4A implementation notes
 - Code: `core/enemies.ts` (`Enemy`, `Goomba`, `stepContacts`), `StarBurst` and `Fireball.hitEnemy` in `core/actors.ts`, `Mario.bounce`, `World.viewLeft/playerX`, `Game.stepContacts` call, enemy view in `graphics/actorsView.ts`. Tests: `tests/enemies.ts`.
-- Approximation: a dead enemy is flipped about the middle of its hit box so it stays in place (the original shifts by `height`, not verified visually).
+- Flipped death: `scaleY = -1; ny -= height` (see log L2).
 - Walk animation: 2 frames, per-enemy counter on the ANIM_SLOW timer (100 ms), on screen only (see L1).
 - Enemies near the halfway spawn (6 tiles) are removed on respawn there; the same removal after leaving a pipe (`leavePiranhas`) is pending for 4C.

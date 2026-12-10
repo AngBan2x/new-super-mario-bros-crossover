@@ -74,7 +74,7 @@ export class ActorsView {
     };
   }
 
-  /** An enemy: frame from the enemy, mirrored by its direction; a dead one is flipped upside down about the middle of its hit box. */
+  /** An enemy: frame from the enemy, mirrored by its direction; a dead one is mirrored about its origin (scaleY = -1). */
   private enemy(e: Enemy): View {
     const n = this.atlas.frameCount(e.clip);
     const sps = Array.from({ length: n }, (_, i) => this.atlas.sprite(e.clip, i));
@@ -89,7 +89,7 @@ export class ActorsView {
         const im = imgs[f], sp = sps[f]; if (!im || !sp) return;
         const flipY = en.state === 'die', flipX = en.facing < 0;
         const x = en.x + (flipX ? -(sp.offX + sp.w) : sp.offX);
-        const y = flipY ? en.y - en.h - sp.offY - sp.h : en.y + sp.offY;
+        const y = flipY ? en.y - sp.offY - sp.h : en.y + sp.offY; // flipped about the origin (scaleY = -1)
         im.setVisible(true).setFlip(flipX, flipY).setPosition(Math.round(x), Math.round(y));
       },
       destroy: () => { for (const i of imgs) i?.destroy(); },

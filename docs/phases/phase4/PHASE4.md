@@ -49,6 +49,6 @@ Orden acordado el 2026-12-09 (cada una deja el juego jugable, con pruebas y entr
 
 ## 5. Notas de implementacion de 4A
 - Codigo: `core/enemies.ts` (`Enemy`, `Goomba`, `stepContacts`), `StarBurst` y `Fireball.hitEnemy` en `core/actors.ts`, `Mario.bounce`, `World.viewLeft/playerX`, llamada `stepContacts` en `Game`, vista de enemigos en `graphics/actorsView.ts`. Pruebas: `tests/enemies.ts`.
-- Aproximacion: un enemigo muerto se voltea respecto al centro de su caja para quedar en su sitio (el original desplaza por `height`, no verificado visualmente).
+- Muerte volteada: `scaleY = -1; ny -= height` (ver L2 del log).
 - Animacion de caminar: 2 frames, contador propio por enemigo con el temporizador ANIM_SLOW (100 ms), solo en pantalla (ver L1).
 - Los enemigos a menos de 6 tiles del punto medio se eliminan al reaparecer ahi; la misma limpieza al salir de una tuberia (`leavePiranhas`) queda para 4C.

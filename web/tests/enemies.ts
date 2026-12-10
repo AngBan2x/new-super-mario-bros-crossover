@@ -83,12 +83,14 @@ ok(stompPoints(1, 100, true) === 400 && stompPoints(5, 100, true) === 800, 'two 
   ok(e.vy < 0 || e.y > 7 * TILE - 30, 'the dead Goomba hops');
   run(g, 3); ok(enemies(g).length === 0, 'the dead Goomba falls out of the level');
 }
-// 9. A Goomba standing on a bumped block dies (+100)
+// 9. A Goomba standing on a bumped block dies (+100), flipped and lifted by its bitmap height
 {
   const g = new Game(mkArea([[4, 5, 'brick'], [4, 4, 'enemyGoomba']]));
   const e = enemies(g)[0]!; e.vx = 0;
-  stand(g, 4 * TILE + 16); for (let i = 0; i < 40; i++) g.step(SIM_DT, { ...idle, jump: true });
+  stand(g, 4 * TILE + 16); let y0 = e.y;
+  for (let i = 0; i < 60 && e.state === 'walk'; i++) { y0 = e.y; g.step(SIM_DT, { ...idle, jump: true }); }
   ok(e.state === 'die' && g.state.score >= 100, 'bumping the block under a Goomba kills it');
+  ok(Math.abs((y0 - e.y) - 48) < 4, 'the flipped Goomba is lifted by its bitmap height (ny -= height)');
 }
 // 10. Each Goomba has its own animation counter: frozen off screen, ticking every 100 ms on screen, not in phase
 {
