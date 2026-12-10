@@ -10,7 +10,7 @@ import { updateEffects } from '../engine/effects';
 import { updateEnemiesAndHazards } from '../engine/enemies';
 import { captureInput, EMPTY_INPUT, InputSnapshot, isJustPressed } from '../engine/input';
 import { buildGameStateFromParsedLevel } from '../engine/levels';
-import { advanceSceneryAnimationClock } from '../engine/sceneryAnimation';
+import { advanceSceneryAnimationState } from '../engine/sceneryAnimation';
 import { advanceTitleCamera, resolveEffectiveAudioVolumes } from '../engine/menuState';
 import { spawnDebugPickup, updatePlayerPhysics } from '../engine/physics';
 import { renderGame } from '../engine/renderer';
@@ -66,7 +66,7 @@ interface GameCanvasProps {
 function stepTitleDemo(state: GameState, dt: number): void {
   const stepDt = Math.min(dt, 0.04);
   state.elapsedTime += stepDt;
-  advanceSceneryAnimationClock(state.sceneryAnimation, stepDt);
+  advanceSceneryAnimationState(state, stepDt);
 
   const p = state.player;
   p.invulnTimer = 1;
@@ -146,6 +146,9 @@ export default function GameCanvas({
 }: GameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stateRef = useRef<GameState | null>(null);
+  const sceneryAreaCacheRef = useRef(new Map<string, Pick<GameState, 'scenery' | 'tiles'>>());
+  const areaVisualCacheKey = (state: Pick<GameState, 'campaignId' | 'levelId' | 'areaId'>) =>
+    String(state.campaignId) + ':' + state.levelId + ':' + state.areaId;
   const keysPressedRef = useRef<Record<string, boolean>>({});
   const prevInputRef = useRef<InputSnapshot>(EMPTY_INPUT);
 
@@ -218,6 +221,9 @@ export default function GameCanvas({
 
     const prevState = stateRef.current;
     const isSameCampaignContinue = prevState && resetToken === 0 && prevState.campaignId === campaignId;
+    if (!isSameCampaignContinue || (prevState && prevState.levelId !== level.id)) {
+      sceneryAreaCacheRef.current.clear();
+    }
 
     const carryScore = isSameCampaignContinue ? prevState.score : (initialCarry?.score ?? 0);
     const carryCoins = isSameCampaignContinue ? prevState.coins : (initialCarry?.coins ?? 0);
@@ -246,6 +252,14 @@ export default function GameCanvas({
       sceneryWaveVariantCursor: isSameCampaignContinue ? prevState.nextSceneryWaveVariant : 'even',
     });
 
+    const cachedAreaVisuals = isSameCampaignContinue
+      ? sceneryAreaCacheRef.current.get(areaVisualCacheKey(built))
+      : undefined;
+    if (cachedAreaVisuals) {
+      built.scenery = cachedAreaVisuals.scenery;
+      built.tiles = cachedAreaVisuals.tiles;
+      built.nextSceneryWaveVariant = prevState!.nextSceneryWaveVariant;
+    }
     built.mode = modeRef.current;
     stateRef.current = built;
 
@@ -317,6 +331,12 @@ export default function GameCanvas({
                     callbacksRef.current.onWarpLevel(destAreaId);
                     return;
                   }
+                  if (!isPlaytestingEditor) {
+                    sceneryAreaCacheRef.current.set(areaVisualCacheKey(st), {
+                      scenery: st.scenery,
+                      tiles: st.tiles,
+                    });
+                  }
                   const nextState = buildGameStateFromParsedLevel({
                     campaignId,
                     level,
@@ -341,6 +361,16 @@ export default function GameCanvas({
                     isPlaytestingEditor,
                     sceneryWaveVariantCursor: st.nextSceneryWaveVariant,
                   });
+                  const cachedAreaVisuals = !isPlaytestingEditor
+                    ? sceneryAreaCacheRef.current.get(areaVisualCacheKey(nextState))
+                    : undefined;
+                  if (cachedAreaVisuals) {
+                    nextState.scenery = cachedAreaVisuals.scenery;
+                    nextState.tiles = cachedAreaVisuals.tiles;
+                    // Rebuilding an already visited area reuses its Scenery instances;
+                    // those constructors do not consume the static day-wave cursor again.
+                    nextState.nextSceneryWaveVariant = st.nextSceneryWaveVariant;
+                  }
                   nextState.checkpoint = st.checkpoint;
                   nextState.mode = 'playing';
                   stateRef.current = nextState;

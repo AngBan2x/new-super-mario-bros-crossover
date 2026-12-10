@@ -203,7 +203,7 @@ Important: in AS3 the constructor stores stopFrame = "bushGreen" and registers t
 - updateGameState() advances both streams before the hit-freeze early return. Thus gameplay freeze continues Scenery ticks, while the paused mode does not call the simulation and preserves both remaining delays.
 - The title-demo step and level-clear presentation also advance the shared clock while their update loops are active.
 - Pipe-area transitions, respawns, and Level rebuilds receive a fresh clock from buildGameStateFromParsedLevel(), matching the original Level timer teardown/start boundary.
-- The renderer now selects the flag, day/night/lava wave, and four green-bush variant frames from the shared tick counters rather than elapsedTime.
+- The renderer now selects the flag, day/night/lava waves from the 130 ms stream and four green-bush variant frames from the 280 ms stream, all through per-instance MovieClip frame state. Only instances in the active area receive timer ticks; cached inactive areas retain their frame.
 - Scenery.lastWaveStr is represented by nextSceneryWaveVariant in GameState. The row-major scenery build alternates wavesDayEven / wavesDayOdd; the cursor is carried through area transitions and respawns, matching the static AS3 cursor's persistence through Level reconstruction.
 
 ### Tests
@@ -215,8 +215,8 @@ Important: in AS3 the constructor stores stopFrame = "bushGreen" and registers t
 
 ### Known remaining parity gaps
 
-- AS3 Level.rebuildLevel() reuses prior-area Scenery instances and their MovieClip frame positions. The port still rebuilds area Scenery data and resets the newly built area's animation frame to the shared tick phase; it does not yet preserve per-instance frame positions while an area is inactive and later revisited.
-- Timer dispatch in Flash is event-driven and stored in dictionaries; the port advances a deterministic clock once per simulation update. Under normal 60 Hz operation this represents the shared cadence, but browser-tab throttling / dropped frames still needs direct parity validation.
+- AS3 Level.rebuildLevel() reuses prior-area Scenery instances and their MovieClip frame positions. The port now caches the active area's SceneryItem and tile arrays on pipe transitions and restores them when revisiting that area, retaining each animated instance's frame and the area's tile state. Per-instance frame counters advance only while that area is active; cached objects do not receive ticks. Other AS3 areaStatsArr collections (AnimatedObjects, Ground/platforms, enemy spawners, checkpoint metadata) are not yet preserved as live instances.
+- Timer dispatch in Flash is event-driven and stored in dictionaries; the port advances a deterministic clock once per simulation update and applies each emitted tick to active-area instances. Under normal 60 Hz operation this represents the shared cadence, but browser-tab throttling / dropped frames still needs direct parity validation.
 - No browser visual comparison has yet verified all animation frames against the original SWF at runtime.
 
 The implementation intentionally does not claim complete 1:1 scenery animation parity until those remaining lifecycle and visual checks are completed.

@@ -35,13 +35,8 @@ export function getFlagpoleFlagFrame(slowestTicks: number): number {
 }
 
 /** Resolves Scenery timeline frames using the shared Level timer tick counters. */
-export function getAnimatedSceneryFrame(
-  token: string,
-  slowestTicks: number,
-  superSlowestTicks: number
-): number | null {
-  const fastFrame = Math.max(0, Math.floor(slowestTicks));
-  const slowFrame = Math.max(0, Math.floor(superSlowestTicks));
+export function getAnimatedSceneryFrame(token: string, animationFrame: number): number | null {
+  const frame = Math.max(0, Math.floor(animationFrame));
 
   const bushStarts: Record<string, number> = {
     bushGreenLeft: 1,
@@ -49,7 +44,7 @@ export function getAnimatedSceneryFrame(
     bushGreenRight: 9,
     bushGreenSmall: 13,
   };
-  if (bushStarts[token] !== undefined) return bushStarts[token] + (slowFrame % 4);
+  if (bushStarts[token] !== undefined) return bushStarts[token] + (frame % 4);
 
   const waveStarts: Record<string, number> = {
     wavesDayOdd: 50,
@@ -57,7 +52,7 @@ export function getAnimatedSceneryFrame(
     wavesNight: 74,
     wavesLava: 66,
   };
-  if (waveStarts[token] !== undefined) return waveStarts[token] + (fastFrame % 8);
+  if (waveStarts[token] !== undefined) return waveStarts[token] + (frame % 8);
   return null;
 }
 
@@ -192,7 +187,9 @@ export function renderGame(
   // through the normal scenery pass; only its separately attached flag is here.
   if (state.flagpole) {
     const fp = state.flagpole;
-    const drewFlag = assets.drawClipFrame(ctx, 'Scenery', getFlagpoleFlagFrame(state.sceneryAnimation.slowestTicks), fp.x - TILE_SIZE, fp.flagY, env);
+    const flagScenery = state.scenery.find((item) => item.token === 'flag');
+    const flagFrame = flagScenery?.animationFrame ?? state.sceneryAnimation.slowestTicks;
+    const drewFlag = assets.drawClipFrame(ctx, 'Scenery', getFlagpoleFlagFrame(flagFrame), fp.x - TILE_SIZE, fp.flagY, env);
     if (!drewFlag) {
       ctx.fillStyle = '#EF4444';
       ctx.fillRect(fp.x - TILE_SIZE, fp.flagY, 24, 14);
@@ -246,7 +243,7 @@ export function renderGame(
       // AS3 Brick.startBounce() moves a bouncing brick/item block into
       // AFTER_GROUND_STG_DCT until it lands. Defer it to the matching pass.
       if ((tile.bumpOffset ?? 0) < 0) continue;
-      drawTile(ctx, tile, c, r, state.elapsedTime, env, state.sceneryAnimation);
+      drawTile(ctx, tile, c, r, state.elapsedTime, env);
     }
   }
 
@@ -258,7 +255,7 @@ export function renderGame(
       if (!tile || tile.kind === 'empty' || tile.broken || (tile.bumpOffset ?? 0) >= 0) continue;
       if (tile.hidden && !tile.revealed) continue;
       if (invisibleSkin && (tile.kind === 'ground' || tile.kind === 'brick')) continue;
-      drawTile(ctx, tile, c, r, state.elapsedTime, env, state.sceneryAnimation);
+      drawTile(ctx, tile, c, r, state.elapsedTime, env);
     }
   }
 
@@ -495,11 +492,7 @@ function drawSceneryItem(
         : t === 'standardPlatformStem'
           ? 'standardPlatformStemMid'
           : t;
-    const themeFrame = getAnimatedSceneryFrame(
-      themeLabel,
-      state.sceneryAnimation.slowestTicks,
-      state.sceneryAnimation.superSlowestTicks
-    );
+    const themeFrame = getAnimatedSceneryFrame(themeLabel, sc.animationFrame ?? 0);
     const drew = assets.drawClipFrame(ctx, 'SceneryTheme', themeFrame ?? themeLabel, sc.x, sc.y, {
       ...env,
       themeTileOffset: true,
@@ -524,11 +517,7 @@ function drawSceneryItem(
     wavesNight: 'wavesNight',
   };
   const label = clipLabelMap[t] || t;
-  const animatedFrame = getAnimatedSceneryFrame(
-    label,
-    state.sceneryAnimation.slowestTicks,
-    state.sceneryAnimation.superSlowestTicks
-  );
+  const animatedFrame = getAnimatedSceneryFrame(label, sc.animationFrame ?? 0);
   const drew = assets.drawClipFrame(ctx, 'Scenery', animatedFrame ?? label, sc.x, sc.y, env);
   if (drew) return;
 
@@ -560,8 +549,7 @@ function drawTile(
   col: number,
   row: number,
   elapsed: number,
-  env: DrawEnv,
-  sceneryAnimation: GameState['sceneryAnimation']
+  env: DrawEnv
 ): void {
   const x = col * TILE_SIZE;
   const y = row * TILE_SIZE + (tile.bumpOffset || 0);
@@ -569,11 +557,7 @@ function drawTile(
   const botY = y + TILE_SIZE;
 
   if (tile.kind === 'lava') {
-    const lavaFrame = getAnimatedSceneryFrame(
-      'wavesLava',
-      sceneryAnimation.slowestTicks,
-      sceneryAnimation.superSlowestTicks
-    );
+    const lavaFrame = getAnimatedSceneryFrame('wavesLava', tile.animationFrame ?? 0);
     const drew = assets.drawClipFrame(ctx, 'Scenery', lavaFrame ?? 'wavesLava', cx, botY, env);
     if (!drew) {
       ctx.fillStyle = '#DC2626';

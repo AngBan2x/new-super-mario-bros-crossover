@@ -243,6 +243,8 @@ export interface TileData {
   kind: TileKind;
   token: string;
   mods: TokenModifiers;
+  /** Current Scenery timeline step for animated lava tiles. */
+  animationFrame?: number;
   /** Auto-tile variant key matching SimpleGround / Brick / ItemBlock frames. */
   variant?: string;
   item?: string;
@@ -288,6 +290,8 @@ export interface SceneryItem {
   x: number;
   y: number;
   mods: TokenModifiers;
+  /** Current MovieClip timeline step retained while this area is inactive. */
+  animationFrame?: number;
 }
 
 export interface SpawnerZone {
