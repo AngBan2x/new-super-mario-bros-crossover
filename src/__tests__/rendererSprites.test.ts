@@ -5,23 +5,23 @@ import { getAnimatedSceneryFrame, getFlagpoleFlagFrame, getSophiaUpgradeIconFram
 
 describe('shared Scenery timeline frame selection', () => {
   it('animates each connected bush variant on the 280ms stream', () => {
-    expect(getAnimatedSceneryFrame('bushGreenLeft', 0, 0)).toBe(1);
-    expect(getAnimatedSceneryFrame('bushGreenLeft', 0, 1)).toBe(2);
-    expect(getAnimatedSceneryFrame('bushGreenMid', 0, 2)).toBe(7);
-    expect(getAnimatedSceneryFrame('bushGreenRight', 0, 3)).toBe(12);
-    expect(getAnimatedSceneryFrame('bushGreenSmall', 0, 4)).toBe(13);
+    expect(getAnimatedSceneryFrame('bushGreenLeft', 0)).toBe(1);
+    expect(getAnimatedSceneryFrame('bushGreenLeft', 1)).toBe(2);
+    expect(getAnimatedSceneryFrame('bushGreenMid', 2)).toBe(7);
+    expect(getAnimatedSceneryFrame('bushGreenRight', 3)).toBe(12);
+    expect(getAnimatedSceneryFrame('bushGreenSmall', 4)).toBe(13);
   });
 
   it('animates day, night and lava waves on the 130ms stream', () => {
-    expect(getAnimatedSceneryFrame('wavesDayOdd', 0, 0)).toBe(50);
-    expect(getAnimatedSceneryFrame('wavesDayEven', 1, 0)).toBe(59);
-    expect(getAnimatedSceneryFrame('wavesNight', 2, 0)).toBe(76);
-    expect(getAnimatedSceneryFrame('wavesLava', 3, 0)).toBe(69);
-    expect(getAnimatedSceneryFrame('wavesLava', 8, 0)).toBe(66);
+    expect(getAnimatedSceneryFrame('wavesDayOdd', 0)).toBe(50);
+    expect(getAnimatedSceneryFrame('wavesDayEven', 1)).toBe(59);
+    expect(getAnimatedSceneryFrame('wavesNight', 2)).toBe(76);
+    expect(getAnimatedSceneryFrame('wavesLava', 3)).toBe(69);
+    expect(getAnimatedSceneryFrame('wavesLava', 8)).toBe(66);
   });
 
   it('does not animate scenery without a verified timeline mapping', () => {
-    expect(getAnimatedSceneryFrame('treeSmallTop', 10, 10)).toBeNull();
+    expect(getAnimatedSceneryFrame('treeSmallTop', 10)).toBeNull();
   });
 });
 
