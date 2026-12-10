@@ -420,8 +420,9 @@ def get_display_obj_local_bounds(
         for st, sb in subs:
             if st == 28:
                 dl.pop(struct.unpack_from("<H", sb, 0)[0], None)
-            elif st == 26:
-                flags, d, ch, mat, _ = parse_place_object2(sb)
+            elif st in (26, 70):
+                parser = parse_place_object2 if st == 26 else parse_place_object3
+                flags, d, ch, mat, _ = parser(sb)
                 if (flags & 0x01) and not (flags & 0x02):
                     if d in dl and mat is not None:
                         dl[d]["mat"] = mat
@@ -482,6 +483,47 @@ def parse_place_object2(sb: bytes):
         end = sb.index(0, p)
         name = sb[p:end].decode("utf-8", errors="replace")
         p = end + 1
+    return flags, depth, ch, mat, name
+
+
+def parse_place_object3(sb: bytes):
+    """Read the display-list fields needed for bounds from a PlaceObject3 tag."""
+    flags = sb[0]
+    flags2 = sb[1]
+    depth = struct.unpack_from("<H", sb, 2)[0]
+    p = 4
+    ch = None
+    mat = None
+    name = None
+
+    if flags & 0x02:
+        ch = struct.unpack_from("<H", sb, p)[0]
+        p += 2
+    if (flags2 & 0x08) or ((flags2 & 0x10) and (flags & 0x02)):
+        end = sb.index(0, p)
+        p = end + 1
+    if flags & 0x04:
+        br = BitReader(sb, p)
+        mat = br.read_matrix()
+        p = br.bitpos >> 3
+    if flags & 0x08:
+        br = BitReader(sb, p)
+        has_add = br.read_bits(1)
+        has_mult = br.read_bits(1)
+        nb = br.read_bits(4)
+        if has_mult:
+            for _ in range(4):
+                br.read_sbits(nb)
+        if has_add:
+            for _ in range(4):
+                br.read_sbits(nb)
+        br.align()
+        p = br.bitpos >> 3
+    if flags & 0x10:
+        p += 2
+    if flags & 0x20:
+        end = sb.index(0, p)
+        name = sb[p:end].decode("utf-8", errors="replace")
     return flags, depth, ch, mat, name
 
 

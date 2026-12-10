@@ -85,7 +85,9 @@ La validación de manifiestos se incorporó a `extract_smbc_assets.py --check` m
 - Ausencia de ciclos en el grafo de subclips, para evitar recursión infinita del renderer.
 - Formato y valores finitos de UV, transformaciones y rectángulos de colisión.
 
-Sobre los manifiestos extraídos localmente: 189 clips, 2.302 frames y 2.881 capas directas; cero referencias de hoja/subclip ausentes, cero etiquetas fuera de rango, cero secuencias de frames discontinuas y cero geometrías/transformaciones no finitas y cero ciclos de subclips (profundidad maxima observada: 1). `--check` aprobó con esta validación adicional.
+Sobre los manifiestos extraídos localmente: 189 clips, 2.302 frames y 2.881 capas directas; cero referencias de hoja/subclip ausentes, cero etiquetas fuera de rango, cero secuencias de frames discontinuas, cero geometrías/transformaciones no finitas y cero ciclos de subclips (profundidad máxima observada: 1). `--check` aprobó con esta validación adicional.
+
+La resolución estática de límites de máscaras también contempla `PlaceObject3` (tag 70), además de `PlaceObject2` (tag 26), porque ambos pueden aparecer dentro de sprites anidados. Se añadieron pruebas sintéticas para la lectura de sus referencias y para la acumulación de límites. Al repetir la extracción real, los 68 UV fuera de los límites de las hojas base permanecieron sin cambios; por tanto, la ausencia de soporte para tag 70 no explica esos casos y no se presenta como su corrección.
 
 Esta validación estructural no declara válidos todos los límites UV contra cada hoja/skin; los casos fuera de límites descritos en la sección de auditoría visual siguen pendientes de comparación con el runtime Flash.
 

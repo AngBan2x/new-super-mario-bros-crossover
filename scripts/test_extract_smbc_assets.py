@@ -1,5 +1,10 @@
-﻿import unittest
-from scripts.extract_smbc_assets import validate_sprite_manifest
+﻿import struct
+import unittest
+from scripts.extract_smbc_assets import (
+    get_display_obj_local_bounds,
+    parse_place_object3,
+    validate_sprite_manifest,
+)
 
 def valid_data():
     sprites = {
@@ -66,6 +71,28 @@ class SpriteManifestValidationTests(unittest.TestCase):
         sprites, assets = valid_data()
         sprites["Parent"]["frames"][0]["hRect"] = [0, 0, -1, 4]
         self.assertTrue(any("hRect" in e for e in validate_sprite_manifest(sprites, assets)))
+
+class PlaceObject3BoundsTests(unittest.TestCase):
+    def test_parses_character_reference_and_depth(self):
+        body = bytes([0x02, 0x00]) + struct.pack("<HH", 3, 42)
+        flags, depth, character_id, matrix, name = parse_place_object3(body)
+        self.assertEqual((flags, depth, character_id, matrix, name), (0x02, 3, 42, None, None))
+
+    def test_bounds_include_place_object3_children(self):
+        # DefineShape with a tiny RECT: Nbits=2, x/y bounds 0..1 twip.
+        shape_body = struct.pack("<H", 10) + bytes([0x10, 0x88])
+        place_object3 = bytes([0x02, 0x00]) + struct.pack("<HH", 1, 10)
+        sprite_body = (
+            struct.pack("<HH", 20, 1)
+            + struct.pack("<H", (70 << 6) | len(place_object3)) + place_object3
+            + struct.pack("<H", 1 << 6)
+            + struct.pack("<H", 0)
+        )
+        tags_by_cid = {10: (2, shape_body), 20: (39, sprite_body)}
+        sprite_parsed = {20: (1, [(70, place_object3), (1, b"")])}
+        bounds = get_display_obj_local_bounds(20, tags_by_cid, sprite_parsed, {})
+        self.assertEqual(bounds, (0.0, 0.05, 0.0, 0.05))
+
 
 if __name__ == "__main__":
     unittest.main()
