@@ -339,3 +339,9 @@ Validation note: the SWF timing/frame labels are confirmed against the supplied 
 - SpringGreen boosted impulse follows the exact SpringGreen constructor class mapping: Mario/Luigi 2750; MegaMan/Bass 3000; Bill 2150; Link/Ryu 2750; Samus 1750; Simon 4250; Sophia 3500. Bass inherits MegaManBase.
 - Normal (non-boosted) launch remains 500. Horizontal velocity is restored from sprVX equivalent. Boost state and buffered jump are cleared on launch.
 - Regression coverage includes all ten playable character IDs across the applicable red/green boost values.
+#### Character-specific springLaunch hooks audited (2026-12-10)
+
+- Ryu overrides Character.springLaunch(): after the base hook, it exits damage state if needed and starts the flip unless the current state is ST_ATTACK. Ryu.startFlip() resets the existing FLIP_TMR when running, switches to FL_FLIP_START, assigns FLIP_ANIM_TMR as mainAnimTmr, and starts FLIP_TMR. The current port applies the impulse but does not yet reproduce this animation/timer state.
+- Simon overrides springLaunch(): after the base hook, it sets launchedFromGreenSpring only for SpringGreen and exits damage state if needed. Simon.landOnGround() clears that flag. While the game is in GS_PLAY, Simon.classicMode returns false while launchedFromGreenSpring is true, regardless of the configured _classicMode. The current port does not yet model this temporary character mode override.
+- The AS3 search found no other Character subclass springLaunch overrides beyond Ryu and Simon. The base Character.springLaunch() itself is empty.
+- These two character-specific effects remain explicit parity gaps; the spring impulse table and input-triggered boost are implemented and covered, but springLaunch is not yet fully 1:1.
