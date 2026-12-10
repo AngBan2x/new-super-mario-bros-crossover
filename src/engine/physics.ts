@@ -1405,17 +1405,18 @@ export function updatePlayerPhysics(
         soundManager.playSound('bridgeBreak');
       }
       state.bridgeCollapse.timer = 0.055;
+      const bowser = state.enemies.find((enemy) => enemy.kind === 'bowser' && enemy.state !== 'dead' && enemy.state !== 'squished');
+      if (bowser) {
+        bowser.bowserBridgeFrame = bowser.bowserBridgeFrame === 'fallStart' ? 'fallEnd' : 'fallStart';
+      }
       if (state.bridgeCollapse.tiles.length === 0) {
-        // Drop Bowser!
-        for (const en of state.enemies) {
-          if (en.kind === 'bowser' && en.state !== 'dead' && en.state !== 'squished') {
-            en.state = 'dead';
-            en.vy = 20;
-            en.gravityAffected = true;
-            en.stateTimer = 2.0;
-            soundManager.playSound('bowserFall');
-            spawnScoreEffect(state, en.x, en.y - 40, en.scoreValue);
-          }
+        if (bowser) {
+          bowser.bowserBridgePhase = 'falling';
+          bowser.bowserBridgeFrame = 'fallEnd';
+          bowser.gravityAffected = true;
+          bowser.vx = 0;
+          bowser.vy = 0;
+          soundManager.playSound('bowserFall');
         }
         state.bridgeCollapse = undefined;
       }
@@ -3053,6 +3054,16 @@ export function updatePlayerPhysics(
         }
       }
       state.bridgeCollapse = bridgeTiles.length > 0 ? { tiles: bridgeTiles, timer: 0.04 } : undefined;
+      if (bridgeTiles.length > 0) {
+        const bowser = state.enemies.find((enemy) => enemy.kind === 'bowser' && enemy.state !== 'dead' && enemy.state !== 'squished');
+        if (bowser) {
+          bowser.bowserBridgePhase = 'breaking';
+          bowser.bowserBridgeFrame = 'fallStart';
+          bowser.vx = 0;
+          bowser.vy = 0;
+          bowser.gravityAffected = false;
+        }
+      }
       p.vx = 0;
       p.vy = 0;
       p.goalState = { phase: 'bridge_break', timer: 0, flagY: 0 };

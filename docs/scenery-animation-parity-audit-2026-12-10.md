@@ -315,3 +315,11 @@ The audited mismatch is now corrected in the port:
 - Regression tests cover a fake-only bridge encounter and a mixed real/fake encounter where only the real Bowser is dropped.
 
 This narrows the remaining gap: the real Bowser's complete breakingBridge start/inc/end animation and gravity-release lifecycle is still represented by the port's simpler bridge-collapse/death transition. Bridge piece visual replacement and exact per-piece timer cadence also still require parity validation.
+#### Bowser bridge phases implemented (2026-12-10)
+
+- Axe activation now puts the registered real Bowser into a dedicated `breaking` phase: horizontal/vertical velocity are zeroed and gravity is disabled, matching `Bowser.breakBridgeStart()`.
+- Each bridge-piece timer tick alternates `fallStart` and `fallEnd`, matching `breakBridgeInc()` stop-frame alternation.
+- After the final bridge piece, Bowser enters a distinct `falling` phase, remains an active enemy, keeps horizontal velocity at zero, and gravity is re-enabled. The renderer holds the `fallEnd` pose; bridge completion no longer marks Bowser dead or awards a death score.
+- The dedicated phase bypasses ordinary Bowser AI and shooting while the bridge sequence/fall is active.
+
+Remaining validation: compare exact frame-label availability and gravity timing in browser assets; determine original off-screen cleanup/level-clear interaction. The implementation intentionally does not invent a death transition.

@@ -684,6 +684,20 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number): void {
     return;
   }
 
+  if (en.kind === 'bowser' && en.bowserBridgePhase) {
+    en.vx = 0;
+    if (en.bowserBridgePhase === 'falling') {
+      en.vy = Math.min(620, en.vy + 900 * dt);
+      en.y += en.vy * dt;
+      const footRow = Math.floor(en.y / TILE_SIZE);
+      const col = Math.floor(en.x / TILE_SIZE);
+      if (en.vy >= 0 && isSolidAt(state, col, footRow)) {
+        en.y = footRow * TILE_SIZE;
+        en.vy = 0;
+      }
+    }
+    return;
+  }
   if (en.kind === 'bowser' || en.kind === 'bowser_fake') {
     en.facing = p.x < en.x ? -1 : 1;
     en.x += Math.sin(en.animTimer * 1.3) * 48 * dt;

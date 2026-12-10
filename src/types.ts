@@ -607,6 +607,9 @@ export interface EnemyEntity {
   /** Fly.as grounded cycle and takeoff reference. */
   flyOnGround?: boolean;
   flyJumpStartY?: number;
+  /** Bowser axe bridge lifecycle; active enemies remain alive while falling. */
+  bowserBridgePhase?: 'breaking' | 'falling';
+  bowserBridgeFrame?: 'fallStart' | 'fallEnd';
   /** Bowser/SpikeTop/Piranha metadata */
   armored: boolean;
   fireImmune: boolean;

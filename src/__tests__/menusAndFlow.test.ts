@@ -205,7 +205,10 @@ describe('Bowser axe real-boss registration parity', () => {
       onLevelClear: () => {},
       onPlayerDeath: () => {},
     });
-    expect(bowser.state).toBe('dead');
+    expect(bowser.state).toBe('active');
+    expect(bowser.bowserBridgePhase).toBe('falling');
+    expect(bowser.gravityAffected).toBe(true);
+    expect(bowser.vx).toBe(0);
     expect(fake.state).toBe('active');
   });
 });

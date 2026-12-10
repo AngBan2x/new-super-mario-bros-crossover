@@ -810,7 +810,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, en: EnemyEntity, elapsed: numb
     label = Math.floor(elapsed * 8) % 3;
   } else if (en.kind === 'bowser') {
     clip = 'Bowser';
-    label = en.shootTimer < 0.25 ? 'breatheFire' : en.vy !== 0 ? 'jump' : f2 === 0 ? 'walkStart' : 'walkEnd';
+    label = en.bowserBridgePhase ? (en.bowserBridgeFrame ?? 'fallEnd') : en.shootTimer < 0.25 ? 'breatheFire' : en.vy !== 0 ? 'jump' : f2 === 0 ? 'walkStart' : 'walkEnd';
   } else if (en.kind === 'bowser_fake') {
     clip = 'BowserFake';
     label = en.shootTimer < 0.25 ? 'breatheFire' : f2 === 0 ? 'walkStart' : 'walkEnd';
