@@ -255,3 +255,17 @@ Other class-specific rearm behavior (notably Fly.landOnGround(), Bowser's level 
 - `Vine.rearm()` is only explicitly modeled for stage-start vines. Block-origin vines (`fromBox`) do not receive the hidden-player/auto-climb handoff; their cached growth and pickup state remain area-owned.
 
 AS3 source references inspected: `src/com/smbc/pickups/Vine.as`, `src/com/smbc/enemies/Fly.as`, `src/com/smbc/enemies/Bowser.as`, `src/com/smbc/ground/BowserBridge.as`, and base `src/com/smbc/main/LevObj.as`. These source files were read only and were not modified.
+
+#### Fly: grounded/airborne model audit (observed)
+
+The Fly gap is broader than a missing rearm reset. `Fly.as` defines a dedicated state machine:
+
+- `setStats()` sets `stompable = false`, attaches a one-shot 150 ms `jumpTimer`, uses gravity 560, and immediately calls `landOnGround()` when initially grounded.
+- `landOnGround()` sets horizontal velocity to zero, resets and starts the jump timer, and selects the stopped `stand` frame.
+- When that timer completes, `jumpTimerHandler()` calls `jump()` only if `onGround` is true. `jump()` faces the player, sets horizontal speed to `defaultWalkSpeed * 1.25`, vertical speed to -240, starts `flyStart`, records `jumpStartY`, stops the timer, and clears `onGround`.
+- While airborne and descending below `jumpStartY`, horizontal velocity is damped by `pow(0.1, dt)`. On landing, `groundBelow()` invokes `landOnGround()` except when the contacted ground is `SpringRed`. `checkFrame()` loops `flyStart` when the clip reaches the frame after `flyEnd` while airborne.
+- `rearm()` calls the base lifecycle and invokes `landOnGround()` only when grounded; `reattachLsrs()` restores the jump-timer completion listener.
+
+The current port does not represent this state machine: `makeEnemy('fly')` classifies Fly as a non-gravity flyer, gives it the generic initial horizontal velocity, and initializes the generic `jumpTimer`; `updateEnemyAI()` has no `fly` branch. `EnemyEntity` has no `onGround` or `jumpStartY` fields. The generic gravity/collision path therefore cannot faithfully express Fly's landing callback, SpringRed exception, or timer-gated jump cycle. Resetting `jumpTimer` or `vx` during area restore would be a speculative patch and could not reproduce `Fly.rearm()` semantics.
+
+**Decision:** do not add a Fly-specific rearm mutation yet. Implement and test the dedicated Fly movement/ground-contact/timer state machine first; then make its rearm hook call the same grounded landing transition as AS3. Preserve the existing stomp-immunity regression. Browser animation comparison is still required for `stand`, `flyStart`, and `flyEnd`.
