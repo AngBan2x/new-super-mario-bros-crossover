@@ -466,6 +466,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
         const stompImmune =
           !state.activeCheats?.everyoneCanStomp &&
           (en.kind.startsWith('piranha') ||
+            en.kind === 'fly' ||
             en.kind === 'spiny' ||
             en.kind === 'spiketop' ||
             en.kind === 'podoboo' ||
@@ -498,7 +499,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
               en.gravityAffected = true;
               en.vx = en.facing * 65;
               spawnScoreEffect(state, en.x, en.y - en.height, comboPts);
-            } else if (en.kind === 'goomba' || en.kind === 'crab' || en.kind === 'fly') {
+            } else if (en.kind === 'goomba' || en.kind === 'crab') {
               en.state = 'squished';
               en.stateTimer = 0.35;
               en.vx = 0;

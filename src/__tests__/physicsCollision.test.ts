@@ -1598,6 +1598,22 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(shell.vx).toBeLessThan(0);
   });
 
+  it('does not allow stomping Fly, whose original stompable flag is false', () => {
+    const state = createTestState('mario', 20, 15, 0);
+    const fly = makeEnemy('fly', 10 * TILE_SIZE, 14 * TILE_SIZE);
+    state.enemies.push(fly);
+    state.player.x = fly.x;
+    state.player.y = fly.y - fly.height + 10;
+    state.player.vy = 180;
+    state.player.onGround = false;
+
+    updateEnemiesAndHazards(state, 1 / 60);
+
+    expect(fly.state).toBe('active');
+    expect(state.player.dead).toBe(true);
+    expect(state.player.vy).toBe(-520);
+  });
+
   it('applies STOMP_PADDING=15 for downward stomps, AABB projectile collisions, and melee brick breaks', () => {
     const state = createTestState('mario', 20, 15, 0);
     const goomba = makeEnemy('goomba', 10 * TILE_SIZE, 14 * TILE_SIZE);
