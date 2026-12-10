@@ -97,12 +97,14 @@ describe('AS3 CustomMovieClip layer & subClip visibility parity', () => {
 
 
 describe('original flagpole scenery animation', () => {
-  it('alternates Scenery.flag and flagEnd every 130ms', () => {
-    expect(getFlagpoleFlagFrame(0)).toBe('flag');
-    expect(getFlagpoleFlagFrame(0.129)).toBe('flag');
-    expect(getFlagpoleFlagFrame(0.13)).toBe('flagEnd');
-    expect(getFlagpoleFlagFrame(0.259)).toBe('flagEnd');
-    expect(getFlagpoleFlagFrame(0.26)).toBe('flag');
+  it('plays all four Scenery.flag timeline frames at 130ms intervals', () => {
+    expect(getFlagpoleFlagFrame(0)).toBe(93); // SWF frame 94: flag
+    expect(getFlagpoleFlagFrame(0.129)).toBe(93);
+    expect(getFlagpoleFlagFrame(0.13)).toBe(94); // SWF frame 95
+    expect(getFlagpoleFlagFrame(0.26)).toBe(95); // SWF frame 96
+    expect(getFlagpoleFlagFrame(0.39)).toBe(96); // SWF frame 97: flagEnd
+    expect(getFlagpoleFlagFrame(0.519)).toBe(96);
+    expect(getFlagpoleFlagFrame(0.52)).toBe(93);
   });
 });
 

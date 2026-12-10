@@ -29,9 +29,9 @@ interface DrawEnv {
   gameBoyFilter: boolean;
 }
 
-/** Scenery.flag uses ANIM_SLOWEST_TMR (130ms) and alternates flag/flagEnd. */
-export function getFlagpoleFlagFrame(elapsedTime: number): 'flag' | 'flagEnd' {
-  return Math.floor(Math.max(0, elapsedTime) / 0.13) % 2 === 0 ? 'flag' : 'flagEnd';
+/** Scenery.flag advances through its four timeline frames every 130ms. */
+export function getFlagpoleFlagFrame(elapsedTime: number): number {
+  return 93 + (Math.floor(Math.max(0, elapsedTime) / 0.13) % 4);
 }
 
 const SOPHIA_UPGRADE_ICON_ORDER = [

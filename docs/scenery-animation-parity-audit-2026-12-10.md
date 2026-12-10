@@ -50,7 +50,7 @@ No basta con alternar por índice del array de renderizado. En AS3 la elección 
 |---|---|---|
 | Arbustos bushGreen* | Discrepancia confirmada; causa temporal identificada | Introducir un reloj de ticks compartidos compatible con freeze, o una representación equivalente fiel; probar límites de 280 ms. |
 | Ondas wavesDay | Discrepancia confirmada; semántica estática identificada | Modelar la secuencia de construcción de Scenery a nivel de sesión y asignar odd/even una sola vez al crear cada instancia. |
-| wavesNight, wavesLava, flag | Animación AS3 identificada; fuera del alcance de esta auditoría | Comparar sus frames y temporizadores con las implementaciones actuales en una pasada posterior. |
+| wavesNight, wavesLava | Animación AS3 identificada; fuera del alcance de esta auditoría | Comparar sus frames y temporizadores con las implementaciones actuales en una pasada posterior. |
 
 ### Validación pendiente
 
@@ -69,3 +69,8 @@ No basta con alternar por índice del array de renderizado. En AS3 la elección 
 - Port: src/engine/levels.ts (construcción de GameState.scenery).
 - Assets: public/assets/extracted/sprites-manifest.json (Scenery, SceneryTheme).
 
+## 4. Flagpole flag: correction applied
+
+The same clip review confirmed that Scenery.flag has four timeline frames, not two. In sprites-manifest.json, label flag starts at SWF frame 94 and flagEnd is SWF frame 97; frames 95 and 96 have no label of their own but contain distinct images. Scenery.animate() returns to label flag when it reaches flagEnd, so the complete cycle takes four ANIM_SLOWEST_TMR ticks (130 ms each).
+
+The port helper getFlagpoleFlagFrame() previously alternated between labels flag and flagEnd, skipping both intermediate frames. It now selects zero-based frame indices 93-96 at 130 ms intervals. The regression test checks all four frame boundaries and the loop at 520 ms. This corrects the clip's frame sequence; exact synchronization with the shared timer and freeze states still requires manual validation.
