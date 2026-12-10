@@ -8,6 +8,12 @@ export const SKY_COLOR_BY_SKIN: Readonly<Record<number, number>> = {
   0: 0x5c94fc, 3: 0x9cfcf0, 5: 0xa0b8f8, 7: 0x5c94fc, 8: 0x7c9cdc, 9: 0x3cbcfc, 11: 0x5c94fc, 14: 0x0000f8, 16: 0x5c94fc,
 };
 
+/**
+ * The loose-coin frames (CoinMc) of skins 0, 3 and 11 sit on their own opaque key colour in the map sheet (not the sky colour of the
+ * theme sheet), so they are cleared with that colour.
+ */
+export const COIN_KEY_BY_SKIN: Readonly<Record<number, number>> = { 0: 0x2038ec, 3: 0x008000, 11: 0x2038ec };
+
 export interface PixRect { x: number; y: number; w: number; h: number }
 interface Img { width: number; height: number; data: Uint8ClampedArray }
 
@@ -74,4 +80,18 @@ export function blockSkyColor(img: Img, rects: PixRect[], sky: number, ox: numbe
   let best = sky, n = 0;
   for (const [c, v] of votes) if (v > n) { best = c; n = v; }
   return best;
+}
+
+/** 1x sheet rects of the CoinMc frames drawn from `sheetId`. */
+export function coinRects(clips: Record<string, { frames: { layers: { sheet: number; srcX: number; srcY: number; w: number; h: number }[] }[] }>, sheetId: number): PixRect[] {
+  const c = clips['CoinMc'];
+  if (!c) return [];
+  const seen = new Set<string>(), out: PixRect[] = [];
+  for (const f of c.frames) for (const l of f.layers) {
+    if (l.sheet !== sheetId) continue;
+    const rc = { x: Math.round(l.srcX / 2), y: Math.round(l.srcY / 2), w: Math.round(Math.abs(l.w) / 2), h: Math.round(Math.abs(l.h) / 2) };
+    const k = `${rc.x},${rc.y}`;
+    if (!seen.has(k)) { seen.add(k); out.push(rc); }
+  }
+  return out;
 }

@@ -1,4 +1,4 @@
-import { SKY_COLOR_BY_SKIN, blockSkyColor, clearExteriorSky, skyRects } from '../graphics/skySheet.ts';
+import { COIN_KEY_BY_SKIN, SKY_COLOR_BY_SKIN, blockSkyColor, clearExteriorSky, coinRects, skyRects } from '../graphics/skySheet.ts';
 import { backgroundLayers } from '../graphics/backgrounds.ts';
 import { BackgroundView, textureKey } from '../graphics/backgroundView.ts';
 import Phaser from 'phaser';
@@ -260,6 +260,8 @@ export class PlayScene extends Phaser.Scene {
         const rects = skyRects((this.cache.json.get('atlas') as AtlasData).clips, SHEET_IDS[kind]);
         clearExteriorSky(img, rects.map((r) => ({ ...r, x: r.x + ox, y: r.y + oy })), blockSkyColor(img, rects, sky, ox, oy));
       }
+      const coinKey = COIN_KEY_BY_SKIN[this.skin];
+      if (kind === 'map' && coinKey !== undefined) clearExteriorSky(img, coinRects((this.cache.json.get('atlas') as AtlasData).clips, SHEET_IDS.map), coinKey);
       recolorSheet(img, pal, kind, g.set, g.theme, sh.dx / 2, sh.dy / 2);
       c.getContext('2d')!.putImageData(img, 0, 0);
       this.atlas.swapSheetSource(kind, c, { width: img.width, height: img.height, data: img.data });
