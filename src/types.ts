@@ -387,6 +387,10 @@ export interface HeroEntity {
   onGround: boolean;
   /** Character.pressJmpBtn() while queued on a spring. */
   springBoost?: boolean;
+  /** Ryu's 400ms FLIP_TMR started by springLaunch(). */
+  ryuSpringFlipTimer?: number;
+  /** Simon's temporary classicMode override after a green-spring launch. */
+  launchedFromGreenSpring?: boolean;
   inWater: boolean;
   /** Remaining 10s temporary water-level effect from the original Wing pickup. */
   wingTimer?: number;

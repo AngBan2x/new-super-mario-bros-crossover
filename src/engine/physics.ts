@@ -1334,6 +1334,9 @@ export function updatePlayerPhysics(
   const p = state.player;
   const meta = CHAR_META[p.type];
   const wasGrounded = p.onGround || p.onPlatform;
+  if ((p.ryuSpringFlipTimer ?? 0) > 0) {
+    p.ryuSpringFlipTimer = Math.max(0, (p.ryuSpringFlipTimer ?? 0) - dt);
+  }
   // Match Sophia.groundBelow(): a solid tile below a wall-attached chassis
   // releases any moving-platform support before resolving the vertical contact.
   let sophiaPlatformReleasedByGround = false;
@@ -1695,9 +1698,13 @@ export function updatePlayerPhysics(
   const movementAxis = sophiaGeometry?.vertical ? 'y' : 'x';
 
   // Facing & Aiming
+  const simonClassicAirborne = p.type === 'simon' &&
+    state.settingsSnapshot?.powerupMode === 'classic' &&
+    !p.launchedFromGreenSpring && !p.onGround && !p.onPlatform;
   const moveDir = p.goalState?.phase === 'walking'
     ? 1
-    : (directionalInput.right ? 1 : 0) - (directionalInput.left ? 1 : 0);
+    : simonClassicAirborne ? 0
+      : (directionalInput.right ? 1 : 0) - (directionalInput.left ? 1 : 0);
   if (p.type === 'sophia') {
     // Sophia.movePlayer() keeps reading held tangential input in ST_CLIMB;
     // only ST_WALL_TRANS suppresses these updates. Surface remapping has
@@ -1931,7 +1938,7 @@ export function updatePlayerPhysics(
           p.vx = updateSophiaTangentialVelocity(p.vx, directionalInput, groundedOnSurface, dt, maxSophiaSpeed, minimumTangentialSpeed);
         }
       }
-    } else if (p.slideTimer <= 0) {
+    } else if (p.slideTimer <= 0 && !simonClassicAirborne) {
       if (meta.acceleration !== undefined) {
         // Mario/Luigi use the original AS3 acceleration and exponential friction.
         const accelerating = moveDir !== 0 && !p.crouching;
@@ -2808,6 +2815,8 @@ export function updatePlayerPhysics(
               } as const)[p.type]
             : 500;
           p.vy = -springLaunchPower;
+          if (p.type === 'ryu' && p.attackTimer <= 0) p.ryuSpringFlipTimer = 0.4;
+          if (p.type === 'simon' && spr.kind === 'green') p.launchedFromGreenSpring = true;
           p.springBoost = false;
           p.jumpBufferTimer = 0;
           p.onGround = false;
@@ -3158,4 +3167,6 @@ export function updatePlayerPhysics(
   if (!detachedFromCeiling && !attachedToOppositeWall && !sophiaPlatformReleasedByGround) {
     evaluateSophiaSurfaceMovement(state, p, input);
   }
+  // Simon.classicMode returns to its configured value in landOnGround().
+  if (p.type === 'simon' && (p.onGround || p.onPlatform)) p.launchedFromGreenSpring = false;
 }

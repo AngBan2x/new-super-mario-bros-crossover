@@ -1086,7 +1086,11 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
     }
   } else if (p.type === 'ryu') {
     let label = 'standStart';
-    if (p.wallClinging) label = 'climbStop';
+    if ((p.ryuSpringFlipTimer ?? 0) > 0) {
+      // Ryu.startFlip(): FLIP_ANIM_TMR is AnimationTimers.ANIM_FAST_TMR (33.33ms).
+      const frame = Math.floor((0.4 - (p.ryuSpringFlipTimer ?? 0)) * 30) % 5;
+      label = ['flipStart', 'flip-2', 'flip-3', 'flip-4', 'flipEnd'][frame];
+    } else if (p.wallClinging) label = 'climbStop';
     else if (p.attackTimer > 0) {
       const step = p.attackTimer > 0.14 ? 'Start' : p.attackTimer > 0.06 ? '-2' : '-3';
       if (!p.onGround) {

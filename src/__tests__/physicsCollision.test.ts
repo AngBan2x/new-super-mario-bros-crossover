@@ -166,6 +166,49 @@ describe('SpringRed character queue lifecycle', () => {
       expect(spring.pendingPlayerVx).toBeUndefined();
     }
   });
+  it('starts Ryu spring flip for 400ms but does not override an active attack', () => {
+    const state = createTestState('ryu');
+    const spring: SpringEntity = {
+      id: 'ryu-spring', x: 160, y: 400, width: 28, height: 32,
+      kind: 'red', compressTimer: 0, pendingPlayerVx: 0, pendingPlayerX: 160,
+    };
+    state.springs.push(spring);
+    updateGameState(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+    expect(state.player.ryuSpringFlipTimer).toBeCloseTo(0.4);
+
+    const attacking = createTestState('ryu');
+    attacking.player.attackTimer = 0.2;
+    const attackSpring: SpringEntity = {
+      id: 'ryu-attack-spring', x: 160, y: 400, width: 28, height: 32,
+      kind: 'green', compressTimer: 0, pendingPlayerVx: 0, pendingPlayerX: 160,
+    };
+    attacking.springs.push(attackSpring);
+    updateGameState(attacking, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+    expect(attacking.player.ryuSpringFlipTimer).toBeUndefined();
+  });
+
+  it('enables Simon modern movement state after a green spring until landing', () => {
+    const state = createTestState('simon');
+    const spring: SpringEntity = {
+      id: 'simon-green-spring', x: 160, y: 400, width: 28, height: 32,
+      kind: 'green', compressTimer: 0, pendingPlayerVx: 0, pendingPlayerX: 160,
+    };
+    state.settingsSnapshot = { ...DEFAULT_SETTINGS, powerupMode: 'classic' };
+    state.springs.push(spring);
+    updateGameState(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+    expect(state.player.launchedFromGreenSpring).toBe(true);
+    const launchedVx = state.player.vx;
+    updateGameState(state, emptyInput({ left: true }), emptyInput(), 0.05, NOOP_CALLBACKS);
+    expect(state.player.vx).toBeLessThan(launchedVx);
+
+    state.player.y = (state.rows - 1) * TILE_SIZE;
+    state.player.vy = 200;
+    state.player.onGround = false;
+    updateGameState(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+    expect(state.player.onGround).toBe(true);
+    expect(state.player.launchedFromGreenSpring).toBe(false);
+  });
+
   it('lets Fly land on a spring as ordinary ground without activating the character queue', () => {
     const state = createTestState('mario');
     const spring: SpringEntity = {
