@@ -71,9 +71,9 @@ No basta con alternar por índice del array de renderizado. En AS3 la elección 
 
 ## 4. Flagpole flag: correction applied
 
-The same clip review confirmed that Scenery.flag has four timeline frames, not two. In sprites-manifest.json, label flag starts at SWF frame 94 and flagEnd is SWF frame 97; frames 95 and 96 have no label of their own but contain distinct images. Scenery.animate() returns to label flag when it reaches flagEnd, so the complete cycle takes four ANIM_SLOWEST_TMR ticks (130 ms each).
+The same clip review confirmed that Scenery.flag has four timeline frames, not two. In sprites-manifest.json, label flag is stored at zero-based manifest index 94 (the 95th SWF timeline frame), and flagEnd at index 97 (the 98th timeline frame); indices 95 and 96 have no label of their own but contain distinct images. Scenery.animate() returns to label flag when it reaches flagEnd, so the complete cycle takes four ANIM_SLOWEST_TMR ticks (130 ms each).
 
-The port helper getFlagpoleFlagFrame() previously alternated between labels flag and flagEnd, skipping both intermediate frames. It now selects zero-based frame indices 93-96 at 130 ms intervals. The regression test checks all four frame boundaries and the loop at 520 ms. This corrects the clip's frame sequence; exact synchronization with the shared timer and freeze states still requires manual validation.
+The port helper getFlagpoleFlagFrame() previously alternated between labels flag and flagEnd, skipping both intermediate frames. It now selects zero-based frame indices 94-97 at 130 ms intervals. The regression test checks all four frame boundaries and the loop at 520 ms. This corrects the clip's frame sequence; exact synchronization with the shared timer and freeze states still requires manual validation.
 
 
 ## 5. Construction order and session lifetime: further verified
@@ -99,3 +99,8 @@ The port helper getFlagpoleFlagFrame() previously alternated between labels flag
 ### Implementation decision
 
 No bush/wave timing patch is made in this pass. Evidence now defines the required architecture and call sites, but the current state model does not yet carry either the shared timer phase or the static Scenery construction cursor. Implementing a local elapsed-time approximation or render-time wave toggle would create a known false-parity result.
+
+
+### Flag index correction (2026-12-10)
+
+A follow-up check of `SpriteAssets.getFrame()` confirmed numeric inputs index `clip.frames` directly (zero-based), while label inputs are converted from 1-based frame numbers. The manifest stores `flag` at index 94 and `flagEnd` at index 97. The prior helper returned 93-96, one frame too early; it is corrected to return 94-97. Regression expectations now explicitly use the manifest's zero-based indices. This is a correction to the preceding flag fix, not a change to its 130 ms cadence.
