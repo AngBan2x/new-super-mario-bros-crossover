@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../data/catalog';
-import { buildGameStateFromParsedLevel } from '../engine/levels';
+import { buildGameStateFromParsedLevel, classifyBushScenery } from '../engine/levels';
 import {
   createBlankCustomLevelXml,
   getStoredCellColumn,
@@ -11,7 +11,7 @@ import {
   shouldSpawnWithModifiers,
   tokenToTileKind,
 } from '../engine/levelData';
-import { TileData } from '../types';
+import { SceneryItem, TileData } from '../types';
 
 describe('levelData XML parser & auto-tiler', () => {
   it('sanitizes bare && modifiers while keeping valid XML entities intact', () => {
@@ -203,5 +203,53 @@ describe('levelData XML parser & auto-tiler', () => {
     expect(tokenToTileKind('brick')).toBe('brick');
     expect(tokenToTileKind('wavesLava')).toBe('lava');
     expect(tokenToTileKind('enemyGoomba')).toBeNull();
+  });
+});
+
+describe('original Scenery bush auto-detection', () => {
+  const bush = (col: number, row = 0): SceneryItem => ({
+    token: 'bushGreen',
+    col,
+    row,
+    x: col * 32,
+    y: row * 32,
+    mods: {},
+  });
+
+  it('selects left, middle and right variants for a contiguous run', () => {
+    const scenery = [bush(0), bush(1), bush(2)];
+    classifyBushScenery(scenery);
+    expect(scenery.map((item) => item.token)).toEqual([
+      'bushGreenLeft',
+      'bushGreenMid',
+      'bushGreenRight',
+    ]);
+  });
+
+  it('uses the two-sided variants for a pair and the small variant for an isolated bush', () => {
+    const pair = [bush(0), bush(1)];
+    const isolated = [bush(4)];
+    classifyBushScenery(pair);
+    classifyBushScenery(isolated);
+    expect(pair.map((item) => item.token)).toEqual(['bushGreenLeft', 'bushGreenRight']);
+    expect(isolated[0].token).toBe('bushGreenSmall');
+  });
+
+  it('does not connect bushes across a missing tile or across separate row groups', () => {
+    const scenery = [bush(0), bush(2), bush(0, 1), bush(1, 1)];
+    classifyBushScenery(scenery);
+    expect(scenery.map((item) => item.token)).toEqual([
+      'bushGreenSmall',
+      'bushGreenSmall',
+      'bushGreenLeft',
+      'bushGreenRight',
+    ]);
+  });
+
+  it('keeps same-coordinate stacked scenery in one construction group', () => {
+    const stacked = [bush(0), { ...bush(0), token: 'treeSmallTop' }, bush(1)];
+    classifyBushScenery(stacked);
+    expect(stacked[0].token).toBe('bushGreenLeft');
+    expect(stacked[2].token).toBe('bushGreenRight');
   });
 });

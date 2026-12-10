@@ -304,6 +304,39 @@ function tokenToEnemyKind(token: string): EnemyKind | null {
   }
 }
 
+export function classifyBushScenery(scenery: SceneryItem[]): void {
+  const groups: SceneryItem[][] = [];
+
+  for (const item of scenery) {
+    const currentGroup = groups[groups.length - 1];
+    if (!currentGroup || currentGroup[0].x !== item.x || currentGroup[0].y !== item.y) {
+      groups.push([item]);
+    } else {
+      currentGroup.push(item);
+    }
+  }
+
+  const groupHasBushAt = (group: SceneryItem[] | undefined, x: number): boolean =>
+    group?.some((item) => item.token.includes('bushGreen') && item.x === x) ?? false;
+
+  for (let i = 0; i < groups.length; i++) {
+    const leftGroup = groups[i - 1];
+    const currentGroup = groups[i];
+    const rightGroup = groups[i + 1];
+
+    for (const item of currentGroup) {
+      if (item.token !== 'bushGreen') continue;
+
+      const hasLeft = groupHasBushAt(leftGroup, item.x - TILE_SIZE);
+      const hasRight = groupHasBushAt(rightGroup, item.x + TILE_SIZE);
+
+      item.token = hasLeft
+        ? hasRight ? 'bushGreenMid' : 'bushGreenRight'
+        : hasRight ? 'bushGreenLeft' : 'bushGreenSmall';
+    }
+  }
+}
+
 export function buildGameStateFromParsedLevel(params: {
   campaignId: CampaignId;
   level: ParsedLevel;
@@ -603,6 +636,8 @@ export function buildGameStateFromParsedLevel(params: {
       }
     }
   }
+
+  classifyBushScenery(scenery);
 
   // Rebuild the paired Pully geometry from the same ordered corner markers
   // used by Level.pullyCornerVec / Platform.getPartnerStep1() in the AS3 game.

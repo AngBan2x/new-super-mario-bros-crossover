@@ -117,7 +117,7 @@ The complete `Scenery.checkIfAnimated()` branch list and manifest labels confirm
 | `wavesNight` | 130 ms | 74?81 | `drawSceneryItem()` draws the `wavesNight` label, so it remains at its first frame. |
 | `flag` | 130 ms | 94?97 | Four-frame index sequence corrected in commit `9f31fa9`; shared-timer phase still not modeled. |
 | `bushGreenLeft`, `bushGreenMid`, `bushGreenRight` | 280 ms | `SceneryTheme` indices 1?4, 5?8, 9?12 | Renderer currently uses fixed labels and does not advance the four frames. |
-| `bushGreen` (reclassified by `Level.autoDetectScenery`) | 280 ms | `SceneryTheme` indices 1?4, 5?8, 9?12 or static small variant | Port maps it directly to `bushGreenSmall`, bypassing neighbor-based left/middle/right classification. |
+| bushGreen (reclassified by Level.autoDetectScenery) | 280 ms | SceneryTheme indices 1-4, 5-8, 9-12, or 13-16 for isolated small bushes | Neighbor-based variant classification is now implemented; all four variants still lack frame progression. |
 
 `Scenery.animate()` loops each of these clips by returning from its `*End` label to its start label. The day/night/lava sequences contain eight frames each; the green bush sequences contain four. All except the bush group use the 130 ms shared timer. These are confirmed differences, but implementation remains blocked on a faithful shared animation-timer/session model described above.
 ## 7. Shared timer lifecycle and Scenery freeze exception (2026-12-10)
@@ -179,3 +179,17 @@ Each call creates a fresh GameState and fresh scenery array. Unlike AS3 rebuildL
 - Preserve the static wave variant cursor across those builds within the same Flash-runtime-equivalent session.
 - Decide and test whether prior-area scenery instances need to carry their current animation frame into the new GameState; the AS3 source does preserve those instances through areaStatsArr.
 - Normal pause preserves remaining timer delay; freeze does not pause the Scenery timer stream.
+
+## 9. Bush neighbor classification ported (2026-12-10)
+
+The original Level.replaceScenery() groups Scenery objects by consecutive identical x/y coordinates, then calls autoDetectScenery() over the previous, current, and next coordinate groups. A bushGreen item becomes:
+- bushGreenMid when a matching bush exists at x - TILE_SIZE and x + TILE_SIZE;
+- bushGreenRight when only the left neighbor exists;
+- bushGreenLeft when only the right neighbor exists;
+- bushGreenSmall when neither neighbor exists.
+
+anyHasString() checks the previous/next group for a token whose stopFrame contains bushGreen and whose x exactly matches the expected coordinate. It does not compare y. The port now reproduces the ordered coordinate-group traversal and exact x checks in classifyBushScenery() after map scenery construction. This also preserves stacked scenery items at the same x/y as one group.
+
+Regression coverage was added for a three-piece run, a two-piece run, an isolated bush, a gap, row transitions, and stacked scenery. Targeted test command: bun run test -- --run src/__tests__/levelData.test.ts (13 tests passed).
+
+Important: in AS3 the constructor stores stopFrame = "bushGreen" and registers the 280 ms timer before replaceScenery() changes the displayed label with gotoAndStop(). Therefore even an isolated bush displayed as bushGreenSmall remains animated. The port's remaining bush gap is frame progression for all four variants (including small), not neighbor classification.
