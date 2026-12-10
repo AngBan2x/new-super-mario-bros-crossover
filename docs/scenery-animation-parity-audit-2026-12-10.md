@@ -104,3 +104,19 @@ No bush/wave timing patch is made in this pass. Evidence now defines the require
 ### Flag index correction (2026-12-10)
 
 A follow-up check of `SpriteAssets.getFrame()` confirmed numeric inputs index `clip.frames` directly (zero-based), while label inputs are converted from 1-based frame numbers. The manifest stores `flag` at index 94 and `flagEnd` at index 97. The prior helper returned 93-96, one frame too early; it is corrected to return 94-97. Regression expectations now explicitly use the manifest's zero-based indices. This is a correction to the preceding flag fix, not a change to its 130 ms cadence.
+
+
+## 6. Remaining animated scenery inventory
+
+The complete `Scenery.checkIfAnimated()` branch list and manifest labels confirm additional static-frame gaps:
+
+| Original stop frame | Original timer | Timeline range in manifest (zero-based indices) | Current port behavior |
+|---|---:|---:|---|
+| `wavesDayOdd` / `wavesDayEven` | 130 ms | 50?57 / 58?65 | `wavesDay` always maps to `wavesDayEven`; no frame progression. |
+| `wavesLava` | 130 ms | 66?73 | `drawTile()` draws the `wavesLava` label on every render, so it remains at its first frame. |
+| `wavesNight` | 130 ms | 74?81 | `drawSceneryItem()` draws the `wavesNight` label, so it remains at its first frame. |
+| `flag` | 130 ms | 94?97 | Four-frame index sequence corrected in commit `9f31fa9`; shared-timer phase still not modeled. |
+| `bushGreenLeft`, `bushGreenMid`, `bushGreenRight` | 280 ms | `SceneryTheme` indices 1?4, 5?8, 9?12 | Renderer currently uses fixed labels and does not advance the four frames. |
+| `bushGreen` (reclassified by `Level.autoDetectScenery`) | 280 ms | `SceneryTheme` indices 1?4, 5?8, 9?12 or static small variant | Port maps it directly to `bushGreenSmall`, bypassing neighbor-based left/middle/right classification. |
+
+`Scenery.animate()` loops each of these clips by returning from its `*End` label to its start label. The day/night/lava sequences contain eight frames each; the green bush sequences contain four. All except the bush group use the 130 ms shared timer. These are confirmed differences, but implementation remains blocked on a faithful shared animation-timer/session model described above.
