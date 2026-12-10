@@ -68,6 +68,16 @@ export function restoreAreaRuntime<T extends GameState>(
     enemy.y = enemy.baseY;
   }
 
+  // Fly.rearm() calls landOnGround() only when grounded. That transition
+  // stops horizontal motion, clears vertical motion, and restarts its 150ms
+  // one-shot jump timer; airborne flies retain their current trajectory.
+  for (const enemy of state.enemies) {
+    if (enemy.kind !== 'fly' || enemy.state !== 'active' || !enemy.flyOnGround) continue;
+    enemy.vx = 0;
+    enemy.vy = 0;
+    enemy.jumpTimer = 0.15;
+  }
+
   // Vine.rearm() restores the stage-start vine's player handoff. The port
   // models that handoff as a one-shot auto-climb when the vine is fully grown.
   const starterVines = state.vines.filter((vine) => vine.autoClimb);

@@ -527,8 +527,34 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
   }
 }
 
+/** Mirrors Fly.as updateStats()/jumpTimerHandler()/jump() movement decisions. */
+export function updateFlyBehavior(en: EnemyEntity, playerX: number, dt: number): void {
+  if (en.kind !== 'fly' || en.state !== 'active') return;
+  if (en.flyOnGround) {
+    en.vx = 0;
+    en.jumpTimer = Math.max(0, en.jumpTimer - dt);
+    if (en.jumpTimer <= 0) {
+      en.facing = playerX >= en.x ? 1 : -1;
+      en.vx = 65 * 1.25 * en.facing;
+      en.vy = -240;
+      en.flyJumpStartY = en.y;
+      en.flyOnGround = false;
+    }
+    return;
+  }
+
+  if (en.y > (en.flyJumpStartY ?? en.y)) {
+    en.vx *= Math.pow(0.1, dt);
+  }
+}
+
 function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number): void {
   const p = state.player;
+
+  if (en.kind === 'fly') {
+    // Keep flowing into the shared movement/collision path below.
+    updateFlyBehavior(en, p.x, dt);
+  }
 
   if (en.kind.startsWith('piranha')) {
     const cycle = en.animTimer % 3.2;
@@ -817,12 +843,20 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number): void {
     const col = Math.floor(en.x / TILE_SIZE);
     if (en.vy >= 0 && isSolidAt(state, col, footRow)) {
       en.y = footRow * TILE_SIZE;
+      if (en.flyOnGround !== undefined) {
+        en.vy = 0;
+        if (!en.flyOnGround) {
+          en.flyOnGround = true;
+          en.vx = 0;
+          en.jumpTimer = 0.15;
+        }
+      }
       if (en.kind === 'spiny' && en.stateTimer > 0) {
         en.stateTimer = 0;
         en.facing = p.x < en.x ? -1 : 1;
         en.vx = en.facing * 65;
       }
-      en.vy = en.kind === 'parakoopa_green' ? -360 : 0;
+      if (en.flyOnGround === undefined) en.vy = en.kind === 'parakoopa_green' ? -360 : 0;
     }
     if (en.y > state.worldHeight + 80) {
       en.state = 'dead';

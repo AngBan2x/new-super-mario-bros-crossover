@@ -604,6 +604,9 @@ export interface EnemyEntity {
   shellSpeed: number;
   shootTimer: number;
   jumpTimer: number;
+  /** Fly.as grounded cycle and takeoff reference. */
+  flyOnGround?: boolean;
+  flyJumpStartY?: number;
   /** Bowser/SpikeTop/Piranha metadata */
   armored: boolean;
   fireImmune: boolean;

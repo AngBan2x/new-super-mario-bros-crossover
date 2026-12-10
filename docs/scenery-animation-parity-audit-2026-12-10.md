@@ -269,3 +269,15 @@ The Fly gap is broader than a missing rearm reset. `Fly.as` defines a dedicated 
 The current port does not represent this state machine: `makeEnemy('fly')` classifies Fly as a non-gravity flyer, gives it the generic initial horizontal velocity, and initializes the generic `jumpTimer`; `updateEnemyAI()` has no `fly` branch. `EnemyEntity` has no `onGround` or `jumpStartY` fields. The generic gravity/collision path therefore cannot faithfully express Fly's landing callback, SpringRed exception, or timer-gated jump cycle. Resetting `jumpTimer` or `vx` during area restore would be a speculative patch and could not reproduce `Fly.rearm()` semantics.
 
 **Decision:** do not add a Fly-specific rearm mutation yet. Implement and test the dedicated Fly movement/ground-contact/timer state machine first; then make its rearm hook call the same grounded landing transition as AS3. Preserve the existing stomp-immunity regression. Browser animation comparison is still required for `stand`, `flyStart`, and `flyEnd`.
+
+
+#### Fly: first movement and area-rearm implementation
+
+Implemented in the web port (subject to browser parity validation):
+
+- Fly is now gravity-affected with the AS3 gravity value 560; the dedicated behavior uses the original 150ms grounded delay, 240 vertical takeoff impulse, `defaultWalkSpeed` 65 multiplied by 1.25 horizontal impulse, player-facing direction, and `pow(0.1, dt)` descent friction.
+- Ground contact switches the enemy to its `stand` clip label and starts the one-shot delay. Airborne animation continues to alternate `flyStart`/`flyEnd` using the existing renderer frame cadence.
+- `Fly.rearm()` semantics are represented for cached grounded instances: stop both velocity components and restart the 150ms delay. Airborne instances are intentionally left in flight.
+- Unit coverage verifies initialization, timer-gated takeoff, both facing directions, descent friction, and grounded area rearm.
+
+Remaining Fly parity work: verify actual Flash clip label/frame timing in-browser; model the `SpringRed` object handoff/launch (the current spring entity pipeline is player-focused, so the AS3 `groundBelow(SpringRed)` exception is not yet fully represented); verify collision edge cases and area re-entry in a live level. Do not treat Fly as fully 1:1 until these checks pass.

@@ -78,6 +78,30 @@ describe('area runtime cache', () => {
     expect(rebuilt.enemies[0].y).toBe(192);
   });
 
+  it('rearms grounded Fly enemies with a fresh 150ms takeoff delay', () => {
+    const level = makeTestLevel();
+    const state = buildGameStateFromParsedLevel({
+      campaignId: 'smb', level, areaId: 'a', charId: 'mario',
+      settings: structuredClone(DEFAULT_SETTINGS),
+    });
+    state.enemies = [{
+      ...state.enemies[0], kind: 'fly', flyOnGround: true, flyJumpStartY: 180,
+      x: 160, y: 192, vx: 81.25, vy: 0, jumpTimer: 0,
+    }];
+    const cached = captureAreaRuntime(state);
+    const rebuilt = buildGameStateFromParsedLevel({
+      campaignId: 'smb', level, areaId: 'a', charId: 'mario',
+      settings: structuredClone(DEFAULT_SETTINGS),
+    });
+
+    restoreAreaRuntime(rebuilt, cached);
+
+    expect(rebuilt.enemies[0].flyOnGround).toBe(true);
+    expect(rebuilt.enemies[0].vx).toBe(0);
+    expect(rebuilt.enemies[0].vy).toBe(0);
+    expect(rebuilt.enemies[0].jumpTimer).toBe(0.15);
+  });
+
   it('rearms stage-start vines and hides the new player until auto-climb begins', () => {
     const level = makeTestLevel();
     const state = buildGameStateFromParsedLevel({

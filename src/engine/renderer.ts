@@ -821,7 +821,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, en: EnemyEntity, elapsed: numb
       : f2 === 0 ? 'walkStart' : 'walkEnd';
   } else if (en.kind === 'fly') {
     clip = 'Fly';
-    label = f2 === 0 ? 'flyStart' : 'flyEnd';
+    label = en.flyOnGround ? 'stand' : f2 === 0 ? 'flyStart' : 'flyEnd';
   } else if (en.kind === 'fire_enemy') {
     clip = 'FireEnemy';
     label = Math.floor(en.animTimer * 8) % 4;
