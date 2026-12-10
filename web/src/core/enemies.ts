@@ -80,6 +80,9 @@ export abstract class Enemy extends ActorBase {
   active = true;
   /** Box at the start of the step (AnimatedObject.lh*). */
   last: Box;
+  /** Animation timer delay (ANIM_SLOW by default) and number of walk frames. */
+  protected animDelay: number = DEL.SLOW;
+  protected walkFrames = 2;
   protected squashLeft = 0;
   protected onGround = false;
   protected lastOnGround = false;
@@ -111,6 +114,7 @@ export abstract class Enemy extends ActorBase {
     }
     if (!this.active) return;
     this.last = this.box;
+    this.tickAnim(world, this.animDelay, this.walkFrames);
     this.walk(dt, world);
     if (this.y - BODY_HEIGHT > world.area.rows * TILE) this.removed = true; // dosBot
   }
@@ -199,8 +203,19 @@ export abstract class Enemy extends ActorBase {
     this.onStomped();
   }
   protected abstract onStomped(): void;
-  /** Frame of the clip to draw at `timeMs` of world time (the global animation timers of the original). */
-  abstract animFrame(timeMs: number): number;
+  /** Frame of the clip to draw. */
+  abstract animFrame(): number;
+  /**
+   * Each object has its own frame counter, advanced one frame every tick of its animation timer (Level.renderLsr: `animate`, then
+   * `checkFrame` wraps the cycle) but only while it is on screen, so enemies are not in phase with each other.
+   */
+  protected tickAnim(world: World, delayMs: number, frames: number): void {
+    const t = tickAt(world.time * 1000, delayMs);
+    if (this.lastTick >= 0 && t !== this.lastTick) this.walkFrame = (this.walkFrame + (t - this.lastTick)) % frames;
+    this.lastTick = t;
+  }
+  protected walkFrame = 0;
+  private lastTick = -1;
 
   /** Enemy.hitEnemy: turns around when it was heading into the other one. */
   protected hitSide(side: 'left' | 'right'): void {
@@ -242,8 +257,8 @@ export class Goomba extends Enemy {
     this.doubleStompable = true;
     this.updDirection();
   }
-  /** `walkStart` / `walkEnd` alternate with the default ANIM_SLOW timer (100 ms); `die` when stomped. */
-  animFrame(timeMs: number): number { return this.state === 'squashed' ? 2 : tickAt(timeMs, DEL.SLOW) % 2; }
+  /** `walkStart` / `walkEnd` alternate every ANIM_SLOW tick (100 ms) of this Goomba's own counter; `die` when stomped. */
+  animFrame(): number { return this.state === 'squashed' ? 2 : this.walkFrame; }
   /** Goomba.stomp: frame `die`, no more movement or hits, destroyed after 750 ms. */
   protected onStomped(): void { this.state = 'squashed'; this.squashLeft = GOOMBA_SQUASH_TIME; this.vx = 0; this.vy = 0; }
 }

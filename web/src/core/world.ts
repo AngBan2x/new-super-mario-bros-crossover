@@ -32,6 +32,8 @@ export class World {
   teleporters: Teleporter[] = [];
   /** The game awards the PULLY_FALL score here. */
   onPulleyBreak: ((x: number, y: number) => void) | null = null;
+  /** Seconds of simulated play in this area (the global animation timers tick on it; it does not advance while the world is frozen). */
+  time = 0;
   /** Left edge of the camera (the scene sets it every frame); null = everything counts as on screen (tests). Enemies only update near the screen. */
   viewLeft: number | null = null;
   /** Mario's x, for enemies that fly away from him when they die. */
@@ -158,6 +160,7 @@ export class World {
 
   /** Fixed-step update of dynamic entities and actors, and purge of the dead ones. */
   update(dt: number): void {
+    this.time += dt;
     let deadE = false;
     for (const e of this.entities) {
       if (e.removed) { deadE = true; continue; }

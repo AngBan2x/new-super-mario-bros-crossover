@@ -150,7 +150,10 @@ const FIREBALL_FLY_FRAMES = 5; // frames start..end
 const FIREBALL_LAST_FRAME = 9; // 'destroy' label: the actor disappears when it is reached
 /** MAX_FIREBALLS_ON_SCREEN: exploding fireballs still count until they vanish. */
 export const MAX_FIREBALLS = 2;
-/** Fireballs vanish after travelling about one screen from where they were shot (they are removed once off-screen). */
+/** Bitmap size of MarioFireBallMc; the original removes the fireball when all of it is off screen. */
+const FIREBALL_CLIP_W = 68, FIREBALL_CLIP_H = 48;
+const SCREEN_W = 512;
+/** Without a camera (tests) fireballs vanish after travelling about one screen. */
 const FIREBALL_MAX_TRAVEL = 540;
 
 export class Fireball extends ActorBase {
@@ -204,7 +207,11 @@ export class Fireball extends ActorBase {
       if (this.vy > 0) { this.y = Math.floor((this.y + FIREBALL_HALF) / TILE) * TILE - FIREBALL_HALF; this.vy = -FIREBALL_BOUNCE; } // lands: bounces
       else { this.blowUp(); return; } // ceiling: explodes
     }
-    if (Math.abs(this.x - this.x0) > FIREBALL_MAX_TRAVEL || this.y > (world.area.rows + 2) * TILE) this.removed = true;
+    // Projectile.checkDosSides: destroyed once its whole clip (68x48) is outside the screen.
+    const left = world.viewLeft;
+    const offScreen = left === null ? Math.abs(this.x - this.x0) > FIREBALL_MAX_TRAVEL
+      : this.x + FIREBALL_CLIP_W / 2 < left || this.x - FIREBALL_CLIP_W / 2 > left + SCREEN_W;
+    if (offScreen || this.y - FIREBALL_CLIP_H / 2 > world.area.rows * TILE || this.y + FIREBALL_CLIP_H / 2 < 0) this.removed = true;
   }
 }
 

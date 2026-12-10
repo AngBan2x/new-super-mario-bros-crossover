@@ -90,4 +90,27 @@ ok(stompPoints(1, 100, true) === 400 && stompPoints(5, 100, true) === 800, 'two 
   stand(g, 4 * TILE + 16); for (let i = 0; i < 40; i++) g.step(SIM_DT, { ...idle, jump: true });
   ok(e.state === 'die' && g.state.score >= 100, 'bumping the block under a Goomba kills it');
 }
+// 10. Each Goomba has its own animation counter: frozen off screen, ticking every 100 ms on screen, not in phase
+{
+  const g = new Game(mkArea([goomba(8), goomba(10)]));
+  const [a, b] = enemies(g) as [Enemy, Enemy];
+  g.world.viewLeft = 0; a.vx = b.vx = 0; // keep them in place; only the frame counter matters
+  const seen = new Set<number>(); for (let i = 0; i < 60; i++) { g.step(SIM_DT, idle); seen.add(a.animFrame()); }
+  ok(seen.has(0) && seen.has(1) && !seen.has(2), 'walk cycle alternates between the two walk frames');
+  g.world.viewLeft = -2000; const f = b.animFrame(); run(g, 0.5);
+  ok(b.animFrame() === f, 'the counter does not advance while the Goomba is off screen');
+  g.world.viewLeft = 0; const seen2 = new Set<number>(); for (let i = 0; i < 30; i++) { g.step(SIM_DT, idle); seen2.add(b.animFrame()); }
+  ok(seen2.size === 2, 'back on screen it keeps cycling');
+}
+// 11. Fireballs live until their whole clip (68 px wide) is off the screen
+{
+  const g = new Game(mkArea([]));
+  g.world.viewLeft = 0; stand(g, 8 * TILE, true); g.mario.fire = true;
+  const fbs = () => g.world.actors.filter((a) => a.type === 'fireball');
+  g.step(SIM_DT, { ...idle, run: true }); g.step(SIM_DT, idle);
+  const fb = fbs()[0]!; fb.x = 512 + 20; fb.y = 100; fb.vy = 0; g.step(SIM_DT, idle);
+  ok(!fb.removed, 'a fireball partly on screen at the right edge is still alive');
+  fb.x = 512 + 36; g.step(SIM_DT, idle);
+  ok(fb.removed, 'once all of it is past the right edge it is removed');
+}
 done();

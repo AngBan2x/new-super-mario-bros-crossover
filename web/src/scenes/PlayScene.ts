@@ -506,7 +506,7 @@ export class PlayScene extends Phaser.Scene {
     if (!m.freezesWorld) this.worldTime += delta;
     this.view.update(this.worldTime);
     this.view.syncBlocks(this.worldTime);
-    this.actorsView.sync(this.world, this.worldTime);
+    this.actorsView.sync(this.world);
     // Como en el original, la camara solo avanza hacia la derecha.
     this.cameraX = Math.max(this.cameraX, Math.min(m.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W));
     this.cameras.main.scrollX = Math.round(Math.max(0, this.cameraX)); // entero: ver marioSprite (frames vecinos en el atlas)

@@ -17,13 +17,10 @@ interface View { show(a: Actor): void; destroy(): void }
 export class ActorsView {
   private views = new Map<number, View>();
   private seen = new Set<number>();
-  private timeMs = 0;
 
   constructor(private scene: Phaser.Scene, private atlas: Atlas) {}
 
-  /** `timeMs` = world time (the global animation timers of the original). */
-  sync(world: World, timeMs = 0): void {
-    this.timeMs = timeMs;
+  sync(world: World): void {
     this.seen.clear();
     for (const a of [...world.platforms, ...world.springs, ...world.actors]) {
       if (a.removed) continue;
@@ -86,7 +83,7 @@ export class ActorsView {
     return {
       show: (act) => {
         const en = act as Enemy;
-        let f = en.animFrame(this.timeMs);
+        let f = en.animFrame();
         if (!imgs[f]) f = Math.max(0, shown);
         if (f !== shown) { imgs[shown]?.setVisible(false); shown = f; }
         const im = imgs[f], sp = sps[f]; if (!im || !sp) return;
