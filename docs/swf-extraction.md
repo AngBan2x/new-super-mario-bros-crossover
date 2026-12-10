@@ -88,3 +88,24 @@ La validación de manifiestos se incorporó a `extract_smbc_assets.py --check` m
 Sobre los manifiestos extraídos localmente: 189 clips, 2.302 frames y 2.881 capas directas; cero referencias de hoja/subclip ausentes, cero etiquetas fuera de rango, cero secuencias de frames discontinuas y cero geometrías/transformaciones no finitas. `--check` aprobó con esta validación adicional.
 
 Esta validación estructural no declara válidos todos los límites UV contra cada hoja/skin; los casos fuera de límites descritos en la sección de auditoría visual siguen pendientes de comparación con el runtime Flash.
+
+
+### Clasificación de los UV fuera de límites
+
+La inspección de los frames afectados permite acotar el riesgo, aunque no autoriza a corregir sus coordenadas automáticamente:
+
+- `Bowser` frames 27–28 aparecen después de la etiqueta final `die_8` (frame 26); `BowserFake` frames 16–17 aparecen después de `die` (frame 15). Son frames finales sin etiqueta de animación.
+- Los 8 frames de `BlackMageSpell` fuera de hoja corresponden a las secuencias `fireStart`–`fireEnd` e `iceStart`–`iceEnd`. La clase AS3 `BlackMage` los invoca, pero la selección de subclase de `WarriorOfLight` está comentada en `pressSpcBtn` y el registro `BlackMageSpellMaster` también está comentado. No aparecen referencias literales a BlackMage en los XML de las tres campañas extraídas. Se clasifican como ruta aparentemente inactiva en esta compilación, no como defecto confirmado del renderer.
+- Las etiquetas de `Scenery` fuera de hoja (castillos, nubes, colinas, poleas y textos de warp zone) están definidas en `LevelDataTranscoder`, pero no aparecen literalmente en los XML extraídos de SMB, Lost Levels o Special. Pueden pertenecer a niveles personalizados/editor u otros modos; no se descarta que sean relevantes fuera de las campañas incluidas.
+- Los cinco UV de `SceneryTheme` requieren evaluar la hoja de tema elegida y el offset del tema; no se marcan como defectos.
+
+### Smoke test de navegador local
+
+Se ejecutó Vite en la copia local y se abrió el juego con Microsoft Edge headless mediante DevTools Protocol:
+
+- Viewports probados: 1280×720 y 1280×900. La transición del menú necesita terminar antes de evaluar su encaje; tras la transición, el panel completo queda visible en ambos tamaños.
+- Flujo: título → menú principal → nueva partida → selección de personaje → nivel.
+- Sophia III en World 1-1: HUD y escena visibles; ArrowRight mueve el vehículo, KeyX ejecuta el salto y KeyZ dispara un proyectil visible.
+- Mario en World 1-4: carga la escena de castillo y el HUD de Bowser (8/8); movimiento y salto funcionan en el primer tramo.
+
+Este smoke test confirma carga, renderizado básico y entrada de teclado en navegador. No valida audio, todas las animaciones, colisiones exhaustivas ni paridad 1:1. Las capturas de diagnóstico se guardaron únicamente en la carpeta temporal de Windows y no se añadieron al repositorio.
