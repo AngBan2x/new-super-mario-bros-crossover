@@ -132,3 +132,8 @@ Same format as `PHASE2_LOG.md`. User observations (Brave, Windows) from 2026-12-
 - **Walls:** `groundOnSide` puts the mushroom against the wall (`nx = g.hRht + hWidth/2`) and `touchedWall` prevents turning twice in one frame; the port turned without adjusting the position.
 - **Platforms:** the mushroom tests `HT_PLATFORM`: it lands on moving platforms and rides them (it used to fall through).
 - **Pulleys:** reviewed against `Platform.as` (`setCharOnPlat`, `updatePully`, `movePartner`, `pullyFall`): acceleration 200, cap 275, friction `0.0006^dt` with a 20 threshold, fall 500 / 350, `yMin`/`yMax`/`yMid` and the rope snapping at the bottom all match; in every SMB1 level the two corners of each pair are at the same height, so the shared `yMin`/`yMax` equal each platform's own. Only difference: the original moves the pulley in the same frame Mario lands and the port in the next one (1/60 s). No changes.
+
+## L24. Transparency of loose coins (2026-12-09)
+- **Symptom:** in skins 0, 3 and 11 the map coins (`CoinMc`) showed a coloured box behind them (screenshot of skin 4/16 [3], ICE theme).
+- **Cause:** in the map sheet those four frames sit on their own opaque key colour (`2038ec` in skins 0 and 11, `008000` in skin 3), different from the theme sheet's sky, so `clearExteriorSky` with the skin's sky left them alone. A sweep over all skins and sheets confirms `CoinMc` is the only sprite with another key colour (the other skins already ship them transparent).
+- **Fix:** `COIN_KEY_BY_SKIN` and `coinRects` (`graphics/skySheet.ts`); `PlayScene.applyGroup` clears those frames with their key colour before recolouring the map sheet. `tests/skySheet.ts`.

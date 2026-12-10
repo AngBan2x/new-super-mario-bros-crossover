@@ -133,3 +133,8 @@ Mismo formato que `PHASE2_LOG.md`. Observaciones del usuario (Brave, Windows) de
 - **Paredes:** `groundOnSide` coloca el hongo contra el muro (`nx = g.hRht + hWidth/2`) y `touchedWall` evita invertir dos veces en un frame; el port invertia sin ajustar la posicion.
 - **Plataformas:** el hongo prueba `HT_PLATFORM`: aterriza en plataformas moviles y viaja con ellas (antes las atravesaba).
 - **Poleas:** revisadas contra `Platform.as` (`setCharOnPlat`, `updatePully`, `movePartner`, `pullyFall`): aceleracion 200, tope 275, friccion `0.0006^dt` con umbral 20, caida 500 / 350, `yMin`/`yMax`/`yMid` y el corte de cuerda al estar en el fondo coinciden; en todos los niveles de SMB1 las dos esquinas de cada par estan a la misma altura, por lo que `yMin`/`yMax` compartidos equivalen a los de cada plataforma. Unica diferencia: el original mueve la polea en el mismo frame en que Mario aterriza y el port al siguiente (1/60 s). Sin cambios.
+
+## L24. Transparencia de las monedas sueltas (2026-12-09)
+- **Sintoma:** en las skins 0, 3 y 11 las monedas del mapa (`CoinMc`) se veian con un recuadro de color (captura de la skin 4/16 [3], tema ICE).
+- **Causa:** en la hoja de mapa esos cuatro frames estan sobre su propio color clave opaco (`2038ec` en skins 0 y 11, `008000` en la 3), distinto del cielo de la hoja de tema, asi que `clearExteriorSky` con el cielo de la skin no los tocaba. Un barrido de todas las skins y hojas confirma que `CoinMc` es el unico sprite con otro color clave (las demas skins ya los traen transparentes).
+- **Solucion:** `COIN_KEY_BY_SKIN` y `coinRects` (`graphics/skySheet.ts`); `PlayScene.applyGroup` limpia esos frames con su color clave antes de recolorear la hoja de mapa. `tests/skySheet.ts`.

@@ -51,6 +51,9 @@ Documentacion de la Fase 1: [`PHASE1.md`](../phases/phase1/PHASE1.md). Plan de l
 ## Estado de la Fase 3
 **Cerrada (2026-12-04), con diferidos.** Hechas 3A (entidades), 3B (bloques/ladrillos y sus animaciones), 3C (estado, reloj, vidas, HUD), 3D (hongo/1UP/flor), 3E (bandera, castillo, tiempo a puntos), 3F.1-3F.2 (tuberias y cambio de area), 3G (punto medio, dificultad, teleporters), 3I.1 (tema por area) y 3H.1 (plataformas moviles, poleas, resortes: `core/platforms.ts`; teleporters: `core/teleporters.ts`). Diferidos: enredaderas 3F.3 y canones 3H.2 -> Fase 4; fondos con parallax 3I.2 -> Fase 7; fuegos artificiales 3E.3. Detalle en [`PHASE3.md`](../phases/phase3/PHASE3.md) y problemas en [`PHASE3_LOG.md`](../phases/phase3/PHASE3_LOG.md).
 
+## Estado de la Fase 4
+**En curso (2026-12-09).** Plan y hallazgos en [`PHASE4.md`](../phases/phase4/PHASE4.md); problemas en [`PHASE4_LOG.md`](../phases/phase4/PHASE4_LOG.md). Empieza por 4A (base `Enemy` y Goomba: `core/enemies.ts`).
+
 ## Fases siguientes (a discutir)
 3. **Objetos de nivel** (plan acordado en [`PHASE3.md`](../phases/phase3/PHASE3.md)): bloques de item y ladrillos (golpe desde abajo), monedas, tuberias/transporte entre areas, banderas, plataformas moviles, **checkpoints** (campo `LOCKED_CP` del XML; hecho en 3G.1).
 4. **Enemigos y pickups**: IA de enemigos, pisotones, hongo/flor/estrella, proyectiles, dano y muerte.

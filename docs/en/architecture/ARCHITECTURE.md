@@ -51,6 +51,9 @@ Phase 1 documentation: [`PHASE1.md`](../phases/phase1/PHASE1.md). Phase 3 plan: 
 ## Phase 3 status
 **Closed (2026-12-04), with deferred items.** Done: 3A (entities), 3B (blocks/bricks and their animations), 3C (state, clock, lives, HUD), 3D (mushroom/1UP/flower), 3E (flag, castle, time to points), 3F.1-3F.2 (pipes and area change), 3G (halfway point, difficulty, teleporters), 3I.1 (per-area theme) and 3H.1 (moving platforms, pulleys, springs: `core/platforms.ts`; teleporters: `core/teleporters.ts`). Deferred: vines 3F.3 and cannons 3H.2 -> Phase 4; parallax backgrounds 3I.2 -> Phase 7; fireworks 3E.3. Detail in [`PHASE3.md`](../phases/phase3/PHASE3.md) and problems in [`PHASE3_LOG.md`](../phases/phase3/PHASE3_LOG.md).
 
+## Phase 4 status
+**In progress (2026-12-09).** Plan and findings in [`PHASE4.md`](../phases/phase4/PHASE4.md); problems in [`PHASE4_LOG.md`](../phases/phase4/PHASE4_LOG.md). Starts with 4A (`Enemy` base and Goomba: `core/enemies.ts`).
+
 ## Next phases (to be discussed)
 3. **Level objects** (plan agreed in [`PHASE3.md`](../phases/phase3/PHASE3.md)): item blocks and bricks (hit from below), coins, pipes/transport between areas, flags, moving platforms, **checkpoints** (XML `LOCKED_CP` field; done in 3G.1).
 4. **Enemies and pickups**: enemy AI, stomps, mushroom/flower/star, projectiles, damage and death.

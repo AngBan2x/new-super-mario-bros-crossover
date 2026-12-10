@@ -1,0 +1,48 @@
+# Fase 4: enemigos, proyectiles y pickups restantes
+
+**Estado: en curso (iniciada 2026-12-09).** Objetivo: port 1:1 de la IA y las interacciones del original (`src/com/smbc/enemies`, `projectiles`, `pickups`, `HitTester`). Los problemas encontrados al probar se registran en [`PHASE4_LOG.md`](PHASE4_LOG.md).
+
+## 1. Punto de partida
+- Mario completo (fisica, crecer, encoger, morir); bloques, tuberias, plataformas, banderas y pickups basicos (hongo, 1UP, flor) funcionan (Fase 3). Las bolas de fuego de Mario existen pero no danan a nada.
+- Los objetos `enemy*` de los niveles se dibujan como nada: no hay entidades enemigas.
+- Hoja de enemigos (`BmdInfo_Enemy000.png`, hoja 93 del atlas) y cajas `hit` por frame ya extraidas.
+
+## 2. Hallazgos del original que condicionan el diseno (fuente AS3)
+
+**Inventario en los niveles SMB (conteo de celdas):** Goomba 143, PiranhaGreen 111, KoopaGreen 70, WingedKoopaGreen 46, FireBar 60 (left/right/long), CheepSlow 28, Blooper 28, Beetle 22, KoopaRed 21, Podoboo 21, HamBro 19, CheepFast 14, Bowser 8 (+ `bowserAxe` 8, `bowserFireBallStart` 7), WingedKoopaRed 6, `vineStart` 5, `flyingCheepStart/End` 4, `lakituStart/End` 3, `bulletBillStart/End` 2.
+
+**Colocacion (`Level.as`, bucle de celdas).** Todo `AnimatedObject` se coloca en `x = col*32 + 16`, `y = (row+1)*32` (pies en el borde inferior del tile); `shiftRight` suma 16 px y `shiftUp` resta 16 px.
+
+**Activacion.** Un objeto solo se actualiza mientras esta en la pantalla: `AnimatedObject.checkStgPos` lo anade al nivel si `locStgLft - 2*TILE < nx < locStgRht + 2*TILE` y lo quita si sale de ese rango (queda congelado, no destruido). Solo se destruye al salir por abajo (`dosBot`) o, ya muerto, al salir de pantalla (`destroyOffScreen`). La camara solo avanza a la derecha, asi que un enemigo que se queda atras se congela.
+
+**Fisica (`AnimatedObject`).** `updateObj`: `updateStats` -> `gravityPull` (`if(!onGround) vy += gravity*dt`) -> `updateLoc` (tope `vyMaxPsv` si existe) -> colisiones. Es la misma que ya replica `core/pickups.ts` (paredes: invierte `vx` salvo `touchedWall`, y coloca contra el muro; suelo: `ny = g.hTop`, `onGround`).
+
+**Colision Mario-enemigo (`HitTester.checkLastHitPoints`).** Se usan las cajas del frame anterior (`lh*`) de ambos. Si Mario estaba por encima (`lhBot <= enemigo.lhTop`) -> golpe "bottom" = pisoton, sin importar la posicion horizontal. Si solo estaba a un lado, hay pisoton unicamente si `!onGround` y `0 <= Mario.hBot - enemigo.hTop <= STOMP_PADDING (15)`. Cualquier otro solape hace dano (`hitEnemy` con lado distinto de "bottom"). Un enemigo `stunned` usa su caja actual.
+
+**Pisoton (`Character.hitEnemy` / `bounce`, `Enemy.stomp`).** Mario: `vy = -300` (`bouncePwr`), `ny = min(ny, enemigo.hTop)`. Enemigo: contador de racha `numContStomps` (se pone a 0 al tocar suelo, salvo resorte); puntos por racha 100, 200, 400, 500, 800, 1000, 2000, 4000, 5000, 8000 y a partir de la 11 una vida (`STOMP_SEQ_MAX = 0` = 1UP); el valor es el mayor entre la racha y `scoreStomp` del enemigo; Goomba/Beetle pisados en el mismo ciclo dan al menos 400 (`DOUBLE_STOMP`). El puntaje sale en `(nx, hTop - 50)`. Bajo el agua Mario no puede pisar (`canStompUnderWater = false`): recibe dano.
+
+**Dano a Mario (`Character.takeDamage`).** Grande -> chico (con invulnerabilidad), chico -> muere. Ya implementado en `Mario.hit()`.
+
+**Muerte de un enemigo (`Enemy.die`).** Por bola de fuego (dano 1000 >= vida, p. ej. Goomba 250), por bloque golpeado debajo (`gBounceHit`: 100 puntos + `StarBurst`), estrella o caparazon: se voltea (`scaleY = -1`, `ny -= height`), `vy = -200`, `vx = +-100` (se aleja de Mario), sin colisiones y se destruye al salir de pantalla. Puntos `scoreAttack` / `scoreBelow` / `scoreStar` en `(nx, hTop - 50)`.
+
+**Choque entre enemigos (`Enemy.hitEnemy` / `shiftHit`).** Al solaparse, el que iba hacia el otro invierte `vx`; si ya estaban solapados, se separan `pen/2 + 0.2` px cada uno.
+
+**Goomba.** Caja 28x30 (atlas), `xSpeed` 65 (`ENEMY_WALK_SPEED_NORMAL`; 90 con velocidad rapida), `gravity` 1400 sin tope de caida, empieza hacia la izquierda, frames `walkStart`/`walkEnd` (animacion al ritmo de los temporizadores del original) y `die`. Pisado: frame `die`, se queda 750 ms sin moverse ni golpear y se destruye. Puntos: pisoton 100 (racha), ataque 100, abajo 100, estrella 100.
+
+## 3. Subfases
+Orden acordado el 2026-12-09 (cada una deja el juego jugable, con pruebas y entrada en el log):
+
+- [ ] **4A. Base `Enemy` y Goomba.** `core/enemies.ts` (fisica, activacion por camara, choque entre enemigos, muerte voltea), pisoton/dano/racha de puntos en `Game`, bolas de fuego que matan, golpe desde abajo, vista (`ActorsView`) y `StarBurst`. Pruebas `tests/enemies.ts`.
+- [ ] **4B. Koopa verde y rojo** (caparazon, patada, cadena de puntos, versiones aladas, el rojo no cae de los bordes).
+- [ ] **4C. Piranha, Beetle, barras de fuego y podoboo.**
+- [ ] **4D. Acuaticos y voladores:** Cheep (lento, rapido, saltarin con su spawner), Blooper, Lakitu + Spiney.
+- [ ] **4E. Hammer Bro, canones y Bill Blaster/Bullet Bill** (3H.2).
+- [ ] **4F. Bowser, sus bolas de fuego, puente y hacha** (3E.4).
+- [ ] **4G. Pickups restantes** (3D.3): estrella (primero), hongo venenoso, reloj, martillo, atomo, abeja de Hudson, ala, Exploding Rabbit.
+- [ ] **4H. Enredaderas** (3F.3): `Vine`, estado `ST_VINE` de Mario con sus sprites y cambio de area.
+- [ ] **4I. Paletas de enemigos por tema/skin** (si no se resuelve antes con cada enemigo) y limpieza de enemigos cercanos al reaparecer en el punto medio (`HW_ENEMY_REMOVAL_DIST`).
+
+## 4. Preguntas abiertas / supuestos
+- Mientras Mario muere, los enemigos se congelan (como en SMB); no verificado en el AS3.
+- Pisoton bajo el agua: depende de la fisica de agua de Mario (aun no portada); el gancho `canStomp` queda en `true`.
+- Paletas de enemigos por tema (Goomba marron/azul/gris): 4I.
