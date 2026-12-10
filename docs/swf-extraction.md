@@ -42,7 +42,7 @@ Resultados observados:
 - 573 PNG, 267 hojas BmdInfo, 289 fondos, 189 clips y 12 clips SFX extraídos.
 - Campañas: SMB (33 niveles/62 áreas), Lost Levels (52/110) y Special (32/74).
 - `extract:check`: 573 imágenes, 189 clips, 23 entradas SFX en el manifiesto y 3 campañas.
-- Python unittest: 20 pruebas aprobadas.
+- Python unittest: 28 pruebas aprobadas.
 - Vitest: 13 archivos y 458 pruebas aprobadas.
 - `bun run lint`: aprobado (`tsc --noEmit`).
 - `bun run build`: aprobado. Vite mantiene el aviso existente de chunk JavaScript superior a 500 kB (559.16 kB minificado; 158.40 kB gzip).
@@ -72,3 +72,19 @@ Se contrastó además el manifiesto de timelines con las dimensiones PNG reales:
 - El código AS3 confirma que `Scenery` selecciona frames por etiqueta mediante `gotoAndStop(stopFrame)`, y `BlackMageSpell` selecciona las etiquetas de hechizo con `gotoAndStop(spell.name + "Start")`. Esto hace que los casos sean relevantes y no deban descartarse como simples frames sin uso.
 
 **No se aplicó una corrección automática de UV.** Desplazar o limitar coordenadas sin reconstruir la transformación de máscara podría mostrar píxeles equivocados. La extracción y `--check` pasan, pero `--check` no valida actualmente todos los límites UV. Queda pendiente comparar estos casos contra el SWF original en ejecución o reconstruir la transformación exacta de bitmap/máscara para cada clip.
+
+### Integridad de timelines y tags de colocación
+
+La auditoría estática del SWF encontró 45 tags `PlaceObject3` dentro de definiciones de sprites, pero ninguno dentro de los 189 clips `MovieClipInfo` que se exportan como timelines jugables. Los timelines de esos clips usan `PlaceObject2`; los `PlaceObject3` observados pertenecen a sprites internos usados como wrappers de bitmap.
+
+La validación de manifiestos se incorporó a `extract_smbc_assets.py --check` mediante `validate_sprite_manifest`. Verifica:
+
+- Secuencia de frames y correspondencia con `totalFrames`.
+- Etiquetas dentro del rango de cada clip.
+- Existencia de cada `bmpCid` y cada referencia a subclip.
+- Ausencia de ciclos en el grafo de subclips, para evitar recursi?n infinita del renderer.
+- Formato y valores finitos de UV, transformaciones y rectángulos de colisión.
+
+Sobre los manifiestos extraídos localmente: 189 clips, 2.302 frames y 2.881 capas directas; cero referencias de hoja/subclip ausentes, cero etiquetas fuera de rango, cero secuencias de frames discontinuas y cero geometrías/transformaciones no finitas. `--check` aprobó con esta validación adicional.
+
+Esta validación estructural no declara válidos todos los límites UV contra cada hoja/skin; los casos fuera de límites descritos en la sección de auditoría visual siguen pendientes de comparación con el runtime Flash.

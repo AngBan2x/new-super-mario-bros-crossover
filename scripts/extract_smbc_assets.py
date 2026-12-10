@@ -575,6 +575,131 @@ def validate_smbc_swf(tags_by_cid: dict, sym_map: dict) -> None:
         )
 
 
+def validate_sprite_manifest(sprites_manifest: dict, assets_manifest: dict) -> list[str]:
+    """Validate timeline references and numeric geometry without loading proprietary images."""
+    errors = []
+    sheets = assets_manifest.get("spritesheetsByCid", {})
+    if not isinstance(sheets, dict):
+        return ["assets-manifest.spritesheetsByCid must be an object"]
+
+    def finite_number(value):
+        return (
+            isinstance(value, (int, float))
+            and not isinstance(value, bool)
+            and math.isfinite(value)
+        )
+
+    def valid_rect(value):
+        return (
+            isinstance(value, list)
+            and len(value) == 4
+            and all(finite_number(part) for part in value)
+            and value[2] >= 0
+            and value[3] >= 0
+        )
+
+    if not isinstance(sprites_manifest, dict):
+        return ["sprites-manifest must be an object"]
+
+    for clip_name, clip in sprites_manifest.items():
+        if not isinstance(clip, dict):
+            errors.append(f"{clip_name}: clip definition must be an object")
+            continue
+
+        total_frames = clip.get("totalFrames")
+        frames = clip.get("frames")
+        if not isinstance(total_frames, int) or isinstance(total_frames, bool) or total_frames < 1:
+            errors.append(f"{clip_name}: totalFrames must be a positive integer")
+            continue
+        if not isinstance(frames, list) or len(frames) != total_frames:
+            errors.append(f"{clip_name}: frames length does not match totalFrames")
+            continue
+
+        frame_numbers = [frame.get("frame") if isinstance(frame, dict) else None for frame in frames]
+        if frame_numbers != list(range(1, total_frames + 1)):
+            errors.append(f"{clip_name}: frame numbers must be sequential from 1 to totalFrames")
+
+        labels = clip.get("labels", {})
+        if not isinstance(labels, dict):
+            errors.append(f"{clip_name}: labels must be an object")
+        else:
+            for label, frame_number in labels.items():
+                if (
+                    not isinstance(frame_number, int)
+                    or isinstance(frame_number, bool)
+                    or not 1 <= frame_number <= total_frames
+                ):
+                    errors.append(f"{clip_name}: label {label!r} points outside the clip")
+
+        for frame in frames:
+            if not isinstance(frame, dict):
+                continue
+            frame_number = frame.get("frame", "?")
+            for rect_name in ("hRect", "hRect2", "aRect"):
+                rect = frame.get(rect_name)
+                if rect is not None and not valid_rect(rect):
+                    errors.append(f"{clip_name} frame {frame_number}: invalid {rect_name}")
+
+            layers = frame.get("layers", [])
+            if not isinstance(layers, list):
+                errors.append(f"{clip_name} frame {frame_number}: layers must be an array")
+                layers = []
+            for layer in layers:
+                if not isinstance(layer, dict):
+                    errors.append(f"{clip_name} frame {frame_number}: layer must be an object")
+                    continue
+                cid = layer.get("bmpCid")
+                if str(cid) not in sheets:
+                    errors.append(f"{clip_name} frame {frame_number}: missing bitmap CID {cid}")
+                uv = layer.get("uv")
+                if not valid_rect(uv) or (isinstance(uv, list) and (uv[2] <= 0 or uv[3] <= 0)):
+                    errors.append(f"{clip_name} frame {frame_number}: invalid UV rectangle")
+                for field in ("x", "y", "scaleX", "scaleY", "rotation"):
+                    if not finite_number(layer.get(field)):
+                        errors.append(f"{clip_name} frame {frame_number}: invalid layer {field}")
+
+            sub_clips = frame.get("subClips", [])
+            if not isinstance(sub_clips, list):
+                errors.append(f"{clip_name} frame {frame_number}: subClips must be an array")
+                sub_clips = []
+            for sub_clip in sub_clips:
+                if not isinstance(sub_clip, dict):
+                    errors.append(f"{clip_name} frame {frame_number}: subClip must be an object")
+                    continue
+                child_clip = sub_clip.get("clip")
+                if child_clip not in sprites_manifest:
+                    errors.append(f"{clip_name} frame {frame_number}: missing subClip {child_clip!r}")
+                for field in ("x", "y", "scaleX", "scaleY", "rotation"):
+                    if not finite_number(sub_clip.get(field)):
+                        errors.append(f"{clip_name} frame {frame_number}: invalid subClip {field}")
+
+    # Recursive drawClipFrame calls must not follow a cyclic subClip graph.
+    visiting = set()
+    visited = set()
+
+    def visit_sub_clips(clip_name, path):
+        if clip_name in visiting:
+            cycle = " -> ".join(path + [clip_name])
+            errors.append(f"cyclic subClip reference: {cycle}")
+            return
+        if clip_name in visited:
+            return
+        visiting.add(clip_name)
+        clip = sprites_manifest.get(clip_name, {})
+        for frame in clip.get("frames", []) if isinstance(clip, dict) else []:
+            for sub_clip in frame.get("subClips", []) if isinstance(frame, dict) else []:
+                child = sub_clip.get("clip") if isinstance(sub_clip, dict) else None
+                if child in sprites_manifest:
+                    visit_sub_clips(child, path + [clip_name])
+        visiting.remove(clip_name)
+        visited.add(clip_name)
+
+    for clip_name in sprites_manifest:
+        visit_sub_clips(clip_name, [])
+
+    return errors
+
+
 def check_extracted_assets() -> bool:
     required_files = [
         OUT_DIR / "assets-manifest.json",
@@ -628,6 +753,14 @@ def check_extracted_assets() -> bool:
         missing_direct.append("SophiaHoverBar (expected 9 hover-meter frames)")
     if not (has_core_bmd and has_clips and has_campaigns and has_sfx) or missing_direct:
         print(f"Extracted SMBC manifests failed structural validation. Missing clips: {missing_direct}")
+        return False
+
+    timeline_errors = validate_sprite_manifest(sm, am)
+    if timeline_errors:
+        print(
+            f"Extracted sprite timeline integrity failed ({len(timeline_errors)} issues): "
+            f"{timeline_errors[:10]}"
+        )
         return False
 
     logo_url = am.get("logo", "")
