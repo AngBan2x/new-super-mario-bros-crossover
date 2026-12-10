@@ -206,6 +206,64 @@ describe('levelData XML parser & auto-tiler', () => {
   });
 });
 
+describe('original day-wave construction alternation', () => {
+  it('alternates odd/even variants in row-major construction order and carries the cursor', () => {
+    const parsed = parseLevelDataXml(`
+      <LEVELDATA>
+        <LEVEL ID="1-1" TIME="400" MAIN_AREA="a" HW_AREA="a" LOCKED_CP="False">
+          <AREA ID="a" TYPE="normal">
+            <MAP>
+              playerStart,wavesDay,0,wavesDay],
+              wavesDay,0,wavesDay,0]
+            </MAP>
+          </AREA>
+        </LEVEL>
+      </LEVELDATA>
+    `).get('1-1')!;
+    const first = buildGameStateFromParsedLevel({
+      campaignId: 'smb',
+      level: parsed,
+      areaId: 'a',
+      charId: 'mario',
+      settings: DEFAULT_SETTINGS,
+    });
+    expect(first.scenery.filter((item) => item.token.startsWith('wavesDay')).map((item) => item.token))
+      .toEqual(['wavesDayEven', 'wavesDayOdd', 'wavesDayEven', 'wavesDayOdd']);
+    expect(first.nextSceneryWaveVariant).toBe('even');
+
+    const nextArea = buildGameStateFromParsedLevel({
+      campaignId: 'smb',
+      level: parsed,
+      areaId: 'a',
+      charId: 'mario',
+      settings: DEFAULT_SETTINGS,
+      sceneryWaveVariantCursor: first.nextSceneryWaveVariant,
+    });
+    expect(nextArea.scenery.find((item) => item.token.startsWith('wavesDay'))?.token)
+      .toBe('wavesDayEven');
+  });
+
+  it('accepts a carried odd cursor at a Level rebuild boundary', () => {
+    const parsed = parseLevelDataXml(`
+      <LEVELDATA>
+        <LEVEL ID="1-1" TIME="400" MAIN_AREA="a" HW_AREA="a" LOCKED_CP="False">
+          <AREA ID="a" TYPE="normal"><MAP>playerStart,wavesDay]</MAP></AREA>
+        </LEVEL>
+      </LEVELDATA>
+    `).get('1-1')!;
+    const state = buildGameStateFromParsedLevel({
+      campaignId: 'smb',
+      level: parsed,
+      areaId: 'a',
+      charId: 'mario',
+      settings: DEFAULT_SETTINGS,
+      sceneryWaveVariantCursor: 'odd',
+    });
+    expect(state.scenery.find((item) => item.token.startsWith('wavesDay'))?.token).toBe('wavesDayOdd');
+    expect(state.nextSceneryWaveVariant).toBe('even');
+  });
+});
+
 describe('original Scenery bush auto-detection', () => {
   const bush = (col: number, row = 0): SceneryItem => ({
     token: 'bushGreen',

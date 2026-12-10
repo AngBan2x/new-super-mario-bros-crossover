@@ -738,6 +738,13 @@ export interface GameSettingsState {
   cheats: CheatSettings;
 }
 
+export interface SceneryAnimationClock {
+  slowestTicks: number;
+  superSlowestTicks: number;
+  slowestRemaining: number;
+  superSlowestRemaining: number;
+}
+
 export interface GameState {
   mode: 'title' | 'playing' | 'paused' | 'level_clear' | 'game_over' | 'victory' | 'editor';
   campaignId: CampaignId;
@@ -774,6 +781,8 @@ export interface GameState {
   cols: number;
   tiles: TileData[][];
   scenery: SceneryItem[];
+  /** Next odd/even day-wave label, carried across Level/area rebuilds. */
+  nextSceneryWaveVariant: 'odd' | 'even';
   pipeWarps: PipeWarp[];
   teleporters: TeleporterZone[];
   spawners: SpawnerZone[];
@@ -819,6 +828,8 @@ export interface GameState {
   pickups: PickupEntity[];
   effects: EffectEntity[];
   elapsedTime: number;
+  /** Shared Level-scoped Scenery timer streams (130ms and 280ms). */
+  sceneryAnimation: SceneryAnimationClock;
   hitFreezeTimer: number;
   activeEventBanner: string | null;
   eventBannerTimer: number;

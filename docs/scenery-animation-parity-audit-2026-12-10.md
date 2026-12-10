@@ -193,3 +193,30 @@ anyHasString() checks the previous/next group for a token whose stopFrame contai
 Regression coverage was added for a three-piece run, a two-piece run, an isolated bush, a gap, row transitions, and stacked scenery. Targeted test command: bun run test -- --run src/__tests__/levelData.test.ts (13 tests passed).
 
 Important: in AS3 the constructor stores stopFrame = "bushGreen" and registers the 280 ms timer before replaceScenery() changes the displayed label with gotoAndStop(). Therefore even an isolated bush displayed as bushGreenSmall remains animated. The port's remaining bush gap is frame progression for all four variants (including small), not neighbor classification.
+
+
+## 10. Shared scenery clock and timeline frames ported (2026-12-10)
+
+### Runtime implementation
+
+- Added SceneryAnimationClock to GameState, with independent 130 ms and 280 ms streams, each initialized with its full original initial delay at Level construction.
+- updateGameState() advances both streams before the hit-freeze early return. Thus gameplay freeze continues Scenery ticks, while the paused mode does not call the simulation and preserves both remaining delays.
+- The title-demo step and level-clear presentation also advance the shared clock while their update loops are active.
+- Pipe-area transitions, respawns, and Level rebuilds receive a fresh clock from buildGameStateFromParsedLevel(), matching the original Level timer teardown/start boundary.
+- The renderer now selects the flag, day/night/lava wave, and four green-bush variant frames from the shared tick counters rather than elapsedTime.
+- Scenery.lastWaveStr is represented by nextSceneryWaveVariant in GameState. The row-major scenery build alternates wavesDayEven / wavesDayOdd; the cursor is carried through area transitions and respawns, matching the static AS3 cursor's persistence through Level reconstruction.
+
+### Tests
+
+- sceneryAnimation.test.ts: initial delays, independent 130/280 ms streams, partial-interval pause/resume, freeze advancement, and negative-delta safety.
+- rendererSprites.test.ts: flag frame cycle, all bush variant frame ranges, day/night/lava wave frame ranges, and non-animated scenery.
+- levelData.test.ts: row-major day-wave alternation, cursor carry over Level reconstruction, and odd cursor continuation.
+- Timer boundary comparisons include a small floating-point tolerance so exact decimal interval splits do not lose a tick.
+
+### Known remaining parity gaps
+
+- AS3 Level.rebuildLevel() reuses prior-area Scenery instances and their MovieClip frame positions. The port still rebuilds area Scenery data and resets the newly built area's animation frame to the shared tick phase; it does not yet preserve per-instance frame positions while an area is inactive and later revisited.
+- Timer dispatch in Flash is event-driven and stored in dictionaries; the port advances a deterministic clock once per simulation update. Under normal 60 Hz operation this represents the shared cadence, but browser-tab throttling / dropped frames still needs direct parity validation.
+- No browser visual comparison has yet verified all animation frames against the original SWF at runtime.
+
+The implementation intentionally does not claim complete 1:1 scenery animation parity until those remaining lifecycle and visual checks are completed.

@@ -10,6 +10,7 @@ import { updateEffects } from './effects';
 import { updateEnemiesAndHazards } from './enemies';
 import { InputSnapshot } from './input';
 import { updateCamera } from './camera';
+import { advanceSceneryAnimationClock } from './sceneryAnimation';
 import { damagePlayer, PhysicsCallbacks, updatePlayerPhysics } from './physics';
 
 export interface SimulationCallbacks extends PhysicsCallbacks {}
@@ -18,6 +19,7 @@ export interface SimulationCallbacks extends PhysicsCallbacks {}
 export function updateLevelClearPresentation(state: GameState, dt: number): void {
   if (state.mode !== 'level_clear') return;
   const stepDt = Math.min(dt, 0.05);
+  advanceSceneryAnimationClock(state.sceneryAnimation, stepDt);
   updateEffects(state, stepDt);
   if (state.castleFlag && state.castleFlag.y > state.castleFlag.endY) {
     state.castleFlag.y = Math.max(state.castleFlag.endY, state.castleFlag.y - 90 * stepDt);
@@ -35,6 +37,10 @@ export function updateGameState(
 
   const stepDt = Math.min(dt, 0.05);
   state.elapsedTime += stepDt;
+
+  // Level's shared AnimationTimers continue dispatching Scenery during hit-freeze.
+  // Normal pause never calls updateGameState, preserving each timer's remaining delay.
+  advanceSceneryAnimationClock(state.sceneryAnimation, stepDt);
 
   if (state.eventBannerTimer > 0) {
     state.eventBannerTimer = Math.max(0, state.eventBannerTimer - stepDt);

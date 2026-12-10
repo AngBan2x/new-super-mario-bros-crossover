@@ -1,7 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import { drawSpriteLayer, resolveEffectiveFrameLabel, resolveVisibleLayersForClip, SpriteClipDef } from '../engine/assets';
-import { getFlagpoleFlagFrame, getSophiaUpgradeIconFrames } from '../engine/renderer';
+import { getAnimatedSceneryFrame, getFlagpoleFlagFrame, getSophiaUpgradeIconFrames } from '../engine/renderer';
 
+
+describe('shared Scenery timeline frame selection', () => {
+  it('animates each connected bush variant on the 280ms stream', () => {
+    expect(getAnimatedSceneryFrame('bushGreenLeft', 0, 0)).toBe(1);
+    expect(getAnimatedSceneryFrame('bushGreenLeft', 0, 1)).toBe(2);
+    expect(getAnimatedSceneryFrame('bushGreenMid', 0, 2)).toBe(7);
+    expect(getAnimatedSceneryFrame('bushGreenRight', 0, 3)).toBe(12);
+    expect(getAnimatedSceneryFrame('bushGreenSmall', 0, 4)).toBe(13);
+  });
+
+  it('animates day, night and lava waves on the 130ms stream', () => {
+    expect(getAnimatedSceneryFrame('wavesDayOdd', 0, 0)).toBe(50);
+    expect(getAnimatedSceneryFrame('wavesDayEven', 1, 0)).toBe(59);
+    expect(getAnimatedSceneryFrame('wavesNight', 2, 0)).toBe(76);
+    expect(getAnimatedSceneryFrame('wavesLava', 3, 0)).toBe(69);
+    expect(getAnimatedSceneryFrame('wavesLava', 8, 0)).toBe(66);
+  });
+
+  it('does not animate scenery without a verified timeline mapping', () => {
+    expect(getAnimatedSceneryFrame('treeSmallTop', 10, 10)).toBeNull();
+  });
+});
 
 describe('Sophia collected-upgrade HUD order', () => {
   it('shows only collected upgrades in the original Sophia.ICON_ORDER_ARR order', () => {
@@ -99,12 +121,10 @@ describe('AS3 CustomMovieClip layer & subClip visibility parity', () => {
 describe('original flagpole scenery animation', () => {
   it('plays all four Scenery.flag timeline frames at 130ms intervals', () => {
     expect(getFlagpoleFlagFrame(0)).toBe(94); // zero-based manifest index for SWF frame 95: flag
-    expect(getFlagpoleFlagFrame(0.129)).toBe(94);
-    expect(getFlagpoleFlagFrame(0.13)).toBe(95); // next timeline frame
-    expect(getFlagpoleFlagFrame(0.26)).toBe(96); // next timeline frame
-    expect(getFlagpoleFlagFrame(0.39)).toBe(97); // SWF frame 98: flagEnd
-    expect(getFlagpoleFlagFrame(0.519)).toBe(97);
-    expect(getFlagpoleFlagFrame(0.52)).toBe(94);
+    expect(getFlagpoleFlagFrame(1)).toBe(95); // next timeline frame
+    expect(getFlagpoleFlagFrame(2)).toBe(96); // next timeline frame
+    expect(getFlagpoleFlagFrame(3)).toBe(97); // SWF frame 98: flagEnd
+    expect(getFlagpoleFlagFrame(4)).toBe(94);
   });
 });
 

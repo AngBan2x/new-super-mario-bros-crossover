@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { createSceneryAnimationClock } from './sceneryAnimation';
 import { CHAR_META, SCREEN_HEIGHT, TILE_SIZE, resolveAreaTheme } from '../data/catalog';
 import {
   AreaType,
@@ -350,6 +351,7 @@ export function buildGameStateFromParsedLevel(params: {
   spawnAtPipeNumber?: number;
   spawnAtCheckpoint?: boolean;
   isPlaytestingEditor?: boolean;
+  sceneryWaveVariantCursor?: 'odd' | 'even';
 }): GameState {
   const { campaignId, level, areaId, charId, settings } = params;
   const area: ParsedArea =
@@ -368,6 +370,7 @@ export function buildGameStateFromParsedLevel(params: {
   );
 
   const scenery: SceneryItem[] = [];
+  let nextSceneryWaveVariant = params.sceneryWaveVariantCursor ?? 'even';
   const pipeWarps: PipeWarp[] = [];
   const teleporters: TeleporterZone[] = [];
   const spawners: SpawnerZone[] = [];
@@ -632,7 +635,12 @@ export function buildGameStateFromParsedLevel(params: {
         t !== 'vineStart' &&
         t !== 'levelExit'
       ) {
-        scenery.push({ token: t, col: c, row: r, x: c * TILE_SIZE + shiftX, y: r * TILE_SIZE + shiftY, mods: item.mods });
+        let sceneryToken = t;
+        if (t.includes('wavesDay')) {
+          sceneryToken = nextSceneryWaveVariant === 'even' ? 'wavesDayEven' : 'wavesDayOdd';
+          nextSceneryWaveVariant = nextSceneryWaveVariant === 'even' ? 'odd' : 'even';
+        }
+        scenery.push({ token: sceneryToken, col: c, row: r, x: c * TILE_SIZE + shiftX, y: r * TILE_SIZE + shiftY, mods: item.mods });
       }
     }
   }
@@ -755,6 +763,7 @@ export function buildGameStateFromParsedLevel(params: {
     cols,
     tiles,
     scenery,
+    nextSceneryWaveVariant,
     pipeWarps,
     teleporters,
     spawners,
@@ -774,6 +783,7 @@ export function buildGameStateFromParsedLevel(params: {
     pickups,
     effects: [],
     elapsedTime: 0,
+    sceneryAnimation: createSceneryAnimationClock(),
     hitFreezeTimer: 0,
     activeEventBanner: null,
     eventBannerTimer: 0,

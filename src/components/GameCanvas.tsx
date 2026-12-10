@@ -10,6 +10,7 @@ import { updateEffects } from '../engine/effects';
 import { updateEnemiesAndHazards } from '../engine/enemies';
 import { captureInput, EMPTY_INPUT, InputSnapshot, isJustPressed } from '../engine/input';
 import { buildGameStateFromParsedLevel } from '../engine/levels';
+import { advanceSceneryAnimationClock } from '../engine/sceneryAnimation';
 import { advanceTitleCamera, resolveEffectiveAudioVolumes } from '../engine/menuState';
 import { spawnDebugPickup, updatePlayerPhysics } from '../engine/physics';
 import { renderGame } from '../engine/renderer';
@@ -65,6 +66,7 @@ interface GameCanvasProps {
 function stepTitleDemo(state: GameState, dt: number): void {
   const stepDt = Math.min(dt, 0.04);
   state.elapsedTime += stepDt;
+  advanceSceneryAnimationClock(state.sceneryAnimation, stepDt);
 
   const p = state.player;
   p.invulnTimer = 1;
@@ -241,6 +243,7 @@ export default function GameCanvas({
             }
           : undefined,
       isPlaytestingEditor,
+      sceneryWaveVariantCursor: isSameCampaignContinue ? prevState.nextSceneryWaveVariant : 'even',
     });
 
     built.mode = modeRef.current;
@@ -336,6 +339,7 @@ export default function GameCanvas({
                     },
                     spawnAtPipeNumber: pipeNum,
                     isPlaytestingEditor,
+                    sceneryWaveVariantCursor: st.nextSceneryWaveVariant,
                   });
                   nextState.checkpoint = st.checkpoint;
                   nextState.mode = 'playing';
@@ -376,6 +380,7 @@ export default function GameCanvas({
                     carryLives: remLives,
                     spawnAtCheckpoint: useCp,
                     isPlaytestingEditor,
+                    sceneryWaveVariantCursor: st.nextSceneryWaveVariant,
                   });
                   respawnState.mode = 'playing';
                   stateRef.current = respawnState;
