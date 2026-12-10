@@ -78,6 +78,36 @@ describe('area runtime cache', () => {
     expect(rebuilt.enemies[0].y).toBe(192);
   });
 
+  it('rearms stage-start vines and hides the new player until auto-climb begins', () => {
+    const level = makeTestLevel();
+    const state = buildGameStateFromParsedLevel({
+      campaignId: 'smb',
+      level,
+      areaId: 'a',
+      charId: 'mario',
+      settings: structuredClone(DEFAULT_SETTINGS),
+    });
+    state.vines = [{
+      id: 'starter-vine', x: 160, y: 480, topY: 256, targetTopY: 256,
+      active: true, autoClimb: true, autoClimbStarted: true,
+    }];
+    const cached = captureAreaRuntime(state);
+
+    const rebuilt = buildGameStateFromParsedLevel({
+      campaignId: 'smb',
+      level,
+      areaId: 'a',
+      charId: 'mario',
+      settings: structuredClone(DEFAULT_SETTINGS),
+    });
+    restoreAreaRuntime(rebuilt, cached);
+
+    expect(rebuilt.vines[0].autoClimbStarted).toBe(false);
+    expect(rebuilt.player.vineHidden).toBe(true);
+    expect(rebuilt.player.climbingVine).toBe(false);
+    expect(rebuilt.player.vineId).toBeUndefined();
+  });
+
   it('does not include transient projectiles or effects in the area cache', () => {
     const level = makeTestLevel();
     const state = buildGameStateFromParsedLevel({

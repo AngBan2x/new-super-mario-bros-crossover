@@ -236,3 +236,22 @@ The implementation intentionally does not claim complete 1:1 scenery animation p
 The cached-area restore now reproduces the observable PiranhaGreen.rearm() reset: return to the hidden pipe position, clear vertical velocity, and restart its rise cycle. The port models the rise phase with EnemyEntity.animTimer, so zeroing that timer places the plant in the hidden phase. Source evidence: src/com/smbc/enemies/PiranhaGreen.as, PiranhaGreen.rearm() (setState("below"), ny = inY, y = ny, abovePipe = false, readyToRise = true, vy = 0, WAIT_TMR.reset()). Regression test covers restoration after the plant had risen.
 
 Other class-specific rearm behavior (notably Fly.landOnGround(), Bowser's level registration, BowserBridge registration, Vine/player attachment, and timer/listener restoration) remains open. Do not infer those effects are covered by this Piranha-specific reset.
+
+
+## 11. Stage-start vine rearm and remaining entity lifecycle gaps (2026-12-10)
+
+### Stage-start Vine rearm implemented
+
+- AS3 `Vine.rearm()` calls `super.rearm()` and, for vines not originating from a block (`!fromBox`), hides the player, enables `level.watchModeOverrideVine`, and assigns `player.vineToClimb = this`.
+- The web port represents the stage-start handoff with `VineEntity.autoClimb` / `autoClimbStarted` and `HeroEntity.vineHidden`.
+- On cached-area restoration, stage-start vines are now marked pending again and the newly constructed player is hidden with stale vine-attachment flags cleared.
+- The vine update loop now evaluates the auto-climb handoff even when a cached vine is already fully grown (`topY === targetTopY`). Previously the early `continue` skipped that state forever, so simply resetting `autoClimbStarted` was insufficient.
+- Added an area-runtime-cache regression test for a fully grown, previously started stage vine.
+
+### Entity rearm still requiring implementation or deeper parity work
+
+- `Fly.as` rearm calls the base rearm lifecycle and invokes `landOnGround()` only when `onGround`. That method zeroes horizontal velocity, resets/starts the jump timer, and selects the stand frame. The port has a `fly` kind and dimensions/stomp handling, but `updateEnemyAI()` has no `fly` behavior branch; `jumpTimer` is not a Fly jump timer in a modeled grounded/airborne state. Implementing only a rearm reset would mask this larger behavior gap, so Fly is explicitly deferred pending a faithful movement/ground-collision port.
+- `Bowser.rearm()` restores the base lifecycle and re-registers the real Bowser in `level.bowser`; `BowserBridge.rearm()` restores the base lifecycle and registers itself in `level.bbVec`. The web port currently derives Bowser from `state.enemies` and bridge membership from bridge tiles in `state.tiles`, rather than maintaining those AS3 registries. No redundant registry was added. Verify all consumers before changing this representation.
+- `Vine.rearm()` is only explicitly modeled for stage-start vines. Block-origin vines (`fromBox`) do not receive the hidden-player/auto-climb handoff; their cached growth and pickup state remain area-owned.
+
+AS3 source references inspected: `src/com/smbc/pickups/Vine.as`, `src/com/smbc/enemies/Fly.as`, `src/com/smbc/enemies/Bowser.as`, `src/com/smbc/ground/BowserBridge.as`, and base `src/com/smbc/main/LevObj.as`. These source files were read only and were not modified.

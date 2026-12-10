@@ -3914,6 +3914,30 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(player.vy).toBe(0);
   });
 
+  it('restarts the stage-start vine handoff when a cached vine is already fully grown', () => {
+    const state = createTestState('sophia');
+    const player = state.player;
+    const targetTopY = state.worldHeight - TILE_SIZE * 5;
+    player.vineHidden = true;
+    state.vines.push({
+      id: 'restored-stage-vine',
+      x: 160,
+      y: state.worldHeight,
+      topY: targetTopY,
+      targetTopY,
+      active: true,
+      autoClimb: true,
+      autoClimbStarted: false,
+    });
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.vineHidden).toBe(false);
+    expect(player.climbingVine).toBe(true);
+    expect(player.vineId).toBe('restored-stage-vine');
+    expect(state.vines[0].autoClimbStarted).toBe(true);
+  });
+
   it('uses the original 130px/s vine climb speed and stops without directional input', () => {
     const state = createTestState('sophia');
     const player = state.player;

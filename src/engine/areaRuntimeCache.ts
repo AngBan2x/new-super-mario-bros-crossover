@@ -67,4 +67,16 @@ export function restoreAreaRuntime<T extends GameState>(
     enemy.vy = 0;
     enemy.y = enemy.baseY;
   }
+
+  // Vine.rearm() restores the stage-start vine's player handoff. The port
+  // models that handoff as a one-shot auto-climb when the vine is fully grown.
+  const starterVines = state.vines.filter((vine) => vine.autoClimb);
+  if (starterVines.length > 0) {
+    for (const vine of starterVines) vine.autoClimbStarted = false;
+    state.player.vineHidden = true;
+    state.player.climbingVine = false;
+    state.player.vineId = undefined;
+    state.player.vineAutoClimb = false;
+    state.player.vineExitPending = false;
+  }
 }

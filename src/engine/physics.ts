@@ -1368,8 +1368,10 @@ export function updatePlayerPhysics(
   // Vine.riseSpeed is 60px/s. Stage-start vines auto-attach the player
   // after their five-tile growth; block vines remain pickups until touched.
   for (const vine of state.vines) {
-    if (!vine.active || vine.topY <= vine.targetTopY) continue;
-    vine.topY = Math.max(vine.targetTopY, vine.topY - 60 * dt);
+    if (!vine.active) continue;
+    if (vine.topY > vine.targetTopY) {
+      vine.topY = Math.max(vine.targetTopY, vine.topY - 60 * dt);
+    }
     if (!vine.autoClimb || vine.autoClimbStarted || vine.topY > vine.targetTopY) continue;
 
     vine.autoClimbStarted = true;
