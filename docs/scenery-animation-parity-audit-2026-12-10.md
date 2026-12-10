@@ -135,7 +135,7 @@ The complete `Scenery.checkIfAnimated()` branch list and manifest labels confirm
 
 1. The scenery animation clock must advance during gameplay freeze and must stop during the normal pause mode.
 2. Pause/resume must preserve the time remaining until the next shared tick, not restart a full 130 ms or 280 ms interval.
-3. A Level teardown/rebuild boundary must be modeled explicitly: the original stops the shared timers on teardown and starts them on the next Level initialization. Area changes that do not construct a new Level must not be treated as that boundary.
+3. A Level teardown/rebuild boundary must be modeled explicitly: the original stops the shared timers on teardown and starts them on the next Level initialization. The original area-transition path constructs a new Level, so it resets timer phase even while carrying prior-area objects.
 4. elapsedTime is not sufficient as the only clock because it does not encode the shared timer's remaining delay or its reset at Level initialization.
 
 ### Correction to the preceding freeze summary
@@ -153,3 +153,29 @@ No gameplay code is changed in this audit update.
 ### Resolved: 130 ms timer registration route
 
 The 130 ms ANIM_SLOWEST_TMR is registered through an alias, not through a Level field named ANIM_SLOWEST_TMR. GlobVars.ANIM_TMR_FOR_FLASING_ITEMS points to AnimationTimers.ANIM_SLOWEST_TMR. Level.setUpAnimTmrs() attaches animTmrFlashingItemHandler to ANIM_TMR_FLASHING_ITEM and includes that same timer instance in ALL_ANIM_TMRS_DCT. On each Timer event, animTmrFlashingItemHandler adds it to Level.ACTIVE_ANIM_TMRS_DCT. Scenery's waves and flag use the same singleton, so their 130 ms ticks reach the ALWAYS_ANIM_DCT dispatcher through this flashing-item alias. This route is confirmed by GlobVars.as and Level.as; it is not a separate 130 ms clock.
+
+## 8. Area transitions are Level lifecycle boundaries (2026-12-10)
+
+### Original AS3 path
+
+- Level.loadArea() stores the current AO_DCT, GROUND_DCT, and SCENERY_DCT in areaStatsArr, sets disarm = true, and calls destroyLevel().
+- ScreenManager.loadNewArea() then constructs a new Level instance. Level.addedListener() calls setUpAnimTmrs() before it calls rebuildLevel() when areaStatsArr is present.
+- The new Level starts every timer in ALL_ANIM_TMRS_DCT at the end of initialization. Therefore the shared 130 ms and 280 ms timers restart their phase at an area transition.
+- rebuildLevel() reuses the previous area's Scenery instances from areaStatsArr and calls setUpAnimation() on each animated scenery item. Those existing instances retain their current MovieClip frame/label; newly created Scenery instances for the destination area are constructed as part of the new Level build.
+- Scenery.lastWaveStr is a static class field and is not reset by destroyLevel(), so the day-wave odd/even construction sequence persists across this timer reset.
+
+### Port mapping
+
+GameCanvas currently calls buildGameStateFromParsedLevel() for:
+- initial level/area build (the build/rebuild effect);
+- pipe area transition (onChangeArea);
+- checkpoint or normal respawn (onPlayerDeath).
+
+Each call creates a fresh GameState and fresh scenery array. Unlike AS3 rebuildLevel(), the port currently does not preserve animated Scenery instance frame state across area transitions; that is a separate parity gap from timer phase and the static wave-construction cursor.
+
+### Required model
+
+- Reset shared scenery timer phase at each buildGameStateFromParsedLevel() call that represents a new original Level construction (initial build, pipe area transition, respawn, and warp/new-level load).
+- Preserve the static wave variant cursor across those builds within the same Flash-runtime-equivalent session.
+- Decide and test whether prior-area scenery instances need to carry their current animation frame into the new GameState; the AS3 source does preserve those instances through areaStatsArr.
+- Normal pause preserves remaining timer delay; freeze does not pause the Scenery timer stream.
