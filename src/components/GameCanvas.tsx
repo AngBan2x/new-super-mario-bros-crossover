@@ -11,6 +11,7 @@ import { updateEnemiesAndHazards } from '../engine/enemies';
 import { captureInput, EMPTY_INPUT, InputSnapshot, isJustPressed } from '../engine/input';
 import { buildGameStateFromParsedLevel } from '../engine/levels';
 import { advanceSceneryAnimationState } from '../engine/sceneryAnimation';
+import { captureAreaRuntime, restoreAreaRuntime, CachedAreaRuntime } from '../engine/areaRuntimeCache';
 import { advanceTitleCamera, resolveEffectiveAudioVolumes } from '../engine/menuState';
 import { spawnDebugPickup, updatePlayerPhysics } from '../engine/physics';
 import { renderGame } from '../engine/renderer';
@@ -146,7 +147,7 @@ export default function GameCanvas({
 }: GameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stateRef = useRef<GameState | null>(null);
-  const sceneryAreaCacheRef = useRef(new Map<string, Pick<GameState, 'scenery' | 'tiles'>>());
+  const sceneryAreaCacheRef = useRef(new Map<string, CachedAreaRuntime>());
   const areaVisualCacheKey = (state: Pick<GameState, 'campaignId' | 'levelId' | 'areaId'>) =>
     String(state.campaignId) + ':' + state.levelId + ':' + state.areaId;
   const keysPressedRef = useRef<Record<string, boolean>>({});
@@ -256,9 +257,7 @@ export default function GameCanvas({
       ? sceneryAreaCacheRef.current.get(areaVisualCacheKey(built))
       : undefined;
     if (cachedAreaVisuals) {
-      built.scenery = cachedAreaVisuals.scenery;
-      built.tiles = cachedAreaVisuals.tiles;
-      built.nextSceneryWaveVariant = prevState!.nextSceneryWaveVariant;
+      restoreAreaRuntime(built, cachedAreaVisuals);
     }
     built.mode = modeRef.current;
     stateRef.current = built;
@@ -332,10 +331,7 @@ export default function GameCanvas({
                     return;
                   }
                   if (!isPlaytestingEditor) {
-                    sceneryAreaCacheRef.current.set(areaVisualCacheKey(st), {
-                      scenery: st.scenery,
-                      tiles: st.tiles,
-                    });
+                    sceneryAreaCacheRef.current.set(areaVisualCacheKey(st), captureAreaRuntime(st));
                   }
                   const nextState = buildGameStateFromParsedLevel({
                     campaignId,
@@ -365,11 +361,11 @@ export default function GameCanvas({
                     ? sceneryAreaCacheRef.current.get(areaVisualCacheKey(nextState))
                     : undefined;
                   if (cachedAreaVisuals) {
-                    nextState.scenery = cachedAreaVisuals.scenery;
-                    nextState.tiles = cachedAreaVisuals.tiles;
-                    // Rebuilding an already visited area reuses its Scenery instances;
-                    // those constructors do not consume the static day-wave cursor again.
-                    nextState.nextSceneryWaveVariant = st.nextSceneryWaveVariant;
+                    restoreAreaRuntime(nextState, cachedAreaVisuals);
+                    // Original rebuildLevel() reuses areaStatsArr object instances,
+                    // then rearms AnimatedObjects, Ground and EnemySpawners.
+                    // Restore area-owned runtime collections, but keep the new hero
+                    // and level-scoped timers created for this Level reconstruction.
                   }
                   nextState.checkpoint = st.checkpoint;
                   nextState.mode = 'playing';

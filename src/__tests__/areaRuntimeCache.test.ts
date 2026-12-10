@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+import { buildGameStateFromParsedLevel } from '../engine/levels';
+import { captureAreaRuntime, restoreAreaRuntime } from '../engine/areaRuntimeCache';
+import { ParsedLevel, TokenModifiers } from '../types';
+import { DEFAULT_SETTINGS } from '../data/catalog';
+
+describe('area runtime cache', () => {
+  it('restores area-owned mutable entities without replacing the new player or level clock', () => {
+    const level = makeTestLevel();
+    const settings = structuredClone(DEFAULT_SETTINGS);
+    const first = buildGameStateFromParsedLevel({
+      campaignId: 'smb',
+      level,
+      areaId: level.mainArea || 'a',
+      charId: 'mario',
+      settings,
+    });
+    const cached = captureAreaRuntime(first);
+
+    const enemy = first.enemies[0];
+    if (enemy) enemy.x += 37;
+    const platform = first.platforms[0];
+    if (platform) platform.x += 19;
+    first.scenery[0] && (first.scenery[0].animationFrame = 3);
+
+    const rebuilt = buildGameStateFromParsedLevel({
+      campaignId: 'smb',
+      level,
+      areaId: level.mainArea || 'a',
+      charId: 'mario',
+      settings,
+    });
+    const newPlayer = rebuilt.player;
+    const newClock = rebuilt.sceneryAnimation;
+
+    restoreAreaRuntime(rebuilt, cached);
+
+    expect(rebuilt.player).toBe(newPlayer);
+    expect(rebuilt.sceneryAnimation).toBe(newClock);
+    expect(rebuilt.enemies).toBe(cached.enemies);
+    expect(rebuilt.platforms).toBe(cached.platforms);
+    expect(rebuilt.scenery).toBe(cached.scenery);
+    if (enemy) expect(rebuilt.enemies[0].x).toBe(enemy.x);
+    if (platform) expect(rebuilt.platforms[0].x).toBe(platform.x);
+  });
+
+  it('does not include transient projectiles or effects in the area cache', () => {
+    const level = makeTestLevel();
+    const state = buildGameStateFromParsedLevel({
+      campaignId: 'smb',
+      level,
+      areaId: level.mainArea || 'a',
+      charId: 'mario',
+      settings: structuredClone(DEFAULT_SETTINGS),
+    });
+    const cached = captureAreaRuntime(state);
+    expect(cached).not.toHaveProperty('projectiles');
+    expect(cached).not.toHaveProperty('effects');
+    expect(cached).not.toHaveProperty('player');
+    expect(cached).not.toHaveProperty('sceneryAnimation');
+  });
+});
+
+
+function makeTestLevel(): ParsedLevel {
+  const grid = Array.from({ length: 15 }, () =>
+    Array.from({ length: 20 }, (_, col) => ({ token: '0', mods: { _col: col } as TokenModifiers & { _col: number } }))
+  );
+  grid[5][1] = { token: 'playerStart', mods: { _col: 1 } as TokenModifiers & { _col: number } };
+  grid[5][4] = { token: 'enemyGoomba', mods: { _col: 4 } as TokenModifiers & { _col: number } };
+  return {
+    id: '1-1',
+    time: 400,
+    mainArea: 'a',
+    hwArea: 'a',
+    lockedCp: false,
+    areas: [{ id: 'a', type: 'normal', music: '', width: 20, height: 15, grid }],
+  };
+}
