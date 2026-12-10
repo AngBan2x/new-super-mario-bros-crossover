@@ -23,7 +23,7 @@ renderer.ts::drawSceneryItem() traduce bushGreen directamente a bushGreenSmall y
 
 ### Por qué no se parchea con elapsedTime todavía
 
-El original no calcula el frame a partir de un reloj local de cada objeto: Level despacha ticks desde ACTIVE_ANIM_TMRS_DCT hacia los objetos registrados en ALWAYS_ANIM_DCT. CustomTimer es compartido, y el despacho de animaciones está condicionado por GS_MNGR.gameState != "freeze". Por tanto, floor(elapsedTime / 0.28) puede desfasarse respecto al timer compartido y avanzar en estados en los que el original congela las animaciones. Hace falta modelar el reloj/tick de animación y su pausa antes de afirmar paridad.
+El original no calcula el frame a partir de un reloj local de cada objeto: Level despacha ticks desde ACTIVE_ANIM_TMRS_DCT hacia los objetos registrados en ALWAYS_ANIM_DCT. CustomTimer es compartido. El grupo ALWAYS_ANIM_DCT se despacha incluso durante freeze, aunque los grupos ordinarios se filtran en ese estado. Por tanto, floor(elapsedTime / 0.28) no reproduce la fase compartida ni la pausa/resume. Hace falta modelar el reloj/tick de animación antes de afirmar paridad.
 
 ## 2. Ondas diurnas
 
@@ -92,9 +92,9 @@ The port helper getFlagpoleFlagFrame() previously alternated between labels flag
 
 ### Timer ownership and pause semantics
 
-- `AnimationTimers.as` defines singleton `CustomTimer` instances (including 130 ms and 280 ms timers). `Scenery` registers itself with its owning Level's `ALWAYS_ANIM_DCT`; `Level.enterFrameHandler()` dispatches only the timer events collected in `ACTIVE_ANIM_TMRS_DCT`, and skips ordinary animation dispatch while `GS_MNGR.gameState == "freeze"`.
-- The timer instances are shared across Scenery objects; they are not per-instance clocks that begin at each object's construction. `CustomTimer` records its own start time and supports pause/resume. A `floor(GameState.elapsedTime / interval)` formula cannot reproduce their phase, event coalescing, or freeze behavior.
-- Port `updateGameState()` increments `elapsedTime` before checking `hitFreezeTimer`, while `GameCanvas` does not call it at all while `mode === 'paused'`. These are distinct states and must not be conflated. A future parity clock should model the shared timer event stream and the original freeze/pause lifecycle rather than simply subtracting hit-freeze duration from elapsed time.
+- `AnimationTimers.as` defines singleton `CustomTimer` instances (including 130 ms and 280 ms timers). `Scenery` registers itself with its owning Level's `ALWAYS_ANIM_DCT`; `Level.renderLsr()` dispatches timer events collected in `ACTIVE_ANIM_TMRS_DCT`; the `ALWAYS_ANIM_DCT` scenery group is processed outside the ordinary freeze gate.
+- The timer instances are shared across Scenery objects; they are not per-instance clocks that begin at each object's construction. `CustomTimer` records its own start time and supports pause/resume. A `floor(GameState.elapsedTime / interval)` formula cannot reproduce their shared phase, event coalescing, or pause/resume behavior.
+- Port `updateGameState()` increments `elapsedTime` before checking `hitFreezeTimer`, while `GameCanvas` does not call it at all while `mode === 'paused'`. These are distinct states and must not be conflated. A future parity clock should model the shared timer event stream and the original pause lifecycle; Scenery must continue advancing during freeze rather than subtracting hit-freeze duration from its clock.
 
 ### Implementation decision
 
@@ -120,3 +120,36 @@ The complete `Scenery.checkIfAnimated()` branch list and manifest labels confirm
 | `bushGreen` (reclassified by `Level.autoDetectScenery`) | 280 ms | `SceneryTheme` indices 1?4, 5?8, 9?12 or static small variant | Port maps it directly to `bushGreenSmall`, bypassing neighbor-based left/middle/right classification. |
 
 `Scenery.animate()` loops each of these clips by returning from its `*End` label to its start label. The day/night/lava sequences contain eight frames each; the green bush sequences contain four. All except the bush group use the 130 ms shared timer. These are confirmed differences, but implementation remains blocked on a faithful shared animation-timer/session model described above.
+## 7. Shared timer lifecycle and Scenery freeze exception (2026-12-10)
+
+### Verified original lifecycle
+
+- Level calls setUpAnimTmrs() from its constructor. That method registers the Level's timer callbacks and adds the shared AnimationTimers instances to ALL_ANIM_TMRS_DCT.
+- At the end of Level initialization, it calls start() on every timer in ALL_ANIM_TMRS_DCT. CustomTimer.start() resets the timer delay to its initial delay, clears its paused flag, records a fresh start timestamp, and starts the Flash Timer.
+- pauseGame() stops the game loop and calls pauseAnimationTimers(). That method calls pause() on each shared animation timer. CustomTimer.pause() preserves the remaining delay; resumeGame() calls resumeAnimationTimers(), whose resume() continues from that remaining delay.
+- freezeGame() does not call pauseAnimationTimers(); it stops the game loop and pauses the ordinary timer collection. The shared animation timers therefore continue to emit ticks during freeze.
+- renderLsr() has two distinct dispatch groups: AO_STG_DCT and ANIM_DCT skip normal animation processing while gameState is freeze (with limited special handling); ALWAYS_ANIM_DCT is iterated afterward with no freeze-state condition. Scenery.setUpAnimation() registers scenery instances in this latter collection. Consequently scenery animation advances during freeze, unlike the ordinary animated-object paths.
+- destroyLevel() stops the timers in ALL_ANIM_TMRS_DCT and removes the timer listeners. A newly constructed Level starts the shared timers again through its own initialization path. This is a Level lifecycle boundary, not a per-Scenery construction boundary.
+
+### Consequences for the port
+
+1. The scenery animation clock must advance during gameplay freeze and must stop during the normal pause mode.
+2. Pause/resume must preserve the time remaining until the next shared tick, not restart a full 130 ms or 280 ms interval.
+3. A Level teardown/rebuild boundary must be modeled explicitly: the original stops the shared timers on teardown and starts them on the next Level initialization. Area changes that do not construct a new Level must not be treated as that boundary.
+4. elapsedTime is not sufficient as the only clock because it does not encode the shared timer's remaining delay or its reset at Level initialization.
+
+### Correction to the preceding freeze summary
+
+The statement that the original skips animation dispatch during freeze applies to the ordinary AO_STG_DCT and ANIM_DCT groups, not to Scenery. The ALWAYS_ANIM_DCT loop is outside that condition. Any implementation that freezes scenery animation during hit-freeze would therefore reproduce the wrong behavior.
+
+### Remaining work
+
+- Trace all Level construction and teardown paths in the port and identify which transitions correspond to an original Level lifecycle boundary versus an area rebuild within the same Level.
+- Model one shared timer stream per active Level, with independent 130 ms and 280 ms phases and preserved remaining delay across normal pause/resume.
+- Keep the static Scenery.lastWaveStr construction cursor separate from the timer lifecycle: the source evidence shows it is class-static and is not reset by destroyLevel().
+- Add deterministic tests for pause at a partial interval, resume, freeze advancement, Level restart, and multiple Scenery consumers of one tick.
+
+No gameplay code is changed in this audit update.
+### Resolved: 130 ms timer registration route
+
+The 130 ms ANIM_SLOWEST_TMR is registered through an alias, not through a Level field named ANIM_SLOWEST_TMR. GlobVars.ANIM_TMR_FOR_FLASING_ITEMS points to AnimationTimers.ANIM_SLOWEST_TMR. Level.setUpAnimTmrs() attaches animTmrFlashingItemHandler to ANIM_TMR_FLASHING_ITEM and includes that same timer instance in ALL_ANIM_TMRS_DCT. On each Timer event, animTmrFlashingItemHandler adds it to Level.ACTIVE_ANIM_TMRS_DCT. Scenery's waves and flag use the same singleton, so their 130 ms ticks reach the ALWAYS_ANIM_DCT dispatcher through this flashing-item alias. This route is confirmed by GlobVars.as and Level.as; it is not a separate 130 ms clock.
