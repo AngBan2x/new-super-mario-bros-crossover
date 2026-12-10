@@ -20,7 +20,7 @@ El nombre de las clases y la estructura se obtuvieron del inventario del SWF ori
 - El contenedor LZMA-Alone se valida contra su longitud declarada y límites de tamaño/memoria. La descompresión LZMA se intenta solo para la clase Matryoshka identificada, evitando tratar binarios arbitrarios como contenedores.
 - `scripts/extract_smbc_assets.py` valida cada capa por separado y selecciona una película que satisfaga todos los marcadores de SMBC. No combina IDs de películas distintas ni debilita `validate_smbc_swf`.
 - La extracción conserva los metadatos de los 11 efectos de Sophia recuperados de la referencia 1.2.03 cuando sus archivos están presentes.
-- Las pruebas `scripts/test_swf_container.py` utilizan películas sintéticas; no incluyen ni versionan recursos propietarios.
+- Las pruebas `scripts/test_swf_container.py` y `scripts/test_extract_smbc_assets.py` utilizan películas sintéticas; no incluyen ni versionan recursos propietarios.
 
 ## Verificación ejecutada en Windows
 
@@ -85,7 +85,7 @@ La validación de manifiestos se incorporó a `extract_smbc_assets.py --check` m
 - Ausencia de ciclos en el grafo de subclips, para evitar recursión infinita del renderer.
 - Formato y valores finitos de UV, transformaciones y rectángulos de colisión.
 
-Sobre los manifiestos extraídos localmente: 189 clips, 2.302 frames y 2.881 capas directas; cero referencias de hoja/subclip ausentes, cero etiquetas fuera de rango, cero secuencias de frames discontinuas y cero geometrías/transformaciones no finitas. `--check` aprobó con esta validación adicional.
+Sobre los manifiestos extraídos localmente: 189 clips, 2.302 frames y 2.881 capas directas; cero referencias de hoja/subclip ausentes, cero etiquetas fuera de rango, cero secuencias de frames discontinuas y cero geometrías/transformaciones no finitas y cero ciclos de subclips (profundidad maxima observada: 1). `--check` aprobó con esta validación adicional.
 
 Esta validación estructural no declara válidos todos los límites UV contra cada hoja/skin; los casos fuera de límites descritos en la sección de auditoría visual siguen pendientes de comparación con el runtime Flash.
 
