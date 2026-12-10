@@ -290,3 +290,20 @@ Remaining Fly parity work: verify actual Flash clip label/frame timing in-browse
 - SpringRed.as also changes its collision points to a raised spring surface and restores the prior points during its animation; this dynamic collision geometry is not modeled by the current static SpringEntity.
 
 Decision: fix the proven Fly spawn-velocity mismatch now; defer Fly-SpringRed integration until the port models the spring animation lifecycle and queued AnimatedObject handoff, with tests for both Character and non-Character launch behavior.
+#### Follow-up: Bowser and BowserBridge registration audit (2026-12-10)
+
+Source evidence:
+- Bowser.as assigns level.bowser in its constructor and again in rearm(), but explicitly skips this assignment for BowserFake. cleanUp() clears the pointer only when it points to that instance.
+- BowserFake extends Bowser, so it inherits the boss behavior, but its base constructor is intentionally excluded from the real-boss registry by the this-is-BowserFake check. Its own movement bounds are also local to the fake.
+- BowserBridge.rearm() calls the base lifecycle and appends the instance to level.bbVec, creating the vector when needed.
+- Level construction registers each BowserBridge in bbVec. BowserAxe.setUpBridge()/touchPlayer() sorts that vector by descending x; the axe then consumes its first element at each timer tick, starts its break animation, and shifts it from the vector. The real Bowser receives breakBridgeStart(), breakBridgeInc(), and breakBridgeEnd() callbacks through level.bowser.
+- Bowser.breakBridgeStart() changes state to breakingBridge, stops horizontal and vertical velocity, enables gravity suppression, disables hit response, and marks gotAxe. Each bridge timer tick alternates fallStart/fallEnd. breakBridgeEnd() releases gravity suppression and stops the animation; it does not immediately call die().
+
+Port comparison:
+- The port does not maintain explicit level.bowser or bbVec registries. It derives boss candidates from state.enemies and bridge membership from bridge tiles in state.tiles. This can be a valid data-driven representation, but the behavior must preserve the distinction between the real Bowser and BowserFake.
+- Current physics bridge-collapse completion marks both bowser and bowser_fake enemies dead and applies the same fall response. This conflicts with the AS3 registry: BowserFake is deliberately never assigned to level.bowser, so BowserAxe's real-Bowser bridge sequence is not initiated by that fake instance.
+- Current axe activation also starts bridgeCollapse whenever bridge tiles exist; the original BowserAxe only starts the bridge timer when level.bowser exists and is alive/not destroyed. If there is no registered real Bowser, it directly gives the axe to the player and ends the axe interaction.
+- The port removes bridge tiles from right to left, broadly matching the descending-x bbVec order. However, it currently has no test proving same-x piece ordering, per-piece animation replacement, or the real-Bowser breakBridgeStart/inc/end state transitions.
+- The current port's bridge completion immediately sets Bowser state to dead. The original instead enters breakingBridge, holds position while the pieces are removed, then releases gravity and lets the normal fall/death lifecycle continue. These are distinct phases and should not be collapsed into a single dead-state transition without a behavior comparison.
+
+**Decision:** keep the existing derived-state architecture; do not add redundant Bowser or bridge registries solely to imitate AS3 storage. Before claiming parity, correct the fake-versus-real Bowser distinction and model the bridge sequence as explicit phases (start, per-piece animation/tick, end/fall). Add tests for a real Bowser, a BowserFake without a real Bowser, a missing/dead Bowser, and ordered bridge pieces. Preserve the current source files under src/com/ as read-only references.
