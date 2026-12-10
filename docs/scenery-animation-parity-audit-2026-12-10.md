@@ -74,3 +74,28 @@ No basta con alternar por índice del array de renderizado. En AS3 la elección 
 The same clip review confirmed that Scenery.flag has four timeline frames, not two. In sprites-manifest.json, label flag starts at SWF frame 94 and flagEnd is SWF frame 97; frames 95 and 96 have no label of their own but contain distinct images. Scenery.animate() returns to label flag when it reaches flagEnd, so the complete cycle takes four ANIM_SLOWEST_TMR ticks (130 ms each).
 
 The port helper getFlagpoleFlagFrame() previously alternated between labels flag and flagEnd, skipping both intermediate frames. It now selects zero-based frame indices 93-96 at 130 ms intervals. The regression test checks all four frame boundaries and the loop at 520 ms. This corrects the clip's frame sequence; exact synchronization with the shared timer and freeze states still requires manual validation.
+
+
+## 5. Construction order and session lifetime: further verified
+
+### Ordered creation
+
+- `Level.buildLevel()` iterates `i` from 0 to `numVertTiles` (rows), then `j` from 0 to `numHorzTiles` (columns), then each stacked `itemText` in its encoded order. `new Scenery(itemText)` is called inside this traversal. Synthetic water waves are also constructed inline at the water row.
+- `levelData.ts::parseLevelDataXml()` preserves row order and walks cells left-to-right; stacked tokens are appended in their encoded order. `levels.ts::buildGameStateFromParsedLevel()` also walks `area.grid` row-by-row and each row's items in order.
+- Thus the port's current per-area traversal is compatible with the original row-major order for ordinary map entries. The source does not justify alternating by render depth group, screen visibility, or array order after sorting.
+
+### State lifetime
+
+- `Scenery.lastWaveStr` is a static AS3 field, not a Level field. It is not reset by `Level.buildLevel()` in the inspected source. Its state therefore survives area and level object construction for as long as the AS3 class runtime remains alive; even other Scenery construction paths (such as title/demo or synthetic water scenery) can affect it.
+- In the port, `GameCanvas` creates a fresh `GameState` for the initial area, pipe-area transitions, and checkpoint respawns. The transition path explicitly carries score, coins, lives, player upgrades/ammo, and checkpoint, but there is no scenery-construction cursor or shared animation-session object. Recomputing the wave variant in `renderer.ts` would be wrong because rendering is repeatable and may happen many times per construction.
+- A faithful implementation therefore needs an explicit session-owned construction context passed into `buildGameStateFromParsedLevel()` at every call site (initial build, pipe transition, respawn, warp/new level, and title/demo/editor lifecycle as applicable). It must advance only when a Scenery instance whose original `stopFrame` contains `wavesDay` is actually constructed, and retain the last variant across area rebuilds. The current API has no such context, so a local counter in `levels.ts` would reset too often and a module-global counter would leak between independent runs/tests/editors.
+
+### Timer ownership and pause semantics
+
+- `AnimationTimers.as` defines singleton `CustomTimer` instances (including 130 ms and 280 ms timers). `Scenery` registers itself with its owning Level's `ALWAYS_ANIM_DCT`; `Level.enterFrameHandler()` dispatches only the timer events collected in `ACTIVE_ANIM_TMRS_DCT`, and skips ordinary animation dispatch while `GS_MNGR.gameState == "freeze"`.
+- The timer instances are shared across Scenery objects; they are not per-instance clocks that begin at each object's construction. `CustomTimer` records its own start time and supports pause/resume. A `floor(GameState.elapsedTime / interval)` formula cannot reproduce their phase, event coalescing, or freeze behavior.
+- Port `updateGameState()` increments `elapsedTime` before checking `hitFreezeTimer`, while `GameCanvas` does not call it at all while `mode === 'paused'`. These are distinct states and must not be conflated. A future parity clock should model the shared timer event stream and the original freeze/pause lifecycle rather than simply subtracting hit-freeze duration from elapsed time.
+
+### Implementation decision
+
+No bush/wave timing patch is made in this pass. Evidence now defines the required architecture and call sites, but the current state model does not yet carry either the shared timer phase or the static Scenery construction cursor. Implementing a local elapsed-time approximation or render-time wave toggle would create a known false-parity result.
