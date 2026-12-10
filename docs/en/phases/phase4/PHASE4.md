@@ -32,7 +32,7 @@
 ## 3. Sub-phases
 Order agreed on 2026-12-09 (each leaves the game playable, with tests and a log entry):
 
-- [ ] **4A. `Enemy` base and Goomba.** `core/enemies.ts` (physics, camera activation, enemy-enemy contact, flipped death), stomp/damage/streak scoring in `Game`, fireballs that kill, hit from below, view (`ActorsView`) and `StarBurst`. Tests `tests/enemies.ts`.
+- [x] **4A. `Enemy` base and Goomba (done 2026-12-10, pending test in Brave).** `core/enemies.ts` (physics, camera activation, enemy-enemy contact, flipped death), stomp/damage/streak scoring in `Game`, fireballs that kill, hit from below, view (`ActorsView`) and `StarBurst`. Tests `tests/enemies.ts`.
 - [ ] **4B. Green and red Koopa** (shell, kick, point chain, winged versions, the red one does not walk off ledges).
 - [ ] **4C. Piranha, Beetle, fire bars and podoboo.**
 - [ ] **4D. Aquatic and flying:** Cheep (slow, fast, flying with its spawner), Blooper, Lakitu + Spiney.
@@ -46,3 +46,9 @@ Order agreed on 2026-12-09 (each leaves the game playable, with tests and a log 
 - While Mario dies, enemies freeze (as in SMB); not verified in the AS3.
 - Underwater stomp: depends on Mario's water physics (not ported yet); the `canStomp` hook stays `true`.
 - Enemy palettes per theme (brown/blue/gray Goomba): 4I.
+
+## 5. 4A implementation notes
+- Code: `core/enemies.ts` (`Enemy`, `Goomba`, `stepContacts`), `StarBurst` and `Fireball.hitEnemy` in `core/actors.ts`, `Mario.bounce`, `World.viewLeft/playerX`, `Game.stepContacts` call, enemy view in `graphics/actorsView.ts`. Tests: `tests/enemies.ts`.
+- Approximation: a dead enemy is flipped about the middle of its hit box so it stays in place (the original shifts by `height`, not verified visually).
+- Walk animation: 2 frames at the default ANIM_SLOW timer (100 ms), shared by all enemies.
+- Enemies near the halfway spawn (6 tiles) are removed on respawn there; the same removal after leaving a pipe (`leavePiranhas`) is pending for 4C.

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { Actor } from '../core/actors.ts';
-import { FlyingCoin, CoinExplosion, ScorePop, BrickPiece, Fireball } from '../core/actors.ts';
+import { FlyingCoin, CoinExplosion, ScorePop, BrickPiece, Fireball, StarBurst } from '../core/actors.ts';
+import { Enemy } from '../core/enemies.ts';
 import { Pickup } from '../core/pickups.ts';
 import { MovingPlatform, Spring } from '../core/platforms.ts';
 import type { World } from '../core/world.ts';
@@ -8,7 +9,7 @@ import { Atlas } from './atlas.ts';
 import { DEL, timerPeriod } from '../core/animTiming.ts';
 
 /** Depths: above blocks (3) and Mario, except coins that are still inside their block (behind the ground). */
-const DEPTH = { rope: 1.5, platform: 4, behindGround: 1.9, pickup: 5, effect: 12 } as const;
+const DEPTH = { rope: 1.5, platform: 4, behindGround: 1.9, pickup: 5, enemy: 6, effect: 12 } as const;
 
 interface View { show(a: Actor): void; destroy(): void }
 
@@ -16,10 +17,13 @@ interface View { show(a: Actor): void; destroy(): void }
 export class ActorsView {
   private views = new Map<number, View>();
   private seen = new Set<number>();
+  private timeMs = 0;
 
   constructor(private scene: Phaser.Scene, private atlas: Atlas) {}
 
-  sync(world: World): void {
+  /** `timeMs` = world time (the global animation timers of the original). */
+  sync(world: World, timeMs = 0): void {
+    this.timeMs = timeMs;
     this.seen.clear();
     for (const a of [...world.platforms, ...world.springs, ...world.actors]) {
       if (a.removed) continue;
@@ -36,6 +40,8 @@ export class ActorsView {
   private create(a: Actor): View | null {
     if (a instanceof FlyingCoin) return this.frames(a, 'FlyingCoinMc', 0, 5, DEL.FAST);
     if (a instanceof CoinExplosion) return this.frames(a, 'CoinExplosionMc', 0, 8, 0);
+    if (a instanceof StarBurst) return this.frames(a, 'StarBurstMc', 0, 6, 0);
+    if (a instanceof Enemy) return this.enemy(a);
     if (a instanceof Pickup) return a.kind === 'fireFlower' ? this.frames(a, 'FireFlowerMc', 0, 5, DEL.FAST) : this.frames(a, 'MushroomMc', a.kind === 'oneUp' ? 10 : 0, 5, DEL.SLOW);
     if (a instanceof MovingPlatform) return this.platform(a);
     if (a instanceof Spring) return this.spring(a);
@@ -58,7 +64,7 @@ export class ActorsView {
     return {
       show: (act) => {
         let f = 0;
-        if (act instanceof CoinExplosion) f = act.frame;
+        if (act instanceof CoinExplosion || act instanceof StarBurst) f = act.frame;
         else f = Math.floor(act.age / (timerPeriod(delay) / 1000)) % n;
         if (!imgs[f]) f = Math.max(0, shown);
         if (f !== shown) { imgs[shown]?.setVisible(false); shown = f; }
@@ -66,6 +72,28 @@ export class ActorsView {
         const hidden = act instanceof FlyingCoin && act.hidden;
         im.setVisible(!hidden).setPosition(Math.round(act.x + offs[f]![0]), Math.round(act.y + offs[f]![1]))
           .setDepth(act instanceof FlyingCoin && act.behindGround || act instanceof Pickup && act.inBox ? DEPTH.behindGround : act instanceof Pickup ? DEPTH.pickup : DEPTH.effect);
+      },
+      destroy: () => { for (const i of imgs) i?.destroy(); },
+    };
+  }
+
+  /** An enemy: frame from the enemy, mirrored by its direction; a dead one is flipped upside down about the middle of its hit box. */
+  private enemy(e: Enemy): View {
+    const n = this.atlas.frameCount(e.clip);
+    const sps = Array.from({ length: n }, (_, i) => this.atlas.sprite(e.clip, i));
+    const imgs = sps.map((s) => (s ? this.scene.add.image(0, 0, s.tex, s.frame).setOrigin(0).setVisible(false).setDepth(DEPTH.enemy) : null));
+    let shown = -1;
+    return {
+      show: (act) => {
+        const en = act as Enemy;
+        let f = en.animFrame(this.timeMs);
+        if (!imgs[f]) f = Math.max(0, shown);
+        if (f !== shown) { imgs[shown]?.setVisible(false); shown = f; }
+        const im = imgs[f], sp = sps[f]; if (!im || !sp) return;
+        const flipY = en.state === 'die', flipX = en.facing < 0;
+        const x = en.x + (flipX ? -(sp.offX + sp.w) : sp.offX);
+        const y = flipY ? en.y - en.h - sp.offY - sp.h : en.y + sp.offY;
+        im.setVisible(true).setFlip(flipX, flipY).setPosition(Math.round(x), Math.round(y));
       },
       destroy: () => { for (const i of imgs) i?.destroy(); },
     };

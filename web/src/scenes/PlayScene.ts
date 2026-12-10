@@ -413,11 +413,13 @@ export class PlayScene extends Phaser.Scene {
     this.cameraX = Math.max(0, Math.min(this.mario.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W));
     // The left wall follows the camera: refresh it now or the steps left in this frame clamp Mario to the old area's camera x (he would be shoved to x ~3100 of a 512 px room and fall).
     this.mario.wallX = this.settings.leftWall ? this.cameraX : null;
+    this.world.viewLeft = this.cameraX;
   }
 
   private respawn(): void {
     this.cameraX = Math.max(0, Math.min(this.mario.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W));
     this.mario.wallX = this.settings.leftWall ? this.cameraX : null;
+    this.world.viewLeft = this.cameraX;
   }
 
   private applySettings(): void {
@@ -476,6 +478,7 @@ export class PlayScene extends Phaser.Scene {
     }
     // La pared sigue al borde izquierdo de la camara (que solo avanza hacia la derecha).
     this.mario.wallX = this.settings.leftWall ? this.cameraX : null;
+    this.world.viewLeft = this.cameraX;
     this.loop.advance(delta, (dt) => {
       if (this.gameOverShown) return;
       this.simTime += dt;
@@ -503,7 +506,7 @@ export class PlayScene extends Phaser.Scene {
     if (!m.freezesWorld) this.worldTime += delta;
     this.view.update(this.worldTime);
     this.view.syncBlocks(this.worldTime);
-    this.actorsView.sync(this.world);
+    this.actorsView.sync(this.world, this.worldTime);
     // Como en el original, la camara solo avanza hacia la derecha.
     this.cameraX = Math.max(this.cameraX, Math.min(m.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W));
     this.cameras.main.scrollX = Math.round(Math.max(0, this.cameraX)); // entero: ver marioSprite (frames vecinos en el atlas)

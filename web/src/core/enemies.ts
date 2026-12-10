@@ -1,0 +1,289 @@
+/**
+ * Enemies (Phase 4A): the `Enemy` base class and the Goomba, plus the contact rules between enemies, Mario and his fireballs.
+ * AS3 sources: enemies/Enemy.as, enemies/Goomba.as, data/HitTester.as, data/ScoreValue.as, data/EnemyInfo.as,
+ * main/AnimatedObject.as (physics, activation by screen position) and level/Level.as (placement).
+ *
+ * Behaviour ported:
+ *  - Placement: feet at the bottom edge of the tile, centred on it (Level.as).
+ *  - Activation: an enemy only updates while it is within 2 tiles of the screen (AnimatedObject.checkStgPos); otherwise it is frozen.
+ *  - Physics: same step as the mushroom (gravity, walls reverse it, platforms carry it); Goomba gravity 1400, no fall cap.
+ *  - Mario: stomp rule of HitTester.checkLastHitPoints (previous-frame boxes), bounce, streak points; otherwise damage.
+ *  - Death (fireball, block below): flipped, hops away from Mario and falls through everything.
+ *  - Enemy against enemy: the one heading into the other turns around.
+ */
+import { ActorBase, Fireball, ScorePop, StarBurst, STAR_BURST_OFFSET } from './actors.ts';
+import type { LevelEntity } from './levelEntities.ts';
+import type { World } from './world.ts';
+import type { MovingPlatform } from './platforms.ts';
+import { TILE } from './tiles.ts';
+import { DEL, tickAt } from './animTiming.ts';
+
+export const ENEMY_WALK_SPEED = 65; // Enemy.ENEMY_WALK_SPEED_NORMAL
+export const ENEMY_DIE_BOOST_X = 100;
+export const ENEMY_DIE_BOOST_Y = 200;
+/** Enemy.SP_Y_OFFSET: score pop-ups appear this far above the enemy's box. */
+export const SCORE_POP_OFFSET_Y = 50;
+export const STOMP_PADDING = 15; // HitTester.STOMP_PADDING
+export const MARIO_BOUNCE = 300; // Character.bouncePwr
+/** ScoreValue.STOMP_SEQ_1..10; from the 11th stomp in a row the reward is a life (STOMP_SEQ_MAX = EARN_NEW_LIFE_NUM_VAL = 0). */
+export const STOMP_SEQ = [100, 200, 400, 500, 800, 1000, 2000, 4000, 5000, 8000] as const;
+export const ONE_UP = 0;
+export const DOUBLE_STOMP = 400;
+export const FIREBALL_DAMAGE = 1000; // DamageValue.MARIO_FIRE_BALL
+/** Objects are updated while `-2 tiles < x - cameraLeft < screen + 2 tiles` (AnimatedObject.checkStgPos). */
+export const ACTIVE_MARGIN = TILE * 2;
+export const SCREEN_W = 512;
+const GOOMBA_SQUASH_TIME = 0.75; // Goomba.destroyDur
+const BODY_HEIGHT = 48; // bitmap height of the enemy clips (DisplayObject.height used by dosBot)
+
+export interface Box { top: number; bot: number; lft: number; rht: number }
+
+export const overlaps = (a: Box, b: Box): boolean => a.top <= b.bot && a.bot >= b.top && a.lft <= b.rht && a.rht >= b.lft;
+
+/** Points of a stomp: the larger of the streak value and the enemy's own, or a life (0) past the 10th; two Goombas / Beetles in a cycle give at least 400. */
+export function stompPoints(streak: number, scoreStomp: number, doubleStomp: boolean): number {
+  const seq = streak >= 1 && streak <= STOMP_SEQ.length ? STOMP_SEQ[streak - 1]! : ONE_UP;
+  let pts = seq > scoreStomp || seq === ONE_UP ? seq : scoreStomp;
+  if (doubleStomp && DOUBLE_STOMP > pts && pts !== ONE_UP) pts = DOUBLE_STOMP;
+  return pts;
+}
+
+/** Level.scorePop: adds the points (or a life) and shows the pop-up. */
+export function awardScore(world: World, points: number, x: number, y: number): void {
+  if (points === ONE_UP) { world.state.addLife(); const p = new ScorePop(0, x, y); p.kind = '1up'; world.add(p); } else {
+    world.state.addPoints(points); world.add(new ScorePop(points, x, y));
+  }
+}
+
+/** Stomp streak bookkeeping kept by the game (Character.numContStomps / stompedEnemyThisCycle). */
+export interface StompState { streak: number; thisCycle: boolean }
+
+export type EnemyState = 'walk' | 'squashed' | 'die';
+
+export abstract class Enemy extends ActorBase {
+  readonly type = 'enemy';
+  /** Atlas clip of the enemy sheet. */
+  abstract readonly clip: string;
+  /** Hit box (HRect of the clip): `halfW` each side of x, `h` above the feet. */
+  halfW = 14; h = 30;
+  health = 250;
+  scoreStomp = 100; scoreAttack = 100; scoreBelow = 100; scoreStar = 100;
+  stompable = true;
+  /** Goomba / Beetle: two stomped in the same cycle score at least DOUBLE_STOMP. */
+  doubleStompable = false;
+  gravity = 1400;
+  vyMax: number | null = null;
+  state: EnemyState = 'walk';
+  /** Mirrors the sprite (Enemy.updDirection: scaleX follows the sign of vx). */
+  facing: 1 | -1 = -1;
+  /** On or near the screen this step (set by `step`; used by the contact checks). */
+  active = true;
+  /** Box at the start of the step (AnimatedObject.lh*). */
+  last: Box;
+  protected squashLeft = 0;
+  protected onGround = false;
+  protected lastOnGround = false;
+  protected touchedWall = false;
+  protected standingOn: MovingPlatform | null = null;
+
+  constructor(cell: LevelEntity) {
+    super();
+    this.x = cell.x + TILE / 2; this.y = cell.y + TILE;
+    this.vx = -ENEMY_WALK_SPEED;
+    this.last = this.box;
+  }
+
+  get box(): Box { return { top: this.y - this.h, bot: this.y, lft: this.x - this.halfW, rht: this.x + this.halfW }; }
+  get alive(): boolean { return this.state === 'walk'; }
+
+  protected updDirection(): void { if (this.vx > 0) this.facing = 1; else if (this.vx < 0) this.facing = -1; }
+
+  protected step(dt: number, world: World): void {
+    if (this.state === 'squashed') { this.squashLeft -= dt; if (this.squashLeft <= 0) this.removed = true; return; }
+    const left = world.viewLeft;
+    this.active = left === null || (this.x > left - ACTIVE_MARGIN && this.x < left + SCREEN_W + ACTIVE_MARGIN);
+    if (this.state === 'die') {
+      if (!this.active) { this.removed = true; return; } // destroyOffScreen
+      this.vy += this.gravity * dt;
+      this.x += this.vx * dt; this.y += this.vy * dt;
+      if (this.y - BODY_HEIGHT > world.area.rows * TILE) this.removed = true; // dosBot
+      return;
+    }
+    if (!this.active) return;
+    this.last = this.box;
+    this.walk(dt, world);
+    if (this.y - BODY_HEIGHT > world.area.rows * TILE) this.removed = true; // dosBot
+  }
+
+  /** AnimatedObject.updateObj + Enemy.groundOnSide / groundAbove (same step as the mushroom). */
+  private walk(dt: number, world: World): void {
+    this.touchedWall = false;
+    const pl = this.standingOn;
+    if (pl && !pl.removed && world.platforms.includes(pl) && Math.abs(pl.top - this.y) <= 24 && this.vy >= 0) { this.x += pl.dx; this.y = pl.top; } else this.standingOn = null;
+    if (!this.onGround) this.vy += this.gravity * dt;
+    this.lastOnGround = this.onGround; this.onGround = false;
+    if (this.vyMax !== null && this.vy > this.vyMax) this.vy = this.vyMax;
+    const nx = this.x + this.vx * dt;
+    if (this.solidIn(world, nx, this.y)) {
+      if (!this.touchedWall) {
+        this.x = this.vx > 0 ? Math.floor((nx + this.halfW) / TILE) * TILE - this.halfW : (Math.floor((nx - this.halfW) / TILE) + 1) * TILE + this.halfW;
+        this.vx = -this.vx;
+      }
+      this.touchedWall = true;
+    } else this.x = nx;
+    this.updDirection();
+    const prevY = this.y;
+    let ny = this.y + this.vy * dt;
+    if (this.solidIn(world, this.x, ny)) {
+      if (this.vy > 0) { ny = Math.floor(ny / TILE) * TILE; this.onGround = true; }
+      else ny = (Math.floor((ny - this.h) / TILE) + 1) * TILE + this.h;
+      this.vy = 0;
+    } else if (this.vy >= 0) {
+      for (const p of world.platforms) {
+        if (this.x + this.halfW <= p.left || this.x - this.halfW >= p.right) continue;
+        if (prevY <= p.top + 4 + Math.abs(p.dy) && ny >= p.top - 1e-6) { ny = p.top; this.vy = 0; this.onGround = true; this.standingOn = p; break; }
+      }
+    }
+    // Resting on the ground counts as a ground hit every frame.
+    if (!this.onGround && this.vy >= 0 && ny % TILE === 0) {
+      const c0 = Math.floor((this.x - this.halfW) / TILE), c1 = Math.floor((this.x + this.halfW - 1e-6) / TILE);
+      for (let c = c0; c <= c1; c++) if (world.solidAt(c, ny / TILE)) { this.vy = 0; this.onGround = true; break; }
+    }
+    this.y = ny;
+  }
+
+  private solidIn(world: World, x: number, y: number): boolean {
+    const c0 = Math.floor((x - this.halfW) / TILE), c1 = Math.floor((x + this.halfW - 1e-6) / TILE);
+    const r0 = Math.floor((y - this.h) / TILE), r1 = Math.floor((y - 1e-6) / TILE);
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (world.solidAt(c, r)) return true;
+    return false;
+  }
+
+  /** Enemy.die: flips, hops away from Mario and falls through everything. */
+  die(world: World): void {
+    if (this.state === 'die') return;
+    this.state = 'die'; this.stompable = false;
+    this.vx = world.playerX > this.x ? -ENEMY_DIE_BOOST_X : ENEMY_DIE_BOOST_X;
+    this.vy = -ENEMY_DIE_BOOST_Y;
+    this.onGround = false; this.standingOn = null;
+    this.updDirection();
+  }
+
+  /** Enemy.takeDamage: health runs out -> attack score and death. */
+  hitByFireball(world: World, fb: Fireball): void {
+    if (this.state !== 'walk') return;
+    this.health -= FIREBALL_DAMAGE;
+    if (this.health <= 0) {
+      awardScore(world, this.scoreAttack, this.x, this.y - this.h - SCORE_POP_OFFSET_Y);
+      world.add(new StarBurst(fb.x < this.x ? this.x + STAR_BURST_OFFSET : this.x - STAR_BURST_OFFSET, this.y)); // StarBurst.TYPE_FIREBALL
+      this.die(world);
+    }
+    fb.hitEnemy();
+  }
+
+  /** Enemy.gBounceHit: the block it stands on was hit from below. */
+  onBlockHit(world: World, block: LevelEntity): void {
+    if (this.state !== 'walk') return;
+    if (Math.abs(this.y - block.y) >= 1 || Math.abs(this.x - (block.x + TILE / 2)) >= TILE / 2 + this.halfW) return;
+    awardScore(world, this.scoreBelow, this.x, this.y - this.h - SCORE_POP_OFFSET_Y);
+    world.add(new StarBurst(this.x, this.y)); // StarBurst.TYPE_BELOW (placed like TYPE_SHELL_KICK)
+    this.die(world);
+  }
+
+  /** Enemy.stomp (Mario already bounced): streak points, then the subclass reaction. */
+  stomp(world: World, st: StompState): void {
+    if (!this.stompable || this.state !== 'walk') return;
+    const double = st.thisCycle && this.doubleStompable;
+    st.streak++; st.thisCycle = true;
+    awardScore(world, stompPoints(st.streak, this.scoreStomp, double), this.x, this.y - this.h - SCORE_POP_OFFSET_Y);
+    this.onStomped();
+  }
+  protected abstract onStomped(): void;
+  /** Frame of the clip to draw at `timeMs` of world time (the global animation timers of the original). */
+  abstract animFrame(timeMs: number): number;
+
+  /** Enemy.hitEnemy: turns around when it was heading into the other one. */
+  protected hitSide(side: 'left' | 'right'): void {
+    if (side === 'left' && this.vx < 0) this.vx = -this.vx; else if (side === 'right' && this.vx > 0) this.vx = -this.vx;
+    this.updDirection();
+  }
+  /** Enemy.shiftHit: pushed apart by half the penetration, then the same reaction. */
+  protected shiftHit(side: 'left' | 'right', pen: number): void {
+    if (side === 'left') this.x += pen / 2 + 0.2; else this.x -= pen / 2 - 0.2;
+    this.hitSide(side);
+  }
+
+  /** HitTester.checkLastHitPoints for two enemies (a = this): which side of the other each one hit. */
+  contactWith(o: Enemy): void {
+    const A = this.last, B = o.last, a = this.box, b = o.box;
+    if (!overlaps(a, b) || this.state !== 'walk' || o.state !== 'walk') return;
+    const vertical = A.bot <= B.top || A.top >= B.bot;
+    if (vertical) {
+      const above = A.bot <= B.top;
+      const left = A.rht <= B.lft, right = A.lft >= B.rht;
+      if (!left && !right) return; // straight above / below: nothing happens
+      // calcAxis: the smaller penetration decides between a vertical and a side hit.
+      const xPen = above ? a.bot - b.top : b.bot - a.top;
+      const yPen = left ? a.rht - b.lft : b.rht - a.lft;
+      if (xPen <= yPen) return;
+      if (left) { this.hitSide('right'); o.hitSide('left'); } else { this.hitSide('left'); o.hitSide('right'); }
+    } else if (A.rht <= B.lft) { this.hitSide('right'); o.hitSide('left'); }
+    else if (A.lft >= B.rht) { this.hitSide('left'); o.hitSide('right'); }
+    else if (a.rht >= b.lft && a.lft <= b.lft) { const pen = a.rht - b.lft; this.shiftHit('right', pen); o.shiftHit('left', pen); }
+    else if (a.lft <= b.rht && a.rht >= b.rht) { const pen = b.rht - a.lft; this.shiftHit('left', pen); o.shiftHit('right', pen); }
+  }
+}
+
+export class Goomba extends Enemy {
+  readonly clip = 'GoombaMc';
+  constructor(cell: LevelEntity) {
+    super(cell);
+    this.health = 250; // HealthValue.GOOMBA
+    this.doubleStompable = true;
+    this.updDirection();
+  }
+  /** `walkStart` / `walkEnd` alternate with the default ANIM_SLOW timer (100 ms); `die` when stomped. */
+  animFrame(timeMs: number): number { return this.state === 'squashed' ? 2 : tickAt(timeMs, DEL.SLOW) % 2; }
+  /** Goomba.stomp: frame `die`, no more movement or hits, destroyed after 750 ms. */
+  protected onStomped(): void { this.state = 'squashed'; this.squashLeft = GOOMBA_SQUASH_TIME; this.vx = 0; this.vy = 0; }
+}
+
+/** Level.as: the enemy object a cell stands for (null = not ported yet). */
+export function makeEnemy(cell: LevelEntity): Enemy | null {
+  if (cell.name.startsWith('enemyGoomba')) return new Goomba(cell);
+  return null;
+}
+
+/** What `Mario` offers to the contact checks. */
+export interface MarioBody {
+  x: number; y: number; hitW: number; hitH: number; onGround: boolean;
+  hit(): void; bounce(enemyTop: number): void;
+}
+
+/** Mario against one enemy (HitTester + Character.hitEnemy): stomp and bounce, or damage. `last` = Mario's box at the start of the step. */
+export function marioVsEnemy(world: World, m: MarioBody, last: Box, e: Enemy, st: StompState): void {
+  if (e.state !== 'walk' || !e.active) return;
+  const mb: Box = { top: m.y - m.hitH, bot: m.y, lft: m.x - m.hitW / 2, rht: m.x + m.hitW / 2 };
+  if (!overlaps(mb, e.box)) return;
+  const L = e.last;
+  let stomp: boolean;
+  if (last.bot <= L.top) stomp = true; // was above: stomp wherever he is horizontally
+  else if (last.top >= L.bot) stomp = false; // was below
+  else if (last.rht <= L.lft || last.lft >= L.rht) { const dy = mb.bot - e.box.top; stomp = !m.onGround && dy >= 0 && dy <= STOMP_PADDING; } // beside it
+  else stomp = false; // already inside last time
+  if (stomp && e.stompable) { m.bounce(e.box.top); e.stomp(world, st); } else m.hit();
+}
+
+/** Every contact of one step: fireballs hit enemies, Mario hits (or is hit by) them, enemies bump into each other. */
+export function stepContacts(world: World, m: MarioBody, last: Box, st: StompState, marioActive: boolean): void {
+  const enemies: Enemy[] = [];
+  for (const a of world.actors) if (a instanceof Enemy && !a.removed) enemies.push(a);
+  if (!enemies.length) return;
+  for (const a of world.actors) {
+    if (!(a instanceof Fireball) || a.removed || a.exploding) continue;
+    for (const e of enemies) if (e.alive && e.active && overlaps(a.box, e.box)) { e.hitByFireball(world, a); break; }
+  }
+  if (marioActive) for (const e of enemies) marioVsEnemy(world, m, last, e, st);
+  const live = enemies.filter((e) => e.alive && e.active);
+  for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) live[i]!.contactWith(live[j]!);
+}

@@ -178,6 +178,13 @@ export class Mario {
   // FlagPole.stopFlagPoleSlide -> MarioBase: vy = 0, scaleX = -scaleX (he faces left) and the frame is locked on climbStart.
   holdOnPole(): void { if (this.phase === 'flagSlide') { this.vy = 0; this.facing = -1; } }
 
+  /** Character.bounce: stomping an enemy throws Mario up at 300 px/s (his feet are put on the enemy's top). */
+  bounce(enemyTop: number): void {
+    this.vy = -300;
+    if (this.y > enemyTop) this.y = enemyTop;
+    this.onGround = false; this.jumpRise = false; this.frictionY = false; this.standingOn = null;
+  }
+
   /** Recibe un golpe: grande -> chico (con animacion e invulnerabilidad); chico -> muere. */
   hit(): void {
     if (this.phase !== 'normal' || this.invuln > 0) return;

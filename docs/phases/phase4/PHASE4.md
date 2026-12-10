@@ -32,7 +32,7 @@
 ## 3. Subfases
 Orden acordado el 2026-12-09 (cada una deja el juego jugable, con pruebas y entrada en el log):
 
-- [ ] **4A. Base `Enemy` y Goomba.** `core/enemies.ts` (fisica, activacion por camara, choque entre enemigos, muerte voltea), pisoton/dano/racha de puntos en `Game`, bolas de fuego que matan, golpe desde abajo, vista (`ActorsView`) y `StarBurst`. Pruebas `tests/enemies.ts`.
+- [x] **4A. Base `Enemy` y Goomba (hecho 2026-12-10, pendiente de prueba en Brave).** `core/enemies.ts` (fisica, activacion por camara, choque entre enemigos, muerte voltea), pisoton/dano/racha de puntos en `Game`, bolas de fuego que matan, golpe desde abajo, vista (`ActorsView`) y `StarBurst`. Pruebas `tests/enemies.ts`.
 - [ ] **4B. Koopa verde y rojo** (caparazon, patada, cadena de puntos, versiones aladas, el rojo no cae de los bordes).
 - [ ] **4C. Piranha, Beetle, barras de fuego y podoboo.**
 - [ ] **4D. Acuaticos y voladores:** Cheep (lento, rapido, saltarin con su spawner), Blooper, Lakitu + Spiney.
@@ -46,3 +46,9 @@ Orden acordado el 2026-12-09 (cada una deja el juego jugable, con pruebas y entr
 - Mientras Mario muere, los enemigos se congelan (como en SMB); no verificado en el AS3.
 - Pisoton bajo el agua: depende de la fisica de agua de Mario (aun no portada); el gancho `canStomp` queda en `true`.
 - Paletas de enemigos por tema (Goomba marron/azul/gris): 4I.
+
+## 5. Notas de implementacion de 4A
+- Codigo: `core/enemies.ts` (`Enemy`, `Goomba`, `stepContacts`), `StarBurst` y `Fireball.hitEnemy` en `core/actors.ts`, `Mario.bounce`, `World.viewLeft/playerX`, llamada `stepContacts` en `Game`, vista de enemigos en `graphics/actorsView.ts`. Pruebas: `tests/enemies.ts`.
+- Aproximacion: un enemigo muerto se voltea respecto al centro de su caja para quedar en su sitio (el original desplaza por `height`, no verificado visualmente).
+- Animacion de caminar: 2 frames con el temporizador ANIM_SLOW por defecto (100 ms), compartido por todos los enemigos.
+- Los enemigos a menos de 6 tiles del punto medio se eliminan al reaparecer ahi; la misma limpieza al salir de una tuberia (`leavePiranhas`) queda para 4C.

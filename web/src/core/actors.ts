@@ -171,6 +171,10 @@ export class Fireball extends ActorBase {
   }
 
   get exploding(): boolean { return this.blown; }
+  /** The fireball hit an enemy (MarioFireBall.attackObjNonPiercing): it blows up. */
+  hitEnemy(): void { if (!this.blown) this.blowUp(); }
+  /** Hit box (16x16, centred). */
+  get box(): { top: number; bot: number; lft: number; rht: number } { return { top: this.y - FIREBALL_HALF, bot: this.y + FIREBALL_HALF, lft: this.x - FIREBALL_HALF, rht: this.x + FIREBALL_HALF }; }
   /** Sprite frame: 0-4 fly loop, 5-9 explosion. */
   get frame(): number {
     return this.blown ? Math.min(FIREBALL_LAST_FRAME, FIREBALL_FLY_FRAMES + Math.floor(this.blowAge / this.period))
@@ -202,4 +206,15 @@ export class Fireball extends ActorBase {
     }
     if (Math.abs(this.x - this.x0) > FIREBALL_MAX_TRAVEL || this.y > (world.area.rows + 2) * TILE) this.removed = true;
   }
+}
+
+// ---- StarBurst (graphics/StarBurst.as): the burst shown where an enemy is hit ----
+export const STAR_BURST_FRAMES = 6; // StarBurstMc: 'start' .. 'end', destroyed on reaching 'end'
+export const STAR_BURST_OFFSET = 12; // StarBurst.ENEMY_OFS
+export class StarBurst extends ActorBase {
+  readonly type = 'starBurst';
+  private readonly period = timerPeriod(DEL.FAST) / 1000;
+  constructor(x: number, y: number) { super(); this.x = x; this.y = y; }
+  get frame(): number { return Math.min(STAR_BURST_FRAMES - 1, Math.floor(this.age / this.period)); }
+  protected step(): void { if (this.age / this.period >= STAR_BURST_FRAMES - 1) this.removed = true; }
 }

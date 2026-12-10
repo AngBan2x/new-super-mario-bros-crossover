@@ -10,6 +10,7 @@ import { processHeadHits } from './blocks.ts';
 import { Pickup, pickupKindFor, PICKUP_W, PICKUP_H } from './pickups.ts';
 import { touchTeleporters } from './teleporters.ts';
 import { ScorePop, Fireball, MAX_FIREBALLS } from './actors.ts';
+import { Enemy, makeEnemy, stepContacts, type Box, type StompState } from './enemies.ts';
 import { CastleFlag, FLAG_DROP_SPEED, FLAG_DELAY, WIN_END_DELAY, TIME_SCORE_VALUE } from './flag.ts';
 import { SIM_DT } from './fixedStep.ts';
 import { TILE } from './tiles.ts';
@@ -61,6 +62,8 @@ const WALK_TIMEOUT = 20;
 export function castleSlide(vx: number): number { return vx > 40 ? (vx - 40) / Math.log(1 / 0.075) : 0; }
 /** Character.AXE_FALL_TMR_DEL: after this, a Mario still left of the axe is moved to its right side. */
 const AXE_FALL_DELAY = 0.3;
+/** Level.HW_ENEMY_REMOVAL_DIST: enemies this close to the halfway spawn are removed. */
+const HW_ENEMY_REMOVAL_DIST = TILE * 6;
 const AXE_WALK_SPEED = 175; // vx = vxMax (walk) when the axe is grabbed
 /** ScreenManager.ADD_TXT_TMR_DUR: delay between "Thank you" and the princess line. */
 export const THANKS_LINE_DELAY = 1.5;
@@ -81,6 +84,8 @@ export class Game {
   private transfer: Transfer | null = null;
   /** Set when a pipe leads to another level (e.g. warp "2-1"): the scene loads it with the carried state. */
   warpTo: string | null = null;
+  /** Character.numContStomps / stompedEnemyThisCycle. */
+  private readonly stomps: StompState = { streak: 0, thisCycle: false };
   /** Called after Mario moved to another area (the scene rebuilds its view). */
   onAreaChange?: () => void;
   /** Mario was moved by a teleporter: the view must jump to him. */
@@ -135,7 +140,11 @@ export class Game {
     if (this.stage !== 'play') input = this.sequenceInput();
     this.tryFire(input);
     if (!this.transfer?.frozen && !this.mario.freezesWorld) this.world.advancePlatforms(dt);
+    const m0 = this.mario, last: Box = { top: m0.y - m0.hitH, bot: m0.y, lft: m0.x - m0.hitW / 2, rht: m0.x + m0.hitW / 2 };
+    this.stomps.thisCycle = false;
     if (!this.transfer?.frozen) this.mario.step(dt, input);
+    if (m0.onGround && !m0.onSpring) this.stomps.streak = 0; // Character.groundBelow
+    this.world.playerX = m0.x;
     this.stepTransfer(dt, input);
     this.checkHalfway();
     processHeadHits(this.world, this.mario.headHits, this.mario.x, this.mario.brickState);
@@ -147,6 +156,8 @@ export class Game {
     // A growing/shrinking Mario freezes the rest of the world (freezeGame() in the original).
     if (this.mario.freezesWorld) return;
     this.world.update(dt);
+    // Level.checkCollisions: enemies against fireballs, Mario and each other (only while the game is being played).
+    stepContacts(this.world, this.mario, last, this.stomps, this.stage === 'play' && this.mario.phase === 'normal' && !this.inTransit);
     this.tickClock(dt);
   }
 
@@ -194,6 +205,7 @@ export class Game {
   private hookWorld(world: World): void {
     world.initPlatforms(this.difficulty, this.levNum);
     world.onPulleyBreak = (x, y) => { this.state.addPoints(1000); world.add(new ScorePop(1000, x, y, true)); };
+    for (const e of world.entities) { const en = makeEnemy(e); if (en) world.add(en); }
     world.itemSpawner = (item, block) => {
       const kind = pickupKindFor(item, this.mario.power === 'big');
       if (kind) world.add(new Pickup(kind, block));
@@ -431,8 +443,9 @@ export class Game {
     this.hookWorld(this.world);
     const sp = this.spawnPoint;
     this.mario.reset(sp.x, sp.y);
+    // Level.destroyNearbyEnemies: enemies within 6 tiles of the halfway spawn are removed.
+    if (this.shouldStartAtCheckpoint && this.halfwayPoint) for (const a of this.world.actors) if (a instanceof Enemy && Math.abs(a.x - sp.x) < HW_ENEMY_REMOVAL_DIST) a.removed = true;
     this.onAreaChange?.();
-    // Phase 4: Level.destroyNearbyEnemies removes enemies within 6 tiles of the halfway spawn.
     this.state.time = this.levelTime;
     this.timeAcc = 0; this.timeUp = false; this.clockRunning = true; this.stage = 'play'; this.stageTime = 0;
   }

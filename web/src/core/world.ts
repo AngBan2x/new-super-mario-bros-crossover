@@ -8,6 +8,7 @@ import { GameState } from './gameState.ts';
 import { initBlocks, updateBlock } from './blocks.ts';
 import { FlyingCoin, type Actor } from './actors.ts';
 import { Pickup } from './pickups.ts';
+import { Enemy } from './enemies.ts';
 import { buildPlatforms, Spring, type MovingPlatform, type Pulley } from './platforms.ts';
 import type { Difficulty } from './levelParser.ts';
 import { buildTeleporters, type Teleporter } from './teleporters.ts';
@@ -31,6 +32,10 @@ export class World {
   teleporters: Teleporter[] = [];
   /** The game awards the PULLY_FALL score here. */
   onPulleyBreak: ((x: number, y: number) => void) | null = null;
+  /** Left edge of the camera (the scene sets it every frame); null = everything counts as on screen (tests). Enemies only update near the screen. */
+  viewLeft: number | null = null;
+  /** Mario's x, for enemies that fly away from him when they die. */
+  playerX = 0;
   private readonly solidCount: Uint8Array;
   private readonly blocks = new Map<number, LevelEntity>();
   /** Loose coins of the map (3C.4), for fast overlap checks. */
@@ -111,7 +116,10 @@ export class World {
 
   /** Block.hitObjectsAbove: things standing on a bounced/broken block react (pickups hop). */
   hitObjectsAbove(block: LevelEntity): void {
-    for (const a of this.actors) if (a instanceof Pickup && !a.removed) a.onBlockHit(block);
+    for (const a of this.actors) {
+      if (a instanceof Pickup && !a.removed) a.onBlockHit(block);
+      else if (a instanceof Enemy && !a.removed) a.onBlockHit(this, block);
+    }
     // Coin.gBounceHit: a loose coin standing on the block is collected as a flying coin (counts like any coin).
     const coin = this.coinAt(block.col, block.row - 1);
     if (coin && !coin.removed) {
