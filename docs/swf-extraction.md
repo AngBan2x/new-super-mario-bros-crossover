@@ -101,6 +101,18 @@ La inspección de los frames afectados permite acotar el riesgo, aunque no autor
 - Las etiquetas de `Scenery` fuera de hoja (castillos, nubes, colinas, poleas y textos de warp zone) están definidas en `LevelDataTranscoder`, pero no aparecen literalmente en los XML extraídos de SMB, Lost Levels o Special. Pueden pertenecer a niveles personalizados/editor u otros modos; no se descarta que sean relevantes fuera de las campañas incluidas.
 - Los cinco UV de `SceneryTheme` requieren evaluar la hoja de tema elegida y el offset del tema; no se marcan como defectos.
 
+#### Trazado de la máscara de Scenery
+
+Se siguió un caso real de `Scenery` (frame 3) desde los tags SWF hasta el cálculo que replica `CustomMovieClip.draw()`:
+
+- El frame coloca el wrapper `skin` (CID 107) en `tx=-274`, `ty=-600.25`, y `skinMask` (CID 14) con escala aproximada `31.999`.
+- El wrapper contiene el bitmap CID 106 con matriz identidad. La máscara contiene la forma CID 13.
+- El cálculo geométrico reconstruido produce UV `[137, 300, 16, 16]`, igual al manifiesto.
+- El bitmap CID 106 y el BmdInfo Map000 (CID 1317) miden ambos 596×211. `CustomMovieClip.getMasterBmd()` selecciona `drawingBoardMapSkinCont.bmd` para `TYPE_MAP`; `draw()` copia desde ese bitmap usando `skinMask.getBounds(bmp)`.
+- `copyPixelsOfsPnt` solo se asigna en `WarriorOfLight`, no en `Scenery`. Por ello, no hay evidencia en el código AS3 revisado de un offset especial que explique Y=300.
+
+Este trazado confirma que el manifiesto reproduce las matrices SWF observadas, pero la región resultante no cabe en la hoja Map000. Sigue sin determinarse si esos frames son datos residuales no utilizados o si existe una transformación/relación de bitmap que aún no se ha modelado. No se ha alterado el UV ni se declara resuelto.
+
 ### Smoke test de navegador local
 
 Se ejecutó Vite en la copia local y se abrió el juego con Microsoft Edge headless mediante DevTools Protocol:
