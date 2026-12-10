@@ -341,6 +341,9 @@ export interface SpringEntity {
   height: number;
   kind: 'green' | 'red';
   compressTimer: number;
+  /** Player motion saved by AnimatedObject.groundBelow(SpringRed). */
+  pendingPlayerVx?: number;
+  pendingPlayerX?: number;
 }
 
 export interface VineEntity {

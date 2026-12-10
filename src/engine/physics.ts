@@ -2786,27 +2786,55 @@ export function updatePlayerPhysics(
       if (p.vy < 0) p.vy = 0;
     }
 
-    // Check Springs
+    // SpringRed queues Characters until its brownEnd frame (4 ticks at 20fps).
     for (const spr of state.springs) {
-      if (spr.compressTimer > 0) spr.compressTimer = Math.max(0, spr.compressTimer - dt);
+      if (spr.pendingPlayerVx !== undefined) {
+        spr.compressTimer = Math.max(0, spr.compressTimer - dt);
+        p.x = spr.pendingPlayerX ?? p.x;
+        p.y = spr.y - spr.height;
+        p.vx = 0;
+        p.vy = 0;
+        p.onGround = false;
+        p.onPlatform = false;
+
+        if (spr.compressTimer <= 0) {
+          p.vx = spr.pendingPlayerVx;
+          p.vy = -500;
+          p.onGround = false;
+          p.onPlatform = false;
+          p.jumpsRemaining = Math.max(0, p.maxJumps - 1);
+          p.coyoteTimer = 0;
+          p.jumpRise = false;
+          p.jumpTargetY = undefined;
+          p.jumpMinY = undefined;
+          p.jumpReleased = false;
+          spr.pendingPlayerVx = undefined;
+          spr.pendingPlayerX = undefined;
+        }
+        continue;
+      }
+
+      const bounds = getHeroCollisionBounds(p);
+      const touchesSpring = aabbOverlap(
+        bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top,
+        spr.x - spr.width / 2, spr.y - spr.height - 32, spr.width, spr.height
+      );
       if (
-        (() => {
-          const bounds = getHeroCollisionBounds(p);
-          return aabbOverlap(
-            bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top,
-            spr.x - spr.width / 2, spr.y - spr.height - 32, spr.width, spr.height
-          );
-        })() &&
+        touchesSpring &&
         p.vy >= 0 &&
         (p.type !== 'sophia' || getSophiaGeometry(p).orientation === 'floor')
       ) {
-        p.vy = spr.kind === 'red' ? (input.jump ? -860 : -640) : input.jump ? -720 : -520;
+        spr.pendingPlayerVx = p.vx;
+        spr.pendingPlayerX = p.x;
+        spr.compressTimer = 0.2;
+        p.y = spr.y - spr.height;
+        p.vx = 0;
+        p.vy = 0;
         p.onGround = false;
-        spr.compressTimer = 0.25;
+        p.onPlatform = false;
         soundManager.playSound('spring');
       }
     }
-
     // Walking off a ledge does not grant a fresh jump. Keep only explicit
     // extra-air-jump charges (e.g. character abilities/powerups).
     if (wasGrounded && !p.onGround && !p.onPlatform && p.vy >= 0) {

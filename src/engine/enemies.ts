@@ -851,6 +851,7 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number): void {
   }
 
   if (en.gravityAffected) {
+    const previousY = en.y;
     en.vy = Math.min(620, en.vy + (en.gravity ?? 1180) * dt);
     en.y += en.vy * dt;
     const footRow = Math.floor(en.y / TILE_SIZE);
@@ -871,6 +872,21 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number): void {
         en.vx = en.facing * 65;
       }
       if (en.flyOnGround === undefined) en.vy = en.kind === 'parakoopa_green' ? -360 : 0;
+    } else if (en.vy >= 0) {
+      const spring = state.springs.find((candidate) => {
+        const surfaceY = candidate.y - candidate.height;
+        return Math.abs(en.x - candidate.x) < (en.width + candidate.width) / 2 &&
+          previousY <= surfaceY && en.y >= surfaceY;
+      });
+      if (spring) {
+        en.y = spring.y - spring.height;
+        en.vy = 0;
+        if (en.flyOnGround !== undefined && !en.flyOnGround) {
+          en.flyOnGround = true;
+          en.vx = 0;
+          en.jumpTimer = 0.15;
+        }
+      }
     }
     if (en.y > state.worldHeight + 80) {
       en.state = 'dead';

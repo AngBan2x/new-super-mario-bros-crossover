@@ -323,3 +323,12 @@ This narrows the remaining gap: the real Bowser's complete breakingBridge start/
 - The dedicated phase bypasses ordinary Bowser AI and shooting while the bridge sequence/fall is active.
 
 Remaining validation: compare exact frame-label availability and gravity timing in browser assets; determine original off-screen cleanup/level-clear interaction. The implementation intentionally does not invent a death transition.
+#### SpringRed queue and timing implementation (2026-12-10)
+
+- Corrected the source interpretation: AnimatedObject.groundBelow() queues only Character instances. Fly and other enemies are not spring-launched; they land on the spring as ordinary ground. The port now gives gravity-affected enemies a spring top-surface landing path, and Fly enters its ordinary grounded/timed-jump cycle there.
+- The supplied Trilogy 1.2.03 SWF was decompressed and its com.smbc.ground.SpringObj symbol (sprite ID 1326) inspected: brownStart is frame 0 and brownEnd is frame 4. Together with AnimationTimers.DEL_MIN_FAST = 50ms, this establishes a four-interval, 200ms brown spring sequence.
+- Player contact now saves horizontal velocity and x-position, holds the character on the spring while the sequence runs, and launches at its end with -500 (SpringRed.defSpringPwr), restoring the saved horizontal velocity. The red/green distinction no longer changes the normal launch impulse or makes jump input alter it.
+- Renderer frame selection follows the five-frame brown sequence at 20fps. The queue is cleared after launch.
+- The AS3 springBoost path can select boostSpringPwr (1000 for SpringRed, character-specific values for SpringGreen); the port has no corresponding character state yet, so that special boost remains explicitly unsupported.
+
+Validation note: the SWF timing/frame labels are confirmed against the supplied 1.2.03 asset. Verify that the active target build uses the same SpringObj timeline before claiming exact animation parity.

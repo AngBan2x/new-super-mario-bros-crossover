@@ -11,7 +11,7 @@ import { parseLevelDataXml, serializeAreaToXml } from '../engine/levelData';
 import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, spawnDebugPickup, canBreakBricksOnHeadHit, canInteractWithBlocksOnHeadHit, getSophiaVisibleGridGround, hitBlockFromBelow, hitBlockWithProjectile, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
 import { attachSophiaToSurfaceImmediately, getSophiaGeometry, getSophiaRenderPose, getSophiaRenderTransform, setSophiaGeometry, startSophiaWallTransition } from '../engine/sophia';
 import { assets } from '../engine/assets';
-import { CharacterId, GameState, TileData, TileKind } from '../types';
+import { CharacterId, GameState, SpringEntity, TileData, TileKind } from '../types';
 
 function emptyInput(overrides: Partial<InputSnapshot> = {}): InputSnapshot {
   return {
@@ -110,6 +110,57 @@ const NOOP_CALLBACKS = {
   onPlayerDeath: () => {},
 };
 
+describe('SpringRed character queue lifecycle', () => {
+  it('holds the character, then restores horizontal velocity and launches at brownEnd', () => {
+    const state = createTestState('mario');
+    const spring: SpringEntity = {
+      id: 'spring-test', x: 160, y: 400, width: 28, height: 32,
+      kind: 'red' as const, compressTimer: 0,
+    };
+    state.springs.push(spring);
+    state.player.x = 160;
+    state.player.y = 368;
+    state.player.vx = 90;
+    state.player.vy = 0;
+    state.player.onGround = false;
+
+    updateGameState(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(spring.compressTimer).toBe(0.2);
+    expect(spring.pendingPlayerVx).toBe(90);
+    expect(state.player.vx).toBe(0);
+    expect(state.player.vy).toBe(0);
+
+    for (let tick = 0; tick < 12 && spring.pendingPlayerVx !== undefined; tick++) {
+      updateGameState(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+    }
+    expect(spring.pendingPlayerVx).toBeUndefined();
+    expect(state.player.vx).toBe(90);
+    expect(state.player.vy).toBe(-500);
+    expect(state.player.onGround).toBe(false);
+  });
+
+  it('lets Fly land on a spring as ordinary ground without activating the character queue', () => {
+    const state = createTestState('mario');
+    const spring: SpringEntity = {
+      id: 'spring-test', x: 160, y: 400, width: 28, height: 32,
+      kind: 'red' as const, compressTimer: 0,
+    };
+    state.springs.push(spring);
+    const fly = makeEnemy('fly', 160, 366);
+    fly.vy = 150;
+    fly.flyOnGround = false;
+    state.enemies.push(fly);
+
+    updateGameState(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(fly.y).toBe(368);
+    expect(fly.vy).toBe(0);
+    expect(fly.flyOnGround).toBe(true);
+    expect(fly.jumpTimer).toBe(0.15);
+    expect(spring.compressTimer).toBe(0);
+    expect(spring.pendingPlayerVx).toBeUndefined();
+  });
+});
 describe('original pickup behavior', () => {
   it('resolves every original campaign ContainedItem identifier to its own pickup', () => {
     const player = createTestState('sophia').player;

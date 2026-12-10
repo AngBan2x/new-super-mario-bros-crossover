@@ -262,7 +262,7 @@ export function renderGame(
   // 7. Springs
   for (const spr of state.springs) {
     const clip = spr.kind === 'red' ? 'SpringRed' : 'SpringGreen';
-    const frame = spr.compressTimer > 0 ? 3 : 0;
+    const frame = spr.pendingPlayerVx !== undefined ? Math.min(4, Math.floor((0.2 - spr.compressTimer) / 0.05)) : 0;
     const drew = assets.drawClipFrame(ctx, clip, frame, spr.x, spr.y - 32, env);
     if (!drew) {
       ctx.fillStyle = spr.kind === 'red' ? '#EF4444' : '#22C55E';
