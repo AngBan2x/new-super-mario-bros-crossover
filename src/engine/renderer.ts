@@ -1086,11 +1086,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
     }
   } else if (p.type === 'ryu') {
     let label = 'standStart';
-    if ((p.ryuSpringFlipTimer ?? 0) > 0) {
-      // Ryu.startFlip(): FLIP_ANIM_TMR is AnimationTimers.ANIM_FAST_TMR (33.33ms).
-      const frame = Math.floor((0.4 - (p.ryuSpringFlipTimer ?? 0)) * 30) % 5;
-      label = ['flipStart', 'flip-2', 'flip-3', 'flip-4', 'flipEnd'][frame];
-    } else if (p.wallClinging) label = 'climbStop';
+    if (p.wallClinging) label = 'climbStop';
     else if (p.attackTimer > 0) {
       const step = p.attackTimer > 0.14 ? 'Start' : p.attackTimer > 0.06 ? '-2' : '-3';
       if (!p.onGround) {
@@ -1100,7 +1096,13 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
       } else {
         label = `attack${step}`;
       }
-    } else if (p.crouching) label = 'crouch';
+    } else if (p.ryuSpringFlipActive && !p.onGround && !p.onPlatform) {
+      // Ryu.checkFrame() loops flipStart..flipEnd for the whole ST_JUMP state;
+      // FLIP_TMR's 400ms completion does not stop mainAnimTmr.
+      const frame = Math.floor((p.ryuSpringFlipElapsed ?? 0) * 30) % 5;
+      label = ['flipStart', 'flip-2', 'flip-3', 'flip-4', 'flipEnd'][frame];
+    }
+    else if (p.crouching) label = 'crouch';
     else if (!p.onGround) label = `flip-${(Math.floor(elapsed * 14) % 3) + 2}`;
     else if (walking) label = ['walkStart', 'walk-2', 'walk-3', 'walkEnd'][p.walkFrame % 4];
     drew = assets.drawClipFrame(ctx, 'Ryu', label, p.x, p.y, {

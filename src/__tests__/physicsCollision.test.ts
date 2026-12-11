@@ -175,6 +175,28 @@ describe('SpringRed character queue lifecycle', () => {
     state.springs.push(spring);
     updateGameState(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
     expect(state.player.ryuSpringFlipTimer).toBeCloseTo(0.4);
+    expect(state.player.ryuSpringFlipActive).toBe(true);
+    expect(state.player.ryuSpringFlipElapsed).toBe(0);
+    for (let tick = 0; tick < 8; tick++) {
+      updateGameState(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+    }
+    expect(state.player.ryuSpringFlipTimer).toBeCloseTo(0, 8);
+    expect(state.player.ryuSpringFlipActive).toBe(true);
+    expect(state.player.ryuSpringFlipElapsed).toBeCloseTo(0.4);
+
+    const landing = createTestState('ryu');
+    const landingSpring: SpringEntity = {
+      id: 'ryu-landing-spring', x: 160, y: 400, width: 28, height: 32,
+      kind: 'red', compressTimer: 0, pendingPlayerVx: 0, pendingPlayerX: 160,
+    };
+    landing.springs.push(landingSpring);
+    updateGameState(landing, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+    landing.player.y = (landing.rows - 1) * TILE_SIZE;
+    landing.player.vy = 200;
+    updateGameState(landing, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+    expect(landing.player.onGround).toBe(true);
+    expect(landing.player.ryuSpringFlipActive).toBe(false);
+    expect(landing.player.ryuSpringFlipElapsed).toBeUndefined();
 
     const attacking = createTestState('ryu');
     attacking.player.attackTimer = 0.2;

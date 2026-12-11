@@ -389,6 +389,9 @@ export interface HeroEntity {
   springBoost?: boolean;
   /** Ryu's 400ms FLIP_TMR started by springLaunch(). */
   ryuSpringFlipTimer?: number;
+  /** Keeps Ryu's five-frame spring flip looping at 30fps until landing. */
+  ryuSpringFlipActive?: boolean;
+  ryuSpringFlipElapsed?: number;
   /** Simon's temporary classicMode override after a green-spring launch. */
   launchedFromGreenSpring?: boolean;
   inWater: boolean;
