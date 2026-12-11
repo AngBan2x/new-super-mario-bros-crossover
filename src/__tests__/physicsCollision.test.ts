@@ -219,9 +219,10 @@ describe('SpringRed character queue lifecycle', () => {
     state.springs.push(spring);
     updateGameState(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
     expect(state.player.launchedFromGreenSpring).toBe(true);
-    const launchedVx = state.player.vx;
     updateGameState(state, emptyInput({ left: true }), emptyInput(), 0.05, NOOP_CALLBACKS);
-    expect(state.player.vx).toBeLessThan(launchedVx);
+    expect(state.player.vx).toBe(-150);
+    updateGameState(state, emptyInput(), emptyInput({ left: true }), 0.05, NOOP_CALLBACKS);
+    expect(state.player.vx).toBe(0);
 
     state.player.y = (state.rows - 1) * TILE_SIZE;
     state.player.vy = 200;
@@ -229,6 +230,30 @@ describe('SpringRed character queue lifecycle', () => {
     updateGameState(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
     expect(state.player.onGround).toBe(true);
     expect(state.player.launchedFromGreenSpring).toBe(false);
+  });
+
+  it('uses Simon original gravity and vertical speed limits in air and underwater', () => {
+    const air = createTestState('simon');
+    air.player.y = 200;
+    air.player.onGround = false;
+    air.player.vy = -1000;
+    updateGameState(air, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+    expect(air.player.vy).toBeCloseTo(-925, 5);
+
+    const water = createTestState('simon');
+    water.areaType = 'water';
+    water.player.y = 200;
+    water.player.onGround = false;
+    water.player.vy = -1000;
+    updateGameState(water, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+    expect(water.player.vy).toBeCloseTo(-962.5, 5);
+
+    const falling = createTestState('simon');
+    falling.player.y = 200;
+    falling.player.onGround = false;
+    falling.player.vy = 1900;
+    updateGameState(falling, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+    expect(falling.player.vy).toBeCloseTo(1975, 5);
   });
 
   it('lets Fly land on a spring as ordinary ground without activating the character queue', () => {
@@ -1101,6 +1126,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(CHAR_META.megaman).toMatchObject({ baseWidth: 27, baseHeight: 48 });
     expect(CHAR_META.samus).toMatchObject({ baseWidth: 27, baseHeight: 62 });
     expect(CHAR_META.simon).toMatchObject({ baseWidth: 27, baseHeight: 60 });
+    expect(CHAR_META.simon).toMatchObject({ walkSpeed: 150, runSpeed: 150, jumpPower: 565, gravity: 1500, maxFallSpeed: 2000 });
     expect(CHAR_META.bill).toMatchObject({ baseWidth: 27, baseHeight: 63 });
     expect(CHAR_META.ryu).toMatchObject({ baseWidth: 27, baseHeight: 54 });
     expect(CHAR_META.sophia).toMatchObject({ baseWidth: 38, baseHeight: 31 });

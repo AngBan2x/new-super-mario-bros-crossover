@@ -1941,6 +1941,13 @@ export function updatePlayerPhysics(
           p.vx = updateSophiaTangentialVelocity(p.vx, directionalInput, groundedOnSurface, dt, maxSophiaSpeed, minimumTangentialSpeed);
         }
       }
+    } else if (p.type === 'simon' && p.launchedFromGreenSpring) {
+      // Simon.movePlayer(): the green-spring classicMode override uses direct
+      // xSpeed assignment (WALK_SPEED=150), not the generic acceleration ramp.
+      if (p.crouching || (p.onGround && p.attackTimer > 0)) p.vx = 0;
+      else if (directionalInput.right && !directionalInput.left) p.vx = meta.walkSpeed;
+      else if (directionalInput.left && !directionalInput.right) p.vx = -meta.walkSpeed;
+      else if (p.goalState?.phase !== 'walking') p.vx = 0;
     } else if (p.slideTimer <= 0 && !simonClassicAirborne) {
       if (meta.acceleration !== undefined) {
         // Mario/Luigi use the original AS3 acceleration and exponential friction.
@@ -2255,9 +2262,9 @@ export function updatePlayerPhysics(
     updateSophiaWaterMovement(p, directionalInput, dt);
     const grav = p.climbingVine || sophiaAttached || (p.type === 'sophia' && p.inWater)
       ? 0
-      : p.inWater ? meta.gravity * 0.34 : p.wallClinging ? 140 : meta.gravity;
+      : p.inWater ? meta.gravity * (p.type === 'simon' ? 0.5 : 0.34) : p.wallClinging ? 140 : meta.gravity;
     if (!p.jumpRise && !p.sophiaHovering && !sophiaAttached && !p.onGround && p.sophiaJumpStartTimer <= 0) {
-      const maxFallSpeed = p.inWater ? (p.type === 'sophia' ? 250 : 260) : (meta.maxFallSpeed ?? 720);
+      const maxFallSpeed = p.inWater ? (p.type === 'sophia' || p.type === 'simon' ? 250 : 260) : (meta.maxFallSpeed ?? 720);
       p.vy = Math.min(maxFallSpeed, p.vy + grav * dt);
     }
     if (p.type === 'sophia' && p.inWater && !p.jumpRise) {
