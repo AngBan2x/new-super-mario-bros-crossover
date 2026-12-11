@@ -44,7 +44,7 @@ While `launchedFromGreenSpring` was active, Simon passed through the generic non
 - The uploaded TLL 2-1 recording shows Simon ascending far above the spring and leaving the visible playfield for portions of the clip. This observation alone does not establish whether the 4250px/s boosted launch was activated.
 - If Simon was boosted, a very large vertical excursion is consistent with the source's high launch power. Underwater, source gravity is 750px/s?; in a non-water area it is 1500px/s?. Exact apex and airtime must be measured from runtime state and compared under identical conditions.
 - The source's green-spring flag ends on `landOnGround()`. The port currently clears it on floor/platform landing. Damage recovery is still not represented as a complete Simon-specific state transition.
-- Vertical camera tracking has not been established as part of this discrepancy. Do not change camera behavior based only on the character leaving the 480px viewport.
+- `Level.scrollScreen()` in `src/com/smbc/level/Level.as` follows `cgpx`/`player.localToGlobal(...).x` and adjusts the horizontal screen position; it does not implement vertical player tracking. The port's gameplay camera likewise updates `cameraX`, while `cameraY` remains unchanged. Therefore leaving the 480px viewport vertically is not by itself evidence of a camera bug.
 
 ## Validation
 
