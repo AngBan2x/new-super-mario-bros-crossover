@@ -17,3 +17,12 @@ Formato: sintoma, diagnostico, causa, solucion, verificacion, archivos. Se numer
 - **Solucion:** `Enemy.die` resta `BODY_HEIGHT` (48) a `y` y la vista refleja el sprite respecto al origen (`y - offY - h`). Las posiciones de puntos y `StarBurst` se calculan antes del desplazamiento, como en el original.
 - **Verificacion:** `tests/enemies.ts` caso 9 (el Goomba muerto sube 48 px de golpe).
 - **Archivos:** `core/enemies.ts`, `graphics/actorsView.ts`.
+
+## L3. Periodo real de los timers de 100 ms: 133 ms, no 100 (2026-12-11)
+- **Sintoma (videos `goombas_en_1-1.mp4` vs `goombas_en_1-1_original.mp4`, mismo lienzo 768 px = escala x1.5):** "los Goombas caminan muy rapido, se mueven muy lento".
+- **Medicion:** seguimiento cuadro a cuadro del primer Goomba. Velocidad horizontal: original ~67 px/s, port ~64 px/s (esperado 65: `ENEMY_WALK_SPEED_NORMAL`; los 90 solo con el ajuste `EnemySpeed.Fast`, que por defecto es Normal) -> **iguales**. Cambio de frame de caminar: original cada **8** frames @60 fps (133 ms), port cada 6 (100 ms) -> **el port animaba 33% mas rapido**. (L1/L2 decian que coincidia: se comparo contra el valor esperado, no contra el original.)
+- **Causa:** `DEL_SLOW = 100 ms` es exactamente 3 frames de 30 fps. `CustomTimer` rearma el Timer al despachar el evento (siempre algo despues del limite de frame), asi que un retardo multiplo exacto de 2+ frames pierde ese limite y espera uno mas: 4 frames. Un retardo de 1 frame (`DEL_FAST`) sigue disparando cada frame (la duracion del `StarBurst` en el original, ~200 ms, lo confirma). `ceil(100/33.33) = 3` era la formula incorrecta para ese caso.
+- **Solucion:** `timerPeriod` suma un frame cuando el retardo es multiplo exacto de >= 2 frames (solo afecta a `DEL.SLOW`: Goomba, mushroom de 1UP/vida). `timerPeriodIdeal` conserva la formula anterior y la sigue usando `walkFrameTime` de Mario (sin remedir; el ciclo de caminar de Mario no ha sido objetado).
+- **Muerte al golpear desde abajo:** el codigo (`Enemy.die`: vx +-100 alejandose del jugador, vy -200, `ny -= height`, gravedad 1400, sin colisiones) ya coincide con el original; no se cambio nada. Pendiente de confirmacion visual del usuario.
+- **Verificacion:** `tests/timing.ts` (SLOW = 4 frames) y `tests/enemies.ts` caso 10 (cambio de frame cada ~8 pasos a 60 Hz).
+- **Archivos:** `core/animTiming.ts`, `graphics/marioSprite.ts`.

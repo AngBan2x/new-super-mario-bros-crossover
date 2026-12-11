@@ -88,7 +88,7 @@ Pendiente (ver "Estado al cerrar la Fase 2"): fondos `bg_*` (el cielo sigue sien
 ## Segunda ronda de pruebas (2F): velocidad, animaciones y HUD
 **Velocidad.** Causa: con `fps.limit`, el `delta` de Phaser llega inflado (medido: la simulacion iba hasta 1.8x el tiempo real). Ahora `PlayScene.update` mide el tiempo con `performance.now()`. Verificado en Chromium: sim/real = 1.00 con frameskip ON y OFF (con frameskip OFF y sin tope de rAF baja a 0.70 a proposito: el juego se ralentiza).
 
-**Ciclos de animacion (original).** Usan `CustomTimer` (Timer de Flash, ms reales) que solo dispara en limites de frame del reproductor; el original corre a 30 fps (`FRAME_RATE_LOCKED = 30`, 60 desbloqueado), asi que el periodo efectivo es `ceil(retardo / 33.33) * 33.33` (`core/animTiming.ts`, constante `ANIM_FRAME_MS`; si se prefiere el comportamiento a 60 fps basta cambiarla).
+**Ciclos de animacion (original).** Usan `CustomTimer` (Timer de Flash, ms reales) que solo dispara en limites de frame del reproductor; el original corre a 30 fps (`FRAME_RATE_LOCKED = 30`, 60 desbloqueado), asi que el periodo efectivo es `ceil(retardo / 33.33) * 33.33` (excepto los retardos multiplo exacto de 2+ frames, p. ej. 100 ms -> 4 frames; ver PHASE4_LOG L3) (`core/animTiming.ts`, constante `ANIM_FRAME_MS`; si se prefiere el comportamiento a 60 fps basta cambiarla).
 | Timer | Retardo (ms) | Periodo efectivo | Uso |
 |---|---|---|---|
 | FAST | 33.3 | 33 | caminar >220 px/s |

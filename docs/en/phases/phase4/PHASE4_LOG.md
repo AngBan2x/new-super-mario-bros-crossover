@@ -17,3 +17,12 @@ Format: symptom, diagnosis, cause, fix, verification, files. Numbered L1, L2, ..
 - **Fix:** `Enemy.die` subtracts `BODY_HEIGHT` (48) from `y` and the view mirrors the sprite about the origin (`y - offY - h`). Score pop and `StarBurst` positions are computed before the shift, as in the original.
 - **Verification:** `tests/enemies.ts` case 9 (the dead Goomba jumps up 48 px at once).
 - **Files:** `core/enemies.ts`, `graphics/actorsView.ts`.
+
+## L3. Real period of 100 ms timers: 133 ms, not 100 (2026-12-11)
+- **Symptom (videos `goombas_en_1-1.mp4` vs `goombas_en_1-1_original.mp4`, same canvas 768 px = x1.5 scale):** "Goombas walk too fast, move too slow".
+- **Measurement:** frame-by-frame tracking of the first Goomba. Horizontal speed: original ~67 px/s, port ~64 px/s (expected 65: `ENEMY_WALK_SPEED_NORMAL`; 90 only with the `EnemySpeed.Fast` setting, default Normal) -> **same**. Walk frame change: original every **8** frames @60 fps (133 ms), port every 6 (100 ms) -> **the port animated 33% faster**. (L1/L2 said it matched: it was compared with the expected value, not the original.)
+- **Cause:** `DEL_SLOW = 100 ms` is exactly 3 frames at 30 fps. `CustomTimer` re-arms the Timer when it dispatches (always slightly after the frame boundary), so a delay that is an exact multiple of 2+ frames misses that boundary and waits one more: 4 frames. A 1-frame delay (`DEL_FAST`) still fires every frame (the original `StarBurst` lasts ~200 ms, which confirms it). `ceil(100/33.33) = 3` was the wrong formula for that case.
+- **Fix:** `timerPeriod` adds one frame when the delay is an exact multiple of >= 2 frames (only affects `DEL.SLOW`: Goomba, 1UP/life mushroom). `timerPeriodIdeal` keeps the old formula and Mario's `walkFrameTime` still uses it (not re-measured; Mario's walk cycle has not been questioned).
+- **Bump-from-below death:** the code (`Enemy.die`: vx +-100 away from the player, vy -200, `ny -= height`, gravity 1400, no collisions) already matches the original; nothing changed. Pending the user's visual confirmation.
+- **Check:** `tests/timing.ts` (SLOW = 4 frames) and `tests/enemies.ts` case 10 (frame change every ~8 steps at 60 Hz).
+- **Files:** `core/animTiming.ts`, `graphics/marioSprite.ts`.

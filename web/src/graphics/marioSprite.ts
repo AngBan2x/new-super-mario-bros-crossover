@@ -1,5 +1,5 @@
 import { featherVisible } from './featherFrames.ts';
-import { DEL, timerPeriod } from '../core/animTiming.ts';
+import { DEL, timerPeriod, timerPeriodIdeal } from '../core/animTiming.ts';
 import Phaser from 'phaser';
 import type { Atlas } from './atlas.ts';
 import { GROW_FRAME_TIME, HURT_FRAME_TIME, type HitSize, type Mario } from '../entities/mario.ts';
@@ -21,7 +21,7 @@ export function walkFrameTime(vxAbs: number, skin = 0): number {
   else if (vxAbs <= 165) ms = slowSet ? DEL.SLOW : DEL.MODERATE;
   else if (vxAbs <= 220) ms = slowSet ? DEL.MODERATE : DEL.MIN_FAST;
   else ms = slowSet ? DEL.MIN_FAST : DEL.FAST;
-  return timerPeriod(ms) / 1000;
+  return timerPeriodIdeal(ms) / 1000; // Mario's walk timing was validated against the ideal period (not re-measured)
 }
 
 /**

@@ -9,7 +9,7 @@ const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 ok(near(timerPeriod(DEL.FAST), ANIM_FRAME_MS), 'FAST (33.3) = 1 frame');
 ok(near(timerPeriod(DEL.MIN_FAST), 2 * ANIM_FRAME_MS), 'MIN_FAST (50) = 2 frames (66.7 ms)');
 ok(near(timerPeriod(DEL.MODERATE), 3 * ANIM_FRAME_MS), 'MODERATE (75) = 3 frames (100 ms)');
-ok(near(timerPeriod(DEL.SLOW), 3 * ANIM_FRAME_MS), 'SLOW (100) = 3 frames');
+ok(near(timerPeriod(DEL.SLOW), 4 * ANIM_FRAME_MS), 'SLOW (100) = 4 frames (measured in the original: Goomba toggles every 133 ms)');
 ok(near(timerPeriod(DEL.VERY_SLOW), 4 * ANIM_FRAME_MS), 'VERY_SLOW (115) = 4 frames (133 ms)');
 ok(near(timerPeriod(DEL.SLOWEST), 4 * ANIM_FRAME_MS), 'SLOWEST (130) = 4 frames');
 ok(near(timerPeriod(DEL.SUPER_SLOWEST), 9 * ANIM_FRAME_MS), 'SUPER_SLOWEST (280) = 9 frames (300 ms)');

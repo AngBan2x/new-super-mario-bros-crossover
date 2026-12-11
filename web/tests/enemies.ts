@@ -92,7 +92,7 @@ ok(stompPoints(1, 100, true) === 400 && stompPoints(5, 100, true) === 800, 'two 
   ok(e.state === 'die' && g.state.score >= 100, 'bumping the block under a Goomba kills it');
   ok(Math.abs((y0 - e.y) - 48) < 4, 'the flipped Goomba is lifted by its bitmap height (ny -= height)');
 }
-// 10. Each Goomba has its own animation counter: frozen off screen, ticking every 100 ms on screen, not in phase
+// 10. Each Goomba has its own animation counter: frozen off screen, ticking every 133 ms on screen, not in phase
 {
   const g = new Game(mkArea([goomba(8), goomba(10)]));
   const [a, b] = enemies(g) as [Enemy, Enemy];
@@ -103,6 +103,10 @@ ok(stompPoints(1, 100, true) === 400 && stompPoints(5, 100, true) === 800, 'two 
   ok(b.animFrame() === f, 'the counter does not advance while the Goomba is off screen');
   g.world.viewLeft = 0; const seen2 = new Set<number>(); for (let i = 0; i < 30; i++) { g.step(SIM_DT, idle); seen2.add(b.animFrame()); }
   ok(seen2.size === 2, 'back on screen it keeps cycling');
+  // measured period: the walk frame changes every 8 frames at 60 Hz (133 ms), as in the original recording
+  g.world.viewLeft = 0; let changes = 0, prev = a.animFrame(); const gaps: number[] = []; let last = 0;
+  for (let i = 1; i <= 120; i++) { g.step(SIM_DT, idle); const f2 = a.animFrame(); if (f2 !== prev) { changes++; if (last) gaps.push(i - last); last = i; prev = f2; } }
+  ok(changes >= 14 && changes <= 16 && gaps.every((x) => x === 8 || x === 7 || x === 9), 'the walk frame changes every ~133 ms (8 steps at 60 Hz)');
 }
 // 11. Fireballs live until their whole clip (68 px wide) is off the screen
 {

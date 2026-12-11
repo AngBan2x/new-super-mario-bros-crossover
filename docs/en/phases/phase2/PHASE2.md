@@ -88,7 +88,7 @@ Pending (see "Status at the close of Phase 2"): `bg_*` backgrounds (the sky is s
 ## Second test round (2F): speed, animations and HUD
 **Speed.** Cause: with `fps.limit`, Phaser's `delta` arrives inflated (measured: the simulation ran up to 1.8x real time). Now `PlayScene.update` measures time with `performance.now()`. Verified in Chromium: sim/real = 1.00 with frameskip ON and OFF (with frameskip OFF and no rAF cap it drops to 0.70 on purpose: the game slows down).
 
-**Animation cycles (original).** They use `CustomTimer` (Flash Timer, real ms) which only fires on player frame boundaries; the original runs at 30 fps (`FRAME_RATE_LOCKED = 30`, 60 unlocked), so the effective period is `ceil(delay / 33.33) * 33.33` (`core/animTiming.ts`, constant `ANIM_FRAME_MS`; if the 60 fps behavior is preferred, just change it).
+**Animation cycles (original).** They use `CustomTimer` (Flash Timer, real ms) which only fires on player frame boundaries; the original runs at 30 fps (`FRAME_RATE_LOCKED = 30`, 60 unlocked), so the effective period is `ceil(delay / 33.33) * 33.33` (except delays that are an exact multiple of 2+ frames, e.g. 100 ms -> 4 frames; see PHASE4_LOG L3) (`core/animTiming.ts`, constant `ANIM_FRAME_MS`; if the 60 fps behavior is preferred, just change it).
 | Timer | Delay (ms) | Effective period | Use |
 |---|---|---|---|
 | FAST | 33.3 | 33 | walking >220 px/s |
