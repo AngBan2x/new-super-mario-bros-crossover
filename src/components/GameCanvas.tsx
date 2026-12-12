@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useRef } from 'react';
-import { SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE } from '../data/catalog';
+import { CHAR_META, SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE } from '../data/catalog';
 import { assets } from '../engine/assets';
 import { updateEffects } from '../engine/effects';
 import { updateEnemiesAndHazards } from '../engine/enemies';
@@ -62,6 +62,52 @@ interface GameCanvasProps {
   onStageClear: (score: number, coins: number, lives: number, timeLeft: number) => void;
   onGameOver: (score: number) => void;
   onWarpLevel?: (destLevelId: string) => void;
+}
+
+function drawDebugOverlay(ctx: CanvasRenderingContext2D, state: GameState, frozen: boolean): void {
+  const p = state.player;
+  const meta = CHAR_META[p.type];
+  const nearestSpring = [...state.springs].sort(
+    (a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)
+  )[0];
+  const springDistance = nearestSpring ? Math.hypot(nearestSpring.x - p.x, nearestSpring.y - p.y) : null;
+  const effectiveGravity = p.climbingVine || (p.type === 'sophia' && (p.sophiaSupport ?? 'none') !== 'none') || (p.type === 'sophia' && p.inWater)
+    ? 0
+    : p.inWater ? meta.gravity * (p.type === 'simon' ? 0.5 : 0.34) : p.wallClinging ? 140 : meta.gravity;
+  const fallSpeedCap = p.inWater ? (p.type === 'sophia' || p.type === 'simon' ? 250 : 260) : (meta.maxFallSpeed ?? 720);
+  const springText = nearestSpring && springDistance !== null && springDistance < 240
+    ? `${nearestSpring.kind} d=${springDistance.toFixed(1)} xy=${nearestSpring.x.toFixed(1)},${nearestSpring.y.toFixed(1)} t=${nearestSpring.compressTimer.toFixed(3)} pendingVx=${(nearestSpring.pendingPlayerVx ?? 0).toFixed(1)}`
+    : 'none nearby';
+  const lines = [
+    `DEBUG ${frozen ? 'PAUSED' : 'LIVE'} | F3 panel F4 freeze . step`,
+    `${state.campaignId} ${state.levelId}/${state.areaId} ${state.areaType} | ${p.type} skin=${p.skinNum}`,
+    `POS x=${p.x.toFixed(2)} y=${p.y.toFixed(2)} screenX=${(p.x - state.cameraX).toFixed(2)}`,
+    `VEL vx=${p.vx.toFixed(2)} vy=${p.vy.toFixed(2)} facing=${p.facing}`,
+    `PHYS gBase=${meta.gravity} gNow=${effectiveGravity.toFixed(1)} jump=${meta.jumpPower} fallCap=${fallSpeedCap}`,
+    `GROUND=${p.onGround} platform=${p.onPlatform} support=${p.standingPlatformId ?? '-'}`,
+    `WATER=${p.inWater} crouch=${p.crouching} wall=${p.wallClinging}:${p.wallSide}`,
+    `SPRING boostQueued=${Boolean(p.springBoost)} greenLaunch=${Boolean(p.launchedFromGreenSpring)}`,
+    `SPRING NEAR ${springText}`,
+    `RYU flip=${Boolean(p.ryuSpringFlipActive)} flipT=${(p.ryuSpringFlipTimer ?? 0).toFixed(3)}`,
+    `CAMERA x=${state.cameraX.toFixed(2)} y=${state.cameraY.toFixed(2)} world=${state.worldWidth}x${state.worldHeight}`,
+    `TIMERS elapsed=${state.elapsedTime.toFixed(3)} hitFreeze=${state.hitFreezeTimer.toFixed(3)} timeLeft=${state.timeLeft.toFixed(2)}`,
+    `PLAYER dead=${p.dead} hp=${p.hp}/${p.maxHp} power=${p.powerTier} invuln=${p.invulnTimer.toFixed(3)}`,
+  ];
+  const lineHeight = 12;
+  const panelHeight = lines.length * lineHeight + 10;
+  ctx.save();
+  ctx.fillStyle = 'rgba(5, 10, 18, 0.88)';
+  ctx.fillRect(5, 5, 390, panelHeight);
+  ctx.strokeStyle = '#70e1ff';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(5.5, 5.5, 389, panelHeight - 1);
+  ctx.font = '10px monospace';
+  ctx.textBaseline = 'top';
+  lines.forEach((line, index) => {
+    ctx.fillStyle = index === 0 ? (frozen ? '#ffcf66' : '#8cff9a') : '#f1f5f9';
+    ctx.fillText(line, 11, 10 + index * lineHeight);
+  });
+  ctx.restore();
 }
 
 function stepTitleDemo(state: GameState, dt: number): void {
@@ -152,6 +198,10 @@ export default function GameCanvas({
     String(state.campaignId) + ':' + state.levelId + ':' + state.areaId;
   const keysPressedRef = useRef<Record<string, boolean>>({});
   const prevInputRef = useRef<InputSnapshot>(EMPTY_INPUT);
+  const debugEnabledRef = useRef(new URLSearchParams(window.location.search).has('debug'));
+  const debugPanelVisibleRef = useRef(debugEnabledRef.current);
+  const debugPausedRef = useRef(false);
+  const debugStepRequestedRef = useRef(false);
 
   const callbacksRef = useRef({ onModeChange, onHudSync, onStageClear, onGameOver, onWarpLevel });
   callbacksRef.current = { onModeChange, onHudSync, onStageClear, onGameOver, onWarpLevel };
@@ -168,6 +218,29 @@ export default function GameCanvas({
   // Global keyboard state capture for gameplay
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
+      if (debugEnabledRef.current && !e.repeat && e.code === 'F3') {
+        debugPanelVisibleRef.current = !debugPanelVisibleRef.current;
+        e.preventDefault();
+        return;
+      }
+      if (debugEnabledRef.current && !e.repeat && e.code === 'F4') {
+        debugPausedRef.current = !debugPausedRef.current;
+        debugStepRequestedRef.current = false;
+        const currentState = stateRef.current;
+        if (debugPausedRef.current) {
+          soundManager.pauseBgm();
+          soundManager.stopAllLoops();
+        } else if (currentState?.mode === 'playing') {
+          soundManager.resumeBgm();
+        }
+        e.preventDefault();
+        return;
+      }
+      if (debugEnabledRef.current && debugPausedRef.current && !e.repeat && (e.code === 'Period' || e.code === 'NumpadDecimal')) {
+        debugStepRequestedRef.current = true;
+        e.preventDefault();
+        return;
+      }
       if (suspendRef.current) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
@@ -317,13 +390,16 @@ export default function GameCanvas({
               );
           const prevInput = prevInputRef.current;
 
+          const shouldAdvanceSimulation = !debugPausedRef.current || debugStepRequestedRef.current;
           if (st.mode === 'playing') {
             if (isJustPressed(currInput, prevInput, 'start')) {
               soundManager.playSound('pause');
               st.mode = 'paused';
               callbacksRef.current.onModeChange('paused');
-            } else {
-              updateGameState(st, currInput, prevInput, dt, {
+            } else if (shouldAdvanceSimulation) {
+              const simulationDt = debugPausedRef.current ? 1 / 60 : dt;
+              debugStepRequestedRef.current = false;
+              updateGameState(st, currInput, prevInput, simulationDt, {
                 onChangeArea: (destAreaId, pipeNum) => {
                   if (!level) return;
                   if (destAreaId.includes('-') && callbacksRef.current.onWarpLevel) {
@@ -423,16 +499,19 @@ export default function GameCanvas({
           }
 
           const activeState = stateRef.current;
-          if (activeState?.mode === 'level_clear') {
-            updateLevelClearPresentation(activeState, dt);
+          if (activeState?.mode === 'level_clear' && shouldAdvanceSimulation) {
+            updateLevelClearPresentation(activeState, debugPausedRef.current ? 1 / 60 : dt);
           }
-          prevInputRef.current = currInput;
+          if (shouldAdvanceSimulation) prevInputRef.current = currInput;
         }
 
         // Render frame
         const ctx = canvas.getContext('2d');
         if (ctx) {
           renderGame(ctx, st, settingsRef.current);
+          if (debugEnabledRef.current && debugPanelVisibleRef.current) {
+            drawDebugOverlay(ctx, stateRef.current ?? st, debugPausedRef.current);
+          }
         }
 
         // Throttle React HUD state updates cleanly to ~10Hz
