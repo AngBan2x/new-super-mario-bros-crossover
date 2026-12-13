@@ -5330,6 +5330,26 @@ describe('Bill projectile speed, Rapid upgrades, and firing limits', () => {
     expect(machine.projectiles).toHaveLength(6);
   });
 
+  it('recreates Bill spread velocity offsets and per-update scale growth', () => {
+    const state = createTestState('bill');
+    state.player.subWeapon = 'spread_gun';
+    state.player.aimX = 1;
+
+    handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+
+    const shots = state.projectiles.filter((projectile) => projectile.kind === 'bill_red');
+    expect(shots).toHaveLength(5);
+    expect(shots.map((shot) => shot.vx)).toEqual([333, 333, 333, 333, 333]);
+    expect(shots.map((shot) => shot.vy)).toEqual([0, 60, -60, -120, 120]);
+    expect(shots.map((shot) => shot.x)).toEqual([state.player.x + 20, state.player.x + 14, state.player.x + 14, state.player.x + 8, state.player.x + 8]);
+    expect(shots.map((shot) => shot.spreadScale)).toEqual([1, 1, 1, 1, 1]);
+
+    updateProjectiles(state, 0);
+    expect(shots.map((shot) => shot.spreadScale)).toEqual([1.018, 1.018, 1.018, 1.018, 1.018]);
+    for (let i = 0; i < 40; i++) updateProjectiles(state, 0);
+    expect(shots.every((shot) => shot.spreadScale === 1.6)).toBe(true);
+  });
+
   it('adds only the spread shots that fit below the ten-projectile cap', () => {
     const state = createTestState('bill');
     state.player.subWeapon = 'spread_gun';

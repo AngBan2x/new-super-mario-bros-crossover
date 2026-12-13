@@ -1279,6 +1279,8 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
       // SophiaBullet.setDir() explicitly forces scaleX=1 for homing missiles;
       // their left/right direction is expressed by rotation, never mirroring.
       facing: pr.kind === 'homing_missile' ? 1 : pr.facing,
+      scaleX: pr.kind === 'bill_red' ? pr.spreadScale : undefined,
+      scaleY: pr.kind === 'bill_red' ? pr.spreadScale : undefined,
       rotationDeg: pr.rotationDeg,
     });
   }

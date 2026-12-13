@@ -678,6 +678,8 @@ export interface ProjectileEntity {
   laserActive?: boolean;
   laserAppearX?: number;
   laserAppearY?: number;
+  /** Bill spread projectile's Flash scaleX/scaleY growth, capped at 1.6. */
+  spreadScale?: number;
 }
 
 export interface PickupEntity {

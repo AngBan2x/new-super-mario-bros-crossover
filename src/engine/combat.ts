@@ -911,17 +911,59 @@ export function handlePlayerCombat(
         const availableSlots = Math.max(0, 10 - activePlayerProjectiles);
         if (availableSlots === 0) break;
         soundManager.playSound('billSpread');
-        const baseAngle = Math.atan2(ny, nx);
-        for (const offsetDeg of [-22, -11, 0, 11, 22].slice(0, availableSlots)) {
-          const ang = baseAngle + (offsetDeg * Math.PI) / 180;
+        const spreadOffsets = [0, 1, -1, -2, 2].slice(0, availableSlots);
+        const spreadSpeed = 333 * rapidSpeedMultiplier;
+        const spreadOriginOffset = 6;
+        for (const spreadOffset of spreadOffsets) {
+          let vx: number;
+          let vy: number;
+          let originX = muzzleX;
+          let originY = muzzleY;
+          if (ny < 0 && nx === 0) {
+            vx = 60 * spreadOffset;
+            vy = -spreadSpeed;
+            originY += spreadOriginOffset * Math.abs(spreadOffset);
+          } else if (ny > 0 && nx === 0 && !p.onGround && p.jumpRise) {
+            vx = 60 * spreadOffset;
+            vy = spreadSpeed;
+            originY -= spreadOriginOffset * Math.abs(spreadOffset);
+          } else if (ny > 0 && nx === 0) {
+            vx = p.facing * spreadSpeed;
+            vy = 60 * spreadOffset;
+            originX -= p.facing * spreadOriginOffset * Math.abs(spreadOffset);
+          } else if (ny === 0) {
+            vx = nx * spreadSpeed;
+            vy = 60 * spreadOffset;
+            originX -= nx * spreadOriginOffset * Math.abs(spreadOffset);
+          } else if (ny < 0 && nx > 0) {
+            vx = spreadSpeed * 0.75 + 50 * spreadOffset;
+            vy = -spreadSpeed * 0.75 + 50 * spreadOffset;
+            originX -= spreadOriginOffset * Math.abs(spreadOffset);
+            originY += spreadOriginOffset * Math.abs(spreadOffset);
+          } else if (ny < 0) {
+            vx = -spreadSpeed * 0.75 - 50 * spreadOffset;
+            vy = -spreadSpeed * 0.75 + 50 * spreadOffset;
+            originX += spreadOriginOffset * Math.abs(spreadOffset);
+            originY += spreadOriginOffset * Math.abs(spreadOffset);
+          } else if (nx > 0) {
+            vx = spreadSpeed * 0.75 - 50 * spreadOffset;
+            vy = spreadSpeed * 0.75 + 50 * spreadOffset;
+            originX -= spreadOriginOffset * Math.abs(spreadOffset);
+            originY -= spreadOriginOffset * Math.abs(spreadOffset);
+          } else {
+            vx = -spreadSpeed * 0.75 + 50 * spreadOffset;
+            vy = spreadSpeed * 0.75 + 50 * spreadOffset;
+            originX += spreadOriginOffset * Math.abs(spreadOffset);
+            originY -= spreadOriginOffset * Math.abs(spreadOffset);
+          }
           state.projectiles.push({
             id: nextUid('prj'),
             owner: 'player',
             kind: 'bill_red',
-            x: muzzleX,
-            y: muzzleY,
-            vx: Math.cos(ang) * 333 * rapidSpeedMultiplier,
-            vy: Math.sin(ang) * 333 * rapidSpeedMultiplier,
+            x: originX,
+            y: originY,
+            vx,
+            vy,
             width: 14,
             height: 14,
             damage: 1,
@@ -931,6 +973,7 @@ export function handlePlayerCombat(
             bounces: 0,
             gravityScale: 0,
             properties: ['pierce_armor'],
+            spreadScale: 1,
           });
         }
       } else if (weap === 'laser_gun') {
@@ -1069,7 +1112,13 @@ export function updateProjectiles(state: GameState, dt: number): void {
 
   for (let i = state.projectiles.length - 1; i >= 0; i--) {
     const pr = state.projectiles[i];
+    const projectileScale = pr.kind === 'bill_red' ? (pr.spreadScale ?? 1) : 1;
+    const hitboxWidth = pr.width * projectileScale;
+    const hitboxHeight = pr.height * projectileScale;
     pr.age += dt;
+    if (pr.kind === 'bill_red' && pr.spreadScale !== undefined) {
+      pr.spreadScale = Math.min(1.6, pr.spreadScale + 0.018);
+    }
     // Sophia's normal missile has no source-side age timer; it is destroyed by
     // brick collision or when it leaves the screen. Only homing missiles use
     // their dedicated two-second inactive expiry timer.
@@ -1334,10 +1383,10 @@ export function updateProjectiles(state: GameState, dt: number): void {
         continue;
       }
     } else if (pr.kind !== 'homing_missile' && !isPassThrough) {
-      const boxLeft = pr.x - pr.width / 2;
-      const boxTop = pr.y - pr.height / 2;
+      const boxLeft = pr.x - hitboxWidth / 2;
+      const boxTop = pr.y - hitboxHeight / 2;
       const ignoresBricks = pr.kind === 'mario_fireball' || pr.kind === 'holy_water';
-      const solidHits = findOverlappingSolidTiles(state, boxLeft, boxTop, pr.width, pr.height)
+      const solidHits = findOverlappingSolidTiles(state, boxLeft, boxTop, hitboxWidth, hitboxHeight)
         .filter(hit => {
           if (!ignoresBricks) return true;
           const tile = state.tiles[hit.row]?.[hit.col];
@@ -1345,23 +1394,23 @@ export function updateProjectiles(state: GameState, dt: number): void {
         });
       const blockHits = ignoresBricks
         ? []
-        : findOverlappingBlockTiles(state, boxLeft, boxTop, pr.width, pr.height);
+        : findOverlappingBlockTiles(state, boxLeft, boxTop, hitboxWidth, hitboxHeight);
       const tileHits = [...solidHits, ...blockHits.filter(block =>
         !solidHits.some(solid => solid.col === block.col && solid.row === block.row)
       )];
       if (tileHits.length > 0) {
-        const bottomRow = Math.floor((pr.y + pr.height / 2 - 0.01) / TILE_SIZE);
+        const bottomRow = Math.floor((pr.y + hitboxHeight / 2 - 0.01) / TILE_SIZE);
         const prevX = pr.x - pr.vx * dt;
-        const prevBottom = pr.y - pr.vy * dt + pr.height / 2;
-        const currentRight = pr.x + pr.width / 2;
-        const currentLeft = pr.x - pr.width / 2;
-        const verticalPenetration = pr.y + pr.height / 2 - bottomRow * TILE_SIZE;
+        const prevBottom = pr.y - pr.vy * dt + hitboxHeight / 2;
+        const currentRight = pr.x + hitboxWidth / 2;
+        const currentLeft = pr.x - hitboxWidth / 2;
+        const verticalPenetration = pr.y + hitboxHeight / 2 - bottomRow * TILE_SIZE;
         const sideImpactBeforeFloor = tileHits.some((hit) => {
           if (hit.row !== bottomRow) return false;
           const tileLeft = hit.col * TILE_SIZE;
           const tileRight = tileLeft + TILE_SIZE;
-          const previousRight = prevX + pr.width / 2;
-          const previousLeft = prevX - pr.width / 2;
+          const previousRight = prevX + hitboxWidth / 2;
+          const previousLeft = prevX - hitboxWidth / 2;
           const enteredFromLeft = previousRight <= tileLeft && currentRight > tileLeft;
           const enteredFromRight = previousLeft >= tileRight && currentLeft < tileRight;
           const horizontalPenetration = enteredFromLeft
@@ -1381,18 +1430,18 @@ export function updateProjectiles(state: GameState, dt: number): void {
         const hitNonFloor = tileHits.some((h) => h.row < bottomRow);
 
         if (pr.kind === 'mario_fireball' && pr.bounces > 0 && hitFloorFromAbove && !hitNonFloor) {
-          pr.y = bottomRow * TILE_SIZE - pr.height / 2 - 0.5;
+          pr.y = bottomRow * TILE_SIZE - hitboxHeight / 2 - 0.5;
           pr.vy = -310;
           pr.bounces -= 1;
         } else if (pr.kind === 'holy_water') {
           pr.vx = 0;
           pr.vy = 0;
           pr.gravityScale = 0;
-          pr.y = tileHits[0].row * TILE_SIZE - pr.height / 2;
+          pr.y = tileHits[0].row * TILE_SIZE - hitboxHeight / 2;
         } else if (pr.kind === 'morph_bomb' || pr.kind === 'link_bomb') {
           pr.vx = 0;
           pr.vy = 0;
-          pr.y = tileHits[0].row * TILE_SIZE - pr.height / 2;
+          pr.y = tileHits[0].row * TILE_SIZE - hitboxHeight / 2;
         } else {
           // Player projectiles hit bricks and item blocks in the original game.
           // Mario fireballs are the explicit exception (Projectile.doesntHitBricks).
@@ -1426,10 +1475,10 @@ export function updateProjectiles(state: GameState, dt: number): void {
         if (pr.hitIds?.includes(en.id)) continue;
         if (
           aabbOverlap(
-            pr.x - pr.width / 2,
-            pr.y - pr.height / 2,
-            pr.width,
-            pr.height,
+            pr.x - hitboxWidth / 2,
+            pr.y - hitboxHeight / 2,
+            hitboxWidth,
+            hitboxHeight,
             en.x - en.width / 2,
             en.y - en.height,
             en.width,
