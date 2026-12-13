@@ -559,6 +559,8 @@ export interface HeroEntity {
   coyoteTimer: number;
   jumpBufferTimer: number;
   stompCombo: number;
+  /** Same-update stomp flag used by Goomba/Beetle double-stomp scoring. */
+  stompedEnemyThisFrame?: boolean;
   canSwitchCharTimer: number;
 }
 
