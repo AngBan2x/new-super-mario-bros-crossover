@@ -1802,6 +1802,37 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(state.effects.some((effect) => effect.kind === 'text' && effect.text === '200')).toBe(true);
   });
 
+  it('treats waterMode as water for stomping and direct death', () => {
+    const stompState = createTestState('mario', 20, 15, 0);
+    stompState.activeCheats = {
+      ...DEFAULT_SETTINGS.cheats,
+      everyoneCanStomp: true,
+      waterMode: true,
+    };
+    const blooper = makeEnemy('blooper', stompState.player.x, stompState.player.y);
+    blooper.animTimer = 0;
+    stompState.enemies.push(blooper);
+    stompState.player.y = blooper.y - blooper.height + 10;
+    stompState.player.vy = 180;
+    stompState.player.onGround = false;
+
+    updateEnemiesAndHazards(stompState, 0);
+
+    expect(blooper.state).toBe('active');
+    expect(stompState.player.dead).toBe(true);
+
+    const deathState = createTestState('mario', 20, 15, 0);
+    deathState.activeCheats = { ...DEFAULT_SETTINGS.cheats, waterMode: true };
+    const goomba = makeEnemy('goomba', deathState.player.x, deathState.player.y);
+    deathState.enemies.push(goomba);
+    deathState.player.starTimer = 1;
+
+    updateEnemiesAndHazards(deathState, 0);
+
+    expect(goomba.state).toBe('dead');
+    expect(goomba.vx).toBe(0);
+  });
+
   it('uses the original zero horizontal death impulse in water', () => {
     const state = createTestState('mario', 20, 15, 0);
     state.areaType = 'water';
