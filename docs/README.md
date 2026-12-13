@@ -45,3 +45,4 @@ At minimum:
 
 - [Playwright E2E](playwright-e2e.md): instalación, ejecución y cobertura automatizada en navegador.
 
+\n\n- [Playwright E2E](playwright-e2e.md): instalacion, ejecucion y cobertura automatizada en navegador.\n
