@@ -658,7 +658,7 @@ export interface ProjectileEntity {
   bounces: number;
   gravityScale: number;
   properties: StatusPropertyTag[];
-  /** Original PR_PIERCE_AGG strength for Bill shots (0 normally, 6 for Flare). */
+  /** Original PR_PIERCE_AGG numeric strength; absent values use the source default 0. */
   pierceStrength?: number;
   /** Extra fields for boomerang return, spread scale, flare orbit, sword attach, water shield */
   orbitAngle?: number;

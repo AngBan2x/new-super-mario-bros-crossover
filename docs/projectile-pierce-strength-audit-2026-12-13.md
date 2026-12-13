@@ -29,7 +29,8 @@ Source constants in `src/com/smbc/main/LevObj.as:89-90`:
 | Simon dagger / axe / cross | 0 | `src/com/smbc/projectiles/SimonProjectile.as:57-110` (no override) |
 | Simon Holy Water | 6 | `SimonProjectile.as:112-128` |
 | Sophia ordinary bullet | 0 | `src/com/smbc/projectiles/SophiaBullet.as` (base value) |
-| Sophia missile | 10 | `SophiaBullet.as:123-133` |
+| Sophia standard missile (`SH_MISSILE`) | 10 | `SophiaBullet.as:124-132` |
+| Sophia homing missile (`SH_HOMING_MISSILE`) | 0 (the strength-10 addition is commented out) | `SophiaBullet.as:111-122` |
 | Bill ordinary / machine gun / spread / laser | 0 | `src/com/smbc/projectiles/BillBullet.as` (base value) |
 | Bill Flare | 6 | `BillBullet.as:227` |
 
@@ -47,31 +48,32 @@ Character attacks also have their own strength. `Samus.as:321` assigns Samus str
 
 The original source therefore distinguishes ordinary attacks, armor-piercing strength 6, stronger strength 10 attacks, and HammerWeapon strength 11. A single boolean cannot represent those matchups.
 
-## Port discrepancies found (audit only; not all corrected here)
+## Implementation status
 
-The current TypeScript port still uses `pierce_armor` as a boolean for many non-Bill attacks. Examples in `src/engine/combat.ts`:
+The port now carries numeric `pierceStrength` through player projectile hits and bomb-radius damage. An omitted value is interpreted as the original base projectile strength 0; source-specific overrides are explicit. `pierce_always` remains a separate pass-through behavior and does not grant armor penetration.
 
-- `arrow` carries `pierce_armor`, although Link's source arrow retains base strength 0.
-- `metal_blade` carries `pierce_armor`, although its source case does not add `PR_PIERCE_AGG`.
-- `dagger`, `simon_axe`, and `simon_cross` carry `pierce_armor`, although those source projectile types retain base strength 0.
-- `holy_water` carries the boolean tag, but its exact source strength is 6; it must pass resistance 5 and fail resistance 11.
-- `link_bomb` has source strength 10, so it must fail FireEnemy resistance 11 even though it passes resistance 5.
-- `player_hammer` corresponds to HammerWeapon strength 11.
-- `sophia_missile` currently has no numeric piercing strength despite the source missile strength 10.
-- `sword_beam` corresponds to Link's shooting sword, whose source projectile retains strength 0.
+Source-backed values implemented in `src/engine/combat.ts` and `src/engine/enemies.ts`:
 
-The current `damageEnemy()` fallback also treats `explosive` as an automatic armor bypass. This is not a substitute for the original numeric strength check and must be audited per explosive attack before being removed.
+- Link: bomb 10, boomerang 10, arrow and shooting sword 0.
+- Mega Man: Hard Knuckle 10; default/charge projectile and Metal Blade 0.
+- Samus: missile 10, normal/ice/wave beam 0, Screw Attack character hit 10, morph-ball bomb 0 (`SamusBomb.as` has no piercing override).
+- Simon: Holy Water 6; dagger, axe, cross and whip 0.
+- Ryu: Windmill Shuriken 6 and melee slash 0. The source Fire Dragon Ball is strength 6, but the current port does not yet expose a distinct matching projectile; `fire_wheel` corresponds to Art of Fire Wheel and remains 0.
+- Sophia: standard missile 10; homing missile 0 because the strength-10 source line is commented out. Ordinary cannon shots remain 0.
+- Bill: Normal, Machine Gun, Spread and Laser 0; Flare 6.
+- Attached `HammerWeapon`: 11. The separate Mario/Luigi `player_hammer` projectile is not the same source class and remains 0 pending a class-level mapping.
 
-## Implementation already completed
+The generic projectile collision path and `triggerBombExplosion()` now pass numeric strength to `damageEnemy()`. The Sophia missile path compares its strength to the target threshold, so standard missiles penetrate resistance 5 but not 11; homing missiles retain strength 0. The Atom screen-clear effect explicitly uses strength 11 to cover the highest enemy threshold currently identified.
 
-Bill projectiles now carry explicit numeric strengths (0 for Normal, Machine Gun, Spread and Laser; 6 for Flare), and Bill projectile hits use enemy resistance thresholds. FireEnemy resistance 11 blocks every Bill weapon, while a resistance-5 Beetle is vulnerable to Flare but not ordinary Bill shots. See `docs/bill-enemy-hitbox-and-armor-audit-2026-12-13.md` and commit `f50da42`.
+Incorrect boolean armor bypass tags were removed from the mapped base-strength attacks (Link arrow, Mega Man Metal Blade/charge, Simon dagger/axe/cross, Link shooting sword, Simon/Ryu melee, and Samus wave beam). Bill Flare retains its legacy tag for compatibility, but its numeric strength is authoritative on the Bill projectile path.
 
-## Next implementation scope
+Regression coverage now includes the strength 0/6/10/11 ? resistance 5/11 matrix, Sophia standard missile vs resistance-5 armor, and Link/Samus bomb explosion propagation. Validation on the working tree: `bun run test` passed (547 tests), `bun run lint` passed (`tsc --noEmit`), `bun run build` passed (with the existing >500 kB bundle-size warning), and `bun run test:e2e` passed its single application-startup smoke test. The E2E test does not exercise weapon gameplay.
 
-1. Give each port projectile an explicit source-backed `pierceStrength`, defaulting to 0 only where the original constructor confirms that default.
-2. Pass that value through normal projectile hits and explosion damage; do not treat `pierce_always` (block/target pass-through) as armor penetration.
-3. Map character melee attack strengths separately (notably Samus 10, and base-strength attacks for Link/Simon/Ryu/Mega Man/Bill).
-4. Add a matrix of regression tests across strengths 0, 6, 10 and 11 against enemy resistances 5 and 11.
-5. Only then remove incorrect boolean `pierce_armor` assignments and the generic explosive bypass, weapon by weapon.
+## Remaining audit work
+
+1. Map the remaining original attack classes not yet represented directly in the port, especially Ryu Fire Dragon Ball and the separate Mario/Luigi thrown hammer.
+2. Audit every non-projectile `damageEnemy()` caller still using the legacy boolean fallback (for example enemy shell collisions and star contact) against its original `PR_PIERCE_AGG` value.
+3. Remove the legacy `explosive`/`pierce_armor` fallback only after all remaining direct damage callsites have source-backed numeric values.
+4. Complete gameplay/browser comparison against the original for each affected weapon and resistance matchup; automated tests alone do not establish 1:1 parity.
 
 No AS3 source was modified. This document records the remaining audit; it does not claim full armor-system parity.

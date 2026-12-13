@@ -122,7 +122,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
           hammerTop < enemyTop + enemy.height &&
           hammerTop + 32 > enemyTop
         ) {
-          damageEnemy(state, enemy, 999999, ['pierce_always', 'pierce_armor'], p.x);
+          damageEnemy(state, enemy, 999999, ['pierce_always'], p.x, 'other', 11);
         }
       }
     }

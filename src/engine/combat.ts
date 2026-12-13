@@ -230,6 +230,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
           width: 24, height: 14, damage: 3, facing: aim.facing,
           age: 0, maxAge: 2.8, bounces: 0, gravityScale: 0,
           properties: [],
+          pierceStrength: 10,
           missileAxis: axis, missileDirection: direction,
           ...(launchRotation === undefined ? {} : { rotationDeg: launchRotation }),
         });
@@ -246,6 +247,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
         width: 24, height: 14, damage: 3, facing: aim.facing,
         age: 0, maxAge: 12, bounces: 0, gravityScale: 0,
         properties: [],
+        pierceStrength: 0,
         targetEnemyId: target.id, missileSpeed: 0, inactiveTimer: 0,
       });
     }
@@ -274,7 +276,8 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
         maxAge: 2.2,
         bounces: 0,
         gravityScale: 0,
-        properties: isMagic ? ['pierce_armor', 'pierce_always'] : ['pierce_always'],
+        properties: isMagic ? ['pierce_always'] : ['pierce_always'],
+        pierceStrength: p.type === 'link' ? 10 : 0,
         returning: false,
         boomerangStartX: cx,
         boomerangStartY: cy,
@@ -303,7 +306,8 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
         maxAge: 1.25,
         bounces: 1,
         gravityScale: 1,
-        properties: ['explosive', 'pierce_armor'],
+        properties: ['explosive'],
+        pierceStrength: 10,
       });
       break;
     }
@@ -326,7 +330,8 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
         maxAge: 1.4,
         bounces: 0,
         gravityScale: 0,
-        properties: ['pierce_armor'],
+        properties: [],
+        pierceStrength: 0,
       });
       break;
     }
@@ -352,7 +357,8 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
         maxAge: 1.5,
         bounces: 0,
         gravityScale: 0,
-        properties: ['pierce_armor', 'pierce_always'],
+        properties: ['pierce_always'],
+        pierceStrength: 0,
       });
       break;
     }
@@ -378,7 +384,8 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
         maxAge: 1.6,
         bounces: 0,
         gravityScale: p.subWeapon === 'screw_crusher' ? 0.7 : 0,
-        properties: ['fire', 'pierce_armor'],
+        properties: ['fire'],
+        pierceStrength: p.subWeapon === 'hard_knuckle' ? 10 : 0,
       });
       break;
     }
@@ -438,7 +445,8 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
         maxAge: 1.8,
         bounces: 0,
         gravityScale: 0,
-        properties: ['explosive', 'pierce_armor'],
+        properties: ['explosive'],
+        pierceStrength: p.type === 'samus' ? 10 : 0,
       });
       break;
     }
@@ -461,7 +469,8 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
         maxAge: 1.2,
         bounces: 0,
         gravityScale: 0,
-        properties: ['pierce_armor'],
+        properties: [],
+        pierceStrength: 0,
       });
       break;
     }
@@ -484,7 +493,8 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
         maxAge: 1.8,
         bounces: 0,
         gravityScale: 0.95,
-        properties: ['pierce_armor', 'pierce_always'],
+        properties: ['pierce_always'],
+        pierceStrength: 0,
       });
       break;
     }
@@ -507,7 +517,8 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
         maxAge: 2.3,
         bounces: 0,
         gravityScale: 0,
-        properties: ['pierce_always', 'pierce_armor'],
+        properties: ['pierce_always'],
+        pierceStrength: 0,
         returning: false,
       });
       break;
@@ -531,7 +542,8 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
         maxAge: 1.8,
         bounces: 0,
         gravityScale: 0.9,
-        properties: ['fire', 'pierce_armor'],
+        properties: ['fire'],
+        pierceStrength: 6,
       });
       break;
     }
@@ -563,6 +575,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
         bounces: 0,
         gravityScale: 0,
         properties: ['pierce_always'],
+        pierceStrength: p.subWeapon === 'windmill_shuriken' ? 6 : 0,
         returning: false,
       });
       break;
@@ -587,7 +600,8 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
           maxAge: 1.5,
           bounces: 0,
           gravityScale: 0,
-          properties: ['fire', 'pierce_always', 'pierce_armor'],
+          properties: ['fire', 'pierce_always'],
+          pierceStrength: 0,
         });
       }
       break;
@@ -685,7 +699,8 @@ export function handlePlayerCombat(
           maxAge: 1.3,
           bounces: 0,
           gravityScale: 0,
-          properties: ['pierce_armor', 'pierce_always'],
+          properties: ['pierce_always'],
+          pierceStrength: 0,
         });
         p.chargeTimer = 0;
         return;
@@ -712,7 +727,7 @@ export function handlePlayerCombat(
           en.height
         )
       ) {
-        damageEnemy(state, en, 3, ['pierce_armor'], p.x);
+        damageEnemy(state, en, 3, [], p.x, 'other', 10);
       }
     }
   }
@@ -749,7 +764,8 @@ export function handlePlayerCombat(
           maxAge: 1.8,
           bounces: 0,
           gravityScale: 0.95,
-          properties: ['pierce_armor', 'pierce_always'],
+          properties: ['pierce_always'],
+          pierceStrength: 0,
         });
       } else if (p.powerTier >= 2) {
         const activeFireballs = state.projectiles.filter(
@@ -798,7 +814,7 @@ export function handlePlayerCombat(
       for (const en of state.enemies) {
         if (en.state === 'dead' || en.state === 'squished') continue;
         if (aabbOverlap(sx, sy, sw, sh, en.x - en.width / 2, en.y - en.height, en.width, en.height)) {
-          damageEnemy(state, en, swordDmg, ['pierce_armor'], p.x);
+          damageEnemy(state, en, swordDmg, [], p.x, 'other', 0);
           if (isDownThrust) {
             p.vy = -440; // Down-thrust pogo bounce
           }
@@ -827,7 +843,8 @@ export function handlePlayerCombat(
             maxAge: 1.0,
             bounces: 0,
             gravityScale: 0,
-            properties: ['pierce_armor'],
+            properties: [],
+            pierceStrength: 0,
           });
         }
       }
@@ -910,7 +927,8 @@ export function handlePlayerCombat(
           maxAge: 0.75,
           bounces: 0,
           gravityScale: 0,
-          properties: ['explosive', 'pierce_armor'],
+          properties: ['explosive'],
+          pierceStrength: 0,
         });
       } else {
         p.attackCooldown = 0.16;
@@ -921,7 +939,7 @@ export function handlePlayerCombat(
         const shootUp = input.up && !input.down;
         const props: StatusPropertyTag[] = [];
         if (isIce) props.push('freeze');
-        if (isWave) props.push('pierce_always', 'pierce_armor');
+        if (isWave) props.push('pierce_always');
 
         soundManager.playSound(isIce ? 'samusIce' : 'samusShot');
         state.projectiles.push({
@@ -956,7 +974,7 @@ export function handlePlayerCombat(
       for (const en of state.enemies) {
         if (en.state === 'dead' || en.state === 'squished') continue;
         if (aabbOverlap(wx, wy, whipRange, 20, en.x - en.width / 2, en.y - en.height, en.width, en.height)) {
-          damageEnemy(state, en, p.upgrades.includes('whipLevel3') ? 3 : 2, ['pierce_armor'], p.x);
+          damageEnemy(state, en, p.upgrades.includes('whipLevel3') ? 3 : 2, [], p.x, 'other', 0);
         }
       }
       hitTilesInMeleeBox(state, wx, wy, whipRange, 20, true);
@@ -1145,7 +1163,7 @@ export function handlePlayerCombat(
       for (const en of state.enemies) {
         if (en.state === 'dead' || en.state === 'squished') continue;
         if (aabbOverlap(sx, sy, sw, sh, en.x - en.width / 2, en.y - en.height, en.width, en.height)) {
-          damageEnemy(state, en, 3, ['pierce_armor'], p.x);
+          damageEnemy(state, en, 3, [], p.x, 'other', 0);
         }
       }
       hitTilesInMeleeBox(state, sx, sy, sw, sh, true);
@@ -1605,30 +1623,24 @@ export function updateProjectiles(state: GameState, dt: number): void {
               pr.vy = -pr.vy;
             }
           } else if (pr.kind === 'sophia_missile' || pr.kind === 'homing_missile') {
-            // Sophia missiles pierce ordinary enemies; armored targets stop them.
-            if (en.armored && !state.activeCheats?.allWeaponsPierce) {
+            // Standard Sophia missiles carry strength 10; homing missiles retain base strength 0.
+            const pierceStrength = state.activeCheats?.allWeaponsPierce ? 99 : pr.pierceStrength ?? 0;
+            if ((en.pierceResistance ?? (en.armored ? 5 : 0)) > pierceStrength) {
               spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
             } else {
-              damageEnemy(
-                state,
-                en,
-                pr.damage,
-                state.activeCheats?.allWeaponsPierce ? ['pierce_armor'] : [],
-                pr.x,
-                'sophia'
-              );
+              damageEnemy(state, en, pr.damage, [], pr.x, 'sophia', pierceStrength);
             }
             consumed = true;
             break;
           } else if (pr.kind === 'sophia_bullet' || pr.kind === 'sophia_hyper' || pr.kind === 'sophia_crusher') {
-            damageEnemy(state, en, pr.damage, pr.properties, pr.x, 'sophia');
+            damageEnemy(state, en, pr.damage, pr.properties, pr.x, 'sophia', pr.pierceStrength ?? 0);
             spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
             consumed = true;
             break;
           } else if (isBillProjectile) {
             damageEnemy(state, en, pr.damage, pr.properties, pr.x, 'other', pr.pierceStrength ?? 0);
           } else {
-            damageEnemy(state, en, pr.damage, pr.properties, pr.x);
+            damageEnemy(state, en, pr.damage, pr.properties, pr.x, 'other', pr.pierceStrength ?? 0);
           }
           if (isBillProjectile) {
             beginBillProjectileHitCleanup(pr);
@@ -1694,7 +1706,7 @@ function triggerBombExplosion(state: GameState, pr: ProjectileEntity): void {
   for (const en of state.enemies) {
     if (en.state === 'dead') continue;
     if (Math.hypot(en.x - pr.x, en.y - en.height / 2 - pr.y) < radius) {
-      damageEnemy(state, en, pr.damage, ['explosive', 'pierce_armor'], pr.x);
+      damageEnemy(state, en, pr.damage, ['explosive'], pr.x, 'other', pr.pierceStrength ?? 0);
     }
   }
 }
@@ -2014,7 +2026,7 @@ export function applyPickupToHero(state: GameState, kind: string): void {
           enemy.y >= top &&
           enemy.y - enemy.height <= bottom
         ) {
-          damageEnemy(state, enemy, enemy.hp + 1, ['explosive', 'pierce_armor'], p.x);
+          damageEnemy(state, enemy, enemy.hp + 1, ['explosive'], p.x, 'other', 11);
         }
       }
       soundManager.playSound('bomb');

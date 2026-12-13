@@ -3138,24 +3138,26 @@ describe('Sophia secondary missile behavior', () => {
     expect(state.projectiles).toHaveLength(0);
   });
 
-  it('explodes a Sophia missile on armored enemies unless all-weapons-pierce is enabled', () => {
+  it('lets the standard Sophia missile strength 10 penetrate resistance-5 armor', () => {
     const state = createTestState('sophia');
     const armored = makeEnemy('goomba', 250, 420);
     armored.armored = true;
+    armored.hp = 10;
+    armored.maxHp = 10;
     state.enemies.push(armored);
     state.projectiles.push({
       id: 'sophia-armored-hit', owner: 'player', kind: 'sophia_missile',
       x: 250, y: 405, vx: 0, vy: 0, width: 24, height: 14,
       damage: 3, facing: 1, age: 0, maxAge: 2.8, bounces: 0,
-      gravityScale: 0, properties: ['explosive', 'pierce_armor'],
+      gravityScale: 0, properties: ['explosive'], pierceStrength: 10,
       missileAxis: 'x', missileDirection: 1,
     });
 
     updateProjectiles(state, 1 / 60);
 
-    expect(armored.hp).toBe(armored.maxHp);
+    expect(armored.hp).toBe(7);
     expect(state.projectiles).toHaveLength(0);
-    expect(state.effects.some(effect => effect.kind === 'explosion')).toBe(true);
+    expect(state.effects.some(effect => effect.kind === 'explosion')).toBe(false);
   });
 
   it('lets homing missiles ignore active Brick blocks', () => {
@@ -5580,6 +5582,65 @@ describe('Bill projectile speed, Rapid upgrades, and firing limits', () => {
 
     const flareVsFireEnemy = hit('fire_enemy', 'bill_flare');
     expect(flareVsFireEnemy.enemy.hp).toBe(3);
+  });
+
+  it('applies numeric piercing thresholds for strengths 0, 6, 10 and 11', () => {
+    const cases = [
+      { strength: 0, armoredHp: 3, fireEnemyHp: 3 },
+      { strength: 6, armoredHp: 2, fireEnemyHp: 3 },
+      { strength: 10, armoredHp: 2, fireEnemyHp: 3 },
+      { strength: 11, armoredHp: 2, fireEnemyHp: 2 },
+    ];
+
+    for (const testCase of cases) {
+      const state = createTestState();
+      const beetle = makeEnemy('beetle', 250, 420);
+      const fireEnemy = makeEnemy('fire_enemy', 300, 420);
+      beetle.hp = 3;
+      fireEnemy.hp = 3;
+      damageEnemy(state, beetle, 1, [], 250, 'other', testCase.strength);
+      damageEnemy(state, fireEnemy, 1, [], 300, 'other', testCase.strength);
+      expect(beetle.hp, `Beetle at strength ${testCase.strength}`).toBe(testCase.armoredHp);
+      expect(fireEnemy.hp, `FireEnemy at strength ${testCase.strength}`).toBe(testCase.fireEnemyHp);
+    }
+  });
+
+  it('preserves numeric piercing strength through Link and Samus bomb explosions', () => {
+    const linkState = createTestState('link');
+    const beetle = makeEnemy('beetle', 250, 420);
+    const fireEnemy = makeEnemy('fire_enemy', 280, 420);
+    for (const enemy of [beetle, fireEnemy]) {
+      enemy.hp = 10;
+      enemy.maxHp = 10;
+    }
+    linkState.enemies.push(beetle, fireEnemy);
+    linkState.projectiles.push({
+      id: 'link-bomb-pierce', owner: 'player', kind: 'link_bomb',
+      x: 250, y: 405, vx: 0, vy: 0, width: 22, height: 22,
+      damage: 4, facing: 1, age: 1.24, maxAge: 1.25, bounces: 0,
+      gravityScale: 0, properties: ['explosive'], pierceStrength: 10,
+    });
+
+    updateProjectiles(linkState, 0.02);
+
+    expect(beetle.hp).toBe(6);
+    expect(fireEnemy.hp).toBe(10);
+
+    const samusState = createTestState('samus');
+    const armored = makeEnemy('beetle', 250, 420);
+    armored.hp = 10;
+    armored.maxHp = 10;
+    samusState.enemies.push(armored);
+    samusState.projectiles.push({
+      id: 'samus-bomb-no-pierce', owner: 'player', kind: 'morph_bomb',
+      x: 250, y: 405, vx: 0, vy: 0, width: 16, height: 16,
+      damage: 3, facing: 1, age: 0.74, maxAge: 0.75, bounces: 0,
+      gravityScale: 0, properties: ['explosive'], pierceStrength: 0,
+    });
+
+    updateProjectiles(samusState, 0.02);
+
+    expect(armored.hp).toBe(10);
   });
 
   it('maps Bill damage values to the source DamageValue scale at Normal attack strength', () => {
