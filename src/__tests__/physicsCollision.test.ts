@@ -1887,6 +1887,63 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(state.player.dead).toBe(true);
   });
 
+  it('directly defeats Bloopa, Lakitu and flying Cheeps when stomped', () => {
+    const cases = [
+      ['blooper', 1000],
+      ['lakitu', 800],
+      ['cheep_flying', 200],
+    ] as const;
+
+    for (const [kind, expectedScore] of cases) {
+      const state = createTestState('mario', 20, 15, 0);
+      const enemy = makeEnemy(kind, 10 * TILE_SIZE, 14 * TILE_SIZE);
+      state.enemies.push(enemy);
+      state.player.x = enemy.x;
+      state.player.y = enemy.y - enemy.height + 10;
+      state.player.vy = 180;
+      state.player.onGround = false;
+
+      updateEnemiesAndHazards(state, 1 / 60);
+
+      expect(enemy.state).toBe('dead');
+      expect(enemy.hp).toBe(0);
+      expect(enemy.vx).toBe(0);
+      expect(enemy.vy).toBe(0);
+      expect(state.score).toBe(expectedScore);
+    }
+  });
+
+  it('keeps source non-stompable enemy classes immune to the everyoneCanStomp cheat', () => {
+    const kinds = [
+      'barrel',
+      'fire_enemy',
+      'spiny',
+      'cheep_slow',
+      'cheep_fast',
+      'piranha_green',
+      'bowser',
+      'bowser_fake',
+      'icicle',
+      'podoboo',
+    ] as const;
+
+    for (const kind of kinds) {
+      const state = createTestState('mario', 20, 15, 0);
+      const enemy = makeEnemy(kind, 10 * TILE_SIZE, 14 * TILE_SIZE);
+      state.enemies.push(enemy);
+      state.player.x = enemy.x;
+      state.player.y = enemy.y - enemy.height + 10;
+      state.player.vy = 180;
+      state.player.onGround = false;
+      state.activeCheats = { ...DEFAULT_SETTINGS.cheats, everyoneCanStomp: true };
+
+      updateEnemiesAndHazards(state, 1 / 60);
+
+      expect(enemy.state, kind).toBe('active');
+      expect(state.player.dead, kind).toBe(true);
+    }
+  });
+
   it('does not allow stomping Fly, whose original stompable flag is false', () => {
     const state = createTestState('mario', 20, 15, 0);
     const fly = makeEnemy('fly', 10 * TILE_SIZE, 14 * TILE_SIZE);
@@ -1915,6 +1972,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     state.player.onGround = false;
     updateEnemiesAndHazards(state, 1 / 60);
     expect(goomba.state).toBe('squished');
+    expect(goomba.stateTimer).toBeCloseTo(0.75);
     expect(state.player.vy).toBeLessThan(0);
 
     // Projectile AABB check: fireball overlapping vertical wall at left/right edge pops instead of passing center pixel
