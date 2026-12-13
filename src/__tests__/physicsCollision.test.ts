@@ -5341,13 +5341,50 @@ describe('Bill projectile speed, Rapid upgrades, and firing limits', () => {
     expect(shots).toHaveLength(5);
     expect(shots.map((shot) => shot.vx)).toEqual([333, 333, 333, 333, 333]);
     expect(shots.map((shot) => shot.vy)).toEqual([0, 60, -60, -120, 120]);
-    expect(shots.map((shot) => shot.x)).toEqual([state.player.x + 20, state.player.x + 14, state.player.x + 14, state.player.x + 8, state.player.x + 8]);
+    expect(shots.map((shot) => shot.x)).toEqual([state.player.x + 35, state.player.x + 29, state.player.x + 29, state.player.x + 23, state.player.x + 23]);
+    expect(shots.every((shot) => shot.y === state.player.y - 45)).toBe(true);
     expect(shots.map((shot) => shot.spreadScale)).toEqual([1, 1, 1, 1, 1]);
 
     updateProjectiles(state, 0);
     expect(shots.map((shot) => shot.spreadScale)).toEqual([1.018, 1.018, 1.018, 1.018, 1.018]);
     for (let i = 0; i < 40; i++) updateProjectiles(state, 0);
     expect(shots.every((shot) => shot.spreadScale === 1.6)).toBe(true);
+  });
+
+  it.each([
+    ['standing right', 1, 0, true, false, 0, false, 35, -45],
+    ['standing left', -1, 0, true, false, 0, false, -35, -45],
+    ['aiming up', 0, -1, true, false, 0, false, 9, -93],
+    ['aiming diagonal up right', 1, -1, true, false, 0, false, 27, -69],
+    ['aiming diagonal up left', -1, -1, true, false, 0, false, -27, -69],
+    ['aiming diagonal down right', 1, 1, true, false, 0, false, 30, -26],
+    ['aiming diagonal down left', -1, 1, true, false, 0, false, -30, -26],
+    ['crouching', 1, 0, true, false, 0, true, 36, -15],
+    ['Game Boy skin 2 standing', 1, 0, true, false, 2, false, 33, -34],
+    ['Game Boy skin 5 standing', 1, 0, true, false, 5, false, 33, -34],
+    ['Game Boy skin 12 standing', 1, 0, true, false, 12, false, 33, -34],
+    ['Game Boy skin 13 standing', 1, 0, true, false, 13, false, 33, -34],
+    ['jumped horizontal', 1, 0, false, true, 0, false, 25, -25],
+    ['falling horizontal', 1, 0, false, false, 0, false, 25, -45],
+    ['jumped straight down', 0, 1, false, true, 0, false, 0, 0],
+    ['falling while aiming down', 0, 1, false, false, 0, false, 25, -45],
+  ])('uses source muzzle registration for %s', (_name, aimX, aimY, onGround, billJumped, skinNum, crouching, offsetX, offsetY) => {
+    const state = createTestState('bill');
+    state.player.subWeapon = 'none';
+    state.player.aimX = aimX;
+    state.player.aimY = aimY;
+    state.player.facing = aimX < 0 ? -1 : 1;
+    state.player.onGround = onGround;
+    state.player.billJumped = billJumped;
+    state.player.skinNum = skinNum;
+    state.player.crouching = crouching;
+
+    handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+
+    const shot = state.projectiles.find((projectile) => projectile.kind === 'bill_normal');
+    expect(shot).toBeDefined();
+    expect(shot!.x).toBe(state.player.x + offsetX);
+    expect(shot!.y).toBe(state.player.y + offsetY);
   });
 
   it('adds only the spread shots that fit below the ten-projectile cap', () => {

@@ -20,6 +20,89 @@ import { nextUid } from './levels';
 import { aabbOverlap, getHeroCollisionBounds, damagePlayer, hitBlockFromBelow, hitBlockWithProjectile, isSolidAt } from './physics';
 import { getSophiaBulletRotation, getSophiaCannonAim, getSophiaTripleMissileRotation } from './sophia';
 
+/**
+ * BillBullet.setDir() uses character- and posture-specific muzzle registration
+ * points. Keep these values aligned with BillBullet.OFS_ARR in the read-only AS3 source.
+ */
+function getBillMuzzleOrigin(
+  player: GameState['player'],
+  nx: number,
+  ny: number,
+  spreadDistance = 0,
+): { x: number; y: number } {
+  const gameBoySkin = [2, 5, 12, 13].includes(player.skinNum);
+  const offsets = gameBoySkin
+    ? {
+        upX: 7, upY: 77, diagonalUpX: 28, diagonalUpY: 60,
+        standX: 33, standY: 34, diagonalDownX: 25, diagonalDownY: 20,
+        crouchX: 36, crouchY: 10, flipTopY: 45, flipDiagonal: 6,
+        flipMidY: 25, flipRightX: 25, flipBottomY: 0,
+        fallTopY: 68, fallDiagonalUpY: 61, fallRightX: 25,
+        fallBottomY: 26, fallMidY: 45,
+      }
+    : {
+        upX: 9, upY: 93, diagonalUpX: 27, diagonalUpY: 69,
+        standX: 35, standY: 45, diagonalDownX: 30, diagonalDownY: 26,
+        crouchX: 36, crouchY: 15, flipTopY: 45, flipDiagonal: 6,
+        flipMidY: 25, flipRightX: 25, flipBottomY: 0,
+        fallTopY: 78, fallDiagonalUpY: 61, fallRightX: 25,
+        fallBottomY: 26, fallMidY: 45,
+      };
+  const direction = nx === 0 ? player.facing : Math.sign(nx);
+  const airborneJump = !player.onGround && !player.onPlatform && player.billJumped === true;
+  let x = player.x;
+  let y = player.y;
+
+  if (ny < 0 && nx === 0) {
+    if (player.onGround || player.onPlatform) {
+      x += direction * offsets.upX;
+      y -= offsets.upY;
+    } else {
+      y -= airborneJump ? offsets.flipTopY : offsets.fallTopY;
+    }
+    y += spreadDistance;
+  } else if (ny < 0 && nx !== 0) {
+    x += direction * (player.onGround || player.onPlatform
+      ? offsets.diagonalUpX
+      : airborneJump ? offsets.flipRightX - offsets.flipDiagonal : offsets.fallRightX);
+    y -= player.onGround || player.onPlatform
+      ? offsets.diagonalUpY
+      : airborneJump ? offsets.flipTopY - offsets.flipDiagonal : offsets.fallDiagonalUpY;
+    x -= direction * spreadDistance;
+    y += spreadDistance;
+  } else if (ny > 0 && nx !== 0) {
+    x += direction * (player.onGround || player.onPlatform
+      ? offsets.diagonalDownX
+      : airborneJump ? offsets.flipRightX - offsets.flipDiagonal : offsets.fallRightX);
+    y -= player.onGround || player.onPlatform
+      ? offsets.diagonalDownY
+      : airborneJump ? offsets.flipBottomY + offsets.flipDiagonal : offsets.fallBottomY;
+    x -= direction * spreadDistance;
+    y -= spreadDistance;
+  } else if (ny > 0 && nx === 0 && !player.onGround && !player.onPlatform && airborneJump) {
+    y -= offsets.flipBottomY + spreadDistance;
+  } else if (ny > 0 && nx === 0 && !player.onGround && !player.onPlatform) {
+    x += direction * offsets.fallRightX - direction * spreadDistance;
+    y -= offsets.fallMidY;
+  } else if (ny > 0 && nx === 0) {
+    x += direction * offsets.crouchX - direction * spreadDistance;
+    y -= offsets.crouchY;
+  } else if (player.crouching && (player.onGround || player.onPlatform)) {
+    x += direction * offsets.crouchX - direction * spreadDistance;
+    y -= offsets.crouchY;
+  } else {
+    x += direction * (player.onGround || player.onPlatform
+      ? offsets.standX
+      : airborneJump ? offsets.flipRightX : offsets.fallRightX);
+    y -= player.onGround || player.onPlatform
+      ? offsets.standY
+      : airborneJump ? offsets.flipMidY : offsets.fallMidY;
+    x -= direction * spreadDistance;
+  }
+
+  return { x, y };
+}
+
 function isSophiaHomingTargetEligible(state: GameState, enemy: GameState['enemies'][number]): boolean {
   // SophiaBullet.getEnemyToTrack() accepts every on-screen Enemy unless stopHit
   // is set (the original sets that flag on death); frozen and shell states remain valid.
@@ -903,9 +986,8 @@ export function handlePlayerCombat(
       const nx = ax / len;
       const ny = ay / len;
 
-      // Exact barrel muzzle alignment from Contra NES / Bill.as
-      const muzzleX = p.x + nx * 20;
-      const muzzleY = p.crouching ? p.y - 12 : p.y - p.height * 0.64 + ny * 14;
+      // BillBullet.setDir() registers each shot against Bill's source OFS_ARR.
+      const { x: muzzleX, y: muzzleY } = getBillMuzzleOrigin(p, nx, ny);
 
       if (weap === 'spread_gun') {
         const availableSlots = Math.max(0, 10 - activePlayerProjectiles);
@@ -913,48 +995,34 @@ export function handlePlayerCombat(
         soundManager.playSound('billSpread');
         const spreadOffsets = [0, 1, -1, -2, 2].slice(0, availableSlots);
         const spreadSpeed = 333 * rapidSpeedMultiplier;
-        const spreadOriginOffset = 6;
         for (const spreadOffset of spreadOffsets) {
           let vx: number;
           let vy: number;
-          let originX = muzzleX;
-          let originY = muzzleY;
+          const { x: originX, y: originY } = getBillMuzzleOrigin(p, nx, ny, 6 * Math.abs(spreadOffset));
           if (ny < 0 && nx === 0) {
             vx = 60 * spreadOffset;
             vy = -spreadSpeed;
-            originY += spreadOriginOffset * Math.abs(spreadOffset);
-          } else if (ny > 0 && nx === 0 && !p.onGround && p.jumpRise) {
+          } else if (ny > 0 && nx === 0 && !p.onGround && !p.onPlatform && p.billJumped) {
             vx = 60 * spreadOffset;
             vy = spreadSpeed;
-            originY -= spreadOriginOffset * Math.abs(spreadOffset);
           } else if (ny > 0 && nx === 0) {
             vx = p.facing * spreadSpeed;
             vy = 60 * spreadOffset;
-            originX -= p.facing * spreadOriginOffset * Math.abs(spreadOffset);
           } else if (ny === 0) {
             vx = nx * spreadSpeed;
             vy = 60 * spreadOffset;
-            originX -= nx * spreadOriginOffset * Math.abs(spreadOffset);
           } else if (ny < 0 && nx > 0) {
             vx = spreadSpeed * 0.75 + 50 * spreadOffset;
             vy = -spreadSpeed * 0.75 + 50 * spreadOffset;
-            originX -= spreadOriginOffset * Math.abs(spreadOffset);
-            originY += spreadOriginOffset * Math.abs(spreadOffset);
           } else if (ny < 0) {
             vx = -spreadSpeed * 0.75 - 50 * spreadOffset;
             vy = -spreadSpeed * 0.75 + 50 * spreadOffset;
-            originX += spreadOriginOffset * Math.abs(spreadOffset);
-            originY += spreadOriginOffset * Math.abs(spreadOffset);
           } else if (nx > 0) {
             vx = spreadSpeed * 0.75 - 50 * spreadOffset;
             vy = spreadSpeed * 0.75 + 50 * spreadOffset;
-            originX -= spreadOriginOffset * Math.abs(spreadOffset);
-            originY -= spreadOriginOffset * Math.abs(spreadOffset);
           } else {
             vx = -spreadSpeed * 0.75 + 50 * spreadOffset;
             vy = spreadSpeed * 0.75 + 50 * spreadOffset;
-            originX += spreadOriginOffset * Math.abs(spreadOffset);
-            originY -= spreadOriginOffset * Math.abs(spreadOffset);
           }
           state.projectiles.push({
             id: nextUid('prj'),

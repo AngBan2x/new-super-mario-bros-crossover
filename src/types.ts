@@ -511,6 +511,8 @@ export interface HeroEntity {
   animTimer: number;
   walkFrame: number;
   jumpSpinTimer: number;
+  /** Bill's source `jumped` flag remains true for the full airborne jump, including descent. */
+  billJumped?: boolean;
   /** Original Mario-family fixed apex target and variable-jump state. */
   jumpRise?: boolean;
   /** Sophia wall-jump target along the horizontal normal axis. */

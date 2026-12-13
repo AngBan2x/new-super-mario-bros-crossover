@@ -2047,6 +2047,7 @@ export function updatePlayerPhysics(
         p.jumpBufferTimer = 0;
         p.onGround = false;
         p.onPlatform = false;
+        if (p.type === 'bill') p.billJumped = true;
         const highJumpBonus = p.upgrades.includes('highJump') ? 1.14 : 1;
         const isMarioFamily = p.type === 'mario' || p.type === 'luigi';
         // MarioBase.jump() deliberately keeps the crouch frame when Down is
@@ -2882,6 +2883,8 @@ export function updatePlayerPhysics(
       p.jumpsRemaining = Math.max(0, p.maxJumps - 1);
       p.coyoteTimer = 0;
     }
+
+    if (p.type === 'bill' && (p.onGround || p.onPlatform)) p.billJumped = false;
 
     if (p.type === 'sophia' && !wasGrounded && (p.onGround || p.onPlatform)) {
       // Sophia.landOnGround() immediately deactivates hover and starts a
