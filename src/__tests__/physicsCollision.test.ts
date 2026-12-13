@@ -1903,9 +1903,9 @@ describe('SWF hRect hitboxes & collision physics', () => {
       state.player.vy = 180;
       state.player.onGround = false;
 
-      updateEnemiesAndHazards(state, 1 / 60);
+      updateEnemiesAndHazards(state, 0);
 
-      expect(enemy.state).toBe('dead');
+      expect(enemy.state, kind).toBe('dead');
       expect(enemy.hp).toBe(0);
       expect(enemy.vx).toBe(0);
       expect(enemy.vy).toBe(0);
@@ -1937,7 +1937,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
       state.player.onGround = false;
       state.activeCheats = { ...DEFAULT_SETTINGS.cheats, everyoneCanStomp: true };
 
-      updateEnemiesAndHazards(state, 1 / 60);
+      updateEnemiesAndHazards(state, 0);
 
       expect(enemy.state, kind).toBe('active');
       expect(state.player.dead, kind).toBe(true);
