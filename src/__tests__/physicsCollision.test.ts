@@ -1817,6 +1817,76 @@ describe('SWF hRect hitboxes & collision physics', () => {
       .toEqual(['500', '800', '1000', '2000', '4000', '5000', '8000', '1UP']);
   });
 
+  it('uses the original stomp score ladder and grants a life at the 1UP threshold', () => {
+    const state = createTestState('mario', 20, 15, 0);
+    for (let hit = 0; hit < 11; hit++) {
+      const goomba = makeEnemy('goomba', 10 * TILE_SIZE, 14 * TILE_SIZE);
+      state.enemies.push(goomba);
+      state.player.x = goomba.x;
+      state.player.y = goomba.y - goomba.height + 10;
+      state.player.vy = 180;
+      state.player.onGround = false;
+
+      updateEnemiesAndHazards(state, 1 / 60);
+
+      expect(goomba.state).toBe('squished');
+    }
+
+    expect(state.score).toBe(22000);
+    expect(state.lives).toBe(6);
+    expect(state.effects.some((effect) => effect.kind === 'text' && effect.text === '1UP')).toBe(true);
+  });
+
+  it('uses direct defeat for Bullet Bill and Hammer Bro stomps, without counting Bullet Bill in the chain', () => {
+    const billState = createTestState('mario', 20, 15, 0);
+    const bill = makeEnemy('bullet_bill', 10 * TILE_SIZE, 14 * TILE_SIZE);
+    billState.enemies.push(bill);
+    billState.player.x = bill.x;
+    billState.player.y = bill.y - bill.height + 10;
+    billState.player.vy = 180;
+    billState.player.onGround = false;
+
+    updateEnemiesAndHazards(billState, 1 / 60);
+
+    expect(bill.state).toBe('dead');
+    expect(bill.vx).toBe(0);
+    expect(bill.vy).toBe(0);
+    expect(billState.player.stompCombo).toBe(0);
+    expect(billState.score).toBe(200);
+
+    const broState = createTestState('mario', 20, 15, 0);
+    const bro = makeEnemy('hammer_bro', 10 * TILE_SIZE, 14 * TILE_SIZE);
+    broState.enemies.push(bro);
+    broState.player.x = bro.x;
+    broState.player.y = bro.y - bro.height + 10;
+    broState.player.vy = 180;
+    broState.player.onGround = false;
+
+    updateEnemiesAndHazards(broState, 1 / 60);
+
+    expect(bro.state).toBe('dead');
+    expect(bro.hp).toBe(0);
+    expect(bro.vx).toBe(0);
+    expect(bro.vy).toBe(0);
+    expect(broState.score).toBe(1000);
+  });
+
+  it('keeps Crab non-stompable even when everyoneCanStomp is enabled', () => {
+    const state = createTestState('mario', 20, 15, 0);
+    const crab = makeEnemy('crab', 10 * TILE_SIZE, 14 * TILE_SIZE);
+    state.enemies.push(crab);
+    state.player.x = crab.x;
+    state.player.y = crab.y - crab.height + 10;
+    state.player.vy = 180;
+    state.player.onGround = false;
+    state.activeCheats = { ...DEFAULT_SETTINGS.cheats, everyoneCanStomp: true };
+
+    updateEnemiesAndHazards(state, 1 / 60);
+
+    expect(crab.state).toBe('active');
+    expect(state.player.dead).toBe(true);
+  });
+
   it('does not allow stomping Fly, whose original stompable flag is false', () => {
     const state = createTestState('mario', 20, 15, 0);
     const fly = makeEnemy('fly', 10 * TILE_SIZE, 14 * TILE_SIZE);
