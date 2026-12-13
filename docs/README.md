@@ -24,6 +24,7 @@ This folder tracks the design, ActionScript 3 parity audits, bug root causes, an
 16. **[Weekly Technical Report — 2026-12-07](./weekly-technical-report-2026-12-07.md)** — Consolidated findings, corrections, verification evidence, open issues and next steps.
 17. **[Debug HUD and Frame Stepping](./debug-hud-and-frame-step.md)** - Instrumentation fields, opt-in controls, deterministic stepping behavior, and current limits.
 18. **[Green-Spring High-Speed Landing Audit - 2026-12-12](./green-spring-high-speed-landing-audit-2026-12-12.md)** - Video evidence, confirmed tile-collision tunneling cause, fix and regression test.
+19. **[Simulation Frame-Delta Parity Audit - 2026-12-12](./simulation-frame-delta-parity-audit-2026-12-12.md)** - Aligns the web simulation's maximum frame delta with the original Level.as 45 ms cap.
 
 ## Mandatory engineering rules
 

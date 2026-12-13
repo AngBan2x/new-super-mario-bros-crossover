@@ -29,6 +29,9 @@ import {
 } from '../types';
 import { soundManager } from '../utils/audio';
 
+// Level.as DT_MAX = 0.045s; keep the simulation's stall cap source-aligned.
+const MAX_FRAME_DT = 0.045;
+
 export interface LiveRunHud {
   score: number;
   coins: number;
@@ -370,7 +373,7 @@ export default function GameCanvas({
     let hudTimer = 0;
 
     const frame = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      const dt = Math.min(MAX_FRAME_DT, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
       const st = stateRef.current;
