@@ -99,6 +99,10 @@ const STAR_SCORE_BY_KIND: Partial<Record<EnemyEntity['kind'], number>> = {
 
 const SHELL_ENEMY_COMBO_SCORES = [500, 800, 1000, 2000, 4000, 5000, 8000];
 
+function isWaterLevel(state: GameState): boolean {
+  return state.areaType === 'water' || state.activeCheats?.waterMode === true;
+}
+
 /** Mirrors Enemy.die() when the original caller does not pass a damage source. */
 function defeatEnemyDirectly(state: GameState, enemy: EnemyEntity): boolean {
   if (enemy.state === 'dead' || enemy.state === 'squished') return false;
@@ -114,7 +118,7 @@ function defeatEnemyDirectly(state: GameState, enemy: EnemyEntity): boolean {
   enemy.hitFlashTimer = 0;
   enemy.gravityAffected = true;
   enemy.vy = -200;
-  enemy.vx = state.areaType === 'water' ? 0 : enemy.x >= state.player.x ? 100 : -100;
+  enemy.vx = isWaterLevel(state) ? 0 : enemy.x >= state.player.x ? 100 : -100;
   soundManager.playSound(enemy.kind === 'bowser' ? 'bowserFall' : 'kick');
   if (pendingSophiaDrop) {
     state.pickups.push(pendingSophiaDrop);
@@ -593,7 +597,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
           en.kind === 'hammer_bro_chase' ||
           en.kind === 'lakitu' ||
           en.kind === 'cheep_flying' ||
-          (en.kind === 'blooper' && state.areaType !== 'water');
+          (en.kind === 'blooper' && !isWaterLevel(state));
         // Character.canStomp defaults to false; Mario/Luigi set it true.
         // everyoneCanStomp overrides that character flag, but not the
         // enemy-side flag or the underwater restriction.
@@ -603,7 +607,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
           state.activeCheats?.everyoneCanStomp === true;
         const cannotStompUnderwater =
           (p.type === 'mario' || p.type === 'luigi' || p.type === 'sophia') &&
-          state.areaType === 'water';
+          isWaterLevel(state);
         const stompImmune = !sourceStompableEnemy || !characterCanStomp || cannotStompUnderwater;
 
         if (playerFalling && playerAbove) {
