@@ -665,6 +665,7 @@ export function spawnDebugPickup(state: GameState, kind: string): void {
   state.pickups.push({
     id: nextUid('pk'),
     kind,
+    boomerangGrabbable: kind !== 'vine',
     x: pickupX,
     y,
     vx: moves ? player.facing * 85 : 0,
@@ -795,6 +796,8 @@ export function spawnPickupFromBlock(state: GameState, itemName: string, col: nu
   const pickup: PickupEntity = {
     id: nextUid('pk'),
     kind: resolved,
+    // Pickup.as: REG_/UPG_ items are grabbable; NON_vine is explicitly not.
+    boomerangGrabbable: !itemName.toLowerCase().startsWith('non_') && resolved !== 'vine' && !resolved.toLowerCase().includes('pipetransporter'),
     x: cx,
     y: topY,
     vx: movesHorizontally ? 85 : 0,

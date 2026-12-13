@@ -43,4 +43,4 @@ At minimum:
 - **Protect assets and references:** do not commit extracted copyrighted assets, secrets, or modify canonical source/reference files without explicit authorization.
 - **Report evidence honestly:** distinguish inspected code, recorded CI results, local execution and unverified/manual work.
 
-- [Playwright E2E](playwright-e2e.md): install, run, and browser test coverage.
+- **[Link Boomerang Pickup and Boundary Parity](./link-boomerang-pickup-parity-audit-2026-12-13.md)** - Captured pickup eligibility, attachment, delivery, stage-boundary reversal, and regression evidence.

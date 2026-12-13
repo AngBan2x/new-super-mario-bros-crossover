@@ -595,6 +595,7 @@ export function buildGameStateFromParsedLevel(params: {
         pickups.push({
           id: nextUid('coin'),
           kind: 'coin',
+          boomerangGrabbable: true,
           x: centerX,
           y: bottomY - 2,
           vx: 0,

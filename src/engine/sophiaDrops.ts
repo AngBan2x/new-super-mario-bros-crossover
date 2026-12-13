@@ -40,6 +40,7 @@ export function createSophiaAmmoPickup(
   return {
     id: nextUid('pk'),
     kind,
+    boomerangGrabbable: true,
     x: source.x,
     y,
     vx: 0,

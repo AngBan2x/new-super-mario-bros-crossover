@@ -8,10 +8,10 @@ import { updateGameState, updateLevelClearPresentation } from '../engine/state';
 import { InputSnapshot } from '../engine/input';
 import { buildGameStateFromParsedLevel, createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
 import { parseLevelDataXml, serializeAreaToXml } from '../engine/levelData';
-import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, spawnDebugPickup, canBreakBricksOnHeadHit, canInteractWithBlocksOnHeadHit, getSophiaVisibleGridGround, hitBlockFromBelow, hitBlockWithProjectile, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
+import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, spawnDebugPickup, spawnPickupFromBlock, canBreakBricksOnHeadHit, canInteractWithBlocksOnHeadHit, getSophiaVisibleGridGround, hitBlockFromBelow, hitBlockWithProjectile, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
 import { attachSophiaToSurfaceImmediately, getSophiaGeometry, getSophiaRenderPose, getSophiaRenderTransform, setSophiaGeometry, startSophiaWallTransition } from '../engine/sophia';
 import { assets } from '../engine/assets';
-import { CharacterId, GameState, SpringEntity, TileData, TileKind } from '../types';
+import { CharacterId, GameState, PickupEntity, ProjectileEntity, SpringEntity, TileData, TileKind } from '../types';
 
 function emptyInput(overrides: Partial<InputSnapshot> = {}): InputSnapshot {
   return {
@@ -5126,5 +5126,102 @@ describe('Link boomerang source trajectory', () => {
     updateProjectiles(state, 0.1);
     expect(boomerang.boomerangFrictionStarted).toBe(true);
     expect(boomerang.returning).toBe(true);
+  });
+});
+
+
+describe('Link boomerang pickup and stage-boundary parity', () => {
+  it('reverses at each of the four stage boundaries and begins returning', () => {
+    const state = createTestState('link', 20, 15);
+    const centerY = state.player.y - state.player.height / 2;
+    const cases = [
+      { id: 'left', x: 6, y: centerY, vx: -400, vy: 0, expected: 'x-positive' },
+      { id: 'right', x: state.worldWidth - 6, y: centerY, vx: 400, vy: 0, expected: 'x-negative' },
+      { id: 'top', x: state.player.x, y: 6, vx: 0, vy: -400, expected: 'y-positive' },
+      { id: 'bottom', x: state.player.x, y: state.worldHeight - 6, vx: 0, vy: 400, expected: 'y-negative' },
+    ] as const;
+
+    for (const boundary of cases) {
+      const boomerang: ProjectileEntity = {
+        id: `magic-boundary-${boundary.id}`, owner: 'player', kind: 'magic_boomerang',
+        x: boundary.x, y: boundary.y, vx: boundary.vx, vy: boundary.vy,
+        width: 22, height: 22, damage: 2, facing: 1,
+        age: 0, maxAge: 5, bounces: 0, gravityScale: 0, properties: [],
+        returning: false, boomerangStartX: state.player.x, boomerangStartY: centerY,
+        boomerangTurnDistance: 270, boomerangFollowAcceleration: 60,
+      };
+      state.projectiles.push(boomerang);
+      updateProjectiles(state, 0.01);
+      expect(boomerang.returning, boundary.id).toBe(true);
+      if (boundary.expected === 'x-positive') expect(boomerang.vx).toBeGreaterThan(0);
+      if (boundary.expected === 'x-negative') expect(boomerang.vx).toBeLessThan(0);
+      if (boundary.expected === 'y-positive') expect(boomerang.vy).toBeGreaterThan(0);
+      if (boundary.expected === 'y-negative') expect(boomerang.vy).toBeLessThan(0);
+      state.projectiles = [];
+    }
+  });
+
+  it('captures only grabbable pickups and prevents normal player collection', () => {
+    const state = createTestState('link', 20, 15);
+    const y = state.player.y - state.player.height / 2;
+    const boomerang: ProjectileEntity = {
+      id: 'pickup-capture', owner: 'player' as const, kind: 'boomerang',
+      x: state.player.x + 10, y, vx: 0, vy: 0, width: 22, height: 22,
+      damage: 1, facing: 1 as const, age: 0, maxAge: 5, bounces: 0,
+      gravityScale: 0, properties: [], returning: false,
+      boomerangStartX: state.player.x, boomerangStartY: y,
+      boomerangTurnDistance: 150, boomerangFollowAcceleration: 25,
+    };
+    const coin: PickupEntity = {
+      id: 'captured-coin', kind: 'coin', x: boomerang.x, y, vx: 0, vy: 0,
+      width: 22, height: 22, emergeTimer: 0, emergeStartY: y, bounces: false,
+      gravityScale: 0, age: 0, collected: false, boomerangGrabbable: true,
+    };
+    const vine: PickupEntity = { ...coin, id: 'non-grabbable-vine', kind: 'vine', x: state.player.x + 200, boomerangGrabbable: false };
+    state.pickups.push(coin, vine);
+    state.projectiles.push(boomerang);
+
+    updateProjectiles(state, 0.01);
+    collectPickups(state, 0.01);
+
+    expect(coin.boomerangCapturedBy).toBe(boomerang.id);
+    expect(vine.boomerangCapturedBy).toBeUndefined();
+    expect(state.pickups).toContain(vine);
+    expect(state.pickups).toContain(coin);
+    expect(state.coins).toBe(0);
+  });
+
+  it('does not mark NON_ and pipe transporter pickups as grabbable', () => {
+    const state = createTestState('link', 20, 15);
+    spawnPickupFromBlock(state, 'NON_vine', 4, 4);
+    spawnPickupFromBlock(state, 'REG_pipeTransporter', 5, 4);
+    expect(state.pickups.every(pickup => !pickup.boomerangGrabbable)).toBe(true);
+  });
+
+  it('delivers captured pickups to Link when the returning boomerang reaches him', () => {
+    const state = createTestState('link', 20, 15);
+    const y = state.player.y - state.player.height / 2;
+    const boomerang: ProjectileEntity = {
+      id: 'pickup-delivery', owner: 'player' as const, kind: 'boomerang',
+      x: state.player.x, y, vx: 0, vy: 0, width: 22, height: 22,
+      damage: 1, facing: 1 as const, age: 0, maxAge: 5, bounces: 0,
+      gravityScale: 0, properties: [], returning: true,
+      boomerangStartX: state.player.x + 100, boomerangStartY: y,
+      boomerangTurnDistance: 150, boomerangFollowAcceleration: 25,
+    };
+    const coin: PickupEntity = {
+      id: 'delivery-coin', kind: 'coin', x: boomerang.x, y, vx: 0, vy: 0,
+      width: 22, height: 22, emergeTimer: 0, emergeStartY: y, bounces: false,
+      gravityScale: 0, age: 0, collected: false, boomerangGrabbable: true,
+      boomerangCapturedBy: boomerang.id,
+    };
+    state.pickups.push(coin);
+    state.projectiles.push(boomerang);
+
+    updateProjectiles(state, 0.01);
+
+    expect(state.coins).toBe(1);
+    expect(state.pickups).not.toContain(coin);
+    expect(state.projectiles).not.toContain(boomerang);
   });
 });

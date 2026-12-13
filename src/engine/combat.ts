@@ -1052,6 +1052,20 @@ export function updateProjectiles(state: GameState, dt: number): void {
       const dyToLink = p.y - p.height / 2 - pr.y;
       const xDistance = Math.abs(dxToLink);
       const yDistance = Math.abs(dyToLink);
+      const nextX = pr.x + pr.vx * dt;
+      const nextY = pr.y + pr.vy * dt;
+      const crossedStageBoundary =
+        nextX - pr.width / 2 <= 0 ||
+        nextX + pr.width / 2 >= state.worldWidth ||
+        nextY - pr.height / 2 <= 0 ||
+        nextY + pr.height / 2 >= state.worldHeight;
+      // LinkBoomerang.checkLoc() reverses at all four stage bounds for both variants.
+      if (!pr.returning && crossedStageBoundary) {
+        pr.returning = true;
+        pr.vx = -pr.vx;
+        pr.vy = -pr.vy;
+      }
+
       const distanceFromStart = Math.hypot(
         pr.x - (pr.boomerangStartX ?? pr.x),
         pr.y - (pr.boomerangStartY ?? pr.y),
@@ -1097,13 +1111,47 @@ export function updateProjectiles(state: GameState, dt: number): void {
           pr.vx += Math.sign(dxToLink) * 2500 * dt;
           pr.vy += Math.sign(dyToLink) * 2500 * dt;
         }
-        if (Math.hypot(dxToLink, dyToLink) < 22) {
+        const heroBounds = getHeroCollisionBounds(p);
+        if (aabbOverlap(
+          pr.x - pr.width / 2, pr.y - pr.height / 2, pr.width, pr.height,
+          heroBounds.left, heroBounds.top,
+          heroBounds.right - heroBounds.left, heroBounds.bottom - heroBounds.top
+        )) {
+          for (let pickupIndex = state.pickups.length - 1; pickupIndex >= 0; pickupIndex--) {
+            const pickup = state.pickups[pickupIndex];
+            if (pickup.boomerangCapturedBy !== pr.id) continue;
+            pickup.collected = true;
+            applyPickupToHero(state, pickup.kind);
+            state.pickups.splice(pickupIndex, 1);
+          }
           state.projectiles.splice(i, 1);
           continue;
         }
       }
       pr.x += pr.vx * dt;
       pr.y += pr.vy * dt;
+
+      // LinkBoomerang.movePickups(): captured pickups remain attached to its center.
+      for (const pickup of state.pickups) {
+        if (pickup.boomerangCapturedBy !== pr.id) continue;
+        pickup.x = pr.x;
+        pickup.y = pr.y + pickup.height / 2;
+        pickup.vx = 0;
+        pickup.vy = 0;
+      }
+
+      // LinkBoomerang.hitPickup(): only explicitly grabbable pickups are retained.
+      for (const pickup of state.pickups) {
+        if (pickup.collected || pickup.boomerangCapturedBy || !pickup.boomerangGrabbable) continue;
+        if (aabbOverlap(
+          pr.x - pr.width / 2, pr.y - pr.height / 2, pr.width, pr.height,
+          pickup.x - pickup.width / 2, pickup.y - pickup.height, pickup.width, pickup.height
+        )) {
+          pickup.boomerangCapturedBy = pr.id;
+          pickup.vx = 0;
+          pickup.vy = 0;
+        }
+      }
     } else if (pr.kind === 'simon_cross' || pr.kind === 'windmill_shuriken') {
       if (!pr.returning && pr.age > 0.36) {
         pr.vx -= pr.facing * 980 * dt;
@@ -1341,8 +1389,12 @@ export function updateProjectiles(state: GameState, dt: number): void {
           if (!pr.hitIds) pr.hitIds = [];
           pr.hitIds.push(en.id);
           if (pr.kind === 'boomerang' || pr.kind === 'magic_boomerang') {
-            // Link's original boomerang stuns/turns back; it does not damage enemies.
-            pr.returning = true;
+            // LinkBoomerang.hitEnemy() calls changeDir(): reverse once, no ordinary damage.
+            if (!pr.returning) {
+              pr.returning = true;
+              pr.vx = -pr.vx;
+              pr.vy = -pr.vy;
+            }
           } else if (pr.kind === 'sophia_missile' || pr.kind === 'homing_missile') {
             // Sophia missiles pierce ordinary enemies; armored targets stop them.
             if (en.armored && !state.activeCheats?.allWeaponsPierce) {
@@ -1787,6 +1839,7 @@ export function collectPickups(state: GameState, dt: number): void {
   const p = state.player;
   for (let i = state.pickups.length - 1; i >= 0; i--) {
     const pk = state.pickups[i];
+    if (pk.boomerangCapturedBy) continue;
     if (pk.collected) {
       state.pickups.splice(i, 1);
       continue;

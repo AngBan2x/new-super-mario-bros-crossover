@@ -694,6 +694,10 @@ export interface PickupEntity {
   fadeAt?: number;
   expiresAt?: number;
   collected: boolean;
+  /** Original Pickup.boomerangGrabbable contract; false for NON_ pickups such as vines. */
+  boomerangGrabbable?: boolean;
+  /** Active Link boomerang holding this pickup (equivalent to Pickup.stopHit). */
+  boomerangCapturedBy?: string;
 }
 
 export interface EffectEntity {
