@@ -100,7 +100,7 @@ const STAR_SCORE_BY_KIND: Partial<Record<EnemyEntity['kind'], number>> = {
 const SHELL_ENEMY_COMBO_SCORES = [500, 800, 1000, 2000, 4000, 5000, 8000];
 
 /** Mirrors Enemy.die() when the original caller does not pass a damage source. */
-function defeatEnemyDirectly(state: GameState, enemy: EnemyEntity, sourceX: number): boolean {
+function defeatEnemyDirectly(state: GameState, enemy: EnemyEntity): boolean {
   if (enemy.state === 'dead' || enemy.state === 'squished') return false;
 
   const pendingSophiaDrop = state.player?.type === 'sophia'
@@ -109,9 +109,12 @@ function defeatEnemyDirectly(state: GameState, enemy: EnemyEntity, sourceX: numb
   enemy.hp = 0;
   enemy.state = 'dead';
   enemy.stateTimer = 0.75;
+  enemy.frozenTimer = 0;
+  enemy.stoppedTimer = 0;
+  enemy.hitFlashTimer = 0;
   enemy.gravityAffected = true;
   enemy.vy = -200;
-  enemy.vx = enemy.x >= sourceX ? 100 : -100;
+  enemy.vx = state.areaType === 'water' ? 0 : enemy.x >= state.player.x ? 100 : -100;
   soundManager.playSound(enemy.kind === 'bowser' ? 'bowserFall' : 'kick');
   if (pendingSophiaDrop) {
     state.pickups.push(pendingSophiaDrop);
@@ -511,7 +514,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
             other.height
           )
         ) {
-          if (defeatEnemyDirectly(state, other, en.x)) {
+          if (defeatEnemyDirectly(state, other)) {
             spawnStarBurst(state, en.x, en.y - en.height / 2);
             spawnShellComboScore(state, en);
           }
@@ -538,7 +541,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
           const starScore = STAR_SCORE_BY_KIND[en.kind] ?? 200;
           spawnScoreEffect(state, en.x, en.y - en.height - 50, starScore);
           spawnStarBurst(state, en.x, en.y - en.height / 2);
-          defeatEnemyDirectly(state, en, p.x);
+          defeatEnemyDirectly(state, en);
           continue;
         }
 
@@ -648,7 +651,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
               en.kind === 'lakitu' ||
               en.kind === 'cheep_flying'
             ) {
-              defeatEnemyDirectly(state, en, p.x);
+              defeatEnemyDirectly(state, en);
               en.vx = 0;
               en.vy = 0;
             } else {
