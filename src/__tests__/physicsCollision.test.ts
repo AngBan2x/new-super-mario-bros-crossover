@@ -1785,15 +1785,35 @@ describe('SWF hRect hitboxes & collision physics', () => {
     const state = createTestState('mario', 20, 15, 0);
     const beetle = makeEnemy('beetle', state.player.x, state.player.y);
     state.enemies.push(beetle);
+    beetle.frozenTimer = 2;
+    beetle.stoppedTimer = 1;
+    beetle.hitFlashTimer = 0.1;
     state.player.starTimer = 1;
 
-    updateEnemiesAndHazards(state, 1 / 60);
+    updateEnemiesAndHazards(state, 0);
 
     expect(beetle.state).toBe('dead');
     expect(beetle.hp).toBe(0);
+    expect(beetle.frozenTimer).toBe(0);
+    expect(beetle.stoppedTimer).toBe(0);
+    expect(beetle.hitFlashTimer).toBe(0);
     expect(state.score).toBe(200);
     expect(state.effects.some((effect) => effect.kind === 'star_burst')).toBe(true);
     expect(state.effects.some((effect) => effect.kind === 'text' && effect.text === '200')).toBe(true);
+  });
+
+  it('uses the original zero horizontal death impulse in water', () => {
+    const state = createTestState('mario', 20, 15, 0);
+    state.areaType = 'water';
+    const goomba = makeEnemy('goomba', state.player.x, state.player.y);
+    state.enemies.push(goomba);
+    state.player.starTimer = 1;
+
+    updateEnemiesAndHazards(state, 0);
+
+    expect(goomba.state).toBe('dead');
+    expect(goomba.vx).toBe(0);
+    expect(goomba.vy).toBe(-200);
   });
 
   it('uses direct shell defeats and the original escalating shell-hit score sequence', () => {
@@ -1801,7 +1821,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     const targets = Array.from({ length: 8 }, (_, index) =>
       makeEnemy('goomba', 300 + index, 420)
     );
-    const shell = makeEnemy('koopa_green', 300, 420);
+    const shell = makeEnemy('koopa_green', 320, 420);
     shell.state = 'sliding_shell';
     shell.vx = 0;
     shell.shellEnemyHits = 0;
@@ -1810,6 +1830,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     updateEnemiesAndHazards(state, 1 / 60);
 
     expect(targets.every((enemy) => enemy.state === 'dead')).toBe(true);
+    expect(targets.every((enemy) => enemy.vx === 100)).toBe(true);
     expect(shell.shellEnemyHits).toBe(8);
     expect(state.score).toBe(21300);
     expect(state.lives).toBe(6);
