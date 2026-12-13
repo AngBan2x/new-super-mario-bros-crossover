@@ -868,9 +868,10 @@ export function handlePlayerCombat(
     }
 
     case 'bill': {
-      const rapid = p.rapidLevel ? 0.72 : 1;
       const weap = p.subWeapon;
-      p.attackCooldown = (weap === 'machine_gun' ? 0.11 : weap === 'laser_gun' ? 0.28 : 0.18) * rapid;
+      const rapidSpeedMultiplier = 1 + (p.rapidLevel ?? 0) * 0.1;
+      const activePlayerProjectiles = state.projectiles.filter((pr) => pr.owner === 'player').length;
+      p.attackCooldown = weap === 'machine_gun' ? 0.11 : weap === 'laser_gun' ? 0.28 : 0.18;
       p.shootAnimTimer = 0.2;
 
       const ax = p.aimX;
@@ -884,9 +885,11 @@ export function handlePlayerCombat(
       const muzzleY = p.crouching ? p.y - 12 : p.y - p.height * 0.64 + ny * 14;
 
       if (weap === 'spread_gun') {
+        const availableSlots = Math.max(0, 10 - activePlayerProjectiles);
+        if (availableSlots === 0) break;
         soundManager.playSound('billSpread');
         const baseAngle = Math.atan2(ny, nx);
-        for (const offsetDeg of [-22, -11, 0, 11, 22]) {
+        for (const offsetDeg of [-22, -11, 0, 11, 22].slice(0, availableSlots)) {
           const ang = baseAngle + (offsetDeg * Math.PI) / 180;
           state.projectiles.push({
             id: nextUid('prj'),
@@ -894,8 +897,8 @@ export function handlePlayerCombat(
             kind: 'bill_red',
             x: muzzleX,
             y: muzzleY,
-            vx: Math.cos(ang) * 440,
-            vy: Math.sin(ang) * 440,
+            vx: Math.cos(ang) * 333 * rapidSpeedMultiplier,
+            vy: Math.sin(ang) * 333 * rapidSpeedMultiplier,
             width: 14,
             height: 14,
             damage: 1,
@@ -908,6 +911,8 @@ export function handlePlayerCombat(
           });
         }
       } else if (weap === 'laser_gun') {
+        // BillBullet.createLaser() clears existing player projectiles before spawning.
+        state.projectiles = state.projectiles.filter((pr) => pr.owner !== 'player');
         soundManager.playSound('billLaser');
         for (let s = 0; s < 3; s++) {
           state.projectiles.push({
@@ -916,8 +921,8 @@ export function handlePlayerCombat(
             kind: 'bill_laser',
             x: muzzleX + nx * s * 14,
             y: muzzleY + ny * s * 14,
-            vx: nx * 560,
-            vy: ny * 560,
+            vx: nx * 333 * rapidSpeedMultiplier,
+            vy: ny * 333 * rapidSpeedMultiplier,
             width: 24,
             height: 14,
             damage: 2,
@@ -930,6 +935,8 @@ export function handlePlayerCombat(
           });
         }
       } else if (weap === 'flare_gun') {
+        // The source cap counts the visible flare and its invisible center as a pair.
+        if (activePlayerProjectiles >= 3) break;
         soundManager.playSound('billSpread');
         state.projectiles.push({
           id: nextUid('prj'),
@@ -937,8 +944,8 @@ export function handlePlayerCombat(
           kind: 'bill_flare',
           x: muzzleX,
           y: muzzleY,
-          vx: nx * 380,
-          vy: ny * 380,
+          vx: nx * 211.5 * rapidSpeedMultiplier,
+          vy: ny * 211.5 * rapidSpeedMultiplier,
           width: 18,
           height: 18,
           damage: 2,
@@ -950,15 +957,18 @@ export function handlePlayerCombat(
           properties: ['fire', 'pierce_armor'],
         });
       } else {
-        soundManager.playSound(weap === 'machine_gun' ? 'billMachine' : 'billShot');
+        const isMachineGun = weap === 'machine_gun';
+        if (activePlayerProjectiles >= (isMachineGun ? 6 : 4)) break;
+        soundManager.playSound(isMachineGun ? 'billMachine' : 'billShot');
+        const speed = (isMachineGun ? 315 : 288) * rapidSpeedMultiplier;
         state.projectiles.push({
           id: nextUid('prj'),
           owner: 'player',
-          kind: weap === 'machine_gun' ? 'bill_red' : 'bill_normal',
+          kind: isMachineGun ? 'bill_red' : 'bill_normal',
           x: muzzleX,
           y: muzzleY,
-          vx: nx * 470,
-          vy: ny * 470,
+          vx: nx * speed,
+          vy: ny * speed,
           width: 12,
           height: 12,
           damage: 1,

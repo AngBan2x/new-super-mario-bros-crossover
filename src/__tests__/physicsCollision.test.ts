@@ -5268,3 +5268,101 @@ describe('Link boomerang pickup and stage-boundary parity', () => {
     expect(state.projectiles).not.toContain(boomerang);
   });
 });
+
+describe('Bill projectile speed, Rapid upgrades, and firing limits', () => {
+  function seedProjectiles(state: GameState, count: number, owner: 'player' | 'enemy' = 'player'): void {
+    for (let i = 0; i < count; i++) {
+      state.projectiles.push({
+        id: `seed-${owner}-${i}`,
+        owner,
+        kind: 'bill_normal',
+        x: 0,
+        y: 0,
+        vx: 0,
+        vy: 0,
+        width: 8,
+        height: 8,
+        damage: 1,
+        facing: 1,
+        age: 0,
+        maxAge: 10,
+        bounces: 0,
+        gravityScale: 0,
+        properties: [],
+      });
+    }
+  }
+
+  it.each([
+    ['none', 'bill_normal', 345.6, 0.18],
+    ['machine_gun', 'bill_red', 378, 0.11],
+    ['spread_gun', 'bill_red', 399.6, 0.18],
+    ['laser_gun', 'bill_laser', 399.6, 0.28],
+    ['flare_gun', 'bill_flare', 253.8, 0.18],
+  ] as const)('uses original %s projectile speed scaling without changing cadence', (weapon, kind, expectedSpeed, expectedCooldown) => {
+    const state = createTestState('bill');
+    state.player.subWeapon = weapon;
+    state.player.rapidLevel = 2;
+    state.player.aimX = 1;
+    state.player.aimY = 0;
+
+    handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+
+    const fired = state.projectiles.find((projectile) => projectile.kind === kind);
+    expect(fired).toBeDefined();
+    expect(Math.hypot(fired!.vx, fired!.vy)).toBeCloseTo(expectedSpeed, 5);
+    expect(state.player.attackCooldown).toBeCloseTo(expectedCooldown, 5);
+  });
+
+  it('limits normal and machine-gun projectiles to their original simultaneous caps', () => {
+    const normal = createTestState('bill');
+    normal.player.subWeapon = 'none';
+    normal.player.aimX = 1;
+    seedProjectiles(normal, 4);
+    handlePlayerCombat(normal, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+    expect(normal.projectiles).toHaveLength(4);
+
+    const machine = createTestState('bill');
+    machine.player.subWeapon = 'machine_gun';
+    machine.player.aimX = 1;
+    seedProjectiles(machine, 6);
+    handlePlayerCombat(machine, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+    expect(machine.projectiles).toHaveLength(6);
+  });
+
+  it('adds only the spread shots that fit below the ten-projectile cap', () => {
+    const state = createTestState('bill');
+    state.player.subWeapon = 'spread_gun';
+    state.player.aimX = 1;
+    seedProjectiles(state, 8);
+
+    handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+
+    expect(state.projectiles).toHaveLength(10);
+    expect(state.projectiles.slice(8).every((projectile) => projectile.kind === 'bill_red')).toBe(true);
+  });
+
+  it('limits flare pairs to three visible orbiting flares until center entities are modeled', () => {
+    const state = createTestState('bill');
+    state.player.subWeapon = 'flare_gun';
+    state.player.aimX = 1;
+    seedProjectiles(state, 3);
+
+    handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+
+    expect(state.projectiles).toHaveLength(3);
+  });
+
+  it('clears existing player projectiles before creating a laser volley', () => {
+    const state = createTestState('bill');
+    state.player.subWeapon = 'laser_gun';
+    state.player.aimX = 1;
+    seedProjectiles(state, 2);
+    seedProjectiles(state, 1, 'enemy');
+
+    handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+
+    expect(state.projectiles.filter((projectile) => projectile.owner === 'player')).toHaveLength(3);
+    expect(state.projectiles.filter((projectile) => projectile.owner === 'enemy')).toHaveLength(1);
+  });
+});
