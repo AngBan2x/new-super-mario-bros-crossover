@@ -5867,6 +5867,40 @@ describe('Bill projectile speed, Rapid upgrades, and firing limits', () => {
     expect(flareVsFireEnemy.enemy.hp).toBe(3);
   });
 
+  it('uses Enemy.die() motion and offscreen cleanup for ordinary projectile kills', () => {
+    const state = createTestState('mario');
+    const enemy = makeEnemy('goomba', 300, 100);
+    enemy.hp = 1;
+    state.enemies.push(enemy);
+    state.player.x = 100;
+
+    damageEnemy(state, enemy, 1, [], 500, 'other', 0);
+
+    expect(enemy.state).toBe('dead');
+    expect(enemy.deathOffscreen).toBe(true);
+    expect(enemy.vx).toBe(100);
+    expect(enemy.vy).toBe(-200);
+
+    updateEnemiesAndHazards(state, 0.75);
+    expect(state.enemies).toContain(enemy);
+    updateEnemiesAndHazards(state, 0.1);
+    expect(state.enemies).not.toContain(enemy);
+  });
+
+  it('keeps Sophia projectile deaths in the source death lifecycle', () => {
+    const state = createTestState('sophia');
+    const enemy = makeEnemy('goomba', state.player.x, state.player.y);
+    enemy.hp = 1;
+    state.enemies.push(enemy);
+
+    damageEnemy(state, enemy, 1, [], 250, 'sophia', 0);
+
+    expect(enemy.state).toBe('dead');
+    expect(enemy.deathOffscreen).toBe(true);
+    expect(state.enemies).toContain(enemy);
+    expect(state.effects.some((effect) => effect.kind === 'sophia_explosion')).toBe(true);
+  });
+
   it('applies numeric piercing thresholds for strengths 0, 6, 10 and 11', () => {
     const cases = [
       { strength: 0, armoredHp: 3, fireEnemyHp: 3 },
