@@ -20,7 +20,7 @@ export function damageEnemy(
   enemy: EnemyEntity,
   dmg: number,
   properties: StatusPropertyTag[],
-  sourceX: number,
+  _sourceX: number,
   source: 'sophia' | 'other' = 'other',
   pierceStrength?: number
 ): void {
@@ -52,15 +52,11 @@ export function damageEnemy(
   soundManager.playSound(source === 'sophia' ? 'sophiaHitEnemy' : 'enemyHit');
 
   if (enemy.hp <= 0) {
-    const pendingSophiaDrop = state.player?.type === 'sophia'
-      ? createSophiaAmmoPickup(state, enemy)
-      : null;
-    enemy.state = 'dead';
-    enemy.stateTimer = 0.75;
-    enemy.gravityAffected = true;
-    enemy.vy = -240;
-    enemy.vx = enemy.x >= sourceX ? 85 : -85;
     if (source === 'sophia') {
+      const pendingSophiaDrop = state.player?.type === 'sophia'
+        ? createSophiaAmmoPickup(state, enemy)
+        : null;
+      applyEnemyDeathMotion(state, enemy);
       const hasTimeline = spawnSophiaExplosion(state, 'enemy', enemy.x, enemy.y - enemy.height / 2);
       if (pendingSophiaDrop && hasTimeline) {
         const deathEffect = state.effects[state.effects.length - 1];
@@ -70,14 +66,10 @@ export function damageEnemy(
         state.pickups.push(pendingSophiaDrop);
         soundManager.playSound('powerupAppear');
       }
-      const index = state.enemies.indexOf(enemy);
-      if (index >= 0) state.enemies.splice(index, 1);
-    } else {
+      soundManager.playSound('sophiaExplosion');
       soundManager.playSound(enemy.kind === 'bowser' ? 'bowserFall' : 'kick');
-      if (pendingSophiaDrop) {
-        state.pickups.push(pendingSophiaDrop);
-        soundManager.playSound('powerupAppear');
-      }
+    } else {
+      defeatEnemyDirectly(state, enemy);
     }
     spawnScoreEffect(state, enemy.x, enemy.y - enemy.height, enemy.scoreValue);
     if (source !== 'sophia' && (enemy.kind === 'bowser' || enemy.kind === 'bowser_fake')) {
@@ -103,13 +95,8 @@ function isWaterLevel(state: GameState): boolean {
   return state.areaType === 'water' || state.activeCheats?.waterMode === true;
 }
 
-/** Mirrors Enemy.die() when the original caller does not pass a damage source. */
-function defeatEnemyDirectly(state: GameState, enemy: EnemyEntity): boolean {
-  if (enemy.state === 'dead' || enemy.state === 'squished') return false;
-
-  const pendingSophiaDrop = state.player?.type === 'sophia'
-    ? createSophiaAmmoPickup(state, enemy)
-    : null;
+/** Shared base Enemy.die() state, motion and offscreen cleanup. */
+function applyEnemyDeathMotion(state: GameState, enemy: EnemyEntity): void {
   enemy.hp = 0;
   enemy.state = 'dead';
   enemy.stateTimer = 0.75;
@@ -120,6 +107,16 @@ function defeatEnemyDirectly(state: GameState, enemy: EnemyEntity): boolean {
   enemy.gravityAffected = true;
   enemy.vy = -200;
   enemy.vx = isWaterLevel(state) ? 0 : enemy.x >= state.player.x ? 100 : -100;
+}
+
+/** Mirrors Enemy.die() when the original caller does not pass a damage source. */
+function defeatEnemyDirectly(state: GameState, enemy: EnemyEntity): boolean {
+  if (enemy.state === 'dead' || enemy.state === 'squished') return false;
+
+  const pendingSophiaDrop = state.player?.type === 'sophia'
+    ? createSophiaAmmoPickup(state, enemy)
+    : null;
+  applyEnemyDeathMotion(state, enemy);
   soundManager.playSound(enemy.kind === 'bowser' ? 'bowserFall' : 'kick');
   if (pendingSophiaDrop) {
     state.pickups.push(pendingSophiaDrop);
