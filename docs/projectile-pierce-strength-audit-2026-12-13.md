@@ -108,9 +108,11 @@ Likewise, KoopaGreen.hitEnemy() in ST_KICKED state calls enemy.die() directly an
 
 ## Remaining audit work
 
-1. Map the remaining original attack classes not yet represented directly in the port, especially Ryu Fire Dragon Ball and the separate Mario/Luigi thrown hammer.
-2. Audit every non-projectile `damageEnemy()` caller still using the legacy boolean fallback (for example enemy shell collisions and star contact) against its original `PR_PIERCE_AGG` value.
-3. Remove the legacy `explosive`/`pierce_armor` fallback only after all remaining direct damage callsites have source-backed numeric values.
-4. Complete gameplay/browser comparison against the original for each affected weapon and resistance matchup; automated tests alone do not establish 1:1 parity.
+1. Replace the shell-vs-enemy and star-contact uses of damageEnemy() with source-equivalent direct-defeat paths. Preserve the original scoring/effect differences: star contact awards the enemy's star score; a kicked shell awards the shell's escalating combo score rather than ordinary per-enemy hit score.
+2. Replace the generic stomp fallback with enemy-specific outcomes. The confirmed mismatches include BulletBill and HammerBro direct defeat; keep Fly, Crab and SpikeTop non-stompable, and preserve Goomba/Koopa/Beetle behavior.
+3. Separate star-power contact from the invincibility cheat until the cheat's original implementation has been inspected and matched.
+4. Map remaining original attack classes not yet represented directly in the port, especially Ryu Fire Dragon Ball and the separate Mario/Luigi thrown hammer.
+5. Remove the legacy explosive/pierce_armor fallback only after every remaining direct damage caller has a source-backed numeric strength or an explicit non-piercing/direct-defeat semantic.
+6. Complete gameplay/browser comparison against the original for each affected weapon, stomp and resistance matchup; automated tests alone do not establish 1:1 parity.
 
-No AS3 source was modified. This document records the remaining audit; it does not claim full armor-system parity.
+No AS3 source was modified. This document records source findings and pending implementation work; it does not claim full armor-system or stomp parity.
