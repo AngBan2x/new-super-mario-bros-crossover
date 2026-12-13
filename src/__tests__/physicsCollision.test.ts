@@ -1811,7 +1811,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
 
     expect(targets.every((enemy) => enemy.state === 'dead')).toBe(true);
     expect(shell.shellEnemyHits).toBe(8);
-    expect(state.score).toBe(17300);
+    expect(state.score).toBe(21300);
     expect(state.lives).toBe(6);
     expect(state.effects.filter((effect) => effect.kind === 'text').map((effect) => effect.text))
       .toEqual(['500', '800', '1000', '2000', '4000', '5000', '8000', '1UP']);
