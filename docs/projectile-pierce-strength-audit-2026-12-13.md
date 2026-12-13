@@ -115,9 +115,21 @@ Likewise, `KoopaGreen.hitEnemy()` in `ST_KICKED` state calls `enemy.die()` direc
 
 The port now uses a dedicated direct-defeat path for star contact and kicked-shell collisions instead of `damageEnemy()`. Star contact uses per-enemy source `scoreStar` values (base 200; Goomba/Fly/Icicle 100; Hammer Bro 1000; Bowser 5000), spawns its score and star burst, then defeats the enemy without armor checks or normal attack score. Kicked shells maintain their own hit counter, directly defeat each overlapping enemy, and apply the source score sequence including the 1UP at hit eight. The port's current effect renderer still maps the two original StarBurst variants to its shared star-burst effect. The direct-death helper now clears the represented frozen/stopped/hit-flash state, uses the player's position for the horizontal death impulse, applies zero horizontal impulse in water, and uses the source -200 vertical impulse. It still does not reproduce every `Enemy.die()` cleanup/stat/drop side effect; visual and full lifecycle parity remain open.
 
+### Original `Enemy.die()` lifecycle still outstanding
+
+The pinned source's base `Enemy.die(dmgSrc)` does more than set a death state:
+
+- It increments the armored-enemy statistic when `PR_PIERCE_PAS` exists, and increments the total enemy-defeated statistic outside the title level.
+- It removes all status properties, status effects and hit-testable items, and unregisters the enemy's color object.
+- If `dropsItems` is true, it calls `RandomDropGenerator.checkDropItem(player.charNameCaps, this)`; the generator uses the active character's drop rate and drop table.
+- A non-null damage source selects character-specific death graphics (Sophia, Mega Man, Link, Simon, Samus, Bill, Ryu or Mario fireball). Star contact and kicked-shell contact call `die()` without a damage source, so they use the base death path rather than those projectile-specific explosions.
+- The base death path stops timers and animation, enables gravity, sets the death state, flips the sprite vertically (`scaleY=-1)), shifts its y coordinate by its height, and applies `vy=-200`; horizontal impulse is zero in water, otherwise +/-100 based on the player's x position.
+
+The port helper currently clears the status timers represented in `EnemyEntity`, disables further collision through the `dead` state, and matches the -200 vertical / water-aware horizontal impulse. It does not yet model the source statistics, generic character drop tables, vertical sprite flip/y offset, or every source-side cleanup registration. The existing Sophia-specific ammo pickup is not a substitute for the full `RandomDropGenerator` behavior.
+
 ## Remaining audit work
 
-1. Complete the direct-death lifecycle mapping for star/shell defeats: source `Enemy.die()` clears status properties and hit-test registrations, updates enemy/armor defeat statistics, runs the random drop generator, and uses class/source-specific death effects. The current helper covers direct defeat, score and basic death motion but not all of those side effects.
+1. Complete the remaining `Enemy.die()` lifecycle mapping for star/shell defeats: enemy/armor statistics, generic character drop tables, vertical sprite flip/y offset, and full source-side cleanup. Preserve the distinction between direct death (no damage-source explosion) and projectile-source-specific death graphics.
 2. Continue auditing the source allowlist against every original enemy class and verify the mapped transitions; unknown kinds currently fail closed as non-stompable rather than falling through to generic damage.
 3. Compare the distinct original `StarBurst.TYPE_STAR` and `StarBurst.TYPE_SHELL_ENEMY` visuals and complete the stomp/shell interaction matrix in browser gameplay.
 4. Map remaining original attack classes not yet represented directly in the port, especially Ryu Fire Dragon Ball and the separate Mario/Luigi thrown hammer.
