@@ -2568,10 +2568,15 @@ export function updatePlayerPhysics(
       const footRow = ceilingJump
         ? Math.floor((yBounds.bottom + 0.01) / TILE_SIZE)
         : Math.floor(p.y / TILE_SIZE);
-      for (let c = leftCol; c <= rightCol; c++) {
-        if (isSolidAt(state, c, footRow)) {
-          if (ceilingJump) p.y += footRow * TILE_SIZE - yBounds.bottom;
-          else p.y = footRow * TILE_SIZE;
+      const firstFootRow = ceilingJump || p.type === 'sophia'
+        ? footRow
+        : Math.max(0, Math.floor(prevY / TILE_SIZE));
+      const lastFootRow = Math.min(state.rows - 1, footRow);
+      for (let row = firstFootRow; row <= lastFootRow && !p.onGround; row++) {
+        for (let c = leftCol; c <= rightCol; c++) {
+          if (!isSolidAt(state, c, row)) continue;
+          if (ceilingJump) p.y += row * TILE_SIZE - yBounds.bottom;
+          else p.y = row * TILE_SIZE;
           p.vy = 0;
           p.onGround = true;
           break;

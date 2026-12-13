@@ -1943,6 +1943,27 @@ describe('SWF hRect hitboxes & collision physics', () => {
 });
 
 
+describe('high-speed vertical tile landing', () => {
+  it('lands on the first crossed solid tile instead of tunneling through it', () => {
+    const state = createTestState('simon');
+    const player = state.player;
+    player.x = 5 * TILE_SIZE + TILE_SIZE / 2;
+    player.y = 5 * TILE_SIZE;
+    player.vx = 0;
+    player.vy = 2000;
+    player.onGround = false;
+    player.onPlatform = false;
+    player.launchedFromGreenSpring = true;
+    state.tiles[6][5] = makeTile('ground');
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+
+    expect(player.y).toBe(6 * TILE_SIZE);
+    expect(player.vy).toBe(0);
+    expect(player.onGround).toBe(true);
+  });
+});
+
 describe('Sophia damage response', () => {
   it('uses the original 2,500ms death timer for normal and pit deaths', () => {
     const normal = createTestState('sophia');
