@@ -1781,6 +1781,42 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(goomba.state).toBe('active');
     expect(state.effects.some((effect) => effect.kind === 'star_burst')).toBe(false);
   });
+  it('uses direct defeat and source star score instead of normal attack damage', () => {
+    const state = createTestState('mario', 20, 15, 0);
+    const beetle = makeEnemy('beetle', state.player.x, state.player.y);
+    state.enemies.push(beetle);
+    state.player.starTimer = 1;
+
+    updateEnemiesAndHazards(state, 1 / 60);
+
+    expect(beetle.state).toBe('dead');
+    expect(beetle.hp).toBe(0);
+    expect(state.score).toBe(200);
+    expect(state.effects.some((effect) => effect.kind === 'star_burst')).toBe(true);
+    expect(state.effects.some((effect) => effect.kind === 'text' && effect.text === '200')).toBe(true);
+  });
+
+  it('uses direct shell defeats and the original escalating shell-hit score sequence', () => {
+    const state = createTestState('mario', 20, 15, 0);
+    const targets = Array.from({ length: 8 }, (_, index) =>
+      makeEnemy('goomba', 300 + index, 420)
+    );
+    const shell = makeEnemy('koopa_green', 300, 420);
+    shell.state = 'sliding_shell';
+    shell.vx = 0;
+    shell.shellEnemyHits = 0;
+    state.enemies = [...targets, shell];
+
+    updateEnemiesAndHazards(state, 1 / 60);
+
+    expect(targets.every((enemy) => enemy.state === 'dead')).toBe(true);
+    expect(shell.shellEnemyHits).toBe(8);
+    expect(state.score).toBe(17300);
+    expect(state.lives).toBe(6);
+    expect(state.effects.filter((effect) => effect.kind === 'text').map((effect) => effect.text))
+      .toEqual(['500', '800', '1000', '2000', '4000', '5000', '8000', '1UP']);
+  });
+
   it('does not allow stomping Fly, whose original stompable flag is false', () => {
     const state = createTestState('mario', 20, 15, 0);
     const fly = makeEnemy('fly', 10 * TILE_SIZE, 14 * TILE_SIZE);
