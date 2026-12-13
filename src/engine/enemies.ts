@@ -440,11 +440,15 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
           en.height
         )
       ) {
-        if (p.starTimer > 0 || state.activeCheats?.invincible) {
+        if (p.starTimer > 0) {
           damageEnemy(state, en, 10, ['star', 'pierce_armor', 'explosive'], p.x);
           spawnStarBurst(state, en.x, en.y - en.height / 2);
           continue;
         }
+
+        // The original invincibility cheat prevents player damage; unlike star
+        // power, it does not defeat enemies on contact or skip stomp/shell logic.
+        const invincible = state.activeCheats?.invincible === true;
 
         // Frozen enemies act safely
         const floorOriented = p.type !== 'sophia' || getSophiaGeometry(p).orientation === 'floor';
@@ -490,7 +494,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
             // Link Down-Thrust or Samus Screw Attack can still bounce safely!
             if (p.type === 'link' && p.attackTimer > 0) {
               p.vy = -420;
-            } else {
+            } else if (!invincible) {
               damagePlayer(state, en.x);
             }
           } else {
@@ -529,7 +533,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
               damageEnemy(state, en, 1, ['pierce_armor'], p.x);
             }
           }
-        } else {
+        } else if (!invincible) {
           damagePlayer(state, en.x);
         }
       }
