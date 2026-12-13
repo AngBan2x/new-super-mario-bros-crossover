@@ -1156,6 +1156,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
 }
 
 function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, elapsed: number, env: DrawEnv): void {
+  if (pr.kind === 'bill_laser' && pr.laserActive === false) return;
   let clip = '';
   let label: string | number = 0;
 

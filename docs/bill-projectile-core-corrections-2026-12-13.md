@@ -17,12 +17,13 @@ This change applies the first source-backed corrections from the Bill weapon aud
 
 Focused Vitest selection in Windows PowerShell:
 - `bun run test -- src/__tests__/physicsCollision.test.ts -t 'machine-gun|Bill projectile|limits normal|spread shots|flare pairs|laser volley'`
-- Result after adding burst/re-press regressions: 13 passed, 227 skipped in `physicsCollision.test.ts`.
+- Result after adding laser segment regressions: 15 passed, 227 skipped in `physicsCollision.test.ts`.
+- Full suite after the laser change: `bun run test -- --reporter=dot` — 518 passed across 16 files.
 
 ## Remaining source-backed differences
 
 - Machine-gun burst timing has deterministic regression coverage, but release/re-press timing and cadence under real browser frame scheduling still require original-vs-port manual comparison.
-- Laser still uses three immediately visible segments; the original uses four staged segments with 26 px / 18 px rotated spacing and per-segment activation.
+- Laser now creates four segments. The leading segment is active immediately; the three trailing segments use 26 px per active axis for horizontal/vertical aim or 18 px per axis for diagonal aim, remain hidden/non-colliding until reaching the original 6 px activation threshold, and then render and collide independently. Source: `BillBullet.as:75-79,230-263,307-330`. Manual visual comparison and exact original hitbox/lifecycle comparison remain pending.
 - Spread still uses fixed angular offsets; original uses `setSpread` velocity offsets, 0.018 scale growth per update up to 1.6, and the source muzzle offset.
 - Flare still lacks the invisible moving center and 32 px / 22 degrees-per-second orbit behavior.
 - General projectile `maxAge` values remain and have not been reconciled with original off-screen destruction and 50 ms post-hit cleanup.
@@ -30,4 +31,4 @@ Focused Vitest selection in Windows PowerShell:
 
 ## Acceptance status
 
-Validation on the current working tree: `bun run test` (516 passed), `bun run lint` (pass), `bun run build` (pass; known >500 kB chunk warning), `bun run test:e2e` (1 passed), and `git diff --check` (pass). Manual original-vs-port comparison remains pending; do not describe Bill's weapons as parity-complete.
+Validation on the current working tree after the laser change: `bun run test -- --reporter=dot` (518 passed across 16 files), `bun run lint` (pass), `bun run build` (pass; known >500 kB chunk warning), `bun run test:e2e` (1 smoke test passed), and `git diff --check` (pass). Manual original-vs-port comparison remains pending; do not describe Bill's weapons as parity-complete.

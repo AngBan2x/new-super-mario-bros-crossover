@@ -937,13 +937,16 @@ export function handlePlayerCombat(
         // BillBullet.createLaser() clears existing player projectiles before spawning.
         state.projectiles = state.projectiles.filter((pr) => pr.owner !== 'player');
         soundManager.playSound('billLaser');
-        for (let s = 0; s < 3; s++) {
+        const segmentSpacing = nx !== 0 && ny !== 0 ? 18 : 26;
+        const appearX = muzzleX - Math.sign(nx) * 6;
+        const appearY = muzzleY - Math.sign(ny) * 6;
+        for (let s = 0; s < 4; s++) {
           state.projectiles.push({
             id: nextUid('prj'),
             owner: 'player',
             kind: 'bill_laser',
-            x: muzzleX + nx * s * 14,
-            y: muzzleY + ny * s * 14,
+            x: muzzleX - Math.sign(nx) * segmentSpacing * s,
+            y: muzzleY - Math.sign(ny) * segmentSpacing * s,
             vx: nx * 333 * rapidSpeedMultiplier,
             vy: ny * 333 * rapidSpeedMultiplier,
             width: 24,
@@ -955,6 +958,9 @@ export function handlePlayerCombat(
             bounces: 0,
             gravityScale: 0,
             properties: ['pierce_always', 'pierce_armor'],
+            laserActive: s === 0,
+            laserAppearX: appearX,
+            laserAppearY: appearY,
           });
         }
       } else if (weap === 'flare_gun') {
@@ -1266,6 +1272,16 @@ export function updateProjectiles(state: GameState, dt: number): void {
       (pr.x < state.cameraX - 80 || pr.x > state.cameraX + 620 || pr.y > state.worldHeight + 60)) {
       state.projectiles.splice(i, 1);
       continue;
+    }
+
+    // BillBullet.updateObj() reveals each trailing laser segment only after it
+    // reaches the leader's original position minus LASER_APPEAR_OFS (6 px).
+    // Inactive segments still move, but cannot render or collide before then.
+    if (pr.kind === 'bill_laser' && pr.laserActive === false) {
+      const reachedX = pr.vx === 0 || (pr.vx > 0 ? pr.x >= (pr.laserAppearX ?? pr.x) : pr.x <= (pr.laserAppearX ?? pr.x));
+      const reachedY = pr.vy === 0 || (pr.vy > 0 ? pr.y >= (pr.laserAppearY ?? pr.y) : pr.y <= (pr.laserAppearY ?? pr.y));
+      if (reachedX && reachedY) pr.laserActive = true;
+      else continue;
     }
 
     // Full AABB Tile Collision

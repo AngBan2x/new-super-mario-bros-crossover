@@ -5362,8 +5362,44 @@ describe('Bill projectile speed, Rapid upgrades, and firing limits', () => {
 
     handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
 
-    expect(state.projectiles.filter((projectile) => projectile.owner === 'player')).toHaveLength(3);
+    const laserSegments = state.projectiles.filter((projectile) => projectile.owner === 'player');
+    expect(laserSegments).toHaveLength(4);
+    expect(laserSegments.filter((projectile) => projectile.laserActive)).toHaveLength(1);
+    expect(laserSegments.filter((projectile) => projectile.laserActive === false)).toHaveLength(3);
     expect(state.projectiles.filter((projectile) => projectile.owner === 'enemy')).toHaveLength(1);
+  });
+
+  it('stages Bill laser segments at source spacing and activates them only at the 6px threshold', () => {
+    const state = createTestState('bill');
+    state.player.subWeapon = 'laser_gun';
+    state.player.aimX = 1;
+
+    handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+
+    const segments = state.projectiles.filter((projectile) => projectile.kind === 'bill_laser');
+    expect(segments).toHaveLength(4);
+    const leaderX = segments[0].x;
+    expect(segments.map((segment) => leaderX - segment.x)).toEqual([0, 26, 52, 78]);
+    expect(segments.map((segment) => segment.laserActive)).toEqual([true, false, false, false]);
+
+    updateProjectiles(state, 0.05);
+    expect(segments.map((segment) => segment.laserActive)).toEqual([true, false, false, false]);
+    updateProjectiles(state, 0.02);
+    expect(segments.map((segment) => segment.laserActive)).toEqual([true, true, false, false]);
+  });
+
+  it('uses 18px spacing for diagonal Bill laser segments', () => {
+    const state = createTestState('bill');
+    state.player.subWeapon = 'laser_gun';
+    state.player.aimX = 1;
+    state.player.aimY = -1;
+
+    handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+
+    const segments = state.projectiles.filter((projectile) => projectile.kind === 'bill_laser');
+    expect(segments).toHaveLength(4);
+    expect(segments.slice(1).map((segment) => [segments[0].x - segment.x, segments[0].y - segment.y]))
+      .toEqual([[18, -18], [36, -36], [54, -54]]);
   });
 
   it('pauses 50ms after the initial shot plus six timer shots, then starts a fresh burst', () => {

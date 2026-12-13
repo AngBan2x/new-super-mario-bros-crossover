@@ -674,6 +674,10 @@ export interface ProjectileEntity {
   targetEnemyId?: string;
   inactiveTimer?: number;
   rotationDeg?: number;
+  /** Bill laser trailing segments stay hidden and non-colliding until they reach the leader's activation point. */
+  laserActive?: boolean;
+  laserAppearX?: number;
+  laserAppearY?: number;
 }
 
 export interface PickupEntity {
