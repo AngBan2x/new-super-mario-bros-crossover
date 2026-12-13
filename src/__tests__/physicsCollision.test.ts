@@ -5060,3 +5060,43 @@ describe('Sophia debug ammo full simulation tick', () => {
     expect(state.pickups).toHaveLength(0);
   });
 });
+
+
+describe('Mario fireball ground collision axis', () => {
+  it('destroys on a side impact instead of bouncing from a shallow floor overlap', () => {
+    const state = createTestState('mario', 20, 15, 2);
+    state.tiles[3][3] = makeTile('ground');
+    const fireball = {
+      id: 'fireball-side-impact', owner: 'player' as const, kind: 'mario_fireball' as const,
+      x: 80, y: 93.5, vx: 200, vy: -41, width: 16, height: 16,
+      damage: 1, facing: 1 as const, age: 0, maxAge: 2, bounces: 6,
+      gravityScale: 0.85, properties: ['fire'] as ['fire'],
+    };
+    state.projectiles.push(fireball);
+
+    updateProjectiles(state, 0.05);
+
+    expect(state.projectiles).toHaveLength(0);
+  });
+});
+
+
+describe('Mario fireball floor bounce regression', () => {
+  it('still bounces when descending onto a floor tile from above', () => {
+    const state = createTestState('mario', 20, 15, 2);
+    state.tiles[3][3] = makeTile('ground');
+    const fireball = {
+      id: 'fireball-floor-impact', owner: 'player' as const, kind: 'mario_fireball' as const,
+      x: 112, y: 85, vx: 0, vy: 100, width: 16, height: 16,
+      damage: 1, facing: 1 as const, age: 0, maxAge: 2, bounces: 6,
+      gravityScale: 0, properties: ['fire'] as ['fire'],
+    };
+    state.projectiles.push(fireball);
+
+    updateProjectiles(state, 0.05);
+
+    expect(state.projectiles).toHaveLength(1);
+    expect(fireball.vy).toBe(-310);
+    expect(fireball.bounces).toBe(5);
+  });
+});

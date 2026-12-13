@@ -1195,11 +1195,33 @@ export function updateProjectiles(state: GameState, dt: number): void {
       )];
       if (tileHits.length > 0) {
         const bottomRow = Math.floor((pr.y + pr.height / 2 - 0.01) / TILE_SIZE);
+        const prevX = pr.x - pr.vx * dt;
         const prevBottom = pr.y - pr.vy * dt + pr.height / 2;
+        const currentRight = pr.x + pr.width / 2;
+        const currentLeft = pr.x - pr.width / 2;
+        const verticalPenetration = pr.y + pr.height / 2 - bottomRow * TILE_SIZE;
+        const sideImpactBeforeFloor = tileHits.some((hit) => {
+          if (hit.row !== bottomRow) return false;
+          const tileLeft = hit.col * TILE_SIZE;
+          const tileRight = tileLeft + TILE_SIZE;
+          const previousRight = prevX + pr.width / 2;
+          const previousLeft = prevX - pr.width / 2;
+          const enteredFromLeft = previousRight <= tileLeft && currentRight > tileLeft;
+          const enteredFromRight = previousLeft >= tileRight && currentLeft < tileRight;
+          const horizontalPenetration = enteredFromLeft
+            ? currentRight - tileLeft
+            : enteredFromRight
+              ? tileRight - currentLeft
+              : Number.POSITIVE_INFINITY;
+          // HitTester.calcAxis() chooses the shallower penetration axis for a
+          // moving MarioFireBall; a shallower horizontal overlap is a side hit.
+          return verticalPenetration > horizontalPenetration;
+        });
         const hitFloorFromAbove =
           pr.vy > 0 &&
           prevBottom <= bottomRow * TILE_SIZE + 6 &&
-          tileHits.some((h) => h.row === bottomRow);
+          tileHits.some((h) => h.row === bottomRow) &&
+          !sideImpactBeforeFloor;
         const hitNonFloor = tileHits.some((h) => h.row < bottomRow);
 
         if (pr.kind === 'mario_fireball' && pr.bounces > 0 && hitFloorFromAbove && !hitNonFloor) {
