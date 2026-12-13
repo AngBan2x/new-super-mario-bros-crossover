@@ -5462,6 +5462,21 @@ describe('Bill projectile speed, Rapid upgrades, and firing limits', () => {
     expect(shot!.y).toBe(state.player.y + offsetY);
   });
 
+  it('maps Bill damage values to the source DamageValue scale at Normal attack strength', () => {
+    const fire = (subWeapon: GameState['player']['subWeapon']) => {
+      const state = createTestState('bill');
+      state.player.subWeapon = subWeapon;
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      return state.projectiles.map((projectile) => projectile.damage);
+    };
+
+    expect(fire('none')).toEqual([1]);
+    expect(fire('machine_gun')).toEqual([1.25]);
+    expect(fire('spread_gun')).toEqual([1.25, 1.25, 1.25, 1.25, 1.25]);
+    expect(fire('laser_gun')).toEqual([1, 1, 1, 1]);
+    expect(fire('flare_gun')).toEqual([2]);
+  });
+
   it('adds only the spread shots that fit below the ten-projectile cap', () => {
     const state = createTestState('bill');
     state.player.subWeapon = 'spread_gun';
