@@ -69,6 +69,22 @@ Incorrect boolean armor bypass tags were removed from the mapped base-strength a
 
 Regression coverage now includes the strength 0/6/10/11 ? resistance 5/11 matrix, Sophia standard missile vs resistance-5 armor, and Link/Samus bomb explosion propagation. Validation on the working tree: `bun run test` passed (547 tests), `bun run lint` passed (`tsc --noEmit`), `bun run build` passed (with the existing >500 kB bundle-size warning), and `bun run test:e2e` passed its single application-startup smoke test. The E2E test does not exercise weapon gameplay.
 
+## Non-projectile damage callsites: source findings
+
+A read-only comparison of the remaining legacy damageEnemy() callsites against the original ActionScript found that two are not numeric piercing attacks at all:
+
+| Port callsite | Original behavior | Evidence | Audit conclusion |
+|---|---|---|---|
+| Sliding shell damages another enemy (src/engine/enemies.ts, shell-vs-enemy block) | A kicked Koopa directly calls enemy.die(); it does not submit a PR_PIERCE_AGG property or compare numeric strengths. | src/com/smbc/enemies/KoopaGreen.as, hitEnemy(): the ST_KICKED branch calls enemy.die() and returns. | This is unconditional defeat semantics, not a strength-10/11 projectile. The port should eventually model direct defeat explicitly rather than encode it as legacy armor bypass tags. |
+| Star contact (src/engine/enemies.ts, player-vs-enemy block) | The base enemy handler directly calls die() when the character has star power. | src/com/smbc/enemies/Enemy.as, hitCharacter(): the char.starPwr branch awards score, creates a star burst, calls die(), and returns. | Also unconditional defeat semantics; assigning a numeric piercing strength would misrepresent the source. |
+
+A third legacy callsite remains unresolved:
+
+- The generic stomp fallback in src/engine/enemies.ts calls damageEnemy(..., ['pierce_armor'], ...) for enemy kinds not handled by the port's explicit stomp-state branches.
+- In the original, Enemy.stomp() performs stomp bookkeeping, scoring, and effects; individual enemy classes override it for their own transitions. It does not route through PR_PIERCE_AGG or call takeDamage() in the base implementation (src/com/smbc/enemies/Enemy.as, stomp()). The port fallback therefore needs an enemy-by-enemy mapping to the corresponding original stomp override. Do not replace its legacy tag with an invented numeric strength.
+
+The source-backed conclusion is that the shell and star callsites should be represented as direct defeat behavior, while the generic stomp fallback requires a separate semantic audit. These are not grounds for raising the numeric strength of ordinary attacks. No AS3 reference file was modified.
+
 ## Remaining audit work
 
 1. Map the remaining original attack classes not yet represented directly in the port, especially Ryu Fire Dragon Ball and the separate Mario/Luigi thrown hammer.
