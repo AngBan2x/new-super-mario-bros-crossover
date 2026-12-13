@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { CHAR_META, SCREEN_WIDTH, TILE_SIZE } from '../data/catalog';
+import { CHAR_META, SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE } from '../data/catalog';
 import { GameState, ProjectileEntity, StatusPropertyTag, SubWeaponId } from '../types';
 import { soundManager } from '../utils/audio';
 import {
@@ -1032,8 +1032,8 @@ export function handlePlayerCombat(
             y: originY,
             vx,
             vy,
-            width: 14,
-            height: 14,
+            width: 6,
+            height: 6,
             damage: 1.25,
             facing: dir,
             age: 0,
@@ -1060,8 +1060,8 @@ export function handlePlayerCombat(
             y: muzzleY - Math.sign(ny) * segmentSpacing * s,
             vx: nx * 333 * rapidSpeedMultiplier,
             vy: ny * 333 * rapidSpeedMultiplier,
-            width: 24,
-            height: 14,
+            width: 6,
+            height: 6,
             damage: 1,
             facing: dir,
             age: 0,
@@ -1086,8 +1086,8 @@ export function handlePlayerCombat(
           y: muzzleY,
           vx: nx * 211.5 * rapidSpeedMultiplier,
           vy: ny * 211.5 * rapidSpeedMultiplier,
-          width: 18,
-          height: 18,
+          width: 6,
+          height: 6,
           damage: 2,
           facing: dir,
           age: 0,
@@ -1113,8 +1113,8 @@ export function handlePlayerCombat(
           y: muzzleY,
           vx: nx * speed,
           vy: ny * speed,
-          width: 12,
-          height: 12,
+          width: 6,
+          height: 6,
           damage: isMachineGun ? 1.25 : 1,
           facing: dir,
           age: 0,
@@ -1198,13 +1198,13 @@ export function updateProjectiles(state: GameState, dt: number): void {
       if (pr.billHitTimer <= 1e-9) state.projectiles.splice(i, 1);
       continue;
     }
-    const projectileScale = pr.kind === 'bill_red' ? (pr.spreadScale ?? 1) : 1;
-    const hitboxWidth = pr.width * projectileScale;
-    const hitboxHeight = pr.height * projectileScale;
     pr.age += dt;
     if (pr.kind === 'bill_red' && pr.spreadScale !== undefined) {
       pr.spreadScale = Math.min(1.6, pr.spreadScale + 0.018);
     }
+    const projectileScale = pr.kind === 'bill_red' ? (pr.spreadScale ?? 1) : 1;
+    const hitboxWidth = pr.width * projectileScale;
+    const hitboxHeight = pr.height * projectileScale;
     // Sophia's normal missile has no source-side age timer; it is destroyed by
     // brick collision or when it leaves the screen. Only homing missiles use
     // their dedicated two-second inactive expiry timer.
@@ -1414,8 +1414,8 @@ export function updateProjectiles(state: GameState, dt: number): void {
     const billOffScreen = isBillProjectile && (
       pr.x + pr.width / 2 < state.cameraX ||
       pr.x - pr.width / 2 > state.cameraX + SCREEN_WIDTH ||
-      pr.y + pr.height / 2 < 0 ||
-      pr.y - pr.height / 2 > state.worldHeight
+      pr.y + pr.height / 2 < state.cameraY ||
+      pr.y - pr.height / 2 > state.cameraY + SCREEN_HEIGHT
     );
     if (billOffScreen || (!isBillProjectile && !trackingHomingMissile &&
       (pr.x < state.cameraX - 80 || pr.x > state.cameraX + 620 || pr.y > state.worldHeight + 60))) {
@@ -1483,15 +1483,8 @@ export function updateProjectiles(state: GameState, dt: number): void {
         continue;
       }
     } else if (isBillProjectile) {
-      const boxLeft = pr.x - hitboxWidth / 2;
-      const boxTop = pr.y - hitboxHeight / 2;
-      const blockHits = findOverlappingBlockTiles(state, boxLeft, boxTop, hitboxWidth, hitboxHeight);
-      if (blockHits.length > 0) {
-        const hit = blockHits[0];
-        hitBlockWithProjectile(state, hit.col, hit.row, pr.damage * 100);
-        beginBillProjectileHitCleanup(pr);
-        continue;
-      }
+      // BillBullet carries PR_PASSTHROUGH_ALWAYS. Brick.hitProj() rejects it,
+      // so Bill shots pass through bricks and item blocks without interacting.
     } else if (pr.kind !== 'homing_missile' && !isPassThrough) {
       const boxLeft = pr.x - hitboxWidth / 2;
       const boxTop = pr.y - hitboxHeight / 2;

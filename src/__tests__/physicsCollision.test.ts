@@ -1821,13 +1821,13 @@ describe('SWF hRect hitboxes & collision physics', () => {
     updateProjectiles(wallState, 1 / 60);
     expect(wallState.projectiles).toHaveLength(0);
 
-    // Player shots should interact with ordinary bricks and item blocks.
-    const projectileBlockState = createTestState('bill', 20, 15, 0);
+    // A non-Bill player projectile can damage ordinary bricks and item blocks.
+    const projectileBlockState = createTestState('simon', 20, 15, 0);
     projectileBlockState.tiles[10][8] = makeTile('brick');
     projectileBlockState.projectiles.push({
       id: 'bill_block_test',
       owner: 'player',
-      kind: 'bill_normal',
+      kind: 'dagger',
       x: 8 * TILE_SIZE - 4,
       y: 10 * TILE_SIZE + 16,
       vx: 0,
@@ -1845,13 +1845,11 @@ describe('SWF hRect hitboxes & collision physics', () => {
     updateProjectiles(projectileBlockState, 1 / 60);
     expect(projectileBlockState.tiles[10][8].broken).toBeUndefined();
     expect(projectileBlockState.tiles[10][8].hitCount).toBe(100);
-    expect(projectileBlockState.projectiles[0].billHitTimer).toBeCloseTo(0.05);
-    updateProjectiles(projectileBlockState, 0.05);
     expect(projectileBlockState.projectiles).toHaveLength(0);
     projectileBlockState.projectiles.push({
       id: 'bill_block_test_second',
       owner: 'player',
-      kind: 'bill_normal',
+      kind: 'dagger',
       x: 8 * TILE_SIZE - 4,
       y: 10 * TILE_SIZE + 16,
       vx: 0,
@@ -1869,12 +1867,12 @@ describe('SWF hRect hitboxes & collision physics', () => {
     updateProjectiles(projectileBlockState, 1 / 60);
     expect(projectileBlockState.tiles[10][8].broken).toBe(true);
 
-    const itemBlockState = createTestState('bill', 20, 15, 0);
+    const itemBlockState = createTestState('simon', 20, 15, 0);
     itemBlockState.tiles[10][8] = makeTile('qblock', { item: 'Coin', coinsLeft: 1 });
     itemBlockState.projectiles.push({
       id: 'bill_qblock_test',
       owner: 'player',
-      kind: 'bill_normal',
+      kind: 'dagger',
       x: 8 * TILE_SIZE - 4,
       y: 10 * TILE_SIZE + 16,
       vx: 0,
@@ -5274,7 +5272,51 @@ describe('Link boomerang pickup and stage-boundary parity', () => {
 
 
 describe('Bill projectile lifecycle', () => {
-  it('uses off-screen destruction instead of the generic max-age expiry', () => {
+  it('uses the original 6x6 hit rectangle for all five Bill weapon modes', () => {
+    const cases: GameState['player']['subWeapon'][] = [
+      'none', 'machine_gun', 'spread_gun', 'laser_gun', 'flare_gun',
+    ];
+    for (const subWeapon of cases) {
+      const state = createTestState('bill');
+      state.player.subWeapon = subWeapon;
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      expect(state.projectiles.length).toBeGreaterThan(0);
+      expect(state.projectiles.every((projectile) => projectile.width === 6 && projectile.height === 6)).toBe(true);
+    }
+  });
+
+  it.each(['brick', 'qblock'] as const)('passes through %s without triggering its block handler', (kind) => {
+    const state = createTestState('bill', 20, 15, 0);
+    state.tiles[10][8] = makeTile(kind, kind === 'qblock' ? { item: 'Coin', coinsLeft: 1 } : {});
+    const shot = {
+      id: 'bill-passthrough-block-test',
+      owner: 'player' as const,
+      kind: 'bill_normal',
+      x: 8 * TILE_SIZE + TILE_SIZE / 2,
+      y: 10 * TILE_SIZE + TILE_SIZE / 2,
+      vx: 0,
+      vy: 0,
+      width: 6,
+      height: 6,
+      damage: 1,
+      facing: 1 as const,
+      age: 0,
+      maxAge: 2,
+      bounces: 0,
+      gravityScale: 0,
+      properties: [],
+    };
+    state.projectiles.push(shot);
+
+    updateProjectiles(state, 1 / 60);
+
+    expect(state.tiles[10][8].hitCount).toBeUndefined();
+    expect(state.tiles[10][8].broken).toBeUndefined();
+    expect(state.tiles[10][8].used).toBeUndefined();
+    expect(state.projectiles).toContain(shot);
+  });
+
+  it('uses the source 6x6 hit rectangle and off-screen destruction instead of generic max-age expiry', () => {
     const state = createTestState('bill', 20, 15, 0);
     const shot = {
       id: 'bill-lifetime-test',
@@ -5284,8 +5326,8 @@ describe('Bill projectile lifecycle', () => {
       y: 200,
       vx: 0,
       vy: 0,
-      width: 16,
-      height: 16,
+      width: 6,
+      height: 6,
       damage: 1,
       facing: 1 as const,
       age: 0,
@@ -5316,8 +5358,8 @@ describe('Bill projectile lifecycle', () => {
       y: enemy.y - enemy.height / 2,
       vx: 288,
       vy: 0,
-      width: 16,
-      height: 16,
+      width: 6,
+      height: 6,
       damage: 1,
       facing: 1 as const,
       age: 0,

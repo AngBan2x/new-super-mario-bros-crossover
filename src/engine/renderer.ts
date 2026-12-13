@@ -1251,6 +1251,8 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
     label = 'normalStart';
   }
 
+  if (pr.billHitTimer !== undefined && clip === 'BillBullet') label = 'end';
+
   let drew = false;
   if (clip) {
     // SophiaBullet.setDir() stores the muzzle registration point directly;
