@@ -17,7 +17,8 @@
     "audio:catalog": "python3 scripts/build_music_catalog.py",
     "audio:setup": "bash scripts/audio/bootstrap-emsdk.sh",
     "audio:build": "bash scripts/audio/build-libgme-wasm.sh",
-    "audio:skin-map": "python3 scripts/build_skin_music_map.py"
+    "audio:skin-map": "python3 scripts/build_skin_music_map.py",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.14",
@@ -31,6 +32,7 @@
     "motion": "^12.23.24"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",
     "autoprefixer": "^10.4.21",
