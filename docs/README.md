@@ -1,4 +1,4 @@
-﻿# Super Mario Bros. Crossover â€” Web Port Documentation
+# Super Mario Bros. Crossover — Web Port Documentation
 
 Welcome to the engineering documentation for the React / TypeScript / HTML5 Canvas web port of **Super Mario Bros. Crossover v3.1.21** (originally created by Jay Pavlina / Exploding Rabbit).
 
@@ -6,22 +6,22 @@ This folder tracks the design, ActionScript 3 parity audits, bug root causes, an
 
 ## Index
 
-1. **[System Architecture](./architecture.md)** â€” Module breakdown across the Python SWF extractor, TypeScript asset/palette registry, 60Hz deterministic simulation loop, input/gamepad capture, Web Audio synthesizer/buffer mixer, and 512Ã—480 viewport UI.
-2. **[AS3 Parity Audit](./as3-parity-audit.md)** â€” Root-cause analysis of sprite extraction defects, MovieClip layer/subClip visibility bugs, hitbox/collision discrepancies, and outer-page UI clutter, along with the target parity plan.
-3. **[Sprites & Hitboxes](./sprites-and-hitboxes.md)** â€” Exact `SkinMask` UV extraction rules, `CustomMovieClip.removeObjsFromFrames` visibility rules, and Flash `hRect` hitbox synchronization.
-4. **[Collision & Physics](./collision-and-physics.md)** â€” Tile corner rounding, headroom crouch-lock checks, enemy multi-row wall checks, shell physics, and melee/projectile AABB collision.
-5. **[Boot Flow & Menus](./menus-and-boot-flow.md)** â€” `ExplodingRabbitLogo` boot splash, `DisclaimerMessageBox`, `TitleLevel` auto-demo, `StartMenu`, grouped `OptionsMenu`, `NewGameOptionsMenu`, 2Ã—6 `CharacterSelect`, Konami cheat hooks, and `InformativeBlackScreen`.
-6. **[Testing Strategy](./testing.md)** â€” Automated Vitest suite, SWF extractor verification (`--check`), TypeScript checks, and verification matrix.
-7. **[Progress Report â€” 2026-12-01](./progress-report-2026-12-01.md)** â€” Initial extraction and validation baseline.
-8. **[Progress Report â€” 2026-12-02](./progress-report-2026-12-02.md)** â€” Camera, movement, depth, Bass, audio, and title banner changes.
-9. **[Sophia Playtest Findings â€” 2026-12-03](./sophia-playtest-findings-2026-12-03.md)** â€” Original-AS3 comparisons, bug findings, corrections and remaining manual acceptance cases.
-10. **[Review Report â€” 2026-12-04](./review-report-2026-12-04.md)** â€” Consolidated status, parity gaps, CI evidence boundaries, risks and next priority.
-11. **[Sophia AS3 â†” TypeScript Review â€” 2026-12-04](./sophia-as3-typescript-review-2026-12-04.md)** â€” Source-to-port contract matrix, untested behavior gaps, correction evidence and verification limits.
-12. **[Comparative Research: 3.1.21 vs 4.0 â€” 2026-12-04](./research-3.1.21-vs-4.0-2026-12-04.md)** â€” Binary/build inspection, AS3 source contracts, Unity architecture findings, certainty levels and safe takeaways for the 1:1 port.
-13. **[Development Rules](./development-rules.md)** â€” Mandatory rules for evidence-led implementation, original-game parity, tests, CI, manual validation, repository hygiene and reporting.
-14. **[Claude Phase 3 Branch Audit â€” 2026-12-06](./claude-phase3-audit-2026-12-06.md)** â€” Static comparison of Claude's Phaser Phase 3 with the current React/Canvas port, original AS3 contracts, transferable parity fixes, test-quality findings and integration recommendation.
+1. **[System Architecture](./architecture.md)** — Module breakdown across the Python SWF extractor, TypeScript asset/palette registry, 60Hz deterministic simulation loop, input/gamepad capture, Web Audio synthesizer/buffer mixer, and 512×480 viewport UI.
+2. **[AS3 Parity Audit](./as3-parity-audit.md)** — Root-cause analysis of sprite extraction defects, MovieClip layer/subClip visibility bugs, hitbox/collision discrepancies, and outer-page UI clutter, along with the target parity plan.
+3. **[Sprites & Hitboxes](./sprites-and-hitboxes.md)** — Exact `SkinMask` UV extraction rules, `CustomMovieClip.removeObjsFromFrames` visibility rules, and Flash `hRect` hitbox synchronization.
+4. **[Collision & Physics](./collision-and-physics.md)** — Tile corner rounding, headroom crouch-lock checks, enemy multi-row wall checks, shell physics, and melee/projectile AABB collision.
+5. **[Boot Flow & Menus](./menus-and-boot-flow.md)** — `ExplodingRabbitLogo` boot splash, `DisclaimerMessageBox`, `TitleLevel` auto-demo, `StartMenu`, grouped `OptionsMenu`, `NewGameOptionsMenu`, 2×6 `CharacterSelect`, Konami cheat hooks, and `InformativeBlackScreen`.
+6. **[Testing Strategy](./testing.md)** — Automated Vitest suite, SWF extractor verification (`--check`), TypeScript checks, and verification matrix.
+7. **[Progress Report — 2026-12-01](./progress-report-2026-12-01.md)** — Initial extraction and validation baseline.
+8. **[Progress Report — 2026-12-02](./progress-report-2026-12-02.md)** — Camera, movement, depth, Bass, audio, and title banner changes.
+9. **[Sophia Playtest Findings — 2026-12-03](./sophia-playtest-findings-2026-12-03.md)** — Original-AS3 comparisons, bug findings, corrections and remaining manual acceptance cases.
+10. **[Review Report — 2026-12-04](./review-report-2026-12-04.md)** — Consolidated status, parity gaps, CI evidence boundaries, risks and next priority.
+11. **[Sophia AS3 ↔ TypeScript Review — 2026-12-04](./sophia-as3-typescript-review-2026-12-04.md)** — Source-to-port contract matrix, untested behavior gaps, correction evidence and verification limits.
+12. **[Comparative Research: 3.1.21 vs 4.0 — 2026-12-04](./research-3.1.21-vs-4.0-2026-12-04.md)** — Binary/build inspection, AS3 source contracts, Unity architecture findings, certainty levels and safe takeaways for the 1:1 port.
+13. **[Development Rules](./development-rules.md)** — Mandatory rules for evidence-led implementation, original-game parity, tests, CI, manual validation, repository hygiene and reporting.
+14. **[Claude Phase 3 Branch Audit — 2026-12-06](./claude-phase3-audit-2026-12-06.md)** — Static comparison of Claude's Phaser Phase 3 with the current React/Canvas port, original AS3 contracts, transferable parity fixes, test-quality findings and integration recommendation.
 15. **[Scenery Animation Parity Audit - 2026-12-10](./scenery-animation-parity-audit-2026-12-10.md)** - Original AS3 timer/creation semantics and confirmed renderer gaps for green bushes and daytime waves.
-16. **[Weekly Technical Report â€” 2026-12-07](./weekly-technical-report-2026-12-07.md)** â€” Consolidated findings, corrections, verification evidence, open issues and next steps.
+16. **[Weekly Technical Report — 2026-12-07](./weekly-technical-report-2026-12-07.md)** — Consolidated findings, corrections, verification evidence, open issues and next steps.
 17. **[Debug HUD and Frame Stepping](./debug-hud-and-frame-step.md)** - Instrumentation fields, opt-in controls, deterministic stepping behavior, and current limits.
 18. **[Green-Spring High-Speed Landing Audit - 2026-12-12](./green-spring-high-speed-landing-audit-2026-12-12.md)** - Video evidence, confirmed tile-collision tunneling cause, fix and regression test.
 19. **[Simulation Frame-Delta Parity Audit - 2026-12-12](./simulation-frame-delta-parity-audit-2026-12-12.md)** - Aligns the web simulation's maximum frame delta with the original Level.as 45 ms cap.
@@ -43,6 +43,4 @@ At minimum:
 - **Protect assets and references:** do not commit extracted copyrighted assets, secrets, or modify canonical source/reference files without explicit authorization.
 - **Report evidence honestly:** distinguish inspected code, recorded CI results, local execution and unverified/manual work.
 
-- [Playwright E2E](playwright-e2e.md): instalación, ejecución y cobertura automatizada en navegador.
-
-\n\n- [Playwright E2E](playwright-e2e.md): instalacion, ejecucion y cobertura automatizada en navegador.\n
+- [Playwright E2E](playwright-e2e.md): install, run, and browser test coverage.
