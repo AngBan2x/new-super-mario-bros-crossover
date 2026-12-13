@@ -5130,6 +5130,49 @@ describe('Link boomerang source trajectory', () => {
 });
 
 
+describe('Link boomerang enemy stop parity', () => {
+  it('stops Bowser for three seconds without damaging it and reverses the boomerang', () => {
+    const state = createTestState('link', 20, 15);
+    const bowser = makeEnemy('bowser', 300, 14 * TILE_SIZE);
+    const hp = bowser.hp;
+    const boomerang: ProjectileEntity = {
+      id: 'bowser-boomerang-stop', owner: 'player', kind: 'boomerang',
+      x: bowser.x, y: bowser.y - bowser.height / 2, vx: 300, vy: 0,
+      width: 22, height: 22, damage: 1, facing: 1, age: 0, maxAge: 5,
+      bounces: 0, gravityScale: 0, properties: ['pierce_always'], returning: false,
+    };
+    state.enemies.push(bowser);
+    state.projectiles.push(boomerang);
+
+    updateProjectiles(state, 0.01);
+
+    expect(bowser.hp).toBe(hp);
+    expect(bowser.stoppedTimer).toBe(3);
+    expect(boomerang.returning).toBe(true);
+    expect(boomerang.vx).toBe(-300);
+  });
+
+  it('pauses enemy AI and attacks while stopped, then resumes when the timer expires', () => {
+    const state = createTestState('link', 20, 15);
+    const bowser = makeEnemy('bowser', 300, 14 * TILE_SIZE);
+    bowser.stoppedTimer = 0.5;
+    bowser.shootTimer = 0.1;
+    bowser.jumpTimer = 100;
+    const startX = bowser.x;
+    state.enemies.push(bowser);
+
+    updateEnemiesAndHazards(state, 0.25);
+    expect(bowser.x).toBe(startX);
+    expect(bowser.shootTimer).toBe(0.1);
+    expect(state.projectiles).toHaveLength(0);
+    expect(bowser.stoppedTimer).toBeCloseTo(0.25);
+
+    updateEnemiesAndHazards(state, 0.3);
+    expect(bowser.stoppedTimer).toBe(0);
+    expect(state.projectiles.length).toBeGreaterThan(0);
+  });
+});
+
 describe('Link boomerang pickup and stage-boundary parity', () => {
   it('reverses at each of the four stage boundaries and begins returning', () => {
     const state = createTestState('link', 20, 15);

@@ -1389,6 +1389,9 @@ export function updateProjectiles(state: GameState, dt: number): void {
           if (!pr.hitIds) pr.hitIds = [];
           pr.hitIds.push(en.id);
           if (pr.kind === 'boomerang' || pr.kind === 'magic_boomerang') {
+            // LinkBoomerang carries PR_STOP_AGG with StatFxStop(null, 3000, false).
+            // Enemy.as and Bowser.as both accept PR_STOP_PAS; the hit itself does not damage.
+            en.stoppedTimer = Math.max(en.stoppedTimer ?? 0, 3);
             // LinkBoomerang.hitEnemy() calls changeDir(): reverse once, no ordinary damage.
             if (!pr.returning) {
               pr.returning = true;

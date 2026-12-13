@@ -603,6 +603,8 @@ export interface EnemyEntity {
   state: 'active' | 'shell' | 'sliding_shell' | 'squished' | 'dead' | 'frozen';
   stateTimer: number;
   frozenTimer: number;
+  /** Link boomerang stop effect; freezes enemy updates for the source-defined 3s. */
+  stoppedTimer?: number;
   hitFlashTimer: number;
   animTimer: number;
   baseX: number;

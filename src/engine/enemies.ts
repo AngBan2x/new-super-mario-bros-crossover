@@ -389,8 +389,14 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
       }
     }
 
-    if (!frozenAll && en.frozenTimer <= 0) {
-      en.animTimer += dt;
+    if (en.stoppedTimer !== undefined && en.stoppedTimer > 0) {
+      en.stoppedTimer = Math.max(0, en.stoppedTimer - dt);
+    }
+
+    if (!frozenAll) en.animTimer += dt;
+    // StatFxStop sets NAME_STOP_UPDATE but leaves animation running when
+    // stopAnimation=false (the exact LinkBoomerang configuration).
+    if (!frozenAll && en.frozenTimer <= 0 && (en.stoppedTimer ?? 0) <= 0) {
       updateEnemyAI(state, en, dt);
     }
 
