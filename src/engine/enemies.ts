@@ -598,7 +598,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
           } else {
             p.vy = -430;
             p.onGround = false;
-            const comboPts = awardStompScore(state, en);
+            awardStompScore(state, en);
             soundManager.playSound('stomp');
 
             if (en.winged) {
