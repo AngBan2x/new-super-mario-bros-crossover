@@ -580,24 +580,23 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
         // Enemy.stompable is independent from Character.canStomp / the
         // everyoneCanStomp cheat. These original classes explicitly disable
         // stomping (or are non-flying Cheeps); Bloopa is stompable only on land.
-        const enemyCannotBeStomped =
-          en.kind === 'fly' ||
-          en.kind === 'crab' ||
-          en.kind === 'spiketop' ||
-          en.kind === 'spiny' ||
-          en.kind === 'barrel' ||
-          en.kind === 'fire_enemy' ||
-          en.kind === 'bowser' ||
-          en.kind === 'bowser_fake' ||
-          en.kind === 'icicle' ||
-          en.kind === 'podoboo' ||
-          en.kind === 'cheep_slow' ||
-          en.kind === 'cheep_fast' ||
-          en.kind.startsWith('piranha') ||
-          (en.kind === 'blooper' && state.areaType === 'water');
+        // Enemy.stompable defaults to false in the original Enemy class.
+        // Only these source classes opt in (with Bloopa/Cheep conditional on
+        // the level state); the cheat never overrides the enemy-side flag.
+        const sourceStompableEnemy =
+          en.kind === 'goomba' ||
+          en.kind === 'beetle' ||
+          en.kind.startsWith('koopa') ||
+          en.kind.startsWith('parakoopa') ||
+          en.kind === 'bullet_bill' ||
+          en.kind === 'hammer_bro' ||
+          en.kind === 'hammer_bro_chase' ||
+          en.kind === 'lakitu' ||
+          en.kind === 'cheep_flying' ||
+          (en.kind === 'blooper' && state.areaType !== 'water');
         // Character.canStomp defaults to false; Mario/Luigi set it true.
-        // everyoneCanStomp overrides that character flag, but not an
-        // enemy's own stompable=false or the underwater restriction.
+        // everyoneCanStomp overrides that character flag, but not the
+        // enemy-side flag or the underwater restriction.
         const characterCanStomp =
           p.type === 'mario' ||
           p.type === 'luigi' ||
@@ -605,7 +604,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
         const cannotStompUnderwater =
           (p.type === 'mario' || p.type === 'luigi' || p.type === 'sophia') &&
           state.areaType === 'water';
-        const stompImmune = enemyCannotBeStomped || !characterCanStomp || cannotStompUnderwater;
+        const stompImmune = !sourceStompableEnemy || !characterCanStomp || cannotStompUnderwater;
 
         if (playerFalling && playerAbove) {
           if (stompImmune) {
@@ -655,7 +654,11 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
               en.vx = 0;
               en.vy = 0;
             } else {
-              damageEnemy(state, en, 1, ['pierce_armor'], p.x);
+              // All source-stompable classes above have an explicit path.
+              // Keep an unknown opt-in safe rather than inventing pierce damage.
+              defeatEnemyDirectly(state, en);
+              en.vx = 0;
+              en.vy = 0;
             }
           }
         } else if (!invincible) {
