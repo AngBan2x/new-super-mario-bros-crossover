@@ -1871,6 +1871,35 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(broState.score).toBe(1000);
   });
 
+  it('honors character stomp capability, the cheat override and underwater restrictions', () => {
+    const makeStompAttempt = (charId: CharacterId, everyoneCanStomp: boolean, areaType: 'normal' | 'water') => {
+      const state = createTestState(charId, 20, 15, 0);
+      state.areaType = areaType;
+      const goomba = makeEnemy('goomba', 10 * TILE_SIZE, 14 * TILE_SIZE);
+      goomba.animTimer = 0;
+      state.enemies.push(goomba);
+      state.player.x = goomba.x;
+      state.player.y = goomba.y - goomba.height + 10;
+      state.player.vy = 180;
+      state.player.onGround = false;
+      state.activeCheats = { ...DEFAULT_SETTINGS.cheats, everyoneCanStomp };
+      updateEnemiesAndHazards(state, 0);
+      return { state, goomba };
+    };
+
+    const noCheat = makeStompAttempt('megaman', false, 'normal');
+    expect(noCheat.goomba.state).toBe('active');
+    expect(noCheat.state.player.dead).toBe(true);
+
+    const withCheat = makeStompAttempt('megaman', true, 'normal');
+    expect(withCheat.goomba.state).toBe('squished');
+    expect(withCheat.state.player.dead).toBe(false);
+
+    const underwater = makeStompAttempt('mario', true, 'water');
+    expect(underwater.goomba.state).toBe('active');
+    expect(underwater.state.player.dead).toBe(true);
+  });
+
   it('keeps Crab non-stompable even when everyoneCanStomp is enabled', () => {
     const state = createTestState('mario', 20, 15, 0);
     const crab = makeEnemy('crab', 10 * TILE_SIZE, 14 * TILE_SIZE);
