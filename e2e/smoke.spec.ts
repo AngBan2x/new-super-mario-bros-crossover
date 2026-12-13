@@ -12,7 +12,7 @@ test('application boots and mounts its main interface', async ({ page }) => {
 });
 
 
-test('can launch a Mario run and pause/resume it', async ({ page }) => {
+test('can launch a Mario run from the title screen', async ({ page }) => {
   const pageErrors: string[] = [];
   page.on('pageerror', error => pageErrors.push(error.message));
   page.setDefaultTimeout(15_000);
