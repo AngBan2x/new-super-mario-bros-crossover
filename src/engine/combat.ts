@@ -181,7 +181,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
         kind: isMagic ? 'magic_boomerang' : 'boomerang',
         x: cx,
         y: cy,
-        vx: dir * (isMagic ? 390 : 310),
+        vx: dir * (isMagic ? 400 : 300),
         vy: 0,
         width: 22,
         height: 22,
@@ -193,6 +193,11 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
         gravityScale: 0,
         properties: isMagic ? ['pierce_armor', 'pierce_always'] : ['pierce_always'],
         returning: false,
+        boomerangStartX: cx,
+        boomerangStartY: cy,
+        boomerangTurnDistance: isMagic ? 270 : 150,
+        boomerangFollowAcceleration: isMagic ? 60 : 25,
+        boomerangFrictionStarted: false,
       });
       break;
     }
@@ -1041,12 +1046,65 @@ export function updateProjectiles(state: GameState, dt: number): void {
       pr.orbitAngle = (pr.orbitAngle ?? 0) + dt * 5.2;
       pr.x = p.x + Math.cos(pr.orbitAngle) * (pr.orbitRadius ?? 36);
       pr.y = p.y - p.height / 2 + Math.sin(pr.orbitAngle) * (pr.orbitRadius ?? 36);
-    } else if (
-      pr.kind === 'boomerang' ||
-      pr.kind === 'magic_boomerang' ||
-      pr.kind === 'simon_cross' ||
-      pr.kind === 'windmill_shuriken'
-    ) {
+    } else if (pr.kind === 'boomerang' || pr.kind === 'magic_boomerang') {
+      const isMagicBoomerang = pr.kind === 'magic_boomerang';
+      const dxToLink = p.x - pr.x;
+      const dyToLink = p.y - p.height / 2 - pr.y;
+      const xDistance = Math.abs(dxToLink);
+      const yDistance = Math.abs(dyToLink);
+      const distanceFromStart = Math.hypot(
+        pr.x - (pr.boomerangStartX ?? pr.x),
+        pr.y - (pr.boomerangStartY ?? pr.y),
+      );
+
+      // LinkBoomerang.checkDist(): the yellow boomerang starts exponential
+      // friction after 150 world px. The blue magic variant uses its own
+      // 270 px range and turns on a stage boundary or enemy contact.
+      if (
+        !isMagicBoomerang &&
+        !pr.returning &&
+        !pr.boomerangFrictionStarted &&
+        distanceFromStart > (pr.boomerangTurnDistance ?? 150)
+      ) {
+        pr.boomerangFrictionStarted = true;
+      }
+
+      if (pr.boomerangFrictionStarted && !pr.returning) {
+        const friction = Math.pow(0.000001, dt);
+        pr.vx *= friction;
+        pr.vy *= friction;
+        if (
+          (pr.vx > 0 && pr.vx < 100) ||
+          (pr.vx < 0 && pr.vx > -100) ||
+          (pr.vy > 0 && pr.vy < 100) ||
+          (pr.vy < 0 && pr.vy > -100)
+        ) {
+          pr.returning = true;
+          pr.vx = -pr.vx;
+          pr.vy = -pr.vy;
+        }
+      }
+
+      if (pr.returning) {
+        const acceleration = pr.boomerangFollowAcceleration ?? (isMagicBoomerang ? 60 : 25);
+        const minFrictionDistance = 30;
+        const minMoveDistance = 80;
+        if (xDistance > 0) pr.vx += Math.sign(dxToLink) * xDistance * acceleration * dt;
+        if (yDistance > 0) pr.vy += Math.sign(dyToLink) * yDistance * acceleration * dt;
+        if (xDistance <= minFrictionDistance) pr.vx *= Math.pow(0.000001, dt);
+        if (yDistance <= minFrictionDistance) pr.vy *= Math.pow(0.000001, dt);
+        if (Math.hypot(dxToLink, dyToLink) < minMoveDistance) {
+          pr.vx += Math.sign(dxToLink) * 2500 * dt;
+          pr.vy += Math.sign(dyToLink) * 2500 * dt;
+        }
+        if (Math.hypot(dxToLink, dyToLink) < 22) {
+          state.projectiles.splice(i, 1);
+          continue;
+        }
+      }
+      pr.x += pr.vx * dt;
+      pr.y += pr.vy * dt;
+    } else if (pr.kind === 'simon_cross' || pr.kind === 'windmill_shuriken') {
       if (!pr.returning && pr.age > 0.36) {
         pr.vx -= pr.facing * 980 * dt;
         if (Math.sign(pr.vx) !== pr.facing) pr.returning = true;

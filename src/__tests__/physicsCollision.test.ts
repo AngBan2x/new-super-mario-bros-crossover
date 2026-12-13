@@ -5100,3 +5100,31 @@ describe('Mario fireball floor bounce regression', () => {
     expect(fireball.bounces).toBe(5);
   });
 });
+
+
+describe('Link boomerang source trajectory', () => {
+  it('starts the yellow boomerang return after its source-defined 150px range, not a fixed age', () => {
+    const state = createTestState('link', 20, 15, 0);
+    state.player.x = 80;
+    state.player.y = 14 * TILE_SIZE;
+    const boomerang = {
+      id: 'yellow-range-turn', owner: 'player' as const, kind: 'boomerang',
+      x: 80, y: 14 * TILE_SIZE - 16, vx: 300, vy: 0,
+      width: 22, height: 22, damage: 1, facing: 1 as const,
+      age: 0, maxAge: 3, bounces: 0, gravityScale: 0,
+      properties: ['pierce_always'] as ['pierce_always'],
+      returning: false, boomerangStartX: 80, boomerangStartY: 14 * TILE_SIZE - 16,
+      boomerangTurnDistance: 150, boomerangFollowAcceleration: 25,
+      boomerangFrictionStarted: false,
+    };
+    state.projectiles.push(boomerang);
+
+    updateProjectiles(state, 0.6);
+    expect(boomerang.returning).toBe(false);
+    expect(boomerang.x).toBeCloseTo(260, 5);
+
+    updateProjectiles(state, 0.1);
+    expect(boomerang.boomerangFrictionStarted).toBe(true);
+    expect(boomerang.returning).toBe(true);
+  });
+});

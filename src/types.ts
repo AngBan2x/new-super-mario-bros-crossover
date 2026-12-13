@@ -653,6 +653,12 @@ export interface ProjectileEntity {
   orbitAngle?: number;
   orbitRadius?: number;
   returning?: boolean;
+  /** Link boomerang source position and original outbound-turn parameters. */
+  boomerangStartX?: number;
+  boomerangStartY?: number;
+  boomerangTurnDistance?: number;
+  boomerangFollowAcceleration?: number;
+  boomerangFrictionStarted?: boolean;
   pierceCount?: number;
   hitIds?: string[];
   color?: string;
