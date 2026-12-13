@@ -5365,4 +5365,74 @@ describe('Bill projectile speed, Rapid upgrades, and firing limits', () => {
     expect(state.projectiles.filter((projectile) => projectile.owner === 'player')).toHaveLength(3);
     expect(state.projectiles.filter((projectile) => projectile.owner === 'enemy')).toHaveLength(1);
   });
+
+  it('pauses 50ms after the initial shot plus six timer shots, then starts a fresh burst', () => {
+    const state = createTestState('bill');
+    state.player.subWeapon = 'machine_gun';
+    state.player.aimX = 1;
+    const heldInput = emptyInput({ attack: true });
+
+    for (let shot = 1; shot <= 7; shot++) {
+      state.player.attackCooldown = 0;
+      state.projectiles.length = 0;
+      handlePlayerCombat(state, heldInput, emptyInput(), 0);
+      expect(state.player.billMachineBurstShots).toBe(shot);
+    }
+
+    state.projectiles.length = 0;
+    state.player.attackCooldown = 0;
+    handlePlayerCombat(state, heldInput, heldInput, 0);
+    expect(state.player.billMachinePauseTimer).toBeCloseTo(0.05, 5);
+    expect(state.projectiles).toHaveLength(0);
+
+    handlePlayerCombat(state, heldInput, heldInput, 0.05);
+    expect(state.player.billMachineBurstShots).toBe(0);
+    state.player.attackCooldown = 0;
+    handlePlayerCombat(state, heldInput, heldInput, 0);
+    expect(state.projectiles).toHaveLength(1);
+    expect(state.player.billMachineBurstShots).toBe(1);
+  });
+
+  it('allows an immediate machine-gun shot when attack is re-pressed during the 50ms reset delay', () => {
+    const state = createTestState('bill');
+    state.player.subWeapon = 'machine_gun';
+    state.player.aimX = 1;
+    state.player.billMachineBurstShots = 7;
+    state.player.billMachinePauseTimer = 0.05;
+    state.player.attackCooldown = 0.11;
+
+    handlePlayerCombat(state, emptyInput(), emptyInput(), 0.01);
+    expect(state.player.attackCooldown).toBe(0);
+    expect(state.player.billMachineBurstShots).toBe(7);
+
+    handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 0);
+
+    expect(state.projectiles).toHaveLength(1);
+    expect(state.player.billMachineBurstShots).toBe(1);
+    expect(state.player.billMachinePauseTimer).toBeCloseTo(0.04, 5);
+  });
+
+  it('resets a partial machine-gun burst when attack is released', () => {
+    const state = createTestState('bill');
+    state.player.subWeapon = 'machine_gun';
+    state.player.billMachineBurstShots = 4;
+
+    handlePlayerCombat(state, emptyInput(), emptyInput(), 1 / 60);
+
+    expect(state.player.billMachineBurstShots).toBe(0);
+  });
+
+  it('resets the machine-gun burst counter when the six-projectile cap is reached', () => {
+    const state = createTestState('bill');
+    state.player.subWeapon = 'machine_gun';
+    state.player.billMachineBurstShots = 7;
+    state.player.aimX = 1;
+    seedProjectiles(state, 6);
+
+    handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+
+    expect(state.player.billMachineBurstShots).toBe(0);
+    expect(state.player.billMachinePauseTimer ?? 0).toBe(0);
+    expect(state.projectiles).toHaveLength(6);
+  });
 });

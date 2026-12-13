@@ -523,6 +523,19 @@ export function handlePlayerCombat(
   const p = state.player;
   if (p.dead || p.goalState || p.pipeState) return;
 
+  if (p.type === 'bill') {
+    const pauseBefore = p.billMachinePauseTimer ?? 0;
+    if (pauseBefore > 0) {
+      const pauseRemaining = Math.max(0, pauseBefore - dt);
+      p.billMachinePauseTimer = pauseRemaining;
+      if (pauseRemaining === 0) p.billMachineBurstShots = 0;
+    }
+    if (p.subWeapon === 'machine_gun' && !input.attack) p.attackCooldown = 0;
+    if ((!input.attack || p.subWeapon !== 'machine_gun') && (p.billMachinePauseTimer ?? 0) === 0) {
+      p.billMachineBurstShots = 0;
+    }
+  }
+
   const pressedAttack = isJustPressed(input, prevInput, 'attack');
   const pressedRun = isJustPressed(input, prevInput, 'run');
 
@@ -872,6 +885,16 @@ export function handlePlayerCombat(
       const rapidSpeedMultiplier = 1 + (p.rapidLevel ?? 0) * 0.1;
       const activePlayerProjectiles = state.projectiles.filter((pr) => pr.owner === 'player').length;
       p.attackCooldown = weap === 'machine_gun' ? 0.11 : weap === 'laser_gun' ? 0.28 : 0.18;
+      if (weap === 'machine_gun' && (p.billMachineBurstShots ?? 0) >= 7) {
+        if (activePlayerProjectiles >= 6) {
+          p.billMachineBurstShots = 0;
+        } else if ((p.billMachinePauseTimer ?? 0) > 0 && input.attack && !prevInput.attack) {
+          p.billMachineBurstShots = 0;
+        } else {
+          p.billMachinePauseTimer = 0.05;
+          break;
+        }
+      }
       p.shootAnimTimer = 0.2;
 
       const ax = p.aimX;
@@ -979,6 +1002,7 @@ export function handlePlayerCombat(
           gravityScale: 0,
           properties: [],
         });
+        if (isMachineGun) p.billMachineBurstShots = (p.billMachineBurstShots ?? 0) + 1;
       }
       break;
     }

@@ -550,6 +550,9 @@ export interface HeroEntity {
   shieldActive?: boolean;
   doubleShotLevel?: 1 | 2 | 3;
   rapidLevel?: 0 | 1 | 2;
+  /** Bill's six-shot machine-gun burst counter and source 50ms reset timer. */
+  billMachineBurstShots?: number;
+  billMachinePauseTimer?: number;
   /** Bowser stomp / bounce protection frames. */
   coyoteTimer: number;
   jumpBufferTimer: number;
