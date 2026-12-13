@@ -133,8 +133,52 @@ function spawnShellComboScore(state: GameState, shell: EnemyEntity): void {
   }
 }
 
+const STOMP_SEQUENCE_SCORES = [100, 200, 400, 500, 800, 1000, 2000, 4000, 5000, 8000, 0];
+const STOMP_BASE_SCORE: Partial<Record<EnemyEntity['kind'], number>> = {
+  blooper: 1000,
+  bowser: 5000,
+  bowser_fake: 5000,
+  bullet_bill: 200,
+  cheep_slow: 200,
+  cheep_fast: 200,
+  cheep_flying: 200,
+  hammer_bro: 1000,
+  hammer_bro_chase: 1000,
+  lakitu: 800,
+  parakoopa_green: 400,
+  parakoopa_green_horiz: 400,
+  parakoopa_red: 400,
+};
+
+function awardStompScore(state: GameState, enemy: EnemyEntity): number {
+  const player = state.player;
+  const doubleStomp = player.stompedEnemyThisFrame === true &&
+    (enemy.kind === 'goomba' || enemy.kind === 'beetle');
+  if (enemy.kind !== 'bullet_bill') {
+    player.stompCombo += 1;
+    player.stompedEnemyThisFrame = true;
+  }
+
+  const sequenceScore = player.stompCombo === 0
+    ? -1
+    : STOMP_SEQUENCE_SCORES[Math.min(player.stompCombo - 1, STOMP_SEQUENCE_SCORES.length - 1)];
+  const baseScore = enemy.winged ? 400 : STOMP_BASE_SCORE[enemy.kind] ?? 100;
+  let points = sequenceScore > baseScore || sequenceScore === 0 ? sequenceScore : baseScore;
+  if (doubleStomp && points !== 0) points = Math.max(points, 400);
+
+  const scoreY = enemy.y - enemy.height - 50;
+  if (points === 0) {
+    state.lives += 1;
+    spawnScoreEffect(state, enemy.x, scoreY, 0, '1UP');
+  } else {
+    spawnScoreEffect(state, enemy.x, scoreY, points);
+  }
+  return points;
+}
+
 export function updateEnemiesAndHazards(state: GameState, dt: number): void {
   const p = state.player;
+  p.stompedEnemyThisFrame = false;
   const frozenAll = state.stopwatchTimer > 0;
   if (state.stopwatchTimer > 0) {
     state.stopwatchTimer = Math.max(0, state.stopwatchTimer - dt);
@@ -530,17 +574,18 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
         const prevBottom = bounds.bottom - p.vy * dt;
         const enemyTop = en.y - en.height;
         const playerAbove = prevBottom <= enemyTop + Math.max(15, en.height * 0.45);
-        const stompImmune =
+        const alwaysStompImmune =
+          en.kind === 'fly' || en.kind === 'crab' || en.kind === 'spiketop';
+        const stompImmune = alwaysStompImmune || (
           !state.activeCheats?.everyoneCanStomp &&
           (en.kind.startsWith('piranha') ||
-            en.kind === 'fly' ||
             en.kind === 'spiny' ||
-            en.kind === 'spiketop' ||
             en.kind === 'podoboo' ||
             en.kind === 'fire_enemy' ||
             en.kind === 'bowser' ||
             en.kind === 'bowser_fake' ||
-            en.kind === 'icicle');
+            en.kind === 'icicle')
+        );
 
         if (playerFalling && playerAbove) {
           if (stompImmune) {
@@ -553,8 +598,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
           } else {
             p.vy = -430;
             p.onGround = false;
-            p.stompCombo += 1;
-            const comboPts = Math.min(8000, 100 * Math.pow(2, p.stompCombo - 1));
+            const comboPts = awardStompScore(state, en);
             soundManager.playSound('stomp');
 
             if (en.winged) {
@@ -565,12 +609,10 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
               en.height = dim.height;
               en.gravityAffected = true;
               en.vx = en.facing * 65;
-              spawnScoreEffect(state, en.x, en.y - en.height, comboPts);
-            } else if (en.kind === 'goomba' || en.kind === 'crab') {
+            } else if (en.kind === 'goomba') {
               en.state = 'squished';
               en.stateTimer = 0.35;
               en.vx = 0;
-              spawnScoreEffect(state, en.x, en.y - en.height, comboPts);
             } else if (
               en.kind === 'koopa_green' ||
               en.kind === 'koopa_red' ||
@@ -581,7 +623,14 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
               en.vx = 0;
               en.height = dim.shellHeight ?? 26;
               en.stateTimer = 6.0;
-              spawnScoreEffect(state, en.x, en.y - en.height, comboPts);
+            } else if (
+              en.kind === 'bullet_bill' ||
+              en.kind === 'hammer_bro' ||
+              en.kind === 'hammer_bro_chase'
+            ) {
+              defeatEnemyDirectly(state, en, p.x);
+              en.vx = 0;
+              en.vy = 0;
             } else {
               damageEnemy(state, en, 1, ['pierce_armor'], p.x);
             }
