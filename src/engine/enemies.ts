@@ -144,6 +144,7 @@ const STOMP_BASE_SCORE: Partial<Record<EnemyEntity['kind'], number>> = {
   cheep_flying: 200,
   hammer_bro: 1000,
   hammer_bro_chase: 1000,
+  cheep_flying: 200,
   lakitu: 800,
   parakoopa_green: 400,
   parakoopa_green_horiz: 400,
@@ -574,18 +575,24 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
         const prevBottom = bounds.bottom - p.vy * dt;
         const enemyTop = en.y - en.height;
         const playerAbove = prevBottom <= enemyTop + Math.max(15, en.height * 0.45);
-        const alwaysStompImmune =
-          en.kind === 'fly' || en.kind === 'crab' || en.kind === 'spiketop';
-        const stompImmune = alwaysStompImmune || (
-          !state.activeCheats?.everyoneCanStomp &&
-          (en.kind.startsWith('piranha') ||
-            en.kind === 'spiny' ||
-            en.kind === 'podoboo' ||
-            en.kind === 'fire_enemy' ||
-            en.kind === 'bowser' ||
-            en.kind === 'bowser_fake' ||
-            en.kind === 'icicle')
-        );
+        // Enemy.stompable is independent from Character.canStomp / the
+        // everyoneCanStomp cheat. These original classes explicitly disable
+        // stomping (or are non-flying Cheeps); Bloopa is stompable only on land.
+        const stompImmune =
+          en.kind === 'fly' ||
+          en.kind === 'crab' ||
+          en.kind === 'spiketop' ||
+          en.kind === 'spiny' ||
+          en.kind === 'barrel' ||
+          en.kind === 'fire_enemy' ||
+          en.kind === 'bowser' ||
+          en.kind === 'bowser_fake' ||
+          en.kind === 'icicle' ||
+          en.kind === 'podoboo' ||
+          en.kind === 'cheep_slow' ||
+          en.kind === 'cheep_fast' ||
+          en.kind.startsWith('piranha') ||
+          (en.kind === 'blooper' && state.areaType === 'water');
 
         if (playerFalling && playerAbove) {
           if (stompImmune) {
@@ -611,7 +618,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
               en.vx = en.facing * 65;
             } else if (en.kind === 'goomba') {
               en.state = 'squished';
-              en.stateTimer = 0.35;
+              en.stateTimer = 0.75;
               en.vx = 0;
             } else if (
               en.kind === 'koopa_green' ||
@@ -626,7 +633,10 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
             } else if (
               en.kind === 'bullet_bill' ||
               en.kind === 'hammer_bro' ||
-              en.kind === 'hammer_bro_chase'
+              en.kind === 'hammer_bro_chase' ||
+              en.kind === 'blooper' ||
+              en.kind === 'lakitu' ||
+              en.kind === 'cheep_flying'
             ) {
               defeatEnemyDirectly(state, en, p.x);
               en.vx = 0;
