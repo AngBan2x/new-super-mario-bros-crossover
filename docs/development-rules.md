@@ -34,9 +34,11 @@ Estas reglas son obligatorias para cualquier cambio, revisión o tarea de manten
    - `bun run test`
    - `bun run lint`
    - `bun run build`
+   - `bun run test:e2e` (Playwright; instalar Chromium una vez con `bunx playwright install chromium`).
 5. Ejecutar `bun run extract:check` cuando el cambio afecte al extractor, manifiestos o disponibilidad/estructura de assets.
-6. La CI debe pasar en el commit exacto que se pretende integrar. Comprobar el SHA de la ejecución; no reutilizar el resultado verde de un commit anterior.
-7. Si un comando no se ejecutó, el entorno no estaba disponible o un resultado no puede consultarse, declararlo explícitamente. Nunca inventar resultados ni presentar un plan como una ejecución realizada.
+6. La CI debe pasar en el commit exacto que se pretende integrar. Debe ejecutar tests unitarios, type-check, build y Playwright; comprobar el SHA de la ejecución y no reutilizar el resultado verde de un commit anterior.
+7. La suite Playwright actual cubre el arranque, inicio de una partida y pausa/reanudación. Es una comprobación de rutas de interfaz, no una prueba de paridad de físicas, combate o audio.
+8. Si un comando no se ejecutó, el entorno no estaba disponible o un resultado no puede consultarse, declararlo explícitamente. Nunca inventar resultados ni presentar un plan como una ejecución realizada.
 
 ## 5. Protocolo de validación manual
 
