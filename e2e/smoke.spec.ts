@@ -28,11 +28,11 @@ test('can launch a Mario run and pause/resume it', async ({ page }) => {
   await preLevel.click();
   await expect(preLevel).toBeHidden();
 
-  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter', { delay: 100 });
   const resumeButton = page.getByRole('button', { name: 'Resume Game' });
   await expect(resumeButton).toBeVisible();
 
-  await page.keyboard.press('Enter');
+  await resumeButton.click();
   await expect(resumeButton).toBeHidden();
   await expect(page.locator('canvas').first()).toBeVisible();
   expect(pageErrors).toEqual([]);
