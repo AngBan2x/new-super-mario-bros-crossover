@@ -1,5 +1,9 @@
 # Projectile Armor-Piercing Strength Audit ? 2026-12-13
 
+## Original source reference
+
+The ActionScript findings in this audit were checked against the public original source repository [JayPavlina/super-mario-bros-crossover](https://github.com/JayPavlina/super-mario-bros-crossover), pinned to commit `83974eb7b3d554b9c8c5da07f64bfd608f3f65fc`. Relevant classes include `Enemy.as`, `KoopaGreen.as`, `HammerBro.as`, `BulletBill.as`, `ScoreValue.as`, `ScorePop.as`, and `Level.as`. This is a read-only reference; no original ActionScript files are copied into or modified in this port.
+
 ## Core finding
 
 The original game uses numeric `PR_PIERCE_AGG` and `PR_PIERCE_PAS` strengths, not a boolean armor-piercing flag. `Projectile.as:38-45` gives every player projectile a default `PR_PIERCE_AGG` strength of **0**. Individual projectile classes may override that value. A target's `PR_PIERCE_PAS` strength is its minimum resistance threshold.
@@ -119,6 +123,6 @@ The port now uses a dedicated direct-defeat path for star contact and kicked-she
 5. Remove the legacy explosive/pierce_armor fallback only after every remaining direct damage caller has a source-backed numeric strength or an explicit non-piercing/direct-defeat semantic.
 6. Complete gameplay/browser comparison against the original for each affected weapon, stomp, star-power and resistance matchup; automated tests alone do not establish 1:1 parity.
 
-The invincibility-cheat separation is implemented in `src/engine/enemies.ts` with a regression test in `src/__tests__/physicsCollision.test.ts`. GitHub Actions CI passed for commit `cedb4c33e361a303ff0e0192ce90c258483422f5` (run `49119223306`): the workflow's test, type-check, and build steps all succeeded. This confirms the automated checks in that workflow, not browser gameplay parity; local execution and manual comparison remain unavailable while the Windows host is offline.
+The invincibility-cheat separation, direct star/shell defeats, source star/shell scoring, stomp score ladder, Bullet Bill/Hammer Bro stomp overrides, and non-stompable Fly/Crab/SpikeTop cases are implemented with regression coverage. GitHub Actions CI passed for commit `9f02ba472d043b5e66f82dfdd014fe7377c8a229` (run `49123050948`): 549 tests passed, 4 were skipped, and the workflow's type-check and production build succeeded. The workflow does not run browser gameplay comparisons; manual validation remains pending while the Windows host is offline.
 
-The next shell/star implementation is intentionally not being guessed from the current port. The audit establishes the direct-`die()` semantics, but the exact source scoring/combo rules and death-side effects must be mapped before replacing the current damage path. The uploaded ZIP archives available in this session do not contain the original AS3 class files (`Enemy.as`, `KoopaGreen.as`, etc.), so the exact methods cannot be re-opened here to verify those remaining details. No AS3 source was modified. This document records source findings and pending implementation work; it does not claim full armor-system or stomp parity.
+The uploaded ZIP archives do not contain the original AS3 class files, but the public source repository and pinned revision above provide the reference used for this audit. The direct-defeat helper still does not reproduce every `Enemy.die()` cleanup/stat/drop side effect, and the generic stomp fallback remains for enemy kinds whose overrides have not yet been audited. No AS3 source was modified. This document records verified source findings and pending implementation work; it does not claim full armor-system, death-lifecycle, stomp, or global 1:1 parity.
