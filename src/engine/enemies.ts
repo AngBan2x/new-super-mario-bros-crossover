@@ -66,7 +66,6 @@ export function damageEnemy(
         state.pickups.push(pendingSophiaDrop);
         soundManager.playSound('powerupAppear');
       }
-      soundManager.playSound('sophiaExplosion');
       soundManager.playSound(enemy.kind === 'bowser' ? 'bowserFall' : 'kick');
     } else {
       defeatEnemyDirectly(state, enemy);
