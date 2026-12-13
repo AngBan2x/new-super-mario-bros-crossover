@@ -1833,6 +1833,26 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(goomba.vx).toBe(0);
   });
 
+  it('keeps direct Enemy.die() entities until they leave the viewport', () => {
+    const state = createTestState('mario', 20, 15, 0);
+    const goomba = makeEnemy('goomba', 300, 100);
+    state.enemies.push(goomba);
+    state.player.x = goomba.x;
+    state.player.y = goomba.y;
+    state.player.starTimer = 1;
+
+    updateEnemiesAndHazards(state, 0);
+
+    expect(goomba.state).toBe('dead');
+    expect(goomba.deathOffscreen).toBe(true);
+
+    updateEnemiesAndHazards(state, 0.75);
+    expect(state.enemies).toContain(goomba);
+
+    updateEnemiesAndHazards(state, 0.1);
+    expect(state.enemies).not.toContain(goomba);
+  });
+
   it('uses the original zero horizontal death impulse in water', () => {
     const state = createTestState('mario', 20, 15, 0);
     state.areaType = 'water';
