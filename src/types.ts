@@ -631,6 +631,8 @@ export interface EnemyEntity {
   bowserBridgeFrame?: 'fallStart' | 'fallEnd';
   /** Bowser/SpikeTop/Piranha metadata */
   armored: boolean;
+  /** Original PR_PIERCE_PAS threshold; 0 means no armor-piercing resistance. */
+  pierceResistance?: number;
   fireImmune: boolean;
   /** Original AnimatedObject.behindGround depth flag (e.g. pipe Piranhas). */
   behindGround?: boolean;
@@ -656,6 +658,8 @@ export interface ProjectileEntity {
   bounces: number;
   gravityScale: number;
   properties: StatusPropertyTag[];
+  /** Original PR_PIERCE_AGG strength for Bill shots (0 normally, 6 for Flare). */
+  pierceStrength?: number;
   /** Extra fields for boomerang return, spread scale, flare orbit, sword attach, water shield */
   orbitAngle?: number;
   orbitRadius?: number;

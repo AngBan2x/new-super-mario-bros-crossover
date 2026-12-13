@@ -21,7 +21,8 @@ export function damageEnemy(
   dmg: number,
   properties: StatusPropertyTag[],
   sourceX: number,
-  source: 'sophia' | 'other' = 'other'
+  source: 'sophia' | 'other' = 'other',
+  pierceStrength?: number
 ): void {
   if (enemy.state === 'dead' || enemy.state === 'squished') return;
 
@@ -38,7 +39,10 @@ export function damageEnemy(
     return;
   }
 
-  if (enemy.armored && !properties.includes('pierce_armor') && !properties.includes('explosive')) {
+  const armorBlocksAttack = pierceStrength === undefined
+    ? enemy.armored && !properties.includes('pierce_armor') && !properties.includes('explosive')
+    : (enemy.pierceResistance ?? (enemy.armored ? 5 : 0)) > pierceStrength;
+  if (armorBlocksAttack) {
     soundManager.playSound('bump');
     return;
   }

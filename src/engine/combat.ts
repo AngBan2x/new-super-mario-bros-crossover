@@ -1041,6 +1041,7 @@ export function handlePlayerCombat(
             bounces: 0,
             gravityScale: 0,
             properties: [],
+            pierceStrength: 0,
             spreadScale: 1,
           });
         }
@@ -1069,6 +1070,7 @@ export function handlePlayerCombat(
             bounces: 0,
             gravityScale: 0,
             properties: ['pierce_always'],
+            pierceStrength: 0,
             laserActive: s === 0,
             laserAppearX: appearX,
             laserAppearY: appearY,
@@ -1095,6 +1097,7 @@ export function handlePlayerCombat(
           bounces: 0,
           gravityScale: 0,
           properties: ['pierce_armor'],
+          pierceStrength: 6,
           flareCenterX: muzzleX,
           flareCenterY: muzzleY,
           flareAngle: p.facing < 0 ? -Math.PI / 2 : -1,
@@ -1122,6 +1125,7 @@ export function handlePlayerCombat(
           bounces: 0,
           gravityScale: 0,
           properties: [],
+          pierceStrength: 0,
         });
         if (isMachineGun) p.billMachineBurstShots = (p.billMachineBurstShots ?? 0) + 1;
       }
@@ -1621,6 +1625,8 @@ export function updateProjectiles(state: GameState, dt: number): void {
             spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
             consumed = true;
             break;
+          } else if (isBillProjectile) {
+            damageEnemy(state, en, pr.damage, pr.properties, pr.x, 'other', pr.pierceStrength ?? 0);
           } else {
             damageEnemy(state, en, pr.damage, pr.properties, pr.x);
           }

@@ -28,26 +28,27 @@ Source references:
 - `src/com/smbc/projectiles/BillBullet.as`: constructor always adds `PR_PASSTHROUGH_ALWAYS`; only `flare()` additionally adds `PR_PIERCE_AGG` with `PIERCE_STR_ARMOR_PIERCING`.
 - `BillBullet.normal()`, `machineGun()`, `spread()`, and `laser()` set damage and movement but do not add `PR_PIERCE_AGG`.
 - `src/com/smbc/enemies/Enemy.as`: `confirmedHitProj()` calls `checkAttackProps()` before applying damage; `checkAttackProps()` rejects an attack when a property is not susceptible, including a failed `PR_PIERCE_AGG` check.
-- `src/com/smbc/enemies/Beetle.as`, `SpikeTop.as`, `Barrel.as`, and `BulletBill.as` declare `PR_PIERCE_PAS` susceptibility thresholds.
+- `src/com/smbc/main/LevObj.as:89-90` defines `PIERCE_STR_ARMORED = 5` and `PIERCE_STR_ARMOR_PIERCING = 6`. `Beetle.as`, `SpikeTop.as`, `Barrel.as`, and `BulletBill.as` use resistance 5. `FireEnemy.as` uses resistance 11.
 
-The port had incorrectly assigned `pierce_armor` to Spread and Laser, and `fire` to Flare. The source only grants Bill's Flare the armor-piercing property; Flare does not add a fire status property. The incorrect `fire` tag also caused the port's generic `fireImmune` gate to reject Flare damage against fire-immune enemies, unlike the source property set.
+The port had incorrectly assigned `pierce_armor` to Spread and Laser, and `fire` to Flare. The source only grants Bill's Flare a piercing strength of 6; Normal, Machine Gun, Spread and Laser retain the base strength 0. FireEnemy's resistance is 11, so even Bill Flare must be rejected by it. The earlier boolean `armored` model could not represent this threshold. Flare does not add a fire status property.
 
 ## Changes
 
 - Removed `pierce_armor` from Spread and Laser projectiles.
 - Kept Laser's `pierce_always` behavior, which is distinct from armor piercing.
-- Removed the unsupported `fire` property from Flare while retaining its source-backed armor-piercing property.
+- Removed the unsupported `fire` property from Flare.
+- Added source-backed numeric resistance thresholds to enemy data and explicit piercing strengths to Bill projectiles: 0 for Normal/Machine Gun/Spread/Laser and 6 for Flare.
+- FireEnemy resistance 11 now rejects every Bill weapon, including Flare; resistance-5 Beetle accepts Flare but rejects ordinary Bill shots.
 - Added a regression test asserting the exact Bill property sets for all five weapon modes.
 - Left sampled enemy dimensions unchanged because the SWF primary rectangles already match.
 
 ## Verification
 
-- Focused Bill tests: 7 passed, 260 skipped in `physicsCollision.test.ts`.
-- Full suite, lint, build and Playwright startup smoke test: pending for this audit commit.
+- Focused and full validation for the numeric resistance change: pending.
 - Manual Flash-vs-port gameplay comparison against armored enemies remains pending.
 
 ## Remaining questions
 
 - Audit `hRect2` against the original `HitTester` hit-test category and each enemy's active collision registration before modeling secondary rectangles.
-- Verify every enemy's `PR_PIERCE_PAS` threshold and its mapping to the port's current boolean `armored` field; this change corrects Bill projectile property declarations but does not claim complete armor-system parity.
+- Continue auditing other projectile/character piercing strengths. The numeric threshold path is currently wired specifically for Bill projectiles; other weapons retain the existing boolean armor behavior until their source strengths are mapped.
 - Compare Flare, Laser, Spread and ordinary shots in browser gameplay against the original executable.

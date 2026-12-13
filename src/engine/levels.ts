@@ -239,6 +239,8 @@ export function makeEnemy(
     shootTimer: 1.4 + Math.random(),
     jumpTimer: kind === 'fly' ? 0.15 : 1.5 + Math.random(),
     armored: kind === 'beetle' || kind === 'spiketop' || kind === 'spiny',
+    pierceResistance: kind === 'fire_enemy' ? 11 :
+      kind === 'beetle' || kind === 'spiketop' || kind === 'spiny' || kind === 'bullet_bill' || kind === 'barrel' ? 5 : 0,
     behindGround: kind.startsWith('piranha'),
     fireImmune: kind === 'beetle' || kind === 'spiketop' || kind === 'podoboo' || kind === 'fire_enemy',
     upsideDown: kind.endsWith('_down'),

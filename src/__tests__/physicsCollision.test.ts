@@ -3,7 +3,7 @@ import { spawnBrickDebris, updateEffects } from '../engine/effects';
 import { CHAR_META, DEFAULT_SETTINGS, TILE_SIZE } from '../data/catalog';
 import { applyPickupToHero, collectPickups, handlePlayerCombat, updateProjectiles } from '../engine/combat';
 import { updateCamera } from '../engine/camera';
-import { updateEnemiesAndHazards } from '../engine/enemies';
+import { damageEnemy, updateEnemiesAndHazards } from '../engine/enemies';
 import { updateGameState, updateLevelClearPresentation } from '../engine/state';
 import { InputSnapshot } from '../engine/input';
 import { buildGameStateFromParsedLevel, createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
@@ -5519,6 +5519,67 @@ describe('Bill projectile speed, Rapid upgrades, and firing limits', () => {
     expect(fire('spread_gun')).toEqual([[], [], [], [], []]);
     expect(fire('laser_gun')).toEqual([['pierce_always'], ['pierce_always'], ['pierce_always'], ['pierce_always']]);
     expect(fire('flare_gun')).toEqual([['pierce_armor']]);
+  });
+
+  it('assigns source PR_PIERCE_AGG strengths to each Bill weapon mode', () => {
+    const strengths = (subWeapon: GameState['player']['subWeapon']) => {
+      const state = createTestState('bill');
+      state.player.subWeapon = subWeapon;
+      state.player.aimX = 1;
+      state.player.aimY = 0;
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      return state.projectiles.map((projectile) => projectile.pierceStrength);
+    };
+
+    expect(strengths('none')).toEqual([0]);
+    expect(strengths('machine_gun')).toEqual([0]);
+    expect(strengths('spread_gun')).toEqual([0, 0, 0, 0, 0]);
+    expect(strengths('laser_gun')).toEqual([0, 0, 0, 0]);
+    expect(strengths('flare_gun')).toEqual([6]);
+  });
+
+  it('uses source Bill piercing strengths against armored and FireEnemy resistance', () => {
+    const hit = (enemyKind: 'beetle' | 'fire_enemy', projectileKind: 'bill_normal' | 'bill_flare') => {
+      const state = createTestState('bill');
+      const enemy = makeEnemy(enemyKind, 250, 420);
+      enemy.hp = 3;
+      enemy.maxHp = 3;
+      state.enemies.push(enemy);
+      state.projectiles.push({
+        id: `bill-${enemyKind}-${projectileKind}`, owner: 'player', kind: projectileKind,
+        x: 250, y: 405, vx: 0, vy: 0, width: 6, height: 6,
+        damage: projectileKind === 'bill_flare' ? 2 : 1,
+        facing: 1, age: 0, maxAge: 1.3, bounces: 0, gravityScale: 0,
+        properties: projectileKind === 'bill_flare' ? ['pierce_armor'] : [],
+        pierceStrength: projectileKind === 'bill_flare' ? 6 : 0,
+        ...(projectileKind === 'bill_flare' ? { flareCenterX: 218, flareCenterY: 405, flareAngle: 0, flareRotationDirection: 1 as const } : {}),
+      });
+      updateProjectiles(state, 1 / 60);
+      return { enemy, projectile: state.projectiles[0] };
+    };
+
+    const ordinaryShotVsBeetle = hit('beetle', 'bill_normal');
+    expect(ordinaryShotVsBeetle.enemy.hp).toBe(3);
+    expect(ordinaryShotVsBeetle.projectile.billHitTimer).toBeDefined();
+
+    const directState = createTestState('bill');
+    const directBeetle = makeEnemy('beetle', 250, 420);
+    directBeetle.hp = 3;
+    damageEnemy(directState, directBeetle, 2, ['pierce_armor'], 250, 'other', 6);
+    expect(directBeetle.pierceResistance).toBe(5);
+    expect(directBeetle.hp).toBe(1);
+
+    const flareVsBeetle = hit('beetle', 'bill_flare');
+    expect(flareVsBeetle.enemy.pierceResistance).toBe(5);
+    expect(flareVsBeetle.projectile.pierceStrength).toBe(6);
+    expect(flareVsBeetle.enemy.hp).toBe(1);
+    expect(flareVsBeetle.projectile.billHitTimer).toBeDefined();
+
+    const ordinaryShotVsFireEnemy = hit('fire_enemy', 'bill_normal');
+    expect(ordinaryShotVsFireEnemy.enemy.hp).toBe(3);
+
+    const flareVsFireEnemy = hit('fire_enemy', 'bill_flare');
+    expect(flareVsFireEnemy.enemy.hp).toBe(3);
   });
 
   it('maps Bill damage values to the source DamageValue scale at Normal attack strength', () => {
