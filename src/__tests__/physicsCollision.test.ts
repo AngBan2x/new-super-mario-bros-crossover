@@ -1767,6 +1767,20 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(shell.vx).toBeLessThan(0);
   });
 
+  it('keeps invincibility-cheat contact separate from star-power enemy defeat', () => {
+    const state = createTestState('mario', 20, 15, 0);
+    const goomba = makeEnemy('goomba', state.player.x, state.player.y);
+    state.enemies.push(goomba);
+    state.activeCheats = { ...DEFAULT_SETTINGS.cheats, invincible: true };
+    const initialHp = goomba.hp;
+
+    updateEnemiesAndHazards(state, 1 / 60);
+
+    expect(state.player.dead).toBe(false);
+    expect(goomba.hp).toBe(initialHp);
+    expect(goomba.state).toBe('active');
+    expect(state.effects.some((effect) => effect.kind === 'star_burst')).toBe(false);
+  });
   it('does not allow stomping Fly, whose original stompable flag is false', () => {
     const state = createTestState('mario', 20, 15, 0);
     const fly = makeEnemy('fly', 10 * TILE_SIZE, 14 * TILE_SIZE);
