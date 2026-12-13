@@ -84,6 +84,53 @@ export function damageEnemy(
       spawnExplosion(state, enemy.x, enemy.y - 28, '#FACC15');
     }
   }
+
+}
+
+const STAR_SCORE_BY_KIND: Partial<Record<EnemyEntity['kind'], number>> = {
+  goomba: 100,
+  fly: 100,
+  icicle: 100,
+  hammer_bro: 1000,
+  hammer_bro_chase: 1000,
+  bowser: 5000,
+  bowser_fake: 5000,
+};
+
+const SHELL_ENEMY_COMBO_SCORES = [500, 800, 1000, 2000, 4000, 5000, 8000];
+
+/** Mirrors Enemy.die() when the original caller does not pass a damage source. */
+function defeatEnemyDirectly(state: GameState, enemy: EnemyEntity, sourceX: number): boolean {
+  if (enemy.state === 'dead' || enemy.state === 'squished') return false;
+
+  const pendingSophiaDrop = state.player?.type === 'sophia'
+    ? createSophiaAmmoPickup(state, enemy)
+    : null;
+  enemy.hp = 0;
+  enemy.state = 'dead';
+  enemy.stateTimer = 0.75;
+  enemy.gravityAffected = true;
+  enemy.vy = -200;
+  enemy.vx = enemy.x >= sourceX ? 100 : -100;
+  soundManager.playSound(enemy.kind === 'bowser' ? 'bowserFall' : 'kick');
+  if (pendingSophiaDrop) {
+    state.pickups.push(pendingSophiaDrop);
+    soundManager.playSound('powerupAppear');
+  }
+  return true;
+}
+
+function spawnShellComboScore(state: GameState, shell: EnemyEntity): void {
+  const hits = (shell.shellEnemyHits ?? 0) + 1;
+  shell.shellEnemyHits = hits;
+  const points = SHELL_ENEMY_COMBO_SCORES[hits - 1];
+  const scoreY = shell.y - shell.height - 50;
+  if (points === undefined) {
+    state.lives += 1;
+    spawnScoreEffect(state, shell.x, scoreY, 0, '1UP');
+  } else {
+    spawnScoreEffect(state, shell.x, scoreY, points);
+  }
 }
 
 export function updateEnemiesAndHazards(state: GameState, dt: number): void {
@@ -420,7 +467,10 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
             other.height
           )
         ) {
-          damageEnemy(state, other, 5, ['pierce_armor', 'explosive'], en.x);
+          if (defeatEnemyDirectly(state, other, en.x)) {
+            spawnStarBurst(state, en.x, en.y - en.height / 2);
+            spawnShellComboScore(state, en);
+          }
         }
       }
     }
@@ -441,8 +491,10 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
         )
       ) {
         if (p.starTimer > 0) {
-          damageEnemy(state, en, 10, ['star', 'pierce_armor', 'explosive'], p.x);
+          const starScore = STAR_SCORE_BY_KIND[en.kind] ?? 200;
+          spawnScoreEffect(state, en.x, en.y - en.height - 50, starScore);
           spawnStarBurst(state, en.x, en.y - en.height / 2);
+          defeatEnemyDirectly(state, en, p.x);
           continue;
         }
 
@@ -465,6 +517,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
         if (en.state === 'shell') {
           const kickDir = p.x < en.x ? 1 : -1;
           en.state = 'sliding_shell';
+          en.shellEnemyHits = 0;
           en.vx = kickDir * en.shellSpeed;
           en.x += kickDir * 10;
           soundManager.playSound('kick');
