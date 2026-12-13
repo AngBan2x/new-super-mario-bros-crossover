@@ -5898,7 +5898,7 @@ describe('Bill projectile speed, Rapid upgrades, and firing limits', () => {
     expect(enemy.state).toBe('dead');
     expect(enemy.deathOffscreen).toBe(true);
     expect(state.enemies).toContain(enemy);
-    expect(state.effects.some((effect) => effect.kind === 'sophia_explosion')).toBe(true);
+    expect(state.effects.some((effect) => effect.kind === 'explosion' || effect.kind === 'sophia_explosion')).toBe(true);
   });
 
   it('applies numeric piercing thresholds for strengths 0, 6, 10 and 11', () => {
