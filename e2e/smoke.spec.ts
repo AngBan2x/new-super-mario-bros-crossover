@@ -22,9 +22,8 @@ test('can launch a Mario run and pause/resume it', async ({ page }) => {
   await page.getByRole('button', { name: /New Game/ }).click();
   await page.getByRole('button', { name: /Choose Character/ }).click();
   await page.getByRole('button', { name: 'Mario' }).click();
-  await page.getByRole('button', { name: 'Confirm' }).click();
 
-  const preLevel = page.getByText(/^WORLD\\s+\\S+$/);
+  const preLevel = page.getByText(/^WORLD\s+\S+$/);
   await expect(preLevel).toBeVisible();
   await preLevel.click();
   await expect(preLevel).toBeHidden();
