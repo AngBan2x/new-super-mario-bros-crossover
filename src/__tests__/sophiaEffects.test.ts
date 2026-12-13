@@ -112,18 +112,23 @@ describe('SophiaExplosion timeline', () => {
     expect(state.effects[0]).toMatchObject({ kind: 'explosion', x: 12, y: 24 });
   });
 
-  it('removes an enemy immediately and creates the dedicated enemy-death sequence', () => {
+  it('keeps the enemy in the source death lifecycle and creates the dedicated sequence', () => {
     installExplosionManifest();
     const enemy = makeEnemy('goomba', 120, 160);
     const state = {
+      player: createHeroEntity('sophia', 0, 100, 100),
+      areaType: 'normal',
       enemies: [enemy],
       effects: [],
+      pickups: [],
       score: 0,
     } as unknown as GameState;
 
     damageEnemy(state, enemy, enemy.hp, [], 100, 'sophia');
 
-    expect(state.enemies).toHaveLength(0);
+    expect(state.enemies).toContain(enemy);
+    expect(enemy.state).toBe('dead');
+    expect(enemy.deathOffscreen).toBe(true);
     expect(state.effects).toContainEqual(expect.objectContaining({
       kind: 'sophia_explosion',
       sophiaExplosionType: 'enemy',
