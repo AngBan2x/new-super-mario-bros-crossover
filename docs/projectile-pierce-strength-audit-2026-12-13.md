@@ -85,6 +85,27 @@ A third legacy callsite remains unresolved:
 
 The source-backed conclusion is that the shell and star callsites should be represented as direct defeat behavior, while the generic stomp fallback requires a separate semantic audit. These are not grounds for raising the numeric strength of ordinary attacks. No AS3 reference file was modified.
 
+## Stomp behavior: source-class mapping
+
+The generic port stomp fallback must not be interpreted as an armor-piercing attack. The original dispatches to each enemy's virtual stomp() implementation, and those implementations perform different state transitions:
+
+| Original class | Original stomp behavior | Port implication |
+|---|---|---|
+| Goomba | Calls Enemy.stomp(), then enters its die animation and delayed cleanup; it does not use takeDamage(). | Use the squished/death state path, not damageEnemy(). |
+| KoopaGreen / KoopaRed | Calls Enemy.stomp(); transitions walking/flying Koopas into walking or shell states according to current state. | Preserve the Koopa state machine; do not apply generic HP damage. |
+| Beetle | Inherits KoopaGreen.stomp(); it also sets stompKills=false. | Preserve Koopa shell behavior; armor resistance 5 is not a stomp immunity rule. |
+| BulletBill | Calls Enemy.stomp(), then die(), and zeros velocity. | Direct defeat, not armor piercing. |
+| HammerBro | Calls player.hit(this, 'bottom'), then Enemy.stomp(), then die() and zeros velocity when stomping is allowed. | Direct defeat with Hammer Bro-specific player-hit/scoring behavior. |
+| Fly | Sets stompable=false and its stomp implementation is not an ordinary kill path. | Reject stomp; do not route to generic damage. |
+| Crab | Sets stompable=false and overrides stomp() as a no-op. | Reject stomp. |
+| SpikeTop | Sets stompable=false and overrides stomp() as a no-op. | Reject stomp. |
+
+Evidence is read-only original source: src/com/smbc/enemies/Goomba.as (stomp), KoopaGreen.as (stomp), Beetle.as (inherits KoopaGreen), BulletBill.as (stomp), HammerBro.as (stomp), Fly.as (setStats), Crab.as (setStats/stomp), and SpikeTop.as (setStats/stomp). The port currently handles Goomba and Koopa/Beetle states explicitly, but its generic fallback still uses damageEnemy(..., ['pierce_armor']). That fallback is incorrect for at least BulletBill and HammerBro and should be replaced with explicit source-equivalent stomp outcomes after a focused implementation and regression tests.
+
+Star-contact scope also needs care: Enemy.hitCharacter() checks char.starPwr and calls die() directly, regardless of enemy armor resistance. The port currently combines p.starTimer > 0 with state.activeCheats.invincible in one branch; the original source evidence cited here only establishes the star-power behavior, not that the separate invincibility cheat must share every star effect, score and animation. Keep those behaviors distinct until the cheat's source path is inspected.
+
+Likewise, KoopaGreen.hitEnemy() in ST_KICKED state calls enemy.die() directly and awards its own escalating shell-hit combo points. The port's current shell collision calls damageEnemy(), which applies ordinary damage effects and per-enemy score; this is a semantic mismatch, not a missing numeric pierce strength.
+
 ## Remaining audit work
 
 1. Map the remaining original attack classes not yet represented directly in the port, especially Ryu Fire Dragon Ball and the separate Mario/Luigi thrown hammer.
