@@ -1845,6 +1845,9 @@ describe('SWF hRect hitboxes & collision physics', () => {
     updateProjectiles(projectileBlockState, 1 / 60);
     expect(projectileBlockState.tiles[10][8].broken).toBeUndefined();
     expect(projectileBlockState.tiles[10][8].hitCount).toBe(100);
+    expect(projectileBlockState.projectiles[0].billHitTimer).toBeCloseTo(0.05);
+    updateProjectiles(projectileBlockState, 0.05);
+    expect(projectileBlockState.projectiles).toHaveLength(0);
     projectileBlockState.projectiles.push({
       id: 'bill_block_test_second',
       owner: 'player',
@@ -5266,6 +5269,78 @@ describe('Link boomerang pickup and stage-boundary parity', () => {
     expect(state.coins).toBe(1);
     expect(state.pickups).not.toContain(coin);
     expect(state.projectiles).not.toContain(boomerang);
+  });
+});
+
+
+describe('Bill projectile lifecycle', () => {
+  it('uses off-screen destruction instead of the generic max-age expiry', () => {
+    const state = createTestState('bill', 20, 15, 0);
+    const shot = {
+      id: 'bill-lifetime-test',
+      owner: 'player' as const,
+      kind: 'bill_normal',
+      x: 200,
+      y: 200,
+      vx: 0,
+      vy: 0,
+      width: 16,
+      height: 16,
+      damage: 1,
+      facing: 1 as const,
+      age: 0,
+      maxAge: 0.01,
+      bounces: 0,
+      gravityScale: 0,
+      properties: [],
+    };
+    state.projectiles.push(shot);
+
+    updateProjectiles(state, 0.02);
+    expect(state.projectiles).toContain(shot);
+
+    shot.x = -20;
+    updateProjectiles(state, 0);
+    expect(state.projectiles).not.toContain(shot);
+  });
+
+  it('freezes after an enemy hit and destroys after the source 50 ms timer', () => {
+    const state = createTestState('bill', 20, 15, 0);
+    const enemy = makeEnemy('goomba', 8 * TILE_SIZE, 10 * TILE_SIZE + 16);
+    state.enemies.push(enemy);
+    const shot = {
+      id: 'bill-hit-cleanup-test',
+      owner: 'player' as const,
+      kind: 'bill_normal',
+      x: enemy.x,
+      y: enemy.y - enemy.height / 2,
+      vx: 288,
+      vy: 0,
+      width: 16,
+      height: 16,
+      damage: 1,
+      facing: 1 as const,
+      age: 0,
+      maxAge: 2,
+      bounces: 0,
+      gravityScale: 0,
+      properties: [],
+    };
+    state.projectiles.push(shot);
+    const hpBefore = enemy.hp;
+
+    updateProjectiles(state, 0.01);
+
+    expect(enemy.hp).toBeLessThan(hpBefore);
+    expect(state.projectiles).toContain(shot);
+    expect(shot.vx).toBe(0);
+    expect(shot.vy).toBe(0);
+    expect(state.projectiles[0].billHitTimer).toBeCloseTo(0.05);
+
+    updateProjectiles(state, 0.049);
+    expect(state.projectiles).toContain(shot);
+    updateProjectiles(state, 0.001);
+    expect(state.projectiles).not.toContain(shot);
   });
 });
 

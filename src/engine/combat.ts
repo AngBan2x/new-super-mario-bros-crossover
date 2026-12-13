@@ -1179,11 +1179,25 @@ export function handlePlayerCombat(
   }
 }
 
+function beginBillProjectileHitCleanup(projectile: ProjectileEntity): void {
+  projectile.vx = 0;
+  projectile.vy = 0;
+  if (projectile.spreadScale !== undefined) projectile.spreadScale = 1;
+  projectile.billHitTimer = 0.05;
+}
+
 export function updateProjectiles(state: GameState, dt: number): void {
   const p = state.player;
 
   for (let i = state.projectiles.length - 1; i >= 0; i--) {
     const pr = state.projectiles[i];
+    const isBillProjectile = pr.owner === 'player' &&
+      (pr.kind === 'bill_normal' || pr.kind === 'bill_red' || pr.kind === 'bill_laser' || pr.kind === 'bill_flare');
+    if (pr.billHitTimer !== undefined) {
+      pr.billHitTimer = Math.max(0, pr.billHitTimer - dt);
+      if (pr.billHitTimer <= 1e-9) state.projectiles.splice(i, 1);
+      continue;
+    }
     const projectileScale = pr.kind === 'bill_red' ? (pr.spreadScale ?? 1) : 1;
     const hitboxWidth = pr.width * projectileScale;
     const hitboxHeight = pr.height * projectileScale;
@@ -1194,7 +1208,7 @@ export function updateProjectiles(state: GameState, dt: number): void {
     // Sophia's normal missile has no source-side age timer; it is destroyed by
     // brick collision or when it leaves the screen. Only homing missiles use
     // their dedicated two-second inactive expiry timer.
-    if (pr.kind !== 'homing_missile' && pr.kind !== 'sophia_missile' && pr.age >= pr.maxAge) {
+    if (!isBillProjectile && pr.kind !== 'homing_missile' && pr.kind !== 'sophia_missile' && pr.age >= pr.maxAge) {
       if (pr.kind === 'morph_bomb' || pr.kind === 'link_bomb') {
         triggerBombExplosion(state, pr);
       }
@@ -1397,8 +1411,14 @@ export function updateProjectiles(state: GameState, dt: number): void {
     // Active homing missiles set destroyOffScreen=false in SophiaBullet; they
     // remain simulated outside the viewport while they still have a target.
     const trackingHomingMissile = pr.kind === 'homing_missile' && pr.targetEnemyId !== undefined;
-    if (!trackingHomingMissile &&
-      (pr.x < state.cameraX - 80 || pr.x > state.cameraX + 620 || pr.y > state.worldHeight + 60)) {
+    const billOffScreen = isBillProjectile && (
+      pr.x + pr.width / 2 < state.cameraX ||
+      pr.x - pr.width / 2 > state.cameraX + SCREEN_WIDTH ||
+      pr.y + pr.height / 2 < 0 ||
+      pr.y - pr.height / 2 > state.worldHeight
+    );
+    if (billOffScreen || (!isBillProjectile && !trackingHomingMissile &&
+      (pr.x < state.cameraX - 80 || pr.x > state.cameraX + 620 || pr.y > state.worldHeight + 60))) {
       state.projectiles.splice(i, 1);
       continue;
     }
@@ -1460,6 +1480,16 @@ export function updateProjectiles(state: GameState, dt: number): void {
       if (hitTerrain) {
         spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
         state.projectiles.splice(i, 1);
+        continue;
+      }
+    } else if (isBillProjectile) {
+      const boxLeft = pr.x - hitboxWidth / 2;
+      const boxTop = pr.y - hitboxHeight / 2;
+      const blockHits = findOverlappingBlockTiles(state, boxLeft, boxTop, hitboxWidth, hitboxHeight);
+      if (blockHits.length > 0) {
+        const hit = blockHits[0];
+        hitBlockWithProjectile(state, hit.col, hit.row, pr.damage * 100);
+        beginBillProjectileHitCleanup(pr);
         continue;
       }
     } else if (pr.kind !== 'homing_missile' && !isPassThrough) {
@@ -1600,6 +1630,10 @@ export function updateProjectiles(state: GameState, dt: number): void {
             break;
           } else {
             damageEnemy(state, en, pr.damage, pr.properties, pr.x);
+          }
+          if (isBillProjectile) {
+            beginBillProjectileHitCleanup(pr);
+            break;
           }
           if (!pr.properties.includes('pierce_always') && !state.activeCheats?.allWeaponsPierce && pr.kind !== 'holy_water') {
             if (pr.properties.includes('explosive')) {

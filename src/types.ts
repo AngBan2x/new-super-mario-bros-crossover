@@ -682,6 +682,8 @@ export interface ProjectileEntity {
   laserAppearY?: number;
   /** Bill spread projectile's Flash scaleX/scaleY growth, capped at 1.6. */
   spreadScale?: number;
+  /** Bill's source FL_END state holds the projectile for 50 ms after a confirmed hit. */
+  billHitTimer?: number;
   /** Bill flare's invisible linear center and visible orbit phase. */
   flareCenterX?: number;
   flareCenterY?: number;
