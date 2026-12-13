@@ -48,3 +48,4 @@ At minimum:
 - **[Link Boomerang Enemy Stop Audit](./link-boomerang-enemy-stop-audit-2026-12-13.md)** - Source-backed 3-second stop effect, Bowser susceptibility, no-damage behavior, and regression coverage.
 - **[Bill Weapon Parity Audit](./bill-weapons-parity-audit-2026-12-13.md)** - Source-to-port comparison of Bill's bullet speeds, spread, laser, flare, machine-gun cadence, projectile caps, and remaining verification gaps.
 - **[Bill Projectile Core Corrections](./bill-projectile-core-corrections-2026-12-13.md)** - First source-backed corrections for projectile speeds, Rapid scaling, player projectile limits, partial spread volleys, and laser projectile clearing.
+- **[Bill Enemy Hitbox and Armor Audit](./bill-enemy-hitbox-and-armor-audit-2026-12-13.md)** - Compares SWF enemy `hRect` metadata with port dimensions and corrects Bill weapon armor-piercing/fire property mismatches.

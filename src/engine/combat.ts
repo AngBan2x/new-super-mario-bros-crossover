@@ -1040,7 +1040,7 @@ export function handlePlayerCombat(
             maxAge: 1.0,
             bounces: 0,
             gravityScale: 0,
-            properties: ['pierce_armor'],
+            properties: [],
             spreadScale: 1,
           });
         }
@@ -1068,7 +1068,7 @@ export function handlePlayerCombat(
             maxAge: 0.9,
             bounces: 0,
             gravityScale: 0,
-            properties: ['pierce_always', 'pierce_armor'],
+            properties: ['pierce_always'],
             laserActive: s === 0,
             laserAppearX: appearX,
             laserAppearY: appearY,
@@ -1094,7 +1094,7 @@ export function handlePlayerCombat(
           maxAge: 1.3,
           bounces: 0,
           gravityScale: 0,
-          properties: ['fire', 'pierce_armor'],
+          properties: ['pierce_armor'],
           flareCenterX: muzzleX,
           flareCenterY: muzzleY,
           flareAngle: p.facing < 0 ? -Math.PI / 2 : -1,

@@ -5504,6 +5504,23 @@ describe('Bill projectile speed, Rapid upgrades, and firing limits', () => {
     expect(shot!.y).toBe(state.player.y + offsetY);
   });
 
+  it('matches source armor-piercing properties: only the flare pierces armored enemies', () => {
+    const fire = (subWeapon: GameState['player']['subWeapon']) => {
+      const state = createTestState('bill');
+      state.player.subWeapon = subWeapon;
+      state.player.aimX = 1;
+      state.player.aimY = 0;
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      return state.projectiles.map((projectile) => projectile.properties);
+    };
+
+    expect(fire('none')).toEqual([[]]);
+    expect(fire('machine_gun')).toEqual([[]]);
+    expect(fire('spread_gun')).toEqual([[], [], [], [], []]);
+    expect(fire('laser_gun')).toEqual([['pierce_always'], ['pierce_always'], ['pierce_always'], ['pierce_always']]);
+    expect(fire('flare_gun')).toEqual([['pierce_armor']]);
+  });
+
   it('maps Bill damage values to the source DamageValue scale at Normal attack strength', () => {
     const fire = (subWeapon: GameState['player']['subWeapon']) => {
       const state = createTestState('bill');
