@@ -83,11 +83,13 @@ A third legacy callsite remains unresolved:
 - The generic stomp fallback in src/engine/enemies.ts calls damageEnemy(..., ['pierce_armor'], ...) for enemy kinds not handled by the port's explicit stomp-state branches.
 - In the original, Enemy.stomp() performs stomp bookkeeping, scoring, and effects; individual enemy classes override it for their own transitions. It does not route through PR_PIERCE_AGG or call takeDamage() in the base implementation (src/com/smbc/enemies/Enemy.as, stomp()). The port fallback therefore needs an enemy-by-enemy mapping to the corresponding original stomp override. Do not replace its legacy tag with an invented numeric strength.
 
-The source-backed conclusion is that the shell and star callsites should be represented as direct defeat behavior, while the generic stomp fallback requires a separate semantic audit. These are not grounds for raising the numeric strength of ordinary attacks. No AS3 reference file was modified.
+The source-backed conclusion is that shell and star contact are direct-defeat behaviors, not numeric piercing. The port now models their direct defeat and score semantics, and covers the confirmed Bullet Bill/Hammer Bro stomp overrides plus the original stomp score ladder. The generic stomp fallback remains for other enemy kinds whose virtual overrides have not yet been mapped; these are not grounds for raising the numeric strength of ordinary attacks. No AS3 reference file was modified.
 
 ## Stomp behavior: source-class mapping
 
-The generic port stomp fallback must not be interpreted as an armor-piercing attack. The original dispatches to each enemy's virtual stomp() implementation, and those implementations perform different state transitions:
+The generic port stomp fallback must not be interpreted as an armor-piercing attack. The original dispatches to each enemy's virtual `stomp()` implementation, and those implementations perform different state transitions. The base `Enemy.stomp()` scoring uses the exact chain [100, 200, 400, 500, 800, 1000, 2000, 4000, 5000, 8000, 1UP], bounded below by each enemy's `scoreStomp`. A same-update double stomp raises Goomba/Beetle points to at least 400. Bullet Bill deliberately does not increment the consecutive-stomp counter. The port now uses this score ladder and the known per-enemy minimums, tracks same-update stomps, and handles Bullet Bill/Hammer Bro with direct defeat and zeroed velocity. Fly, Crab and SpikeTop are kept non-stompable even with the `everyoneCanStomp` cheat, matching their original `stompable=false` flags/no-op overrides.
+
+The original dispatches to each enemy's virtual `stomp()` implementation, and those implementations perform different state transitions:
 
 | Original class | Original stomp behavior | Port implication |
 |---|---|---|
@@ -111,7 +113,7 @@ The port now uses a dedicated direct-defeat path for star contact and kicked-she
 ## Remaining audit work
 
 1. Complete the direct-death lifecycle mapping for star/shell defeats: source `Enemy.die()` clears status properties and hit-test registrations, updates enemy/armor defeat statistics, runs the random drop generator, and uses class/source-specific death effects. The current helper covers direct defeat, score and basic death motion but not all of those side effects.
-2. Replace the generic stomp fallback with enemy-specific outcomes. The confirmed mismatches include BulletBill and HammerBro direct defeat; keep Fly, Crab and SpikeTop non-stompable, and preserve Goomba/Koopa/Beetle behavior.
+2. Continue replacing the generic stomp fallback with enemy-specific outcomes for the remaining kinds; Bullet Bill/Hammer Bro direct defeat and Fly/Crab/SpikeTop non-stompability are now implemented, while unreviewed virtual overrides remain open.
 3. Compare the distinct original `StarBurst.TYPE_STAR` and `StarBurst.TYPE_SHELL_ENEMY` visuals and complete the stomp/shell interaction matrix in browser gameplay.
 4. Map remaining original attack classes not yet represented directly in the port, especially Ryu Fire Dragon Ball and the separate Mario/Luigi thrown hammer.
 5. Remove the legacy explosive/pierce_armor fallback only after every remaining direct damage caller has a source-backed numeric strength or an explicit non-piercing/direct-defeat semantic.
