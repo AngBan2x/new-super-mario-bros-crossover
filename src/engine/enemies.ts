@@ -113,6 +113,7 @@ function defeatEnemyDirectly(state: GameState, enemy: EnemyEntity): boolean {
   enemy.hp = 0;
   enemy.state = 'dead';
   enemy.stateTimer = 0.75;
+  enemy.deathOffscreen = true;
   enemy.frozenTimer = 0;
   enemy.stoppedTimer = 0;
   enemy.hitFlashTimer = 0;
@@ -469,7 +470,11 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
       en.vy += 1050 * dt;
       en.x += en.vx * dt;
       en.y += en.vy * dt;
-      if (en.stateTimer <= 0 || en.y > state.worldHeight + 100) {
+      const outsideViewport =
+        en.x < state.cameraX - 180 ||
+        en.x > state.cameraX + 680 ||
+        en.y > state.worldHeight + 100;
+      if (en.deathOffscreen ? outsideViewport : en.stateTimer <= 0 || en.y > state.worldHeight + 100) {
         state.enemies.splice(i, 1);
       }
       continue;
