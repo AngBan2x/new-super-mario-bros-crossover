@@ -1027,6 +1027,10 @@ export function handlePlayerCombat(
           bounces: 0,
           gravityScale: 0,
           properties: ['fire', 'pierce_armor'],
+          flareCenterX: muzzleX,
+          flareCenterY: muzzleY,
+          flareAngle: p.facing < 0 ? -Math.PI / 2 : -1,
+          flareRotationDirection: p.facing < 0 ? -1 : 1,
         });
       } else {
         const isMachineGun = weap === 'machine_gun';
@@ -1130,8 +1134,16 @@ export function updateProjectiles(state: GameState, dt: number): void {
       continue;
     }
 
-    // Special trajectories
-    if (pr.kind === 'water_shield_orb') {
+    // BillBullet keeps an invisible, linearly moving center and orbits the
+    // visible flare around it. The source adds 22 directly to a radian angle.
+    if (pr.kind === 'bill_flare') {
+      pr.flareCenterX = (pr.flareCenterX ?? pr.x) + pr.vx * dt;
+      pr.flareCenterY = (pr.flareCenterY ?? pr.y) + pr.vy * dt;
+      const angle = pr.flareAngle ?? -1;
+      pr.x = pr.flareCenterX + Math.cos(angle) * 32;
+      pr.y = pr.flareCenterY + Math.sin(angle) * 32;
+      pr.flareAngle = angle + 22 * dt * (pr.flareRotationDirection ?? 1);
+    } else if (pr.kind === 'water_shield_orb') {
       pr.orbitAngle = (pr.orbitAngle ?? 0) + dt * 5.2;
       pr.x = p.x + Math.cos(pr.orbitAngle) * (pr.orbitRadius ?? 36);
       pr.y = p.y - p.height / 2 + Math.sin(pr.orbitAngle) * (pr.orbitRadius ?? 36);

@@ -5362,6 +5362,36 @@ describe('Bill projectile speed, Rapid upgrades, and firing limits', () => {
     expect(state.projectiles.slice(8).every((projectile) => projectile.kind === 'bill_red')).toBe(true);
   });
 
+  it('moves Bill flare centers linearly and orbits visible flares at 32px using the source radian speed', () => {
+    const state = createTestState('bill');
+    state.player.subWeapon = 'flare_gun';
+    state.player.aimX = 1;
+    state.player.aimY = 0;
+
+    handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+    const flare = state.projectiles.find((projectile) => projectile.kind === 'bill_flare');
+    expect(flare).toBeDefined();
+    const centerX = flare!.flareCenterX!;
+    const centerY = flare!.flareCenterY!;
+    expect(flare!.flareAngle).toBe(-1);
+    expect(flare!.flareRotationDirection).toBe(1);
+
+    updateProjectiles(state, 0.1);
+    expect(flare!.flareCenterX).toBeCloseTo(centerX + flare!.vx * 0.1, 8);
+    expect(flare!.flareCenterY).toBeCloseTo(centerY + flare!.vy * 0.1, 8);
+    expect(flare!.flareAngle).toBeCloseTo(1.2, 8);
+    expect(Math.hypot(flare!.x - flare!.flareCenterX!, flare!.y - flare!.flareCenterY!)).toBeCloseTo(32, 8);
+
+    const left = createTestState('bill');
+    left.player.subWeapon = 'flare_gun';
+    left.player.facing = -1;
+    left.player.aimX = -1;
+    handlePlayerCombat(left, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+    const leftFlare = left.projectiles.find((projectile) => projectile.kind === 'bill_flare');
+    expect(leftFlare?.flareAngle).toBeCloseTo(-Math.PI / 2, 8);
+    expect(leftFlare?.flareRotationDirection).toBe(-1);
+  });
+
   it('limits flare pairs to three visible orbiting flares until center entities are modeled', () => {
     const state = createTestState('bill');
     state.player.subWeapon = 'flare_gun';

@@ -680,6 +680,11 @@ export interface ProjectileEntity {
   laserAppearY?: number;
   /** Bill spread projectile's Flash scaleX/scaleY growth, capped at 1.6. */
   spreadScale?: number;
+  /** Bill flare's invisible linear center and visible orbit phase. */
+  flareCenterX?: number;
+  flareCenterY?: number;
+  flareAngle?: number;
+  flareRotationDirection?: -1 | 1;
 }
 
 export interface PickupEntity {
