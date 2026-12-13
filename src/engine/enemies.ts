@@ -144,7 +144,6 @@ const STOMP_BASE_SCORE: Partial<Record<EnemyEntity['kind'], number>> = {
   cheep_flying: 200,
   hammer_bro: 1000,
   hammer_bro_chase: 1000,
-  cheep_flying: 200,
   lakitu: 800,
   parakoopa_green: 400,
   parakoopa_green_horiz: 400,
