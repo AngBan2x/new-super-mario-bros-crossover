@@ -577,7 +577,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
         // Enemy.stompable is independent from Character.canStomp / the
         // everyoneCanStomp cheat. These original classes explicitly disable
         // stomping (or are non-flying Cheeps); Bloopa is stompable only on land.
-        const stompImmune =
+        const enemyCannotBeStomped =
           en.kind === 'fly' ||
           en.kind === 'crab' ||
           en.kind === 'spiketop' ||
@@ -592,6 +592,17 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
           en.kind === 'cheep_fast' ||
           en.kind.startsWith('piranha') ||
           (en.kind === 'blooper' && state.areaType === 'water');
+        // Character.canStomp defaults to false; Mario/Luigi set it true.
+        // everyoneCanStomp overrides that character flag, but not an
+        // enemy's own stompable=false or the underwater restriction.
+        const characterCanStomp =
+          p.type === 'mario' ||
+          p.type === 'luigi' ||
+          state.activeCheats?.everyoneCanStomp === true;
+        const cannotStompUnderwater =
+          (p.type === 'mario' || p.type === 'luigi' || p.type === 'sophia') &&
+          state.areaType === 'water';
+        const stompImmune = enemyCannotBeStomped || !characterCanStomp || cannotStompUnderwater;
 
         if (playerFalling && playerAbove) {
           if (stompImmune) {
