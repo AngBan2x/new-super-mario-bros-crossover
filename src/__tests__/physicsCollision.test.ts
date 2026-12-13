@@ -1899,7 +1899,10 @@ describe('SWF hRect hitboxes & collision physics', () => {
       const enemy = makeEnemy(kind, 10 * TILE_SIZE, 14 * TILE_SIZE);
       state.enemies.push(enemy);
       state.player.x = enemy.x;
-      state.player.y = enemy.y - enemy.height + 10;
+      enemy.animTimer = 0;
+      state.player.y = kind === 'lakitu'
+        ? 84 - enemy.height + 10
+        : enemy.y - enemy.height + 10;
       state.player.vy = 180;
       state.player.onGround = false;
 
@@ -1932,6 +1935,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
       const enemy = makeEnemy(kind, 10 * TILE_SIZE, 14 * TILE_SIZE);
       state.enemies.push(enemy);
       state.player.x = enemy.x;
+      enemy.animTimer = 0;
       state.player.y = enemy.y - enemy.height + 10;
       state.player.vy = 180;
       state.player.onGround = false;
