@@ -624,6 +624,8 @@ export interface EnemyEntity {
   angry?: boolean;
   /** Consecutive enemy defeats credited to this kicked Koopa shell. */
   shellEnemyHits?: number;
+  /** Source Enemy.die() entities persist until they leave the viewport. */
+  deathOffscreen?: boolean;
   shellSpeed: number;
   shootTimer: number;
   jumpTimer: number;
