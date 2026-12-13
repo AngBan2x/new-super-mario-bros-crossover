@@ -620,6 +620,8 @@ export interface EnemyEntity {
   gravity?: number;
   /** Crab enters its faster angry state after a block bounce. */
   angry?: boolean;
+  /** Consecutive enemy defeats credited to this kicked Koopa shell. */
+  shellEnemyHits?: number;
   shellSpeed: number;
   shootTimer: number;
   jumpTimer: number;
