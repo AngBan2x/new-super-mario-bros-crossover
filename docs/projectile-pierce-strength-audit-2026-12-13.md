@@ -139,3 +139,57 @@ A shared base-death path now handles direct star/shell/stomp defeats and ordinar
 The invincibility-cheat separation, direct star/shell defeats, source star/shell scoring, stomp score ladder, Bullet Bill/Hammer Bro stomp overrides, and non-stompable Fly/Crab/SpikeTop cases are implemented with regression coverage. GitHub Actions CI passed for commit `665e408dd32b547140dc009ffd0bc2137a05de18` (run `49125512459`): 557 unit tests passed, 4 were skipped, type-check and production build succeeded, and both Playwright browser smoke tests passed. The browser suite verifies boot and the new-game/pre-level start flow; it does not compare combat/physics against the original. Manual gameplay validation remains pending while the Windows host is offline.
 
 The uploaded ZIP archives do not contain the original AS3 class files, but the public source repository and pinned revision above provide the reference used for this audit. The direct-defeat helper still does not reproduce every `Enemy.die()` cleanup/stat/drop side effect. Enemy kinds not yet mapped from source are deliberately non-stompable until explicitly audited; no generic stomp damage fallback remains. No AS3 source was modified. This document records verified source findings and pending implementation work; it does not claim full armor-system, death-lifecycle, stomp, or global 1:1 parity.
+
+## Source audit: complete `Enemy.die()` statistics and random drops
+
+The original v3.1.21 source is available in the public [JayPavlina/super-mario-bros-crossover repository](https://github.com/JayPavlina/super-mario-bros-crossover), whose README identifies it as the final Flash source release. The following source files were fetched from repository revision `83974eb7b3d554b9c8c5da07f64bfd608f3f65fc` (read-only):
+
+- `src/com/smbc/enemies/Enemy.as` (blob `a29a26c4c4b798b475e22fd9107baa920dc7e1f5`)
+- `src/com/smbc/data/RandomDropGenerator.as` (blob `cf47c2d36400c0eeea28fb20b2c4a2cd8bf7ae18`)
+- `src/com/smbc/data/ScoreValue.as` (blob `5ad812048e0e8656b85a4b24cb3cd3acc26801f0`)
+- `src/com/smbc/managers/StatManager.as` (blob `3ad86ff1c750f41c958ae055fdae990739aa2913`)
+- `src/com/smbc/graphics/StarBurst.as` (blob `f1206b5f51d60b805843b79ef4a0525ad2ce330a`)
+- `src/com/smbc/enemies/KoopaGreen.as` (blob `df99f472e70473080ed7379c1a11f9d870190069`)
+
+### Exact base death responsibilities
+
+`Enemy.die(dmgSrc)` first returns if already in `ST_DIE`. Otherwise it:
+
+1. Increments `StatManager.numArmoredEnemiesDefeated` when the enemy currently has `PR_PIERCE_PAS`.
+2. Removes all status properties, status effects, and hit-testable items.
+3. Increments `numEnemiesDefeated` except when the active level is `TitleLevel.instance`.
+4. Unregisters the enemy from the level's color-object collection.
+5. Calls `RandomDropGenerator.checkDropItem(player.charNameCaps, this)` when `dropsItems` is true. The base `Enemy` value is true; per-class overrides still need a complete scan.
+6. Selects a damage-source-specific visual only when `forceDefaultDeath` is false and a recognized `dmgSrc` is supplied. Direct star/shell/stomp calls have no damage source and therefore use the base death path.
+7. Stops timers and animation, clears stun/color state, enters `ST_DIE`, sets `stopHit`, enables gravity, sets the vertical flip, and applies the source death impulse. In water horizontal velocity is zero; otherwise it is +/-100 according to the player's position. Vertical velocity is -200 and the enemy's y position is shifted by its height.
+
+### Exact random-drop algorithm
+
+`RandomDropGenerator.checkDropItem(type, source)` is not a universal fixed 25% Sophia-ammo drop:
+
+- Bass is mapped to Mega Man's drop table.
+- The chance is `player.dropRate + GameSettings.itemDropRate.dropRateOffset`.
+- Brick sources modify the chance: empty bricks multiply by 0.25; item/coin blocks multiply by 0.5.
+- Debug `ALWAYS_DROP_ITEMS` forces the chance to 1.
+- A first random roll decides whether anything drops. Character Select and Title Level are excluded.
+- A second random roll selects an entry from the active character's `dropArr`.
+- The selected pickup class is resolved from the current character number, then `Pickup.appearFromObject(source)` places it relative to the defeated enemy or source object.
+
+The character's `dropArr` is dynamic and depends on the active character/upgrades and `classicMode`. For example, Link switches between bomb, arrow, or combined tables; Samus may have no missile drops in classic mode without the missile upgrade; Sophia uses standard missile, homing missile, or a weighted combined table. This is why a generic fixed pickup list would be incorrect.
+
+### Port gap confirmed by current code
+
+The current port's `EnemyEntity` has no source-backed `dropsItems` flag. `GameState` has no corresponding enemy-defeat / armored-enemy-defeat statistics. The only enemy-death drop helper is `src/engine/sophiaDrops.ts`, which handles Sophia ammunition with a fixed default chance of 0.25 and simplified type selection. There is no equivalent general character-specific `dropArr` / `PickupInfo.getPickupClass()` pipeline for Mario, Luigi, Link, Mega Man/Bass, Samus, Simon, Bill, or Ryu.
+
+Therefore, the earlier phrase "full source-side status/color-object cleanup" must not be read as claiming that statistics and generic random drops are implemented. The direct-death helper currently clears only the status timers represented by `EnemyEntity`; it does not yet reproduce the original statistics, generic random-drop selection, or all source cleanup side effects.
+
+### Next implementation boundary
+
+Do not add speculative random drops or increment counters on every death without first mapping:
+- each supported character's `dropRate`, static `dropArr` declarations, and runtime `updDrops()` transitions;
+- the `ItemDropRate.dropRateOffset` values;
+- all enemy subclasses that set `dropsItems = false` or otherwise alter the death path;
+- pickup class/type mapping and `appearFromObject()` positioning;
+- the exact statistic reset/persistence boundaries in `StatManager`.
+
+Implement the source-backed statistics and the generic drop pipeline as separate, testable changes. Until then, generic enemy drops and defeat-stat parity remain explicitly incomplete. No original AS3 file was modified.
