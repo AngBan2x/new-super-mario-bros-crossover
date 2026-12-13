@@ -33,7 +33,7 @@
 Orden acordado el 2026-12-09 (cada una deja el juego jugable, con pruebas y entrada en el log):
 
 - [x] **4A. Base `Enemy` y Goomba (hecho 2026-12-10, pendiente de prueba en Brave).** `core/enemies.ts` (fisica, activacion por camara, choque entre enemigos, muerte voltea), pisoton/dano/racha de puntos en `Game`, bolas de fuego que matan, golpe desde abajo, vista (`ActorsView`) y `StarBurst`. Pruebas `tests/enemies.ts`.
-- [ ] **4B. Koopa verde y rojo** (caparazon, patada, cadena de puntos, versiones aladas, el rojo no cae de los bordes).
+- [x] **4B. Koopa verde y rojo (hecho 2026-12-13, pendiente de prueba en Brave)** (caparazon, patada, cadena de puntos, versiones aladas, el rojo no cae de los bordes). Ver seccion 6.
 - [ ] **4C. Piranha, Beetle, barras de fuego y podoboo.**
 - [ ] **4D. Acuaticos y voladores:** Cheep (lento, rapido, saltarin con su spawner), Blooper, Lakitu + Spiney.
 - [ ] **4E. Hammer Bro, canones y Bill Blaster/Bullet Bill** (3H.2).
@@ -52,3 +52,15 @@ Orden acordado el 2026-12-09 (cada una deja el juego jugable, con pruebas y entr
 - Muerte volteada: `scaleY = -1; ny -= height` (ver L2 del log).
 - Animacion de caminar: 2 frames, contador propio por enemigo con el temporizador ANIM_SLOW (periodo real 133 ms, ver L3), solo en pantalla (ver L1).
 - Los enemigos a menos de 6 tiles del punto medio se eliminan al reaparecer ahi; la misma limpieza al salir de una tuberia (`leavePiranhas`) queda para 4C.
+
+## 6. Notas de implementacion de 4B (Koopa)
+- **Archivos:** `core/koopas.ts` (clase `Koopa`), `core/enemyFactory.ts` (`makeEnemy`; evita el ciclo `enemies` <-> `koopas`), cambios en `core/enemies.ts` (ganchos `preMove`, `onWallHit`, `hitEnemy`, `onMarioContact`, `harmless`, `bodyHeight`, `live`). Pruebas `tests/koopas.ts`.
+- **Estados:** `walk`, `fly` (alado), `shell` (quieto), `kicked` (girando). Caja 28x28 (la caja `hit2` de la cabeza no daña ni se pisa para Mario). Salud 600 (900 alado); fuego (1000) siempre mata y muestra el caparazon volteado.
+- **Pisoton:** caminando -> caparazon (+100 con racha); alado -> pierde alas, camina hacia Mario si esta en el aire, **`red = false`** (el sprite sigue rojo pero ya no evita bordes) y vale 400 aunque ya camine (los valores no se reinician); pisar un caparazon en movimiento lo detiene.
+- **Caparazon quieto:** `SHELL_TMR_1` 3800 ms -> aparecen las patas (parpadeo con el timer VERY_SLOW) -> `SHELL_TMR_2` 900 ms (ventana de bonus) -> `SHELL_TMR_3` 250 ms -> camina. Los temporizadores se pausan fuera de pantalla (`LevObj.removedLsr` -> `stopTimers`), aqui solo corren mientras esta activo. Los retardos pasan por `timerPeriod` (ver L3).
+- **Patada:** al tocarlo (cualquier lado, sin dano para Mario); 360 px/s en suelo, 190 en aire, lejos de Mario; 250 ms sin dano ni pisoton despues; puntos 400 (sin racha), 500 (racha de pisotones > 0 o patas fuera) o 1000 (ultimos 250 ms). Rebota en paredes con `StarBurst`, rompe ladrillos (bloques de item rebotan) y mata todo enemigo que toca: 500, 800, 1000, 2000, 4000, 5000, 8000 y luego vida.
+- **Rojo:** sondea el suelo 2 px por delante del centro (`HitTester.checkNextTile`) y da la vuelta al borde; el verde cae y, al aterrizar, se vuelve hacia Mario.
+- **Alados:** verde salta (vy -400 en cada aterrizaje, ~61 px); "horizontal" oscila +-85 px en x (1.5 rad/s) y barre +-16 px en y; rojo oscila +-85 px en y. Los dos guionados ignoran el terreno (flotan en espacio abierto).
+- **Golpe desde abajo:** no muere: sale despedido como caparazon (vy -350, gravedad 1500, vx +-65 alejandose del bloque).
+- **Animacion:** todas (caminar, alas, giro) usan el temporizador compartido lento (periodo real 133 ms, ver L3), con contador por objeto como el Goomba.
+- **Pendiente:** paletas por tema y azul (4I), sonidos, y colisiones con el terreno de los alados guionados.

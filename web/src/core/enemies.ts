@@ -58,7 +58,7 @@ export function awardScore(world: World, points: number, x: number, y: number): 
 /** Stomp streak bookkeeping kept by the game (Character.numContStomps / stompedEnemyThisCycle). */
 export interface StompState { streak: number; thisCycle: boolean }
 
-export type EnemyState = 'walk' | 'squashed' | 'die';
+export type EnemyState = 'walk' | 'squashed' | 'die' | 'fly' | 'shell' | 'kicked';
 
 export abstract class Enemy extends ActorBase {
   readonly type = 'enemy';
@@ -97,7 +97,16 @@ export abstract class Enemy extends ActorBase {
   }
 
   get box(): Box { return { top: this.y - this.h, bot: this.y, lft: this.x - this.halfW, rht: this.x + this.halfW }; }
-  get alive(): boolean { return this.state === 'walk'; }
+  /** Still part of the fight (not dead, not a squashed Goomba): can hit and be hit. */
+  get live(): boolean { return this.state !== 'die' && this.state !== 'squashed'; }
+  /** Touching Mario hurts neither of them (a resting shell, or a shell just kicked). */
+  get harmless(): boolean { return false; }
+  /** Height of the clip's current frame (DisplayObject.height: used by `dosBot` and the flip in `die`). */
+  protected bodyHeight(): number { return BODY_HEIGHT; }
+  /** Enemy.destroyOffScreen: removed when it leaves the area where objects are updated. */
+  protected destroyOffScreen = false;
+  /** Number of frames of the cycle driven by the animation timer. */
+  protected animCycle(): number { return this.walkFrames; }
 
   protected updDirection(): void { if (this.vx > 0) this.facing = 1; else if (this.vx < 0) this.facing = -1; }
 
@@ -109,31 +118,42 @@ export abstract class Enemy extends ActorBase {
       if (!this.active) { this.removed = true; return; } // destroyOffScreen
       this.vy += this.gravity * dt;
       this.x += this.vx * dt; this.y += this.vy * dt;
-      if (this.y - BODY_HEIGHT > world.area.rows * TILE) this.removed = true; // dosBot
+      if (this.y - this.bodyHeight() > world.area.rows * TILE) this.removed = true; // dosBot
       return;
     }
-    if (!this.active) return;
+    if (!this.active) { if (this.destroyOffScreen) this.removed = true; return; }
     this.last = this.box;
-    this.tickAnim(world, this.animDelay, this.walkFrames);
+    this.tickAnim(world, this.animDelay, this.animCycle());
+    this.preMove(dt, world);
     this.walk(dt, world);
-    if (this.y - BODY_HEIGHT > world.area.rows * TILE) this.removed = true; // dosBot
+    if (this.y - this.bodyHeight() > world.area.rows * TILE) this.removed = true; // dosBot
   }
 
+  /** Per-class logic that runs before the physics step (AnimatedObject.updateStats: timers, checkState). */
+  protected preMove(_dt: number, _world: World): void { /* none for the Goomba */ }
+  /** Called when a wall stopped the walk (`side` = where the wall is). Enemy.groundOnSide is already applied. */
+  protected onWallHit(_world: World, _side: 'left' | 'right'): void { /* none */ }
+  /** Skip gravity (winged Koopas that hover). */
+  protected defyGrav = false;
+
   /** AnimatedObject.updateObj + Enemy.groundOnSide / groundAbove (same step as the mushroom). */
-  private walk(dt: number, world: World): void {
+  protected walk(dt: number, world: World): void {
     this.touchedWall = false;
     const pl = this.standingOn;
     if (pl && !pl.removed && world.platforms.includes(pl) && Math.abs(pl.top - this.y) <= 24 && this.vy >= 0) { this.x += pl.dx; this.y = pl.top; } else this.standingOn = null;
-    if (!this.onGround) this.vy += this.gravity * dt;
+    if (!this.onGround && !this.defyGrav) this.vy += this.gravity * dt;
     this.lastOnGround = this.onGround; this.onGround = false;
     if (this.vyMax !== null && this.vy > this.vyMax) this.vy = this.vyMax;
     const nx = this.x + this.vx * dt;
     if (this.solidIn(world, nx, this.y)) {
+      const side: 'left' | 'right' = this.vx > 0 ? 'right' : 'left';
       if (!this.touchedWall) {
         this.x = this.vx > 0 ? Math.floor((nx + this.halfW) / TILE) * TILE - this.halfW : (Math.floor((nx - this.halfW) / TILE) + 1) * TILE + this.halfW;
         this.vx = -this.vx;
       }
       this.touchedWall = true;
+      this.updDirection();
+      this.onWallHit(world, side);
     } else this.x = nx;
     this.updDirection();
     const prevY = this.y;
@@ -156,7 +176,7 @@ export abstract class Enemy extends ActorBase {
     this.y = ny;
   }
 
-  private solidIn(world: World, x: number, y: number): boolean {
+  protected solidIn(world: World, x: number, y: number): boolean {
     const c0 = Math.floor((x - this.halfW) / TILE), c1 = Math.floor((x + this.halfW - 1e-6) / TILE);
     const r0 = Math.floor((y - this.h) / TILE), r1 = Math.floor((y - 1e-6) / TILE);
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (world.solidAt(c, r)) return true;
@@ -169,14 +189,14 @@ export abstract class Enemy extends ActorBase {
     this.state = 'die'; this.stompable = false;
     this.vx = world.playerX > this.x ? -ENEMY_DIE_BOOST_X : ENEMY_DIE_BOOST_X;
     this.vy = -ENEMY_DIE_BOOST_Y;
-    this.y -= BODY_HEIGHT; // `scaleY = -1; ny -= height`: the flipped sprite hangs from its origin, so it ends up above where it stood
+    this.y -= this.bodyHeight(); // `scaleY = -1; ny -= height`: the flipped sprite hangs from its origin, so it ends up above where it stood
     this.onGround = false; this.standingOn = null;
     this.updDirection();
   }
 
   /** Enemy.takeDamage: health runs out -> attack score and death. */
   hitByFireball(world: World, fb: Fireball): void {
-    if (this.state !== 'walk') return;
+    if (!this.live) return;
     this.health -= FIREBALL_DAMAGE;
     if (this.health <= 0) {
       awardScore(world, this.scoreAttack, this.x, this.y - this.h - SCORE_POP_OFFSET_Y);
@@ -188,8 +208,13 @@ export abstract class Enemy extends ActorBase {
 
   /** Enemy.gBounceHit: the block it stands on was hit from below. */
   onBlockHit(world: World, block: LevelEntity): void {
-    if (this.state !== 'walk') return;
-    if (Math.abs(this.y - block.y) >= 1 || Math.abs(this.x - (block.x + TILE / 2)) >= TILE / 2 + this.halfW) return;
+    if (!this.live || !this.standsOn(block)) return;
+    this.bumpedFromBelow(world, block);
+  }
+  protected standsOn(block: LevelEntity): boolean {
+    return Math.abs(this.y - block.y) < 1 && Math.abs(this.x - (block.x + TILE / 2)) < TILE / 2 + this.halfW;
+  }
+  protected bumpedFromBelow(world: World, _block: LevelEntity): void {
     awardScore(world, this.scoreBelow, this.x, this.y - this.h - SCORE_POP_OFFSET_Y);
     world.add(new StarBurst(this.x, this.y)); // StarBurst.TYPE_BELOW (placed like TYPE_SHELL_KICK)
     this.die(world);
@@ -197,7 +222,7 @@ export abstract class Enemy extends ActorBase {
 
   /** Enemy.stomp (Mario already bounced): streak points, then the subclass reaction. */
   stomp(world: World, st: StompState): void {
-    if (!this.stompable || this.state !== 'walk') return;
+    if (!this.stompable || !this.live) return;
     const double = st.thisCycle && this.doubleStompable;
     st.streak++; st.thisCycle = true;
     awardScore(world, stompPoints(st.streak, this.scoreStomp, double), this.x, this.y - this.h - SCORE_POP_OFFSET_Y);
@@ -219,20 +244,23 @@ export abstract class Enemy extends ActorBase {
   private lastTick = -1;
 
   /** Enemy.hitEnemy: turns around when it was heading into the other one. */
-  protected hitSide(side: 'left' | 'right'): void {
+  protected hitEnemy(_world: World, o: Enemy, side: 'left' | 'right'): void {
+    if (!this.live || !o.live) return;
     if (side === 'left' && this.vx < 0) this.vx = -this.vx; else if (side === 'right' && this.vx > 0) this.vx = -this.vx;
     this.updDirection();
   }
   /** Enemy.shiftHit: pushed apart by half the penetration, then the same reaction. */
-  protected shiftHit(side: 'left' | 'right', pen: number): void {
+  protected shiftHit(world: World, o: Enemy, side: 'left' | 'right', pen: number): void {
     if (side === 'left') this.x += pen / 2 + 0.2; else this.x -= pen / 2 - 0.2;
-    this.hitSide(side);
+    this.hitEnemy(world, o, side);
   }
+  /** Enemy.hitCharacter (the part that is not the stomp): Mario touches this enemy. */
+  onMarioContact(_world: World, _m: MarioBody, _st: StompState): void { /* none for the Goomba */ }
 
   /** HitTester.checkLastHitPoints for two enemies (a = this): which side of the other each one hit. */
-  contactWith(o: Enemy): void {
+  contactWith(world: World, o: Enemy): void {
     const A = this.last, B = o.last, a = this.box, b = o.box;
-    if (!overlaps(a, b) || this.state !== 'walk' || o.state !== 'walk') return;
+    if (!overlaps(a, b) || !this.live || !o.live) return;
     const vertical = A.bot <= B.top || A.top >= B.bot;
     if (vertical) {
       const above = A.bot <= B.top;
@@ -242,11 +270,11 @@ export abstract class Enemy extends ActorBase {
       const xPen = above ? a.bot - b.top : b.bot - a.top;
       const yPen = left ? a.rht - b.lft : b.rht - a.lft;
       if (xPen <= yPen) return;
-      if (left) { this.hitSide('right'); o.hitSide('left'); } else { this.hitSide('left'); o.hitSide('right'); }
-    } else if (A.rht <= B.lft) { this.hitSide('right'); o.hitSide('left'); }
-    else if (A.lft >= B.rht) { this.hitSide('left'); o.hitSide('right'); }
-    else if (a.rht >= b.lft && a.lft <= b.lft) { const pen = a.rht - b.lft; this.shiftHit('right', pen); o.shiftHit('left', pen); }
-    else if (a.lft <= b.rht && a.rht >= b.rht) { const pen = b.rht - a.lft; this.shiftHit('left', pen); o.shiftHit('right', pen); }
+      if (left) { this.hitEnemy(world, o, 'right'); o.hitEnemy(world, this, 'left'); } else { this.hitEnemy(world, o, 'left'); o.hitEnemy(world, this, 'right'); }
+    } else if (A.rht <= B.lft) { this.hitEnemy(world, o, 'right'); o.hitEnemy(world, this, 'left'); }
+    else if (A.lft >= B.rht) { this.hitEnemy(world, o, 'left'); o.hitEnemy(world, this, 'right'); }
+    else if (a.rht >= b.lft && a.lft <= b.lft) { const pen = a.rht - b.lft; this.shiftHit(world, o, 'right', pen); o.shiftHit(world, this, 'left', pen); }
+    else if (a.lft <= b.rht && a.rht >= b.rht) { const pen = b.rht - a.lft; this.shiftHit(world, o, 'left', pen); o.shiftHit(world, this, 'right', pen); }
   }
 }
 
@@ -264,12 +292,6 @@ export class Goomba extends Enemy {
   protected onStomped(): void { this.state = 'squashed'; this.squashLeft = GOOMBA_SQUASH_TIME; this.vx = 0; this.vy = 0; }
 }
 
-/** Level.as: the enemy object a cell stands for (null = not ported yet). */
-export function makeEnemy(cell: LevelEntity): Enemy | null {
-  if (cell.name.startsWith('enemyGoomba')) return new Goomba(cell);
-  return null;
-}
-
 /** What `Mario` offers to the contact checks. */
 export interface MarioBody {
   x: number; y: number; hitW: number; hitH: number; onGround: boolean;
@@ -278,7 +300,7 @@ export interface MarioBody {
 
 /** Mario against one enemy (HitTester + Character.hitEnemy): stomp and bounce, or damage. `last` = Mario's box at the start of the step. */
 export function marioVsEnemy(world: World, m: MarioBody, last: Box, e: Enemy, st: StompState): void {
-  if (e.state !== 'walk' || !e.active) return;
+  if (!e.live || !e.active) return;
   const mb: Box = { top: m.y - m.hitH, bot: m.y, lft: m.x - m.hitW / 2, rht: m.x + m.hitW / 2 };
   if (!overlaps(mb, e.box)) return;
   const L = e.last;
@@ -287,6 +309,8 @@ export function marioVsEnemy(world: World, m: MarioBody, last: Box, e: Enemy, st
   else if (last.top >= L.bot) stomp = false; // was below
   else if (last.rht <= L.lft || last.lft >= L.rht) { const dy = mb.bot - e.box.top; stomp = !m.onGround && dy >= 0 && dy <= STOMP_PADDING; } // beside it
   else stomp = false; // already inside last time
+  e.onMarioContact(world, m, st); // a resting shell is kicked first, so the check below already sees it as harmless
+  if (e.harmless) return;
   if (stomp && e.stompable) { m.bounce(e.box.top); e.stomp(world, st); } else m.hit();
 }
 
@@ -297,9 +321,9 @@ export function stepContacts(world: World, m: MarioBody, last: Box, st: StompSta
   if (!enemies.length) return;
   for (const a of world.actors) {
     if (!(a instanceof Fireball) || a.removed || a.exploding) continue;
-    for (const e of enemies) if (e.alive && e.active && overlaps(a.box, e.box)) { e.hitByFireball(world, a); break; }
+    for (const e of enemies) if (e.live && e.active && overlaps(a.box, e.box)) { e.hitByFireball(world, a); break; }
   }
   if (marioActive) for (const e of enemies) marioVsEnemy(world, m, last, e, st);
-  const live = enemies.filter((e) => e.alive && e.active);
-  for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) live[i]!.contactWith(live[j]!);
+  const live = enemies.filter((e) => e.live && e.active);
+  for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) live[i]!.contactWith(world, live[j]!);
 }

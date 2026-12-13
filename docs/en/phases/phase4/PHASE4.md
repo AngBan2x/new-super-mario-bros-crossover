@@ -33,7 +33,7 @@
 Order agreed on 2026-12-09 (each leaves the game playable, with tests and a log entry):
 
 - [x] **4A. `Enemy` base and Goomba (done 2026-12-10, pending test in Brave).** `core/enemies.ts` (physics, camera activation, enemy-enemy contact, flipped death), stomp/damage/streak scoring in `Game`, fireballs that kill, hit from below, view (`ActorsView`) and `StarBurst`. Tests `tests/enemies.ts`.
-- [ ] **4B. Green and red Koopa** (shell, kick, point chain, winged versions, the red one does not walk off ledges).
+- [x] **4B. Green and red Koopa (done 2026-12-13, pending Brave test)** (shell, kick, point chain, winged versions, red does not walk off ledges). See section 6.
 - [ ] **4C. Piranha, Beetle, fire bars and podoboo.**
 - [ ] **4D. Aquatic and flying:** Cheep (slow, fast, flying with its spawner), Blooper, Lakitu + Spiney.
 - [ ] **4E. Hammer Bro, cannons and Bill Blaster/Bullet Bill** (3H.2).
@@ -52,3 +52,15 @@ Order agreed on 2026-12-09 (each leaves the game playable, with tests and a log 
 - Flipped death: `scaleY = -1; ny -= height` (see log L2).
 - Walk animation: 2 frames, per-enemy counter on the ANIM_SLOW timer (real period 133 ms, see L3), on screen only (see L1).
 - Enemies near the halfway spawn (6 tiles) are removed on respawn there; the same removal after leaving a pipe (`leavePiranhas`) is pending for 4C.
+
+## 6. Implementation notes for 4B (Koopa)
+- **Files:** `core/koopas.ts` (`Koopa` class), `core/enemyFactory.ts` (`makeEnemy`; avoids an `enemies` <-> `koopas` import cycle), changes in `core/enemies.ts` (hooks `preMove`, `onWallHit`, `hitEnemy`, `onMarioContact`, `harmless`, `bodyHeight`, `live`). Tests `tests/koopas.ts`.
+- **States:** `walk`, `fly` (winged), `shell` (still), `kicked` (spinning). 28x28 box (the head box `hit2` neither hurts nor can be stomped by Mario). Health 600 (900 winged); fire (1000) always kills and shows the flipped shell.
+- **Stomp:** walking -> shell (+100 with streak); winged -> loses its wings, walks towards Mario if airborne, **`red = false`** (the sprite stays red but it no longer avoids ledges) and is worth 400 even once walking (values are not reset); stomping a moving shell stops it.
+- **Resting shell:** `SHELL_TMR_1` 3800 ms -> legs appear (flicker on the VERY_SLOW timer) -> `SHELL_TMR_2` 900 ms (bonus window) -> `SHELL_TMR_3` 250 ms -> walks. Timers pause off screen (`LevObj.removedLsr` -> `stopTimers`); here they only run while active. Delays go through `timerPeriod` (see L3).
+- **Kick:** on touch (any side, Mario is not hurt); 360 px/s on the ground, 190 in the air, away from Mario; 250 ms of no damage / no stomp afterwards; points 400 (no streak), 500 (stomp streak > 0 or legs out) or 1000 (last 250 ms). Bounces off walls with a `StarBurst`, breaks bricks (item blocks bounce) and kills every enemy it touches: 500, 800, 1000, 2000, 4000, 5000, 8000, then a life.
+- **Red:** probes the ground 2 px ahead of its centre (`HitTester.checkNextTile`) and turns at ledges; green falls and, on landing, turns towards Mario.
+- **Winged:** green jumps (vy -400 on every landing, ~61 px); "horizontal" swings +-85 px in x (1.5 rad/s) and sweeps +-16 px in y; red swings +-85 px in y. The two scripted ones ignore terrain (they hover in open air).
+- **Bump from below:** it does not die: it is thrown up as a shell (vy -350, gravity 1500, vx +-65 away from the block).
+- **Animation:** all of it (walk, wings, spin) uses the shared slow timer (real period 133 ms, see L3), with a per-object counter like the Goomba.
+- **Pending:** palettes per theme and blue (4I), sounds, and terrain collisions for the scripted flyers.
