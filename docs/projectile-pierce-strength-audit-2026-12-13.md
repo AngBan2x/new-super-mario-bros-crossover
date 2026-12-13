@@ -102,7 +102,7 @@ The generic port stomp fallback must not be interpreted as an armor-piercing att
 
 Evidence is read-only original source: src/com/smbc/enemies/Goomba.as (stomp), KoopaGreen.as (stomp), Beetle.as (inherits KoopaGreen), BulletBill.as (stomp), HammerBro.as (stomp), Fly.as (setStats), Crab.as (setStats/stomp), and SpikeTop.as (setStats/stomp). The port currently handles Goomba and Koopa/Beetle states explicitly, but its generic fallback still uses damageEnemy(..., ['pierce_armor']). That fallback is incorrect for at least BulletBill and HammerBro and should be replaced with explicit source-equivalent stomp outcomes after a focused implementation and regression tests.
 
-Star-contact scope also needs care: Enemy.hitCharacter() checks char.starPwr and calls die() directly, regardless of enemy armor resistance. The port currently combines p.starTimer > 0 with state.activeCheats.invincible in one branch; the original source evidence cited here only establishes the star-power behavior, not that the separate invincibility cheat must share every star effect, score and animation. Keep those behaviors distinct until the cheat's source path is inspected.
+Star-contact scope also needs care: Enemy.hitCharacter() checks char.starPwr and calls die() directly, regardless of enemy armor resistance. The original invincibility cheat is separate: Cheats.as stores its own invincible flag, and Character.as initializes takeNoDamage/neverTakeDamage from Cheats.invincible and checks takeNoDamage before applying contact damage. It does not set starPwr or instruct Enemy.hitCharacter() to kill enemies. The port's combined p.starTimer/invincible branch was therefore incorrect; the implementation now reserves contact defeat for starTimer and suppresses player damage for the invincibility cheat while preserving stomp and shell interactions.
 
 Likewise, KoopaGreen.hitEnemy() in ST_KICKED state calls enemy.die() directly and awards its own escalating shell-hit combo points. The port's current shell collision calls damageEnemy(), which applies ordinary damage effects and per-enemy score; this is a semantic mismatch, not a missing numeric pierce strength.
 
@@ -110,9 +110,9 @@ Likewise, KoopaGreen.hitEnemy() in ST_KICKED state calls enemy.die() directly an
 
 1. Replace the shell-vs-enemy and star-contact uses of damageEnemy() with source-equivalent direct-defeat paths. Preserve the original scoring/effect differences: star contact awards the enemy's star score; a kicked shell awards the shell's escalating combo score rather than ordinary per-enemy hit score.
 2. Replace the generic stomp fallback with enemy-specific outcomes. The confirmed mismatches include BulletBill and HammerBro direct defeat; keep Fly, Crab and SpikeTop non-stompable, and preserve Goomba/Koopa/Beetle behavior.
-3. Separate star-power contact from the invincibility cheat until the cheat's original implementation has been inspected and matched.
+3. Add regression coverage for the corrected invincibility-cheat contact behavior and verify the exact stomp/shell interaction matrix in browser gameplay.
 4. Map remaining original attack classes not yet represented directly in the port, especially Ryu Fire Dragon Ball and the separate Mario/Luigi thrown hammer.
 5. Remove the legacy explosive/pierce_armor fallback only after every remaining direct damage caller has a source-backed numeric strength or an explicit non-piercing/direct-defeat semantic.
-6. Complete gameplay/browser comparison against the original for each affected weapon, stomp and resistance matchup; automated tests alone do not establish 1:1 parity.
+6. Complete gameplay/browser comparison against the original for each affected weapon, stomp, star-power and resistance matchup; automated tests alone do not establish 1:1 parity.
 
-No AS3 source was modified. This document records source findings and pending implementation work; it does not claim full armor-system or stomp parity.
+The invincibility-cheat separation is implemented in src/engine/enemies.ts with a regression test in src/__tests__/physicsCollision.test.ts; the test has not yet been executed against this commit because the local runtime is unavailable. No AS3 source was modified. This document records source findings and pending implementation work; it does not claim full armor-system or stomp parity.
