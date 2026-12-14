@@ -195,10 +195,12 @@ export class GmeMusicEngine {
   }
 
   pause(slot: MusicSlot): void {
+    if (!this.loadedSlots.has(slot)) return;
     this.post({ type: 'pause', slot });
   }
 
   resume(slot: MusicSlot): void {
+    if (!this.loadedSlots.has(slot)) return;
     this.post({ type: 'resume', slot });
   }
 

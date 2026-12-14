@@ -132,3 +132,26 @@ describe('GME music resource cache', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+
+describe('GME slot playback controls', () => {
+  it('does not send pause or resume commands to slots without a loaded bank', () => {
+    const sent: Message[] = [];
+    const engine = Object.create(GmeMusicEngine.prototype) as GmeMusicEngine;
+    Object.assign(engine, {
+      worker: { postMessage: (message: Message) => sent.push(message) },
+      disposed: false,
+      loadedSlots: new Map([['primary', { url: '/music/test.nsf', tracks: 1 }]]),
+    });
+
+    engine.pause('secondary');
+    engine.resume('secondary');
+    engine.pause('primary');
+    engine.resume('primary');
+
+    expect(sent).toEqual([
+      { type: 'pause', slot: 'primary' },
+      { type: 'resume', slot: 'primary' },
+    ]);
+  });
+});

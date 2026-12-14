@@ -58,7 +58,17 @@ test('100-second warning waits for the original cue to end before starting hurry
     const originalPostMessage = Worker.prototype.postMessage;
     Worker.prototype.postMessage = function (message: unknown, ...transfer: Transferable[]) {
       const data = message as { type?: string; slot?: string; track?: number };
-      if (data?.type === 'start') events.push(`start:${data.slot}:${data.track}`);
+      if (['start', 'pause', 'resume', 'seek', 'stop'].includes(data?.type ?? '')) {
+        events.push(`${data.type}:${data.slot}${data.track === undefined ? '' : `:${data.track}`}`);
+      }
+      if (data?.type === 'start' && data.track === 8) {
+        window.setTimeout(() => {
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true }));
+          window.setTimeout(() => {
+            window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', code: 'Enter', bubbles: true }));
+          }, 100);
+        }, 0);
+      }
       return originalPostMessage.call(this, message, ...transfer);
     };
 
@@ -69,8 +79,9 @@ test('100-second warning waits for the original cue to end before starting hurry
         construct(target, args) {
           const worker = Reflect.construct(target, args) as Worker;
           worker.addEventListener('message', (event: MessageEvent) => {
-            const data = event.data as { type?: string; slot?: string };
+            const data = event.data as { type?: string; slot?: string; error?: string };
             if (data?.type === 'track-ended') events.push(`ended:${data.slot}`);
+            if (data?.type === 'error') events.push(`error:${data.error ?? 'unknown'}`);
           });
           return worker;
         },
@@ -79,7 +90,7 @@ test('100-second warning waits for the original cue to end before starting hurry
   });
 
   page.setDefaultTimeout(45_000);
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByText(/Click screen or press any key to begin/i).click();
   await page.getByRole('button', { name: /New Game/ }).click();
@@ -94,18 +105,31 @@ test('100-second warning waits for the original cue to end before starting hurry
   const events = () => page.evaluate(() =>
     (window as Window & { __smbcTrackEvents?: string[] }).__smbcTrackEvents ?? []
   );
-  await expect.poll(async () => events(), { timeout: 75_000 }).toContain('start:primary:8');
-  await expect.poll(async () => events(), { timeout: 75_000 }).toContain('ended:primary');
+  await expect.poll(async () => events(), { timeout: 130_000 }).toContain('start:primary:8');
+
+  await expect.poll(async () => events()).toContain('pause:primary');
+  await page.waitForTimeout(1_000);
+  expect(await events()).not.toContain('ended:primary');
+
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => events()).toContain('resume:primary');
+  await expect.poll(async () => events(), { timeout: 130_000 }).toContain('ended:primary');
 
   const sequence = await events();
   const warningStart = sequence.indexOf('start:primary:8');
-  const warningEnd = sequence.indexOf('ended:primary', warningStart + 1);
+  const pause = sequence.indexOf('pause:primary', warningStart + 1);
+  const resume = sequence.indexOf('resume:primary', pause + 1);
+  const warningEnd = sequence.indexOf('ended:primary', resume + 1);
   const hurryStart = sequence.findIndex((event, index) =>
     index > warningEnd && event.startsWith('start:primary:')
   );
 
   expect(warningStart).toBeGreaterThanOrEqual(0);
-  expect(warningEnd).toBeGreaterThan(warningStart);
+  expect(pause).toBeGreaterThan(warningStart);
+  expect(resume).toBeGreaterThan(pause);
+  expect(warningEnd).toBeGreaterThan(resume);
   expect(hurryStart).toBeGreaterThan(warningEnd);
+  expect(sequence.filter((event) => event === 'start:primary:8')).toHaveLength(1);
+  expect(sequence.some((event) => event.startsWith('error:'))).toBe(false);
   expect(sequence[hurryStart]).not.toBe('start:primary:8');
 });
