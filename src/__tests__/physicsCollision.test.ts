@@ -1014,6 +1014,71 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(state.player.linkArrowAmmo).toBe(10);
   });
 
+  it('initializes Samus, Simon and Ryu from their original ammo tables', () => {
+    const samus = createHeroEntity('samus', 0, 0, 0);
+    const simon = createHeroEntity('simon', 0, 0, 0);
+    const ryu = createHeroEntity('ryu', 0, 0, 0);
+    expect([samus.samusMissileAmmo, samus.samusMissileAmmoMax]).toEqual([8, 40]);
+    expect([simon.simonHearts, simon.simonHeartsMax]).toEqual([15, 99]);
+    expect([ryu.ryuNinjitsuAmmo, ryu.ryuNinjitsuAmmoMax]).toEqual([50, 99]);
+
+    expect(createHeroEntity('simon', 0, 0, 0, undefined, 'classic').simonHearts).toBe(10);
+    expect(createHeroEntity('ryu', 0, 0, 0, undefined, 'classic').ryuNinjitsuAmmo).toBe(25);
+  });
+
+  it('spends Samus missiles, Simon hearts and Ryu ninjitsu from independent source-backed reserves', () => {
+    const samus = createTestState('samus');
+    samus.player.subWeapon = 'missile';
+    handlePlayerCombat(samus, emptyInput({ run: true }), emptyInput(), 1 / 60);
+    expect(samus.projectiles.map(projectile => projectile.kind)).toEqual(['missile']);
+    expect(samus.player.samusMissileAmmo).toBe(7);
+
+    const simon = createTestState('simon');
+    simon.player.subWeapon = 'cross';
+    handlePlayerCombat(simon, emptyInput({ run: true }), emptyInput(), 1 / 60);
+    expect(simon.projectiles.map(projectile => projectile.kind)).toEqual(['simon_cross']);
+    expect(simon.player.simonHearts).toBe(13);
+    simon.player.attackCooldown = 0;
+    simon.player.subWeapon = 'stopwatch';
+    handlePlayerCombat(simon, emptyInput({ run: true }), emptyInput(), 1 / 60);
+    expect(simon.player.simonHearts).toBe(8);
+    expect(simon.stopwatchTimer).toBe(5.5);
+
+    const ryu = createTestState('ryu');
+    ryu.player.subWeapon = 'shuriken';
+    handlePlayerCombat(ryu, emptyInput({ run: true }), emptyInput(), 1 / 60);
+    expect(ryu.projectiles.map(projectile => projectile.kind)).toEqual(['shuriken']);
+    expect(ryu.player.ryuNinjitsuAmmo).toBe(47);
+    ryu.player.attackCooldown = 0;
+    ryu.player.subWeapon = 'windmill_shuriken';
+    handlePlayerCombat(ryu, emptyInput({ run: true }), emptyInput(), 1 / 60);
+    expect(ryu.player.ryuNinjitsuAmmo).toBe(42);
+    ryu.player.attackCooldown = 0;
+    ryu.player.subWeapon = 'fire_wheel';
+    handlePlayerCombat(ryu, emptyInput({ run: true }), emptyInput(), 1 / 60);
+    expect(ryu.projectiles.filter(projectile => projectile.kind === 'fire_wheel')).toHaveLength(3);
+    expect(ryu.player.ryuNinjitsuAmmo).toBe(37);
+  });
+
+  it('preserves typed character ammo reserves and capacities across level rebuilds', () => {
+    const samus = createHeroEntity('samus', 0, 0, 0);
+    samus.samusMissileAmmo = 17;
+    samus.samusMissileAmmoMax = 99;
+    const nextSamus = createHeroEntity('samus', 0, 0, 0, samus);
+    expect([nextSamus.samusMissileAmmo, nextSamus.samusMissileAmmoMax]).toEqual([17, 99]);
+
+    const simon = createHeroEntity('simon', 0, 0, 0);
+    simon.simonHearts = 42;
+    const nextSimon = createHeroEntity('simon', 0, 0, 0, simon);
+    expect(nextSimon.simonHearts).toBe(42);
+
+    const ryu = createHeroEntity('ryu', 0, 0, 0);
+    ryu.ryuNinjitsuAmmo = 88;
+    ryu.ryuNinjitsuAmmoMax = 200;
+    const nextRyu = createHeroEntity('ryu', 0, 0, 0, ryu);
+    expect([nextRyu.ryuNinjitsuAmmo, nextRyu.ryuNinjitsuAmmoMax]).toEqual([88, 200]);
+  });
+
   it('normalizes original UPG_ pickup identifiers from level XML', () => {
     const mario = createTestState('mario').player;
     const link = createTestState('link').player;

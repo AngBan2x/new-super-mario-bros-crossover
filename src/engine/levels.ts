@@ -53,7 +53,8 @@ export function createHeroEntity(
   skinNum: number,
   x: number,
   y: number,
-  prev?: Partial<HeroEntity>
+  prev?: Partial<HeroEntity>,
+  powerupMode: GameSettingsState['powerupMode'] = 'modern'
 ): HeroEntity {
   const meta = CHAR_META[charId];
   const powerTier = prev?.powerTier ?? 0;
@@ -124,11 +125,31 @@ export function createHeroEntity(
     linkBombAmmo: charId === 'link'
       ? prev?.type === 'link' ? prev.linkBombAmmo ?? 3 : 3
       : 0,
-    linkBombAmmoMax: charId === 'link' ? 20 : 0,
+    linkBombAmmoMax: charId === 'link'
+      ? prev?.type === 'link' ? prev.linkBombAmmoMax ?? 20 : 20
+      : 0,
     linkArrowAmmo: charId === 'link'
       ? prev?.type === 'link' ? prev.linkArrowAmmo ?? 10 : 10
       : 0,
-    linkArrowAmmoMax: charId === 'link' ? 20 : 0,
+    linkArrowAmmoMax: charId === 'link'
+      ? prev?.type === 'link' ? prev.linkArrowAmmoMax ?? 20 : 20
+      : 0,
+    samusMissileAmmo: charId === 'samus'
+      ? prev?.type === 'samus' ? prev.samusMissileAmmo ?? 8 : 8
+      : 0,
+    samusMissileAmmoMax: charId === 'samus'
+      ? prev?.type === 'samus' ? prev.samusMissileAmmoMax ?? 40 : 40
+      : 0,
+    simonHearts: charId === 'simon'
+      ? prev?.type === 'simon' ? prev.simonHearts ?? (powerupMode === 'classic' ? 10 : 15) : powerupMode === 'classic' ? 10 : 15
+      : 0,
+    simonHeartsMax: charId === 'simon' ? 99 : 0,
+    ryuNinjitsuAmmo: charId === 'ryu'
+      ? prev?.type === 'ryu' ? prev.ryuNinjitsuAmmo ?? (powerupMode === 'classic' ? 25 : 50) : powerupMode === 'classic' ? 25 : 50
+      : 0,
+    ryuNinjitsuAmmoMax: charId === 'ryu'
+      ? prev?.type === 'ryu' ? prev.ryuNinjitsuAmmoMax ?? 99 : 99
+      : 0,
     sophiaMissileAmmo: charId === 'sophia' ? 9 : 0,
     sophiaHomingMissileAmmo: charId === 'sophia' ? 3 : 0,
     subWeapon,
@@ -731,7 +752,7 @@ export function buildGameStateFromParsedLevel(params: {
   }
 
   const charSkin = settings.perCharSkin[charId] ?? 0;
-  const player = createHeroEntity(charId, charSkin, spawnX, spawnY, params.carryPlayer);
+  const player = createHeroEntity(charId, charSkin, spawnX, spawnY, params.carryPlayer, settings.powerupMode);
   player.vineHidden = vines.some(vine => vine.autoClimb && !vine.autoClimbStarted);
   player.inWater = areaType === 'water' || Boolean(settings.cheats?.waterMode);
   if (exitPipeState) player.pipeState = exitPipeState;

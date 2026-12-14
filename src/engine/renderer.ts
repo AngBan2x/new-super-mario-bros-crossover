@@ -1338,7 +1338,13 @@ function drawTopHud(ctx: CanvasRenderingContext2D, state: GameState, env: DrawEn
         ? `HP:${p.hp}${sophiaAmmo === undefined ? '' : ` ${sophiaAmmoLabel}:${sophiaAmmo}`}`
         : p.type === 'link'
           ? `HP:${p.hp} B:${p.linkBombAmmo} A:${p.linkArrowAmmo}`
-          : `HP:${p.hp}  WPN:${p.ammo}`;
+          : p.type === 'samus'
+            ? `HP:${p.hp} MSL:${p.samusMissileAmmo}`
+            : p.type === 'simon'
+              ? `HP:${p.hp} HRT:${p.simonHearts}`
+              : p.type === 'ryu'
+                ? `HP:${p.hp} NIN:${p.ryuNinjitsuAmmo}`
+                : `HP:${p.hp}  WPN:${p.ammo}`;
   ctx.fillText(resText, 376, 6);
   ctx.fillStyle = '#FDBA74';
   ctx.fillText(p.subWeapon === 'none' ? meta.consoleTag : p.subWeapon.replace('_', ' ').toUpperCase().slice(0, 14), 376, 21);

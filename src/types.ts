@@ -507,6 +507,15 @@ export interface HeroEntity {
   linkBombAmmoMax: number;
   linkArrowAmmo: number;
   linkArrowAmmoMax: number;
+  /** Samus's independent missile reserve. */
+  samusMissileAmmo: number;
+  samusMissileAmmoMax: number;
+  /** Simon's shared hearts reserve for all subweapons. */
+  simonHearts: number;
+  simonHeartsMax: number;
+  /** Ryu's shared ninjitsu reserve for all subweapons. */
+  ryuNinjitsuAmmo: number;
+  ryuNinjitsuAmmoMax: number;
   sophiaMissileAmmo?: number;
   sophiaHomingMissileAmmo?: number;
   subWeapon: SubWeaponId;

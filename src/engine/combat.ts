@@ -213,6 +213,21 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       p[reserve] -= cost;
       return true;
     }
+    if (p.type === 'samus') {
+      if (p.samusMissileAmmo < cost) return false;
+      p.samusMissileAmmo -= cost;
+      return true;
+    }
+    if (p.type === 'simon') {
+      if (p.simonHearts < cost) return false;
+      p.simonHearts -= cost;
+      return true;
+    }
+    if (p.type === 'ryu') {
+      if (p.ryuNinjitsuAmmo < cost) return false;
+      p.ryuNinjitsuAmmo -= cost;
+      return true;
+    }
     if (p.ammo < cost) return false;
     p.ammo -= cost;
     return true;
@@ -510,7 +525,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       break;
     }
     case 'cross': {
-      if (!spendAmmo(1)) return;
+      if (!spendAmmo(2)) return;
       soundManager.playSound('boomerang');
       state.projectiles.push({
         id: nextUid('prj'),
@@ -567,7 +582,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
     }
     case 'shuriken':
     case 'windmill_shuriken': {
-      if (!spendAmmo(2)) return;
+      if (!spendAmmo(p.subWeapon === 'shuriken' ? 3 : 5)) return;
       soundManager.playSound('shuriken');
       state.projectiles.push({
         id: nextUid('prj'),
@@ -592,7 +607,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       break;
     }
     case 'fire_wheel': {
-      if (!spendAmmo(4)) return;
+      if (!spendAmmo(5)) return;
       soundManager.playSound('fireWheel');
       for (let i = -1; i <= 1; i++) {
         state.projectiles.push({
@@ -1731,6 +1746,16 @@ function fullyPowerupPlayer(state: GameState): void {
   p.hp = p.maxHp;
   p.height = CHAR_META[p.type].tallHeight;
   p.ammo = p.maxAmmo;
+  if (p.type === 'link') {
+    p.linkBombAmmo = p.linkBombAmmoMax;
+    p.linkArrowAmmo = p.linkArrowAmmoMax;
+  } else if (p.type === 'samus') {
+    p.samusMissileAmmo = p.samusMissileAmmoMax;
+  } else if (p.type === 'simon') {
+    p.simonHearts = p.simonHeartsMax;
+  } else if (p.type === 'ryu') {
+    p.ryuNinjitsuAmmo = p.ryuNinjitsuAmmoMax;
+  }
 
   switch (p.type) {
     case 'mario':
