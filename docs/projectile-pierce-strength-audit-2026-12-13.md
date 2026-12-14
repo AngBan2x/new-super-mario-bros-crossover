@@ -193,3 +193,56 @@ Do not add speculative random drops or increment counters on every death without
 - the exact statistic reset/persistence boundaries in `StatManager`.
 
 Implement the source-backed statistics and the generic drop pipeline as separate, testable changes. Until then, generic enemy drops and defeat-stat parity remain explicitly incomplete. No original AS3 file was modified.
+
+
+## Original enemy-drop tables: character audit
+
+This section extends the read-only source audit at original revision `83974eb7b3d554b9c8c5da07f64bfd608f3f65fc`. No original AS3 file was modified.
+
+### Shared drop algorithm
+
+Verified in `Character.as`, `RandomDropGenerator.as`, `ItemDropRate.as` and `GameSettings.as`:
+
+- `Character.dropRate` defaults to **0.25**. `RandomDropGenerator` also declares 0.25 base rates for Link, Mega Man, Ryu, Samus, Simon and Sophia.
+- `Character` obtains `dropArr` from the active character class's static `DROP_ARR`; if that property is absent or null, it assigns an empty array.
+- The selected rate is `player.dropRate + GameSettings.itemDropRate.dropRateOffset`. The offsets are Very Low `-0.05`, Low `-0.025`, Normal `0`, High `+0.075`, and Very High `+0.15`.
+- For a Brick source only, an empty brick multiplies the rate by `0.25`; a brick containing an item/coin multiplies it by `0.5`. These multipliers do not apply to ordinary enemy deaths.
+- The debug override sets the rate to 1 only when both `DEBUG_MODE` and `ALWAYS_DROP_ITEMS` are true. The pinned source has `ALWAYS_DROP_ITEMS = false`.
+- The first random roll decides whether a drop occurs. Character Select and Title Level are excluded. A second independent roll selects a pickup from the active `dropArr`, whose thresholds are tested from highest to lowest. The resulting pickup is constructed using the active character's pickup class and positioned with `Pickup.appearFromObject(source)`.
+
+### Character tables and dynamic selection
+
+| Character | Source table / selection | Enemy-drop result |
+|---|---|---|
+| Mario / Luigi | No `DROP_ARR` on Mario, Luigi or `MarioBase`; `Character` falls back to `[]`. | No enemy drop table. |
+| Link | Classic: bombs if `LINK_BOMB` is active; otherwise arrows if `LINK_BOW` is active; otherwise empty. Modern: arrows and bombs with a 50/50 threshold when bow is active; otherwise bombs only. | Dynamic; must follow upgrade changes and classic-mode rules. |
+| Samus | Classic: missiles only while `SAMUS_MISSILE` is active; otherwise empty. Modern: missile ammo. | Dynamic; classic mode can disable drops until missile upgrade. |
+| Simon | `[0, SIMON_HEART_SMALL]`, `[0.8, SIMON_HEART_BIG]`. | 80% small heart, 20% big heart. |
+| Ryu | `[0, RYU_NINJITSU_AMMO_SMALL]`, `[0.8, RYU_NINJITSU_AMMO_BIG]`. | 80% small ammo, 20% big ammo. |
+| Mega Man | `[0, MM_WEAPON_ENERGY_SMALL]`, `[0.825, MM_WEAPON_ENERGY_BIG]`. | 82.5% small energy, 17.5% big energy. |
+| Bass | Same small/big weapon-energy table as Mega Man. `RandomDropGenerator` also explicitly maps Bass to Mega Man's drop table/pickup class. | Same table and pickup mapping as Mega Man. |
+| Bill | No static `DROP_ARR`; falls back to `[]`. | No enemy drop table. |
+| Sophia | Modern: missile ammo and homing-missile ammo with a 50/50 threshold. Classic: standard missile ammo if that upgrade is active; else homing ammo if its upgrade is active; else empty. | Dynamic; standard missile takes precedence when both are active in classic mode. |
+
+The source lookup for `dropsItems` found only the base `Enemy.as` declaration, where it defaults to `true`; no subclass override was located at the pinned revision. The base `Enemy.die()` invokes `RandomDropGenerator.checkDropItem()` for every death while that flag remains true, including direct deaths that do not carry a projectile damage source.
+
+### Port gap and implementation boundary
+
+The current port has a Sophia-only enemy-ammo helper in `src/engine/sophiaDrops.ts`. The helper models Sophia's 25% base chance and character-specific table selection, but the port does not yet have the shared original drop pipeline for Link, Samus, Simon, Ryu, Mega Man or Bass. It also does not model the configurable item-drop-rate offsets. The current helper is not evidence that all original enemy death paths have drop parity.
+
+Before implementing generic drops, map each original pickup string to the correct port pickup kind and collection effect; reproduce the original dynamic `updDrops()` transitions; route all source-equivalent `Enemy.die()` paths (projectile, stomp, star, shell and direct defeat) through one drop decision without double-spawning; and make randomness injectable for deterministic tests. Preserve the original no-table behavior for Mario/Luigi and Bill. Do not add guessed pickups or apply brick multipliers to enemy deaths.
+
+### Pinned source files used in this audit
+
+- `characters/Character.as` — blob `f1d4cf89ce4bfbc47b38bab46c287ddd2f86bf86`
+- `data/RandomDropGenerator.as` — blob `cf47c2d36400c0eeea28fb20b2c4a2cd8bf7ae18`
+- `enums/ItemDropRate.as` — blob `34cfed1d90bb91da3afae19df47d5cfc020050ed`
+- `characters/Link.as` — blob `4d34976a423883328429d724aad4f018d70d4c51`
+- `characters/Samus.as` — blob `008e45821415dd663c4c2a41efbd186005abb4f9`
+- `characters/Simon.as` — blob `b85bec72d669ad9f3fe7447640800f4c3be80a46`
+- `characters/Ryu.as` — blob `95109fe1719e891a49d2888880d69ca2397a4b50`
+- `characters/Sophia.as` — blob `88ff5d34c3fd12dce724983cb0423dd603c8e5eb`
+- `characters/MegaMan.as` — blob `cdbdbec93bc60f67b509f5be4ca30bd6bf7f22a5`
+- `characters/Bass.as` — blob `96ada63e767de3e02c193321a3e1439e935f0be2`
+- `characters/Bill.as` — blob `ac239dc67f770d8fd192c7240beaa25e34ec42dd`
+- `characters/base/MarioBase.as` — blob `eeb8d6aedeb656b3882a4e868f4795295f6e11f7`
