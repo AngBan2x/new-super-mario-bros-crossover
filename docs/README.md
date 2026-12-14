@@ -28,7 +28,7 @@ This folder tracks the design, ActionScript 3 parity audits, bug root causes, an
 20. **[Mario Fireball Ground Contact Audit - 2026-12-12](./mario-fireball-ground-contact-audit-2026-12-12.md)** - Matches diagonal ground-contact axis selection to the original HitTester and preserves floor bounce behavior.
 21. **[Link Boomerang Trajectory Audit - 2026-12-12](./link-boomerang-trajectory-audit-2026-12-12.md)** - Partial source-backed correction of yellow boomerang range, friction and return steering; documents remaining magic-boundary and pickup gaps.
 
-## Mandatory engineering rules
+22. **[Weekly Technical Report — 2026-12-14](./weekly-technical-report-2026-12-14.md)** — Consolidated source-backed findings, implemented corrections, test/CI evidence, unresolved parity gaps, and next steps for the week ending December 14.\n\n## Mandatory engineering rules
 
 The complete and authoritative rules for this branch are in **[development-rules.md](./development-rules.md)**. They take precedence over informal workflow suggestions in older notes.
 
