@@ -134,3 +134,98 @@ test('100-second warning waits for the original cue to end before starting hurry
   expect(sequence.some((event) => event.startsWith('error:'))).toBe(false);
   expect(sequence[hurryStart]).not.toBe('start:primary:8');
 });
+
+
+test('SNES 100-second warning ends before the hurry track starts', async ({ page }) => {
+  await page.addInitScript(() => {
+    const originalRequestAnimationFrame = window.requestAnimationFrame.bind(window);
+    let syntheticTime = performance.now();
+    window.requestAnimationFrame = (callback) => originalRequestAnimationFrame(() => {
+      syntheticTime += 45;
+      callback(syntheticTime);
+    });
+
+    const events: string[] = [];
+    Object.defineProperty(window, '__smbcSnesTrackEvents', { value: events, configurable: true });
+
+    const originalPostMessage = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (message: unknown, ...transfer: Transferable[]) {
+      const data = message as { type?: string; slot?: string; track?: number; bytes?: ArrayBuffer };
+      if (data?.type === 'load' && data.bytes instanceof ArrayBuffer) {
+        const signature = new TextDecoder().decode(new Uint8Array(data.bytes, 0, 4));
+        if (signature === 'SNES') events.push(`load-spc:${data.slot}`);
+      }
+      if (data?.type === 'start') events.push(`start:${data.slot}:${data.track ?? 0}`);
+      return originalPostMessage.call(this, message, ...transfer);
+    };
+
+    const NativeWorker = window.Worker;
+    Object.defineProperty(window, 'Worker', {
+      configurable: true,
+      value: new Proxy(NativeWorker, {
+        construct(target, args) {
+          const worker = Reflect.construct(target, args) as Worker;
+          worker.addEventListener('message', (event: MessageEvent) => {
+            const data = event.data as { type?: string; slot?: string; error?: string };
+            if (data?.type === 'track-ended') events.push(`ended:${data.slot}`);
+            if (data?.type === 'error') events.push(`error:${data.error ?? 'unknown'}`);
+          });
+          return worker;
+        },
+      }),
+    });
+  });
+
+  const warningRequests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('446-com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_TimeUpWarningData.spc')) {
+      warningRequests.push(request.url());
+    }
+  });
+
+  page.setDefaultTimeout(45_000);
+  page.setDefaultNavigationTimeout(30_000);
+  test.setTimeout(180_000);
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByText(/Click screen or press any key to begin/i).click();
+
+  await page.getByRole('button', { name: /Options/ }).click();
+  await page.getByRole('button', { name: /Skins/ }).click();
+  await page.getByRole('button', { name: /Character Skins/ }).click();
+  await page.getByRole('button', { name: 'Mario', exact: true }).click();
+  await page.getByRole('button', { name: /All-Stars 16-Bit/ }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+
+  await page.getByRole('button', { name: /New Game/ }).click();
+  await page.getByRole('button', { name: /Choose Character/ }).click();
+  await page.locator('button[aria-label="Mario"]:visible').first().click();
+
+  const preLevel = page.getByText(/^WORLD\s+\S+$/);
+  await expect(preLevel).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(preLevel).toBeHidden();
+
+  const events = () => page.evaluate(() =>
+    (window as Window & { __smbcSnesTrackEvents?: string[] }).__smbcSnesTrackEvents ?? []
+  );
+  await expect.poll(async () => warningRequests.length, { timeout: 130_000 }).toBeGreaterThan(0);
+  await expect.poll(async () => events(), { timeout: 130_000 }).toContain('load-spc:primary');
+  await expect.poll(async () => events(), { timeout: 130_000 }).toContain('ended:primary');
+
+  const sequence = await events();
+  const warningEnd = sequence.indexOf('ended:primary');
+  const warningLoad = sequence.lastIndexOf('load-spc:primary', warningEnd);
+  const warningStart = sequence.indexOf('start:primary:0', warningLoad + 1);
+  const hurryStart = sequence.findIndex((event, index) =>
+    index > warningEnd && event === 'start:primary:0'
+  );
+
+  expect(warningRequests.some((url) => url.includes('TimeUpWarningData.spc'))).toBe(true);
+  expect(warningLoad).toBeGreaterThanOrEqual(0);
+  expect(warningStart).toBeGreaterThan(warningLoad);
+  expect(warningEnd).toBeGreaterThan(warningStart);
+  expect(hurryStart).toBeGreaterThan(warningEnd);
+  expect(sequence.some((event) => event.startsWith('error:'))).toBe(false);
+});

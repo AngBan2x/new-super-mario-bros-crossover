@@ -40,10 +40,28 @@ Focused regression tests:
 bun run test -- src/__tests__/gmeMusicEngine.test.ts src/__tests__/audio.test.ts
 ```
 
-Result: 17 tests passed across 2 files. The full Playwright suite also passed (5/5) on the final run, including the existing NES warning-transition E2E and the audio signal test. The first cold-run attempt had a 15-second navigation timeout in the signal test; its navigation timeout was raised to 30 seconds, after which the focused test and full suite passed.
+Result: 17 tests passed across 2 files. The full Playwright suite passed (6/6) on the final run, including the NES and SNES warning-transition E2Es, the audio signal test, and all smoke tests. The first cold-run attempt had a 15-second navigation timeout in the signal test; its navigation timeout was raised to 30 seconds, after which the focused test and full suite passed.
+
+## SNES gameplay E2E
+
+A second Playwright scenario, `SNES 100-second warning ends before the hurry track starts`, now exercises the full gameplay transition:
+
+1. Opens the title-menu options and selects Mario's `All-Stars 16-Bit` skin (SNES).
+2. Starts a Mario run and advances the simulation clock to the 100-second warning threshold.
+3. Confirms the browser requested the exact extracted `TimeUpWarningData.spc` bank.
+4. Observes the primary slot's SPC bank load and warning-track start through test-only worker instrumentation.
+5. Waits for the worker's real `track-ended` event, then confirms a subsequent primary-slot start occurs afterward (the hurry playlist transition).
+6. Confirms no GME worker error occurred.
+
+Focused command:
+
+```sh
+bun run test:e2e -- e2e/audio.spec.ts -g "SNES 100-second warning" --workers=1
+```
+
+Result on 2026-12-14: 1 passed in approximately 1.7 minutes; the complete Playwright suite subsequently passed 6/6 in approximately 3.9 minutes.
 
 ## Boundaries
 
-- This is a real worker/WASM integration test for the exact SNES warning SPC resource; it is not yet a full gameplay E2E that advances a SNES-selected Mario game to the 100-second threshold and observes the subsequent hurry playlist.
-- The test validates GME's reported playback position and PCM activity, not acoustic equivalence against Flash or speaker output.
-- The separate Chromium 100-second warning E2E still covers the NES path. SNES gameplay-level transition ordering remains open.
+- The NES and SNES gameplay-level warning transitions now both have Chromium E2E coverage.
+- The SPC worker test validates GME's reported playback position and PCM activity, and the gameplay E2E validates event ordering; neither establishes acoustic equivalence against Flash or physical speaker output.

@@ -37,7 +37,7 @@ Result on 2026-12-14:
 - The test observed the warning track start, pause, resume, actual worker-reported end, and following primary-slot track start in that order.
 - The test observed exactly one warning-track start and no worker errors during the lifecycle.
 - Focused GME unit tests: 7 passed, including unloaded-slot pause/resume behavior.
-- Full Playwright suite: 5 passed (about 2 minutes 17 seconds), including both audio tests and all smoke tests.
+- Full Playwright suite after adding the SNES gameplay case: 6 passed (about 3 minutes 56 seconds), including both console warning transitions, the audio signal test, and all smoke tests.
 - Whole-project unit suite: 589 passed across 18 files.
 - `bun run lint` (TypeScript `tsc --noEmit`): passed.
 - `bun run build`: passed; the existing >500 kB minified-chunk warning remains (main JS bundle 589.74 kB).
@@ -45,7 +45,7 @@ Result on 2026-12-14:
 
 ## Boundaries and remaining work
 
-- This E2E verifies the NES/Game Boy warning path through Mario's default NES music selection. The exact SNES `SngTimeUpWarning` SPC bank now also has a separate real-worker/WASM pause/resume and sample-position integration test documented in `audio-spc-pause-resume-worker-verification-2026-12-14.md`; a full SNES gameplay-level transition E2E remains open.
+- This E2E verifies the NES/Game Boy warning path through Mario's default NES music selection. The exact SNES `SngTimeUpWarning` SPC bank also has real-worker/WASM pause/resume and sample-position coverage plus a full gameplay-level transition E2E, documented in `audio-spc-pause-resume-worker-verification-2026-12-14.md`.
 - The E2E pauses during the warning intro, verifies that the worker does not report the track ended while paused, resumes it, and asserts that the warning cue is started only once before its actual end and the hurry-track request. This checks continuity at the command level; it does not compare decoded sample positions across the pause boundary.
 - The test verifies worker playback events, not a recording of physical speaker output or acoustic equivalence with Flash.
-- Remaining audio verification: run the full 100-second gameplay transition against a SNES-selected Mario skin and verify the SPC warning cue's actual `track-ended` event triggers the hurry playlist. The separate SPC worker test already verifies sample-position stability across pause/resume.
+- Remaining audio verification: compare the captured NES and SNES warning/hurry output acoustically against the original Flash build; current automated coverage verifies resource selection, worker events, PCM activity, and transition ordering.
