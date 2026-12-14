@@ -34,6 +34,10 @@ describe('gameplay music state restoration', () => {
     expect(resolveGameplayBgmTrack('normal', 0, { winMusicRemaining: 4.25 })).toBe('win');
     expect(resolveGameplayBgmTrack('normal', 8, { winMusicRemaining: 4.25 })).toBe('win');
   });
+
+  it('restores WIN_CASTLE while the Bowser axe victory sequence is active', () => {
+    expect(resolveGameplayBgmTrack('castle', 0, { winMusicTrack: 'winCastle' })).toBe('winCastle');
+  });
 });
 
 describe('original SFX volume calibration', () => {

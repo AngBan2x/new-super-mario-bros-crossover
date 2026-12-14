@@ -571,6 +571,7 @@ export interface HeroEntity {
     fireworkDigit?: number;
     winMusicDelay?: number;
     winMusicRemaining?: number;
+    winMusicTrack?: 'win' | 'winCastle';
     waitForWinMusic?: boolean;
     fireworkTargetX?: number;
   };

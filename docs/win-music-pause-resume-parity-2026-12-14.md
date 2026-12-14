@@ -15,8 +15,9 @@ The web port already tracked a per-character win-song duration and delayed level
   - ordinary gameplay restores the current area track;
   - active star power restores the star track;
   - a goal sequence before win music starts remains silent;
-  - an active win-song countdown restores WIN rather than restarting area music.
-- Added deterministic tests for all four restoration cases.
+  - an active win-song countdown restores WIN rather than restarting area music;
+  - the Bowser-axe goal state explicitly retains `WIN_CASTLE`, so a pause/resume during its bridge-break sequence cannot incorrectly silence or replace it.
+- Added deterministic tests for the restoration cases, including `WIN_CASTLE`.
 
 ## Source references inspected
 
@@ -28,7 +29,10 @@ The web port already tracked a per-character win-song duration and delayed level
 
 ## Validation and limitations
 
-- src/__tests__/audio.test.ts: 8 tests pass, including the new restoration cases.
-- src/__tests__/musicCatalog.test.ts: 12 tests pass.
-- bun run lint: passed after correcting a case-only path spelling on Windows.
+- `bun run test`: 590 tests passed across 18 files.
+- `bun run lint`: passed (`tsc --noEmit`).
+- `bun run build`: passed; the existing main-bundle warning remains (589.83 kB minified, above the 500 kB advisory threshold).
+- Playwright smoke suite: 3/3 passed (application boot, Mario launch, Mega Man weapon input).
+- The full Playwright run and focused SNES warning run did not complete within the Remote Arc foreground command's 120-second ceiling. The first full-suite attempt did complete the audio signal test; no new full-suite pass is claimed for this change.
+- The Bowser-axe pause/resume branch has resolver/unit coverage but still needs a dedicated in-game E2E that reaches the axe and pauses during `bridge_break`.
 - Browser playback and direct comparison against the Flash original are still pending. Passing resolver/unit tests does not prove audible parity, exact track start latency, or mix levels.

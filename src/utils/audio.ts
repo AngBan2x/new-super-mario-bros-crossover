@@ -42,9 +42,10 @@ export type GameplayBgmTrack = AreaType | 'star' | 'win' | 'winCastle' | 'none';
 export function resolveGameplayBgmTrack(
   areaType: AreaType,
   starTimer: number,
-  goalMusic: { winMusicDelay?: number; winMusicRemaining?: number } | null | undefined,
+  goalMusic: { winMusicDelay?: number; winMusicRemaining?: number; winMusicTrack?: 'win' | 'winCastle' } | null | undefined,
 ): GameplayBgmTrack {
   if (goalMusic) {
+    if (goalMusic.winMusicTrack) return goalMusic.winMusicTrack;
     return goalMusic.winMusicRemaining !== undefined && goalMusic.winMusicRemaining > 0
       ? 'win'
       : 'none';

@@ -1475,6 +1475,7 @@ export function updatePlayerPhysics(
       if (p.goalState.winMusicDelay <= 1e-6) {
         p.goalState.winMusicDelay = undefined;
         p.goalState.winMusicRemaining = (WIN_SONG_DURATIONS_MS[p.type] ?? 5400) / 1000 + 1;
+        p.goalState.winMusicTrack = 'win';
         soundManager.setBgm('win', false, state);
       }
     } else if (p.goalState.winMusicRemaining !== undefined && p.goalState.winMusicRemaining > 0) {
@@ -3114,6 +3115,7 @@ export function updatePlayerPhysics(
     if (Math.abs(p.x - state.axe.x) < 26 && Math.abs(p.y - state.axe.y) < 38) {
       state.axe.triggered = true;
       soundManager.stopAllLoops();
+      p.goalState = { phase: 'bridge_break', timer: 0, flagY: 0, winMusicTrack: 'winCastle' };
       soundManager.setBgm('winCastle', false, state);
       spawnExplosion(state, state.axe.x, state.axe.y - 16, '#FACC15');
 
@@ -3139,7 +3141,6 @@ export function updatePlayerPhysics(
       }
       p.vx = 0;
       p.vy = 0;
-      p.goalState = { phase: 'bridge_break', timer: 0, flagY: 0 };
       return;
     }
   }

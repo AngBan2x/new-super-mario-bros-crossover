@@ -152,6 +152,7 @@ describe('Bowser axe without bridge tiles', () => {
     });
 
     expect(st.axe.triggered).toBe(true);
+    expect(st.player.goalState?.winMusicTrack).toBe('winCastle');
     expect(st.bridgeCollapse).toBeUndefined();
     expect(st.cameraKeepPlayerOnRight).toBe(true);
     expect(st.cameraForceScrollLeft).toBe(true);
@@ -177,6 +178,7 @@ describe('Bowser axe real-boss registration parity', () => {
     });
 
     expect(st.axe.triggered).toBe(true);
+    expect(st.player.goalState?.winMusicTrack).toBe('winCastle');
     expect(st.bridgeCollapse).toBeUndefined();
     expect(fake.state).toBe('active');
   });
