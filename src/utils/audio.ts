@@ -38,6 +38,19 @@ const AREA_MUSIC_TYPE: Record<AreaType, string> = {
 
 export type GameplayBgmTrack = AreaType | 'star' | 'win' | 'winCastle' | 'none';
 
+/**
+ * The original SoundManager's main-slot resume exception is gated by startAtLoopPoint.
+ * The secondary player restarts a paused song when selected after the other slot.
+ */
+export function shouldRestartOriginalMusicSlot(
+  slot: 'primary' | 'secondary',
+  activeSlot: 'primary' | 'secondary' | null,
+  previousSongKey: string | null,
+  nextSongKey: string,
+): boolean {
+  return previousSongKey !== nextSongKey || (slot === 'secondary' && activeSlot !== slot);
+}
+
 /** Resolve the music that should be active after pausing/resuming gameplay. */
 export function resolveGameplayBgmTrack(
   areaType: AreaType,
@@ -252,7 +265,6 @@ class SoundManager {
   private gmeSecondaryResourceKey: string | null = null;
   private gmePrimarySongKey: string | null = null;
   private gmeSecondarySongKey: string | null = null;
-  private readonly gmePlaybackPositions = new Map<string, number>();
   private gmeActiveSlot: 'primary' | 'secondary' | null = null;
   private timeWarningIntroState: GameState | null = null;
   private timeWarningIntroSlot: 'primary' | 'secondary' | null = null;
@@ -657,7 +669,6 @@ class SoundManager {
             this.gmeSecondaryResourceKey = null;
             this.gmePrimarySongKey = null;
             this.gmeSecondarySongKey = null;
-            this.gmePlaybackPositions.clear();
             this.gmeActiveSlot = null;
           },
         }).finally(() => {
@@ -676,17 +687,7 @@ class SoundManager {
     const previousSongKey = slot === 'primary' ? this.gmePrimarySongKey : this.gmeSecondarySongKey;
     const previousResourceKey = slot === 'primary' ? this.gmePrimaryResourceKey : this.gmeSecondaryResourceKey;
 
-    if (previousSongKey !== songKey) {
-      if (previousSongKey) {
-        const position = await this.gmeEngine.getPosition(slot).catch(() => 0);
-        if (Number.isFinite(position) && position > 0) {
-          this.gmePlaybackPositions.set(previousSongKey, position);
-          if (this.gmePlaybackPositions.size > 32) {
-            const oldestKey = this.gmePlaybackPositions.keys().next().value;
-            if (oldestKey) this.gmePlaybackPositions.delete(oldestKey);
-          }
-        }
-      }
+    if (shouldRestartOriginalMusicSlot(slot, this.gmeActiveSlot, previousSongKey, songKey)) {
       if (requestVersion !== this.bgmRequestVersion) return;
 
       if (previousResourceKey !== resourceKey) {
@@ -702,9 +703,7 @@ class SoundManager {
       if (requestVersion !== this.bgmRequestVersion) return;
 
       this.gmeEngine.start(slot, resolved.song.track);
-      const savedPosition = this.gmePlaybackPositions.get(songKey);
-      const startPosition = savedPosition ?? resolved.song.start;
-      if (startPosition > 0) this.gmeEngine.seek(slot, startPosition);
+      if (resolved.song.start > 0) this.gmeEngine.seek(slot, resolved.song.start);
       if (resolved.song.fadeStart > 0) this.gmeEngine.setFadeStart(slot, resolved.song.fadeStart);
       this.gmeEngine.setSlotGain(slot, Math.max(0, Math.min(1, resolved.song.volume / 100)));
       if (slot === 'primary') this.gmePrimarySongKey = songKey;
@@ -741,7 +740,6 @@ class SoundManager {
     this.gmeSecondaryResourceKey = null;
     this.gmePrimarySongKey = null;
     this.gmeSecondarySongKey = null;
-    this.gmePlaybackPositions.clear();
     this.gmeActiveSlot = null;
   }
 

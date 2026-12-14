@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { crossfadeLoopSamples, getOriginalSfxGain, resolveGameplayBgmTrack, resolveTimeWarningIntroMusic } from '../utils/audio';
+import { crossfadeLoopSamples, getOriginalSfxGain, resolveGameplayBgmTrack, resolveTimeWarningIntroMusic, shouldRestartOriginalMusicSlot } from '../utils/audio';
 import type { OriginalMusicCatalog } from '../utils/music/musicCatalog';
 
 const sfxManifest = JSON.parse(readFileSync('public/assets/extracted/sfx-manifest.json', 'utf8')) as Record<string, { url: string; format: string; sampleRate: number; samples: number }>;
@@ -18,6 +18,25 @@ const sophiaSoundNames = [
   'SophiaDieSnd',
   'SophiaHitEnemySnd',
 ] as const;
+
+describe('original GME slot transition semantics', () => {
+  it('keeps an unchanged primary track resumable when returning from the secondary player', () => {
+    expect(shouldRestartOriginalMusicSlot('primary', 'secondary', 'area-song', 'area-song')).toBe(false);
+  });
+
+  it('restarts an unchanged secondary track when it becomes active after the primary player', () => {
+    expect(shouldRestartOriginalMusicSlot('secondary', 'primary', 'star-song', 'star-song')).toBe(true);
+  });
+
+  it('does not restart a secondary track while that same slot remains active', () => {
+    expect(shouldRestartOriginalMusicSlot('secondary', 'secondary', 'area-song', 'area-song')).toBe(false);
+  });
+
+  it('starts a different song in either slot even when the slot was already active', () => {
+    expect(shouldRestartOriginalMusicSlot('primary', 'primary', 'normal-song', 'win-song')).toBe(true);
+    expect(shouldRestartOriginalMusicSlot('secondary', 'secondary', 'star-song', 'pipe-song')).toBe(true);
+  });
+});
 
 describe('gameplay music state restoration', () => {
   it('restores the character area or star track outside a goal sequence', () => {

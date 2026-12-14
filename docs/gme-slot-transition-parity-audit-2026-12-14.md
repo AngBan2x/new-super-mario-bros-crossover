@@ -1,0 +1,80 @@
+# GME Slot Transition Parity Audit — 2026-12-14
+
+## Scope
+
+Compared the original ActionScript 3 `SoundManager` with the web port's `SoundManager` and `GmeMusicEngine`, focusing on the primary/secondary music players, area changes, star-power music, and resuming a previously active slot.
+
+Reference files inspected:
+
+- `src/com/smbc/managers/SoundManager.as` (read-only original source)
+- `src/utils/audio.ts`
+- `src/utils/music/gmeMusicEngine.ts`
+- `src/components/GameCanvas.tsx`
+- `src/engine/physics.ts`
+
+## Original AS3 behavior
+
+The original initializes two distinct music emulators:
+
+- `musicPlayerMain` (slot 0)
+- `musicPlayerMinor` (slot 1)
+
+`curMusicPlayer` identifies the active player. `pauseOppositeMusicPlayer()` pauses the other emulator when the selected player is main or minor.
+
+In `changeMusic()`:
+
+- Star music selects `musicPlayerMinor`.
+- A non-main area selects `musicPlayerMinor`.
+- Main-area music and victory music select `musicPlayerMain`.
+- The original avoids changing the selected player only when its existing track is already playing and `songCurrentlyPlaying` is the same song.
+- Otherwise, the regular `playMusic()` path stops the selected emulator if it is playing or paused, loads/starts the requested track, and applies the song's configured start offset.
+- There is one special resume branch for a paused, unchanged **main** player when `startAtLoopPoint` is true. The equivalent branch does not exist for the secondary player.
+
+This means the original does not maintain a general history of playback positions for songs that were replaced in a slot. In particular, a secondary track that was paused while the main player became active is restarted when the secondary player is selected again.
+
+## Port discrepancy
+
+Before this correction, `src/utils/audio.ts` stored the last position of up to 32 replaced songs in `gmePlaybackPositions`. If a later request selected one of those songs again, the port sought back to the saved position.
+
+That behavior differs from the original for these transitions:
+
+1. Main-area music -> star music -> main-area music -> star music again.
+2. Main-area music -> subarea music -> main-area music -> the same subarea again.
+3. One secondary-slot subarea track -> another secondary-slot track -> the first track again.
+
+The original's secondary emulator starts the requested song again; the port could restore an older position.
+
+## Correction
+
+Added `shouldRestartOriginalMusicSlot()` to encode the observed slot-selection rule:
+
+- A different song always starts anew.
+- An unchanged primary-slot song can remain paused and resume when selected again.
+- An unchanged secondary-slot song restarts if another slot was active in the meantime.
+- An unchanged secondary-slot song is not restarted while that same slot remains active.
+
+Removed the per-song playback-position history and its `getPosition()`/seek restoration path. The song's declared `start` offset remains applied whenever a slot is restarted.
+
+No changes were made to the original AS3 sources or to the GME worker protocol.
+
+## Automated verification
+
+- `bun run test -- src/__tests__/audio.test.ts`: 15/15 passed.
+- `bun run test`: 594/594 passed across 18 files.
+- `bun run lint`: passed (`tsc --noEmit`).
+- `bun run build`: passed; the existing advisory warning remains for the 589.51 kB minified main bundle.
+- Playwright Chromium: gameplay music non-silence smoke passed (1/1).
+- Playwright Chromium: NES 100-second warning cue / pause-resume / hurry-transition E2E passed (1/1, approximately 1.7 minutes).
+- Full `bun run test:e2e`: 6/6 passed, including NES and SNES warning flows, Web Audio signal, application boot, Mario gameplay, and Mega Man weapon input.
+- Four deterministic tests cover primary-slot retention, secondary-slot restart, no restart while the secondary slot remains active, and replacement by a different song.
+
+## Remaining verification
+
+- The new tests validate the slot decision function; they do not yet drive a real pipe/subarea transition through the browser and assert worker command order for both slots.
+- No direct acoustic comparison against the Flash original was performed in this audit.
+- The primary-slot resume branch in AS3 is conditional on `startAtLoopPoint`; the web port currently preserves an unchanged primary-slot track on slot return. The exact new-level versus same-level transition mapping for this flag remains a separate parity check.
+- E2E pause/resume continuity and SNES SPC coverage remain documented in the existing audio verification reports.
+
+## Conclusion
+
+The port's general per-song position cache was not supported by the original two-player implementation and caused a reproducible semantic mismatch for secondary-slot reuse. The correction now matches the observed distinction between the main and secondary players while keeping the existing pause/resume worker implementation intact.

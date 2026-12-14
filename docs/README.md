@@ -64,3 +64,4 @@ At minimum:
 
 - **[100-Second Warning E2E Verification — 2026-12-14](./audio-100-second-warning-e2e-verification-2026-12-14.md)** — Real Chromium/worker assertion for warning cue start, pause/resume continuity, actual `track-ended`, and the subsequent hurry-track request; records remaining SNES and sample-position verification.
 - **[SNES SPC Pause/Resume Worker Verification — 2026-12-14](./audio-spc-pause-resume-worker-verification-2026-12-14.md)** — Exercises the exact `SngTimeUpWarning` SPC bank through the real GME worker/WASM, checks paused position stability and resumed PCM, and records the remaining gameplay-level SNES E2E gap.
+- **[GME Slot Transition Parity Audit — 2026-12-14](./gme-slot-transition-parity-audit-2026-12-14.md)** — Compares the original main/secondary emulator rules, removes unsupported per-song position restoration, and records the remaining primary-loop-point and gameplay E2E checks.
