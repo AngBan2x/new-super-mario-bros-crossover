@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { crossfadeLoopSamples, getOriginalSfxGain } from '../utils/audio';
+import { crossfadeLoopSamples, getOriginalSfxGain, resolveGameplayBgmTrack } from '../utils/audio';
 
 const sfxManifest = JSON.parse(readFileSync('public/assets/extracted/sfx-manifest.json', 'utf8')) as Record<string, { url: string; format: string; sampleRate: number; samples: number }>;
 
@@ -17,6 +17,23 @@ const sophiaSoundNames = [
   'SophiaDieSnd',
   'SophiaHitEnemySnd',
 ] as const;
+
+describe('gameplay music state restoration', () => {
+  it('restores the character area or star track outside a goal sequence', () => {
+    expect(resolveGameplayBgmTrack('normal', 0, undefined)).toBe('normal');
+    expect(resolveGameplayBgmTrack('water', 3.5, undefined)).toBe('star');
+  });
+
+  it('keeps music silent during the flag sequence before the win track starts', () => {
+    expect(resolveGameplayBgmTrack('normal', 0, { winMusicDelay: 0.2 })).toBe('none');
+    expect(resolveGameplayBgmTrack('normal', 0, { winMusicDelay: 0 })).toBe('none');
+  });
+
+  it('restores the win track instead of restarting area music when resuming its sequence', () => {
+    expect(resolveGameplayBgmTrack('normal', 0, { winMusicRemaining: 4.25 })).toBe('win');
+    expect(resolveGameplayBgmTrack('normal', 8, { winMusicRemaining: 4.25 })).toBe('win');
+  });
+});
 
 describe('original SFX volume calibration', () => {
   it('applies the original 77-point reference and per-cue offsets as linear gain', () => {

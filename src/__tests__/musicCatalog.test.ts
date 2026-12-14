@@ -27,6 +27,8 @@ function makeGame(
       { name: 'Night', bankVariable: 'Nsf', track: 2, volume: 60, start: 0, fadeStart: 0, format: 'nsf', resourceAvailable: true },
       { name: 'Hurry', bankVariable: 'Nsf', track: 3, volume: 60, start: 0, fadeStart: 0, format: 'nsf', resourceAvailable: true },
       { name: 'Star', bankVariable: 'Nsf', track: 4, volume: 60, start: 0, fadeStart: 0, format: 'nsf', resourceAvailable: true },
+      { name: 'Win', bankVariable: 'Nsf', track: 5, volume: 60, start: 0, fadeStart: 0, format: 'nsf', resourceAvailable: true },
+      { name: 'WinCastle', bankVariable: 'Nsf', track: 6, volume: 60, start: 0, fadeStart: 0, format: 'nsf', resourceAvailable: true },
     ],
     typePlaylists: [{ musicType: 'LT_NORMAL', songs: ['Overworld'] }],
     themeGroups: [],
@@ -58,6 +60,30 @@ describe('original music playlist resolution', () => {
     expect(result?.song.name).toBe('Overworld');
     expect(result?.resource?.url).toBe('/music/test.nsf');
     expect(result?.selection).toBe('type');
+  });
+
+  it('resolves WIN and WIN_CASTLE as primary type playlists without level-theme overrides', () => {
+    const game = makeGame('GameA', {
+      typePlaylists: [
+        { musicType: 'WIN', songs: ['Win'] },
+        { musicType: 'WIN_CASTLE', songs: ['WinCastle'] },
+      ],
+      themeGroups: [{ name: 'TG_WIN', theme: 2, set: 3, musicType: 'LT_NORMAL' }],
+      overridableMusicTypes: ['WIN', 'WIN_CASTLE'],
+    });
+    const win = resolveOriginalMusic(catalog(game), {
+      playlistGameClass: 'GameA', mapGameClass: 'GameA', musicType: 'WIN',
+      theme: 2, themeSet: 3, isLevelMusic: false,
+    });
+    const castle = resolveOriginalMusic(catalog(game), {
+      playlistGameClass: 'GameA', mapGameClass: 'GameA', musicType: 'WIN_CASTLE',
+      theme: 2, themeSet: 3, isLevelMusic: false,
+    });
+
+    expect(win?.song.name).toBe('Win');
+    expect(win?.slot).toBe('primary');
+    expect(castle?.song.name).toBe('WinCastle');
+    expect(castle?.slot).toBe('primary');
   });
 
   it('uses a theme playlist when the selected music game is also the map game', () => {

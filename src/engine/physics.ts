@@ -1475,6 +1475,7 @@ export function updatePlayerPhysics(
       if (p.goalState.winMusicDelay <= 1e-6) {
         p.goalState.winMusicDelay = undefined;
         p.goalState.winMusicRemaining = (WIN_SONG_DURATIONS_MS[p.type] ?? 5400) / 1000 + 1;
+        soundManager.setBgm('win', false, state);
       }
     } else if (p.goalState.winMusicRemaining !== undefined && p.goalState.winMusicRemaining > 0) {
       const remainingMusic = p.goalState.winMusicRemaining - dt;
@@ -3112,8 +3113,8 @@ export function updatePlayerPhysics(
   if (state.axe && !state.axe.triggered) {
     if (Math.abs(p.x - state.axe.x) < 26 && Math.abs(p.y - state.axe.y) < 38) {
       state.axe.triggered = true;
-      soundManager.stopBgm();
-      soundManager.playSound('worldClear');
+      soundManager.stopAllLoops();
+      soundManager.setBgm('winCastle', false, state);
       spawnExplosion(state, state.axe.x, state.axe.y - 16, '#FACC15');
 
       const hasActiveBowser = state.enemies.some((enemy) => enemy.kind === 'bowser' && enemy.state !== 'dead' && enemy.state !== 'squished');

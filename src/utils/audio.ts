@@ -20,6 +20,22 @@ const AREA_MUSIC_TYPE: Record<AreaType, string> = {
   cheepCheep: 'LT_CHEEP_CHEEP',
 };
 
+export type GameplayBgmTrack = AreaType | 'star' | 'win' | 'winCastle' | 'none';
+
+/** Resolve the music that should be active after pausing/resuming gameplay. */
+export function resolveGameplayBgmTrack(
+  areaType: AreaType,
+  starTimer: number,
+  goalMusic: { winMusicDelay?: number; winMusicRemaining?: number } | null | undefined,
+): GameplayBgmTrack {
+  if (goalMusic) {
+    return goalMusic.winMusicRemaining !== undefined && goalMusic.winMusicRemaining > 0
+      ? 'win'
+      : 'none';
+  }
+  return starTimer > 0 ? 'star' : areaType;
+}
+
 export type SoundCue =
   | 'jump'
   | 'bigJump'
@@ -519,7 +535,7 @@ class SoundManager {
     }
   }
 
-  public setBgm(track: AreaType | 'star' | 'none', hurry = false, state?: GameState): void {
+  public setBgm(track: GameplayBgmTrack, hurry = false, state?: GameState): void {
     const normalized = track === 'none' ? null : track;
     if (!normalized || !this.bgmEnabled) {
       this.stopBgm();
@@ -544,7 +560,7 @@ class SoundManager {
   }
 
   private async playOriginalBgm(
-    track: AreaType | 'star',
+    track: Exclude<GameplayBgmTrack, 'none'>,
     hurry: boolean,
     state: GameState,
     requestVersion: number,
@@ -563,16 +579,22 @@ class SoundManager {
     });
     if (!selection) throw new Error('No exact original music game mapping for this character/map skin');
 
-    const musicType = AREA_MUSIC_TYPE[state.areaType] ?? 'LT_NORMAL';
+    const isWinMusic = track === 'win' || track === 'winCastle';
+    const musicType = track === 'win'
+      ? 'WIN'
+      : track === 'winCastle'
+        ? 'WIN_CASTLE'
+        : AREA_MUSIC_TYPE[state.areaType] ?? 'LT_NORMAL';
     const resolved = resolveOriginalMusic(catalog, {
       ...selection,
       musicType,
-      theme: state.themeNum,
-      themeSet: state.themeSet,
-      hurry,
-      isLevelMusic: true,
+      theme: isWinMusic ? undefined : state.themeNum,
+      themeSet: isWinMusic ? undefined : state.themeSet,
+
+      hurry: isWinMusic ? false : hurry,
+      isLevelMusic: !isWinMusic,
       star: track === 'star',
-      slot: track === 'star' ? 'secondary' : (state.areaId === state.mainAreaId ? 'primary' : 'secondary'),
+      slot: track === 'star' ? 'secondary' : (isWinMusic || state.areaId === state.mainAreaId ? 'primary' : 'secondary'),
     });
     if (!resolved?.resource?.url || !resolved.song.resourceAvailable) {
       throw new Error('Original playlist has no extracted music resource');
@@ -583,7 +605,7 @@ class SoundManager {
     const bankPreload = GmeMusicEngine.preload(resolved.resource.url);
 
     // Warm the two most common transitions. Identical banks share one fetch.
-    const warmRequests = [
+    const warmRequests = isWinMusic ? [] : [
       resolveOriginalMusic(catalog, { ...selection, musicType, theme: state.themeNum, themeSet: state.themeSet, hurry: true, isLevelMusic: true }),
       resolveOriginalMusic(catalog, { ...selection, musicType, theme: state.themeNum, themeSet: state.themeSet, star: true }),
     ];
@@ -694,7 +716,7 @@ class SoundManager {
     }
   }
 
-  private startFallbackBgm(track: AreaType | 'star', hurry: boolean): void {
+  private startFallbackBgm(track: Exclude<GameplayBgmTrack, 'none'>, hurry: boolean): void {
     const normalized = track;
     this.clearFallbackBgmTimer();
     this.bgmTrack = normalized;
@@ -712,6 +734,8 @@ class SoundManager {
       water: [392, 440, 494, 523, 587, 659, 587, 523, 494, 523, 587, 494, 440, 392, 330, 392],
       castle: [330, 349, 392, 349, 330, 311, 330, 392, 294, 330, 349, 330, 294, 277, 294, 349],
       star: [587, 587, 587, 0, 523, 587, 0, 659, 587, 523, 587, 0, 494, 523, 0, 587],
+      win: [523, 659, 784, 1046, 988, 784, 659, 523],
+      winCastle: [392, 494, 587, 784, 698, 587, 494, 392],
     };
 
     const notes = melodies[normalized] || melodies.normal;

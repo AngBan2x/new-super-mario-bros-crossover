@@ -27,7 +27,7 @@ import {
   GameState,
   ParsedLevel,
 } from '../types';
-import { soundManager } from '../utils/audio';
+import { resolveGameplayBgmTrack, soundManager } from '../utils/audio';
 
 // Level.as DT_MAX = 0.045s; keep the simulation's stall cap source-aligned.
 const MAX_FRAME_DT = 0.045;
@@ -365,7 +365,7 @@ export default function GameCanvas({
     soundManager.setVolumes(vols.sfx, vols.bgm);
 
     if (mode === 'playing') {
-      soundManager.setBgm(st.player.starTimer > 0 ? 'star' : st.areaType, st.hurryUp, st);
+      soundManager.setBgm(resolveGameplayBgmTrack(st.areaType, st.player.starTimer, st.player.goalState), st.hurryUp, st);
     } else {
       soundManager.stopAllLoops();
       if (mode === 'paused') soundManager.pauseBgm();
