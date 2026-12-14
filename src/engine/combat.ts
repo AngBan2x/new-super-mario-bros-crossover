@@ -2060,8 +2060,8 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       } else if (p.type === 'ryu' && kind === 'REG_ninjitsuAmmoBig') {
         p.ryuNinjitsuAmmo = Math.min(p.ryuNinjitsuAmmoMax, p.ryuNinjitsuAmmo + 10);
       }
-      soundManager.playSound('powerup');
-      spawnScoreEffect(state, p.x, p.y - p.height, 200);
+      // Original Character.hitPickup() does not award score for regular ammo.
+      // Character-specific pickup sounds remain to be mapped independently.
       break;
     }
     case 'REG_missileAmmo':
@@ -2083,8 +2083,10 @@ export function applyPickupToHero(state: GameState, kind: string): void {
           p.sophiaHomingMissileAmmo = Math.min(20, (p.sophiaHomingMissileAmmo ?? 0) + 2);
         }
       }
-      soundManager.playSound(p.type === 'sophia' ? 'sophiaGetPickup' : 'powerup');
-      spawnScoreEffect(state, p.x, p.y - p.height, 200);
+      if (p.type === 'sophia') {
+        soundManager.playSound('sophiaGetPickup');
+        spawnScoreEffect(state, p.x, p.y - p.height, 200);
+      }
       break;
     }
     case 'hammer': {

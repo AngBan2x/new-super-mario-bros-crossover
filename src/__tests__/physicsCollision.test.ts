@@ -1104,6 +1104,10 @@ describe('SWF hRect hitboxes & collision physics', () => {
     applyPickupToHero(ryu, 'REG_ninjitsuAmmoSmall');
     applyPickupToHero(ryu, 'REG_ninjitsuAmmoBig');
     expect(ryu.player.ryuNinjitsuAmmo).toBe(65);
+    expect(link.effects).toHaveLength(0);
+    expect(samus.effects).toHaveLength(0);
+    expect(simon.effects).toHaveLength(0);
+    expect(ryu.effects).toHaveLength(0);
   });
 
   it('applies original ammo capacity upgrades for Link, Samus and Ryu', () => {
