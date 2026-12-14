@@ -50,8 +50,8 @@ A second Playwright scenario, `SNES 100-second warning ends before the hurry tra
 2. Starts a Mario run and advances the simulation clock to the 100-second warning threshold.
 3. Confirms the browser requested the exact extracted `TimeUpWarningData.spc` bank.
 4. Observes the primary slot's SPC bank load and warning-track start through test-only worker instrumentation.
-5. Waits for the worker's real `track-ended` event, then confirms a subsequent primary-slot start occurs afterward (the hurry playlist transition).
-6. Confirms no GME worker error occurred.
+5. Pauses the warning with the real Enter input, verifies that no `track-ended` event occurs while paused, then resumes and waits for the worker's actual end event.
+6. Confirms a subsequent primary-slot start occurs only after that end event (the hurry playlist transition), with no GME worker error.
 
 Focused command:
 
@@ -59,7 +59,7 @@ Focused command:
 bun run test:e2e -- e2e/audio.spec.ts -g "SNES 100-second warning" --workers=1
 ```
 
-Result on 2026-12-14: 1 passed in approximately 1.7 minutes; the complete Playwright suite subsequently passed 6/6 in approximately 3.9 minutes.
+Result on 2026-12-14: 1 passed in approximately 1.4 minutes, including the in-game pause/resume interval and real `track-ended` transition. The complete Playwright suite passed 6/6 after this pause/resume extension in approximately 4.0 minutes, including both console warning transitions and all smoke tests.
 
 ## Boundaries
 

@@ -37,7 +37,7 @@ Result on 2026-12-14:
 - The test observed the warning track start, pause, resume, actual worker-reported end, and following primary-slot track start in that order.
 - The test observed exactly one warning-track start and no worker errors during the lifecycle.
 - Focused GME unit tests: 7 passed, including unloaded-slot pause/resume behavior.
-- Full Playwright suite after adding the SNES gameplay case: 6 passed (about 3 minutes 56 seconds), including both console warning transitions, the audio signal test, and all smoke tests.
+- Full Playwright suite after adding the SNES gameplay pause/resume case: 6 passed (about 4 minutes), including both console warning transitions, the audio signal test, and all smoke tests.
 - Whole-project unit suite: 589 passed across 18 files.
 - `bun run lint` (TypeScript `tsc --noEmit`): passed.
 - `bun run build`: passed; the existing >500 kB minified-chunk warning remains (main JS bundle 589.74 kB).
