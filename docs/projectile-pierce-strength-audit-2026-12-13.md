@@ -278,3 +278,17 @@ The current port's `HeroEntity` has one generic `ammo` / `maxAmmo` pair plus Sop
 - `pickups/RyuPickup.as` — blob `83f258e14da1566d50679b432d29c52dda2a6528`
 - `pickups/SophiaPickup.as` — blob `ecaa117ccde16f2848732839ed1f072c0eb4927c`
 - `characters/base/MegaManBase.as` — blob `1e67366dcfcae8cba4183e300764be84176123a8`
+
+
+## Enemy-defeat statistics: persistence boundary
+
+The original `Enemy.die()` updates two separate `StatManager` counters:
+
+- `numEnemiesDefeated` increments for every enemy death except deaths while the active level is `TitleLevel.instance`.
+- `numArmoredEnemiesDefeated` increments when the enemy has the `PR_PIERCE_PAS` property. This checks property presence, not the numeric resistance value used for attack matching.
+
+At the pinned source revision, `StatManager.prepareLoadSaveStats()` includes both counters in saved data. `resetAllStats()` resets campaign/player state but does not assign either counter; `resetLevelStats()` only clears the per-level statistics vector and area statistics. Their setters clamp values to the global stat bounds and unlock cheats after the game has been beaten: 1,000 total enemy defeats unlocks Invincibility, and 200 armored-enemy defeats unlocks All Weapons Pierce. This is profile progression, not a per-level counter.
+
+The port's `GameState` currently has no equivalent profile-stat store. Do not add these counters as ordinary per-level state or reset them when rebuilding a level. Implement them only alongside the port's persistent profile/save model, with tests for title-screen exclusions, direct-death deduplication, persistence across level transitions and new campaigns, and the post-victory cheat-unlock thresholds.
+
+Pinned source: `managers/StatManager.as` blob `3ad86ff1c750f41c958ae055fdae990739aa2913`; `enemies/Enemy.as` blob `a29a26c4c4b798b475e22fd9107baa920dc7e1f5`.
