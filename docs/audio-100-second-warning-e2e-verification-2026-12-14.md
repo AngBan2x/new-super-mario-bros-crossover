@@ -45,7 +45,7 @@ Result on 2026-12-14:
 
 ## Boundaries and remaining work
 
-- This E2E verifies the NES/Game Boy warning path through Mario's default NES music selection. The SNES SPC cue is currently covered by catalog-resolution unit tests, not by this end-to-end scenario.
+- This E2E verifies the NES/Game Boy warning path through Mario's default NES music selection. The exact SNES `SngTimeUpWarning` SPC bank now also has a separate real-worker/WASM pause/resume and sample-position integration test documented in `audio-spc-pause-resume-worker-verification-2026-12-14.md`; a full SNES gameplay-level transition E2E remains open.
 - The E2E pauses during the warning intro, verifies that the worker does not report the track ended while paused, resumes it, and asserts that the warning cue is started only once before its actual end and the hurry-track request. This checks continuity at the command level; it does not compare decoded sample positions across the pause boundary.
 - The test verifies worker playback events, not a recording of physical speaker output or acoustic equivalence with Flash.
-- Remaining audio verification: run the same end-to-end lifecycle against the SNES SPC warning cue and compare decoded sample position across pause/resume; this test currently verifies command continuity and the NES/Game Boy path.
+- Remaining audio verification: run the full 100-second gameplay transition against a SNES-selected Mario skin and verify the SPC warning cue's actual `track-ended` event triggers the hurry playlist. The separate SPC worker test already verifies sample-position stability across pause/resume.

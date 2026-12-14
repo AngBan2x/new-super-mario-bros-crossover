@@ -136,7 +136,7 @@ async function getPosition(slot) {
 
 try {
   const names = [
-    '863-com.explodingRabbit.cross.games.GameSuperMarioWorld_BonusData.spc',
+    '446-com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_TimeUpWarningData.spc',
     '733-com.explodingRabbit.cross.games.GameSuperMarioBros_NSF.nsf',
   ];
   const files = names.map((name) => resolve(musicBankPath, name));
@@ -155,7 +155,7 @@ try {
 
   await command('start', 'primary', { track: 0 });
   await command('start', 'secondary', { track: 0 });
-  await command('seek', 'primary', { milliseconds: 250 });
+  await command('seek', 'primary', { milliseconds: 50 });
   await command('fade-start', 'primary', { startMilliseconds: 1500 });
   await command('seek', 'secondary', { milliseconds: 250 });
   await command('resume', 'primary');
@@ -168,27 +168,38 @@ try {
   if (!firstEnergy) throw new Error('Two-slot PCM render produced silence');
   channel.port1.postMessage({ type: 'recycle', buffer: first.buffer }, [first.buffer]);
   const positionBeforePause = await getPosition('secondary');
+  const spcPositionBeforePause = await getPosition('primary');
   if (positionBeforePause < 250) throw new Error('GME tell did not report the sought playback position');
+  if (spcPositionBeforePause < 50) throw new Error('SPC tell did not report the sought playback position');
 
   await command('pause', 'primary');
   await command('pause', 'secondary');
   const pausedPosition = await getPosition('secondary');
+  const spcPausedPosition = await getPosition('primary');
   channel.port1.postMessage({ type: 'need-block' });
   const paused = await nextBlock();
   const pausedEnergy = new Int16Array(paused.buffer).reduce((sum, sample) => sum + Math.abs(sample), 0);
   if (pausedEnergy !== 0) throw new Error('Paused emulators continued advancing/rendering audio');
   channel.port1.postMessage({ type: 'recycle', buffer: paused.buffer }, [paused.buffer]);
   const positionWhilePaused = await getPosition('secondary');
+  const spcPositionWhilePaused = await getPosition('primary');
+  if (Math.abs(spcPositionWhilePaused - spcPausedPosition) > 5) throw new Error('Paused SPC emulator playback position advanced');
+
+
   if (Math.abs(positionWhilePaused - pausedPosition) > 5) {
-    throw new Error('Paused emulator playback position advanced');
+    throw new Error('Paused NSF emulator playback position advanced');
   }
 
   await command('resume', 'primary');
   channel.port1.postMessage({ type: 'need-block' });
   const resumed = await nextBlock();
   const resumedEnergy = new Int16Array(resumed.buffer).reduce((sum, sample) => sum + Math.abs(sample), 0);
-  if (!resumedEnergy) throw new Error('Resumed emulator failed to produce audio');
+  if (!resumedEnergy) throw new Error('Resumed SPC emulator failed to produce audio');
   channel.port1.postMessage({ type: 'recycle', buffer: resumed.buffer }, [resumed.buffer]);
+  const spcPositionAfterResume = await getPosition('primary');
+  if (spcPositionAfterResume <= spcPositionWhilePaused + 5) {
+    throw new Error('Resumed SPC emulator did not advance from its paused playback position');
+  }
 
   console.log(JSON.stringify({
     worker: 'ready',
@@ -199,6 +210,9 @@ try {
     resumedPcmEnergy: resumedEnergy,
     positionBeforePause,
     positionWhilePaused,
+    spcPositionBeforePause,
+    spcPositionWhilePaused,
+    spcPositionAfterResume,
     transferableBufferRecycled: true,
     controls: ['start', 'pause', 'resume', 'seek', 'fade-start'],
   }, null, 2));

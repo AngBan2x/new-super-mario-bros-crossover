@@ -22,6 +22,7 @@ test('gameplay music produces a non-silent Web Audio signal', async ({ page }) =
   });
 
   page.setDefaultTimeout(15_000);
+  page.setDefaultNavigationTimeout(30_000);
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByText(/Click screen or press any key to begin/i).click();
   await page.getByRole('button', { name: /New Game/ }).click();
