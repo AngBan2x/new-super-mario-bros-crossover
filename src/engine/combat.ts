@@ -1976,6 +1976,37 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
     }
+    case 'UPG_bomb':
+    case 'UPG_bow':
+    case 'UPG_bombBag':
+    case 'UPG_quiver':
+    case 'UPG_missileExpansion':
+    case 'UPG_scroll': {
+      if (p.type === 'link') {
+        if (kind === 'UPG_bomb') {
+          addUpgrade(p, 'bomb');
+          unlockWeapon(p, 'bomb');
+        } else if (kind === 'UPG_bow') {
+          addUpgrade(p, 'bow');
+          unlockWeapon(p, 'bow');
+        } else if (kind === 'UPG_bombBag') {
+          addUpgrade(p, 'bombBag');
+          p.linkBombAmmoMax = 40;
+        } else if (kind === 'UPG_quiver') {
+          addUpgrade(p, 'quiver');
+          p.linkArrowAmmoMax = 40;
+        }
+      } else if (p.type === 'samus' && kind === 'UPG_missileExpansion') {
+        addUpgrade(p, 'missileExpansion');
+        p.samusMissileAmmoMax = 99;
+      } else if (p.type === 'ryu' && kind === 'UPG_scroll') {
+        addUpgrade(p, 'scroll');
+        p.ryuNinjitsuAmmoMax = 200;
+      }
+      soundManager.playSound('powerup');
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+      break;
+    }
     case 'UPG_wallClimb':
     case 'UPG_ceilingClimb':
     case 'UPG_hover': {
@@ -1997,14 +2028,50 @@ export function applyPickupToHero(state: GameState, kind: string): void {
         const weapon = kind === 'UPG_missile' ? 'sophia_missile' : 'homing_missile';
         unlockWeapon(p, weapon);
         updateSophiaSubWeapon(p);
+      } else if (p.type === 'samus' && kind === 'UPG_missile') {
+        addUpgrade(p, 'missile');
+        unlockWeapon(p, 'missile');
+        if (p.subWeapon === 'none') p.subWeapon = 'missile';
       }
       soundManager.playSound(p.type === 'sophia' ? 'sophiaGetPickup' : 'powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
     }
+    case 'REG_bombAmmo':
+    case 'REG_arrowAmmo':
+    case 'REG_heartSmall':
+    case 'REG_heartBig':
+    case 'REG_ninjitsuAmmoSmall':
+    case 'REG_ninjitsuAmmoBig': {
+      if (p.type === 'link' && kind === 'REG_bombAmmo') {
+        p.linkBombAmmo = Math.min(p.linkBombAmmoMax, p.linkBombAmmo + 2);
+        if (!p.upgrades.includes('bomb')) {
+          addUpgrade(p, 'bomb');
+          unlockWeapon(p, 'bomb');
+        }
+      } else if (p.type === 'link' && kind === 'REG_arrowAmmo') {
+        p.linkArrowAmmo = Math.min(p.linkArrowAmmoMax, p.linkArrowAmmo + 2);
+      } else if (p.type === 'simon' && kind === 'REG_heartSmall') {
+        p.simonHearts = Math.min(p.simonHeartsMax, p.simonHearts + 1);
+      } else if (p.type === 'simon' && kind === 'REG_heartBig') {
+        p.simonHearts = Math.min(p.simonHeartsMax, p.simonHearts + 5);
+      } else if (p.type === 'ryu' && kind === 'REG_ninjitsuAmmoSmall') {
+        p.ryuNinjitsuAmmo = Math.min(p.ryuNinjitsuAmmoMax, p.ryuNinjitsuAmmo + 5);
+      } else if (p.type === 'ryu' && kind === 'REG_ninjitsuAmmoBig') {
+        p.ryuNinjitsuAmmo = Math.min(p.ryuNinjitsuAmmoMax, p.ryuNinjitsuAmmo + 10);
+      }
+      soundManager.playSound('powerup');
+      spawnScoreEffect(state, p.x, p.y - p.height, 200);
+      break;
+    }
     case 'REG_missileAmmo':
     case 'REG_homingMissileAmmo': {
-      if (p.type === 'sophia') {
+      if (p.type === 'samus' && kind === 'REG_missileAmmo') {
+        addUpgrade(p, 'missile');
+        unlockWeapon(p, 'missile');
+        if (p.subWeapon === 'none') p.subWeapon = 'missile';
+        p.samusMissileAmmo = Math.min(p.samusMissileAmmoMax, p.samusMissileAmmo + 2);
+      } else if (p.type === 'sophia') {
         // Sophia.hitPickup() unlocks the corresponding missile family, then
         // updSubWeapon() keeps the current selection when both are owned.
         const weapon = kind === 'REG_missileAmmo' ? 'sophia_missile' : 'homing_missile';

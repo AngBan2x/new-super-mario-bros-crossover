@@ -36,8 +36,8 @@ Files changed:
 
 ## Explicit remaining gaps
 
-- Samus Missile Expansion and Ryu Scroll pickup handling do not yet update the typed maximum capacities to 99/200.
-- Samus, Simon and Ryu regular ammo pickup collection is not yet connected to the typed reserves.
+- Samus Missile Expansion and Ryu Scroll pickups now raise their respective typed capacities to 99/200; Link Bomb Bag and Quiver raise their capacities to 40.
+- Regular Samus missile, Simon heart and Ryu ninjitsu ammo pickups now update the correct typed reserves with source-backed values. Samus missile ammo also unlocks the missile weapon.
 - Their exact Mushroom/Fire Flower ammo side effects still need source-to-port mapping; legacy generic `ammo` adjustments remain separate and do not affect these new weapon reserves.
 - Generic enemy drops and their dynamic character/mode-specific tables remain unimplemented.
 - Mega Man and Bass still require separate per-weapon energy reserves and source refill-selection behavior.
@@ -56,3 +56,9 @@ Executed locally on Windows with Bun:
 The browser smoke suite is an application-start/navigation check, not a character combat parity test. Manual comparison against the Flash original remains pending.
 
 No original AS3 files were modified.
+
+## Follow-up: regular ammo pickups and capacity upgrades
+
+The subsequent pickup-dispatch change wires Samus missile ammo (+2), Simon small/big hearts (+1/+5), and Ryu small/big ninjitsu ammo (+5/+10) to their independent capped reserves. Samus missile ammo also activates the missile weapon. Samus Missile Expansion sets its cap to 99, and Ryu Scroll sets its cap to 200; both caps persist across level rebuilds.
+
+Local follow-up verification on Windows: 293 targeted physics/combat tests passed, TypeScript passed, and git diff --check passed. Full-suite, build and browser smoke validation are being rerun by CI for this follow-up commit.

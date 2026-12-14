@@ -29,8 +29,8 @@ Files changed:
 
 ## Explicit remaining gaps
 
-- Bomb Bag and Quiver pickups are not yet mapped to the 40-unit capacity changes. The max fields are currently 20.
-- Link's regular bomb/arrow ammo pickup collection is not implemented yet.
+- Bomb Bag and Quiver pickups now raise their respective capacities to 40, and the expanded caps carry across level rebuilds.
+- Regular bomb/arrow ammo pickups now add two units to the matching reserve; bomb ammo also unlocks the bomb weapon when needed.
 - Generic enemy drops, dynamic classic-mode drop-table transitions, and the shared random-drop pipeline remain unimplemented.
 - The legacy shared `ammo` field remains for characters not yet migrated. It is not used to spend Link bombs or arrows.
 
@@ -45,3 +45,7 @@ Executed locally on Windows with Bun:
 - `git diff --check` — passed.
 
 No original AS3 source was modified. Manual comparison in the browser against the Flash original remains pending.
+
+## Follow-up: regular ammo pickups and capacity upgrades
+
+The subsequent pickup-dispatch change wires Link's Bomb Bag/Quiver upgrades and regular bomb/arrow ammo pickups to the independent reserves. Bomb and arrow pickups each add two units, capped by their own reserve maximum. Bomb ammo also unlocks the bomb weapon when required.

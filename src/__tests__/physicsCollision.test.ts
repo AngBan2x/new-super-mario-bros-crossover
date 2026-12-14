@@ -1079,6 +1079,51 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect([nextRyu.ryuNinjitsuAmmo, nextRyu.ryuNinjitsuAmmoMax]).toEqual([88, 200]);
   });
 
+  it('collects character-specific ammo pickups into the correct capped reserve', () => {
+    const link = createTestState('link');
+    applyPickupToHero(link, 'REG_bombAmmo');
+    applyPickupToHero(link, 'REG_arrowAmmo');
+    expect([link.player.linkBombAmmo, link.player.linkArrowAmmo]).toEqual([5, 12]);
+    expect(link.player.unlockedWeapons).toContain('bomb');
+
+    link.player.linkBombAmmo = 19;
+    applyPickupToHero(link, 'REG_bombAmmo');
+    expect(link.player.linkBombAmmo).toBe(20);
+
+    const samus = createTestState('samus');
+    applyPickupToHero(samus, 'REG_missileAmmo');
+    expect(samus.player.samusMissileAmmo).toBe(10);
+    expect(samus.player.unlockedWeapons).toContain('missile');
+
+    const simon = createTestState('simon');
+    applyPickupToHero(simon, 'REG_heartSmall');
+    applyPickupToHero(simon, 'REG_heartBig');
+    expect(simon.player.simonHearts).toBe(21);
+
+    const ryu = createTestState('ryu');
+    applyPickupToHero(ryu, 'REG_ninjitsuAmmoSmall');
+    applyPickupToHero(ryu, 'REG_ninjitsuAmmoBig');
+    expect(ryu.player.ryuNinjitsuAmmo).toBe(65);
+  });
+
+  it('applies original ammo capacity upgrades for Link, Samus and Ryu', () => {
+    const link = createTestState('link');
+    applyPickupToHero(link, 'UPG_bombBag');
+    applyPickupToHero(link, 'UPG_quiver');
+    expect([link.player.linkBombAmmoMax, link.player.linkArrowAmmoMax]).toEqual([40, 40]);
+
+    const samus = createTestState('samus');
+    applyPickupToHero(samus, 'UPG_missileExpansion');
+    expect(samus.player.samusMissileAmmoMax).toBe(99);
+
+    const ryu = createTestState('ryu');
+    applyPickupToHero(ryu, 'UPG_scroll');
+    expect(ryu.player.ryuNinjitsuAmmoMax).toBe(200);
+
+    const nextRyu = createHeroEntity('ryu', 0, 0, 0, ryu.player);
+    expect(nextRyu.ryuNinjitsuAmmoMax).toBe(200);
+  });
+
   it('normalizes original UPG_ pickup identifiers from level XML', () => {
     const mario = createTestState('mario').player;
     const link = createTestState('link').player;
