@@ -203,6 +203,16 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
   // Check if hero uses ammo for secondary weapon
   const spendAmmo = (cost: number) => {
     if (state.activeCheats?.infiniteAmmo) return true;
+    if (p.type === 'link') {
+      const reserve = p.subWeapon === 'bomb'
+        ? 'linkBombAmmo'
+        : p.subWeapon === 'bow'
+          ? 'linkArrowAmmo'
+          : undefined;
+      if (!reserve || p[reserve] < cost) return false;
+      p[reserve] -= cost;
+      return true;
+    }
     if (p.ammo < cost) return false;
     p.ammo -= cost;
     return true;
@@ -288,7 +298,8 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       break;
     }
     case 'bomb': {
-      if (!spendAmmo(2)) return;
+      // Link.AMMO_DEPLETION_ARR charges one bomb per throw.
+      if (!spendAmmo(1)) return;
       soundManager.playSound('bomb');
       state.projectiles.push({
         id: nextUid('prj'),

@@ -121,6 +121,14 @@ export function createHeroEntity(
     sophiaHoverRechargeTimer: 2,
     ammo: charId === 'sophia' ? 0 : charId === 'simon' || charId === 'ryu' ? 25 : charId === 'samus' ? 10 : 28,
     maxAmmo: charId === 'sophia' ? 0 : 99,
+    linkBombAmmo: charId === 'link'
+      ? prev?.type === 'link' ? prev.linkBombAmmo ?? 3 : 3
+      : 0,
+    linkBombAmmoMax: charId === 'link' ? 20 : 0,
+    linkArrowAmmo: charId === 'link'
+      ? prev?.type === 'link' ? prev.linkArrowAmmo ?? 10 : 10
+      : 0,
+    linkArrowAmmoMax: charId === 'link' ? 20 : 0,
     sophiaMissileAmmo: charId === 'sophia' ? 9 : 0,
     sophiaHomingMissileAmmo: charId === 'sophia' ? 3 : 0,
     subWeapon,

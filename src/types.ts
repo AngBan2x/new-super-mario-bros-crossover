@@ -499,9 +499,14 @@ export interface HeroEntity {
   sophiaAimPoseTimer?: number;
   sophiaHoverDrainTimer: number;
   sophiaHoverRechargeTimer: number;
-  /** Generic weapon/ammo resource (hearts, missiles, energy, ninjitsu). */
+  /** Legacy shared resource retained for characters not migrated to typed reserves yet. */
   ammo: number;
   maxAmmo: number;
+  /** Link's independent bomb and arrow reserves from Link.AMMO_ARR. */
+  linkBombAmmo: number;
+  linkBombAmmoMax: number;
+  linkArrowAmmo: number;
+  linkArrowAmmoMax: number;
   sophiaMissileAmmo?: number;
   sophiaHomingMissileAmmo?: number;
   subWeapon: SubWeaponId;

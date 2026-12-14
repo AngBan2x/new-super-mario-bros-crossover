@@ -51,3 +51,4 @@ At minimum:
 - **[Bill Enemy Hitbox and Armor Audit](./bill-enemy-hitbox-and-armor-audit-2026-12-13.md)** - Compares SWF enemy `hRect` metadata with port dimensions and corrects Bill weapon armor-piercing/fire property mismatches.
 - **[Projectile Armor-Piercing Strength Audit](./projectile-pierce-strength-audit-2026-12-13.md)** - Maps original numeric piercing strengths and enemy resistance thresholds, including non-projectile defeat semantics and enemy-specific stomp behavior.
 - **[Secondary Hitbox (`hRect2`) Audit](./secondary-hitbox-hrect2-audit-2026-12-13.md)** - Documents the original conditional secondary-rectangle collision path, Koopa shell hit-test states, and why `hRect2` must not be added indiscriminately to projectile hitboxes.
+- **[Link Independent Ammo Reserves - 2026-12-14](./link-ammo-reserve-parity-audit-2026-12-14.md)** - Source-backed split bomb/arrow reserves, initial values, per-shot costs, carry-over and remaining capacity/pickup gaps.

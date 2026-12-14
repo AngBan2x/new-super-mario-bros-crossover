@@ -968,6 +968,52 @@ describe('SWF hRect hitboxes & collision physics', () => {
     }
   });
 
+  it('initializes Link with separate source-backed bomb and arrow reserves', () => {
+    const link = createHeroEntity('link', 0, 0, 0);
+    expect({
+      bombs: link.linkBombAmmo,
+      bombCapacity: link.linkBombAmmoMax,
+      arrows: link.linkArrowAmmo,
+      arrowCapacity: link.linkArrowAmmoMax,
+    }).toEqual({ bombs: 3, bombCapacity: 20, arrows: 10, arrowCapacity: 20 });
+
+    const nextLevel = createHeroEntity('link', 0, 0, 0, link);
+    expect(nextLevel.linkBombAmmo).toBe(3);
+    expect(nextLevel.linkArrowAmmo).toBe(10);
+  });
+
+  it('spends Link bombs and arrows from their independent reserves at source costs', () => {
+    const state = createTestState('link');
+    state.player.subWeapon = 'bomb';
+    state.player.ammo = 0;
+    handlePlayerCombat(state, emptyInput({ run: true }), emptyInput(), 1 / 60);
+
+    expect(state.projectiles.map(projectile => projectile.kind)).toEqual(['link_bomb']);
+    expect(state.player.linkBombAmmo).toBe(2);
+    expect(state.player.linkArrowAmmo).toBe(10);
+    expect(state.player.ammo).toBe(0);
+
+    state.player.attackCooldown = 0;
+    state.player.subWeapon = 'bow';
+    handlePlayerCombat(state, emptyInput({ run: true }), emptyInput(), 1 / 60);
+
+    expect(state.projectiles.map(projectile => projectile.kind)).toEqual(['link_bomb', 'arrow']);
+    expect(state.player.linkBombAmmo).toBe(2);
+    expect(state.player.linkArrowAmmo).toBe(9);
+  });
+
+  it('does not launch Link bombs when the bomb reserve is empty', () => {
+    const state = createTestState('link');
+    state.player.subWeapon = 'bomb';
+    state.player.linkBombAmmo = 0;
+
+    handlePlayerCombat(state, emptyInput({ run: true }), emptyInput(), 1 / 60);
+
+    expect(state.projectiles).toHaveLength(0);
+    expect(state.player.linkBombAmmo).toBe(0);
+    expect(state.player.linkArrowAmmo).toBe(10);
+  });
+
   it('normalizes original UPG_ pickup identifiers from level XML', () => {
     const mario = createTestState('mario').player;
     const link = createTestState('link').player;

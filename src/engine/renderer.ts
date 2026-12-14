@@ -1336,7 +1336,9 @@ function drawTopHud(ctx: CanvasRenderingContext2D, state: GameState, env: DrawEn
           : 'SMALL'
       : p.type === 'sophia'
         ? `HP:${p.hp}${sophiaAmmo === undefined ? '' : ` ${sophiaAmmoLabel}:${sophiaAmmo}`}`
-        : `HP:${p.hp}  WPN:${p.ammo}`;
+        : p.type === 'link'
+          ? `HP:${p.hp} B:${p.linkBombAmmo} A:${p.linkArrowAmmo}`
+          : `HP:${p.hp}  WPN:${p.ammo}`;
   ctx.fillText(resText, 376, 6);
   ctx.fillStyle = '#FDBA74';
   ctx.fillText(p.subWeapon === 'none' ? meta.consoleTag : p.subWeapon.replace('_', ' ').toUpperCase().slice(0, 14), 376, 21);
