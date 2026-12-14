@@ -246,3 +246,35 @@ Before implementing generic drops, map each original pickup string to the correc
 - `characters/Bass.as` — blob `96ada63e767de3e02c193321a3e1439e935f0be2`
 - `characters/Bill.as` — blob `ac239dc67f770d8fd192c7240beaa25e34ec42dd`
 - `characters/base/MarioBase.as` — blob `eeb8d6aedeb656b3882a4e868f4795295f6e11f7`
+
+
+## Original regular-ammo pickup behavior and port data-model gap
+
+The drop-table audit is not sufficient to implement enemy drops: the selected pickup is constructed through `PickupInfo.getPickupClass(charNum)`, and its collection behavior is dispatched through the character's `hitPickup()` implementation. The following mappings are source-backed at the same pinned original revision:
+
+| Character | Regular pickup strings | Collection behavior |
+|---|---|---|
+| Link | `REG_bombAmmo`, `REG_arrowAmmo` | Adds 2 to the corresponding separate bomb or arrow reserve. Bomb ammo also unlocks the bomb upgrade if it is not already active. |
+| Samus | `REG_missileAmmo` | Adds 2 missiles and activates the missile upgrade. |
+| Simon | `REG_heartSmall`, `REG_heartBig` | Adds 1 or 5 to the shared hearts reserve. |
+| Ryu | `REG_ninjitsuAmmoSmall`, `REG_ninjitsuAmmoBig` | Adds 5 or 10 to the shared ninjitsu reserve. |
+| Mega Man / Bass | `REG_weaponEnergySmall`, `REG_weaponEnergyBig` | Recovers 8 or 40 weapon-energy units, directed to the primary energy weapon, then the secondary, or the least-filled weapon when Energy Balancer is active. A refill already in progress queues additional energy pickups. |
+| Sophia | `REG_missileAmmo`, `REG_homingMissileAmmo` | Unlocks the corresponding missile family and adds 6 standard or 2 homing missiles. |
+
+`PickupInfo.getPickupClass()` resolves the character-specific `<CharacterName>Pickup` class. `RandomDropGenerator` remaps Bass to Mega Man before table selection and pickup-class resolution, so Bass uses `MegaManPickup`. The original `Character.hitPickup()` increments the ammo-pickup statistic for types registered in `PickupInfo.AMMO_DCT`, then delegates the actual ammo effect to the character implementation.
+
+`Pickup.appearFromObject()` initially positions a drop at the source's horizontal midpoint and at its vertical midpoint plus half the pickup height. It enables gravity defiance and starts a 4-second timer; the pickup then fades to alpha 0.65 and is destroyed after another 3 seconds. Character pickup subclasses can change motion/animation: Mega Man, Simon and Ryu pickups enable gravity when they are not inside a block. These details must be kept distinct from block-emergence behavior.
+
+The current port's `HeroEntity` has one generic `ammo` / `maxAmmo` pair plus Sophia's two explicit missile reserves. It does not yet represent Link's separate bomb/arrow reserves or Mega Man/Bass per-weapon energy pools and active refill selection. The current `collectPickups()` regular-ammo cases only handle Sophia's two ammo strings. Therefore, adding the remaining enemy drops now would either discard the original per-character collection semantics or require an incomplete approximation. The next prerequisite is a source-faithful per-character ammo model and pickup-collection dispatch, with deterministic tests for capacity, unlocks, active weapon selection and simultaneous Mega Man refills.
+
+### Additional pinned pickup source files
+
+- `data/PickupInfo.as` — blob `86a8d0225e392b82acc87e40fd3b452055098ff2`
+- `pickups/Pickup.as` — blob `9998f21c7e083663c3a66a1650402be823955514`
+- `pickups/LinkPickup.as` — blob `5175b80d9037c503d85cd1640fbe7ccb909e9213`
+- `pickups/MegaManPickup.as` — blob `fe3c314589fb808eb9b76c5f53d0106c9ec1fa8b`
+- `pickups/SamusPickup.as` — blob `abfb366a4bded0b0453647c669b976889810754e`
+- `pickups/SimonPickup.as` — blob `081f847fea4175e567c2d4a8225ddfdc8bae3796`
+- `pickups/RyuPickup.as` — blob `83f258e14da1566d50679b432d29c52dda2a6528`
+- `pickups/SophiaPickup.as` — blob `ecaa117ccde16f2848732839ed1f072c0eb4927c`
+- `characters/base/MegaManBase.as` — blob `1e67366dcfcae8cba4183e300764be84176123a8`
