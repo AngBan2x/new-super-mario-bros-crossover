@@ -313,3 +313,59 @@ Pinned source: `managers/StatManager.as` blob `3ad86ff1c750f41c958ae055fdae99073
 The three-element array schema is defined by `Character.IND_AMMO_ARR_DEFAULT = 1` and `IND_AMMO_ARR_MAX = 2`; `getAmmoVec()` converts the per-character declarations into independent StatManager indices. The current port's single `HeroEntity.ammo` field cannot preserve Link's two reserves or Mega Man/Bass's eleven independent reserves. A typed resource map keyed by each character's actual ammo type is the prerequisite; do not overload the current scalar or silently merge pools.
 
 Pinned declarations: `characters/Character.as` blob `f1d4cf89ce4bfbc47b38bab46c287ddd2f86bf86`; `characters/Link.as` blob `4d34976a423883328429d724aad4f018d70d4c51`; `characters/Samus.as` blob `008e45821415dd663c4c2a41efbd186005abb4f9`; `characters/Simon.as` blob `b85bec72d669ad9f3fe7447640800f4c3be80a46`; `characters/Ryu.as` blob `95109fe1719e891a49d2888880d69ca2397a4b50`; `characters/Sophia.as` blob `88ff5d34c3fd12dce724983cb0423dd603c8e5eb`; `characters/base/MegaManBase.as` blob `1e67366dcfcae8cba4183e300764be84176123a8`; `characters/MegaMan.as` blob `cdbdbec93bc60f67b509f5be4ca30bd6bf7f22a5`; `characters/Bass.as` blob `96ada63e767de3e02c193321a3e1439e935f0be2`; `characters/Bill.as` blob `ac239dc67f770d8fd192c7240beaa25e34ec42dd`.
+
+
+## Mega Man / Bass weapon-energy model: source audit
+
+Pinned original source revision: `83974eb7b3d554b9c8c5da07f64bfd608f3f65fc`.
+
+### Per-weapon reserves and costs
+
+`MegaManBase.MAX_WPN_ENGY` is **112**. Every entry in the character's `AMMO_ARR` initializes that weapon's separate reserve at 112/112.
+
+- Mega Man has 11 reserves: Super Arm, Metal Blade, Hard Knuckle, Rush Coil, Pharaoh Shot, Charge Kick, Flame Blast, Magma Bazooka, Rush Jet, Water Shield and Screw Crusher.
+- Bass has 9 reserves: Super Arm, Metal Blade, Hard Knuckle, Pharaoh Shot, Charge Kick, Flame Blast, Magma Bazooka, Water Shield and Screw Crusher. Bass has no Rush Coil or Rush Jet entries.
+- Mega Man's `START_WITH_UPGRADES` contains Rush Coil; Bass's start-upgrade list is empty.
+
+Original depletion costs in `AMMO_DEPLETION_ARR`:
+
+| Weapon / action | Energy |
+|---|---:|
+| Super Arm | 8 |
+| Metal Blade | 2 |
+| Hard Knuckle | 8 |
+| Pharaoh Shot | 4 |
+| Rush Coil | 4 |
+| Pharaoh Balloon | 8 |
+| Charge Kick | 4 |
+| Flame Blast | 4 |
+| Magma Bazooka | 2 |
+| Charged Magma Bazooka | 12 |
+| Water Shield | 16 |
+| Screw Crusher | 2 |
+
+### Energy pickup and refill behavior
+
+- Small Weapon Energy restores 8; Big Weapon Energy restores 40.
+- `MegaManEnergyBar.NUM_UNITS_PER_BAR` is 4, so the refill timer applies 2 ticks for a small pickup and 10 for a big pickup. Each tick adds 4 energy.
+- The target is selected in this order: primary weapon if it uses energy and is not full; otherwise secondary weapon if it uses energy and is not full; otherwise, if Energy Balancer is owned, the owned energy weapon with the least current reserve.
+- `getAmmoTypeWithLeastAmmo()` checks `upgradeIsActive(ammoType)`; it does not choose an unowned weapon.
+- If another energy pickup is collected while a refill timer is active, the pickup is queued. Once the current refill completes, the source processes the queued pickup and selects a target again.
+- Mega Man and Bass share the same small/big drop table: 82.5% small energy and 17.5% big energy.
+
+### Current port gap
+
+The port still uses one shared `HeroEntity.ammo` scalar for Mega Man and Bass. The current initial scalar is 28 with a nominal max of 99; it cannot represent the original 11 or 9 independent reserves. Weapon firing debits that scalar instead of a weapon-specific pool. Current port costs also differ from the source for Metal Blade (1 vs 2), Hard Knuckle (2 vs 8), Pharaoh Shot (2 vs 4), Flame Blast (2 vs 4), Water Shield (3 vs 16) and Rush Coil (3 vs 4); Screw Crusher's current cost of 2 matches the source.
+
+The port currently exposes only a subset of the original energy weapons and has no primary/secondary energy selection, Energy Balancer least-energy selection, timed four-unit refill, or queue for pickups collected during an active refill. It also unlocks Rush Coil through the shared Fire Flower path for Bass, despite Bass having no Rush Coil reserve in its source `AMMO_ARR`.
+
+### Safe implementation boundary
+
+Do not replace the shared scalar with another guessed scalar or map every weapon to a generic pool. The next implementation must define character-specific weapon-energy keys, initialize only the source-backed weapons for each character, map each supported port weapon to its original energy key and cost, and add deterministic tests for primary/secondary selection, Energy Balancer selection, capacity clamping, timed refill increments and queued pickups. Unsupported original weapons should remain explicitly unimplemented until their behavior is mapped.
+
+### Pinned source files
+
+- `characters/base/MegaManBase.as` — blob `1e67366dcfcae8cba4183e300764be84176123a8`
+- `characters/MegaMan.as` — blob `cdbdbec93bc60f67b509f5be4ca30bd6bf7f22a5`
+- `characters/Bass.as` — blob `96ada63e767de3e02c193321a3e1439e935f0be2`
+- `graphics/MegaManEnergyBar.as` — blob `7c362781a51fc3fd9c486112c3cec8a566c2b4f8`
