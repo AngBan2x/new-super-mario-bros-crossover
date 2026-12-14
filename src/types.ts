@@ -371,6 +371,10 @@ export interface FireBarEntity {
   length: number; // number of fireballs (6 or 12)
 }
 
+export type MegaManWeaponEnergyKey =
+  | 'superArm' | 'metalBlade' | 'hardKnuckle' | 'rushCoil' | 'pharaohShot'
+  | 'chargeKick' | 'flameBlast' | 'magmaBazooka' | 'rushJet' | 'waterShield' | 'screwCrusher';
+
 export interface HeroEntity {
   id: string;
   type: CharacterId;
@@ -502,6 +506,14 @@ export interface HeroEntity {
   /** Legacy shared resource retained for characters not migrated to typed reserves yet. */
   ammo: number;
   maxAmmo: number;
+  /** Independent original weapon-energy pools for Mega Man and Bass. */
+  megaManWeaponEnergy: Partial<Record<MegaManWeaponEnergyKey, number>>;
+  megaManWeaponEnergyMax: number;
+  megaManPrimaryEnergyWeapon?: MegaManWeaponEnergyKey;
+  megaManEnergyRefillWeapon?: MegaManWeaponEnergyKey;
+  megaManEnergyRefillTicksRemaining: number;
+  megaManEnergyRefillTimer: number;
+  megaManEnergyPickupQueue: number[];
   /** Link's independent bomb and arrow reserves from Link.AMMO_ARR. */
   linkBombAmmo: number;
   linkBombAmmoMax: number;

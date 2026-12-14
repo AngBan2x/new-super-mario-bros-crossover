@@ -12,6 +12,7 @@ import { InputSnapshot } from './input';
 import { updateCamera } from './camera';
 import { advanceSceneryAnimationState } from './sceneryAnimation';
 import { damagePlayer, PhysicsCallbacks, updatePlayerPhysics } from './physics';
+import { updateMegaManEnergyRefill } from './megaManEnergy';
 
 export interface SimulationCallbacks extends PhysicsCallbacks {}
 
@@ -41,6 +42,7 @@ export function updateGameState(
   // Level's shared AnimationTimers continue dispatching Scenery during hit-freeze.
   // Normal pause never calls updateGameState, preserving each timer's remaining delay.
   advanceSceneryAnimationState(state, stepDt);
+  updateMegaManEnergyRefill(state.player, stepDt);
 
   if (state.eventBannerTimer > 0) {
     state.eventBannerTimer = Math.max(0, state.eventBannerTimer - stepDt);

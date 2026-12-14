@@ -1,0 +1,95 @@
+import { HeroEntity, MegaManWeaponEnergyKey, SubWeaponId } from '../types';
+
+export const MEGAMAN_ENERGY_TICK_SECONDS = 0.05;
+export const MEGAMAN_ENERGY_PER_TICK = 4;
+
+const WEAPON_KEYS: Partial<Record<SubWeaponId, MegaManWeaponEnergyKey>> = {
+  metal_blade: 'metalBlade',
+  pharaoh_shot: 'pharaohShot',
+  flame_blast: 'flameBlast',
+  hard_knuckle: 'hardKnuckle',
+  screw_crusher: 'screwCrusher',
+  water_shield: 'waterShield',
+  rush_coil: 'rushCoil',
+};
+
+const KEY_WEAPONS = Object.entries(WEAPON_KEYS) as Array<[SubWeaponId, MegaManWeaponEnergyKey]>;
+
+export function getMegaManEnergyKey(weapon: SubWeaponId): MegaManWeaponEnergyKey | undefined {
+  return WEAPON_KEYS[weapon];
+}
+
+export function spendMegaManWeaponEnergy(player: HeroEntity, weapon: SubWeaponId, cost: number): boolean {
+  const key = getMegaManEnergyKey(weapon);
+  if (!key || !Object.hasOwn(player.megaManWeaponEnergy, key)) return false;
+  const current = player.megaManWeaponEnergy[key] ?? 0;
+  if (current < cost) return false;
+  player.megaManWeaponEnergy[key] = current - cost;
+  return true;
+}
+
+function chooseRefillTarget(player: HeroEntity): MegaManWeaponEnergyKey | undefined {
+  const max = player.megaManWeaponEnergyMax;
+  const primary = player.megaManPrimaryEnergyWeapon;
+  if (primary && (player.megaManWeaponEnergy[primary] ?? max) < max) return primary;
+
+  const secondary = getMegaManEnergyKey(player.subWeapon);
+  if (secondary && Object.hasOwn(player.megaManWeaponEnergy, secondary) &&
+      (player.megaManWeaponEnergy[secondary] ?? max) < max) return secondary;
+
+  if (player.upgrades.some(value => value === 'energyBalancer' || value === 'UPG_energyBalancer')) {
+    return KEY_WEAPONS
+      .filter(([weapon, key]) => player.unlockedWeapons.includes(weapon) &&
+        Object.hasOwn(player.megaManWeaponEnergy, key) &&
+        (player.megaManWeaponEnergy[key] ?? max) < max)
+      .map(([, key]) => key)
+      .sort((a, b) => (player.megaManWeaponEnergy[a] ?? max) - (player.megaManWeaponEnergy[b] ?? max))[0];
+  }
+  return undefined;
+}
+
+function beginNextRefill(player: HeroEntity): void {
+  const amount = player.megaManEnergyPickupQueue.shift();
+  if (amount === undefined) return;
+  const target = chooseRefillTarget(player);
+  if (!target) return;
+  const current = player.megaManWeaponEnergy[target] ?? 0;
+  const ticks = Math.min(Math.ceil(amount / MEGAMAN_ENERGY_PER_TICK),
+    Math.ceil((player.megaManWeaponEnergyMax - current) / MEGAMAN_ENERGY_PER_TICK));
+  if (ticks <= 0) {
+    beginNextRefill(player);
+    return;
+  }
+  player.megaManEnergyRefillWeapon = target;
+  player.megaManEnergyRefillTicksRemaining = ticks;
+  player.megaManEnergyRefillTimer = MEGAMAN_ENERGY_TICK_SECONDS;
+}
+
+export function queueMegaManEnergyPickup(player: HeroEntity, amount: 8 | 40): void {
+  if (player.type !== 'megaman' && player.type !== 'bass') return;
+  if (player.megaManEnergyRefillWeapon) {
+    player.megaManEnergyPickupQueue.push(amount);
+    return;
+  }
+  player.megaManEnergyPickupQueue.push(amount);
+  beginNextRefill(player);
+}
+
+export function updateMegaManEnergyRefill(player: HeroEntity, dt: number): void {
+  if (!player.megaManEnergyRefillWeapon || dt <= 0) return;
+  player.megaManEnergyRefillTimer -= dt;
+  while (player.megaManEnergyRefillWeapon && player.megaManEnergyRefillTimer <= 0) {
+    const key = player.megaManEnergyRefillWeapon;
+    player.megaManWeaponEnergy[key] = Math.min(player.megaManWeaponEnergyMax,
+      (player.megaManWeaponEnergy[key] ?? 0) + MEGAMAN_ENERGY_PER_TICK);
+    player.megaManEnergyRefillTicksRemaining -= 1;
+    if (player.megaManEnergyRefillTicksRemaining <= 0 ||
+        (player.megaManWeaponEnergy[key] ?? 0) >= player.megaManWeaponEnergyMax) {
+      player.megaManEnergyRefillWeapon = undefined;
+      player.megaManEnergyRefillTimer = 0;
+      beginNextRefill(player);
+    } else {
+      player.megaManEnergyRefillTimer += MEGAMAN_ENERGY_TICK_SECONDS;
+    }
+  }
+}

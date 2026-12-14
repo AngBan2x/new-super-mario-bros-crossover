@@ -120,8 +120,31 @@ export function createHeroEntity(
     sophiaAimPoseTimer: 0,
     sophiaHoverDrainTimer: 0.3,
     sophiaHoverRechargeTimer: 2,
-    ammo: charId === 'sophia' ? 0 : charId === 'simon' || charId === 'ryu' ? 25 : charId === 'samus' ? 10 : 28,
-    maxAmmo: charId === 'sophia' ? 0 : 99,
+    ammo: charId === 'sophia' || charId === 'megaman' || charId === 'bass' ? 0 : charId === 'simon' || charId === 'ryu' ? 25 : charId === 'samus' ? 10 : 28,
+    maxAmmo: charId === 'sophia' || charId === 'megaman' || charId === 'bass' ? 0 : 99,
+    megaManWeaponEnergy: charId === 'megaman' || charId === 'bass'
+      ? {
+          superArm: prev?.type === charId ? prev.megaManWeaponEnergy?.superArm ?? 112 : 112,
+          metalBlade: prev?.type === charId ? prev.megaManWeaponEnergy?.metalBlade ?? 112 : 112,
+          hardKnuckle: prev?.type === charId ? prev.megaManWeaponEnergy?.hardKnuckle ?? 112 : 112,
+          pharaohShot: prev?.type === charId ? prev.megaManWeaponEnergy?.pharaohShot ?? 112 : 112,
+          chargeKick: prev?.type === charId ? prev.megaManWeaponEnergy?.chargeKick ?? 112 : 112,
+          flameBlast: prev?.type === charId ? prev.megaManWeaponEnergy?.flameBlast ?? 112 : 112,
+          magmaBazooka: prev?.type === charId ? prev.megaManWeaponEnergy?.magmaBazooka ?? 112 : 112,
+          waterShield: prev?.type === charId ? prev.megaManWeaponEnergy?.waterShield ?? 112 : 112,
+          screwCrusher: prev?.type === charId ? prev.megaManWeaponEnergy?.screwCrusher ?? 112 : 112,
+          ...(charId === 'megaman' ? {
+            rushCoil: prev?.type === charId ? prev.megaManWeaponEnergy?.rushCoil ?? 112 : 112,
+            rushJet: prev?.type === charId ? prev.megaManWeaponEnergy?.rushJet ?? 112 : 112,
+          } : {}),
+        }
+      : {},
+    megaManWeaponEnergyMax: 112,
+    megaManPrimaryEnergyWeapon: prev?.type === charId ? prev.megaManPrimaryEnergyWeapon : undefined,
+    megaManEnergyRefillWeapon: prev?.type === charId ? prev.megaManEnergyRefillWeapon : undefined,
+    megaManEnergyRefillTicksRemaining: prev?.type === charId ? prev.megaManEnergyRefillTicksRemaining ?? 0 : 0,
+    megaManEnergyRefillTimer: prev?.type === charId ? prev.megaManEnergyRefillTimer ?? 0 : 0,
+    megaManEnergyPickupQueue: prev?.type === charId ? [...(prev.megaManEnergyPickupQueue ?? [])] : [],
     linkBombAmmo: charId === 'link'
       ? prev?.type === 'link' ? prev.linkBombAmmo ?? 3 : 3
       : 0,
@@ -153,7 +176,7 @@ export function createHeroEntity(
     sophiaMissileAmmo: charId === 'sophia' ? 9 : 0,
     sophiaHomingMissileAmmo: charId === 'sophia' ? 3 : 0,
     subWeapon,
-    unlockedWeapons: prev?.unlockedWeapons ?? [subWeapon],
+    unlockedWeapons: prev?.unlockedWeapons ?? (charId === 'megaman' ? ['rush_coil'] : [subWeapon]),
     upgrades: prev?.upgrades ?? [],
     animTimer: 0,
     walkFrame: 0,

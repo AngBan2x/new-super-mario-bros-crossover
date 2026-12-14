@@ -17,6 +17,7 @@ import {
 import { damageEnemy } from './enemies';
 import { InputSnapshot, isJustPressed } from './input';
 import { nextUid } from './levels';
+import { queueMegaManEnergyPickup, spendMegaManWeaponEnergy } from './megaManEnergy';
 import { aabbOverlap, getHeroCollisionBounds, damagePlayer, hitBlockFromBelow, hitBlockWithProjectile, isSolidAt } from './physics';
 import { getSophiaBulletRotation, getSophiaCannonAim, getSophiaTripleMissileRotation } from './sophia';
 
@@ -201,8 +202,9 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
   const cy = p.y - p.height * 0.58;
 
   // Check if hero uses ammo for secondary weapon
-  const spendAmmo = (cost: number) => {
+  const spendAmmo = (cost: number, megaManWeapon?: SubWeaponId) => {
     if (state.activeCheats?.infiniteAmmo) return true;
+    if ((p.type === 'megaman' || p.type === 'bass') && megaManWeapon) return spendMegaManWeaponEnergy(p, megaManWeapon, cost);
     if (p.type === 'link') {
       const reserve = p.subWeapon === 'bomb'
         ? 'linkBombAmmo'
@@ -362,7 +364,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       break;
     }
     case 'metal_blade': {
-      if (!spendAmmo(1)) return;
+      if (!spendAmmo(2, 'metal_blade')) return;
       soundManager.playSound('megaBuster');
       const ax = p.aimX || dir;
       const ay = p.aimY;
@@ -392,7 +394,9 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
     case 'flame_blast':
     case 'hard_knuckle':
     case 'screw_crusher': {
-      if (!spendAmmo(2)) return;
+      const energyCost = p.subWeapon === 'hard_knuckle' ? 8
+        : p.subWeapon === 'pharaoh_shot' || p.subWeapon === 'flame_blast' ? 4 : 2;
+      if (!spendAmmo(energyCost, p.subWeapon)) return;
       soundManager.playSound(p.subWeapon === 'screw_crusher' ? 'screwCrusher' : 'chargeShot');
       state.projectiles.push({
         id: nextUid('prj'),
@@ -416,7 +420,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       break;
     }
     case 'water_shield': {
-      if (!spendAmmo(3)) return;
+      if (!spendAmmo(16, 'water_shield')) return;
       soundManager.playSound('waterShield');
       for (let i = 0; i < 4; i++) {
         state.projectiles.push({
@@ -443,7 +447,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       break;
     }
     case 'rush_coil': {
-      if (!spendAmmo(3)) return;
+      if (!spendAmmo(4, 'rush_coil')) return;
       p.vy = -760;
       p.onGround = false;
       soundManager.playSound('spring');
@@ -1746,6 +1750,15 @@ function fullyPowerupPlayer(state: GameState): void {
   p.hp = p.maxHp;
   p.height = CHAR_META[p.type].tallHeight;
   p.ammo = p.maxAmmo;
+  if (p.type === 'megaman' || p.type === 'bass') {
+    for (const key of Object.keys(p.megaManWeaponEnergy) as Array<keyof typeof p.megaManWeaponEnergy>) {
+      p.megaManWeaponEnergy[key] = p.megaManWeaponEnergyMax;
+    }
+    p.megaManEnergyRefillWeapon = undefined;
+    p.megaManEnergyRefillTicksRemaining = 0;
+    p.megaManEnergyRefillTimer = 0;
+    p.megaManEnergyPickupQueue = [];
+  }
   if (p.type === 'link') {
     p.linkBombAmmo = p.linkBombAmmoMax;
     p.linkArrowAmmo = p.linkArrowAmmoMax;
@@ -1943,7 +1956,7 @@ export function applyPickupToHero(state: GameState, kind: string): void {
         unlockWeapon(p, 'pharaoh_shot');
         unlockWeapon(p, 'water_shield');
         unlockWeapon(p, 'screw_crusher');
-        unlockWeapon(p, 'rush_coil');
+        if (p.type === 'megaman') unlockWeapon(p, 'rush_coil');
         p.subWeapon = 'pharaoh_shot';
       } else if (p.type === 'ryu') {
         p.subWeapon = 'fire_wheel';
@@ -2042,8 +2055,13 @@ export function applyPickupToHero(state: GameState, kind: string): void {
     case 'REG_heartSmall':
     case 'REG_heartBig':
     case 'REG_ninjitsuAmmoSmall':
-    case 'REG_ninjitsuAmmoBig': {
-      if (p.type === 'link' && kind === 'REG_bombAmmo') {
+    case 'REG_ninjitsuAmmoBig':
+    case 'REG_weaponEnergySmall':
+    case 'REG_weaponEnergyBig': {
+      if ((p.type === 'megaman' || p.type === 'bass') &&
+          (kind === 'REG_weaponEnergySmall' || kind === 'REG_weaponEnergyBig')) {
+        queueMegaManEnergyPickup(p, kind === 'REG_weaponEnergySmall' ? 8 : 40);
+      } else if (p.type === 'link' && kind === 'REG_bombAmmo') {
         p.linkBombAmmo = Math.min(p.linkBombAmmoMax, p.linkBombAmmo + 2);
         if (!p.upgrades.includes('bomb')) {
           addUpgrade(p, 'bomb');
