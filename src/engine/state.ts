@@ -59,6 +59,7 @@ export function updateGameState(
     state.timeLeft -= stepDt * 2.2; // ~2.2 game-seconds per real second matching NES SMB
     if (state.timeLeft <= 100 && !state.hurryUp) {
       state.hurryUp = true;
+      state.timeWarningIntro = true;
       soundManager.setBgm(state.player.starTimer > 0 ? 'star' : state.areaType, true, state);
     }
     if (state.timeLeft <= 0) {

@@ -461,6 +461,8 @@ export default function GameCanvas({
                     // and level-scoped timers created for this Level reconstruction.
                   }
                   nextState.checkpoint = st.checkpoint;
+                  nextState.hurryUp = st.hurryUp;
+                  nextState.timeWarningIntro = st.timeWarningIntro;
                   nextState.mode = 'playing';
                   stateRef.current = nextState;
                   soundManager.setBgm(nextState.areaType, nextState.hurryUp, nextState);

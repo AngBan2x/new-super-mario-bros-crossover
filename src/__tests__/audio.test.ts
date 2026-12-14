@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { crossfadeLoopSamples, getOriginalSfxGain, resolveGameplayBgmTrack } from '../utils/audio';
+import { crossfadeLoopSamples, getOriginalSfxGain, resolveGameplayBgmTrack, resolveTimeWarningIntroMusic } from '../utils/audio';
+import type { OriginalMusicCatalog } from '../utils/music/musicCatalog';
 
 const sfxManifest = JSON.parse(readFileSync('public/assets/extracted/sfx-manifest.json', 'utf8')) as Record<string, { url: string; format: string; sampleRate: number; samples: number }>;
 
@@ -87,5 +88,44 @@ describe('audio loop preparation', () => {
     const loop = crossfadeLoopSamples(source, 0);
     expect(Array.from(loop)).toEqual(Array.from(source));
     expect(loop).not.toBe(source);
+  });
+});
+
+
+const originalMusicCatalog = JSON.parse(readFileSync('public/assets/extracted/music-catalog.json', 'utf8')) as OriginalMusicCatalog;
+
+describe('original 100-second warning music', () => {
+  it('resolves the original NES warning cue for 8-bit and Game Boy music sets', () => {
+    const resolved = resolveTimeWarningIntroMusic(originalMusicCatalog, {
+      playlistGameClass: 'GameSuperMarioBros',
+      mapGameClass: 'GameSuperMarioBros',
+      consoleType: 0,
+      musicSet: 0,
+    }, 'primary');
+
+    expect(resolved).toMatchObject({
+      gameClass: 'GameSuperMarioBros',
+      musicType: 'SECONDS_LEFT_INTRO',
+      slot: 'primary',
+      song: { name: 'SngSecondsLeft', track: 9, format: 'nsf', resourceAvailable: true },
+      resource: { format: 'nsf' },
+    });
+  });
+
+  it('resolves the original SNES Time Up Warning SPC cue for 16-bit music sets', () => {
+    const resolved = resolveTimeWarningIntroMusic(originalMusicCatalog, {
+      playlistGameClass: 'GameSuperMarioBrosSnes',
+      mapGameClass: 'GameSuperMarioBrosSnes',
+      consoleType: 1,
+      musicSet: 0,
+    }, 'secondary');
+
+    expect(resolved).toMatchObject({
+      gameClass: 'GameSuperMarioBrosSnes',
+      musicType: 'SECONDS_LEFT_INTRO',
+      slot: 'secondary',
+      song: { name: 'SngTimeUpWarning', track: -1, format: 'spc', resourceAvailable: true },
+      resource: { format: 'spc' },
+    });
   });
 });

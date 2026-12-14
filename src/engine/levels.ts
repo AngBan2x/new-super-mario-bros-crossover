@@ -809,6 +809,7 @@ export function buildGameStateFromParsedLevel(params: {
     lives: params.carryLives ?? 5,
     timeLeft: level.time || 400,
     hurryUp: false,
+    timeWarningIntro: false,
     stopwatchTimer: 0,
     cameraX: 0,
     cameraY: 0,

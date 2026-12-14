@@ -6,8 +6,24 @@
 import { assets } from '../engine/assets';
 import { GmeMusicEngine } from './music/gmeMusicEngine';
 import { resolveOriginalMusic } from './music/musicCatalog';
+import type { OriginalMusicCatalog, ResolvedOriginalMusic } from './music/musicCatalog';
+import type { MusicGameSelection } from './music/musicGameSelection';
 import { resolveMusicGameSelection } from './music/musicGameSelection';
 import type { AreaType, GameState } from '../types';
+
+export function resolveTimeWarningIntroMusic(
+  catalog: OriginalMusicCatalog,
+  selection: MusicGameSelection,
+  slot: 'primary' | 'secondary',
+): ResolvedOriginalMusic | null {
+  const gameClass = selection.consoleType === 1 ? 'GameSuperMarioBrosSnes' : 'GameSuperMarioBros';
+  const game = catalog.games.find((entry) => entry.gameClass === gameClass);
+  const songName = selection.consoleType === 1 ? 'SngTimeUpWarning' : 'SngSecondsLeft';
+  const song = game?.songs.find((entry) => entry.name === songName);
+  const resource = song && game ? game.banks[song.bankVariable]?.resource ?? null : null;
+  if (!game || !song || !song.resourceAvailable || !resource) return null;
+  return { gameClass: game.gameClass, song, resource, musicType: 'SECONDS_LEFT_INTRO', slot, selection: 'type' };
+}
 
 const AREA_MUSIC_TYPE: Record<AreaType, string> = {
   normal: 'LT_NORMAL',
@@ -237,6 +253,8 @@ class SoundManager {
   private gmeSecondarySongKey: string | null = null;
   private readonly gmePlaybackPositions = new Map<string, number>();
   private gmeActiveSlot: 'primary' | 'secondary' | null = null;
+  private timeWarningIntroState: GameState | null = null;
+  private timeWarningIntroSlot: 'primary' | 'secondary' | null = null;
   private bgmRequestVersion = 0;
   private bgmPaused = false;
   private activeLoops = new Map<string, { osc?: OscillatorNode; gain?: GainNode; source?: AudioBufferSourceNode }>();
@@ -543,7 +561,7 @@ class SoundManager {
     }
     if (!state) {
       this.stopOriginalMusic();
-      this.startFallbackBgm(normalized, hurry);
+      this.startFallbackBgm(normalized, hurry, state);
       return;
     }
 
@@ -551,11 +569,13 @@ class SoundManager {
     this.clearFallbackBgmTimer();
     this.bgmTrack = normalized;
     this.hurryUp = hurry;
+    this.timeWarningIntroState = state.timeWarningIntro ? state : null;
+    this.timeWarningIntroSlot = null;
     const requestVersion = ++this.bgmRequestVersion;
     void this.playOriginalBgm(normalized, hurry, state, requestVersion).catch(() => {
       if (requestVersion !== this.bgmRequestVersion) return;
       this.stopOriginalMusic();
-      this.startFallbackBgm(normalized, hurry);
+      this.startFallbackBgm(normalized, hurry, state);
     });
   }
 
@@ -585,7 +605,10 @@ class SoundManager {
       : track === 'winCastle'
         ? 'WIN_CASTLE'
         : AREA_MUSIC_TYPE[state.areaType] ?? 'LT_NORMAL';
-    const resolved = resolveOriginalMusic(catalog, {
+    const warningSlot = state.areaId === state.mainAreaId ? 'primary' : 'secondary';
+    const resolved = state.timeWarningIntro
+      ? resolveTimeWarningIntroMusic(catalog, selection, warningSlot)
+      : resolveOriginalMusic(catalog, {
       ...selection,
       musicType,
       theme: isWinMusic ? undefined : state.themeNum,
@@ -605,7 +628,7 @@ class SoundManager {
     const bankPreload = GmeMusicEngine.preload(resolved.resource.url);
 
     // Warm the two most common transitions. Identical banks share one fetch.
-    const warmRequests = isWinMusic ? [] : [
+    const warmRequests = isWinMusic || state.timeWarningIntro ? [] : [
       resolveOriginalMusic(catalog, { ...selection, musicType, theme: state.themeNum, themeSet: state.themeSet, hurry: true, isLevelMusic: true }),
       resolveOriginalMusic(catalog, { ...selection, musicType, theme: state.themeNum, themeSet: state.themeSet, star: true }),
     ];
@@ -620,6 +643,14 @@ class SoundManager {
         this.gmeEnginePromise = GmeMusicEngine.create(ctx, {
           moduleUrl: '/audio/smbc-gme.js',
           wasmUrl: '/audio/smbc-gme.wasm',
+          onTrackEnd: (slot) => {
+            const warningState = this.timeWarningIntroState;
+            if (!warningState || !warningState.timeWarningIntro || warningState.mode !== 'playing' || this.timeWarningIntroSlot !== slot) return;
+            warningState.timeWarningIntro = false;
+            this.timeWarningIntroState = null;
+            this.timeWarningIntroSlot = null;
+            this.setBgm(warningState.player.starTimer > 0 ? 'star' : warningState.areaType, true, warningState);
+          },
           onError: () => {
             this.gmePrimaryResourceKey = null;
             this.gmeSecondaryResourceKey = null;
@@ -638,6 +669,7 @@ class SoundManager {
     if (requestVersion !== this.bgmRequestVersion) return;
 
     const slot = resolved.slot;
+    if (state.timeWarningIntro) this.timeWarningIntroSlot = slot;
     const songKey = [resolved.gameClass, resolved.resource.sha256, resolved.song.name, resolved.song.track].join(':');
     const resourceKey = [resolved.resource.sha256, resolved.resource.url].join(':');
     const previousSongKey = slot === 'primary' ? this.gmePrimarySongKey : this.gmeSecondarySongKey;
@@ -700,6 +732,8 @@ class SoundManager {
   }
 
   private stopOriginalMusic(): void {
+    this.timeWarningIntroState = null;
+    this.timeWarningIntroSlot = null;
     this.gmeEngine?.stop('primary');
     this.gmeEngine?.stop('secondary');
     this.gmePrimaryResourceKey = null;
@@ -717,7 +751,11 @@ class SoundManager {
     }
   }
 
-  private startFallbackBgm(track: Exclude<GameplayBgmTrack, 'none'>, hurry: boolean): void {
+  private startFallbackBgm(track: Exclude<GameplayBgmTrack, 'none'>, hurry: boolean, state?: GameState): void {
+    if (state?.timeWarningIntro) state.timeWarningIntro = false;
+    else if (this.timeWarningIntroState) this.timeWarningIntroState.timeWarningIntro = false;
+    this.timeWarningIntroState = null;
+    this.timeWarningIntroSlot = null;
     const normalized = track;
     this.clearFallbackBgmTimer();
     this.bgmTrack = normalized;

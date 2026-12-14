@@ -59,3 +59,5 @@ At minimum:
 - **[SWF Music Extractor Integration Audit — 2026-12-14](./swf-music-extractor-integration-audit-2026-12-14.md)** — Consolidates nested-SWF traversal with bounded validation, protects extraction output, and records regression coverage and cleanup findings.
 - **[Win Music and Pause/Resume Parity — 2026-12-14](./win-music-pause-resume-parity-2026-12-14.md)** — Restores original WIN/WIN_CASTLE playlists and preserves the correct track across pause/resume during the flagpole victory sequence.
 - **[Original Music Fade-Start Parity — 2026-12-14](./music-fade-start-parity-audit-2026-12-14.md)** — Applies the original per-song GME fade-start metadata through the existing worker command.
+
+- **[100-Second Warning Music and Playwright Audio Signal — 2026-12-14](./audio-100-second-warning-transition-and-playwright-signal-2026-12-14.md)** — Ports the original warning-cue-before-hurry transition and adds a Chromium Web Audio non-silence assertion.

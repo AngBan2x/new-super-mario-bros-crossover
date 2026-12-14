@@ -848,6 +848,8 @@ export interface GameState {
   lives: number;
   timeLeft: number;
   hurryUp: boolean;
+  /** True while the original 100-second warning track plays before hurry music. */
+  timeWarningIntro?: boolean;
   stopwatchTimer: number;
   cameraX: number;
   cameraY: number;
