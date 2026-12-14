@@ -292,3 +292,24 @@ At the pinned source revision, `StatManager.prepareLoadSaveStats()` includes bot
 The port's `GameState` currently has no equivalent profile-stat store. Do not add these counters as ordinary per-level state or reset them when rebuilding a level. Implement them only alongside the port's persistent profile/save model, with tests for title-screen exclusions, direct-death deduplication, persistence across level transitions and new campaigns, and the post-victory cheat-unlock thresholds.
 
 Pinned source: `managers/StatManager.as` blob `3ad86ff1c750f41c958ae055fdae990739aa2913`; `enemies/Enemy.as` blob `a29a26c4c4b798b475e22fd9107baa920dc7e1f5`.
+
+
+## Original per-character ammo reserves
+
+`Character.getAmmoVec()` reads each character's `AMMO_ARR` entries as `[ammoType, defaultAmount, maxAmount]`; `StatManager` stores a separate remaining-ammo value for each entry. The original model is therefore not one shared `ammo` number:
+
+| Character | Ammo reserves at initialization | Important capacity changes |
+|---|---|---|
+| Link | Bombs: 3/20. Arrows: 10/20. | Bomb Bag and Quiver upgrades increase their respective caps. |
+| Samus | Missiles: 8/40. | Missile Expansion raises the cap to 99. |
+| Simon | Hearts: 15/99. | One shared hearts reserve pays for all subweapons. |
+| Ryu | Ninjitsu: 50/99. | Scroll raises the cap to 200. |
+| Sophia | Standard missiles: 9/60; homing missiles: 3/20; hover: `HOVER_MAX/HOVER_MAX`. | Each missile family has its own reserve; hover is a separate resource. |
+| Mega Man | Eleven weapon-energy reserves, each initialized at 112/112. | Each weapon has its own reserve; energy pickups select a weapon using primary/secondary priority or Energy Balancer. |
+| Bass | Same eleven weapon-energy reserves as Mega Man. | Bass uses the Mega Man ammo/drop framework. |
+| Bill | No active `AMMO_ARR`; the only declaration found is commented out. | Weapons are not represented by the original shared ammo-reserve array. |
+| Mario / Luigi | No character ammo reserve table found in the audited classes. | No generic ammo pool should be added on the basis of the drop system. |
+
+The three-element array schema is defined by `Character.IND_AMMO_ARR_DEFAULT = 1` and `IND_AMMO_ARR_MAX = 2`; `getAmmoVec()` converts the per-character declarations into independent StatManager indices. The current port's single `HeroEntity.ammo` field cannot preserve Link's two reserves or Mega Man/Bass's eleven independent reserves. A typed resource map keyed by each character's actual ammo type is the prerequisite; do not overload the current scalar or silently merge pools.
+
+Pinned declarations: `characters/Character.as` blob `f1d4cf89ce4bfbc47b38bab46c287ddd2f86bf86`; `characters/Link.as` blob `4d34976a423883328429d724aad4f018d70d4c51`; `characters/Samus.as` blob `008e45821415dd663c4c2a41efbd186005abb4f9`; `characters/Simon.as` blob `b85bec72d669ad9f3fe7447640800f4c3be80a46`; `characters/Ryu.as` blob `95109fe1719e891a49d2888880d69ca2397a4b50`; `characters/Sophia.as` blob `88ff5d34c3fd12dce724983cb0423dd603c8e5eb`; `characters/base/MegaManBase.as` blob `1e67366dcfcae8cba4183e300764be84176123a8`; `characters/MegaMan.as` blob `cdbdbec93bc60f67b509f5be4ca30bd6bf7f22a5`; `characters/Bass.as` blob `96ada63e767de3e02c193321a3e1439e935f0be2`; `characters/Bill.as` blob `ac239dc67f770d8fd192c7240beaa25e34ec42dd`.
