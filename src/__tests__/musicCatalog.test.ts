@@ -227,6 +227,23 @@ describe('extracted original music catalog', () => {
     expect(star?.slot).toBe('secondary');
   });
 
+  it.skipIf(!realCatalog)('preserves the original SPC victory-song fade start for WIN and WIN_CASTLE', () => {
+    const catalog = realCatalog as OriginalMusicCatalog;
+    const win = resolveOriginalMusic(catalog, {
+      playlistGameClass: 'GameBlasterMasterSnes', mapGameClass: 'GameBlasterMasterSnes',
+      musicType: 'WIN', isLevelMusic: false,
+    });
+    const castle = resolveOriginalMusic(catalog, {
+      playlistGameClass: 'GameBlasterMasterSnes', mapGameClass: 'GameBlasterMasterSnes',
+      musicType: 'WIN_CASTLE', isLevelMusic: false,
+    });
+
+    expect(win?.song.name).toBe('SngVictory');
+    expect(win?.song.fadeStart).toBe(4000);
+    expect(castle?.song.name).toBe('SngVictory');
+    expect(castle?.song.fadeStart).toBe(4000);
+  });
+
   it.skipIf(!realCatalog)('resolves a real SMB3 night theme playlist and its character-game music override', () => {
     const catalog = realCatalog as OriginalMusicCatalog;
     const mapGame = catalog.games.find((game) => game.gameClass === 'GameSuperMarioBros3');

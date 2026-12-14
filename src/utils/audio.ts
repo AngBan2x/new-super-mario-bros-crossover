@@ -672,6 +672,7 @@ class SoundManager {
       const savedPosition = this.gmePlaybackPositions.get(songKey);
       const startPosition = savedPosition ?? resolved.song.start;
       if (startPosition > 0) this.gmeEngine.seek(slot, startPosition);
+      if (resolved.song.fadeStart > 0) this.gmeEngine.setFadeStart(slot, resolved.song.fadeStart);
       this.gmeEngine.setSlotGain(slot, Math.max(0, Math.min(1, resolved.song.volume / 100)));
       if (slot === 'primary') this.gmePrimarySongKey = songKey;
       else this.gmeSecondarySongKey = songKey;

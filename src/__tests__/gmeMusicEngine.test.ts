@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { toGmeTrackIndex } from '../utils/music/gmeMusicEngine';
+import { GmeMusicEngine, toGmeTrackIndex } from '../utils/music/gmeMusicEngine';
 
 type Message = { type: string; [key: string]: unknown };
 
@@ -81,6 +81,21 @@ describe('GME AudioWorklet output', () => {
     expect(sent).toContainEqual({ type: 'underrun', frames: 128 });
     expect(left.every((sample) => sample === 0)).toBe(true);
     expect(right.every((sample) => sample === 0)).toBe(true);
+  });
+});
+
+describe('original GME song fade metadata', () => {
+  it('sends the source fade start to libgme in milliseconds', () => {
+    const sent: Message[] = [];
+    const engine = Object.create(GmeMusicEngine.prototype) as GmeMusicEngine;
+    Object.assign(engine, {
+      worker: { postMessage: (message: Message) => sent.push(message) },
+      disposed: false,
+    });
+
+    engine.setFadeStart('primary', 4000);
+
+    expect(sent).toEqual([{ type: 'fade-start', slot: 'primary', startMilliseconds: 4000 }]);
   });
 });
 
