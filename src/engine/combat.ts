@@ -17,7 +17,8 @@ import {
 import { damageEnemy } from './enemies';
 import { InputSnapshot, isJustPressed } from './input';
 import { nextUid } from './levels';
-import { queueMegaManEnergyPickup, spendMegaManWeaponEnergy } from './megaManEnergy';
+import { getMegaManEnergyKey, queueMegaManEnergyPickup, spendMegaManWeaponEnergy } from './megaManEnergy';
+import { cycleMegaManPrimaryWeapon } from './megaManWeapons';
 import { aabbOverlap, getHeroCollisionBounds, damagePlayer, hitBlockFromBelow, hitBlockWithProjectile, isSolidAt } from './physics';
 import { getSophiaBulletRotation, getSophiaCannonAim, getSophiaTripleMissileRotation } from './sophia';
 
@@ -666,18 +667,35 @@ export function handlePlayerCombat(
   const pressedAttack = isJustPressed(input, prevInput, 'attack');
   const pressedRun = isJustPressed(input, prevInput, 'run');
 
-  // Cycle unlocked weapons with Select button
-  if (isJustPressed(input, prevInput, 'select') && p.unlockedWeapons.length > 1) {
-    const idx = p.unlockedWeapons.indexOf(p.subWeapon);
-    p.subWeapon = p.unlockedWeapons[(idx + 1) % p.unlockedWeapons.length];
-    soundManager.playSound('cursor');
+  // Mega Man/Bass select a primary weapon: Attack fires it; Run remains movement.
+  if ((p.type === 'megaman' || p.type === 'bass') && getMegaManEnergyKey(p.subWeapon) && pressedAttack) {
+    if (p.attackCooldown <= 0) {
+      p.attackCooldown = 0.22;
+      fireSubWeapon(state, input);
+    }
+    return;
+  }
+
+  // MegaManBase.pressSelBtn() cycles primary weapons backward in WEAPON_VEC_DEF order.
+  if (isJustPressed(input, prevInput, 'select')) {
+    if (p.type === 'megaman' || p.type === 'bass') {
+      const previousWeapon = p.subWeapon;
+      const selectedWeapon = cycleMegaManPrimaryWeapon(p);
+      if (selectedWeapon !== previousWeapon) {
+        p.chargeTimer = 0;
+        soundManager.stopLoop('charge');
+        soundManager.playSound('cursor');
+      }
+    } else if (p.unlockedWeapons.length > 1) {
+      const idx = p.unlockedWeapons.indexOf(p.subWeapon);
+      p.subWeapon = p.unlockedWeapons[(idx + 1) % p.unlockedWeapons.length];
+      soundManager.playSound('cursor');
+    }
   }
 
   // Secondary / Sub-Weapon trigger (Up+Attack or Run for armed heroes)
   const usesRunAsSub =
     p.type === 'link' ||
-    p.type === 'megaman' ||
-    p.type === 'bass' ||
     p.type === 'samus' ||
     p.type === 'simon' ||
     p.type === 'ryu' ||
@@ -698,8 +716,8 @@ export function handlePlayerCombat(
     return;
   }
 
-  // Mega Man Charge Shot hold logic
-  if (p.type === 'megaman') {
+  // Mega Man Charge Shot hold logic applies only while the Mega Buster is selected.
+  if (p.type === 'megaman' && p.subWeapon === 'none') {
     if (input.attack) {
       p.chargeTimer += dt;
       if (p.chargeTimer > 0.32) {
@@ -764,7 +782,7 @@ export function handlePlayerCombat(
 
   // Primary Attack
   const wantsAutoBill = p.type === 'bill' && p.subWeapon === 'machine_gun' && input.attack;
-  const wantsBassAuto = p.type === 'bass' && input.attack;
+  const wantsBassAuto = p.type === 'bass' && p.subWeapon === 'none' && input.attack;
   if (!pressedAttack && !wantsAutoBill && !wantsBassAuto) return;
   if (p.attackCooldown > 0) return;
 
@@ -1958,6 +1976,7 @@ export function applyPickupToHero(state: GameState, kind: string): void {
         unlockWeapon(p, 'screw_crusher');
         if (p.type === 'megaman') unlockWeapon(p, 'rush_coil');
         p.subWeapon = 'pharaoh_shot';
+        p.megaManPrimaryEnergyWeapon = getMegaManEnergyKey(p.subWeapon);
       } else if (p.type === 'ryu') {
         p.subWeapon = 'fire_wheel';
         unlockWeapon(p, 'fire_wheel');

@@ -15,6 +15,8 @@ import {
   TileData,
 } from '../types';
 import { assets } from './assets';
+import { getMegaManEnergyKey } from './megaManEnergy';
+import { getMegaManEnergyBarY, getMegaManWeaponIconFrame } from './megaManWeapons';
 import { getSophiaBackWheelFrame, getSophiaDamagePaletteColumn, getSophiaHoverBarFrame, getSophiaRenderPose, getSophiaRenderTransform, getSophiaSelectedAmmo } from './sophia';
 
 interface DrawEnv {
@@ -1344,10 +1346,24 @@ function drawTopHud(ctx: CanvasRenderingContext2D, state: GameState, env: DrawEn
               ? `HP:${p.hp} HRT:${p.simonHearts}`
               : p.type === 'ryu'
                 ? `HP:${p.hp} NIN:${p.ryuNinjitsuAmmo}`
-                : `HP:${p.hp}  WPN:${p.ammo}`;
+                : p.type === 'megaman' || p.type === 'bass'
+                  ? `HP:${p.hp}`
+                  : `HP:${p.hp}  WPN:${p.ammo}`;
   ctx.fillText(resText, 376, 6);
   ctx.fillStyle = '#FDBA74';
   ctx.fillText(p.subWeapon === 'none' ? meta.consoleTag : p.subWeapon.replace('_', ' ').toUpperCase().slice(0, 14), 376, 21);
+
+  if (p.type === 'megaman' || p.type === 'bass') {
+    const weaponIconFrame = getMegaManWeaponIconFrame(p.subWeapon);
+    if (weaponIconFrame) {
+      assets.drawClipFrame(ctx, 'MegaManIcon', weaponIconFrame, 10, 70, { ...env, charVariantCol: 0 });
+    }
+    const energyKey = getMegaManEnergyKey(p.subWeapon);
+    if (energyKey) {
+      const energy = p.megaManWeaponEnergy[energyKey] ?? 0;
+      assets.drawClipFrame(ctx, 'MegaManEnergyBar', Math.floor(energy / 4), 32, getMegaManEnergyBarY(p), { ...env, charVariantCol: 0 });
+    }
+  }
 
   if (p.type === 'sophia') {
     const upgradeFrames = getSophiaUpgradeIconFrames(p.upgrades);

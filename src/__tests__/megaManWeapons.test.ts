@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import { createHeroEntity } from '../engine/levels';
+import {
+  cycleMegaManPrimaryWeapon,
+  getMegaManEnergyBarY,
+  getMegaManSelectableWeapons,
+  getMegaManWeaponIconFrame,
+} from '../engine/megaManWeapons';
+
+describe('Mega Man / Bass primary weapon selection', () => {
+  it('follows the original weapon order and cycles backward from the default weapon', () => {
+    const player = createHeroEntity('megaman', 0, 0, 0);
+    player.unlockedWeapons = ['rush_coil', 'metal_blade', 'pharaoh_shot', 'water_shield', 'screw_crusher'];
+
+    expect(getMegaManSelectableWeapons(player)).toEqual([
+      'none', 'metal_blade', 'pharaoh_shot', 'water_shield', 'screw_crusher', 'rush_coil',
+    ]);
+    expect(cycleMegaManPrimaryWeapon(player)).toBe('rush_coil');
+    expect(cycleMegaManPrimaryWeapon(player)).toBe('screw_crusher');
+    expect(cycleMegaManPrimaryWeapon(player)).toBe('water_shield');
+    expect(cycleMegaManPrimaryWeapon(player)).toBe('pharaoh_shot');
+    expect(cycleMegaManPrimaryWeapon(player)).toBe('metal_blade');
+    expect(cycleMegaManPrimaryWeapon(player)).toBe('none');
+  });
+
+  it('keeps Rush Coil unavailable to Bass and excludes weapons without ported behavior', () => {
+    const bass = createHeroEntity('bass', 0, 0, 0);
+    bass.unlockedWeapons = [
+      'rush_coil', 'metal_blade', 'hard_knuckle', 'pharaoh_shot',
+      'flame_blast', 'water_shield', 'screw_crusher',
+    ];
+    expect(getMegaManSelectableWeapons(bass)).toEqual([
+      'none', 'metal_blade', 'hard_knuckle', 'pharaoh_shot',
+      'flame_blast', 'water_shield', 'screw_crusher',
+    ]);
+  });
+
+  it('updates the primary energy target and resolves the original HUD icon frames', () => {
+    const player = createHeroEntity('megaman', 0, 0, 0);
+    player.unlockedWeapons = ['metal_blade', 'rush_coil'];
+    expect(cycleMegaManPrimaryWeapon(player)).toBe('rush_coil');
+    expect(player.megaManPrimaryEnergyWeapon).toBe('rushCoil');
+    expect(getMegaManWeaponIconFrame('metal_blade')).toBe('metalBlade');
+    expect(getMegaManWeaponIconFrame('rush_coil')).toBe('rushCoil');
+    expect(getMegaManWeaponIconFrame('none')).toBeUndefined();
+  });
+
+  it('matches original Mega Man and Bass energy-bar skin offsets', () => {
+    const megaMan = createHeroEntity('megaman', 1, 0, 0);
+    const bass = createHeroEntity('bass', 6, 0, 0);
+    expect(getMegaManEnergyBarY(megaMan)).toBe(78);
+    expect(getMegaManEnergyBarY(bass)).toBe(78);
+    megaMan.skinNum = 0;
+    bass.skinNum = 0;
+    expect(getMegaManEnergyBarY(megaMan)).toBe(70);
+    expect(getMegaManEnergyBarY(bass)).toBe(70);
+  });
+});

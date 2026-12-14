@@ -31,3 +31,29 @@ test('can launch a Mario run from the title screen', async ({ page }) => {
   await expect(page.locator('canvas').first()).toBeVisible();
   expect(pageErrors).toEqual([]);
 });
+
+test('Mega Man run accepts primary weapon selection and attack input', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  page.setDefaultTimeout(15_000);
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByText(/Click screen or press any key to begin/i).click();
+  await page.getByRole('button', { name: /New Game/ }).click();
+  await page.getByRole('button', { name: /Choose Character/ }).click();
+  await page.locator('button[aria-label="Mega Man"]:visible').first().click();
+
+  const preLevel = page.getByText(/^WORLD\s+\S+$/);
+  await expect(preLevel).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(preLevel).toBeHidden();
+  const gameCanvas = page.locator('canvas').first();
+  await expect(gameCanvas).toBeVisible();
+
+  // Exercise the original Select mapping (Tab) and the default Attack mapping (Z).
+  // The canvas HUD is source-backed and covered by unit tests; exact pixel parity
+  // still requires a manual comparison with the original Flash build.
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('z');
+  expect(pageErrors).toEqual([]);
+});

@@ -30,7 +30,7 @@ export function spendMegaManWeaponEnergy(player: HeroEntity, weapon: SubWeaponId
 
 function chooseRefillTarget(player: HeroEntity): MegaManWeaponEnergyKey | undefined {
   const max = player.megaManWeaponEnergyMax;
-  const primary = player.megaManPrimaryEnergyWeapon;
+  const primary = player.megaManPrimaryEnergyWeapon ?? getMegaManEnergyKey(player.subWeapon);
   if (primary && (player.megaManWeaponEnergy[primary] ?? max) < max) return primary;
 
   const secondary = getMegaManEnergyKey(player.subWeapon);
