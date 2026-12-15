@@ -145,7 +145,7 @@ No application/runtime behavior was changed. The four E2E cases now check their 
 | `bun run build` | Passed | 1703 modules; existing 589.96 kB chunk advisory remains. |
 | Full local `bun run test:e2e` with original assets | 7/7 passed | Real NSF/SPC audio, warning transitions, SMB 6-2 pipe round trip and three smoke tests; 3.3 minutes. |
 | Simulated clean-checkout E2E | 3 passed, 4 skipped | Temporarily moved only the four prerequisite files, ran the full Playwright suite, and restored every file in a `finally` block. The four asset-dependent tests were reported skipped; boot, Mario and Mega Man smoke tests passed. |
-| CI for `bdb5426ae875e3c4d32d8bb0c95047bab808b552` | In progress at report time | Run [49598699822](https://github.com/AngBan2x/new-super-mario-bros-crossover/actions/runs/49598699822). Must confirm final conclusion before closing Phase 1. |
+| CI for `bdb5426ae875e3c4d32d8bb0c95047bab808b552` | Passed | Run [49598699822](https://github.com/AngBan2x/new-super-mario-bros-crossover/actions/runs/49598699822); all workflow steps completed successfully. |
 
 This clean-checkout skip behavior is an explicit test-environment boundary, not evidence that the skipped original-media flows passed in hosted CI. Their successful local 7/7 run is recorded separately. The original extracted assets remain ignored and uncommitted.
 
@@ -155,10 +155,10 @@ This clean-checkout skip behavior is an explicit test-environment boundary, not 
 - [x] Asset-dependent Playwright tests have explicit exact-file prerequisites and clean-checkout skip reasons.
 - [x] Full local E2E passes with the original extracted assets.
 - [x] Clean-checkout behavior verified: three smoke tests pass and four asset-dependent tests skip transparently.
-- [ ] Confirm GitHub Actions run `49598699822` succeeds on exact HEAD.
+- [x] Confirm GitHub Actions run `49598699822` succeeds on exact HEAD.
 - [ ] Reconcile remaining parity audit documents against current implementation before Phase 2.
 
-Phase 1 remains open until the exact pushed HEAD has a successful CI result and the remaining audit reconciliation is complete.
+Phase 1 CI exit criterion is satisfied. Phase 1 remains open only for the broader audit-inventory reconciliation and backlog handoff; the targeted spring/hitbox reconciliation below is not an exhaustive review of every historical parity document.
 
 ### Final CI result for the asset-gating correction
 
