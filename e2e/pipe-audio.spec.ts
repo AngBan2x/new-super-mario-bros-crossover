@@ -147,7 +147,10 @@ test('SMB 6-2 real pipe round trip preserves GME slot transitions', async ({ pag
   // Run to its approach point, jump onto its real top collision surface, then enter Down.
   await page.keyboard.down('ArrowRight');
   await page.keyboard.down('ShiftLeft');
-  await expect.poll(async () => (await debug())?.x ?? 0, { timeout: 10_000 }).toBeGreaterThan(520);
+  await expect.poll(async () => (await debug())?.x ?? 0, {
+    timeout: 10_000,
+    intervals: [16, 32, 50],
+  }).toBeGreaterThan(520);
   await expect.poll(async () => (await debug())?.onGround ?? false, { timeout: 2_000 }).toBe(true);
   await page.keyboard.down('x');
   await page.waitForTimeout(500);
@@ -207,6 +210,9 @@ test('SMB 6-2 real pipe round trip preserves GME slot transitions', async ({ pag
   expect(enteringSequence.some((item) => item.startsWith('error:'))).toBe(false);
   const primaryPositionBeforeReturn = await getPosition('primary', 'pipe-primary-before-return');
   expect(primaryPositionBeforeReturn).toBeGreaterThan(0);
+  await page.waitForTimeout(300);
+  const primaryPositionWhilePaused = await getPosition('primary', 'pipe-primary-still-paused');
+  expect(primaryPositionWhilePaused).toBe(primaryPositionBeforeReturn);
 
   // The matching horizontal pipe in area B is at x=416, row 10. The spawn
   // anchor is x=448; walk left until Mario's center aligns, then enter Right.
@@ -226,10 +232,10 @@ test('SMB 6-2 real pipe round trip preserves GME slot transitions', async ({ pag
   await expect.poll(async () => events(), { timeout: 10_000 }).toContain('resume:primary');
   const returnSequence = await events();
   const primaryPositionAfterReturn = await getPosition('primary', 'pipe-primary-after-return');
-  expect(primaryPositionAfterReturn).toBeGreaterThanOrEqual(primaryPositionBeforeReturn);
+  expect(primaryPositionAfterReturn).toBeGreaterThanOrEqual(primaryPositionWhilePaused);
   expect(
-    primaryPositionAfterReturn - primaryPositionBeforeReturn,
-    `Primary GME position should continue rather than restart (${primaryPositionBeforeReturn}ms -> ${primaryPositionAfterReturn}ms)`,
+    primaryPositionAfterReturn - primaryPositionWhilePaused,
+    `Primary GME position should continue rather than restart (${primaryPositionWhilePaused}ms -> ${primaryPositionAfterReturn}ms)`,
   ).toBeLessThan(2_000);
   const primaryResume = returnSequence.lastIndexOf('resume:primary');
   const secondaryPause = returnSequence.lastIndexOf('pause:secondary');
