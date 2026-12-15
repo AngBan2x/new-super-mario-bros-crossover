@@ -49,8 +49,7 @@ These constraints explain why the route test needs a real movement sequence and 
 
 ## Remaining work
 
-- Add a browser E2E that physically reaches the SMB 1-1 area-A vertical pipe, enters area B, then exits through its horizontal return pipe. Capture worker messages and assert: primary pause, secondary start, secondary pause, and primary resume without a new primary start, with the same song key.
-- First validate a reproducible movement sequence against the live debug overlay (`/?debug`) and the real collision geometry. Do not weaken the test by injecting player coordinates or pipe states.
+- The real browser E2E currently covers the complete SMB 6-2 pipe round trip. Extending coverage to SMB 1-1 remains optional follow-up; it is not needed to exercise both slot transitions.
 - Verify the original's loop-point offset behavior acoustically against the Flash build; this follow-up validates slot selection and the resume branch, not exact audible loop phase.
 - Keep the original AS3 files read-only.
 
@@ -72,9 +71,20 @@ In `SoundManager.playOriginalBgm()`, the restart branch now pauses the opposite 
 ### Regression evidence
 
 - `src/__tests__/audio.test.ts`: 17/17 passed after the change.
-- `e2e/pipe-audio.spec.ts`: the real Chromium route in SMB 6-2 entered the vertical pipe using player input and real collision/physics; the captured worker messages confirmed `pause:primary` precedes `start:secondary`. 1/1 passed (12.3 s).
-- The E2E uses invincibility only to avoid unrelated enemy damage and a deterministic frame scheduler for the headless runner; it does not inject player position, pipe state, or area transitions.
+- `e2e/pipe-audio.spec.ts`: Chromium traverses both the vertical entry pipe and horizontal return pipe in SMB 6-2 using player input and real collision/physics. It verifies `pause:primary` before `start:secondary`, then `resume:primary` before `pause:secondary`, with no new `start:primary` and no worker errors on return.
+- The pipe E2E passed once and then passed twice consecutively with `--repeat-each=2` (3 successful runs in the final stable configuration).
+- The E2E uses invincibility only to avoid unrelated enemy damage and a deterministic frame scheduler for the headless runner; it does not inject player position, pipe state, or area transitions. The transient level-intro banner is not used as a synchronization point; the test waits for live canvas debug state instead.
 
 ### Scope still unverified
 
-This test currently verifies the entry transition only. It does not yet traverse the return pipe or assert secondary pause followed by primary loop-point resume without a new primary start. It also uses SMB 6-2, not the longer SMB 1-1 route documented above. Exact audible loop phase remains unverified.
+The route is SMB 6-2, not SMB 1-1. Exact audible loop phase and sample-level continuity remain unverified; worker command ordering and no-restart behavior are verified.
+
+
+### Additional E2E run — 2026-12-15
+
+- Final `e2e/pipe-audio.spec.ts` configuration passed twice consecutively with `--repeat-each=2` (2/2, 51.2 s); an earlier run of the same movement/polling configuration also passed twice (2/2). The test title and diagnostic messages were subsequently clarified without changing the successful route logic.
+- `e2e/smoke.spec.ts`: 3/3 passed (49.6 s).
+- `e2e/audio.spec.ts`: the non-silent Web Audio test and NES 100-second-warning test passed; the command reached the 120-second execution limit before the SNES test completed. This is not a full audio-suite pass.
+- `bun run test`: 596/596 passed across 18 files.
+- `bun run lint`: passed (`tsc --noEmit`).
+- `bun run build`: passed; the existing main-bundle advisory remains (589.90 kB minified).

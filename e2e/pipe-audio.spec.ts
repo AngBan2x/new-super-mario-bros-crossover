@@ -19,9 +19,9 @@ declare global {
   }
 }
 
-test('SMB 6-2 real vertical pipe entry pauses primary before secondary GME start', async ({ page }) => {
-  test.setTimeout(120_000);
-  page.setDefaultTimeout(20_000);
+test('SMB 6-2 real pipe round trip preserves GME slot transitions', async ({ page }) => {
+  test.setTimeout(180_000);
+  page.setDefaultTimeout(30_000);
   await page.addInitScript(() => {
     // Use the game's supported invincibility cheat only to isolate the pipe
     // traversal from unrelated enemy damage; movement and collision stay real.
@@ -107,11 +107,10 @@ test('SMB 6-2 real vertical pipe entry pauses primary before secondary GME start
   await page.getByRole('button', { name: /Level Select/ }).click();
   await page.getByRole('button', { name: '6-2', exact: true }).click();
   await page.locator('button[aria-label="Mario"]:visible').first().click();
-  const preLevel = page.getByText(/^WORLD\s+\S+$/);
-  await expect(preLevel).toBeVisible();
-  await expect(preLevel).toContainText('6-2');
+  // The level-intro banner is transient under the throttled remote renderer;
+  // confirm gameplay from the live canvas debug state instead of its DOM text.
   await page.keyboard.press('Enter');
-  await expect(preLevel).toBeHidden();
+  await page.waitForTimeout(500);
   await page.bringToFront();
 
   const debug = async (): Promise<PipeDebugState | null> => page.evaluate(() => {
@@ -166,6 +165,7 @@ test('SMB 6-2 real vertical pipe entry pauses primary before secondary GME start
     timeout: 5_000,
     message: 'The real pipe should transition from SMB 6-2 area a to area b; debug: ' + JSON.stringify(await debug()),
   }).toBe('b');
+  await page.waitForTimeout(600);
 
   const events = () => page.evaluate(() => (window as Window).__smbcPipeTrackEvents ?? []);
   await expect.poll(async () => events(), { timeout: 15_000 }).toContain('pause:primary');
@@ -178,6 +178,31 @@ test('SMB 6-2 real vertical pipe entry pauses primary before secondary GME start
   const secondaryStart = enteringSequence.findIndex((item) => item.startsWith('start:secondary'));
   expect(primaryPause).toBeGreaterThanOrEqual(0);
   expect(secondaryStart).toBeGreaterThan(primaryPause);
-
   expect(enteringSequence.some((item) => item.startsWith('error:'))).toBe(false);
+
+  // The matching horizontal pipe in area B is at x=416, row 10. The spawn
+  // anchor is x=448; walk left until Mario's center aligns, then enter Right.
+  await page.keyboard.down('ArrowLeft');
+  await expect.poll(async () => (await debug())?.x ?? Infinity, {
+    timeout: 3_000,
+    message: 'Mario should reach the horizontal pipe alignment window; debug: ' + JSON.stringify(await debug()),
+  }).toBeLessThan(416);
+  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.down('ArrowRight');
+  await expect.poll(async () => (await debug())?.area, {
+    timeout: 8_000,
+    message: 'The real horizontal return pipe should restore SMB 6-2 area a; debug: ' + JSON.stringify(await debug()),
+  }).toBe('a');
+  await page.keyboard.up('ArrowRight');
+
+  await expect.poll(async () => events(), { timeout: 10_000 }).toContain('resume:primary');
+  const returnSequence = await events();
+  const primaryResume = returnSequence.lastIndexOf('resume:primary');
+  const secondaryPause = returnSequence.lastIndexOf('pause:secondary');
+  // The original same-level loop-point path resumes the main player before
+  // pausing the secondary player; preserve that distinct transition ordering.
+  expect(primaryResume).toBeGreaterThanOrEqual(0);
+  expect(secondaryPause).toBeGreaterThan(primaryResume);
+  expect(returnSequence.some((item) => item.startsWith('start:primary'))).toBe(false);
+  expect(returnSequence.some((item) => item.startsWith('error:'))).toBe(false);
 });
