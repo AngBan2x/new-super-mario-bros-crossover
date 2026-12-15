@@ -33,6 +33,7 @@ This folder tracks the design, ActionScript 3 parity audits, bug root causes, an
 24. **[Project Phases and User Acceptance](./project-phases-and-acceptance.md)** — Seven-phase roadmap, user's 1:1 parity and development requirements, and mandatory personal-test approval before any release or production deployment.
 25. **[Phase 1 Baseline Audit — 2026-12-15](./phase-1-baseline-audit-2026-12-15.md)** — Current-HEAD validation, CI failure root cause, clean-checkout test isolation fix, evidence ledger and prioritized remaining parity backlog.
 26. **[Melee Damage Scale Audit — 2026-12-15](./melee-damage-scale-audit-2026-12-15.md)** — Reconciles original AS3 damage/health constants and attack-strength multipliers with the port's normalized HP model; defines the prerequisites for Simon/Ryu melee damage integration.
+27. **[Combat Damage Normalization Plan — 2026-12-15](./combat-damage-normalization-plan-2026-12-15.md)** — Establishes the evidence-backed candidate 1:100 damage unit, source truncation semantics, enemy HP migration table and a staged migration sequence.
 
 ## Mandatory engineering rules
 
