@@ -691,10 +691,15 @@ class SoundManager {
     const resourceKey = [resolved.resource.sha256, resolved.resource.url].join(':');
     const previousSongKey = slot === 'primary' ? this.gmePrimarySongKey : this.gmeSecondarySongKey;
     const previousResourceKey = slot === 'primary' ? this.gmePrimaryResourceKey : this.gmeSecondaryResourceKey;
+    const opposite = slot === 'primary' ? 'secondary' : 'primary';
+    const shouldRestart = shouldRestartOriginalMusicSlot(slot, this.gmeActiveSlot, previousSongKey, songKey, startAtLoopPoint);
+    const resumeMainAtLoopPoint = !shouldRestart && slot === 'primary' && this.gmeActiveSlot === 'secondary' && startAtLoopPoint && previousSongKey === songKey;
 
-    if (shouldRestartOriginalMusicSlot(slot, this.gmeActiveSlot, previousSongKey, songKey, startAtLoopPoint)) {
+    if (shouldRestart) {
       if (requestVersion !== this.bgmRequestVersion) return;
 
+      // Match AS3 playMusic(): pause the opposite slot before loading or starting this one.
+      this.gmeEngine.pause(opposite);
       if (previousResourceKey !== resourceKey) {
         await this.gmeEngine.load(slot, resolved.resource.url);
         if (slot === 'primary') {
@@ -715,9 +720,13 @@ class SoundManager {
       else this.gmeSecondarySongKey = songKey;
     }
 
-    const opposite = slot === 'primary' ? 'secondary' : 'primary';
-    this.gmeEngine.pause(opposite);
-    if (this.bgmPaused || requestVersion !== this.bgmRequestVersion) this.gmeEngine.pause(slot);
+    if (!shouldRestart && !resumeMainAtLoopPoint) this.gmeEngine.pause(opposite);
+    if (resumeMainAtLoopPoint) {
+      // AS3 resumes the main player first, then pauses the secondary player.
+      if (this.bgmPaused || requestVersion !== this.bgmRequestVersion) this.gmeEngine.pause(slot);
+      else this.gmeEngine.resume(slot);
+      this.gmeEngine.pause(opposite);
+    } else if (this.bgmPaused || requestVersion !== this.bgmRequestVersion) this.gmeEngine.pause(slot);
     else this.gmeEngine.resume(slot);
     this.gmeEngine.setMasterGain(this.bgmVolume);
     this.gmeActiveSlot = slot;

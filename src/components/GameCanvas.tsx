@@ -83,7 +83,7 @@ function drawDebugOverlay(ctx: CanvasRenderingContext2D, state: GameState, froze
     : 'none nearby';
   const lines = [
     `DEBUG ${frozen ? 'PAUSED' : 'LIVE'} | F3 panel F4 freeze . step`,
-    `${state.campaignId} ${state.levelId}/${state.areaId} ${state.areaType} | ${p.type} skin=${p.skinNum}`,
+    `${state.campaignId} ${state.levelId}/${state.areaId} ${state.areaType} mode=${state.mode} pipe=${p.pipeState?.phase ?? '-'}:${(p.pipeState?.timer ?? 0).toFixed(3)} | ${p.type} skin=${p.skinNum}`,
     `POS x=${p.x.toFixed(2)} y=${p.y.toFixed(2)} screenX=${(p.x - state.cameraX).toFixed(2)}`,
     `VEL vx=${p.vx.toFixed(2)} vy=${p.vy.toFixed(2)} facing=${p.facing}`,
     `PHYS gBase=${meta.gravity} gNow=${effectiveGravity.toFixed(1)} jump=${meta.jumpPower} fallCap=${fallSpeedCap}`,

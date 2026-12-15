@@ -57,3 +57,24 @@ These constraints explain why the route test needs a real movement sequence and 
 ## Conclusion
 
 The previous implementation treated every return to an unchanged primary song as resumable. The AS3 source shows that this is conditional: only same-level area transitions request loop-point resume. The port now carries that intent explicitly and defaults all other transitions to restart behavior.
+
+
+## Worker-order regression — 2026-12-15
+
+### Original behavior
+
+The read-only AS3 reference in `src/com/smbc/managers/SoundManager.as` confirms that `playMusic()` calls `pauseOppositeMusicPlayer()` before stopping/restarting the selected player (lines 694–704). The helper pauses the currently playing opposite emulator (lines 1191–1197). The port must therefore emit the opposite-slot pause before a new `start` command.
+
+### Port correction
+
+In `SoundManager.playOriginalBgm()`, the restart branch now pauses the opposite GME slot before loading a different bank and before issuing `start(slot, track)`. The later unconditional opposite-slot pause was removed from that branch; unchanged-slot resume and the special same-level primary loop-point return retain their separate ordering.
+
+### Regression evidence
+
+- `src/__tests__/audio.test.ts`: 17/17 passed after the change.
+- `e2e/pipe-audio.spec.ts`: the real Chromium route in SMB 6-2 entered the vertical pipe using player input and real collision/physics; the captured worker messages confirmed `pause:primary` precedes `start:secondary`. 1/1 passed (12.3 s).
+- The E2E uses invincibility only to avoid unrelated enemy damage and a deterministic frame scheduler for the headless runner; it does not inject player position, pipe state, or area transitions.
+
+### Scope still unverified
+
+This test currently verifies the entry transition only. It does not yet traverse the return pipe or assert secondary pause followed by primary loop-point resume without a new primary start. It also uses SMB 6-2, not the longer SMB 1-1 route documented above. Exact audible loop phase remains unverified.
