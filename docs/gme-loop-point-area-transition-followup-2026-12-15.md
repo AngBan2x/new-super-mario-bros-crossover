@@ -36,9 +36,21 @@ This also distinguishes returning from a pipe/subarea from returning from star m
 - bun run test:e2e -- e2e/smoke.spec.ts: 3/3 passed.
 - A full bun run test:e2e rerun hit the 120-second command limit after the non-silent audio test and NES 100-second warning test had passed. It did not complete the remaining SNES E2E in this run. The prior 6/6 full E2E result remains a result from the preceding commit, not this follow-up.
 
+## Pipe-route mechanics confirmed in the web engine
+
+Inspection of `src/engine/physics.ts` and `src/engine/levels.ts` establishes the exact trigger contract for the candidate SMB 1-1 route:
+
+- A vertical transporter (`dir: down`) accepts entry only while Down is held, the hero is grounded, and the hero is not in an incompatible Sophia wall orientation/transition. The hero center must be within 22 px of `pipe.col * TILE_SIZE + TILE_SIZE` and its feet coordinate within 10 px of `pipe.row * TILE_SIZE`.
+- A horizontal transporter (`dir: right`) accepts entry only while Right is held and the hero is grounded; its horizontal center must be within 16 px of the pipe's left edge and its feet coordinate within 18 px of the pipe's bottom edge.
+- Entry sets a 450 ms pipe animation. At completion, `onChangeArea(dest, number)` rebuilds the target area. When the destination area contains the matching pipe number, `buildGameStateFromParsedLevel()` spawns the hero at that pipe and applies a 450 ms upward exit animation.
+- The map route alone does not prove the player can reach the vertical pipe from the normal spawn. The area-A entrance is approximately 55 tiles from the documented spawn, and the top-of-pipe alignment must be achieved before Down is pressed. A Playwright test must demonstrate this physical approach rather than calling area-transition callbacks or constructing a pipe state directly.
+
+These constraints explain why the route test needs a real movement sequence and why a test that merely asserts `onChangeArea` would not establish gameplay parity.
+
 ## Remaining work
 
-- Add a browser E2E that enters and exits a real pipe/subarea and asserts the worker's primary-slot resume and secondary-slot start sequence. A deterministic source-data candidate is SMB 1-1: area `a` has a vertical transporter at row 9 / column 57 targeting `b`; area `b` has a horizontal transporter at row 12 / column 13 targeting `a` (pipe number 1). The alternate main-area transporter variants are difficulty-gated.
+- Add a browser E2E that physically reaches the SMB 1-1 area-A vertical pipe, enters area B, then exits through its horizontal return pipe. Capture worker messages and assert: primary pause, secondary start, secondary pause, and primary resume without a new primary start, with the same song key.
+- First validate a reproducible movement sequence against the live debug overlay (`/?debug`) and the real collision geometry. Do not weaken the test by injecting player coordinates or pipe states.
 - Verify the original's loop-point offset behavior acoustically against the Flash build; this follow-up validates slot selection and the resume branch, not exact audible loop phase.
 - Keep the original AS3 files read-only.
 
