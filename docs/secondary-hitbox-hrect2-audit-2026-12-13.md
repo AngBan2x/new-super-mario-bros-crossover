@@ -40,3 +40,16 @@ No gameplay code changed in this audit. The source establishes the meaning and c
 ## Next investigation
 
 Trace the exact `HT_ENEMY`/`HT_CHARACTER` category registration and `Character.checkAtkRect` producers for Link, Simon, Bill, and the other playable characters. Then design state/frame-aware attack collision data and tests. Separately finish the `PR_PIERCE_PAS` threshold audit for armored enemies.
+
+## Source-contract verification — 2026-12-15
+
+A closer read of the original `HitRectangle.as`, `HitTester.as`, `HRect.as`, `SecondaryHRect.as`, `AnimatedObject.as` and `RyuProjectile.as` refines the implementation requirement:
+
+- `AnimatedObject` carries three distinct child references: `hRect` (primary hit), `hRect2` (`SecondaryHRect`), and `ahRect` (`ARect`, attack). It scans the MovieClip's child display list and assigns each child by runtime class. These rectangles are embedded SWF display-list children, not a single hard-coded rectangle per character.
+- `HitRectangle` classifies them separately as `TYPE_HIT=0`, `TYPE_HIT_SECONDARY=1`, and `TYPE_ATTACK=2`.
+- `HRect.getHitPoints(nx, ny, sx)` temporarily evaluates the parent at its next transform, reads the child's bounds in level coordinates, corrects width/height for quarter-turn rotations, then restores the parent. The resulting bounds are world-space and frame/transform dependent.
+- `SecondaryHRect.getHitPoints()` snapshots the previous rectangle bounds before calculating the next ones. The hit tester uses those previous bounds when resolving which side was crossed.
+- `HitTester.hTest()` first performs the ordinary hit test, then performs a separate secondary-rectangle pass when either animated object has `hRect2` and the other object is not Ground. A character with `checkAtkRect` can land an attack when its `ahRect` intersects the secondary rectangle. KoopaGreen has a specific early return after this attack check. Secondary overlap otherwise invokes stomp handling for stompable enemies or neutral hit callbacks.
+- `RyuProjectile` has an additional direct `Enemy.hRect2` branch, including `MIN_HIT_DELAY_TMR`; this must not be collapsed into the generic character-attack path.
+
+The existing SWF extractor already recognizes the `HRect`, `SecondaryHRect` and `ARect` symbol CIDs and writes `hRect`, `hRect2` and `aRect` rectangles into each sprite-manifest frame. The local extracted manifest contains 189 clips / 2,302 frames, including 1,043 frames with `hRect`, 72 with `hRect2`, and 183 with `aRect`. The remaining gap is runtime consumption: `SpriteFrame` in `assets.ts` types `hRect` and `hRect2` but omits `aRect`, and no engine physics/render path currently reads any of these frame fields. The next implementation should add the missing type and consume the frame rectangles using the same object transform and previous-frame bounds as the original. A single universal AABB or a hand-authored per-character rectangle would not reproduce the original contract.
