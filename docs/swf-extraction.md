@@ -123,3 +123,19 @@ Se ejecutó Vite en la copia local y se abrió el juego con Microsoft Edge headl
 - Mario en World 1-4: carga la escena de castillo y el HUD de Bowser (8/8); movimiento y salto funcionan en el primer tramo.
 
 Este smoke test confirma carga, renderizado básico y entrada de teclado en navegador. No valida audio, todas las animaciones, colisiones exhaustivas ni paridad 1:1. Las capturas de diagnóstico se guardaron únicamente en la carpeta temporal de Windows y no se añadieron al repositorio.
+
+
+### Verificación independiente del audio ADPCM — 2026-12-15
+
+Se inspeccionó el SWF 3.1.21 suministrado (SHA-256 `ecf7c70cbf8dfad43c092f247e2b16dff67272bd092d184eb062089c6d9e5163`), recorriendo sus dos capas contenedoras hasta la película interna (SWF v14, 42.693.822 bytes). La película contiene 13 tags `DefineSound`; 12 se publican como efectos de sonido en el manifiesto (el recurso `RepeatingSilenceOverrideSnd` se omite deliberadamente). El contenedor externo no contiene pistas de audio independientes: FFprobe solo identifica su flujo de vídeo SWF.
+
+Para validar el decodificador ADPCM sin ejecutar ActionScript:
+
+- Se construyeron películas SWF mínimas temporales a partir de los tags `DefineSound` originales y se decodificaron con el decoder independiente `adpcm_swf` de FFmpeg.
+- Se compararon las muestras PCM con la salida de `decode_swf_adpcm()` del extractor. Los 10 recursos ADPCM coincidieron muestra por muestra en toda la región que el flujo comprimido permite decodificar.
+- Se añadió una prueba unitaria sintética con vector mono de 2 bits; sus cinco muestras esperadas también se contrastaron con FFmpeg.
+- En seis recursos, el campo `sampleCount` del tag SWF declara entre una y tres muestras más que las que permite recuperar el flujo ADPCM. FFmpeg y el decoder del proyecto terminan en el mismo límite; no se rellenaron muestras inventadas ni se cambió la extracción para ocultar esa diferencia.
+
+La comprobación de archivos locales confirmó que los WAV publicados conservan la frecuencia de muestreo y, en los casos completos, el número de frames esperado. Los seis WAV con diferencia de cola coinciden con el límite real de decodificación de FFmpeg.
+
+**Alcance:** esta verificación aporta paridad de decodificación de los recursos ADPCM SFX, no comparación de mezcla, volumen, latencia o salida acústica del juego Flash. Tampoco valida la música NSF/SPC/GBS/SAP/KSS: para eso sigue siendo necesario ejecutar el runtime original y capturar su salida de audio. No se presenta como equivalencia acústica global.

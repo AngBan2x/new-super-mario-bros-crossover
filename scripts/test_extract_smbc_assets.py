@@ -5,6 +5,7 @@ from scripts.extract_smbc_assets import (
     parse_place_object3,
     placed_character_id,
     validate_sprite_manifest,
+    decode_swf_adpcm,
 )
 
 def valid_data():
@@ -98,6 +99,18 @@ class PlaceObject3BoundsTests(unittest.TestCase):
         sprite_parsed = {20: (1, [(70, place_object3), (1, b"")])}
         bounds = get_display_obj_local_bounds(20, tags_by_cid, sprite_parsed, {})
         self.assertEqual(bounds, (0.0, 0.05, 0.0, 0.05))
+
+
+class SwfAdpcmDecoderTests(unittest.TestCase):
+    def test_decodes_reference_mono_vector(self):
+        # Generated from a 2-bit SWF ADPCM stream and cross-checked with
+        # FFmpeg's adpcm_swf decoder. Header: 2-bit codes, predictor=1000,
+        # step index=0; codes: 00, 01, 10, 11.
+        encoded = bytes.fromhex("00fa001b")
+        self.assertEqual(
+            decode_swf_adpcm(encoded, sample_count=5, stereo=False),
+            struct.pack("<5h", 1000, 1003, 1013, 1009, 997),
+        )
 
 
 if __name__ == "__main__":
