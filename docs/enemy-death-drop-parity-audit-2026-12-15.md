@@ -42,7 +42,8 @@ No original AS3 source or extracted assets were modified or committed.
 - `bun run test`: 19 files, 604/604 passed.
 - `bun run lint`: passed (`tsc --noEmit`).
 - `bun run build`: passed; existing Vite main-chunk advisory remains (590.77 kB minified).
-- `bun run test:e2e`: 7/7 passed with original assets, including audio and SMB 6-2 pipe transitions.
+- `bun run test:e2e`: 7/7 passed locally with original assets, including audio and SMB 6-2 pipe transitions.
+- GitHub Actions [run 49604659680](https://github.com/AngBan2x/new-super-mario-bros-crossover/actions/runs/49604659680) passed on exact HEAD `0f9deb7fe686838efb566569c8027e3176726869`: 599 unit tests passed, 5 source-asset-dependent unit tests skipped, and Playwright reported 3 smoke tests passed / 4 original-media tests skipped.
 
 ## Explicit remaining gaps
 
