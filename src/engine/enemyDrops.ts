@@ -85,7 +85,8 @@ export function createEnemyAmmoPickup(
     } else if (hasBow) {
       // DROP_ARR_BOTH = [[0, arrows], [0.5, bombs]], scanned in reverse.
       kind = (typeRoll ?? Math.random()) >= 0.5 ? 'REG_bombAmmo' : 'REG_arrowAmmo';
-    } else if (hasBombs) {
+    } else {
+      // Link.updDrops() defaults to bombs in modern mode, even before unlocking them.
       kind = 'REG_bombAmmo';
     }
 

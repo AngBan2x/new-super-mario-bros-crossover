@@ -40,6 +40,9 @@ describe('source-backed Link and Samus enemy drops', () => {
 
     state.player.upgrades = ['bomb'];
     expect(createEnemyAmmoPickup(state, enemy, 0, 0.99)?.kind).toBe('REG_bombAmmo');
+
+    state.player.upgrades = [];
+    expect(createEnemyAmmoPickup(state, enemy, 0, 0.99)?.kind).toBe('REG_bombAmmo');
   });
 
   it('uses Link classic-mode precedence and emits no drops without an eligible upgrade', () => {
