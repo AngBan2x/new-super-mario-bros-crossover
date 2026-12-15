@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { hasExtractedOriginalAssets, originalAssetsSkipReason } from './support/original-assets';
 
 type PipeDebugState = {
   area: string;
@@ -21,6 +22,10 @@ declare global {
 }
 
 test('SMB 6-2 real pipe round trip preserves GME slot transitions', async ({ page }) => {
+  test.skip(
+    !hasExtractedOriginalAssets('assets-manifest.json', 'campaigns/levelDataSmb.xml', 'music/733-com.explodingRabbit.cross.games.GameSuperMarioBros_NSF.nsf'),
+    originalAssetsSkipReason,
+  );
   test.setTimeout(180_000);
   page.setDefaultTimeout(30_000);
   await page.addInitScript(() => {

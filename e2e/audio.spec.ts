@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { hasExtractedOriginalAssets, originalAssetsSkipReason } from './support/original-assets';
 
 test('gameplay music uses the original 44.1 kHz rate and produces a non-silent Web Audio signal', async ({ page }) => {
+  test.skip(
+    !hasExtractedOriginalAssets('music/733-com.explodingRabbit.cross.games.GameSuperMarioBros_NSF.nsf'),
+    originalAssetsSkipReason,
+  );
   await page.addInitScript(() => {
     const sampleRates: number[] = [];
     Object.defineProperty(window, '__smbcGmeSampleRates', { value: sampleRates, configurable: true });
@@ -59,6 +64,10 @@ test('gameplay music uses the original 44.1 kHz rate and produces a non-silent W
 });
 
 test('100-second warning waits for the original cue to end before starting hurry music', async ({ page }) => {
+  test.skip(
+    !hasExtractedOriginalAssets('music/733-com.explodingRabbit.cross.games.GameSuperMarioBros_NSF.nsf'),
+    originalAssetsSkipReason,
+  );
   await page.addInitScript(() => {
     const originalRequestAnimationFrame = window.requestAnimationFrame.bind(window);
     let syntheticTime = performance.now();
@@ -151,6 +160,10 @@ test('100-second warning waits for the original cue to end before starting hurry
 
 
 test('SNES 100-second warning ends before the hurry track starts', async ({ page }) => {
+  test.skip(
+    !hasExtractedOriginalAssets('music/446-com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_TimeUpWarningData.spc'),
+    originalAssetsSkipReason,
+  );
   await page.addInitScript(() => {
     const originalRequestAnimationFrame = window.requestAnimationFrame.bind(window);
     let syntheticTime = performance.now();
