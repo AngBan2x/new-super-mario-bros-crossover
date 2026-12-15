@@ -71,3 +71,5 @@ At minimum:
 - **[GME Loop-Point Area Transition Follow-up — 2026-12-15](./gme-loop-point-area-transition-followup-2026-12-15.md)** — Ports the original `newLev`/`startAtLoopPoint` distinction so only same-level area returns resume the main slot.
 - **[Pipe GME Slot-Order E2E — 2026-12-15](./gme-loop-point-area-transition-followup-2026-12-15.md#worker-order-regression--2026-12-15)** — Verifies in Chromium a complete SMB 6-2 pipe round trip, worker-slot ordering, and retained primary playback position via `gme_tell()`.
 - The same follow-up records the verified vertical/horizontal pipe-entry geometry, 450 ms enter/exit animation, and the remaining acoustic loop-phase limitation.
+
+- **[CI and Locally Extracted Original Assets](./ci-original-assets.md)** — Explains why original-media E2E tests require ignored local extraction, their explicit skip conditions in clean CI, and the full local verification procedure.

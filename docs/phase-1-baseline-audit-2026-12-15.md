@@ -106,15 +106,71 @@ The following are documented gaps and must remain open until later code inspecti
 
 - [x] Confirm branch, initial HEAD, clean tree and remote synchronization.
 - [x] Run unit tests, type-check, build and extracted-asset verification.
-- [x] Run all current Playwright E2E tests.
-- [x] Inspect the exact-HEAD GitHub Actions run and retrieve the failure log.
+- [x] Run all current Playwright E2E tests with the original assets locally available.
+- [x] Inspect the exact-HEAD GitHub Actions runs and retrieve the failure logs.
 - [x] Remove the unit-test dependency on an ignored generated music catalog.
 - [x] Prove the unit suite passes when that generated catalog is unavailable.
-- [ ] Commit and push the test-isolation correction.
-- [ ] Confirm GitHub Actions passes on the new exact HEAD.
-- [ ] Decide whether to add `extract:check` to CI without requiring proprietary source assets; keep asset validation explicitly documented if it must remain local.
-- [ ] Reconcile the remaining parity audit files against current implementation before Phase 2, ensuring no stale issue is treated as open or closed without code/test evidence.
+- [x] Commit and push the test-isolation and explicit E2E asset-prerequisite corrections.
+- [x] Confirm GitHub Actions passes on exact HEAD `bdb5426ae875e3c4d32d8bb0c95047bab808b552` (run `49598699822`).
+- [x] Keep `extract:check` local-only because a clean hosted checkout intentionally lacks the original source assets; document the requirement and keep the CI boundary explicit.
+- [ ] Complete the remaining parity-audit reconciliation before declaring Phase 1 closed.
 
 ## Recommended next action
 
-Finish the atomic test-fixture commit, publish it to `gpt/web-port`, and inspect the resulting exact-SHA CI run. Once CI is green, complete the remaining audit-file reconciliation and start Phase 2 with the highest-risk reproducible gameplay discrepancy.
+Finish reconciling the highest-priority gameplay audit records against current code and regression tests. Then close Phase 1 and start Phase 2 with the still-open, evidence-backed gameplay discrepancies. Manual original-versus-port acceptance remains required where noted.
+## Follow-up — clean-checkout Playwright asset requirements (2026-12-15)
+
+The CI run on commit `2999989aef17014c4c08a2238dbee581967d9deb` completed but failed in four E2E tests. The unit suite (591 passed, 5 skipped), TypeScript check and production build all passed. The four browser failures were:
+
+- NES GME signal: no non-silent output was observed.
+- NES 100-second warning: expected NSF track start was never posted.
+- SNES 100-second warning: the warning SPC request was never made.
+- SMB 6-2 pipe transition: the Level Select UI did not contain the requested level.
+
+Inspection of the clean-checkout workflow and repository ignore rules confirmed the common cause: `public/assets/` is intentionally ignored and contains the extracted runtime data. The exact local prerequisites were verified on the linked Windows workspace:
+
+- `public/assets/extracted/music/733-com.explodingRabbit.cross.games.GameSuperMarioBros_NSF.nsf`
+- `public/assets/extracted/music/446-com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_TimeUpWarningData.spc`
+- `public/assets/extracted/campaigns/levelDataSmb.xml`
+- `public/assets/extracted/assets-manifest.json`
+
+No application/runtime behavior was changed. The four E2E cases now check their exact prerequisites before browser startup and report an explicit Playwright skip if the local original assets are absent. The smoke tests remain unconditional. The helper and policy are documented in `docs/ci-original-assets.md`.
+
+### Follow-up validation
+
+| Check | Result | Evidence / boundary |
+|---|---|---|
+| `bun run lint` | Passed | `tsc --noEmit`. |
+| `bun run test` | 18 files, 596 passed | All unit tests passed. |
+| `bun run build` | Passed | 1703 modules; existing 589.96 kB chunk advisory remains. |
+| Full local `bun run test:e2e` with original assets | 7/7 passed | Real NSF/SPC audio, warning transitions, SMB 6-2 pipe round trip and three smoke tests; 3.3 minutes. |
+| Simulated clean-checkout E2E | 3 passed, 4 skipped | Temporarily moved only the four prerequisite files, ran the full Playwright suite, and restored every file in a `finally` block. The four asset-dependent tests were reported skipped; boot, Mario and Mega Man smoke tests passed. |
+| CI for `bdb5426ae875e3c4d32d8bb0c95047bab808b552` | In progress at report time | Run [49598699822](https://github.com/AngBan2x/new-super-mario-bros-crossover/actions/runs/49598699822). Must confirm final conclusion before closing Phase 1. |
+
+This clean-checkout skip behavior is an explicit test-environment boundary, not evidence that the skipped original-media flows passed in hosted CI. Their successful local 7/7 run is recorded separately. The original extracted assets remain ignored and uncommitted.
+
+## Phase 1 status after follow-up
+
+- [x] Unit-test fixture is independent of the generated music catalog.
+- [x] Asset-dependent Playwright tests have explicit exact-file prerequisites and clean-checkout skip reasons.
+- [x] Full local E2E passes with the original extracted assets.
+- [x] Clean-checkout behavior verified: three smoke tests pass and four asset-dependent tests skip transparently.
+- [ ] Confirm GitHub Actions run `49598699822` succeeds on exact HEAD.
+- [ ] Reconcile remaining parity audit documents against current implementation before Phase 2.
+
+Phase 1 remains open until the exact pushed HEAD has a successful CI result and the remaining audit reconciliation is complete.
+
+### Final CI result for the asset-gating correction
+
+GitHub Actions run [49598699822](https://github.com/AngBan2x/new-super-mario-bros-crossover/actions/runs/49598699822) completed with **success** on exact commit `bdb5426ae875e3c4d32d8bb0c95047bab808b552`. Every workflow step passed, including the clean-checkout Playwright suite. The run's successful Playwright result means the unconditional smoke tests passed and the four tests whose original extracted prerequisites are unavailable were explicitly skipped by their test guards; it does not claim that the original-media tests executed in hosted CI.
+
+### Targeted parity-audit reconciliation
+
+The following audit claims were checked against current implementation and regression tests:
+
+- **Simon green spring:** `physics.ts` retains the source-specific `launchedFromGreenSpring` movement override; `physicsCollision.test.ts` covers direct air-control velocity and flag cleanup. Source-backed movement/physics corrections are present. Manual identical-condition comparison with the original remains pending.
+- **High-speed green-spring landing:** the downward tile solver scans crossed foot rows rather than checking only the final row; the regression test covers Simon at `VY=2000` over a 50 ms update. The specific TLL 2-1 platform landing still requires the user's in-game comparison.
+- **Ryu spring flip:** `ryuSpringFlipActive` and `ryuSpringFlipElapsed` remain in the entity/physics/renderer path; tests cover the five-frame loop continuing after the 400 ms timer, clearing on landing, and attack priority. This closes the documented timer-versus-animation defect, not all Ryu animation parity.
+- **Secondary `hRect2`:** the audit remains current and open. The current engine search found no runtime `hRect2` collision model or frame/state-aware attack-rectangle system; only asset metadata references remain. No speculative universal hitbox expansion was introduced.
+
+This is a bounded reconciliation of the high-priority spring and hitbox audits, not a claim that every historical parity document has been exhaustively re-audited. The remaining Phase 1 close-out should verify the broader audit index and carry every still-open item into the Phase 2 backlog.
