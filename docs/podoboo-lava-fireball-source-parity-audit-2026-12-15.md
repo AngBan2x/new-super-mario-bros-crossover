@@ -29,9 +29,11 @@ In `src/com/smbc/projectiles/LavaFireBall.as`:
 - Once fully below the stage bottom and no longer rising, it resets to the resting position, zeroes vertical velocity, restores gravity-defiance and restarts the randomized wait timer.
 - `rearm()` restores the resting pose and timer state.
 
-### Collision evidence boundary
+### Collision and combat evidence
 
-The constructor contains commented-out calls to register `HT_ENEMY` and `HT_PROJECTILE_CHARACTER` hit-test relationships. Those registrations are not active in this source file. This is evidence that those two registrations are disabled here; it is not sufficient by itself to prove that no other collision path can ever affect the object. Do not add player damage, stompability, enemy HP, score, drops, freezing, or ordinary enemy combat behavior without tracing the remaining shared Projectile / Level hit-test paths.
+The two commented-out calls in `LavaFireBall.as` add the `HT_ENEMY` hit-test type and `HT_PROJECTILE_CHARACTER` as a hit-testable target; those extra registrations are disabled. However, `Projectile`'s constructor has already run via `super(null, SOURCE_TYPE_ENEMY)`. In `src/com/smbc/projectiles/Projectile.as`, that base constructor registers `HT_PROJECTILE_ENEMY`, adds `HT_CHARACTER` as a hit-testable target, and applies `PR_DAMAGES_PLAYER_AGG` plus `PR_STOP_PAS`. Therefore the LavaFireBall retains the base enemy-projectile-to-character collision/damage contract; the commented lines do not make it harmless.
+
+The source evidence does not make it an `Enemy`: it is still a `Projectile` with no Enemy health/stomp/death lifecycle. Preserve the inherited character-hazard behavior while keeping it out of enemy-only combat, stomping, score/drop, and enemy-death systems. Trace the exact Level collision dispatch before deciding how its projectile collision interacts with star power or character-specific defenses.
 
 ## Current web-port discrepancy
 
@@ -40,7 +42,8 @@ The current port does the following:
 - `src/engine/levels.ts` maps token `podoboo` to `EnemyKind = 'podoboo'`.
 - `makeEnemy()` creates a normal `EnemyEntity` with HP/state/score fields and classifies it as a flyer.
 - `src/engine/enemies.ts` advances it with a fixed 2.4-second periodic arc and returns through the enemy update path.
-- The enemy path exposes it to generic enemy lifecycle/combat/collision behavior that the original `LavaFireBall` class does not inherit.
+- The enemy path exposes it to generic enemy lifecycle/combat/collision behavior that the original `LavaFireBall` class does not inherit. In particular, the generic player-vs-enemy loop treats it as stomp-immune and may defeat it on star contact, whereas the original is an enemy-source `Projectile` with its own character-hit contract.
+- The port does currently make it a player-contact hazard, which is directionally consistent with the inherited `PR_DAMAGES_PLAYER_AGG` source behavior; that behavior must be retained in the dedicated hazard implementation rather than accidentally lost during reclassification.
 
 The port's current 2.4-second arc is therefore not source-equivalent to the original timer-driven wait / ballistic-rise / fall / reset cycle.
 
