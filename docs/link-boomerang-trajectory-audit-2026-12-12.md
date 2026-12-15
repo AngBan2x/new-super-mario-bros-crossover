@@ -39,3 +39,7 @@ A deterministic Vitest case verifies that the yellow boomerang does not turn bas
 ## Verification
 
 Record final test, lint, build, and diff-check results in the commit review. This is a partial trajectory correction, not a complete Link weapon parity claim.
+
+## Verification update — 2026-12-15
+
+Playwright browser automation is now available and exercises playable Mario/Mega Man runs, original-media audio transitions, and SMB 6-2 pipe traversal. There is still no Link-specific boomerang gameplay E2E, so the original source-backed trajectory correction remains supported by deterministic engine tests and still needs a dedicated browser/manual comparison. This replaces the historical note that browser automation was unavailable; it does not change the documented boundary-reversal and pickup-delivery gaps.

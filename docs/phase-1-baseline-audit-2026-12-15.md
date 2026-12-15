@@ -113,7 +113,7 @@ The following are documented gaps and must remain open until later code inspecti
 - [x] Commit and push the test-isolation and explicit E2E asset-prerequisite corrections.
 - [x] Confirm GitHub Actions passes on exact HEAD `bdb5426ae875e3c4d32d8bb0c95047bab808b552` (run `49598699822`).
 - [x] Keep `extract:check` local-only because a clean hosted checkout intentionally lacks the original source assets; document the requirement and keep the CI boundary explicit.
-- [ ] Complete the remaining parity-audit reconciliation before declaring Phase 1 closed.
+- [x] Reconcile the high-priority spring, GME slot, hRect2 and Link boomerang audit records; update stale browser-coverage statements and hand remaining known gaps to the [Phase 1 discrepancy ledger](./phase-1-parity-discrepancy-ledger-2026-12-15.md).
 
 ## Recommended next action
 
@@ -158,7 +158,7 @@ This clean-checkout skip behavior is an explicit test-environment boundary, not 
 - [x] Confirm GitHub Actions run `49598699822` succeeds on exact HEAD.
 - [ ] Reconcile remaining parity audit documents against current implementation before Phase 2.
 
-Phase 1 CI exit criterion is satisfied. Phase 1 remains open only for the broader audit-inventory reconciliation and backlog handoff; the targeted spring/hitbox reconciliation below is not an exhaustive review of every historical parity document.
+Phase 1 exit criteria are satisfied: local checks are reproducible, clean-checkout E2E behavior is explicit, exact-HEAD CI is green, and the prioritized discrepancy ledger carries the remaining known issues into Phase 2. This closes baseline stabilization; it does not claim that all historical gameplay parity issues are fixed.
 
 ### Final CI result for the asset-gating correction
 
@@ -173,4 +173,4 @@ The following audit claims were checked against current implementation and regre
 - **Ryu spring flip:** `ryuSpringFlipActive` and `ryuSpringFlipElapsed` remain in the entity/physics/renderer path; tests cover the five-frame loop continuing after the 400 ms timer, clearing on landing, and attack priority. This closes the documented timer-versus-animation defect, not all Ryu animation parity.
 - **Secondary `hRect2`:** the audit remains current and open. The current engine search found no runtime `hRect2` collision model or frame/state-aware attack-rectangle system; only asset metadata references remain. No speculative universal hitbox expansion was introduced.
 
-This is a bounded reconciliation of the high-priority spring and hitbox audits, not a claim that every historical parity document has been exhaustively re-audited. The remaining Phase 1 close-out should verify the broader audit index and carry every still-open item into the Phase 2 backlog.
+This is a targeted reconciliation of the high-priority spring, GME, hitbox and Link boomerang audits. Older records that still describe unimplemented or manually unaccepted behavior are preserved as open items in the discrepancy ledger; no historical correction is promoted to full parity without current evidence.

@@ -80,3 +80,9 @@ No changes were made to the original AS3 sources or to the GME worker protocol.
 ## Conclusion
 
 The port's general per-song position cache was not supported by the original two-player implementation and caused a reproducible semantic mismatch for secondary-slot reuse. The correction now models the original distinction between main-slot loop-point resume on same-level area transitions and normal restarts on other slot changes, while keeping the secondary-slot restart behavior and existing pause/resume worker implementation intact.
+
+## Verification update — 2026-12-15
+
+The previously outstanding real pipe/subarea browser check is now covered by `e2e/pipe-audio.spec.ts`: Chromium enters SMB 6-2, traverses the real vertical pipe into area B, returns through the horizontal pipe, and asserts primary/secondary GME worker command ordering and retained primary playback position. The test passed in the full local Playwright run with original extracted assets (7/7 total). The NES and SNES warning/pause/resume flows are also exercised by `e2e/audio.spec.ts` and passed locally.
+
+In a clean hosted checkout these four original-media tests are explicitly skipped because their extracted NSF/SPC/campaign prerequisites are ignored; the CI result must not be read as execution of those flows. See `ci-original-assets.md`. Direct acoustic comparison against the Flash original remains outstanding.

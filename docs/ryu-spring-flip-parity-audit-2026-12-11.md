@@ -54,3 +54,7 @@ Before this correction, `renderer.ts` displayed the five-frame sequence only whi
 ## Acceptance limits
 
 This correction closes the source-backed timer-versus-animation lifecycle discrepancy in the port. It does not establish full Ryu or Simon 1:1 parity, and it does not validate camera behavior or the recorded Simon trajectory.
+
+## Verification update — 2026-12-15
+
+The project now has Playwright gameplay E2E coverage beyond title-screen startup, including Mario, Mega Man, audio transitions, and the SMB 6-2 pipe round trip. No current browser test specifically launches Ryu from a spring and observes the full airborne flip sequence. The source-backed timer/animation regression remains covered by deterministic physics tests; original-versus-port visual cadence acceptance remains pending.

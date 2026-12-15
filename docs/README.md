@@ -73,3 +73,4 @@ At minimum:
 - The same follow-up records the verified vertical/horizontal pipe-entry geometry, 450 ms enter/exit animation, and the remaining acoustic loop-phase limitation.
 
 - **[CI and Locally Extracted Original Assets](./ci-original-assets.md)** — Explains why original-media E2E tests require ignored local extraction, their explicit skip conditions in clean CI, and the full local verification procedure.
+- **[Phase 1 Parity Discrepancy Ledger — 2026-12-15](./phase-1-parity-discrepancy-ledger-2026-12-15.md)** — Prioritized evidence-backed open items handed into Phases 2–7, with explicit automated/manual acceptance boundaries.

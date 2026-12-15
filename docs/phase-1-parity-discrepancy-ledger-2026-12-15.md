@@ -1,0 +1,52 @@
+# Phase 1 — Evidence-backed parity discrepancy ledger
+
+**Date:** 2026-12-15  
+**Branch:** `gpt/web-port`  
+**Baseline CI:** [run 49598699822](https://github.com/AngBan2x/new-super-mario-bros-crossover/actions/runs/49598699822), successful on `bdb5426ae875e3c4d32d8bb0c95047bab808b552`.  
+**Purpose:** Carry verified open discrepancies into implementation phases without treating old audit notes as current test coverage.
+
+## Priority 1 — Core gameplay / world
+
+| Item | Current evidence and implementation state | Remaining acceptance / next action |
+|---|---|---|
+| Simon green-spring trajectory and landing | Source-backed Simon stats/direct air control and high-speed crossed-row landing solver are implemented. Deterministic regressions cover Simon's 2000 px/s fall and 50 ms crossing. See [Simon audit](./simon-green-spring-parity-audit-2026-12-11.md) and [high-speed landing audit](./green-spring-high-speed-landing-audit-2026-12-12.md). | Dedicated browser journey for The Lost Levels 2-1 with Simon, same spring/boost/input conditions, followed by original-versus-port manual acceptance. Damage-state recovery is not a complete Simon-specific model. |
+| Enemy death lifecycle and drops | Sophia's source-backed block/drop behavior has a dedicated implementation; generic enemy drop tables for other characters are explicitly not ported. The original `Enemy.die()` has broader stat/status/drop side effects. | Trace original `Enemy.die()` and `RandomDropGenerator`; model stats, armor, status cleanup and each character's source-backed drop eligibility/chance. Do not extrapolate Sophia's probabilities to other characters. |
+| State/frame-aware secondary hitboxes | Original `hRect2` is a conditional secondary collision rectangle, not a universal hurtbox. Current engine has no runtime frame/state-aware `hRect2` or general character attack-rectangle model. See [hRect2 audit](./secondary-hitbox-hrect2-audit-2026-12-13.md). | Implement original hit-test categories and attack rectangles with per-frame enemy secondary bounds; add Koopa shell and Hammer Bro state/category regressions. Do not widen every projectile or melee AABB. |
+| Collision / interaction completeness | Existing deterministic coverage includes tile collision, springs, blocks, projectiles, pipes and pickups; Playwright now verifies an SMB 6-2 real pipe round trip. | Extend acceptance to hazards, enemy lifecycle, damage/death, stage transitions and representative character-specific interactions. |
+
+## Priority 2 — Character / weapon parity
+
+| Item | Current evidence and implementation state | Remaining acceptance / next action |
+|---|---|---|
+| Mega Man / Bass | Primary weapon selection, reverse cycling, HUD icons/energy bars and per-weapon energy pools are implemented and covered by tests. | Energy Balancer, remaining firing behaviors, original refill freeze semantics and manual HUD/gameplay comparison. |
+| Link boomerang | Source-backed trajectory, boundary reversal, eligible pickup capture/follow/delivery and 3-second enemy stop are implemented with deterministic tests. | Browser/manual boomerang journey, Bowser's original hit-object bookkeeping, exact stop-effect start/expiry frame, and visual comparison. |
+| Samus / Simon / Ryu ammo | Independent source-backed ammo reserves and weapon costs are partially modeled. | Complete remaining pickup/capacity behavior and character-specific weapon acceptance; retain source evidence per weapon. |
+| Bill weapons | Projectile speeds, spread, laser, flare and armor-piercing mappings have partial source-backed corrections. | Remaining weapon-by-weapon browser/manual comparison of cadence, poses, directions, collision, audio and armor interactions. |
+| Ryu spring flip | The five-frame spring flip now loops independently of the 400 ms timer, with attack priority and landing cleanup tests. | Dedicated Ryu spring gameplay E2E and original-versus-port cadence comparison. |
+
+## Priority 3 — Rendering / interface
+
+- Green bush and day/night wave construction/animation timing still needs source-to-port visual acceptance; see [scenery audit](./scenery-animation-parity-audit-2026-12-10.md).
+- Flagpole frame sequence correction exists; shared timer/freeze synchronization still needs manual comparison.
+- Bowser bridge break clip and post-bridge fall/off-screen lifecycle remain visually incomplete.
+- Continue sprite anchors, HUD and menu comparisons at the original 512×480 stage. Do not introduce global offsets without registration-point evidence.
+
+## Priority 4 — Audio
+
+- Local full Playwright E2E with original assets passes 7/7, including 44.1 kHz signal, NES/SNES warning sequence and SMB 6-2 GME slot transitions.
+- Clean hosted CI intentionally skips four original-media tests because their extracted NSF/SPC/campaign inputs are not committed; see [CI asset boundary](./ci-original-assets.md).
+- Direct acoustic comparison with the Flash original, sample/loop phase and mix-level acceptance remain outstanding. Worker sequencing and non-silent PCM do not establish acoustic identity.
+
+## Priority 5 — Full-game acceptance / hardening
+
+- Expand Playwright journeys across campaigns, levels, playable characters, weapons, bosses, death/respawn, win/game-over, gamepad and save behavior.
+- The current 7-test local suite is representative smoke/integration coverage, not full-game acceptance.
+- The 589.96 kB minified main bundle exceeds Vite's 500 kB advisory threshold; profile before changing chunking.
+- Browser compatibility, accessibility, security/privacy and packaging remain Phase 7 work.
+
+## Acceptance vocabulary
+
+- A regression test passing means the encoded behavior is automated-verified, not necessarily manually accepted.
+- A Playwright test that is skipped for absent original assets is not a pass for that gameplay/audio behavior.
+- Original-versus-port manual acceptance remains pending wherever stated above.
+- Release/deployment remains blocked until the user personally tests the candidate and explicitly approves it.

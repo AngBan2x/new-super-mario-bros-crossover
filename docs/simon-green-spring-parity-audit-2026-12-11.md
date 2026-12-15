@@ -56,3 +56,7 @@ While `launchedFromGreenSpring` was active, Simon passed through the generic non
 ## Acceptance limit
 
 These changes correct source-backed Simon movement and vertical physics constants. They do not establish full Simon 1:1 parity or prove which spring launch mode appears in the uploaded recording.
+
+## Verification update — 2026-12-15
+
+The current Playwright suite now enters actual playable runs for Mario and Mega Man and includes real NES/SNES audio and SMB 6-2 pipe journeys. However, it still has no dedicated Simon / The Lost Levels 2-1 green-spring journey. Therefore the earlier statement that browser gameplay acceptance was pending is narrowed to that specific scenario: the Simon TLL 2-1 spring trajectory, landing, and horizontal-control behavior still require a dedicated automated/manual original-versus-port comparison. Manual identical-condition acceptance remains pending.

@@ -33,3 +33,7 @@ The focused physics suite passed (225 tests in that file). Final verification on
 
 - Bowser's original special `HIT_OBJS_DCT` interaction is not modeled as a separate projectile-side state in this change.
 - Browser E2E currently covers application startup only; boomerang gameplay remains covered by deterministic engine tests and still needs visual/manual comparison against the original.
+
+## Verification update — 2026-12-15
+
+The Playwright suite no longer covers startup only: it now enters Mario and Mega Man gameplay and verifies original-media audio and SMB 6-2 pipe transitions. It still has no Link boomerang/pickup gameplay journey. Pickup capture, follow, and delivery remain covered by deterministic engine tests and require a dedicated browser/manual comparison against the original. Bowser's separate original hit-object interaction remains open.
