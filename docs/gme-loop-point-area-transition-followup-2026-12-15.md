@@ -38,7 +38,7 @@ This also distinguishes returning from a pipe/subarea from returning from star m
 
 ## Remaining work
 
-- Add a browser E2E that enters and exits a real pipe/subarea and asserts the worker's primary-slot resume and secondary-slot start sequence.
+- Add a browser E2E that enters and exits a real pipe/subarea and asserts the worker's primary-slot resume and secondary-slot start sequence. A deterministic source-data candidate is SMB 1-1: area `a` has a vertical transporter at row 9 / column 57 targeting `b`; area `b` has a horizontal transporter at row 12 / column 13 targeting `a` (pipe number 1). The alternate main-area transporter variants are difficulty-gated.
 - Verify the original's loop-point offset behavior acoustically against the Flash build; this follow-up validates slot selection and the resume branch, not exact audible loop phase.
 - Keep the original AS3 files read-only.
 
