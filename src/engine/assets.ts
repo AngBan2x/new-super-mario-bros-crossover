@@ -35,6 +35,7 @@ export interface SpriteFrame {
   label: string | null;
   hRect?: [number, number, number, number];
   hRect2?: [number, number, number, number];
+  aRect?: [number, number, number, number];
   layers?: SpriteLayer[];
   subClips?: SubClipRef[];
 }

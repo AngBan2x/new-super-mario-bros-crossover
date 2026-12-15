@@ -15,6 +15,7 @@ import {
   spawnStarBurst,
 } from './effects';
 import { damageEnemy } from './enemies';
+import { getEnemySpriteHitRects, getLinkAttackWorldRect, worldHitRectsOverlap } from './spritehitboxes';
 import { InputSnapshot, isJustPressed } from './input';
 import { nextUid } from './levels';
 import { getMegaManEnergyKey, queueMegaManEnergyPickup, spendMegaManWeaponEnergy } from './megaManEnergy';
@@ -859,9 +860,31 @@ export function handlePlayerCombat(
       const sh = isUpThrust || isDownThrust ? 26 : 18;
       spawnSlashArc(state, sx + sw / 2, sy + sh / 2, dir, '#E2E8F0');
 
+      const attackFrame = !p.onGround && p.aimY > 0
+        ? 'dwnThrustStart'
+        : !p.onGround && p.aimY < 0 ? 'upThrustStart' : 'attackStart';
+      const sourceAttackRect = getLinkAttackWorldRect(p, attackFrame);
       for (const en of state.enemies) {
         if (en.state === 'dead' || en.state === 'squished') continue;
-        if (aabbOverlap(sx, sy, sw, sh, en.x - en.width / 2, en.y - en.height, en.width, en.height)) {
+        const spriteHitRects = getEnemySpriteHitRects(en);
+        const hasSourceHitboxes = Boolean(
+          sourceAttackRect &&
+          spriteHitRects &&
+          (spriteHitRects.primary || spriteHitRects.secondary),
+        );
+        const sourceRectHit = Boolean(
+          hasSourceHitboxes &&
+          sourceAttackRect &&
+          spriteHitRects &&
+          [spriteHitRects.primary, spriteHitRects.secondary].some(
+            (rect) => rect !== null && worldHitRectsOverlap(sourceAttackRect, rect),
+          ),
+        );
+        const fallbackHit = !hasSourceHitboxes && aabbOverlap(
+          sx, sy, sw, sh,
+          en.x - en.width / 2, en.y - en.height, en.width, en.height,
+        );
+        if (sourceRectHit || fallbackHit) {
           damageEnemy(state, en, swordDmg, [], p.x, 'other', 0);
           if (isDownThrust) {
             p.vy = -440; // Down-thrust pogo bounce
