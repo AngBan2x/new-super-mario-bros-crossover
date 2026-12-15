@@ -66,14 +66,14 @@ Source `Crab.takeDamage()` establishes:
 
 The port currently enters angry state on block bounce in `physics.ts`; `damageEnemy()` does not receive enough attack identity to reproduce the MarioFireBall-specific health reset. Preserve this distinction when designing the damage API.
 
-## Source constants without a confirmed runtime assignment
+## Source constants and non-enemy entities
 
-- `HealthValue.BOWSER_FAKE = 3600`: declared but not used in the inspected BowserFake health path.
-- `HealthValue.FIRE_ENEMY = int.MAX_VALUE`: the assignment in `FireEnemy.overwriteInitialStats()` is commented out. Its runtime health is therefore not established by this constant.
-- `HealthValue.BRICK = 125`: not an `EnemyKind`; it must not be assigned to an enemy.
-- `Podoboo`: appears in the port's `EnemyKind`, but no matching finite-health assignment was found in the inspected `src/com/smbc/enemies` classes. Keep it unmapped pending a source-class/level-data trace.
+- `HealthValue.BOWSER_FAKE = 3600`: declared but not used in the inspected BowserFake health path; BowserFake inherits Bowser's conditional health assignment.
+- `HealthValue.FIRE_ENEMY = int.MAX_VALUE`: the assignment in `FireEnemy.overwriteInitialStats()` is commented out. `Enemy._health` is declared as an uninitialized AS3 `int`, whose default is 0; FireEnemy therefore retains 0 HP while relying on its pierce resistance of 11 to reject ordinary attacks. This is not equivalent to assigning `int.MAX_VALUE`.
+- `HealthValue.BRICK = 125`: belongs to `ground/Brick.as`, not an `EnemyKind`; it must not be assigned to an enemy.
+- `Podoboo`: the original level loader does not instantiate an Enemy. In `Level.as`, a level token containing `podoboo` creates `new LavaFireBall()`. The port currently includes `podoboo` in `EnemyKind` and `makeEnemy()` dimensions/factory logic, so this is an entity-classification/parity issue, not an unmapped enemy HP value. It should be migrated to the hazard/projectile lifecycle in a separate bounded change.
 
-Do not substitute 1 HP or `int.MAX_VALUE` for these unmapped cases without evidence from the actual instantiated source object and inherited base classes.
+Do not substitute 1 HP or `int.MAX_VALUE` for these cases. Preserve FireEnemy's armor semantics and model Podoboo as the original LavaFireBall hazard rather than inventing an enemy health profile.
 
 ## Port implementation gaps found
 
@@ -89,7 +89,7 @@ Do not substitute 1 HP or `int.MAX_VALUE` for these unmapped cases without evide
 2. Add explicit state for Koopa flight/walk transition if existing `kind`/`winged` cannot express the source lifecycle without ambiguity.
 3. Model Koopa damage thresholds at 6 and 2 port HP, preserving remaining HP across the flight-to-walk transition.
 4. Extend attack metadata so Crab can distinguish MarioFireBall from other damage; reproduce the direct 6-to-4 HP reset and the ordinary damage threshold.
-5. Resolve Podoboo and FireEnemy instantiated health behavior from their actual source paths.
+5. Preserve FireEnemy's zero default HP plus pierce-resistance behavior; separately migrate the port's `podoboo` EnemyKind to the original LavaFireBall hazard lifecycle.
 6. Audit every attack damage call site and preserve original integer truncation before converting damage to port units.
 7. Migrate health and attack damage in one coordinated change, with regression tests for every transition and each Bowser variant. Do not partially switch the runtime HP scale.
 
