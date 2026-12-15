@@ -29,6 +29,7 @@ The implementation below is intentionally limited to Link's sword path and the f
 - `bun run build`: passed; Vite's existing main-chunk-size advisory remains.
 - `bun run extract:check`: passed; 573 images, 189 clips, 23 sounds, 3 campaigns.
 - `bun run test:e2e`: 7/7 passed locally with extracted original assets, including audio warning transitions and the SMB 6-2 pipe round trip.
+- GitHub Actions [run 49609114972](https://github.com/AngBan2x/new-super-mario-bros-crossover/actions/runs/49609114972) passed on exact HEAD `c859b01c73b5e1d3695bb2ce4d66fa456f15c945`: 607 unit tests passed / 5 original-asset tests skipped; hosted Playwright smoke tests 3 passed / 4 original-media tests skipped.
 
 ## Remaining parity gaps
 
