@@ -1,0 +1,53 @@
+# Enemy death and ammo-drop parity — 2026-12-15
+
+## Original source contract
+
+Static inspection of the read-only original source establishes the following:
+
+- `Enemy.die()` is idempotent once `cState == ST_DIE`.
+- It increments `StatManager.numArmoredEnemiesDefeated` when the enemy accepts `PR_PIERCE_PAS`, and increments `numEnemiesDefeated` outside the title level.
+- It removes all status properties, status effects and hit-testable registrations, removes the enemy from the color-cycle manager, and calls `RandomDropGenerator.checkDropItem(player.charNameCaps, this)` only when `dropsItems` is true.
+- Base `Enemy.dropsItems` defaults to true. `Bowser.as` sets `dropsItems = false`; this applies to both Bowser and BowserFake.
+- `RandomDropGenerator` uses `player.dropRate + GameSettings.itemDropRate.dropRateOffset`; the base character drop rate is 0.25. It first rolls the chance, then selects from the active character's `dropArr`. Its condition rejects only `roll > dropRate`, so the exact boundary is inclusive.
+- The only non-empty character `DROP_ARR` declarations found in the original character source are Link, Samus and Sophia. Other character classes inherit the empty default array; they do not have undocumented generic enemy-ammo tables.
+- Link's modern mode uses the mixed arrows/bombs array when bow is active (arrows below 0.5, bombs at or above 0.5); without bow it defaults to bombs even before the bomb upgrade. Classic mode prefers bombs when the bomb upgrade is active, otherwise arrows when bow is active, otherwise no drop.
+- Samus drops missile ammo in modern mode, and only when the missile upgrade is active in classic mode.
+- Sophia's modern mode chooses standard/homing missile ammo evenly; classic mode chooses the enabled family, preferring standard missiles when both are active.
+
+The original also selects character-specific death visuals based on the damage source (Sophia explosion, Mega Man explosion, Link explosion, Simon flame, Samus explosion, Bill explosion, Ryu explosion, or Mario fireball burst), before applying the shared death state and motion. These visuals are a separate parity concern from drop selection.
+
+## Port state before this change
+
+- Sophia's 25% enemy ammo drop logic already existed in `sophiaDrops.ts`.
+- Link and Samus regular ammo pickups and collection handlers existed, but enemy deaths did not create those pickups.
+- The Sophia helper rejected an exact roll of 0.25, contrary to the source's strict-greater-than rejection.
+- The port already applied shared enemy death motion and cleared its represented freeze/stop/hit-flash timers. It did not yet implement the original StatManager counters or all damage-source-specific death clips.
+
+## Implemented in this phase-2 slice
+
+- Added `enemyDrops.ts` to select only the source-backed Link, Samus and Sophia drop tables.
+- Wired that selection into both projectile-driven and direct enemy-death paths.
+- Implemented Link modern/classic selection and Samus modern/classic eligibility from the original declarations.
+- Preserved the original inclusive 25% boundary for Sophia and all new drop paths.
+- Suppressed drops for Bowser/BowserFake, matching `dropsItems = false`, and outside active gameplay.
+- Reused the existing regular ammo pickup kinds and collection paths. Link ammo drops are marked boomerang-grabbable, as regular `REG_` pickups are in the source.
+- Added deterministic tests for probability boundaries, Link's drop table, Samus eligibility, collection, the real `damageEnemy()` path, and Bowser's no-drop exception.
+
+No original AS3 source or extracted assets were modified or committed.
+
+## Validation
+
+- `bun test ./src/__tests__/enemyDrops.test.ts`: 8/8 passed.
+- `bun test ./src/__tests__/sophiaDrops.test.ts`: 17/17 passed.
+- `bun run test`: 19 files, 604/604 passed.
+- `bun run lint`: passed (`tsc --noEmit`).
+- `bun run build`: passed; existing Vite main-chunk advisory remains (590.77 kB minified).
+- `bun run test:e2e`: 7/7 passed with original assets, including audio and SMB 6-2 pipe transitions.
+
+## Explicit remaining gaps
+
+- The original `itemDropRate.dropRateOffset`, `ALWAYS_DROP_ITEMS` debug override and any non-default `player.dropRate` are not represented in the current web settings model; this implementation uses the source default 25%.
+- Original enemy-defeat and armored-enemy StatManager counters are not yet modeled in `GameState`.
+- The full original status-property/hit-test cleanup and all damage-source-specific death visuals are not yet ported. Existing represented freeze/stop timers are cleared, but this is not full `Enemy.die()` parity.
+- Bowser's death animation/bridge lifecycle remains a separate rendering/gameplay audit item.
+- Automated verification of these drop rules does not replace manual original-versus-port acceptance.

@@ -27,7 +27,7 @@ Implemented the original special bounce reactions, per-enemy 1500 gravity overri
 
 ## Known remaining parity gap
 
-Original `Enemy.die()` also calls `RandomDropGenerator.checkDropItem()` when the enemy allows drops. Extracted the existing Sophia-specific drop logic into `sophiaDrops.ts` and wired it into block-triggered enemy deaths, preserving the original 25% drop chance and modern/classic weapon-selection rules. The same helper now handles Sophia's drops when empty bricks break: `Sophia.as` enables `canGetAmmoFromBricks`, and `RandomDropGenerator` multiplies the base 25% rate by the Brick multiplier 0.25, yielding 6.25%. Both head-break and projectile-break paths are covered. The generic drop tables for the other characters are still not ported; this remains an explicit broader parity gap rather than being approximated with invented tables or chances.
+Original `Enemy.die()` calls `RandomDropGenerator.checkDropItem()` when `dropsItems` is true. The original source defines non-empty character drop arrays only for Link, Samus and Sophia; other characters inherit the empty default, rather than sharing a generic table. Sophia's 25% drops and empty-Brick multiplier (6.25%) were already implemented. On 2026-12-15, the port added Link's modern/classic arrow/bomb selection and Samus's modern/classic missile eligibility to the enemy-death path, corrected the inclusive 0.25 boundary, and suppressed Bowser/BowserFake drops as in `Bowser.as`. See [Enemy death and ammo-drop parity audit](./enemy-death-drop-parity-audit-2026-12-15.md). The original configurable drop-rate offset/debug override, StatManager counters, full status cleanup and character-specific death visuals remain open.
 
 ## Validation
 
