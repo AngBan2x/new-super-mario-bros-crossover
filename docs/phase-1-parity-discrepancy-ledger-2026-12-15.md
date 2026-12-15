@@ -1,8 +1,8 @@
 # Phase 1 — Evidence-backed parity discrepancy ledger
 
-**Date:** 2026-12-15  
-**Branch:** `gpt/web-port`  
-**Baseline CI:** [run 49598699822](https://github.com/AngBan2x/new-super-mario-bros-crossover/actions/runs/49598699822), successful on `bdb5426ae875e3c4d32d8bb0c95047bab808b552`.  
+**Date:** 2026-12-15
+**Branch:** `gpt/web-port`
+**Baseline CI:** [run 49598699822](https://github.com/AngBan2x/new-super-mario-bros-crossover/actions/runs/49598699822), successful on `bdb5426ae875e3c4d32d8bb0c95047bab808b552`.
 **Purpose:** Carry verified open discrepancies into implementation phases without treating old audit notes as current test coverage.
 
 ## Priority 1 — Core gameplay / world
