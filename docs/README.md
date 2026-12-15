@@ -32,6 +32,7 @@ This folder tracks the design, ActionScript 3 parity audits, bug root causes, an
 23. **[Weekly Technical Report — 2026-12-14](./weekly-technical-report-2026-12-14.md)** — Consolidated source-backed findings, implemented corrections, test/CI evidence, unresolved parity gaps, and next steps for the week ending December 14.
 24. **[Project Phases and User Acceptance](./project-phases-and-acceptance.md)** — Seven-phase roadmap, user's 1:1 parity and development requirements, and mandatory personal-test approval before any release or production deployment.
 25. **[Phase 1 Baseline Audit — 2026-12-15](./phase-1-baseline-audit-2026-12-15.md)** — Current-HEAD validation, CI failure root cause, clean-checkout test isolation fix, evidence ledger and prioritized remaining parity backlog.
+26. **[Melee Damage Scale Audit — 2026-12-15](./melee-damage-scale-audit-2026-12-15.md)** — Reconciles original AS3 damage/health constants and attack-strength multipliers with the port's normalized HP model; defines the prerequisites for Simon/Ryu melee damage integration.
 
 ## Mandatory engineering rules
 
@@ -78,3 +79,4 @@ At minimum:
 - **[Link Melee Sprite-Hitbox Integration — 2026-12-15](./link-melee-sprite-hitbox-integration-2026-12-15.md)** — Adds frame-transformed Link `ARect` collision against extracted Bowser/Koopa/HammerBro `hRect` and `hRect2`, with tests and explicit remaining parity gaps.
 - **[Ryu Windmill Shuriken hRect2 Parity — 2026-12-15](./ryu-windmill-shuriken-hrect2-parity-2026-12-15.md)** — Ports source projectile/enemy hit rectangles, previous-frame contact suppression and the enemy's 250ms Ryu hit-delay timer.
 - **[Simon and Ryu Melee Hitbox Source Audit — 2026-12-15](./simon-ryu-melee-hitbox-source-audit-2026-12-15.md)** — Records their code-defined attack rectangles, frame/skin gating, shared hit de-duplication and the damage/HP scale that must be reconciled before implementation.
+- **[Melee Damage Scale Audit — 2026-12-15](./melee-damage-scale-audit-2026-12-15.md)** — Verifies source damage values, original enemy health, Koopa thresholds and attack-strength multipliers; blocks arbitrary normalized damage values.
