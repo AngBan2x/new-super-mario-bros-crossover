@@ -85,3 +85,5 @@ At minimum:
 - **[Melee Damage Scale Audit — 2026-12-15](./melee-damage-scale-audit-2026-12-15.md)** — Verifies source damage values, original enemy health, Koopa thresholds and attack-strength multipliers; blocks arbitrary normalized damage values.
 
 - **[Podoboo / LavaFireBall Source-Parity Audit — 2026-12-15](./podoboo-lava-fireball-source-parity-audit-2026-12-15.md)** — Confirms the original Podoboo is a timer-driven LavaFireBall projectile, not an Enemy, and specifies the source-backed hazard migration while documenting collision uncertainty.
+
+- **[Podoboo / LavaFireBall Implementation — 2026-12-15](./podoboo-lava-fireball-implementation-2026-12-15.md)** — Separates Podoboo from Enemy, implements its timer-driven projectile hazard lifecycle and player contact, and records automated verification plus remaining source/runtime parity limits.

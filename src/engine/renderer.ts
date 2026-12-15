@@ -9,6 +9,7 @@ import {
   GameSettingsState,
   GameState,
   HeroEntity,
+  LavaFireBallEntity,
   PickupEntity,
   ProjectileEntity,
   SceneryItem,
@@ -324,6 +325,13 @@ export function renderGame(
     if (en.behindGround) continue;
     if (en.x < state.cameraX - 80 || en.x > state.cameraX + SCREEN_WIDTH + 80) continue;
     drawEnemy(ctx, en, state.elapsedTime, env);
+  }
+
+  // LavaFireBall is a Projectile subclass in the source, rendered with the
+  // ordinary animated-object layer rather than the combat Enemy collection.
+  for (const hazard of state.lavaFireBalls ?? []) {
+    if (hazard.x < state.cameraX - 80 || hazard.x > state.cameraX + SCREEN_WIDTH + 80) continue;
+    drawLavaFireBall(ctx, hazard, env);
   }
 
   // 14. Projectiles
@@ -728,6 +736,25 @@ function drawPickup(ctx: CanvasRenderingContext2D, pk: PickupEntity, elapsed: nu
   }
 }
 
+
+function drawLavaFireBall(ctx: CanvasRenderingContext2D, hazard: LavaFireBallEntity, env: DrawEnv): void {
+  const flippedY = hazard.vy > 0;
+  const scaleY = flippedY ? -1 : 1;
+  const drawY = hazard.y + (flippedY ? -hazard.height / 2 : hazard.height / 2);
+  const drew = assets.drawClipFrame(
+    ctx,
+    'LavaFireBall',
+    Math.floor(hazard.animTimer * 8) % 3,
+    hazard.x,
+    drawY,
+    { ...env, scaleY }
+  );
+  if (!drew) {
+    ctx.fillStyle = '#F97316';
+    ctx.fillRect(hazard.x - hazard.width / 2, hazard.y - hazard.height / 2, hazard.width, hazard.height);
+  }
+}
+
 function drawEnemy(ctx: CanvasRenderingContext2D, en: EnemyEntity, elapsed: number, env: DrawEnv): void {
   const flash = en.hitFlashTimer > 0 && Math.floor(en.hitFlashTimer * 30) % 2 === 0;
   if (flash) return;
@@ -807,9 +834,6 @@ function drawEnemy(ctx: CanvasRenderingContext2D, en: EnemyEntity, elapsed: numb
   } else if (en.kind === 'bullet_bill') {
     clip = 'BulletBill';
     label = ['flyStart', 'fly-2', 'fly-3', 'fly-4'][Math.floor(en.animTimer * 10) % 4];
-  } else if (en.kind === 'podoboo') {
-    clip = 'LavaFireBall';
-    label = Math.floor(elapsed * 8) % 3;
   } else if (en.kind === 'bowser') {
     clip = 'Bowser';
     label = en.bowserBridgePhase ? (en.bowserBridgeFrame ?? 'fallEnd') : en.shootTimer < 0.25 ? 'breatheFire' : en.vy !== 0 ? 'jump' : f2 === 0 ? 'walkStart' : 'walkEnd';

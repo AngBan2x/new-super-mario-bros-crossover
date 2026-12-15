@@ -16,6 +16,7 @@ import {
   GameSettingsState,
   GameState,
   HeroEntity,
+  LavaFireBallEntity,
   MovingPlatform,
   ParsedArea,
   ParsedLevel,
@@ -225,7 +226,6 @@ export function getEnemyDimensions(kind: EnemyKind): {
     case 'cheep_fast':
     case 'cheep_flying':
     case 'fire_enemy':
-    case 'podoboo':
       return { width: 30, height: 30 };
     case 'bullet_bill':
       return { width: 32, height: 28 };
@@ -254,7 +254,6 @@ export function makeEnemy(
   const isFlyer =
     kind === 'lakitu' ||
     kind === 'bullet_bill' ||
-    kind === 'podoboo' ||
     kind === 'blooper' ||
     kind === 'cheep_slow' ||
     kind === 'cheep_fast' ||
@@ -270,7 +269,7 @@ export function makeEnemy(
     kind,
     x,
     y,
-    vx: kind === 'fly' || kind.startsWith('piranha') || kind === 'podoboo' || kind === 'icicle' ? 0 : kind === 'cheep_fast' ? -130 : -65,
+    vx: kind === 'fly' || kind.startsWith('piranha') || kind === 'icicle' ? 0 : kind === 'cheep_fast' ? -130 : -65,
     vy: 0,
     width,
     height,
@@ -294,7 +293,7 @@ export function makeEnemy(
     pierceResistance: kind === 'fire_enemy' ? 11 :
       kind === 'beetle' || kind === 'spiketop' || kind === 'spiny' || kind === 'bullet_bill' || kind === 'barrel' ? 5 : 0,
     behindGround: kind.startsWith('piranha'),
-    fireImmune: kind === 'beetle' || kind === 'spiketop' || kind === 'podoboo' || kind === 'fire_enemy',
+    fireImmune: kind === 'beetle' || kind === 'spiketop' || kind === 'fire_enemy',
     upsideDown: kind.endsWith('_down'),
     bowserType: mods?.BowserType || 'Fireball',
     scoreValue: isBowser ? 5000 : kind === 'hammer_bro' || kind === 'hammer_bro_chase' ? 1000 : kind === 'lakitu' ? 800 : 100,
@@ -343,8 +342,6 @@ function tokenToEnemyKind(token: string): EnemyKind | null {
       return 'bowser';
     case 'enemyBowserFake':
       return 'bowser_fake';
-    case 'podoboo':
-      return 'podoboo';
     case 'enemyCrab':
       return 'crab';
     case 'enemyFly':
@@ -434,6 +431,7 @@ export function buildGameStateFromParsedLevel(params: {
   const vines: VineEntity[] = [];
   const fireBars: FireBarEntity[] = [];
   const enemies: EnemyEntity[] = [];
+  const lavaFireBalls: LavaFireBallEntity[] = [];
   const pickups: PickupEntity[] = [];
 
   let playerStart = { x: TILE_SIZE * 2.5, y: (rows - 3) * TILE_SIZE };
@@ -665,7 +663,22 @@ export function buildGameStateFromParsedLevel(params: {
         });
       }
 
-      // 4. Enemies
+      // 4. Enemies and dedicated projectile hazards
+      if (t === 'podoboo') {
+        const width = 30;
+        const height = 30;
+        lavaFireBalls.push({
+          id: nextUid('lava'),
+          x: centerX,
+          y: SCREEN_HEIGHT + height / 2,
+          vy: 0,
+          width,
+          height,
+          waitTimer: 0.75,
+          rising: false,
+          animTimer: 0,
+        });
+      }
       const eKind = tokenToEnemyKind(t);
       if (eKind) {
         enemies.push(makeEnemy(eKind, centerX, bottomY, item.mods));
@@ -677,6 +690,7 @@ export function buildGameStateFromParsedLevel(params: {
         t !== 'playerStart' &&
         t !== 'halfwayPoint' &&
         t !== 'coin' &&
+        t !== 'podoboo' &&
         !eKind &&
         !t.startsWith('pipeTransporter') &&
         !t.startsWith('teleporter') &&
@@ -836,6 +850,7 @@ export function buildGameStateFromParsedLevel(params: {
     playerStart,
     player,
     enemies,
+    lavaFireBalls,
     projectiles: [],
     pickups,
     effects: [],

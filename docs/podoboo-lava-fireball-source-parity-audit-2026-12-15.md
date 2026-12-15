@@ -64,3 +64,7 @@ The port's current 2.4-second arc is therefore not source-equivalent to the orig
 - No runtime changes made in this audit.
 - No claim of Podoboo parity is made.
 - Next implementation step is to trace the renderer's entity dispatch and shared Projectile hit-test/removal behavior, then implement the dedicated hazard lifecycle as one coherent change.
+
+## Follow-up implementation
+
+The initial discrepancy described above has since been addressed by the dedicated implementation documented in [Podoboo / LavaFireBall Implementation — 2026-12-15](./podoboo-lava-fireball-implementation-2026-12-15.md). That follow-up removes Podoboo from Enemy and records remaining hitbox, camera-boundary, and visual/manual parity limits.

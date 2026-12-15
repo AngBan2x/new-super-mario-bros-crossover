@@ -613,7 +613,6 @@ export type EnemyKind =
   | 'hammer_bro_chase'
   | 'lakitu'
   | 'bullet_bill'
-  | 'podoboo'
   | 'bowser'
   | 'bowser_fake'
   | 'crab'
@@ -674,6 +673,19 @@ export interface EnemyEntity {
   upsideDown?: boolean;
   bowserType?: 'Fireball' | 'FireballHammer' | 'Hammer';
   scoreValue: number;
+}
+
+export interface LavaFireBallEntity {
+  id: string;
+  x: number;
+  /** Center-based coordinates, matching Projectile's inherited hitbox contract. */
+  y: number;
+  vy: number;
+  width: number;
+  height: number;
+  waitTimer: number;
+  rising: boolean;
+  animTimer: number;
 }
 
 export interface ProjectileEntity {
@@ -917,6 +929,7 @@ export interface GameState {
   };
   player: HeroEntity;
   enemies: EnemyEntity[];
+  lavaFireBalls: LavaFireBallEntity[];
   projectiles: ProjectileEntity[];
   pickups: PickupEntity[];
   effects: EffectEntity[];

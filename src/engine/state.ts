@@ -8,6 +8,7 @@ import { soundManager } from '../utils/audio';
 import { collectPickups, handlePlayerCombat, updateProjectiles } from './combat';
 import { updateEffects } from './effects';
 import { updateEnemiesAndHazards } from './enemies';
+import { updateLavaFireBalls } from './lavafireball';
 import { InputSnapshot } from './input';
 import { updateCamera } from './camera';
 import { advanceSceneryAnimationState } from './sceneryAnimation';
@@ -81,6 +82,7 @@ export function updateGameState(
   handlePlayerCombat(state, input, prevInput, stepDt);
   updateProjectiles(state, stepDt);
   collectPickups(state, stepDt);
+  updateLavaFireBalls(state, stepDt);
   updateEnemiesAndHazards(state, stepDt);
   updateEffects(state, stepDt);
   // Level.scrollScreen() runs after the frame's gameplay updates.

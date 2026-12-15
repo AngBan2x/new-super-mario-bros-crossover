@@ -26,7 +26,7 @@ export function damageEnemy(
 ): void {
   if (enemy.state === 'dead' || enemy.state === 'squished') return;
 
-  if (properties.includes('freeze') && enemy.kind !== 'bowser' && enemy.kind !== 'podoboo') {
+  if (properties.includes('freeze') && enemy.kind !== 'bowser') {
     enemy.frozenTimer = 4.5;
     enemy.state = 'frozen';
     enemy.vx = 0;
@@ -710,18 +710,6 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number): void {
       en.animTimer -= dt; // wait hidden until player backs off
     }
     en.y = en.upsideDown ? en.baseY + offset : en.baseY - offset;
-    return;
-  }
-
-  if (en.kind === 'podoboo') {
-    const t = en.animTimer % 2.4;
-    if (t < 1.4) {
-      const norm = (t - 0.7) / 0.7;
-      en.y = en.baseY - 190 * (1 - norm * norm);
-      en.vy = norm > 0 ? 1 : -1;
-    } else {
-      en.y = en.baseY + 48;
-    }
     return;
   }
 

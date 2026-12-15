@@ -2188,7 +2188,6 @@ describe('SWF hRect hitboxes & collision physics', () => {
       'bowser',
       'bowser_fake',
       'icicle',
-      'podoboo',
     ] as const;
 
     for (const kind of kinds) {

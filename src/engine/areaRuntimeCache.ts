@@ -5,6 +5,7 @@
  * Player identity, level-scoped timers, transient projectiles/effects and
  * global score/time are deliberately excluded.
  */
+import { SCREEN_HEIGHT } from '../data/catalog';
 import { GameState } from '../types';
 
 export type CachedAreaRuntime = Pick<
@@ -25,6 +26,7 @@ export type CachedAreaRuntime = Pick<
   | 'checkpoint'
   | 'playerStart'
   | 'enemies'
+  | 'lavaFireBalls'
   | 'pickups'
   | 'nextSceneryWaveVariant'
 >;
@@ -47,6 +49,7 @@ export function captureAreaRuntime(state: GameState): CachedAreaRuntime {
     checkpoint: state.checkpoint,
     playerStart: state.playerStart,
     enemies: state.enemies,
+    lavaFireBalls: state.lavaFireBalls,
     pickups: state.pickups,
     nextSceneryWaveVariant: state.nextSceneryWaveVariant,
   };
@@ -76,6 +79,14 @@ export function restoreAreaRuntime<T extends GameState>(
     enemy.vx = 0;
     enemy.vy = 0;
     enemy.jumpTimer = 0.15;
+  }
+
+  // LavaFireBall.rearm() returns each projectile to its below-screen pose.
+  for (const hazard of state.lavaFireBalls ?? []) {
+    hazard.y = state.cameraY + SCREEN_HEIGHT + hazard.height / 2;
+    hazard.vy = 0;
+    hazard.rising = false;
+    hazard.waitTimer = 0.75 + Math.random() * 1.25;
   }
 
   // Vine.rearm() restores the stage-start vine's player handoff. The port
