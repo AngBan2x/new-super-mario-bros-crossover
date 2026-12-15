@@ -51,4 +51,5 @@ Therefore, do not copy the original damage constants as raw port damage or inven
 - Simon and Ryu melee attacks still do not use their source-defined ahRect geometry in the port.
 - The next implementation should introduce shared previous-frame contact de-duplication, then add Simon's code-defined whip rectangles and Ryu's skin/frame/upgrade-selected sword rectangles. It must preserve Simon's end-frame-only window and Ryu's distinct jump-slash state.
 - Reconcile damage normalization before claiming combat parity.
+- GitHub Actions [run 49615832529](https://github.com/AngBan2x/new-super-mario-bros-crossover/actions/runs/49615832529) passed on exact HEAD `06e04868704c4514cb64673b0beee41d23a43beb`: 610 unit tests passed / 5 original-asset tests skipped; hosted Playwright smoke tests 3 passed / 4 original-media tests skipped.
 - No original-versus-port manual acceptance has been performed for these character melee paths.
