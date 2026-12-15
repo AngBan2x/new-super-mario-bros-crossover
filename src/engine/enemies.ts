@@ -11,7 +11,7 @@ import { getEnemyDimensions, nextUid } from './levels';
 import { aabbOverlap, getHeroCollisionBounds, damagePlayer, hitBlockFromBelow, isSolidAt } from './physics';
 import { getSophiaGeometry } from './sophia';
 
-import { createSophiaAmmoPickup } from './sophiaDrops';
+import { createEnemyAmmoPickup } from './enemyDrops';
 export { spawnSophiaAmmoDrop } from './sophiaDrops';
 
 
@@ -53,17 +53,15 @@ export function damageEnemy(
 
   if (enemy.hp <= 0) {
     if (source === 'sophia') {
-      const pendingSophiaDrop = state.player?.type === 'sophia'
-        ? createSophiaAmmoPickup(state, enemy)
-        : null;
+      const pendingEnemyDrop = createEnemyAmmoPickup(state, enemy);
       applyEnemyDeathMotion(state, enemy);
       const hasTimeline = spawnSophiaExplosion(state, 'enemy', enemy.x, enemy.y - enemy.height / 2);
-      if (pendingSophiaDrop && hasTimeline) {
+      if (pendingEnemyDrop && hasTimeline) {
         const deathEffect = state.effects[state.effects.length - 1];
-        if (deathEffect?.kind === 'sophia_explosion') deathEffect.pendingPickup = pendingSophiaDrop;
-        else state.pickups.push(pendingSophiaDrop);
-      } else if (pendingSophiaDrop) {
-        state.pickups.push(pendingSophiaDrop);
+        if (deathEffect?.kind === 'sophia_explosion') deathEffect.pendingPickup = pendingEnemyDrop;
+        else state.pickups.push(pendingEnemyDrop);
+      } else if (pendingEnemyDrop) {
+        state.pickups.push(pendingEnemyDrop);
         soundManager.playSound('powerupAppear');
       }
       soundManager.playSound(enemy.kind === 'bowser' ? 'bowserFall' : 'kick');
@@ -112,13 +110,11 @@ function applyEnemyDeathMotion(state: GameState, enemy: EnemyEntity): void {
 function defeatEnemyDirectly(state: GameState, enemy: EnemyEntity): boolean {
   if (enemy.state === 'dead' || enemy.state === 'squished') return false;
 
-  const pendingSophiaDrop = state.player?.type === 'sophia'
-    ? createSophiaAmmoPickup(state, enemy)
-    : null;
+  const pendingEnemyDrop = createEnemyAmmoPickup(state, enemy);
   applyEnemyDeathMotion(state, enemy);
   soundManager.playSound(enemy.kind === 'bowser' ? 'bowserFall' : 'kick');
-  if (pendingSophiaDrop) {
-    state.pickups.push(pendingSophiaDrop);
+  if (pendingEnemyDrop) {
+    state.pickups.push(pendingEnemyDrop);
     soundManager.playSound('powerupAppear');
   }
   return true;

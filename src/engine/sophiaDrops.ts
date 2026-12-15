@@ -23,7 +23,7 @@ export function createSophiaAmmoPickup(
 ): GameState['pickups'][number] | null {
   const player = state.player;
   const resolvedRoll = roll ?? Math.random();
-  if (player.type !== 'sophia' || resolvedRoll >= dropRate) return null;
+  if (player.type !== 'sophia' || resolvedRoll > dropRate) return null;
 
   let kind: string;
   if (state.settingsSnapshot?.powerupMode === 'classic') {

@@ -199,8 +199,9 @@ describe('Sophia enemy ammo drops', () => {
       emergeStartY: state.pickups[0].y,
       gravityScale: 0,
     });
-    expect(spawnSophiaAmmoDrop(state, enemy, 0.25)).toBe(false);
-    expect(state.pickups).toHaveLength(1);
+    expect(spawnSophiaAmmoDrop(state, enemy, 0.25)).toBe(true);
+    expect(spawnSophiaAmmoDrop(state, enemy, 0.250001)).toBe(false);
+    expect(state.pickups).toHaveLength(2);
   });
 
   it('splits modern-mode drops evenly between standard and homing missile ammo', () => {
