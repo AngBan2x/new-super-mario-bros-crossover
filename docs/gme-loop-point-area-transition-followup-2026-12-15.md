@@ -50,7 +50,7 @@ These constraints explain why the route test needs a real movement sequence and 
 ## Remaining work
 
 - The real browser E2E currently covers the complete SMB 6-2 pipe round trip. Extending coverage to SMB 1-1 remains optional follow-up; it is not needed to exercise both slot transitions.
-- Verify the original's loop-point offset behavior acoustically against the Flash build; this follow-up validates slot selection and the resume branch, not exact audible loop phase.
+- Compare exact sample-level phase and audible continuity against the Flash build; the current E2E validates retained GME playback position at millisecond resolution, not sample-accurate acoustic equivalence.
 - Keep the original AS3 files read-only.
 
 ## Conclusion
@@ -73,16 +73,22 @@ In `SoundManager.playOriginalBgm()`, the restart branch now pauses the opposite 
 - `src/__tests__/audio.test.ts`: 17/17 passed after the change.
 - `e2e/pipe-audio.spec.ts`: Chromium traverses both the vertical entry pipe and horizontal return pipe in SMB 6-2 using player input and real collision/physics. It verifies `pause:primary` before `start:secondary`, then `resume:primary` before `pause:secondary`, with no new `start:primary` and no worker errors on return.
 - The pipe E2E passed once and then passed twice consecutively with `--repeat-each=2` (3 successful runs in the final stable configuration).
-- The E2E uses invincibility only to avoid unrelated enemy damage and a deterministic frame scheduler for the headless runner; it does not inject player position, pipe state, or area transitions. The transient level-intro banner is not used as a synchronization point; the test waits for live canvas debug state instead.
+- The E2E uses invincibility only to avoid unrelated enemy damage and a deterministic frame scheduler for the headless runner; it does not inject player position, pipe state, or area transitions. It queries `gme_tell()` before and after the return to verify the primary playback cursor was retained (non-decreasing, under 2 seconds of elapsed cursor time). The transient level-intro banner is not used as a synchronization point; the test waits for live canvas debug state instead.
+
+### Playback-position evidence
+
+The E2E also queries the primary slot through the worker's `tell` request, which returns libgme's `gme_tell()` position. It records the primary cursor after entering area B and again after returning to area A, then asserts that the cursor did not move backwards/reset and advanced by less than 2,000 ms. This complements the command-order assertion and verifies that the paused primary emulator handle was retained across the subarea trip.
+
+The AS3 reference clarifies what `startAtLoopPoint` means in this active path: `GameMusicEmu.pause()` removes the sample-data listener and stops the output channel, while `GameMusicEmu.play()` on an already-paused instance reattaches the listener and starts output again. It does not call a seek operation or select a fixed loop offset. The similarly named `MusicInfo.IND_LOOP_PNT` is consumed by `SoundContainer`'s PCM-buffer loop handling, not by this GME background-music resume path.
 
 ### Scope still unverified
 
-The route is SMB 6-2, not SMB 1-1. Exact audible loop phase and sample-level continuity remain unverified; worker command ordering and no-restart behavior are verified.
+The route is SMB 6-2, not SMB 1-1. Exact sample-level phase and acoustic equivalence against Flash remain unverified; the worker cursor is checked at millisecond resolution and within a 2-second tolerance.
 
 
 ### Additional E2E run — 2026-12-15
 
-- Final `e2e/pipe-audio.spec.ts` configuration passed twice consecutively with `--repeat-each=2` (2/2, 51.2 s); an earlier run of the same movement/polling configuration also passed twice (2/2). The test title and diagnostic messages were subsequently clarified without changing the successful route logic.
+- Final `e2e/pipe-audio.spec.ts` configuration passed once and then twice consecutively with `--repeat-each=2` (3/3 across the two runs; 29.5 s and 38.6 s). This includes the new before/after `gme_tell()` playback-position assertion.
 - `e2e/smoke.spec.ts`: 3/3 passed (49.6 s).
 - `e2e/audio.spec.ts`: the non-silent Web Audio test and NES 100-second-warning test passed; the command reached the 120-second execution limit before the SNES test completed. This is not a full audio-suite pass.
 - `bun run test`: 596/596 passed across 18 files.

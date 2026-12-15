@@ -16,6 +16,7 @@ declare global {
   interface Window {
     __smbcPipeDebugLines?: string[];
     __smbcPipeTrackEvents?: string[];
+    __smbcPipeWorker?: Worker;
   }
 }
 
@@ -91,6 +92,7 @@ test('SMB 6-2 real pipe round trip preserves GME slot transitions', async ({ pag
       value: new Proxy(NativeWorker, {
         construct(target, args) {
           const worker = Reflect.construct(target, args) as Worker;
+          Object.defineProperty(window, '__smbcPipeWorker', { value: worker, configurable: true });
           worker.addEventListener('message', (event: MessageEvent) => {
             const data = event.data as { type?: string; slot?: string; error?: string };
             if (data?.type === 'track-ended') events.push(`ended:${data.slot}`);
@@ -168,6 +170,30 @@ test('SMB 6-2 real pipe round trip preserves GME slot transitions', async ({ pag
   await page.waitForTimeout(600);
 
   const events = () => page.evaluate(() => (window as Window).__smbcPipeTrackEvents ?? []);
+  const getPosition = (slot: 'primary' | 'secondary', requestId: string) => page.evaluate(
+    ({ targetSlot, id }) => new Promise<number>((resolve, reject) => {
+      const worker = (window as Window).__smbcPipeWorker;
+      if (!worker) {
+        reject(new Error('GME worker reference is unavailable'));
+        return;
+      }
+      const timeout = window.setTimeout(() => {
+        worker.removeEventListener('message', onMessage);
+        reject(new Error(`GME position request timed out: ${id}`));
+      }, 3_000);
+      const onMessage = (event: MessageEvent) => {
+        const data = event.data as { type?: string; requestId?: string; positionMs?: number; error?: string };
+        if (data.requestId !== id) return;
+        window.clearTimeout(timeout);
+        worker.removeEventListener('message', onMessage);
+        if (data.type === 'position' && typeof data.positionMs === 'number') resolve(data.positionMs);
+        else reject(new Error(data.error ?? `Unexpected GME position response: ${data.type}`));
+      };
+      worker.addEventListener('message', onMessage);
+      worker.postMessage({ type: 'tell', slot: targetSlot, requestId: id });
+    }),
+    { targetSlot: slot, id: requestId },
+  );
   await expect.poll(async () => events(), { timeout: 15_000 }).toContain('pause:primary');
   await expect.poll(async () => events().then((items) => items.some((item) => item.startsWith('start:secondary'))), {
     timeout: 15_000,
@@ -179,6 +205,8 @@ test('SMB 6-2 real pipe round trip preserves GME slot transitions', async ({ pag
   expect(primaryPause).toBeGreaterThanOrEqual(0);
   expect(secondaryStart).toBeGreaterThan(primaryPause);
   expect(enteringSequence.some((item) => item.startsWith('error:'))).toBe(false);
+  const primaryPositionBeforeReturn = await getPosition('primary', 'pipe-primary-before-return');
+  expect(primaryPositionBeforeReturn).toBeGreaterThan(0);
 
   // The matching horizontal pipe in area B is at x=416, row 10. The spawn
   // anchor is x=448; walk left until Mario's center aligns, then enter Right.
@@ -197,6 +225,12 @@ test('SMB 6-2 real pipe round trip preserves GME slot transitions', async ({ pag
 
   await expect.poll(async () => events(), { timeout: 10_000 }).toContain('resume:primary');
   const returnSequence = await events();
+  const primaryPositionAfterReturn = await getPosition('primary', 'pipe-primary-after-return');
+  expect(primaryPositionAfterReturn).toBeGreaterThanOrEqual(primaryPositionBeforeReturn);
+  expect(
+    primaryPositionAfterReturn - primaryPositionBeforeReturn,
+    `Primary GME position should continue rather than restart (${primaryPositionBeforeReturn}ms -> ${primaryPositionAfterReturn}ms)`,
+  ).toBeLessThan(2_000);
   const primaryResume = returnSequence.lastIndexOf('resume:primary');
   const secondaryPause = returnSequence.lastIndexOf('pause:secondary');
   // The original same-level loop-point path resumes the main player before
