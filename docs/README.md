@@ -83,3 +83,5 @@ At minimum:
 - **[Ryu Windmill Shuriken hRect2 Parity — 2026-12-15](./ryu-windmill-shuriken-hrect2-parity-2026-12-15.md)** — Ports source projectile/enemy hit rectangles, previous-frame contact suppression and the enemy's 250ms Ryu hit-delay timer.
 - **[Simon and Ryu Melee Hitbox Source Audit — 2026-12-15](./simon-ryu-melee-hitbox-source-audit-2026-12-15.md)** — Records their code-defined attack rectangles, frame/skin gating, shared hit de-duplication and the damage/HP scale that must be reconciled before implementation.
 - **[Melee Damage Scale Audit — 2026-12-15](./melee-damage-scale-audit-2026-12-15.md)** — Verifies source damage values, original enemy health, Koopa thresholds and attack-strength multipliers; blocks arbitrary normalized damage values.
+
+- **[Podoboo / LavaFireBall Source-Parity Audit — 2026-12-15](./podoboo-lava-fireball-source-parity-audit-2026-12-15.md)** — Confirms the original Podoboo is a timer-driven LavaFireBall projectile, not an Enemy, and specifies the source-backed hazard migration while documenting collision uncertainty.
