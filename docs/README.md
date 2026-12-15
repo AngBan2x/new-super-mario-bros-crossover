@@ -30,6 +30,8 @@ This folder tracks the design, ActionScript 3 parity audits, bug root causes, an
 
 22. **[Mega Man / Bass Weapon Selection and HUD Parity — 2026-12-14](./megaman-bass-weapon-selection-hud-parity-2026-12-14.md)** — Original weapon order, reverse cycling, primary firing, weapon icon, energy-bar frames and remaining parity gaps.
 23. **[Weekly Technical Report — 2026-12-14](./weekly-technical-report-2026-12-14.md)** — Consolidated source-backed findings, implemented corrections, test/CI evidence, unresolved parity gaps, and next steps for the week ending December 14.
+24. **[Project Phases and User Acceptance](./project-phases-and-acceptance.md)** — Seven-phase roadmap, user's 1:1 parity and development requirements, and mandatory personal-test approval before any release or production deployment.
+25. **[Phase 1 Baseline Audit — 2026-12-15](./phase-1-baseline-audit-2026-12-15.md)** — Current-HEAD validation, CI failure root cause, clean-checkout test isolation fix, evidence ledger and prioritized remaining parity backlog.
 
 ## Mandatory engineering rules
 
