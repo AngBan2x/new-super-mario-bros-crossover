@@ -450,6 +450,9 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
   for (let i = state.enemies.length - 1; i >= 0; i--) {
     const en = state.enemies[i];
     if (en.hitFlashTimer > 0) en.hitFlashTimer = Math.max(0, en.hitFlashTimer - dt);
+    if ((en.ryuHitDelayTimer ?? 0) > 0) {
+      en.ryuHitDelayTimer = Math.max(0, (en.ryuHitDelayTimer ?? 0) - dt);
+    }
 
     if (en.state === 'squished') {
       en.stateTimer -= dt;

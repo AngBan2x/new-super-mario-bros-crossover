@@ -6307,3 +6307,87 @@ describe('Bill projectile speed, Rapid upgrades, and firing limits', () => {
     expect(state.projectiles).toHaveLength(6);
   });
 });
+
+describe('Ryu windmill-shuriken secondary-hitbox cooldown', () => {
+  it('re-hits a secondary-hitbox enemy only after leaving contact and the 250ms delay expires', () => {
+    const state = createTestState('ryu', 20, 15);
+    const koopa = makeEnemy('koopa_green', 300, 14 * TILE_SIZE);
+    koopa.hp = 20;
+    koopa.maxHp = 20;
+    koopa.armored = false;
+    koopa.pierceResistance = 0;
+    koopa.shootTimer = 1;
+    koopa.vx = 0;
+    koopa.stoppedTimer = 5;
+    state.enemies.push(koopa);
+
+    const windmill: ProjectileEntity = {
+      id: 'ryu-windmill-hrect2',
+      owner: 'player',
+      kind: 'windmill_shuriken',
+      x: 304,
+      y: koopa.y - 42,
+      vx: 0,
+      vy: 0,
+      width: 22,
+      height: 22,
+      damage: 3,
+      facing: 1,
+      age: 0,
+      maxAge: 5,
+      bounces: 0,
+      gravityScale: 0,
+      properties: ['pierce_always'],
+      pierceStrength: 6,
+    };
+    state.projectiles.push(windmill);
+
+    const getFrame = vi.spyOn(assets, 'getFrame').mockImplementation((clip, label) => {
+      if (clip === 'RyuProjectile' && label === 'windmillShurikenStart') {
+        return { frame: 5, label: 'windmillShurikenStart', hRect: [-10.45, -10.5, 20.9, 21] };
+      }
+      if (clip === 'KoopaGreen' && (label === 'walkStart' || label === 'walkEnd')) {
+        return {
+          frame: 1,
+          label: 'walkStart',
+          hRect: [-14, -28, 28, 28],
+          hRect2: [-4, -48, 18, 20],
+        };
+      }
+      return null;
+    });
+
+    try {
+      const startingHp = koopa.hp;
+      updateProjectiles(state, 0.01);
+      expect(koopa.hp).toBe(startingHp - 3);
+      expect(koopa.ryuHitDelayTimer).toBeCloseTo(0.25);
+      expect(windmill.hitIds).toContain(koopa.id);
+
+      // Continuous overlap is one contact, not one hit per simulation frame.
+      updateProjectiles(state, 0.01);
+      expect(koopa.hp).toBe(startingHp - 3);
+
+      // Leave for one frame, then re-enter before the source 250ms delay expires.
+      windmill.x = 400;
+      updateProjectiles(state, 0.01);
+      expect(windmill.hitIds).toEqual([]);
+      updateEnemiesAndHazards(state, 0.1);
+      windmill.x = 304;
+      updateProjectiles(state, 0.01);
+      expect(koopa.hp).toBe(startingHp - 3);
+
+      // Leave again, let the enemy timer expire, then re-enter.
+      windmill.x = 400;
+      updateProjectiles(state, 0.01);
+      updateEnemiesAndHazards(state, 0.16);
+      expect(koopa.ryuHitDelayTimer).toBe(0);
+      windmill.x = 304;
+      updateProjectiles(state, 0.01);
+      expect(koopa.hp).toBe(startingHp - 6);
+      expect(koopa.ryuHitDelayTimer).toBeCloseTo(0.25);
+    } finally {
+      getFrame.mockRestore();
+    }
+  });
+});

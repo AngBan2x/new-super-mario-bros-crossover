@@ -3,6 +3,8 @@ import {
   getEnemyHitboxFrame,
   getEnemyWorldHitRects,
   getLinkAttackWorldRectFromFrame,
+  getRyuWindmillWorldHitRectFromFrame,
+  shouldRyuWindmillDamageEnemy,
   transformSpriteHitRect,
   worldHitRectsOverlap,
 } from '../engine/spritehitboxes';
@@ -80,6 +82,22 @@ describe('source-extracted sprite hitbox transforms', () => {
     expect(getLinkAttackWorldRectFromFrame(player, {
       frame: 25, label: 'dwnThrustStart', aRect: [-7, -54, 8, 20],
     })).toEqual({ left: 93, top: 146, right: 101, bottom: 166 });
+  });
+
+  it('uses the extracted 21px windmill-shuriken hit rectangle', () => {
+    const projectile = {
+      x: 200, y: 150, facing: -1,
+    } as import('../types').ProjectileEntity;
+    expect(getRyuWindmillWorldHitRectFromFrame(projectile, {
+      frame: 5, label: 'windmillShurikenStart', hRect: [-10.45, -10.5, 20.9, 21],
+    })).toEqual({ left: 189.55, top: 139.5, right: 210.45, bottom: 160.5 });
+  });
+
+  it('matches the Ryu hit-dictionary entry and 250ms secondary-hitbox cooldown', () => {
+    expect(shouldRyuWindmillDamageEnemy(false, true, 0)).toBe(true);
+    expect(shouldRyuWindmillDamageEnemy(false, true, 0.12)).toBe(false);
+    expect(shouldRyuWindmillDamageEnemy(false, false, 0.12)).toBe(true);
+    expect(shouldRyuWindmillDamageEnemy(true, true, 0)).toBe(false);
   });
 
   it('counts touching edges as an intersection, matching Flash hit tests', () => {

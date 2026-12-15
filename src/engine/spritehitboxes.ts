@@ -1,4 +1,4 @@
-import type { EnemyEntity, HeroEntity } from '../types';
+import type { EnemyEntity, HeroEntity, ProjectileEntity } from '../types';
 import { assets, type SpriteFrame } from './assets';
 
 export interface WorldHitRect {
@@ -144,4 +144,30 @@ export function getLinkAttackWorldRect(
 ): WorldHitRect | null {
   const frame = assets.getFrame('Link', frameLabel);
   return frame ? getLinkAttackWorldRectFromFrame(player, frame) : null;
+}
+
+
+/** RyuProjectile's windmill-shuriken hRect from its source SWF frame. */
+export function getRyuWindmillWorldHitRectFromFrame(
+  projectile: ProjectileEntity,
+  frame: SpriteFrame,
+): WorldHitRect | null {
+  return frame.hRect
+    ? transformSpriteHitRect(frame.hRect, projectile.x, projectile.y, projectile.facing)
+    : null;
+}
+
+export function getRyuWindmillWorldHitRect(projectile: ProjectileEntity): WorldHitRect | null {
+  const frame = assets.getFrame('RyuProjectile', 'windmillShurikenStart');
+  return frame ? getRyuWindmillWorldHitRectFromFrame(projectile, frame) : null;
+}
+
+/** Match the source C_HIT_DCT/L_HIT_DCT entry rule plus Enemy.MIN_HIT_DELAY_TMR. */
+export function shouldRyuWindmillDamageEnemy(
+  overlappedPreviousFrame: boolean,
+  enemyHasSecondaryHitbox: boolean,
+  enemyHitDelayTimer: number,
+): boolean {
+  if (overlappedPreviousFrame) return false;
+  return !enemyHasSecondaryHitbox || enemyHitDelayTimer <= 0;
 }

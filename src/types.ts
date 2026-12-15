@@ -640,6 +640,8 @@ export interface EnemyEntity {
   /** Link boomerang stop effect; freezes enemy updates for the source-defined 3s. */
   stoppedTimer?: number;
   hitFlashTimer: number;
+  /** Original Enemy.MIN_HIT_DELAY_TMR used by Ryu's windmill shuriken on hRect2. */
+  ryuHitDelayTimer?: number;
   animTimer: number;
   baseX: number;
   baseY: number;

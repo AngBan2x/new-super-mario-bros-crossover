@@ -15,7 +15,13 @@ import {
   spawnStarBurst,
 } from './effects';
 import { damageEnemy } from './enemies';
-import { getEnemySpriteHitRects, getLinkAttackWorldRect, worldHitRectsOverlap } from './spritehitboxes';
+import {
+  getEnemySpriteHitRects,
+  getLinkAttackWorldRect,
+  getRyuWindmillWorldHitRect,
+  shouldRyuWindmillDamageEnemy,
+  worldHitRectsOverlap,
+} from './spritehitboxes';
 import { InputSnapshot, isJustPressed } from './input';
 import { nextUid } from './levels';
 import { getMegaManEnergyKey, queueMegaManEnergyPickup, spendMegaManWeaponEnergy } from './megaManEnergy';
@@ -1666,68 +1672,106 @@ export function updateProjectiles(state: GameState, dt: number): void {
     // Player projectile vs Enemy
     if (pr.owner === 'player') {
       let consumed = false;
+      const isRyuWindmill = pr.kind === 'windmill_shuriken';
+      const previousWindmillHitIds = isRyuWindmill ? pr.hitIds ?? [] : [];
+      const currentWindmillHitIds: string[] = [];
+      const windmillHitRect = isRyuWindmill ? getRyuWindmillWorldHitRect(pr) : null;
       for (const en of state.enemies) {
         if (en.state === 'dead' || en.state === 'squished') continue;
-        if (pr.hitIds?.includes(en.id)) continue;
-        if (
-          aabbOverlap(
-            pr.x - hitboxWidth / 2,
-            pr.y - hitboxHeight / 2,
-            hitboxWidth,
-            hitboxHeight,
-            en.x - en.width / 2,
-            en.y - en.height,
-            en.width,
-            en.height
-          )
-        ) {
+        if (!isRyuWindmill && pr.hitIds?.includes(en.id)) continue;
+
+        const enemySpriteHitRects = isRyuWindmill ? getEnemySpriteHitRects(en) : null;
+        const hasSourceWindmillHitboxes = Boolean(
+          windmillHitRect &&
+          enemySpriteHitRects &&
+          (enemySpriteHitRects.primary || enemySpriteHitRects.secondary),
+        );
+        const primaryRectHit = Boolean(
+          hasSourceWindmillHitboxes &&
+          windmillHitRect &&
+          enemySpriteHitRects?.primary &&
+          worldHitRectsOverlap(windmillHitRect, enemySpriteHitRects.primary),
+        );
+        const secondaryRectHit = Boolean(
+          hasSourceWindmillHitboxes &&
+          windmillHitRect &&
+          enemySpriteHitRects?.secondary &&
+          worldHitRectsOverlap(windmillHitRect, enemySpriteHitRects.secondary),
+        );
+        const overlapsEnemy = hasSourceWindmillHitboxes
+          ? primaryRectHit || secondaryRectHit
+          : aabbOverlap(
+              pr.x - hitboxWidth / 2,
+              pr.y - hitboxHeight / 2,
+              hitboxWidth,
+              hitboxHeight,
+              en.x - en.width / 2,
+              en.y - en.height,
+              en.width,
+              en.height,
+            );
+
+        if (isRyuWindmill && overlapsEnemy) {
+          currentWindmillHitIds.push(en.id);
+        }
+        if (!overlapsEnemy) continue;
+
+        if (isRyuWindmill) {
+          if (!shouldRyuWindmillDamageEnemy(
+            previousWindmillHitIds.includes(en.id),
+            Boolean(enemySpriteHitRects?.secondary),
+            en.ryuHitDelayTimer ?? 0,
+          )) continue;
+          if (enemySpriteHitRects?.secondary) en.ryuHitDelayTimer = 0.25;
+        } else {
           if (!pr.hitIds) pr.hitIds = [];
           pr.hitIds.push(en.id);
-          if (pr.kind === 'boomerang' || pr.kind === 'magic_boomerang') {
-            // LinkBoomerang carries PR_STOP_AGG with StatFxStop(null, 3000, false).
-            // Enemy.as and Bowser.as both accept PR_STOP_PAS; the hit itself does not damage.
-            en.stoppedTimer = Math.max(en.stoppedTimer ?? 0, 3);
-            // LinkBoomerang.hitEnemy() calls changeDir(): reverse once, no ordinary damage.
-            if (!pr.returning) {
-              pr.returning = true;
-              pr.vx = -pr.vx;
-              pr.vy = -pr.vy;
-            }
-          } else if (pr.kind === 'sophia_missile' || pr.kind === 'homing_missile') {
-            // Standard Sophia missiles carry strength 10; homing missiles retain base strength 0.
-            const pierceStrength = state.activeCheats?.allWeaponsPierce ? 99 : pr.pierceStrength ?? 0;
-            if ((en.pierceResistance ?? (en.armored ? 5 : 0)) > pierceStrength) {
-              spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
-            } else {
-              damageEnemy(state, en, pr.damage, [], pr.x, 'sophia', pierceStrength);
-            }
-            consumed = true;
-            break;
-          } else if (pr.kind === 'sophia_bullet' || pr.kind === 'sophia_hyper' || pr.kind === 'sophia_crusher') {
-            damageEnemy(state, en, pr.damage, pr.properties, pr.x, 'sophia', pr.pierceStrength ?? 0);
+        }
+        if (pr.kind === 'boomerang' || pr.kind === 'magic_boomerang') {
+          // LinkBoomerang carries PR_STOP_AGG with StatFxStop(null, 3000, false).
+          // Enemy.as and Bowser.as both accept PR_STOP_PAS; the hit itself does not damage.
+          en.stoppedTimer = Math.max(en.stoppedTimer ?? 0, 3);
+          // LinkBoomerang.hitEnemy() calls changeDir(): reverse once, no ordinary damage.
+          if (!pr.returning) {
+            pr.returning = true;
+            pr.vx = -pr.vx;
+            pr.vy = -pr.vy;
+          }
+        } else if (pr.kind === 'sophia_missile' || pr.kind === 'homing_missile') {
+          // Standard Sophia missiles carry strength 10; homing missiles retain base strength 0.
+          const pierceStrength = state.activeCheats?.allWeaponsPierce ? 99 : pr.pierceStrength ?? 0;
+          if ((en.pierceResistance ?? (en.armored ? 5 : 0)) > pierceStrength) {
             spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
-            consumed = true;
-            break;
-          } else if (isBillProjectile) {
-            damageEnemy(state, en, pr.damage, pr.properties, pr.x, 'other', pr.pierceStrength ?? 0);
           } else {
-            damageEnemy(state, en, pr.damage, pr.properties, pr.x, 'other', pr.pierceStrength ?? 0);
+            damageEnemy(state, en, pr.damage, [], pr.x, 'sophia', pierceStrength);
           }
-          if (isBillProjectile) {
-            beginBillProjectileHitCleanup(pr);
-            break;
+          consumed = true;
+          break;
+        } else if (pr.kind === 'sophia_bullet' || pr.kind === 'sophia_hyper' || pr.kind === 'sophia_crusher') {
+          damageEnemy(state, en, pr.damage, pr.properties, pr.x, 'sophia', pr.pierceStrength ?? 0);
+          spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
+          consumed = true;
+          break;
+        } else if (isBillProjectile) {
+          damageEnemy(state, en, pr.damage, pr.properties, pr.x, 'other', pr.pierceStrength ?? 0);
+        } else {
+          damageEnemy(state, en, pr.damage, pr.properties, pr.x, 'other', pr.pierceStrength ?? 0);
+        }
+        if (isBillProjectile) {
+          beginBillProjectileHitCleanup(pr);
+          break;
+        }
+        if (!pr.properties.includes('pierce_always') && !state.activeCheats?.allWeaponsPierce && pr.kind !== 'holy_water') {
+          if (pr.properties.includes('explosive')) {
+            triggerBombExplosion(state, pr);
+          } else {
+            spawnFireballPop(state, pr.x, pr.y);
           }
-          if (!pr.properties.includes('pierce_always') && !state.activeCheats?.allWeaponsPierce && pr.kind !== 'holy_water') {
-            if (pr.properties.includes('explosive')) {
-              triggerBombExplosion(state, pr);
-            } else {
-              spawnFireballPop(state, pr.x, pr.y);
-            }
-            consumed = true;
-            break;
-          }
+          consumed = true;
+          break;
         }
       }
+      if (isRyuWindmill) pr.hitIds = currentWindmillHitIds;
       if (consumed) {
         state.projectiles.splice(i, 1);
         continue;
