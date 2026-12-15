@@ -46,7 +46,9 @@ Original `src/com/smbc/data/HealthValue.as` values imply:
 | Goomba | 250 | 2.5 |
 | Koopa walking / flying | 600 / 900 | 6 / 9 |
 | Hammer Bro | 800 | 8 |
+| Bowser (Mario player) | 5,000 (1,000 fireball × 5) | 50 |
 | Bowser normal / hammer / fireball-hammer | 2,400 / 3,600 / 4,400 | 24 / 36 / 44 |
+| Fake Bowser | 3,600 | 36 |
 | Beetle / Blooper / Crab / Spike Top | 600 | 6 |
 | Barrel / Bullet Bill | 400 | 4 |
 | Cheep swimming / flying | 300 / 200 | 3 / 2 |
@@ -57,7 +59,7 @@ Original `src/com/smbc/data/HealthValue.as` values imply:
 
 The port currently initializes most enemies to 1 HP, Hammer Bros to 2 and Bowser variants to 8. Those values do not follow the source health catalog. Koopa also has source state thresholds at 600 and 200 health; a migration must convert these thresholds to 6 and 2 respectively and preserve the flying/walking/shell transitions.
 
-The `HealthValue` catalog does not define every port enemy kind (for example Podoboo and some special hazards). Those require inspecting their own source classes and must not be assigned guessed HP.
+The Koopa source thresholds are 600 HP to transition from flying to walking and 200 HP to enter its shell state (candidate normalized thresholds: 6 and 2). Crab has a separate angry-state threshold of 400 HP (4 normalized units); a migration must preserve that state transition rather than treating all HP loss as a death-only counter.\n\nThe `HealthValue` catalog does not define every port enemy kind (for example Podoboo and some special hazards). Those require inspecting their own source classes and must not be assigned guessed HP.
 
 ## Existing port attack call-site audit
 
