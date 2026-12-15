@@ -28,10 +28,11 @@ Static inspection of the read-only AS3 establishes:
 - `bun run build`: passed; existing Vite main-chunk-size advisory remains.
 - `bun run extract:check`: passed; 573 images, 189 clips, 23 sounds, 3 campaigns.
 - `bun run test:e2e`: 7/7 passed locally with original assets, including GME signal/sample-rate validation, NES/SNES warning transitions, SMB 6-2 pipe round trip and gameplay smoke tests.
+- GitHub Actions [run 49614477489](https://github.com/AngBan2x/new-super-mario-bros-crossover/actions/runs/49614477489) passed on exact HEAD `171b0bbc1975091bcff3bb0d1d6557155feadcfa`: 610 unit tests passed / 5 original-asset tests skipped; hosted Playwright smoke tests 3 passed / 4 original-media tests skipped.
 
 ## Remaining gaps
 
-- The original 350 ms Link `MIN_HIT_DELAY_TMR` behavior is not yet modeled.
+- `Enemy.as` configures the same timer to 350 ms when Link is selected, but the only source references that check/start it are in `RyuProjectile.as`. Whether any Link gameplay path actually uses this configured value remains unresolved; it should not be ported speculatively.
 - Full original hit-test category registration and all primary/secondary rectangle paths for enemy kinds without the current frame selectors remain incomplete.
 - Ryu's non-windmill projectiles retain their existing collision path; only the source `PR_PASSTHROUGH_ALWAYS` windmill-shuriken route is covered here.
 - Stopwatch interaction and timer behavior have not been compared manually against the original.
