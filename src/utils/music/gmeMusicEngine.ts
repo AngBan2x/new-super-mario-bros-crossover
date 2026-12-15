@@ -6,6 +6,9 @@
  */
 export type MusicSlot = 'primary' | 'secondary';
 
+/** The original Flash GME emulator was created at a fixed 44.1 kHz. */
+export const ORIGINAL_GME_SAMPLE_RATE = 44_100;
+
 /** SoundManager adds MusicInfo.TRACK_OFFSET (-1) before calling gme_start_track. */
 export const ORIGINAL_GME_TRACK_OFFSET = -1;
 

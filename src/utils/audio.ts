@@ -4,7 +4,7 @@
  */
 
 import { assets } from '../engine/assets';
-import { GmeMusicEngine } from './music/gmeMusicEngine';
+import { GmeMusicEngine, ORIGINAL_GME_SAMPLE_RATE } from './music/gmeMusicEngine';
 import { resolveOriginalMusic } from './music/musicCatalog';
 import type { OriginalMusicCatalog, ResolvedOriginalMusic } from './music/musicCatalog';
 import type { MusicGameSelection } from './music/musicGameSelection';
@@ -281,7 +281,12 @@ class SoundManager {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return null;
-      this.ctx = new AudioCtx();
+      try {
+        this.ctx = new AudioCtx({ sampleRate: ORIGINAL_GME_SAMPLE_RATE });
+      } catch {
+        // Keep audio available on devices that cannot create a 44.1 kHz context.
+        this.ctx = new AudioCtx();
+      }
     }
     if (this.ctx.state === 'suspended') {
       void this.ctx.resume();

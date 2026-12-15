@@ -94,3 +94,31 @@ The route is SMB 6-2, not SMB 1-1. Exact sample-level phase and acoustic equival
 - `bun run test`: 596/596 passed across 18 files.
 - `bun run lint`: passed (`tsc --noEmit`).
 - `bun run build`: passed; the existing main-bundle advisory remains (589.90 kB minified).
+
+
+### GME output sample-rate parity — 2026-12-15
+
+The original AS3 reference in `src/com/gme/GameMusicEmu.as` defines `SAMPLE_RATE = 44100` and passes that fixed rate to each `gme_new_emu(..., SAMPLE_RATE)` call. Its active `onSampleData()` path renders GME output at that emulator rate.
+
+Before this follow-up, the web port created `new AudioContext()` with no requested rate. Chromium on the connected Windows machine reported 48,000 Hz, and `GmeMusicEngine.create()` forwarded that value to the worker, which passed it to `smbc_gme_create()` / `gme_open_data()`. The emulator therefore resampled at 48 kHz instead of the original 44.1 kHz.
+
+The port now:
+
+- Exposes `ORIGINAL_GME_SAMPLE_RATE = 44100` as the shared source-of-truth constant.
+- Requests `new AudioContext({ sampleRate: 44100 })` during the user-gesture unlock.
+- Falls back to the browser default only if the requested rate is rejected, preserving audio availability on unsupported devices.
+- Continues passing the actual context rate to the worker, so the emulator and AudioWorklet graph stay aligned.
+
+### Regression evidence
+
+- Chromium's default context on the connected machine reported 48,000 Hz.
+- Chromium accepted an explicit 44,100 Hz context request.
+- The updated gameplay-audio Playwright test captures the worker's `init.sampleRate` and asserts that the real GME pipeline receives 44,100 Hz while also asserting non-silent output.
+- The targeted test passed: `bun run test:e2e -- e2e/audio.spec.ts -g "gameplay music uses the original 44.1 kHz rate"`.
+- `bun run test`: 596/596 passed; `bun run lint`: passed.
+
+- After the sample-rate change, the NES 100-second-warning gameplay E2E passed 1/1 (1.5 min), and the SMB 6-2 real-pipe GME slot-transition E2E passed 1/1 (26.9 s). The SNES warning E2E was not completed in this follow-up run.
+
+### Remaining acoustic limits
+
+This aligns the GME resampling rate with the original Flash emulator, but it is not a sample-for-sample comparison against Flash. The AS3 runtime's active callback calls `gme_play_float()`; the web bridge calls `gme_play()` for signed 16-bit PCM and the AudioWorklet converts those values to normalized floats. The AS3 source contains an older commented path that also converted `gme_play()` 16-bit samples to floats, but the compiled SWC implementation of `gme_play_float()` has not been independently decoded and compared. Runtime capture from the original Flash build remains unavailable, and exact mixer/phase equivalence is still unverified.

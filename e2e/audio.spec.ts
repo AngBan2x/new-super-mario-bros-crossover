@@ -1,7 +1,16 @@
 import { expect, test } from '@playwright/test';
 
-test('gameplay music produces a non-silent Web Audio signal', async ({ page }) => {
+test('gameplay music uses the original 44.1 kHz rate and produces a non-silent Web Audio signal', async ({ page }) => {
   await page.addInitScript(() => {
+    const sampleRates: number[] = [];
+    Object.defineProperty(window, '__smbcGmeSampleRates', { value: sampleRates, configurable: true });
+    const originalWorkerPostMessage = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (message: unknown, ...transfer: Transferable[]) {
+      const data = message as { type?: string; sampleRate?: number };
+      if (data?.type === 'init') sampleRates.push(data.sampleRate ?? -1);
+      return originalWorkerPostMessage.call(this, message, ...transfer);
+    };
+
     const originalConnect = AudioNode.prototype.connect;
     AudioNode.prototype.connect = function (destination: AudioNode | AudioParam, ...args: unknown[]) {
       if (
@@ -42,6 +51,11 @@ test('gameplay music produces a non-silent Web Audio signal', async ({ page }) =
     const sumSquares = samples.reduce((sum, sample) => sum + sample * sample, 0);
     return Math.sqrt(sumSquares / samples.length);
   }), { timeout: 15_000, message: 'GME audio output should contain a non-silent signal' }).toBeGreaterThan(0.0001);
+
+  const sampleRates = await page.evaluate(() =>
+    (window as Window & { __smbcGmeSampleRates?: number[] }).__smbcGmeSampleRates ?? []
+  );
+  expect(sampleRates).toContain(44_100);
 });
 
 test('100-second warning waits for the original cue to end before starting hurry music', async ({ page }) => {
