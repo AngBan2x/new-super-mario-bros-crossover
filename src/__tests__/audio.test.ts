@@ -20,8 +20,16 @@ const sophiaSoundNames = [
 ] as const;
 
 describe('original GME slot transition semantics', () => {
-  it('keeps an unchanged primary track resumable when returning from the secondary player', () => {
-    expect(shouldRestartOriginalMusicSlot('primary', 'secondary', 'area-song', 'area-song')).toBe(false);
+  it('restarts an unchanged primary track after star music when loop-point resume was not requested', () => {
+    expect(shouldRestartOriginalMusicSlot('primary', 'secondary', 'area-song', 'area-song')).toBe(true);
+  });
+
+  it('resumes an unchanged primary track when returning to a previously visited area', () => {
+    expect(shouldRestartOriginalMusicSlot('primary', 'secondary', 'area-song', 'area-song', true)).toBe(false);
+  });
+
+  it('does not restart an unchanged primary track when it remained the active slot during pause', () => {
+    expect(shouldRestartOriginalMusicSlot('primary', 'primary', 'area-song', 'area-song')).toBe(false);
   });
 
   it('restarts an unchanged secondary track when it becomes active after the primary player', () => {

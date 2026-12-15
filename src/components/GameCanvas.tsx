@@ -465,7 +465,8 @@ export default function GameCanvas({
                   nextState.timeWarningIntro = st.timeWarningIntro;
                   nextState.mode = 'playing';
                   stateRef.current = nextState;
-                  soundManager.setBgm(nextState.areaType, nextState.hurryUp, nextState);
+                  // AS3 loadNewArea sets newLev=false, so startLevel() resumes an unchanged main slot at its loop point.
+                  soundManager.setBgm(nextState.areaType, nextState.hurryUp, nextState, true);
                 },
                 onLevelClear: () => {
                   st.mode = 'level_clear';

@@ -47,8 +47,12 @@ export function shouldRestartOriginalMusicSlot(
   activeSlot: 'primary' | 'secondary' | null,
   previousSongKey: string | null,
   nextSongKey: string,
+  startAtLoopPoint = false,
 ): boolean {
-  return previousSongKey !== nextSongKey || (slot === 'secondary' && activeSlot !== slot);
+  if (previousSongKey !== nextSongKey) return true;
+  if (activeSlot === slot) return false;
+  if (slot === 'secondary') return true;
+  return !startAtLoopPoint;
 }
 
 /** Resolve the music that should be active after pausing/resuming gameplay. */
@@ -566,7 +570,7 @@ class SoundManager {
     }
   }
 
-  public setBgm(track: GameplayBgmTrack, hurry = false, state?: GameState): void {
+  public setBgm(track: GameplayBgmTrack, hurry = false, state?: GameState, startAtLoopPoint = false): void {
     const normalized = track === 'none' ? null : track;
     if (!normalized || !this.bgmEnabled) {
       this.stopBgm();
@@ -585,7 +589,7 @@ class SoundManager {
     this.timeWarningIntroState = state.timeWarningIntro ? state : null;
     this.timeWarningIntroSlot = null;
     const requestVersion = ++this.bgmRequestVersion;
-    void this.playOriginalBgm(normalized, hurry, state, requestVersion).catch(() => {
+    void this.playOriginalBgm(normalized, hurry, state, requestVersion, startAtLoopPoint).catch(() => {
       if (requestVersion !== this.bgmRequestVersion) return;
       this.stopOriginalMusic();
       this.startFallbackBgm(normalized, hurry, state);
@@ -597,6 +601,7 @@ class SoundManager {
     hurry: boolean,
     state: GameState,
     requestVersion: number,
+    startAtLoopPoint: boolean,
   ): Promise<void> {
     const ctx = this.unlock();
     if (!ctx) throw new Error('Web Audio is unavailable');
@@ -687,7 +692,7 @@ class SoundManager {
     const previousSongKey = slot === 'primary' ? this.gmePrimarySongKey : this.gmeSecondarySongKey;
     const previousResourceKey = slot === 'primary' ? this.gmePrimaryResourceKey : this.gmeSecondaryResourceKey;
 
-    if (shouldRestartOriginalMusicSlot(slot, this.gmeActiveSlot, previousSongKey, songKey)) {
+    if (shouldRestartOriginalMusicSlot(slot, this.gmeActiveSlot, previousSongKey, songKey, startAtLoopPoint)) {
       if (requestVersion !== this.bgmRequestVersion) return;
 
       if (previousResourceKey !== resourceKey) {
