@@ -123,7 +123,85 @@ describe('audio loop preparation', () => {
 });
 
 
-const originalMusicCatalog = JSON.parse(readFileSync('public/assets/extracted/music-catalog.json', 'utf8')) as OriginalMusicCatalog;
+const nesWarningResource = {
+  characterId: 733,
+  className: 'com.explodingRabbit.cross.games.GameSuperMarioBros_NSF',
+  format: 'nsf',
+  bytes: 16512,
+  sha256: '223ba538d238b9d3b0a555dec4da7f5fb55ed411c3ca61f2743085f8ea8fab0b',
+  url: '/assets/extracted/music/733-com.explodingRabbit.cross.games.GameSuperMarioBros_NSF.nsf',
+};
+const snesWarningResource = {
+  characterId: 446,
+  className: 'com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_TimeUpWarningData',
+  format: 'spc',
+  bytes: 66084,
+  sha256: '1ba657e6b69d1e83d626c2c9a198e1efd4da5420539b00007d0b3970bc45fb5c',
+  url: '/assets/extracted/music/446-com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_TimeUpWarningData.spc',
+};
+
+const originalMusicCatalog: OriginalMusicCatalog = {
+  schemaVersion: 1,
+  resources: [nesWarningResource, snesWarningResource],
+  games: [
+    {
+      gameClass: 'GameSuperMarioBros',
+      banks: {
+        NSF: {
+          resourceClass: nesWarningResource.className,
+          available: true,
+          resource: nesWarningResource,
+        },
+      },
+      songs: [{
+        name: 'SngSecondsLeft',
+        bankVariable: 'NSF',
+        track: 9,
+        volume: 60,
+        start: 0,
+        fadeStart: 0,
+        format: 'nsf',
+        resourceAvailable: true,
+      }],
+      typePlaylists: [],
+      themeGroups: [],
+      themePlaylists: [],
+      hurryVersions: [],
+      overridableMusicTypes: [],
+      playlistSource: null,
+      playlistSourceGameClass: null,
+      playlistSourceResolved: null,
+    },
+    {
+      gameClass: 'GameSuperMarioBrosSnes',
+      banks: {
+        TimeUpWarningData: {
+          resourceClass: snesWarningResource.className,
+          available: true,
+          resource: snesWarningResource,
+        },
+      },
+      songs: [{
+        name: 'SngTimeUpWarning',
+        bankVariable: 'TimeUpWarningData',
+        track: -1,
+        volume: 80,
+        start: 0,
+        fadeStart: 0,
+        format: 'spc',
+        resourceAvailable: true,
+      }],
+      typePlaylists: [],
+      themeGroups: [],
+      themePlaylists: [],
+      hurryVersions: [],
+      overridableMusicTypes: [],
+      playlistSource: null,
+      playlistSourceGameClass: null,
+      playlistSourceResolved: null,
+    },
+  ],
+};
 
 describe('original 100-second warning music', () => {
   it('resolves the original NES warning cue for 8-bit and Game Boy music sets', () => {
