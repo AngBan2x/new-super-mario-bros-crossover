@@ -35,6 +35,7 @@ This folder tracks the design, ActionScript 3 parity audits, bug root causes, an
 26. **[Melee Damage Scale Audit — 2026-12-15](./melee-damage-scale-audit-2026-12-15.md)** — Reconciles original AS3 damage/health constants and attack-strength multipliers with the port's normalized HP model; defines the prerequisites for Simon/Ryu melee damage integration.
 27. **[Combat Damage Normalization Plan — 2026-12-15](./combat-damage-normalization-plan-2026-12-15.md)** — Establishes the evidence-backed candidate 1:100 damage unit, source truncation semantics, enemy HP migration table and a staged migration sequence.
 28. **[Combat Damage Normalization Implementation — 2026-12-15](./combat-damage-normalization-implementation-2026-12-15.md)** — Adds and tests the source-damage conversion primitive while explicitly deferring runtime health/damage migration until it can be performed atomically.
+29. **[Enemy Health Source Matrix — 2026-12-15](./enemy-health-source-matrix-2026-12-15.md)** — Maps original AS3 health by enemy kind, Bowser variant, Koopa thresholds, Crab angry-state behavior and unresolved source cases.
 
 ## Mandatory engineering rules
 
