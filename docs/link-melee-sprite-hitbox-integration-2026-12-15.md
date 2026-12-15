@@ -35,7 +35,7 @@ The implementation below is intentionally limited to Link's sword path and the f
 
 - The port does not yet model the full original `checkAtkRect`/ `landAttack` lifecycle or the original per-object `HT_ENEMY`/`HT_CHARACTER` registration rules. In particular, Koopa shell and HammerBro airborne category transitions are not implemented by this slice.
 - Link's current primary melee path still uses a legacy AABB for enemies outside the five source-rect clips, and its tile-breaking path still uses the existing melee box.
-- Simon whip and Ryu melee do not yet consume their extracted `aRect` frames.
+- Simon and Ryu melee are not implemented yet. Their original ahRect values are code-defined in AS3 (Simon HIT_BOX_VEC, Ryu A_RECT_*) rather than the extracted SWF aRect; see [Simon/Ryu melee source audit](./simon-ryu-melee-hitbox-source-audit-2026-12-15.md).
 - `SecondaryHRect` previous-frame bounds/swept collision are not stored or resolved yet.
 - RyuProjectile's direct `Enemy.hRect2` path and its `MIN_HIT_DELAY_TMR` remain unported.
 - No original-versus-port manual playtest has been performed for these new hitbox interactions. Automated tests verify transforms and selected source metadata, not full gameplay parity.
