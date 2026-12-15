@@ -75,3 +75,4 @@ At minimum:
 - **[CI and Locally Extracted Original Assets](./ci-original-assets.md)** — Explains why original-media E2E tests require ignored local extraction, their explicit skip conditions in clean CI, and the full local verification procedure.
 - **[Phase 1 Parity Discrepancy Ledger — 2026-12-15](./phase-1-parity-discrepancy-ledger-2026-12-15.md)** — Prioritized evidence-backed open items handed into Phases 2–7, with explicit automated/manual acceptance boundaries.
 - **[Enemy Death and Ammo-Drop Parity — 2026-12-15](./enemy-death-drop-parity-audit-2026-12-15.md)** — Original `Enemy.die()` / `RandomDropGenerator` contract, Link/Samus/Sophia drop rules, tests and remaining death-lifecycle gaps.
+- **[Link Melee Sprite-Hitbox Integration — 2026-12-15](./link-melee-sprite-hitbox-integration-2026-12-15.md)** — Adds frame-transformed Link `ARect` collision against extracted Bowser/Koopa/HammerBro `hRect` and `hRect2`, with tests and explicit remaining parity gaps.
