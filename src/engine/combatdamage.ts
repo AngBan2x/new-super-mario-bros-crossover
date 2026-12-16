@@ -79,8 +79,8 @@ function finiteDamage(
 
 /**
  * Resolves source AS3 damage from an attack identity and the character's
- * current upgrade/skin context. This catalog is intentionally not wired into
- * damageEnemy() yet: enemy HP and all special transitions must migrate with it.
+ * current upgrade/skin context. damageEnemy() consumes this descriptor and
+ * normalizes it against the same source-unit scale used by enemy health.
  */
 export function resolveSourceAttackDamage(
   attackId: AttackId,

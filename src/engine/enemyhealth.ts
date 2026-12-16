@@ -53,8 +53,8 @@ function finite(sourceHealth: number, transition?: EnemyHealthTransition): Enemy
 
 /**
  * Resolves original AS3 enemy health without mutating the live port entity.
- * Runtime integration is intentionally deferred until attack damage, enemy
- * HP, thresholds, and character-dependent Bowser creation are migrated together.
+ * Runtime creation now consumes the normalized resolver; damage dispatch uses
+ * the paired source-damage catalog and preserves the transition metadata.
  */
 export function resolveSourceEnemyHealth(
   kind: EnemyKind,

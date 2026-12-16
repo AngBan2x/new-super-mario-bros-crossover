@@ -83,13 +83,13 @@ The existing test suite contains assertions coupled to the old HP scale, includi
 
 ## Safe implementation sequence
 
-1. **Completed in this change:** add a neutral, tested enemy-vitals initializer that resolves finite HP and the FireEnemy special policy without importing the level factory.
-2. Thread player identity into static `makeEnemy()`; default test-only factory calls to Mario only where a default is needed, and make Bowser context explicit in dedicated tests.
-3. Apply the same initializer to all five dynamic spawn paths.
-4. Integrate typed attack descriptor resolution and AttackStrength exactly once in `damageEnemy()`; retain explicit direct-defeat and control-only behavior.
-5. Implement Koopa and Crab transitions in source branch order.
-6. Migrate absolute-HP regression assertions and add runtime tests for every attack policy, character-dependent Bowser HP, all dynamic spawns, Koopa thresholds, Crab freeze/fireball behavior, and FireEnemy pierce behavior.
-7. Run lint, full Vitest, build, and Playwright. Confirm CI for the exact commit. Manual original-vs-port gameplay acceptance remains outstanding.
+1. **Completed:** add a neutral, tested enemy-vitals initializer that resolves finite HP and the FireEnemy special policy without importing the level factory.
+2. **Completed:** thread player identity into static `makeEnemy()`; default direct factory calls to Mario for isolated tests, and resolve Bowser health from player identity plus BowserType.
+3. **Completed:** apply the same normalized health resolver to all five dynamic spawn paths (both Bullet Bill spawners, Lakitu, flying Cheep-Cheep, and Lakitu-spawned Spiny).
+4. **Completed:** resolve typed attack descriptors and AttackStrength once in `damageEnemy()`; preserve explicit direct-defeat and control-only behavior. Untyped legacy damage is interpreted in port HP units and converted to source units before applying AttackStrength.
+5. **Completed:** implement Koopa flying-to-walking (600 source HP) and shell (200 source HP) transitions, plus Crab's 400-source-HP angry threshold and first-Mario-Fireball override/frozen exception.
+6. **Completed in this block:** migrate the existing HP assertions affected by the new scale and add runtime tests for source HP, Bowser character scaling, FireEnemy's special resistance, AttackStrength, and Koopa thresholds. The broader attack-policy catalog remains covered by its dedicated unit tests.
+7. **Completed locally:** lint/type-check, full Vitest, build, and Playwright smoke/settings E2E. CI for the exact new commit remains pending. Manual original-vs-port gameplay acceptance remains outstanding.
 
 ## Evidence inspected
 

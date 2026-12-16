@@ -4,6 +4,7 @@
  */
 
 import { createSceneryAnimationClock } from './sceneryAnimation';
+import { resolveRuntimeEnemyVitals } from './enemyhealth';
 import { CHAR_META, SCREEN_HEIGHT, TILE_SIZE, resolveAreaTheme } from '../data/catalog';
 import {
   AreaType,
@@ -246,10 +247,14 @@ export function makeEnemy(
   kind: EnemyKind,
   x: number,
   y: number,
-  mods?: { BowserType?: 'Fireball' | 'FireballHammer' | 'Hammer' }
+  mods?: { BowserType?: 'Fireball' | 'FireballHammer' | 'Hammer' },
+  playerType: CharacterId = 'mario'
 ): EnemyEntity {
   const { width, height } = getEnemyDimensions(kind);
   const isBowser = kind === 'bowser' || kind === 'bowser_fake';
+  const vitals = resolveRuntimeEnemyVitals(kind, { playerType, bowserType: mods?.BowserType });
+  const hp = vitals.policy === 'finite' ? vitals.hp : 1;
+  const maxHp = vitals.policy === 'finite' ? vitals.maxHp : 1;
 
   const isFlyer =
     kind === 'lakitu' ||
@@ -274,8 +279,8 @@ export function makeEnemy(
     width,
     height,
     facing: -1,
-    hp: isBowser ? 8 : kind === 'hammer_bro' || kind === 'hammer_bro_chase' ? 2 : 1,
-    maxHp: isBowser ? 8 : 1,
+    hp,
+    maxHp,
     state: 'active',
     stateTimer: 0,
     frozenTimer: 0,
@@ -681,7 +686,7 @@ export function buildGameStateFromParsedLevel(params: {
       }
       const eKind = tokenToEnemyKind(t);
       if (eKind) {
-        enemies.push(makeEnemy(eKind, centerX, bottomY, item.mods));
+        enemies.push(makeEnemy(eKind, centerX, bottomY, item.mods, charId));
       }
 
       // 5. Non-solid visual Scenery

@@ -10,10 +10,20 @@ import { spawnExplosion, spawnScoreEffect, spawnSophiaExplosion, spawnStarBurst 
 import { getEnemyDimensions, nextUid } from './levels';
 import { aabbOverlap, getHeroCollisionBounds, damagePlayer, hitBlockFromBelow, isSolidAt } from './physics';
 import { getSophiaGeometry } from './sophia';
+import { normalizeSourceDamage, resolveSourceAttackDamage } from './combatdamage';
+import { resolveRuntimeEnemyVitals } from './enemyhealth';
 
 import { createEnemyAmmoPickup } from './enemyDrops';
 export { spawnSophiaAmmoDrop } from './sophiaDrops';
 
+
+
+function getSpawnVitals(kind: EnemyEntity['kind'], playerType: GameState['player']['type']): { hp: number; maxHp: number } {
+  const vitals = resolveRuntimeEnemyVitals(kind, { playerType });
+  return vitals.policy === 'finite'
+    ? { hp: vitals.hp, maxHp: vitals.maxHp }
+    : { hp: 1, maxHp: 1 };
+}
 
 export function damageEnemy(
   state: GameState,
@@ -48,12 +58,17 @@ export function damageEnemy(
     return;
   }
 
+  const attack = attackId ? resolveSourceAttackDamage(attackId, state.player) : undefined;
+  if (attack?.policy === 'controlOnly') return;
+  const damage = attack?.policy === 'instantDefeat'
+    ? enemy.hp
+    : normalizeSourceDamage(attack?.sourceDamage ?? dmg * 100, state.settingsSnapshot?.attackStrength ?? 'normal');
   const firstMarioFireballHit = enemy.kind === 'crab' && attackId === 'mario_fireball' && !enemy.angry;
   if (firstMarioFireballHit) {
     // Crab.takeDamage() replaces health with 400 source units on its first
-    // MarioFireBall hit. Keep the current 1-HP legacy scale until the planned
-    // coordinated enemy-health migration; this hit must not defeat the crab.
-    enemy.hp = enemy.maxHp;
+    // MarioFireBall hit, regardless of the projectile's nominal damage.
+
+    enemy.hp = 4;
     if (enemy.frozenTimer <= 0) {
       enemy.angry = true;
       enemy.vx = Math.abs(enemy.vx) * 1.66;
@@ -61,8 +76,44 @@ export function damageEnemy(
       enemy.facing = enemy.vx >= 0 ? 1 : -1;
     }
   } else {
-    enemy.hp -= dmg;
+    enemy.hp -= damage;
   }
+
+  if (enemy.kind === 'crab' && enemy.hp <= 4 && !enemy.angry) {
+    enemy.hp = 4;
+    if (enemy.frozenTimer <= 0) {
+      enemy.angry = true;
+      enemy.vx = Math.abs(enemy.vx) * 1.66;
+      if (state.player.x < enemy.x) enemy.vx = -Math.abs(enemy.vx);
+      enemy.facing = enemy.vx >= 0 ? 1 : -1;
+    }
+  }
+
+  const isKoopa = enemy.kind === 'koopa_green' || enemy.kind === 'koopa_red' || enemy.kind.startsWith('parakoopa');
+  if (isKoopa && enemy.hp <= 2 && enemy.state !== 'shell') {
+    if (enemy.winged) {
+      enemy.kind = enemy.kind === 'parakoopa_red' ? 'koopa_red' : 'koopa_green';
+      enemy.winged = false;
+      const dim = getEnemyDimensions(enemy.kind);
+      enemy.width = dim.width;
+      enemy.height = dim.height;
+      enemy.gravityAffected = true;
+    }
+    const dim = getEnemyDimensions(enemy.kind);
+    enemy.state = 'shell';
+    enemy.vx = 0;
+    enemy.height = dim.shellHeight ?? 26;
+    enemy.stateTimer = 4.95;
+  } else if (isKoopa && enemy.hp <= 6 && enemy.winged) {
+    enemy.kind = enemy.kind === 'parakoopa_red' ? 'koopa_red' : 'koopa_green';
+    enemy.winged = false;
+    const dim = getEnemyDimensions(enemy.kind);
+    enemy.width = dim.width;
+    enemy.height = dim.height;
+    enemy.gravityAffected = true;
+    enemy.vx = enemy.facing * 65;
+  }
+
   enemy.hitFlashTimer = 0.14;
   soundManager.playSound(source === 'sophia' ? 'sophiaHitEnemy' : 'enemyHit');
 
@@ -270,6 +321,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
               tile.blasterCooldown = 3.2;
               const dir = p.x < tx ? -1 : 1;
               const bbDim = getEnemyDimensions('bullet_bill');
+              const spawnVitals = getSpawnVitals('bullet_bill', p.type);
               soundManager.playSound('bulletCannon');
               state.enemies.push({
                 id: nextUid('bb'),
@@ -281,8 +333,8 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
                 width: bbDim.width,
                 height: bbDim.height,
                 facing: dir,
-                hp: 1,
-                maxHp: 1,
+                hp: spawnVitals.hp,
+                maxHp: spawnVitals.maxHp,
                 state: 'active',
                 stateTimer: 0,
                 frozenTimer: 0,
@@ -317,6 +369,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
             if (sp.timer <= 0) {
               sp.timer = 5.0;
               const lakDim = getEnemyDimensions('lakitu');
+              const spawnVitals = getSpawnVitals('lakitu', p.type);
               state.enemies.push({
                 id: nextUid('lak'),
                 kind: 'lakitu',
@@ -327,8 +380,8 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
                 width: lakDim.width,
                 height: lakDim.height,
                 facing: -1,
-                hp: 1,
-                maxHp: 1,
+                hp: spawnVitals.hp,
+                maxHp: spawnVitals.maxHp,
                 state: 'active',
                 stateTimer: 0,
                 frozenTimer: 0,
@@ -357,6 +410,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
             sp.timer = 1.0 + Math.random() * 0.8;
             const spawnX = state.cameraX + 140 + Math.random() * 340;
             const fcDim = getEnemyDimensions('cheep_flying');
+            const spawnVitals = getSpawnVitals('cheep_flying', p.type);
             state.enemies.push({
               id: nextUid('fc'),
               kind: 'cheep_flying',
@@ -367,8 +421,8 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
               width: fcDim.width,
               height: fcDim.height,
               facing: -1,
-              hp: 1,
-              maxHp: 1,
+              hp: spawnVitals.hp,
+              maxHp: spawnVitals.maxHp,
               state: 'active',
               stateTimer: 0,
               frozenTimer: 0,
@@ -396,6 +450,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
             sp.timer = 2.4 + Math.random() * 1.4;
             const spawnY = Math.max(96, Math.min(state.worldHeight - 96, p.y - 24 + (Math.random() - 0.5) * 140));
             const bbDim = getEnemyDimensions('bullet_bill');
+              const spawnVitals = getSpawnVitals('bullet_bill', p.type);
             soundManager.playSound('bulletCannon');
             state.enemies.push({
               id: nextUid('bb'),
@@ -407,8 +462,8 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
               width: bbDim.width,
               height: bbDim.height,
               facing: -1,
-              hp: 1,
-              maxHp: 1,
+              hp: spawnVitals.hp,
+              maxHp: spawnVitals.maxHp,
               state: 'active',
               stateTimer: 0,
               frozenTimer: 0,
@@ -783,6 +838,7 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number): void {
       en.shootTimer = 3.2;
       const spinyCount = state.enemies.filter((e) => e.kind === 'spiny' && e.state === 'active').length;
       const spinyDim = getEnemyDimensions('spiny');
+      const spawnVitals = getSpawnVitals('spiny', p.type);
       if (spinyCount < 4) {
         state.enemies.push({
           id: nextUid('spn'),
@@ -794,8 +850,8 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number): void {
           width: spinyDim.width,
           height: spinyDim.height,
           facing: p.x < en.x ? -1 : 1,
-          hp: 1,
-          maxHp: 1,
+          hp: spawnVitals.hp,
+          maxHp: spawnVitals.maxHp,
           state: 'active',
           stateTimer: 1.0, // >0 while hatching egg
           frozenTimer: 0,

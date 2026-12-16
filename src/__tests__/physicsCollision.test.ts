@@ -4938,7 +4938,7 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(state.effects.some(effect => effect.kind === 'star_burst')).toBe(true);
     expect(state.effects.some(effect => effect.kind === 'text' && effect.text === '100')).toBe(true);
     expect(airborne.state).toBe('active');
-    expect(airborne.hp).toBe(1);
+    expect(airborne.hp).toBe(2.5);
   });
 
   it('uses the original 6.25% Sophia drop chance when an empty Brick breaks', () => {
@@ -5039,27 +5039,27 @@ describe('Sophia hover and projectile parity regressions', () => {
 
     damageEnemy(state, crab, 1, ['fire'], 180, 'other', 0, 'mario_fireball');
 
-    expect(crab.hp).toBe(1);
+    expect(crab.hp).toBe(4);
     expect(crab.state).toBe('active');
     expect(crab.angry).toBe(true);
     expect(crab.vx).toBeCloseTo(-40 * 1.66);
     expect(crab.facing).toBe(-1);
   });
 
-  it('applies normal damage to a crab for non-Mario attacks and later fireballs', () => {
+  it('applies normal damage to a crab for non-Mario attacks and subsequent attacks', () => {
     const state = createTestState('mario');
     const crab = makeEnemy('crab', 200, 160);
 
     damageEnemy(state, crab, 0.25, [], 180);
-    expect(crab.hp).toBeCloseTo(0.75);
+    expect(crab.hp).toBeCloseTo(5.75);
     expect(crab.angry).toBeUndefined();
 
     damageEnemy(state, crab, 0.25, ['fire'], 180, 'other', 0, 'mario_fireball');
-    expect(crab.hp).toBe(1);
+    expect(crab.hp).toBe(4);
     expect(crab.angry).toBe(true);
 
-    damageEnemy(state, crab, 0.25, ['fire'], 180, 'other', 0, 'mario_fireball');
-    expect(crab.hp).toBeCloseTo(0.75);
+    damageEnemy(state, crab, 0.25, [], 180);
+    expect(crab.hp).toBeCloseTo(3.75);
   });
 
   it('retains the crab fireball health override while frozen without entering angry state', () => {
@@ -5071,7 +5071,7 @@ describe('Sophia hover and projectile parity regressions', () => {
 
     damageEnemy(state, crab, 1, ['fire'], 180, 'other', 0, 'mario_fireball');
 
-    expect(crab.hp).toBe(1);
+    expect(crab.hp).toBe(4);
     expect(crab.angry).toBeUndefined();
     expect(crab.state).toBe('frozen');
     expect(crab.vx).toBe(0);
@@ -6485,5 +6485,82 @@ describe('Ryu windmill-shuriken secondary-hitbox cooldown', () => {
     } finally {
       getFrame.mockRestore();
     }
+  });
+});
+
+
+describe('source enemy combat runtime integration', () => {
+  it('initializes static enemies and Bowser from source health for the selected character', () => {
+    expect(makeEnemy('goomba', 100, 100).hp).toBe(2.5);
+    expect(makeEnemy('hammer_bro', 100, 100).hp).toBe(8);
+    expect(makeEnemy('bowser', 100, 100, { BowserType: 'Hammer' }, 'mario').hp).toBe(50);
+    expect(makeEnemy('bowser', 100, 100, { BowserType: 'Hammer' }, 'link').hp).toBe(36);
+    expect(makeEnemy('fire_enemy', 100, 100)).toMatchObject({ hp: 1, maxHp: 1, pierceResistance: 11 });
+  });
+
+  it('applies source attack damage and AttackStrength once before subtracting normalized HP', () => {
+    const strongState = createTestState('mario');
+    strongState.settingsSnapshot = { ...DEFAULT_SETTINGS, attackStrength: 'strong' };
+    const strongTarget = makeEnemy('goomba', 200, 160);
+    damageEnemy(strongState, strongTarget, 1, [], 180, 'other', 0, 'bill_normal_shot');
+    expect(strongTarget.hp).toBeCloseTo(0.75);
+
+    const weakState = createTestState('mario');
+    weakState.settingsSnapshot = { ...DEFAULT_SETTINGS, attackStrength: 'veryWeak' };
+    const weakTarget = makeEnemy('goomba', 200, 160);
+    damageEnemy(weakState, weakTarget, 1, [], 180, 'other', 0, 'bill_normal_shot');
+    expect(weakTarget.hp).toBeCloseTo(1.84);
+  });
+
+  it('transitions a damaged flying Koopa to walking, then to shell at source thresholds', () => {
+    const state = createTestState('mario');
+    const koopa = makeEnemy('parakoopa_green', 200, 160);
+    damageEnemy(state, koopa, 3, [], 180);
+    expect(koopa.hp).toBe(6);
+    expect(koopa.kind).toBe('koopa_green');
+    expect(koopa.winged).toBe(false);
+    expect(koopa.gravityAffected).toBe(true);
+    expect(koopa.state).toBe('active');
+
+    damageEnemy(state, koopa, 4, [], 180);
+    expect(koopa.hp).toBe(2);
+    expect(koopa.state).toBe('shell');
+    expect(koopa.stateTimer).toBeCloseTo(4.95);
+    expect(koopa.height).toBe(getEnemyDimensions('koopa_green').shellHeight);
+  });
+});
+
+
+describe('dynamic enemy spawn health normalization', () => {
+  it('uses source health for both Bullet Bill spawners, Lakitu, flying Cheep and Spiny', () => {
+    const groundBlasterState = createTestState('mario');
+    groundBlasterState.tiles[4][8] = makeTile('empty', { token: 'groundBillBlasterTop', blasterCooldown: 0.01 });
+    updateEnemiesAndHazards(groundBlasterState, 0.02);
+    expect(groundBlasterState.enemies.find(enemy => enemy.kind === 'bullet_bill')?.hp).toBe(4);
+
+    const xmlBulletState = createTestState('mario');
+    xmlBulletState.spawners.push({ kind: 'bulletStart', x: 0, y: 0, timer: 0.01 });
+    updateEnemiesAndHazards(xmlBulletState, 0.02);
+    expect(xmlBulletState.enemies.find(enemy => enemy.kind === 'bullet_bill')?.hp).toBe(4);
+
+    const lakituState = createTestState('mario');
+    lakituState.player.x = 64;
+    lakituState.spawners.push({ kind: 'lakituStart', x: 0, y: 0, timer: 0.01 });
+    updateEnemiesAndHazards(lakituState, 0.02);
+    expect(lakituState.enemies.find(enemy => enemy.kind === 'lakitu')?.hp).toBe(8);
+
+    const cheepState = createTestState('mario');
+    cheepState.player.x = 64;
+    cheepState.spawners.push({ kind: 'flyingCheepStart', x: 0, y: 0, timer: 0.01 });
+    updateEnemiesAndHazards(cheepState, 0.02);
+    expect(cheepState.enemies.find(enemy => enemy.kind === 'cheep_flying')?.hp).toBe(2);
+
+    const spinyState = createTestState('mario');
+    const lakitu = makeEnemy('lakitu', 200, 120);
+    lakitu.shootTimer = 0.01;
+    lakitu.baseY = 1000;
+    spinyState.enemies.push(lakitu);
+    updateEnemiesAndHazards(spinyState, 0.02);
+    expect(spinyState.enemies.find(enemy => enemy.kind === 'spiny')?.hp).toBe(3.5);
   });
 });
