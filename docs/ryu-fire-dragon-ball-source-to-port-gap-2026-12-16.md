@@ -12,7 +12,7 @@ The runtime implementation is present in the web port:
 - The projectile renderer loops source frames 9–12 at the source 30fps cadence; the extracted sprite manifest contains `fireDragonBallStart` and `fireDragonBallEnd` at frames 9 and 12.
 - Launch registration distinguishes all five source poses. Backward climbing reverses horizontal direction and uses the source 40px horizontal muzzle offset.
 
-This is still **partial source parity**, not a completed 1:1 port. The extracted projectile frames contain only a 20×20 native `skin` layer at (-20,-20), not an explicit `HRect`; the generic ActionScript `Projectile` class defines no Fire Dragon Ball-specific hitbox. `AnimatedObject.setHitPoints()` uses an `HRect` when present, but its projectile fallback derives bounds from the Flash MovieClip's `width`/`height` (`hTop = ny - height`, `hBot = ny`, `hLft = nx - width/2`, `hRht = nx + width/2`). The sprite manifest records bitmap UV size and placement, not the logical MovieClip dimensions consumed by that fallback. The port's 28×28 collision box therefore remains provisional until those original bounds are extracted or measured.
+This is still **partial source parity**, not a completed 1:1 port. The SWF sprite manifest exposes an explicit `HRect` on all four Fire Dragon Ball animation frames (9–12): local bounds `[-12, -12, 24, 24]`. `HRect.getHitPoints()` transforms that rectangle with the projectile MovieClip, and the web port now uses the matching centered 24×24 collision box. The sprite's 20×20 visual layer is separate from this hit rectangle.
 
 The audio absence was cross-checked against the supplied archives rather than inferred only from the current manifest. The 3.1.21 extracted SFX manifest has no Ryu cues. The 1.2.03 SWF contains named Ryu attack/damage/jump/star cues, but neither `RyuFireDrgonBallSnd` nor `RyuGetPickupSnd`; the 2.1.11 SWF and the Offline SWF inventory expose no named Ryu `DefineSound` cues. `SoundNames.as` defines the Fire Dragon Ball and pickup identifiers, but no matching sound payload was found in the supplied builds. No substitute sound is fabricated.
 
@@ -37,6 +37,7 @@ From `src/com/smbc/projectiles/RyuProjectile.as`:
 - Source damage: `DamageValue.RYU_FIRE_DRAGON_BALL = 400`.
 - Properties: `PR_PASSTHROUGH_DEFEAT` and `PR_PIERCE_AGG` with `PIERCE_STR_ARMOR_PIERCING` (strength 6).
 - Starts at `fireDragonBallStart` and loops after `fireDragonBallEnd`.
+- The extracted `HRect` is `[-12, -12, 24, 24]` on frames 9–12; the port uses width 24 and height 24 centered on the projectile origin.
 - Base throw speed is 600; `vy = 600 * 0.75` and horizontal velocity is scaled by 0.75, yielding 450 px/s on both axes for the normal facing direction.
 - Source muzzle offsets (horizontal from Ryu's center, vertical above Ryu's `ny`):
   - Standing: 30px, 42px; horizontal velocity follows facing.
@@ -50,9 +51,8 @@ The generic `Projectile.as` collision confirmation path distinguishes `PR_PASSTH
 
 ## Current implementation gaps
 
-1. **Hitbox:** inspect source SWF clip/hit-test geometry; current 28×28 box is provisional.
-2. **Audio:** locate and extract the original embedded Fire Dragon Ball and Ryu pickup sounds, then register them in the extracted SFX manifest and sound manager.
-3. **Browser acceptance:** add a dedicated Playwright run that acquires the upgrade in-game and verifies the visible throw/projectile sequence, all five poses and audio once the original sounds are recovered. Unit coverage already checks the 45ms event boundary, ammo debit, all five muzzle registrations and conditional collision.
+1. **Audio:** locate and extract the original embedded Fire Dragon Ball and Ryu pickup sounds, then register them in the extracted SFX manifest and sound manager. The supplied 1.2.03, 2.1.11, 3.1.21 and Offline SWFs contain no matching named payload.
+2. **Browser acceptance:** add a dedicated Playwright run that acquires the upgrade in-game and verifies the visible throw/projectile sequence, all five poses and audio once the original sounds are recovered. Unit coverage already checks the 45ms event boundary, ammo debit, all five muzzle registrations and conditional collision.
 
 ## Verification evidence
 

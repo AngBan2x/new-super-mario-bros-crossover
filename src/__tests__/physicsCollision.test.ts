@@ -1155,7 +1155,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(state.projectiles).toHaveLength(1);
     expect(state.projectiles[0]).toMatchObject({
       kind: 'fire_dragon_ball', attackId: 'ryu_fire_dragon_ball',
-      vx: 450, vy: 450, damage: 4, pierceStrength: 6,
+      vx: 450, vy: 450, width: 24, height: 24, damage: 4, pierceStrength: 6,
     });
   });
 
@@ -6567,7 +6567,7 @@ describe('Ryu windmill-shuriken secondary-hitbox cooldown', () => {
 describe('Ryu Fire Dragon Ball conditional piercing', () => {
   const fireDragonBall = (id: string, x: number): ProjectileEntity => ({
     id, owner: 'player', kind: 'fire_dragon_ball', attackId: 'ryu_fire_dragon_ball',
-    x, y: 200, vx: 0, vy: 0, width: 28, height: 28, damage: 4,
+    x, y: 200, vx: 0, vy: 0, width: 24, height: 24, damage: 4,
     facing: 1, age: 0, maxAge: 2, bounces: 0, gravityScale: 0,
     properties: [], pierceStrength: 6,
   });

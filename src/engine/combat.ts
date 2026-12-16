@@ -700,7 +700,7 @@ function spawnRyuFireDragonBall(
     attackId: 'ryu_fire_dragon_ball',
     x: p.x + projectileFacing * offsetX, y: p.y - offsetY,
     vx: projectileFacing * 450, vy: 450,
-    width: 28, height: 28, damage: 4, facing: projectileFacing,
+    width: 24, height: 24, damage: 4, facing: projectileFacing,
     age: 0, maxAge: 2, bounces: 0, gravityScale: 0,
     properties: [], pierceStrength: 6,
   });
