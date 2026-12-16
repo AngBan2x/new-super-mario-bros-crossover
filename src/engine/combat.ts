@@ -384,6 +384,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
         id: nextUid('prj'),
         owner: 'player',
         kind: 'metal_blade',
+        attackId: 'megaman_metal_blade',
         x: cx,
         y: cy,
         vx: (ax / len) * 430,
@@ -413,8 +414,13 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
         id: nextUid('prj'),
         owner: 'player',
         kind: p.subWeapon,
+
         x: cx,
         y: cy,
+        attackId: p.subWeapon === 'pharaoh_shot' ? 'megaman_pharaoh_shot'
+          : p.subWeapon === 'flame_blast' ? 'megaman_flame_blast'
+          : p.subWeapon === 'hard_knuckle' ? 'megaman_hard_knuckle'
+          : p.subWeapon === 'screw_crusher' ? 'megaman_screw_crusher' : undefined,
         vx: dir * (p.subWeapon === 'screw_crusher' ? 280 : 390),
         vy: p.subWeapon === 'screw_crusher' ? -260 : 0,
         width: 26,
@@ -438,6 +444,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
           id: nextUid('prj'),
           owner: 'player',
           kind: 'water_shield_orb',
+          attackId: 'megaman_water_shield',
           x: p.x,
           y: p.y - p.height / 2,
           vx: 0,
@@ -474,6 +481,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
         id: nextUid('prj'),
         owner: 'player',
         kind: p.subWeapon,
+
         x: cx,
         y: cy,
         vx: dir * 420,
@@ -608,6 +616,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
         id: nextUid('prj'),
         owner: 'player',
         kind: p.subWeapon,
+
         x: cx,
         y: cy,
         vx: dir * 420,
