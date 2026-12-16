@@ -91,3 +91,5 @@ At minimum:
 - **[Podoboo / LavaFireBall Implementation — 2026-12-15](./podoboo-lava-fireball-implementation-2026-12-15.md)** — Separates Podoboo from Enemy, implements its timer-driven projectile hazard lifecycle and player contact, and records automated verification plus remaining source/runtime parity limits.
 
 - **[Crab Mario Fireball Reaction — 2026-12-15](./crab-mario-fireball-parity-2026-12-15.md)** — Documents the source-specific first-fireball health override, angry-state transition, freeze exception, typed attack propagation, regression tests and remaining numeric health-scale gap.
+
+- **[Koopa Damage-Threshold Parity Audit — 2026-12-15](./koopa-damage-threshold-parity-audit-2026-12-15.md)** — Records the source-ordered 200/600 health transitions, flying-to-walking behavior, freeze guard and coordinated migration requirements.
