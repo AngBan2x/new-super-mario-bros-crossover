@@ -6564,3 +6564,22 @@ describe('dynamic enemy spawn health normalization', () => {
     expect(spinyState.enemies.find(enemy => enemy.kind === 'spiny')?.hp).toBe(3.5);
   });
 });
+
+
+describe('special attack damage policies in live combat', () => {
+  it('uses instant-defeat attack policies independently of legacy projectile damage', () => {
+    const state = createTestState('mario');
+    const goomba = makeEnemy('goomba', 200, 160);
+    damageEnemy(state, goomba, 0.01, [], 180, 'other', 0, 'mario_hammer');
+    expect(goomba.hp).toBe(0);
+    expect(goomba.state).toBe('dead');
+  });
+
+  it('does not subtract HP for control-only attack policies', () => {
+    const state = createTestState('link');
+    const goomba = makeEnemy('goomba', 200, 160);
+    damageEnemy(state, goomba, 10, [], 180, 'other', 0, 'link_boomerang');
+    expect(goomba.hp).toBe(2.5);
+    expect(goomba.state).toBe('active');
+  });
+});

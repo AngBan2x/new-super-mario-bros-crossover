@@ -51,10 +51,10 @@ All five manual dynamic spawn paths now use the same normalized health resolver:
 
 ## Tests and verification
 
-- Added runtime coverage for normalized Goomba/Hammer Bro HP, character-dependent Bowser HP, FireEnemy resistance, source attack damage with Strong/Very Weak AttackStrength, and both Koopa transitions.
+- Added runtime coverage for normalized Goomba/Hammer Bro HP, character-dependent Bowser HP, FireEnemy resistance, source attack damage with Strong/Very Weak AttackStrength, both Koopa transitions, and instant-defeat/control-only attack policies.
 - Updated existing Crab and normalized-HP expectations to source-scale values.
 - `bun run lint`: passed (TypeScript check included).
-- `bun run test`: 711/711 passed across 24 files.
+- `bun run test`: 713/713 passed across 24 files.
 - `bun run build`: passed; Vite reports the existing advisory for the 602.39 kB minified JS chunk.
 - `bun run test:e2e -- --grep-invert audio`: 4/4 passed (Attack Strength persistence, application boot, Mario run launch, Mega Man primary weapon input).
 
