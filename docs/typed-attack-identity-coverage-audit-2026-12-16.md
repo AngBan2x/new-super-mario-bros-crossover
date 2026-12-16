@@ -53,7 +53,7 @@ Identity coverage is a prerequisite, not permission to migrate damage independen
 - Hit lifecycle: repeated hits, per-target suppression, Ryu windmill delay, Bill projectile cleanup, armor/pierce, status effects and melee hit windows.
 - Brick damage is a separate source path and must not inherit enemy damage migration accidentally.
 
-A typed attack-damage descriptor/catalog now resolves implemented identities using Link source-skin mapping, Link sword upgrades, Simon power tier, and attack phases. It returns finite source damage, instant-defeat, control-only, or unresolved when the port lacks a source-equivalent variant. It is covered by table-driven unit tests but intentionally remains disconnected from damageEnemy(). The next implementation unit is the coordinated enemy health profile and damageEnemy integration, including all thresholds and exception policies.
+A typed attack-damage descriptor/catalog now resolves implemented identities using Link source-skin mapping, Link sword upgrades, Simon power tier, and attack phases. It returns finite source damage, instant-defeat, control-only, or unresolved when the port lacks a source-equivalent variant. It is covered by table-driven unit tests but intentionally remains disconnected from damageEnemy(). The source enemy-health descriptor now covers all current EnemyKind values, Bowser player/configuration context, Koopa thresholds, Crab fireball transitions, and FireEnemy's zero-health special case. It is unit-tested but remains disconnected from makeEnemy(). The next implementation unit is coordinated runtime integration of both catalogs into enemy creation and damageEnemy(), including all thresholds and exception policies.
 
 ## Evidence
 

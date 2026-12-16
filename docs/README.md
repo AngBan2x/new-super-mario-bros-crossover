@@ -102,6 +102,7 @@ At minimum:
 - **[Remaining Player Projectile Attack Identities — 2026-12-16](./remaining-player-projectile-attack-identities-2026-12-16.md)** — Adds Bill, Sophia, and Mario/Luigi hammer identities and documents Pit's missing player producer.
 - **[Typed Attack Identity Coverage Audit — 2026-12-16](./typed-attack-identity-coverage-audit-2026-12-16.md)** — Consolidates current playable attack-family coverage, verifies identity propagation through special collision paths, and lists source-only attack gaps blocking damage migration.
 - **[Combat Damage Port-vs-Source Matrix — 2026-12-16](./combat-damage-port-vs-source-matrix-2026-12-16.md)** — Compares every implemented attack's current port damage with verified AS3 source values, including dynamic variants and direct-defeat policies.
+- **[Enemy Health Port-vs-Source Matrix — 2026-12-16](./enemy-health-port-vs-source-matrix-2026-12-16.md)** — Compares every current EnemyKind's source health with live port HP and records Bowser, Koopa, Crab, and FireEnemy special policies.
 
 - **[Melee Attack Identity — 2026-12-16](./melee-attack-identity-2026-12-16.md)** — Adds typed identities for Samus Screw Attack, Link sword, Simon whip, and Ryu slash without changing combat values.
 - **[Link Projectile Attack Identity — 2026-12-16](./link-projectile-attack-identity-2026-12-16.md)** — Tags Link's boomerang, bomb, arrow, and sword beam with typed identities; no combat values or behavior change.

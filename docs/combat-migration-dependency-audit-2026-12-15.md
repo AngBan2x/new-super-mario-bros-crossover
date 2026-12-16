@@ -135,3 +135,10 @@ Documentation-only audit. No runtime files or gameplay behavior changed. Reposit
 The typed-identity prerequisite has advanced since this audit was first written. The port now tags the implemented attack families for all ten selectable character IDs, distinguishes Ryu jump slash from ordinary slash, and forwards projectile identity through the generic, Bill, Sophia, and bomb-explosion collision paths. See typed-attack-identity-coverage-audit-2026-12-16.md for the coverage matrix and remaining source-only attack families.
 
 The coordinated damage migration remains blocked for the reasons above: dynamic source damage variants, enemy health profiles and creation context, source truncation order, special transitions, and hit lifecycle still need one shared typed contract. No enemy HP or attack damage values have been migrated by this follow-up.
+
+
+## Enemy health catalog follow-up — 2026-12-16
+
+A pure source-health resolver now covers every current EnemyKind, including character/BowserType-dependent Bowser and BowserFake health, Koopa flying/walking and shell thresholds, Crab's Mario FireBall 600-to-400 transition and freeze exception, and FireEnemy's default-zero-health / pierce-resistance-11 special case. It is documented in enemy-health-port-vs-source-matrix-2026-12-16.md and covered by table-driven unit tests.
+
+The resolver is not connected to makeEnemy() or damageEnemy(). makeEnemy() currently receives BowserType but not player CharacterId; that context must be threaded through all enemy creation paths. Enemy HP, attack damage, AttackStrength truncation, and all special transitions remain a single coordinated runtime migration.
