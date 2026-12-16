@@ -96,6 +96,7 @@ const ACTION_LABELS: Record<keyof ActionMappings, string> = {
   down: 'Crouch / Warp',
   jump: 'Jump / Slide',
   attack: 'Attack / Shoot',
+  special: 'Special / Secondary Attack',
   run: 'Sprint / Sub',
   start: 'Pause / Start',
   select: 'Cycle Weapon',

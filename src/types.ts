@@ -152,6 +152,8 @@ export interface ActionMappings {
   down: string;
   jump: string;
   attack: string;
+  /** Dedicated Special/secondary attack button (Mega Man/Bass source spcBtn). */
+  special: string;
   run: string;
   start: string;
   select: string;
@@ -164,6 +166,7 @@ export interface GamepadMappings {
   down: number;
   jump: number;
   attack: number;
+  special: number;
   run: number;
   start: number;
   select: number;

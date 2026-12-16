@@ -21,6 +21,7 @@ function emptyInput(overrides: Partial<InputSnapshot> = {}): InputSnapshot {
     down: false,
     jump: false,
     attack: false,
+    special: false,
     run: false,
     start: false,
     select: false,

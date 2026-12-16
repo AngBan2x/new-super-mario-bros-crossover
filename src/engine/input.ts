@@ -13,6 +13,7 @@ export interface InputSnapshot {
   down: boolean;
   jump: boolean;
   attack: boolean;
+  special: boolean;
   run: boolean;
   start: boolean;
   select: boolean;
@@ -25,6 +26,7 @@ export const EMPTY_INPUT: InputSnapshot = {
   down: false,
   jump: false,
   attack: false,
+  special: false,
   run: false,
   start: false,
   select: false
@@ -48,6 +50,7 @@ export function captureInput(
     down: Boolean(keysPressed[keyMappings.down]) || gp.down,
     jump: Boolean(keysPressed[keyMappings.jump]) || gp.jump,
     attack: Boolean(keysPressed[keyMappings.attack]) || gp.attack,
+    special: Boolean(keysPressed[keyMappings.special]) || gp.special,
     run: Boolean(keysPressed[keyMappings.run]) || gp.run,
     start: Boolean(keysPressed[keyMappings.start]) || gp.start,
     select: Boolean(keysPressed[keyMappings.select]) || gp.select

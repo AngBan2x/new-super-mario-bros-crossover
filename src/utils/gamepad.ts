@@ -38,6 +38,7 @@ export const DEFAULT_GAMEPAD_MAPPINGS: GamepadMappings = {
   down: 13,     // D-pad Down (index 13)
   jump: 0,      // Button A (usually index 0 on standard mapping)
   attack: 2,    // Button X (usually index 2)
+  special: 3,   // Button Y (usually index 3)
   run: 1,       // Button B (index 1)
   start: 9,     // Start button (index 9)
   select: 8     // Select button (index 8)
@@ -50,6 +51,7 @@ export interface GamepadState {
   down: boolean;
   jump: boolean;
   attack: boolean;
+  special: boolean;
   run: boolean;
   start: boolean;
   select: boolean;
@@ -63,6 +65,7 @@ export function pollGamepad(gpIndex: number, mappings: GamepadMappings): Gamepad
     down: false,
     jump: false,
     attack: false,
+    special: false,
     run: false,
     start: false,
     select: false
@@ -83,6 +86,7 @@ export function pollGamepad(gpIndex: number, mappings: GamepadMappings): Gamepad
 
   state.jump = checkButton(mappings.jump);
   state.attack = checkButton(mappings.attack);
+  state.special = checkButton(mappings.special);
   state.run = checkButton(mappings.run);
   state.start = checkButton(mappings.start);
   state.select = checkButton(mappings.select);

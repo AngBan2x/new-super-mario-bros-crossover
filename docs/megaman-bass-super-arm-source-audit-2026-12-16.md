@@ -32,7 +32,7 @@ Inspected source files:
 - `ItemBlock` explicitly removes the grabbable property.
 - Therefore, the target is an ordinary, empty Brick. Item-bearing bricks and ItemBlocks are not eligible.
 - `MegaManBase.hitGround()` grabs only when the selected primary/secondary weapon is Super Arm, its corresponding attack button is held, ammo is sufficient, the character is not sliding, the character is not already carrying a brick, the character is not in a shooting state, and the contacted ground object has the grabbable property.
-- The primary and secondary weapon paths are distinct in the original. A primary Super Arm uses the primary attack button; a secondary Super Arm uses the secondary attack button.
+- The original has distinct primary and secondary attack-button paths, but not two arbitrary selectable weapon slots. `primaryWeapon` is the weapon selected from `weaponVec`; `secondaryWeapon` is resolved from `classicWeapon` only while `GameSettings.classicMode` is active and that classic upgrade is owned. A primary Super Arm uses `primaryAttackButtonIsPressed`; the secondary branch can only apply when the configured classic weapon resolves to Super Arm and uses `secondaryAttackButtonIsPressed`.
 
 ### Carry state and attachment
 
@@ -78,10 +78,10 @@ The current web port does not expose `super_arm` in `SubWeaponId` or the Mega Ma
 
 ### Additional port architecture findings (2026-12-16)
 
-- `HeroEntity` has one `subWeapon` selection and one `unlockedWeapons` list; there are no distinct primary and secondary Mega Man/Bass weapon slots.
-- `InputSnapshot` exposes one `attack` action and one `run` action. `combat.ts` treats Mega Man/Bass `attack` as the selected primary weapon trigger; it does not represent the original independent primary/secondary attack-button state or the `attackButtonsAreSwapped` setting.
+- `HeroEntity` currently stores one selected `subWeapon` and an `unlockedWeapons` list. This matches the original primary weapon selector; the original secondary weapon is a separate classic-mode concept, not a second free-selection slot.
+- The original `pressAtkBtn()` dispatches primary or secondary fire according to `attackButtonsAreSwapped`; `pressSpcBtn()` dispatches the other path in classic mode, or cycles the primary selector outside classic mode. The port previously had no dedicated `special` action for source `spcBtn`. It now exposes `special` through keyboard/gamepad remapping and capture. Provisional port defaults are `KeyC` and gamepad button index 3; these are not claims about original defaults. This input action is groundwork only and is not yet wired to weapon combat.
 - The renderer resolves `MegaManArm` as an embedded subclip via `overrideSubClipFrames`, but the gameplay state currently has no arm pose/transform result to use for positioning a carried tile.
-- Consequently, the first safe prerequisite is a backwards-compatible Mega Man/Bass weapon-slot and attack-input model, with existing primary weapon behavior preserved. Super Arm can then be implemented as a primary-only first slice only if that limitation is explicit; secondary-slot parity must not be implied.
+- Next integration step is to map the original classic-mode secondary weapon and button-swap semantics onto the port's settings/state while preserving the existing primary selector. Do not add a generic second selectable weapon slot unless the source contract requires it.
 
 Do not expose Super Arm in the weapon selector until all of these are implemented and tested:
 
