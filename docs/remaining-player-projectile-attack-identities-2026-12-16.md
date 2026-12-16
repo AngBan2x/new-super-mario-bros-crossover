@@ -38,4 +38,4 @@ Ryu's original projectile source also includes Fire Dragon Ball; the current por
 
 ## Verification boundary
 
-The new fields are carried on `ProjectileEntity.attackId` and remain separate from visual `kind`. No damage values or enemy exceptions are migrated in this change. Manual original-vs-port gameplay acceptance remains outstanding.
+The new fields are carried on `ProjectileEntity.attackId` and remain separate from visual `kind`. The Bill, Sophia, and bomb collision paths now forward that identity to `damageEnemy()` as well, so the metadata survives special collision dispatch and bomb explosions. No damage values or enemy exceptions are migrated in this change. Manual original-vs-port gameplay acceptance remains outstanding.

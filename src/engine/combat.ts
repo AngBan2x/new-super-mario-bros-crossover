@@ -1777,17 +1777,17 @@ export function updateProjectiles(state: GameState, dt: number): void {
           if ((en.pierceResistance ?? (en.armored ? 5 : 0)) > pierceStrength) {
             spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
           } else {
-            damageEnemy(state, en, pr.damage, [], pr.x, 'sophia', pierceStrength);
+            damageEnemy(state, en, pr.damage, [], pr.x, 'sophia', pierceStrength, pr.attackId);
           }
           consumed = true;
           break;
         } else if (pr.kind === 'sophia_bullet' || pr.kind === 'sophia_hyper' || pr.kind === 'sophia_crusher') {
-          damageEnemy(state, en, pr.damage, pr.properties, pr.x, 'sophia', pr.pierceStrength ?? 0);
+          damageEnemy(state, en, pr.damage, pr.properties, pr.x, 'sophia', pr.pierceStrength ?? 0, pr.attackId);
           spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
           consumed = true;
           break;
         } else if (isBillProjectile) {
-          damageEnemy(state, en, pr.damage, pr.properties, pr.x, 'other', pr.pierceStrength ?? 0);
+          damageEnemy(state, en, pr.damage, pr.properties, pr.x, 'other', pr.pierceStrength ?? 0, pr.attackId);
         } else {
           damageEnemy(
             state, en, pr.damage, pr.properties, pr.x, 'other', pr.pierceStrength ?? 0,
@@ -1858,7 +1858,7 @@ function triggerBombExplosion(state: GameState, pr: ProjectileEntity): void {
   for (const en of state.enemies) {
     if (en.state === 'dead') continue;
     if (Math.hypot(en.x - pr.x, en.y - en.height / 2 - pr.y) < radius) {
-      damageEnemy(state, en, pr.damage, ['explosive'], pr.x, 'other', pr.pierceStrength ?? 0);
+      damageEnemy(state, en, pr.damage, ['explosive'], pr.x, 'other', pr.pierceStrength ?? 0, pr.attackId);
     }
   }
 }
