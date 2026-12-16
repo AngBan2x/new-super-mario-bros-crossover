@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ATTACK_STRENGTH_MULTIPLIERS,
+  applyAttackStrengthToSourceDamage,
   normalizeSourceDamage,
   SOURCE_COMBAT_UNITS_PER_PORT_UNIT,
 } from '../engine/combatdamage';
@@ -30,6 +31,13 @@ describe('source combat damage normalization', () => {
   it('truncates in original integer units before converting to port units', () => {
     expect(normalizeSourceDamage(275, 'veryWeak')).toBe(1.81);
     expect(normalizeSourceDamage(125, 'veryWeak')).toBe(0.82);
+  });
+
+  it('exposes source-truncated damage for Brick.takeDamage without converting units', () => {
+    expect(applyAttackStrengthToSourceDamage(125)).toBe(125);
+    expect(applyAttackStrengthToSourceDamage(125, 'veryWeak')).toBe(82);
+    expect(applyAttackStrengthToSourceDamage(125, 'strong')).toBe(218);
+    expect(applyAttackStrengthToSourceDamage(125, 'veryStrong')).toBe(375);
   });
 
   it('does not round fractional port damage to whole points', () => {

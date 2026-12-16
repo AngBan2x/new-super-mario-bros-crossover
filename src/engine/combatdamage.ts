@@ -24,11 +24,23 @@ export const ATTACK_STRENGTH_MULTIPLIERS = {
 } as const;
 
 /**
- * Mirrors Enemy.takeDamage(): multiply in original units, truncate to an
- * integer, then convert to the port's fractional damage scale.
+ * Mirrors Enemy.takeDamage() and Brick.takeDamage() source integer truncation.
+
  *
- * Do not round after conversion: 181 original damage is 1.81 port damage.
+
  */
+/** Apply the original integer multiplier/truncation for both enemies and bricks. */
+export function applyAttackStrengthToSourceDamage(
+  sourceDamage: number,
+  strength: AttackStrength = 'normal',
+): number {
+  if (!Number.isFinite(sourceDamage) || sourceDamage < 0) {
+    throw new RangeError('Source damage must be a finite non-negative number');
+  }
+  return Math.trunc(sourceDamage * ATTACK_STRENGTH_MULTIPLIERS[strength]);
+}
+
+/** Converts truncated source damage to the port's fractional HP scale. */
 export function normalizeSourceDamage(
   sourceDamage: number,
   strength: AttackStrength = 'normal',

@@ -31,6 +31,8 @@ The base Sophia cannon/missile values happen to align with their original source
 
 ## Direct-break policy
 
+The shared source-damage module now exposes applyAttackStrengthToSourceDamage() to preserve the Brick integer source scale, with table-driven tests for truncation. It is not yet wired into hitBlockWithProjectile().
+
 The port's head-hit helper canBreakBricksOnHeadHit() currently allows:
 - Mario/Luigi when powerTier > 0.
 - Mega Man for the two original Cut Man skins (skinNum 13 and 21).
