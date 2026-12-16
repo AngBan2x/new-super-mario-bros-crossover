@@ -12,7 +12,9 @@ The runtime implementation is present in the web port:
 - The projectile renderer loops source frames 9–12 at the source 30fps cadence; the extracted sprite manifest contains `fireDragonBallStart` and `fireDragonBallEnd` at frames 9 and 12.
 - Launch registration distinguishes all five source poses. Backward climbing reverses horizontal direction and uses the source 40px horizontal muzzle offset.
 
-This is still **partial source parity**, not a completed 1:1 port. The extracted frame records expose sprite layer placement (`skin` at -20,-20) but no authoritative collision rectangle, so the port's 28×28 collision box remains provisional. The extracted `sfx-manifest.json` does not contain `SFX_RYU_FIRE_DRAGON_BALL` or `SFX_RYU_GET_PICKUP`; no substitute sound is fabricated.
+This is still **partial source parity**, not a completed 1:1 port. The extracted projectile frames contain only a 20×20 native `skin` layer at (-20,-20), not an explicit hit rectangle; the generic ActionScript `Projectile` class also defines no Fire Dragon Ball-specific hitbox. The port's 28×28 collision box therefore remains provisional until Flash's actual `hitTest` bounds are measured against the original movie clip.
+
+The audio absence was cross-checked against the supplied archives rather than inferred only from the current manifest. The 3.1.21 extracted SFX manifest has no Ryu cues. The 1.2.03 SWF contains named Ryu attack/damage/jump/star cues, but neither `RyuFireDrgonBallSnd` nor `RyuGetPickupSnd`; the 2.1.11 SWF and the Offline SWF inventory expose no named Ryu `DefineSound` cues. `SoundNames.as` defines the Fire Dragon Ball and pickup identifiers, but no matching sound payload was found in the supplied builds. No substitute sound is fabricated.
 
 ## Original source contract
 
