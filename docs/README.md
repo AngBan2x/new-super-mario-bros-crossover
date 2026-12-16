@@ -100,3 +100,4 @@ At minimum:
 - **[Typed Attack Identity Foundation — 2026-12-16](./typed-attack-identity-foundation-2026-12-16.md)** — Adds an explicit typed attack identity separate from projectile kind and preserves the existing Crab fireball exception without changing combat numbers.
 
 - **[Melee Attack Identity — 2026-12-16](./melee-attack-identity-2026-12-16.md)** — Adds typed identities for Samus Screw Attack, Link sword, Simon whip, and Ryu slash without changing combat values.
+- **[Link Projectile Attack Identity — 2026-12-16](./link-projectile-attack-identity-2026-12-16.md)** — Tags Link's boomerang, bomb, arrow, and sword beam with typed identities; no combat values or behavior change.

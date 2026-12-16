@@ -693,6 +693,10 @@ export type AttackId =
   | 'mario_fireball'
   | 'samus_screw_attack'
   | 'link_sword'
+  | 'link_boomerang'
+  | 'link_bomb'
+  | 'link_arrow'
+  | 'link_sword_beam'
   | 'simon_whip'
   | 'ryu_slash';
 
