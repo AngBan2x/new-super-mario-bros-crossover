@@ -96,3 +96,5 @@ At minimum:
 
 - **[Combat Migration Dependency Audit — 2026-12-15](./combat-migration-dependency-audit-2026-12-15.md)** — Audits runtime attack identity, missing AttackStrength configuration, character-dependent Bowser health, shared melee/projectile dispatch, hit lifecycle and the complete migration gates.
 - **[Attack Strength Settings — 2026-12-16](./attack-strength-settings-2026-12-16.md)** — Ports the five original Attack Strength choices, default, options control and persistence without prematurely changing live combat damage.
+
+- **[Typed Attack Identity Foundation — 2026-12-16](./typed-attack-identity-foundation-2026-12-16.md)** — Adds an explicit typed attack identity separate from projectile kind and preserves the existing Crab fireball exception without changing combat numbers.

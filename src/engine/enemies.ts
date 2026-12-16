@@ -4,7 +4,7 @@
  */
 
 import { TILE_SIZE } from '../data/catalog';
-import { EnemyEntity, GameState, StatusPropertyTag } from '../types';
+import { AttackId, EnemyEntity, GameState, StatusPropertyTag } from '../types';
 import { soundManager } from '../utils/audio';
 import { spawnExplosion, spawnScoreEffect, spawnSophiaExplosion, spawnStarBurst } from './effects';
 import { getEnemyDimensions, nextUid } from './levels';
@@ -23,7 +23,7 @@ export function damageEnemy(
   _sourceX: number,
   source: 'sophia' | 'other' = 'other',
   pierceStrength?: number,
-  attackKind?: 'mario_fireball'
+  attackId?: AttackId
 ): void {
   if (enemy.state === 'dead' || enemy.state === 'squished') return;
 
@@ -48,7 +48,7 @@ export function damageEnemy(
     return;
   }
 
-  const firstMarioFireballHit = enemy.kind === 'crab' && attackKind === 'mario_fireball' && !enemy.angry;
+  const firstMarioFireballHit = enemy.kind === 'crab' && attackId === 'mario_fireball' && !enemy.angry;
   if (firstMarioFireballHit) {
     // Crab.takeDamage() replaces health with 400 source units on its first
     // MarioFireBall hit. Keep the current 1-HP legacy scale until the planned

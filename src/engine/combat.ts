@@ -834,6 +834,7 @@ export function handlePlayerCombat(
             id: nextUid('prj'),
             owner: 'player',
             kind: 'mario_fireball',
+            attackId: 'mario_fireball',
             x: p.x + dir * 14,
             y: p.y - p.height * 0.6,
             vx: dir * 340,
@@ -1757,7 +1758,7 @@ export function updateProjectiles(state: GameState, dt: number): void {
         } else {
           damageEnemy(
             state, en, pr.damage, pr.properties, pr.x, 'other', pr.pierceStrength ?? 0,
-            pr.kind === 'mario_fireball' ? 'mario_fireball' : undefined,
+            pr.attackId,
           );
         }
         if (isBillProjectile) {

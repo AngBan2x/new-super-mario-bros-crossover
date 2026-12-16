@@ -688,10 +688,15 @@ export interface LavaFireBallEntity {
   animTimer: number;
 }
 
+/** Stable source-attack identity, separate from presentation/projectile kind. */
+export type AttackId = 'mario_fireball';
+
 export interface ProjectileEntity {
   id: string;
   owner: 'player' | 'enemy';
   kind: string;
+  /** Source attack identity used for enemy-specific combat rules. */
+  attackId?: AttackId;
   x: number;
   y: number;
   vx: number;
