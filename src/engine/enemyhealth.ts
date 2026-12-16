@@ -132,3 +132,36 @@ export function resolveSourceEnemyHealth(
     }
   }
 }
+
+export type RuntimeEnemyVitals =
+  | {
+      policy: 'finite';
+      hp: number;
+      maxHp: number;
+      transition?: EnemyHealthTransition;
+    }
+  | {
+      policy: 'zeroHealthSpecial';
+      sourceHealth: 0;
+      pierceResistance: 11;
+    };
+
+/**
+ * Converts the source catalog to the port's runtime HP scale.
+ *
+ * One original AS3 health unit is 0.01 port HP. Special zero-health enemies
+ * deliberately remain a separate policy: assigning their source zero to a
+ * live entity would make them immediately defeatable by ordinary damage.
+ */
+export function resolveRuntimeEnemyVitals(
+  kind: EnemyKind,
+  context: EnemyHealthContext,
+): RuntimeEnemyVitals {
+  const descriptor = resolveSourceEnemyHealth(kind, context);
+  if (descriptor.policy === 'zeroHealthSpecial') return descriptor;
+
+  const hp = descriptor.sourceHealth / 100;
+  return descriptor.transition
+    ? { policy: 'finite', hp, maxHp: hp, transition: descriptor.transition }
+    : { policy: 'finite', hp, maxHp: hp };
+}

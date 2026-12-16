@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveSourceEnemyHealth } from '../engine/enemyhealth';
+import { resolveRuntimeEnemyVitals, resolveSourceEnemyHealth } from '../engine/enemyhealth';
 import type { CharacterId, EnemyKind } from '../types';
 
 const marioContext = { playerType: 'mario' as CharacterId };
@@ -77,6 +77,48 @@ describe('source enemy health catalog', () => {
 
   it('keeps FireEnemy at source default zero health with pierce resistance 11', () => {
     expect(resolveSourceEnemyHealth('fire_enemy', marioContext)).toEqual({
+      policy: 'zeroHealthSpecial',
+      sourceHealth: 0,
+      pierceResistance: 11,
+    });
+  });
+});
+
+
+describe('runtime enemy health normalization', () => {
+  it('converts finite source health to the shared port HP scale', () => {
+    expect(resolveRuntimeEnemyVitals('goomba', marioContext)).toEqual({
+      policy: 'finite',
+      hp: 2.5,
+      maxHp: 2.5,
+    });
+    expect(resolveRuntimeEnemyVitals('parakoopa_red', marioContext)).toMatchObject({
+      policy: 'finite',
+      hp: 9,
+      maxHp: 9,
+      transition: { kind: 'koopa' },
+    });
+    expect(resolveRuntimeEnemyVitals('crab', marioContext)).toMatchObject({
+      policy: 'finite',
+      hp: 6,
+      maxHp: 6,
+      transition: { kind: 'crab', marioFireballHealth: 400 },
+    });
+  });
+
+  it('normalizes Bowser with the selected player and weapon configuration', () => {
+    expect(resolveRuntimeEnemyVitals('bowser', {
+      playerType: 'mario',
+      bowserType: 'Hammer',
+    })).toMatchObject({ policy: 'finite', hp: 50, maxHp: 50 });
+    expect(resolveRuntimeEnemyVitals('bowser', {
+      playerType: 'link',
+      bowserType: 'Hammer',
+    })).toMatchObject({ policy: 'finite', hp: 36, maxHp: 36 });
+  });
+
+  it('keeps FireEnemy outside the finite HP scale', () => {
+    expect(resolveRuntimeEnemyVitals('fire_enemy', marioContext)).toEqual({
       policy: 'zeroHealthSpecial',
       sourceHealth: 0,
       pierceResistance: 11,

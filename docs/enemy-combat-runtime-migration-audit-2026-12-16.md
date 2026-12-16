@@ -83,7 +83,7 @@ The existing test suite contains assertions coupled to the old HP scale, includi
 
 ## Safe implementation sequence
 
-1. Add a neutral, tested enemy-vitals initializer that resolves finite HP and the FireEnemy special policy without importing the level factory.
+1. **Completed in this change:** add a neutral, tested enemy-vitals initializer that resolves finite HP and the FireEnemy special policy without importing the level factory.
 2. Thread player identity into static `makeEnemy()`; default test-only factory calls to Mario only where a default is needed, and make Bowser context explicit in dedicated tests.
 3. Apply the same initializer to all five dynamic spawn paths.
 4. Integrate typed attack descriptor resolution and AttackStrength exactly once in `damageEnemy()`; retain explicit direct-defeat and control-only behavior.
@@ -99,4 +99,4 @@ The existing test suite contains assertions coupled to the old HP scale, includi
 
 ## Verification boundary
 
-This is a static migration audit only. No runtime code, HP values, attack damage, AttackStrength behavior, Koopa/Crab state transitions, or release state changed. The current branch remains a development branch; no release or deployment is authorized before the user's personal playtest approval.
+The audit itself remains a static migration map. A pure runtime HP normalization primitive has since been added and tested, but it is not yet wired into enemy creation or combat. No live HP values, attack damage, AttackStrength behavior, Koopa/Crab state transitions, or release state changed. The current branch remains a development branch; no release or deployment is authorized before the user's personal playtest approval.
