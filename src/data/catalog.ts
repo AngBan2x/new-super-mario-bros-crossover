@@ -504,6 +504,7 @@ export const DEFAULT_CHEATS: CheatSettings = {
 
 export const DEFAULT_SETTINGS: GameSettingsState = {
   difficulty: 'normal',
+  attackStrength: 'normal',
   gameMode: 'standard',
   powerupMode: 'modern',
   mapSkin: 0,

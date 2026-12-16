@@ -31,6 +31,7 @@ import {
 } from '../engine/menuState';
 import {
   ActionMappings,
+  AttackStrength,
   CampaignId,
   CharacterId,
   CheatSettings,
@@ -1059,6 +1060,22 @@ export default function InGameMenus({
 
   // --- 6b. OPTIONS: GENERAL ---
   if (route === 'options_general') {
+    const attackStrengths: AttackStrength[] = ['veryWeak', 'weak', 'normal', 'strong', 'veryStrong'];
+    const attackStrengthLabels: Record<AttackStrength, string> = {
+      veryWeak: 'Very Weak',
+      weak: 'Weak',
+      normal: 'Normal',
+      strong: 'Strong',
+      veryStrong: 'Very Strong',
+    };
+    const cycleAttackStrength = (delta: number) => {
+      soundManager.playSound('cursor');
+      const index = attackStrengths.indexOf(settings.attackStrength);
+      onUpdateSettings((prev) => ({
+        ...prev,
+        attackStrength: attackStrengths[stepCursor(index, delta, attackStrengths.length)],
+      }));
+    };
     return (
       <div className="absolute inset-0 bg-black/80 flex items-center justify-center p-4 z-20 select-none">
         <div className={`${PANEL_CLASS} w-[92%] max-w-[420px] p-4 space-y-3`}>
@@ -1071,6 +1088,12 @@ export default function InGameMenus({
               label="Full Screen Mode"
               value={isFullscreen ? 'On' : 'Off'}
               onClick={onToggleFullscreen}
+            />
+            <OptionRow
+              label="Attack Strength"
+              value={attackStrengthLabels[settings.attackStrength]}
+              onPrev={() => cycleAttackStrength(-1)}
+              onNext={() => cycleAttackStrength(1)}
             />
             <ToggleRow
               label="Classic Special Input"

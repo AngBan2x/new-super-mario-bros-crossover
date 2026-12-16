@@ -799,6 +799,7 @@ export interface EffectEntity {
 
 export type GameModeOption = 'standard' | 'single_char' | 'random_char' | 'survival';
 export type PowerupModeOption = 'modern' | 'classic';
+export type AttackStrength = 'veryWeak' | 'weak' | 'normal' | 'strong' | 'veryStrong';
 
 export interface CheatSettings {
   unlockedAll: boolean;
@@ -815,6 +816,8 @@ export interface CheatSettings {
 
 export interface GameSettingsState {
   difficulty: Difficulty;
+  /** Original GameSettings.attackStrength; applied during the coordinated combat migration. */
+  attackStrength: AttackStrength;
   gameMode: GameModeOption;
   powerupMode: PowerupModeOption;
   mapSkin: number; // 0..16

@@ -53,6 +53,10 @@ function makeCheatedState(
 }
 
 describe('Boot flow, CharacterSelect 2x6 grid, and Options routing', () => {
+  it('defaults the source Attack Strength option to Normal', () => {
+    expect(DEFAULT_SETTINGS.attackStrength).toBe('normal');
+  });
+
   it('matches the AS3 2x6 CharacterSelectBox portrait layout and wraps navigation on all 4 axes', () => {
     expect(CHAR_SELECT_GRID_ORDER).toEqual([
       'mario',

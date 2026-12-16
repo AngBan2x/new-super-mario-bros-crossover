@@ -95,3 +95,4 @@ At minimum:
 - **[Koopa Damage-Threshold Parity Audit — 2026-12-15](./koopa-damage-threshold-parity-audit-2026-12-15.md)** — Records the source-ordered 200/600 health transitions, flying-to-walking behavior, freeze guard and coordinated migration requirements.
 
 - **[Combat Migration Dependency Audit — 2026-12-15](./combat-migration-dependency-audit-2026-12-15.md)** — Audits runtime attack identity, missing AttackStrength configuration, character-dependent Bowser health, shared melee/projectile dispatch, hit lifecycle and the complete migration gates.
+- **[Attack Strength Settings — 2026-12-16](./attack-strength-settings-2026-12-16.md)** — Ports the five original Attack Strength choices, default, options control and persistence without prematurely changing live combat damage.

@@ -3,6 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import type { AttackStrength } from '../types';
+export type { AttackStrength } from '../types';
+
 /**
  * The original AS3 combat system stores enemy health and attack damage in
  * integer source units. The web port uses fractional HP/damage, where 100
@@ -18,8 +21,6 @@ export const ATTACK_STRENGTH_MULTIPLIERS = {
   strong: 1.75,
   veryStrong: 3,
 } as const;
-
-export type AttackStrength = keyof typeof ATTACK_STRENGTH_MULTIPLIERS;
 
 /**
  * Mirrors Enemy.takeDamage(): multiply in original units, truncate to an
