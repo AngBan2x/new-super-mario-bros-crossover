@@ -692,6 +692,11 @@ export interface LavaFireBallEntity {
 export type AttackId =
   | 'mario_fireball'
   | 'samus_screw_attack'
+  | 'samus_missile'
+  | 'samus_morph_bomb'
+  | 'samus_beam'
+  | 'samus_ice_beam'
+  | 'samus_wave_beam'
   | 'link_sword'
   | 'link_boomerang'
   | 'link_bomb'

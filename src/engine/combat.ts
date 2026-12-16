@@ -487,6 +487,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
         bounces: 0,
         gravityScale: 0,
         properties: ['explosive'],
+        attackId: p.type === 'samus' ? 'samus_missile' : undefined,
         pierceStrength: p.type === 'samus' ? 10 : 0,
       });
       break;
@@ -1003,6 +1004,7 @@ export function handlePlayerCombat(
           id: nextUid('prj'),
           owner: 'player',
           kind: 'morph_bomb',
+          attackId: 'samus_morph_bomb',
           x: p.x,
           y: p.y - 10,
           vx: 0,
@@ -1034,6 +1036,7 @@ export function handlePlayerCombat(
           id: nextUid('prj'),
           owner: 'player',
           kind: isIce ? 'samus_ice' : isWave ? 'samus_wave' : 'samus_beam',
+          attackId: isIce ? 'samus_ice_beam' : isWave ? 'samus_wave_beam' : 'samus_beam',
           x: shootUp ? p.x + dir * 2 : p.x + dir * 18,
           y: shootUp ? p.y - p.height - 6 : p.y - p.height * 0.62,
           vx: shootUp ? 0 : dir * 480,
