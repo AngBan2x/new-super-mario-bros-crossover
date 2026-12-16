@@ -691,6 +691,17 @@ export interface LavaFireBallEntity {
 /** Stable source-attack identity, separate from presentation/projectile kind. */
 export type AttackId =
   | 'mario_fireball'
+  | 'mario_hammer'
+  | 'bill_normal_shot'
+  | 'bill_machine_gun'
+  | 'bill_spread'
+  | 'bill_laser'
+  | 'bill_flare'
+  | 'sophia_normal_shot'
+  | 'sophia_hyper_shot'
+  | 'sophia_crusher_shot'
+  | 'sophia_triple_missile'
+  | 'sophia_homing_missile'
   | 'megaman_buster'
   | 'bass_buster'
   | 'megaman_charge_shot'

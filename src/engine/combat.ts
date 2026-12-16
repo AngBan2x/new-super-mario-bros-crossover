@@ -257,6 +257,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       for (const spread of [-1, 0, 1]) {
         state.projectiles.push({
           id: nextUid('prj'), owner: 'player', kind: 'sophia_missile',
+          attackId: 'sophia_triple_missile',
           x: aim.originX, y: aim.originY,
           // SophiaBullet.setDir() starts the forward component at zero;
           // updateStats() accelerates it toward the 425 px/s cap.
@@ -278,6 +279,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       if (!state.activeCheats?.infiniteAmmo) p.sophiaHomingMissileAmmo = (p.sophiaHomingMissileAmmo ?? 0) - 1;
       state.projectiles.push({
         id: nextUid('prj'), owner: 'player', kind: 'homing_missile',
+        attackId: 'sophia_homing_missile',
         x: aim.originX, y: aim.originY, vx: 0, vy: 0,
         width: 24, height: 14, damage: 3, facing: aim.facing,
         age: 0, maxAge: 12, bounces: 0, gravityScale: 0,
@@ -827,6 +829,7 @@ export function handlePlayerCombat(
           id: nextUid('prj'),
           owner: 'player',
           kind: 'player_hammer',
+          attackId: 'mario_hammer',
           x: p.x + dir * 12,
           y: p.y - p.height + 6,
           vx: dir * 210,
@@ -1149,6 +1152,7 @@ export function handlePlayerCombat(
             id: nextUid('prj'),
             owner: 'player',
             kind: 'bill_red',
+            attackId: 'bill_spread',
             x: originX,
             y: originY,
             vx,
@@ -1178,6 +1182,7 @@ export function handlePlayerCombat(
             id: nextUid('prj'),
             owner: 'player',
             kind: 'bill_laser',
+            attackId: 'bill_laser',
             x: muzzleX - Math.sign(nx) * segmentSpacing * s,
             y: muzzleY - Math.sign(ny) * segmentSpacing * s,
             vx: nx * 333 * rapidSpeedMultiplier,
@@ -1205,6 +1210,7 @@ export function handlePlayerCombat(
           id: nextUid('prj'),
           owner: 'player',
           kind: 'bill_flare',
+          attackId: 'bill_flare',
           x: muzzleX,
           y: muzzleY,
           vx: nx * 211.5 * rapidSpeedMultiplier,
@@ -1233,6 +1239,7 @@ export function handlePlayerCombat(
           id: nextUid('prj'),
           owner: 'player',
           kind: isMachineGun ? 'bill_red' : 'bill_normal',
+          attackId: isMachineGun ? 'bill_machine_gun' : 'bill_normal_shot',
           x: muzzleX,
           y: muzzleY,
           vx: nx * speed,
@@ -1284,6 +1291,7 @@ export function handlePlayerCombat(
         id: nextUid('prj'),
         owner: 'player',
         kind: isCrusher ? 'sophia_crusher' : isHyper ? 'sophia_hyper' : 'sophia_bullet',
+        attackId: isCrusher ? 'sophia_crusher_shot' : isHyper ? 'sophia_hyper_shot' : 'sophia_normal_shot',
         x: aim.originX,
         y: aim.originY,
         vx: aim.x * 450,
