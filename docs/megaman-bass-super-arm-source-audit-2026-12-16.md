@@ -42,6 +42,12 @@ Inspected source files:
   - y = `player.ny - abs(arm.y) - arm.height - TILE_SIZE + 10`
 - This means exact carry placement depends on the original arm subclip's live x/y/height and facing, not just a fixed player-relative offset.
 
+Additional renderer evidence from `public/assets/extracted/sprites-manifest.json`:
+
+- `MegaMan` embeds `MegaManArm` as a subclip, rather than as a standalone layer in the character bitmap. In the manifest's first `MegaMan` frame (`start`), the arm subclip transform is x=9, y=-23, scale 1; the head is a separate subclip.
+- `MegaManArm` has ten frames, including `normal`, `standThrow`, `superArm`, `shoot`, `throw`, `fist`, `noHand`, and three walking frames. Its `superArm` frame's skin layer has a local offset of x=-6, y=-24; other arm frames have different local offsets.
+- The port renderer currently selects the arm subclip frame through `overrideSubClipFrames`, but does not expose the resolved subclip transform/bounds to gameplay rendering. The manifest's first-frame transform is therefore useful evidence, but is not a valid universal carry offset for every player pose.
+
 ### Throw lifecycle
 
 - A subsequent attack while carrying creates `MegaManProjectile(this, MM_SUPER_ARM, carryingItem)`, removes the level-index listener, clears `carryingItem`, and starts the `throw` arm animation.
@@ -69,6 +75,13 @@ Inspected source files:
 ## Port gap and implementation gates
 
 The current web port does not expose `super_arm` in `SubWeaponId` or the Mega Man/Bass selector, and has no carried-brick reference, grabbable-brick collision contract, hidden carrier projectile, or four-piece debris lifecycle.
+
+### Additional port architecture findings (2026-12-16)
+
+- `HeroEntity` has one `subWeapon` selection and one `unlockedWeapons` list; there are no distinct primary and secondary Mega Man/Bass weapon slots.
+- `InputSnapshot` exposes one `attack` action and one `run` action. `combat.ts` treats Mega Man/Bass `attack` as the selected primary weapon trigger; it does not represent the original independent primary/secondary attack-button state or the `attackButtonsAreSwapped` setting.
+- The renderer resolves `MegaManArm` as an embedded subclip via `overrideSubClipFrames`, but the gameplay state currently has no arm pose/transform result to use for positioning a carried tile.
+- Consequently, the first safe prerequisite is a backwards-compatible Mega Man/Bass weapon-slot and attack-input model, with existing primary weapon behavior preserved. Super Arm can then be implemented as a primary-only first slice only if that limitation is explicit; secondary-slot parity must not be implied.
 
 Do not expose Super Arm in the weapon selector until all of these are implemented and tested:
 
