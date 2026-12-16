@@ -48,6 +48,18 @@ Additional renderer evidence from `public/assets/extracted/sprites-manifest.json
 - `MegaManArm` has ten frames, including `normal`, `standThrow`, `superArm`, `shoot`, `throw`, `fist`, `noHand`, and three walking frames. Its `superArm` frame's skin layer has a local offset of x=-6, y=-24; other arm frames have different local offsets.
 - The port renderer currently selects the arm subclip frame through `overrideSubClipFrames`, but does not expose the resolved subclip transform/bounds to gameplay rendering. The manifest's first-frame transform is therefore useful evidence, but is not a valid universal carry offset for every player pose.
 
+The parent `MegaMan` manifest stores a different arm subclip transform for different poses. The values below are source manifest transforms (pixels relative to the character registration point), not guessed offsets:
+
+| Parent pose label | Arm subclip x | Arm subclip y |
+|---|---:|---:|
+| `start`, `stand`, `walk-0` | 9 | -23 |
+| `shoot`, `throw` | 15 | -25 |
+| `walk-1`, `walk-3`, `walkShoot-1`, `walkShoot-3` | 8 | -23 |
+| `walk-2`, `walk-4`, `walkShoot-2`, `walkShoot-4`, `takeDamage`, `jump` | 8 | -27 |
+| `jumpShoot`, `jumpThrow`, `climbStart`, `climbEnd`, `dash`, `slide`, teleport and directional shoot/climb poses | 6 | -39 |
+
+The `MegaManArm.superArm` frame is a 17×17 skin layer in the supplied manifest. Combined with the source `drawObj()` formula, the carry renderer can derive its position from the current parent pose's arm subclip transform and the 17px arm height; it must not hardcode only the standing pose.
+
 ### Throw lifecycle
 
 - A subsequent attack while carrying creates `MegaManProjectile(this, MM_SUPER_ARM, carryingItem)`, removes the level-index listener, clears `carryingItem`, and starts the `throw` arm animation.
@@ -80,6 +92,8 @@ The current web port does not expose `super_arm` in `SubWeaponId` or the Mega Ma
 
 - `HeroEntity` currently stores one selected `subWeapon` and an `unlockedWeapons` list. This matches the original primary weapon selector; the original secondary weapon is a separate classic-mode concept, not a second free-selection slot.
 - The original `pressAtkBtn()` dispatches primary or secondary fire according to `attackButtonsAreSwapped`; `pressSpcBtn()` dispatches the other path in classic mode, or cycles the primary selector outside classic mode. The port previously had no dedicated `special` action for source `spcBtn`. It now exposes `special` through keyboard/gamepad remapping and capture. Provisional port defaults are `KeyC` and gamepad button index 3; these are not claims about original defaults. Outside classic mode, the port now uses this action to cycle the primary weapon forward, matching `pressSpcBtn()`; the configured classic secondary-weapon firing path remains pending.
+- `GameSettings.classicMode` is derived from `powerupMode == PowerupMode.Classic`. The original defaults `megaManWeapon` to Metal Blade and `bassWeapon` to Water Shield; these preferences select `classicWeapon`, which maps to the matching upgrade identity. The port has `powerupMode`, but does not yet model either classic weapon preference or `attackButtonsAreSwapped`.
+- Original button-swap handling differs by character: Mega Man starts a 350 ms timer on Select; holding through the timer toggles primary/secondary attack-button assignment, while a quick release activates Rush Coil. Bass toggles the assignment immediately on Select when a non-Charge-Kick classic secondary weapon exists. Charge Kick has its own Special-button toggle path. These character-specific semantics are not yet implemented by the port; `classicUpgrades` is not a substitute for the source `classicMode` setting.
 - The renderer resolves `MegaManArm` as an embedded subclip via `overrideSubClipFrames`, but the gameplay state currently has no arm pose/transform result to use for positioning a carried tile.
 - Next integration step is to map the original classic-mode secondary weapon and button-swap semantics onto the port's settings/state while preserving the existing primary selector. Do not add a generic second selectable weapon slot unless the source contract requires it.
 
