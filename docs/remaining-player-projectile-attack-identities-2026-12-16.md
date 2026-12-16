@@ -42,4 +42,4 @@ Ryu's original projectile source also includes Fire Dragon Ball; the current por
 
 ## Verification boundary
 
-The new fields are carried on `ProjectileEntity.attackId` and remain separate from visual `kind`. The Bill, Sophia, and bomb collision paths now forward that identity to `damageEnemy()` as well, so the metadata survives special collision dispatch and bomb explosions. No damage values or enemy exceptions are migrated in this change. Manual original-vs-port gameplay acceptance remains outstanding.
+The new fields are carried on `ProjectileEntity.attackId` and remain separate from visual `kind`. The Bill, Sophia, and bomb collision paths now forward that identity to `damageEnemy()` as well, so the metadata survives special collision dispatch and bomb explosions. When Holy Water lands, its identity transitions from `simon_holy_water` (bottle) to `simon_holy_water_flame`, matching the original 50-to-200 source-damage phase change. No damage values or enemy exceptions are migrated in this change. Manual original-vs-port gameplay acceptance remains outstanding.

@@ -1670,6 +1670,7 @@ export function updateProjectiles(state: GameState, dt: number): void {
           pr.vy = -310;
           pr.bounces -= 1;
         } else if (pr.kind === 'holy_water') {
+          pr.attackId = 'simon_holy_water_flame';
           pr.vx = 0;
           pr.vy = 0;
           pr.gravityScale = 0;

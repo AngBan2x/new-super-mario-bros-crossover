@@ -40,7 +40,7 @@ The original `AttackStrength.as` multipliers are 0.66, 0.75, 1, 1.75 and 3. The 
 - `StatManager` copies `GameSettings.attackStrength.strength` into `DamageValue.dmgMult` both when initializing run stats and after loading saved settings.
 - `Enemy.takeDamage()` and `Brick` apply `int(dmg * DamageValue.dmgMult)`; this audit's runtime migration concerns enemy damage, while Brick damage must be checked separately before any shared helper is applied to it.
 
-The port currently has the five constants only in `combatDamage.ts`. `GameSettingsState` has no `attackStrength` field, `DEFAULT_SETTINGS` has no Normal default for it, and the port settings menu/persistence has no corresponding control. Thus this is a confirmed parity omission, not an unresolved source behavior.
+The port currently has the five constants only in `combatdamage.ts`. `GameSettingsState` has no `attackStrength` field, `DEFAULT_SETTINGS` has no Normal default for it, and the port settings menu/persistence has no corresponding control. Thus this is a confirmed parity omission, not an unresolved source behavior.
 
 Required port work:
 - add a typed persisted `attackStrength` setting with default `normal`;
@@ -122,7 +122,7 @@ The existing source catalog and numeric comparisons are in `combat-attack-damage
 
 ## Evidence inspected
 
-- Port: `src/engine/combatDamage.ts`, `src/engine/combat.ts`, `src/engine/enemies.ts`, `src/engine/levels.ts`, `src/types.ts`, `src/__tests__/combatDamage.test.ts`.
+- Port: `src/engine/combatdamage.ts`, `src/engine/combat.ts`, `src/engine/enemies.ts`, `src/engine/levels.ts`, `src/types.ts`, `src/__tests__/combatdamage.test.ts`.
 - Original: `src/com/smbc/enums/AttackStrength.as`, `src/com/smbc/data/GameSettings.as`, `src/com/smbc/data/DamageValue.as`, `src/com/smbc/data/HealthValue.as`, `src/com/smbc/managers/StatManager.as`, `src/com/smbc/messageBoxes/DifficultySettingsMenu.as`, `src/com/smbc/enemies/Enemy.as`, `src/com/smbc/enemies/KoopaGreen.as`, `src/com/smbc/enemies/Crab.as`, `src/com/smbc/enemies/Bowser.as`, `src/com/smbc/characters/Link.as`, and source projectile/character classes referenced by the existing attack audit.
 
 ## Verification

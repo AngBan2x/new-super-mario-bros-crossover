@@ -5271,6 +5271,24 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(brick.hitCount).toBe(200);
   });
 
+  it('changes Holy Water attack identity from bottle to flame on ground impact', () => {
+    const state = createTestState('simon');
+    state.tiles[5][6] = makeTile('ground');
+    const projectile: ProjectileEntity = {
+      id: 'holy-water-phase-transition', owner: 'player', kind: 'holy_water',
+      attackId: 'simon_holy_water', x: 208, y: 150, vx: 0, vy: 400,
+      width: 16, height: 12, damage: 2, facing: 1, age: 0, maxAge: 2,
+      bounces: 0, gravityScale: 0.7, properties: ['fire', 'pierce_armor'],
+    };
+    state.projectiles.push(projectile);
+
+    updateProjectiles(state, 1 / 60);
+
+    expect(projectile.attackId).toBe('simon_holy_water_flame');
+    expect(projectile.vx).toBe(0);
+    expect(projectile.vy).toBe(0);
+  });
+
   it.each(['mario_fireball', 'holy_water'] as const)('%s ignores visible and invisible Brick blocks', kind => {
     const state = createTestState('mario');
     const visibleBlock = makeTile('qblock', { item: 'Mushroom', coinsLeft: 1 });

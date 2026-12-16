@@ -39,7 +39,8 @@ This matrix joins the source constants in DamageValue.as with the numeric damage
 | simon_dagger | 300 | 3 | 2 | Mismatch |
 | simon_axe | 350 | 3.5 | 3 | Mismatch |
 | simon_cross | 300 | 3 | 2 | Mismatch |
-| simon_holy_water | bottle 50; flame 200 | 0.5; 2 | 2 before and after flame transition | Bottle mismatch |
+| simon_holy_water | bottle 50 | 0.5 | 2 before ground conversion | Bottle mismatch |
+| simon_holy_water_flame | flame 200 | 2 | 2 after ground conversion | Numeric match |
 | ryu_slash | 400 | 4 | 3 | Mismatch |
 | ryu_jump_slash | 800 | 8 | 3 | Mismatch |
 | ryu_shuriken | 300 | 3 | 2 | Mismatch |
@@ -63,12 +64,12 @@ These have source damage constants but no current equivalent port producer, so t
 
 ## Dynamic source selection that the catalog must preserve
 
-- Link sword: source skin IDs for Zelda variants are 7, 15, and 17; those skins use 150/225/350 instead of 200/275/400. The port's CharacterMeta skin numbers are compacted/reordered, so do not compare the port's skinNum directly to the original constants. CharacterSkinDef.sourceSkinNum now records the explicit curated-port-to-AS3 mapping, including Link's Zelda variants.
+- Link sword: source skin IDs for Zelda variants are 7, 15, and 17; those skins use 150/225/350 instead of 200/275/400. The port now uses resolveSourceSkinNum to map curated Link menu values to original BMD indices for both sprite sheets and palette rows. The same mapping feeds Zelda sword damage variants 7/15/17 without changing persisted menu values.
 - Link sword level: original level 1/2/3 follows base, Mushroom, and Magic Sword state.
 - Simon whip: source setWhipLevel selects short whip 200, morning star 275, or flame whip 400. The current port's pickup handling sets whipLevel3 for both Mushroom and Fire Flower, so its level-2 state is not represented faithfully.
 - Ryu: original Ryu.as selects sword 400 or jump slash 800. The port now preserves the identity distinction, but both current numeric damage values are still 3.
 - Mega Man/Bass charge: source normal weak/full charge are 200/300. The current port only emits its full-charge projectile; the existing legacy fire-charge constants are not treated as active normal charge behavior.
-- Pharaoh Shot: source projectile changes damage at small/medium/big charge stages (150/200/400); current port has no charge-stage lifecycle.
+- Pharaoh Shot: source projectile changes damage at small/medium/big charge stages (150/200/400); current port has no charge-stage lifecycle, so the typed catalog deliberately returns unresolved instead of guessing a stage.
 - Mario/Luigi HammerWeapon and Samus Screw Attack use effectively unbounded source damage (int.MAX_VALUE / 4). They require an explicit instant-defeat policy, not an arbitrary finite value in the catalog.
 
 ## Migration rules
@@ -83,9 +84,9 @@ These have source damage constants but no current equivalent port producer, so t
 ## Evidence inspected
 
 - Original: src/com/smbc/data/DamageValue.as; Link.as; Simon.as; Ryu.as; MegaManProjectile.as; HammerWeapon.as; SamusShot.as; SophiaBullet.as; BillBullet.as.
-- Port: src/engine/combat.ts; src/engine/enemies.ts; src/engine/combatDamage.ts; src/data/catalog.ts; src/types.ts.
+- Port: src/engine/combat.ts; src/engine/enemies.ts; src/engine/combatdamage.ts; src/data/catalog.ts; src/types.ts.
 - Related audits: combat-attack-damage-source-audit-2026-12-15.md, combat-migration-dependency-audit-2026-12-15.md, and typed-attack-identity-coverage-audit-2026-12-16.md.
 
 ## Verification boundary
 
-Documentation only. No attack damage, enemy HP, hitbox, collision, or AttackStrength runtime behavior changed. Manual original-vs-port comparisons remain required.
+The typed descriptor catalog is implemented and unit-tested, including explicit unresolved results for missing source-equivalent variants, but is not wired into damageEnemy() yet. No attack damage, enemy HP, hitbox, collision, or AttackStrength runtime behavior changed by the catalog. The Holy Water bottle-to-flame transition now changes attack identity only. Manual original-vs-port comparisons remain required.

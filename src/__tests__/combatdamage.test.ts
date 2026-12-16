@@ -3,7 +3,7 @@ import {
   ATTACK_STRENGTH_MULTIPLIERS,
   normalizeSourceDamage,
   SOURCE_COMBAT_UNITS_PER_PORT_UNIT,
-} from '../engine/combatDamage';
+} from '../engine/combatdamage';
 
 describe('source combat damage normalization', () => {
   it('uses 100 original source units per port damage unit', () => {

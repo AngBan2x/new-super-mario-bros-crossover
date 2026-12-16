@@ -4,7 +4,7 @@
  */
 
 import { CharacterId } from '../types';
-import { CHAR_META } from '../data/catalog';
+import { CHAR_META, resolveSourceSkinNum } from '../data/catalog';
 import type { OriginalMusicCatalog } from '../utils/music/musicCatalog';
 
 export interface SpriteLayer {
@@ -603,7 +603,8 @@ class AssetRegistry {
     const themeBlockWidth = TYPE_WIDTH + TYPE_COL_WIDTH + THEME_BORDER * 2;
     const numCols = Math.max(1, Math.round(table.width / themeBlockWidth));
     const numRows = Math.max(1, Math.round(table.height / 100));
-    const safeRow = Math.max(0, Math.min(numRows - 1, skinNum));
+    const sourceSkinNum = resolveSourceSkinNum(charId, skinNum);
+    const safeRow = Math.max(0, Math.min(numRows - 1, sourceSkinNum));
     const safeCol = Math.max(0, Math.min(numCols - 1, variantCol));
 
     const getX = (col: number) => (col === 0 ? 1 : col * themeBlockWidth + 1) + 1;
@@ -666,11 +667,12 @@ class AssetRegistry {
 
     // Character sheets
     const meta = CHAR_META[charId];
+    const sourceSkinNum = resolveSourceSkinNum(charId, skinNum);
     if (category === 'mario' && (charId === 'mario' || charId === 'luigi')) {
-      return bmd[`${meta.bmdPrefix}${pad3(skinNum)}`] || bmd[`${meta.bmdPrefix}000`];
+      return bmd[`${meta.bmdPrefix}${pad3(sourceSkinNum)}`] || bmd[`${meta.bmdPrefix}000`];
     }
     if (category === 'megaman' && (charId === 'megaman' || charId === 'bass')) {
-      return bmd[`${meta.bmdPrefix}${pad3(skinNum)}`] || bmd[`${meta.bmdPrefix}000`];
+      return bmd[`${meta.bmdPrefix}${pad3(sourceSkinNum)}`] || bmd[`${meta.bmdPrefix}000`];
     }
     const prefixMap: Record<string, string> = {
       samus: 'Samus',
@@ -681,7 +683,7 @@ class AssetRegistry {
       bill: 'Bill',
     };
     if (prefixMap[category]) {
-      return bmd[`${prefixMap[category]}${pad3(skinNum)}`] || bmd[`${prefixMap[category]}000`];
+      return bmd[`${prefixMap[category]}${pad3(sourceSkinNum)}`] || bmd[`${prefixMap[category]}000`];
     }
     return this.assetsManifest?.spritesheetsByCid[String(defaultCid)]?.url;
   }

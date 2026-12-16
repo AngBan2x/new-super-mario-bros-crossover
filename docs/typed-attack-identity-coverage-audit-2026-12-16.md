@@ -15,7 +15,7 @@ This audit covers identity propagation, not combat-value parity. Damage values r
 | Mega Man | megaman_buster, megaman_charge_shot, megaman_metal_blade, megaman_pharaoh_shot, megaman_flame_blast, megaman_hard_knuckle, megaman_screw_crusher, megaman_water_shield |
 | Bass | bass_buster; shared implemented Mega Man-family secondary producers are tagged only when their subweapon matches |
 | Samus | samus_screw_attack, samus_missile, samus_morph_bomb, samus_beam, samus_ice_beam, samus_wave_beam |
-| Simon | simon_whip, simon_dagger, simon_axe, simon_cross, simon_holy_water |
+| Simon | simon_whip, simon_dagger, simon_axe, simon_cross, simon_holy_water (bottle), simon_holy_water_flame |
 | Bill | bill_normal_shot, bill_machine_gun, bill_spread, bill_laser, bill_flare |
 | Ryu | ryu_slash, ryu_jump_slash, ryu_shuriken, ryu_windmill_shuriken, ryu_fire_wheel |
 | Sophia | sophia_normal_shot, sophia_hyper_shot, sophia_crusher_shot, sophia_triple_missile, sophia_homing_missile |
@@ -44,7 +44,7 @@ The current shared Mega Man/Bass producer only assigns a Mega Man secondary iden
 
 ## Damage migration remains blocked
 
-Identity coverage is a prerequisite, not permission to migrate damage independently. The following source differences still need to be represented in a single coordinated change. Link's curated skin entries now carry their original AS3 skin indices in CharacterSkinDef.sourceSkinNum, so the Zelda damage variants can be resolved without comparing compacted port indices directly:
+Identity coverage is a prerequisite, not permission to migrate damage independently. The following source differences still need to be represented in a single coordinated change. Link's curated menu skin values now map explicitly to original AS3 BMD indices through CharacterSkinDef.sourceSkinNum. The shared resolveSourceSkinNum helper is used by both asset loading (sprite and palette rows) and the source damage catalog, while persisted menu values remain unchanged:
 
 - Dynamic source damage: Link sword levels and Zelda-skin variant; Simon whip tiers; Ryu jump slash; Mega Man Pharaoh Shot charge sizes; player/upgrade-specific Bowser HP.
 - Source integer truncation after AttackStrength multiplication, before conversion from source units.
@@ -53,7 +53,7 @@ Identity coverage is a prerequisite, not permission to migrate damage independen
 - Hit lifecycle: repeated hits, per-target suppression, Ryu windmill delay, Bill projectile cleanup, armor/pierce, status effects and melee hit windows.
 - Brick damage is a separate source path and must not inherit enemy damage migration accidentally.
 
-The next implementation unit should define a typed attack-damage descriptor/catalog that maps identity plus dynamic character/upgrade/skin context to source damage and special policy. Only after that mapping and the enemy health profile can be tested together should runtime enemy damage be switched to source units.
+A typed attack-damage descriptor/catalog now resolves implemented identities using Link source-skin mapping, Link sword upgrades, Simon power tier, and attack phases. It returns finite source damage, instant-defeat, control-only, or unresolved when the port lacks a source-equivalent variant. It is covered by table-driven unit tests but intentionally remains disconnected from damageEnemy(). The next implementation unit is the coordinated enemy health profile and damageEnemy integration, including all thresholds and exception policies.
 
 ## Evidence
 

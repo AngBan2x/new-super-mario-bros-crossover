@@ -86,8 +86,10 @@ export type SubWeaponId =
   | 'crusher_beam';
 
 export interface CharacterSkinDef {
-  /** Original AS3 skin index when this curated port entry maps to one. */
+  /** Original AS3 BMD skin index when the curated menu entry is reindexed. */
   sourceSkinNum?: number;
+  /** Original AS3 skin index when this curated port entry maps to one. */
+
   skinNum: number;
   name: string;
   sourceGame: string;
@@ -729,6 +731,7 @@ export type AttackId =
   | 'simon_axe'
   | 'simon_cross'
   | 'simon_holy_water'
+  | 'simon_holy_water_flame'
   | 'ryu_slash'
   | 'ryu_jump_slash'
   | 'ryu_shuriken'

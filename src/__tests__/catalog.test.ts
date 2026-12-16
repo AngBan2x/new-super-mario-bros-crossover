@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHAR_META, CHAR_ORDER, MAP_SKIN_SETS, resolveAreaTheme } from '../data/catalog';
+import { CHAR_META, CHAR_ORDER, MAP_SKIN_SETS, resolveAreaTheme, resolveSourceSkinNum } from '../data/catalog';
 
 describe('catalog & theme resolution', () => {
   it('registers all 10 playable SMBC heroes in order', () => {
@@ -10,14 +10,15 @@ describe('catalog & theme resolution', () => {
     }
   });
 
-  it('maps curated Link skins to their original AS3 skin indices', () => {
-    const sourceSkins = CHAR_META.link.defaultSkins.map(skin => [skin.skinNum, skin.sourceSkinNum]);
-    expect(sourceSkins).toEqual([
+  it('maps curated Link menu skins to original AS3 BMD indices without changing saved menu values', () => {
+    expect(CHAR_META.link.defaultSkins.map(skin => [skin.skinNum, skin.sourceSkinNum])).toEqual([
       [0, 0], [1, 15], [2, 2], [3, 1], [4, 7],
       [5, 17], [6, 9], [7, 8], [8, 3], [9, 11],
     ]);
-    expect(CHAR_META.link.defaultSkins.filter(skin => [7, 15, 17].includes(skin.sourceSkinNum ?? -1)))
-      .toHaveLength(3);
+    expect(resolveSourceSkinNum('link', 1)).toBe(15);
+    expect(resolveSourceSkinNum('link', 4)).toBe(7);
+    expect(resolveSourceSkinNum('link', 5)).toBe(17);
+    expect(resolveSourceSkinNum('mario', 1)).toBe(1);
   });
 
   it('exposes all 17 AS3 map skin sets', () => {

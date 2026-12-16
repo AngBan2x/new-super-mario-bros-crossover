@@ -453,6 +453,11 @@ export const CHAR_META: Record<CharacterId, CharacterMeta> = {
   },
 };
 
+/** Maps a curated menu skin value to its original AS3 BMD index. */
+export function resolveSourceSkinNum(charId: CharacterId, skinNum: number): number {
+  return CHAR_META[charId].defaultSkins.find(skin => skin.skinNum === skinNum)?.sourceSkinNum ?? skinNum;
+}
+
 export const SUBWEAPON_LABELS: Record<SubWeaponId, string> = {
   none: 'Standard',
   fire_flower: 'Fireballs',

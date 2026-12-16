@@ -2,7 +2,7 @@
 
 ## Delivered
 
-Added `src/engine/combatDamage.ts` with:
+Added `src/engine/combatdamage.ts` with:
 
 - `SOURCE_COMBAT_UNITS_PER_PORT_UNIT = 100`.
 - The five source `AttackStrength.as` multipliers (0.66, 0.75, 1, 1.75, 3).
@@ -19,7 +19,7 @@ No original AS3 files under `src/com/` were changed.
 
 ## Verification on working tree
 
-- `bun run test -- src/__tests__/combatDamage.test.ts`: 5/5 passed.
+- `bun run test -- src/__tests__/combatdamage.test.ts`: 5/5 passed.
 - `bun run lint`: passed after correcting Windows filename casing.
 - `bun run test`: 620/620 passed across 21 files.
 - `bun run build`: passed.
