@@ -57,7 +57,7 @@ The generic `Projectile.as` collision confirmation path distinguishes `PR_PASSTH
 - Focused Vitest after the timing/animation work: 352 tests passed across `physicsCollision.test.ts` and `attackdamagecatalog.test.ts`.
 - Latest full validation: `bun run lint` passed; Vitest passed 719/719 across 24 files; `bun run build` passed (605.03 kB main JS chunk, existing >500 kB warning); `git diff --check` passed.
 - Latest local Playwright smoke suite passed 4/4: Attack Strength persistence, application boot, Mario run launch and Mega Man primary-weapon input.
-- GitHub Actions run [#49816070537](https://github.com/AngBan2x/new-super-mario-bros-crossover/actions/runs/49816070537) for `8825322` completed successfully, including tests, type-check, build and browser smoke tests. The current timing/animation changes are being prepared for their own CI run.
+- GitHub Actions run [#49816070537](https://github.com/AngBan2x/new-super-mario-bros-crossover/actions/runs/49816070537) for `8825322` passed. The timing/animation implementation in `93e7e7e` also passed [CI run #49817808107](https://github.com/AngBan2x/new-super-mario-bros-crossover/actions/runs/49817808107), including tests, type-check, build and browser smoke tests.
 
 ## Source files inspected
 
