@@ -645,7 +645,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
               en.state = 'shell';
               en.vx = 0;
               en.height = dim.shellHeight ?? 26;
-              en.stateTimer = 6.0;
+              en.stateTimer = 4.95; // 3800 + 900 + 250ms original Koopa shell timers.
             } else if (
               en.kind === 'bullet_bill' ||
               en.kind === 'hammer_bro' ||

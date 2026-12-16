@@ -2208,6 +2208,22 @@ describe('SWF hRect hitboxes & collision physics', () => {
     }
   });
 
+  it('uses the original 4.95-second Koopa shell recovery after a stomp', () => {
+    const state = createTestState('mario', 20, 15, 0);
+    const koopa = makeEnemy('koopa_green', 10 * TILE_SIZE, 14 * TILE_SIZE);
+    state.enemies.push(koopa);
+    state.player.x = koopa.x;
+    state.player.y = koopa.y - koopa.height + 10;
+    state.player.vy = 180;
+    state.player.onGround = false;
+
+    updateEnemiesAndHazards(state, 0);
+
+    expect(koopa.state).toBe('shell');
+    expect(koopa.stateTimer).toBeCloseTo(4.95);
+    expect(koopa.height).toBe(getEnemyDimensions('koopa_green').shellHeight);
+  });
+
   it('does not allow stomping Fly, whose original stompable flag is false', () => {
     const state = createTestState('mario', 20, 15, 0);
     const fly = makeEnemy('fly', 10 * TILE_SIZE, 14 * TILE_SIZE);

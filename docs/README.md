@@ -37,6 +37,7 @@ This folder tracks the design, ActionScript 3 parity audits, bug root causes, an
 28. **[Combat Damage Normalization Implementation — 2026-12-15](./combat-damage-normalization-implementation-2026-12-15.md)** — Adds and tests the source-damage conversion primitive while explicitly deferring runtime health/damage migration until it can be performed atomically.
 29. **[Enemy Health Source Matrix — 2026-12-15](./enemy-health-source-matrix-2026-12-15.md)** — Maps original AS3 health by enemy kind, Bowser variant, Koopa thresholds, Crab angry-state behavior and unresolved source cases.
 30. **[Combat Attack Damage Source Audit — 2026-12-15](./combat-attack-damage-source-audit-2026-12-15.md)** — Maps original DamageValue constants to implemented attack families, identifies current Link/Simon/Ryu/Samus mismatches, and records Koopa's exact health thresholds and shell timer sequence.
+31. **[Koopa Shell Recovery Parity — 2026-12-15](./koopa-shell-recovery-parity-2026-12-15.md)** — Aligns stomped Koopa recovery to the source 4,950 ms total and records the remaining staged animation/score and damage-threshold gaps.
 
 ## Mandatory engineering rules
 
