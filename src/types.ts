@@ -691,6 +691,9 @@ export interface LavaFireBallEntity {
 /** Stable source-attack identity, separate from presentation/projectile kind. */
 export type AttackId =
   | 'mario_fireball'
+  | 'megaman_buster'
+  | 'bass_buster'
+  | 'megaman_charge_shot'
   | 'samus_screw_attack'
   | 'samus_missile'
   | 'samus_morph_bomb'
