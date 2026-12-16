@@ -63,7 +63,7 @@ These have source damage constants but no current equivalent port producer, so t
 
 ## Dynamic source selection that the catalog must preserve
 
-- Link sword: source skin IDs for Zelda variants are 7, 15, and 17; those skins use 150/225/350 instead of 200/275/400. The port's CharacterMeta skin numbers are compacted/reordered, so do not compare the port's skinNum directly to the original constants. An explicit port-skin-to-source-skin mapping must be established first.
+- Link sword: source skin IDs for Zelda variants are 7, 15, and 17; those skins use 150/225/350 instead of 200/275/400. The port's CharacterMeta skin numbers are compacted/reordered, so do not compare the port's skinNum directly to the original constants. CharacterSkinDef.sourceSkinNum now records the explicit curated-port-to-AS3 mapping, including Link's Zelda variants.
 - Link sword level: original level 1/2/3 follows base, Mushroom, and Magic Sword state.
 - Simon whip: source setWhipLevel selects short whip 200, morning star 275, or flame whip 400. The current port's pickup handling sets whipLevel3 for both Mushroom and Fire Flower, so its level-2 state is not represented faithfully.
 - Ryu: original Ryu.as selects sword 400 or jump slash 800. The port now preserves the identity distinction, but both current numeric damage values are still 3.

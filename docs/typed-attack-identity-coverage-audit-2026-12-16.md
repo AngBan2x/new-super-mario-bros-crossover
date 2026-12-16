@@ -44,7 +44,7 @@ The current shared Mega Man/Bass producer only assigns a Mega Man secondary iden
 
 ## Damage migration remains blocked
 
-Identity coverage is a prerequisite, not permission to migrate damage independently. The following source differences still need to be represented in a single coordinated change:
+Identity coverage is a prerequisite, not permission to migrate damage independently. The following source differences still need to be represented in a single coordinated change. Link's curated skin entries now carry their original AS3 skin indices in CharacterSkinDef.sourceSkinNum, so the Zelda damage variants can be resolved without comparing compacted port indices directly:
 
 - Dynamic source damage: Link sword levels and Zelda-skin variant; Simon whip tiers; Ryu jump slash; Mega Man Pharaoh Shot charge sizes; player/upgrade-specific Bowser HP.
 - Source integer truncation after AttackStrength multiplication, before conversion from source units.

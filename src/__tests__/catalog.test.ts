@@ -10,6 +10,16 @@ describe('catalog & theme resolution', () => {
     }
   });
 
+  it('maps curated Link skins to their original AS3 skin indices', () => {
+    const sourceSkins = CHAR_META.link.defaultSkins.map(skin => [skin.skinNum, skin.sourceSkinNum]);
+    expect(sourceSkins).toEqual([
+      [0, 0], [1, 15], [2, 2], [3, 1], [4, 7],
+      [5, 17], [6, 9], [7, 8], [8, 3], [9, 11],
+    ]);
+    expect(CHAR_META.link.defaultSkins.filter(skin => [7, 15, 17].includes(skin.sourceSkinNum ?? -1)))
+      .toHaveLength(3);
+  });
+
   it('exposes all 17 AS3 map skin sets', () => {
     expect(MAP_SKIN_SETS).toHaveLength(17);
   });

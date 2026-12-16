@@ -86,6 +86,8 @@ export type SubWeaponId =
   | 'crusher_beam';
 
 export interface CharacterSkinDef {
+  /** Original AS3 skin index when this curated port entry maps to one. */
+  sourceSkinNum?: number;
   skinNum: number;
   name: string;
   sourceGame: string;
