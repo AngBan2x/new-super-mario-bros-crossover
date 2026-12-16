@@ -780,6 +780,24 @@ export function handlePlayerCombat(
   const p = state.player;
   if (p.dead || p.goalState || p.pipeState) return;
 
+  if (p.type === 'megaman' || p.type === 'bass') {
+    if (p.slideTimer <= 0) {
+      p.chargeKickSlideStarted = false;
+      p.chargeKickActive = false;
+      p.chargeKickElapsed = 0;
+      p.chargeKickHitIds = [];
+    } else if (!p.chargeKickSlideStarted) {
+      p.chargeKickSlideStarted = true;
+      p.chargeKickElapsed = 0;
+      p.chargeKickHitIds = [];
+      p.chargeKickActive = p.subWeapon === 'charge_kick' && (
+        state.activeCheats?.infiniteAmmo === true || spendMegaManWeaponEnergy(p, 'charge_kick', 4)
+      );
+    } else if (p.chargeKickActive) {
+      p.chargeKickElapsed = (p.chargeKickElapsed ?? 0) + dt;
+    }
+  }
+
   if (p.type === 'ryu' && p.ryuFireDragonBallTimer !== undefined) {
     p.ryuFireDragonBallTimer = Math.max(0, p.ryuFireDragonBallTimer - dt);
     if (p.ryuFireDragonBallShotPending && p.ryuFireDragonBallTimer <= 0.225) {
@@ -837,7 +855,7 @@ export function handlePlayerCombat(
   }
 
   // Mega Man/Bass select a primary weapon: Attack fires it; Run remains movement.
-  if ((p.type === 'megaman' || p.type === 'bass') && getMegaManEnergyKey(p.subWeapon) && pressedAttack) {
+  if ((p.type === 'megaman' || p.type === 'bass') && p.subWeapon !== 'charge_kick' && getMegaManEnergyKey(p.subWeapon) && pressedAttack) {
     if (p.attackCooldown <= 0) {
       p.attackCooldown = 0.22;
       fireSubWeapon(state, input);
@@ -2306,6 +2324,16 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
     }
+    case 'UPG_chargeKick':
+      if (p.type === 'megaman' || p.type === 'bass') {
+        addUpgrade(p, 'UPG_chargeKick');
+        unlockWeapon(p, 'charge_kick');
+        if (p.subWeapon === 'none') p.subWeapon = 'charge_kick';
+        p.megaManPrimaryEnergyWeapon = getMegaManEnergyKey(p.subWeapon);
+      }
+      // No matching Mega Man Charge Kick sound payload exists in the supplied SFX build.
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+      break;
     case 'UPG_fireDragonBall':
       if (p.type === 'ryu') {
         addUpgrade(p, 'UPG_fireDragonBall');

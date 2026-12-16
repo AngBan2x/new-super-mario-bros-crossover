@@ -468,6 +468,7 @@ export const SUBWEAPON_LABELS: Record<SubWeaponId, string> = {
   bow: 'Bow & Arrow',
   metal_blade: 'Metal Blade',
   pharaoh_shot: 'Pharaoh Shot',
+  charge_kick: 'Charge Kick',
   flame_blast: 'Flame Blast',
   screw_crusher: 'Screw Crusher',
   water_shield: 'Water Shield',

@@ -1304,6 +1304,76 @@ describe('SWF hRect hitboxes & collision physics', () => {
     });
   });
 
+  describe('Mega Man/Bass Charge Kick', () => {
+    it.each(['megaman', 'bass'] as const)('%s unlocks Charge Kick from its source upgrade pickup', character => {
+      const state = createTestState(character);
+      applyPickupToHero(state, 'UPG_chargeKick');
+      expect(state.player.upgrades).toContain('UPG_chargeKick');
+      expect(state.player.unlockedWeapons).toContain('charge_kick');
+      expect(state.player.subWeapon).toBe('charge_kick');
+    });
+
+    it.each(['megaman', 'bass'] as const)('%s activates the source Charge Kick on slide for 4 energy', character => {
+      const state = createTestState(character);
+      state.player.subWeapon = 'charge_kick';
+      state.player.megaManWeaponEnergy.chargeKick = 8;
+      state.player.slideTimer = 0.5;
+
+      handlePlayerCombat(state, emptyInput(), emptyInput(), 1 / 60);
+
+      expect(state.player).toMatchObject({ chargeKickSlideStarted: true, chargeKickActive: true });
+      expect(state.player.megaManWeaponEnergy.chargeKick).toBe(4);
+    });
+
+    it('does not activate or spend energy when the selected weapon is unaffordable', () => {
+      const state = createTestState('megaman');
+      state.player.subWeapon = 'charge_kick';
+      state.player.megaManWeaponEnergy.chargeKick = 0;
+      state.player.slideTimer = 0.5;
+
+      handlePlayerCombat(state, emptyInput(), emptyInput(), 1 / 60);
+
+      expect(state.player.chargeKickActive).toBe(false);
+      expect(state.player.megaManWeaponEnergy.chargeKick).toBe(0);
+    });
+
+    it('damages an overlapping enemy once and protects the sliding player from contact damage', () => {
+      const state = createTestState('megaman');
+      const enemy = makeEnemy('goomba', state.player.x, state.player.y);
+      enemy.hp = 10;
+      enemy.maxHp = 10;
+      enemy.vx = 0;
+      enemy.gravityAffected = false;
+      state.enemies.push(enemy);
+      state.player.subWeapon = 'charge_kick';
+      state.player.megaManWeaponEnergy.chargeKick = 8;
+      state.player.slideTimer = 0.5;
+
+      handlePlayerCombat(state, emptyInput(), emptyInput(), 1 / 60);
+      updateEnemiesAndHazards(state, 1 / 60);
+      expect(enemy.hp).toBeCloseTo(6.5);
+      expect(state.player.invulnTimer).toBe(0);
+
+      updateEnemiesAndHazards(state, 1 / 60);
+      expect(enemy.hp).toBeCloseTo(6.5);
+      expect(state.player.invulnTimer).toBe(0);
+    });
+
+    it('clears the attack state when the slide ends', () => {
+      const state = createTestState('bass');
+      state.player.subWeapon = 'charge_kick';
+      state.player.megaManWeaponEnergy.chargeKick = 8;
+      state.player.slideTimer = 0.5;
+      handlePlayerCombat(state, emptyInput(), emptyInput(), 1 / 60);
+      state.player.slideTimer = 0;
+
+      handlePlayerCombat(state, emptyInput(), emptyInput(), 1 / 60);
+
+      expect(state.player.chargeKickActive).toBe(false);
+      expect(state.player.chargeKickSlideStarted).toBe(false);
+    });
+  });
+
   const advanceRyuFireDragonBallThrow = (state: ReturnType<typeof createTestState>) => {
     for (let frame = 0; frame < 3; frame++) {
       handlePlayerCombat(state, emptyInput(), emptyInput(), 1 / 60);

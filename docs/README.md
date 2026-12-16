@@ -119,3 +119,5 @@ At minimum:
 - **[Brick Projectile Damage — Attack Strength Integration — 2026-12-16](./brick-projectile-attack-strength-integration-2026-12-16.md)** — Applies the original Attack Strength multiplier and AS3 integer truncation at the shared projectile-to-Brick damage boundary, with regression coverage and explicit non-goals.
 
 - **[Ryu Fire Dragon Ball Runtime Implementation — 2026-12-16](./ryu-fire-dragon-ball-source-to-port-gap-2026-12-16.md)** — Adds the selectable upgrade, typed attack, source damage/ammo cost and defeat-only projectile pass-through; explicitly records remaining animation-frame, backward-climb, sprite-frame and audio parity gaps.
+
+- **[Mega Man / Bass Charge Kick Source-to-Port — 2026-12-16](./megaman-bass-charge-kick-source-to-port-2026-12-16.md)** — Source contract and first implementation slice for Charge Kick pickup, energy cost, slide damage/protection, 80 ms effect animation, audio gap and remaining secondary-slot/ground-object acceptance.

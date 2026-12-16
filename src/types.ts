@@ -55,6 +55,7 @@ export type SubWeaponId =
   // Mega Man / Bass
   | 'metal_blade'
   | 'pharaoh_shot'
+  | 'charge_kick'
   | 'flame_blast'
   | 'screw_crusher'
   | 'water_shield'
@@ -477,6 +478,12 @@ export interface HeroEntity {
   chargeTimer: number;
   dashTimer: number;
   slideTimer: number;
+  /** MegaManBase.slide(): one Charge Kick attempt per slide, if equipped and funded. */
+  chargeKickSlideStarted?: boolean;
+  chargeKickActive?: boolean;
+  chargeKickElapsed?: number;
+  /** Enemies hit during the previous frame, matching Character.hitIsAllowed(). */
+  chargeKickHitIds?: string[];
   hoverFuel: number;
   maxHoverFuel: number;
   sophiaHovering: boolean;
@@ -717,6 +724,7 @@ export type AttackId =
   | 'megaman_charge_shot'
   | 'megaman_metal_blade'
   | 'megaman_pharaoh_shot'
+  | 'megaman_charge_kick'
   | 'megaman_flame_blast'
   | 'megaman_hard_knuckle'
   | 'megaman_screw_crusher'

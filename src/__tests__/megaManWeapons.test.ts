@@ -23,6 +23,14 @@ describe('Mega Man / Bass primary weapon selection', () => {
     expect(cycleMegaManPrimaryWeapon(player)).toBe('none');
   });
 
+  it('places Charge Kick after Pharaoh Shot and resolves its original HUD icon', () => {
+    const player = createHeroEntity('megaman', 0, 0, 0);
+    player.unlockedWeapons = ['pharaoh_shot', 'charge_kick'];
+    expect(getMegaManSelectableWeapons(player)).toEqual(['none', 'pharaoh_shot', 'charge_kick']);
+    expect(cycleMegaManPrimaryWeapon(player)).toBe('charge_kick');
+    expect(getMegaManWeaponIconFrame('charge_kick')).toBe('chargeKick');
+  });
+
   it('keeps Rush Coil unavailable to Bass and excludes weapons without ported behavior', () => {
     const bass = createHeroEntity('bass', 0, 0, 0);
     bass.unlockedWeapons = [

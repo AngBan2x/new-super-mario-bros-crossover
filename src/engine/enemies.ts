@@ -242,6 +242,8 @@ function awardStompScore(state: GameState, enemy: EnemyEntity): number {
 
 export function updateEnemiesAndHazards(state: GameState, dt: number): void {
   const p = state.player;
+  const previousChargeKickHitIds = new Set(p.chargeKickHitIds ?? []);
+  const currentChargeKickHitIds: string[] = [];
   p.stompedEnemyThisFrame = false;
   const frozenAll = state.stopwatchTimer > 0;
   if (state.stopwatchTimer > 0) {
@@ -632,6 +634,16 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
           continue;
         }
 
+        // Mega Man/Bass Charge Kick: MegaManBase.hitEnemy() routes active attack slides
+        // through landAttack(), bypassing ordinary player-contact damage.
+        if (p.chargeKickActive && p.slideTimer > 0 && !p.starTimer) {
+          currentChargeKickHitIds.push(en.id);
+          if (!previousChargeKickHitIds.has(en.id)) {
+            damageEnemy(state, en, 3.5, [], p.x, 'other', undefined, 'megaman_charge_kick');
+          }
+          continue;
+        }
+
         // Stopped Koopa/Beetle shell kick
         if (en.state === 'shell') {
           const kickDir = p.x < en.x ? 1 : -1;
@@ -739,6 +751,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
       }
     }
   }
+  p.chargeKickHitIds = currentChargeKickHitIds;
 }
 
 /** Mirrors Fly.as updateStats()/jumpTimerHandler()/jump() movement decisions. */

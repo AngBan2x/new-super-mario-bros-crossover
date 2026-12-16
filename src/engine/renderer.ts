@@ -999,6 +999,17 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
       ctx.arc(p.x, p.y - p.height / 2, 22, 0, Math.PI * 2);
       ctx.stroke();
     }
+    if (p.chargeKickActive && p.slideTimer > 0) {
+      const chargeKickFrame = 9 + (Math.floor((p.chargeKickElapsed ?? 0) / 0.08) % 3);
+      assets.drawClipFrame(
+        ctx,
+        'MegaManSimpleGraphics',
+        chargeKickFrame,
+        p.x + 16 * p.facing,
+        p.y - p.height / 2,
+        { ...env, facing: p.facing },
+      );
+    }
   } else if (p.type === 'samus') {
     let label = 'stand';
     const upAim = p.aimY < 0;

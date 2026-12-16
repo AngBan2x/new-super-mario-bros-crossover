@@ -6,6 +6,7 @@ export const MEGAMAN_ENERGY_PER_TICK = 4;
 const WEAPON_KEYS: Partial<Record<SubWeaponId, MegaManWeaponEnergyKey>> = {
   metal_blade: 'metalBlade',
   pharaoh_shot: 'pharaohShot',
+  charge_kick: 'chargeKick',
   flame_blast: 'flameBlast',
   hard_knuckle: 'hardKnuckle',
   screw_crusher: 'screwCrusher',
