@@ -69,7 +69,7 @@ These have source damage constants but no current equivalent port producer, so t
 - Simon whip: source setWhipLevel selects short whip 200, morning star 275, or flame whip 400. The current port's pickup handling sets whipLevel3 for both Mushroom and Fire Flower, so its level-2 state is not represented faithfully.
 - Ryu: original Ryu.as selects sword 400 or jump slash 800. The port now preserves the identity distinction, but both current numeric damage values are still 3.
 - Mega Man/Bass charge: source normal weak/full charge are 200/300. The current port only emits its full-charge projectile; the existing legacy fire-charge constants are not treated as active normal charge behavior.
-- Pharaoh Shot: source projectile changes damage at small/medium/big charge stages (150/200/400); current port has no charge-stage lifecycle, so the typed catalog deliberately returns unresolved instead of guessing a stage.
+- Pharaoh Shot: the normal source producer creates the low/default shot (150); Pharaoh Balloon charge stages can create medium/big shots (200/400). The port currently emits only the low/default projectile and has no balloon charge/launch lifecycle; the catalog maps only the implemented low variant.
 - Mario/Luigi HammerWeapon and Samus Screw Attack use effectively unbounded source damage (int.MAX_VALUE / 4). They require an explicit instant-defeat policy, not an arbitrary finite value in the catalog.
 
 ## Migration rules
@@ -89,4 +89,4 @@ These have source damage constants but no current equivalent port producer, so t
 
 ## Verification boundary
 
-The typed descriptor catalog is implemented and unit-tested, including explicit unresolved results for missing source-equivalent variants, but is not wired into damageEnemy() yet. No attack damage, enemy HP, hitbox, collision, or AttackStrength runtime behavior changed by the catalog. The Holy Water bottle-to-flame transition now changes attack identity only. Manual original-vs-port comparisons remain required.
+The typed descriptor catalog is implemented and unit-tested for all currently emitted attack identities, but is not wired into damageEnemy() yet. Source-only attacks and unimplemented charge variants remain outside the runtime catalog. No attack damage, enemy HP, hitbox, collision, or AttackStrength runtime behavior changed by the catalog. The Holy Water bottle-to-flame transition now changes attack identity only. Manual original-vs-port comparisons remain required.

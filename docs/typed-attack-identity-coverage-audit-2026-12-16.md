@@ -46,14 +46,14 @@ The current shared Mega Man/Bass producer only assigns a Mega Man secondary iden
 
 Identity coverage is a prerequisite, not permission to migrate damage independently. The following source differences still need to be represented in a single coordinated change. Link's curated menu skin values now map explicitly to original AS3 BMD indices through CharacterSkinDef.sourceSkinNum. The shared resolveSourceSkinNum helper is used by both asset loading (sprite and palette rows) and the source damage catalog, while persisted menu values remain unchanged:
 
-- Dynamic source damage: Link sword levels and Zelda-skin variant; Simon whip tiers; Ryu jump slash; Mega Man Pharaoh Shot charge sizes; player/upgrade-specific Bowser HP.
+- Dynamic source damage: Link sword levels and Zelda-skin variant; Simon whip tiers; Ryu jump slash; Mega Man Pharaoh Balloon medium/full charge variants; player/upgrade-specific Bowser HP.
 - Source integer truncation after AttackStrength multiplication, before conversion from source units.
 - Complete enemy HP profiles and max HP, including Bowser character/configuration, flying/walking Koopa health, Crab fireball transition, and FireEnemy zero-HP/pierce semantics.
 - Direct-defeat and special policies: Screw Attack, HammerWeapon, shell/hammer interactions, Atom, and Link boomerang's stop/reverse behavior.
 - Hit lifecycle: repeated hits, per-target suppression, Ryu windmill delay, Bill projectile cleanup, armor/pierce, status effects and melee hit windows.
 - Brick damage is a separate source path and must not inherit enemy damage migration accidentally.
 
-A typed attack-damage descriptor/catalog now resolves implemented identities using Link source-skin mapping, Link sword upgrades, Simon power tier, and attack phases. It returns finite source damage, instant-defeat, control-only, or unresolved when the port lacks a source-equivalent variant. It is covered by table-driven unit tests but intentionally remains disconnected from damageEnemy(). The source enemy-health descriptor now covers all current EnemyKind values, Bowser player/configuration context, Koopa thresholds, Crab fireball transitions, and FireEnemy's zero-health special case. It is unit-tested but remains disconnected from makeEnemy(). The next implementation unit is coordinated runtime integration of both catalogs into enemy creation and damageEnemy(), including all thresholds and exception policies.
+A typed attack-damage descriptor/catalog now resolves implemented identities using Link source-skin mapping, Link sword upgrades, Simon power tier, and attack phases. It returns finite source damage, instant-defeat, or control-only policies for all currently emitted identities; source-only attacks and unimplemented charge variants are excluded until their producers exist. It is covered by table-driven unit tests but intentionally remains disconnected from damageEnemy(). The source enemy-health descriptor now covers all current EnemyKind values, Bowser player/configuration context, Koopa thresholds, Crab fireball transitions, and FireEnemy's zero-health special case. It is unit-tested but remains disconnected from makeEnemy(). The next implementation unit is coordinated runtime integration of both catalogs into enemy creation and damageEnemy(), including all thresholds and exception policies.
 
 ## Evidence
 

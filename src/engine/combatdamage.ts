@@ -51,8 +51,7 @@ export const SOURCE_INSTANT_DEFEAT_DAMAGE = Math.trunc(0x7fffffff / 4);
 export type AttackDamageDescriptor =
   | { attackId: AttackId; policy: 'finite'; sourceDamage: number; variant?: string }
   | { attackId: AttackId; policy: 'instantDefeat'; sourceDamage: number }
-  | { attackId: AttackId; policy: 'controlOnly'; sourceDamage: 0 }
-  | { attackId: AttackId; policy: 'unresolved'; reason: string };
+  | { attackId: AttackId; policy: 'controlOnly'; sourceDamage: 0 };
 
 export type AttackDamageContext = Pick<HeroEntity, 'skinNum' | 'powerTier' | 'upgrades'>;
 
@@ -116,11 +115,7 @@ export function resolveSourceAttackDamage(
     case 'megaman_metal_blade':
       return finiteDamage(attackId, 150);
     case 'megaman_pharaoh_shot':
-      return {
-        attackId,
-        policy: 'unresolved',
-        reason: 'Port does not model Pharaoh Shot small/medium/big charge stages (150/200/400)',
-      };
+      return finiteDamage(attackId, 150, 'low-charge-default');
     case 'megaman_flame_blast':
       return finiteDamage(attackId, 350);
     case 'megaman_hard_knuckle':

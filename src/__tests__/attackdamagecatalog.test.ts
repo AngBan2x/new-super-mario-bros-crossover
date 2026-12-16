@@ -82,14 +82,15 @@ describe('source attack damage catalog', () => {
     expect(finiteSourceDamage('simon_whip', context({ powerTier: 2 }))).toBe(400);
   });
 
-  it('resolves the ported Mega Man charge as full normal charge and leaves unmodeled charge variants unresolved', () => {
+  it('resolves Mega Man full charge and the default low Pharaoh Shot variant', () => {
     expect(resolveSourceAttackDamage('megaman_charge_shot', context())).toMatchObject({
       sourceDamage: 300,
       variant: 'full-normal-charge',
     });
     expect(resolveSourceAttackDamage('megaman_pharaoh_shot', context())).toMatchObject({
-      policy: 'unresolved',
-      reason: expect.stringContaining('charge stages'),
+      policy: 'finite',
+      sourceDamage: 150,
+      variant: 'low-charge-default',
     });
   });
 
