@@ -29,7 +29,7 @@ No gameplay behavior is changed by this document.
 - Typed projectile identities are forwarded for Sophia, Bill, and ordinary projectiles; bomb explosions also forward `pr.attackId`.
 - Typed melee identities are forwarded for Samus Screw Attack, Link sword, Simon whip, and Ryu slash/jump-slash.
 - Mario Hammer contact forwards `mario_hammer`.
-- The remaining direct `damageEnemy()` path without an attack identity is the explicit direct-defeat/explosive path around `combat.ts`'s enemy defeat handling; it should remain a deliberate non-catalog path, not infer an attack from projectile kind.
+- The remaining direct `damageEnemy()` path without an attack identity is Atom's source-style `killAllEnemiesOnScreen()` effect in `combat.ts`; it should remain a deliberate screen-clear path, not infer an attack from projectile kind.
 - Link boomerang is a control-only path and must never subtract HP.
 - Existing hit lifecycle, hit de-duplication, pierce resistance, freeze/fire properties, Sophia drop behavior, and death effects are handled around this shared dispatch and must remain intact.
 
