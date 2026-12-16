@@ -689,7 +689,12 @@ export interface LavaFireBallEntity {
 }
 
 /** Stable source-attack identity, separate from presentation/projectile kind. */
-export type AttackId = 'mario_fireball';
+export type AttackId =
+  | 'mario_fireball'
+  | 'samus_screw_attack'
+  | 'link_sword'
+  | 'simon_whip'
+  | 'ryu_slash';
 
 export interface ProjectileEntity {
   id: string;

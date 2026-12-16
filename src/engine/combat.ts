@@ -782,7 +782,7 @@ export function handlePlayerCombat(
           en.height
         )
       ) {
-        damageEnemy(state, en, 3, [], p.x, 'other', 10);
+        damageEnemy(state, en, 3, [], p.x, 'other', 10, 'samus_screw_attack');
       }
     }
   }
@@ -892,7 +892,7 @@ export function handlePlayerCombat(
           en.x - en.width / 2, en.y - en.height, en.width, en.height,
         );
         if (sourceRectHit || fallbackHit) {
-          damageEnemy(state, en, swordDmg, [], p.x, 'other', 0);
+          damageEnemy(state, en, swordDmg, [], p.x, 'other', 0, 'link_sword');
           if (isDownThrust) {
             p.vy = -440; // Down-thrust pogo bounce
           }
@@ -1052,7 +1052,7 @@ export function handlePlayerCombat(
       for (const en of state.enemies) {
         if (en.state === 'dead' || en.state === 'squished') continue;
         if (aabbOverlap(wx, wy, whipRange, 20, en.x - en.width / 2, en.y - en.height, en.width, en.height)) {
-          damageEnemy(state, en, p.upgrades.includes('whipLevel3') ? 3 : 2, [], p.x, 'other', 0);
+          damageEnemy(state, en, p.upgrades.includes('whipLevel3') ? 3 : 2, [], p.x, 'other', 0, 'simon_whip');
         }
       }
       hitTilesInMeleeBox(state, wx, wy, whipRange, 20, true);
@@ -1241,7 +1241,7 @@ export function handlePlayerCombat(
       for (const en of state.enemies) {
         if (en.state === 'dead' || en.state === 'squished') continue;
         if (aabbOverlap(sx, sy, sw, sh, en.x - en.width / 2, en.y - en.height, en.width, en.height)) {
-          damageEnemy(state, en, 3, [], p.x, 'other', 0);
+          damageEnemy(state, en, 3, [], p.x, 'other', 0, 'ryu_slash');
         }
       }
       hitTilesInMeleeBox(state, sx, sy, sw, sh, true);
