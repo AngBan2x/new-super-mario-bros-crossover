@@ -102,3 +102,4 @@ At minimum:
 - **[Melee Attack Identity — 2026-12-16](./melee-attack-identity-2026-12-16.md)** — Adds typed identities for Samus Screw Attack, Link sword, Simon whip, and Ryu slash without changing combat values.
 - **[Link Projectile Attack Identity — 2026-12-16](./link-projectile-attack-identity-2026-12-16.md)** — Tags Link's boomerang, bomb, arrow, and sword beam with typed identities; no combat values or behavior change.
 - **[Simon Projectile Attack Identity — 2026-12-16](./simon-projectile-attack-identity-2026-12-16.md)** — Tags Simon's dagger, axe, cross, and holy-water bottle projectile families without changing combat behavior.
+- **[Ryu Projectile Attack Identity — 2026-12-16](./ryu-projectile-attack-identity-2026-12-16.md)** — Tags Ryu's shuriken, windmill shuriken, and fire wheel; records the source fire-dragon-ball attack as a porting gap.

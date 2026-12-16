@@ -702,7 +702,10 @@ export type AttackId =
   | 'simon_axe'
   | 'simon_cross'
   | 'simon_holy_water'
-  | 'ryu_slash';
+  | 'ryu_slash'
+  | 'ryu_shuriken'
+  | 'ryu_windmill_shuriken'
+  | 'ryu_fire_wheel';
 
 export interface ProjectileEntity {
   id: string;
