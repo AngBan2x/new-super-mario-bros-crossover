@@ -5,6 +5,7 @@
 
 import { CHAR_META, SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE } from '../data/catalog';
 import { GameState, HeroEntity, PickupEntity, TileData } from '../types';
+import { applyAttackStrengthToSourceDamage } from './combatdamage';
 import { soundManager } from '../utils/audio';
 import { assets } from './assets';
 import {
@@ -958,8 +959,15 @@ export function hitBlockWithProjectile(state: GameState, col: number, row: numbe
   }
 
   if (tile.kind === 'brick') {
+    // Brick.takeDamage() truncates dmg * DamageValue.dmgMult in source units.
+    // AttackStrength is part of that multiplier; apply its integer step once
+    // at the shared projectile entry point, before accumulating brick health.
+    const sourceDamage = applyAttackStrengthToSourceDamage(
+      damageAmount,
+      state.settingsSnapshot.attackStrength,
+    );
     // Original HealthValue.BRICK is 125; Sophia deals 100/200/300/400.
-    tile.hitCount = (tile.hitCount ?? 0) + damageAmount;
+    tile.hitCount = (tile.hitCount ?? 0) + sourceDamage;
     if (tile.hitCount >= 125) {
       tile.kind = 'empty';
       tile.broken = true;

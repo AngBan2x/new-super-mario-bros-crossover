@@ -111,3 +111,4 @@ At minimum:
 - **[Ryu Projectile Attack Identity — 2026-12-16](./ryu-projectile-attack-identity-2026-12-16.md)** — Tags Ryu's shuriken, windmill shuriken, and fire wheel; records the source fire-dragon-ball attack as a porting gap.
 - **[Samus Projectile Attack Identity — 2026-12-16](./samus-projectile-attack-identity-2026-12-16.md)** — Distinguishes Samus's missile, morph-ball bomb, normal beam, ice beam, and wave beam projectile families.
 - **[Mega Man and Bass Primary Attack Identity — 2026-12-16](./megaman-bass-primary-attack-identity-2026-12-16.md)** — Distinguishes Mega Buster, Bass Buster, and Mega Man's charged shot projectile identities.
+- **[Brick Projectile Damage — Attack Strength Integration — 2026-12-16](./brick-projectile-attack-strength-integration-2026-12-16.md)** — Applies the original Attack Strength multiplier and AS3 integer truncation at the shared projectile-to-Brick damage boundary, with regression coverage and explicit non-goals.

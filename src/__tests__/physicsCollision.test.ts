@@ -4957,6 +4957,23 @@ describe('Sophia hover and projectile parity regressions', () => {
     random.mockRestore();
   });
 
+  it('applies source AttackStrength truncation to projectile brick damage', () => {
+    const weak = createTestState('mario');
+    const strong = createTestState('mario');
+    weak.settingsSnapshot = { ...DEFAULT_SETTINGS, attackStrength: 'veryWeak' };
+    strong.settingsSnapshot = { ...DEFAULT_SETTINGS, attackStrength: 'strong' };
+    weak.tiles[5][6] = makeTile('brick');
+    strong.tiles[5][6] = makeTile('brick');
+
+    hitBlockWithProjectile(weak, 6, 5, 125);
+    hitBlockWithProjectile(strong, 6, 5, 125);
+
+    expect(weak.tiles[5][6].hitCount).toBe(82);
+    expect(strong.tiles[5][6].hitCount).toBe(218);
+    expect(weak.tiles[5][6].broken).toBeUndefined();
+    expect(strong.tiles[5][6].broken).toBe(true);
+  });
+
   it('applies the same Sophia brick-drop rule to projectile breaks', () => {
     const state = createTestState('sophia');
     state.settingsSnapshot = { ...DEFAULT_SETTINGS, powerupMode: 'modern' };
