@@ -1128,6 +1128,44 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(nextRyu.ryuNinjitsuAmmoMax).toBe(200);
   });
 
+  it('unlocks Ryu Fire Dragon Ball and fires it for five ninjitsu units', () => {
+    const state = createTestState('ryu');
+    applyPickupToHero(state, 'UPG_fireDragonBall');
+    expect(state.player.upgrades).toContain('UPG_fireDragonBall');
+    expect(state.player.unlockedWeapons).toContain('fire_dragon_ball');
+    expect(state.player.subWeapon).toBe('fire_dragon_ball');
+
+    state.player.ryuNinjitsuAmmo = 20;
+    handlePlayerCombat(state, emptyInput({ run: true }), emptyInput(), 1 / 60);
+    expect(state.player.ryuNinjitsuAmmo).toBe(15);
+    expect(state.projectiles).toHaveLength(1);
+    expect(state.projectiles[0]).toMatchObject({
+      kind: 'fire_dragon_ball', attackId: 'ryu_fire_dragon_ball',
+      vx: 450, vy: 450, damage: 4, pierceStrength: 6,
+    });
+  });
+
+  it('uses the source left-facing crouch and wall-climb muzzle offsets', () => {
+    const crouching = createTestState('ryu');
+    applyPickupToHero(crouching, 'UPG_fireDragonBall');
+    crouching.player.facing = -1;
+    crouching.player.crouching = true;
+    handlePlayerCombat(crouching, emptyInput({ run: true }), emptyInput(), 1 / 60);
+    expect(crouching.projectiles[0]).toMatchObject({
+      x: crouching.player.x - 26, y: crouching.player.y - 32, vx: -450,
+    });
+
+    const climbing = createTestState('ryu');
+    applyPickupToHero(climbing, 'UPG_fireDragonBall');
+    climbing.player.facing = -1;
+    climbing.player.wallClinging = true;
+    climbing.player.onGround = false;
+    handlePlayerCombat(climbing, emptyInput({ run: true }), emptyInput(), 1 / 60);
+    expect(climbing.projectiles[0]).toMatchObject({
+      x: climbing.player.x - 20, y: climbing.player.y - 45, vx: -450,
+    });
+  });
+
   it('normalizes original UPG_ pickup identifiers from level XML', () => {
     const mario = createTestState('mario').player;
     const link = createTestState('link').player;
@@ -6488,6 +6526,42 @@ describe('Ryu windmill-shuriken secondary-hitbox cooldown', () => {
   });
 });
 
+
+describe('Ryu Fire Dragon Ball conditional piercing', () => {
+  const fireDragonBall = (id: string, x: number): ProjectileEntity => ({
+    id, owner: 'player', kind: 'fire_dragon_ball', attackId: 'ryu_fire_dragon_ball',
+    x, y: 200, vx: 0, vy: 0, width: 28, height: 28, damage: 4,
+    facing: 1, age: 0, maxAge: 2, bounces: 0, gravityScale: 0,
+    properties: [], pierceStrength: 6,
+  });
+
+  it('continues after defeating a target, then stops at the first survivor', () => {
+    const state = createTestState('ryu');
+    const defeated = makeEnemy('goomba', 200, 200);
+    const survivor = makeEnemy('hammer_bro', 200, 200);
+    survivor.hp = 8;
+    survivor.maxHp = 8;
+    state.enemies.push(defeated, survivor);
+    const projectile = fireDragonBall('ryu-fire-dragon-ball-pass-through', 200);
+    state.projectiles.push(projectile);
+
+    updateProjectiles(state, 1 / 60);
+
+    expect(defeated.hp).toBe(0);
+    expect(survivor.hp).toBe(4);
+    expect(state.projectiles).not.toContain(projectile);
+  });
+
+  it('does not pierce FireEnemy resistance 11 with strength 6', () => {
+    const state = createTestState('ryu');
+    const fireEnemy = makeEnemy('fire_enemy', 200, 200);
+
+    damageEnemy(state, fireEnemy, 4, [], 200, 'other', 6, 'ryu_fire_dragon_ball');
+
+    expect(fireEnemy.hp).toBe(0);
+    expect(fireEnemy.state).toBe('active');
+  });
+});
 
 describe('source enemy combat runtime integration', () => {
   it('initializes static enemies and Bowser from source health for the selected character', () => {

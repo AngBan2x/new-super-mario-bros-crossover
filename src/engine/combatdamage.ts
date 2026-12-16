@@ -172,6 +172,8 @@ export function resolveSourceAttackDamage(
       return finiteDamage(attackId, 300);
     case 'ryu_fire_wheel':
       return finiteDamage(attackId, 400);
+    case 'ryu_fire_dragon_ball':
+      return finiteDamage(attackId, 400);
 
     case 'sophia_normal_shot':
       return finiteDamage(attackId, 100);

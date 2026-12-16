@@ -1261,6 +1261,9 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
   } else if (pr.kind === 'fire_wheel') {
     clip = 'RyuProjectile';
     label = 'fireWheelStart';
+  } else if (pr.kind === 'fire_dragon_ball') {
+    clip = 'RyuProjectile';
+    label = 'fireDragonBallStart';
   } else if (pr.kind === 'sophia_bullet' || pr.kind === 'sophia_hyper' || pr.kind === 'sophia_crusher') {
     clip = 'SophiaBullet';
     label = pr.kind === 'sophia_crusher' ? 'crusherStart' : pr.kind === 'sophia_hyper' ? 'hyperStart' : 'normalStart';

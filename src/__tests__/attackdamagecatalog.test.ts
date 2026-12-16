@@ -52,6 +52,7 @@ describe('source attack damage catalog', () => {
     ['ryu_shuriken', 300],
     ['ryu_windmill_shuriken', 300],
     ['ryu_fire_wheel', 400],
+    ['ryu_fire_dragon_ball', 400],
     ['sophia_normal_shot', 100],
     ['sophia_hyper_shot', 200],
     ['sophia_crusher_shot', 300],

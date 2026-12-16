@@ -610,6 +610,27 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       spawnStarBurst(state, p.x, p.y - p.height / 2, '#60A5FA');
       break;
     }
+    case 'fire_dragon_ball': {
+      if (!spendAmmo(5)) return;
+      // RyuProjectile.fireDragonBall(): source throw speed 600, then 0.75 scale.
+      // Direction is mirrored from the player's facing; vertical velocity is
+      // intentionally positive in source stage coordinates.
+      const crouching = p.onGround && p.crouching;
+      const climbing = p.wallClinging;
+      const offsetX = climbing ? 20 : crouching ? 26 : p.onGround ? 30 : 26;
+      const offsetY = climbing ? 45 : crouching ? 32 : 42;
+      const projectileFacing = dir;
+      state.projectiles.push({
+        id: nextUid('prj'), owner: 'player', kind: 'fire_dragon_ball',
+        attackId: 'ryu_fire_dragon_ball',
+        x: p.x + projectileFacing * offsetX, y: p.y - offsetY,
+        vx: projectileFacing * 450, vy: 450,
+        width: 28, height: 28, damage: 4, facing: projectileFacing,
+        age: 0, maxAge: 2, bounces: 0, gravityScale: 0,
+        properties: [], pierceStrength: 6,
+      });
+      break;
+    }
     case 'shuriken':
     case 'windmill_shuriken': {
       if (!spendAmmo(p.subWeapon === 'shuriken' ? 3 : 5)) return;
@@ -1799,6 +1820,13 @@ export function updateProjectiles(state: GameState, dt: number): void {
           beginBillProjectileHitCleanup(pr);
           break;
         }
+        if (pr.kind === 'fire_dragon_ball') {
+          // PR_PASSTHROUGH_DEFEAT: continue only when this hit defeated its target.
+          if (en.hp <= 0) continue;
+          spawnFireballPop(state, pr.x, pr.y);
+          consumed = true;
+          break;
+        }
         if (!pr.properties.includes('pierce_always') && !state.activeCheats?.allWeaponsPierce && pr.kind !== 'holy_water') {
           if (pr.properties.includes('explosive')) {
             triggerBombExplosion(state, pr);
@@ -2113,6 +2141,15 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
     }
+    case 'UPG_fireDragonBall':
+      if (p.type === 'ryu') {
+        addUpgrade(p, 'UPG_fireDragonBall');
+        unlockWeapon(p, 'fire_dragon_ball');
+        if (p.subWeapon === 'none' || p.subWeapon === 'shuriken') p.subWeapon = 'fire_dragon_ball';
+      }
+      // Ryu uses SFX_RYU_GET_PICKUP in the original; leave audio silent until its buffer is mapped.
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+      break;
     case 'UPG_bomb':
     case 'UPG_bow':
     case 'UPG_bombBag':

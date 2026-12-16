@@ -80,6 +80,7 @@ export type SubWeaponId =
   | 'shuriken'
   | 'windmill_shuriken'
   | 'fire_wheel'
+  | 'fire_dragon_ball'
   // Sophia
   | 'sophia_missile'
   | 'homing_missile'
@@ -736,7 +737,8 @@ export type AttackId =
   | 'ryu_jump_slash'
   | 'ryu_shuriken'
   | 'ryu_windmill_shuriken'
-  | 'ryu_fire_wheel';
+  | 'ryu_fire_wheel'
+  | 'ryu_fire_dragon_ball';
 
 export interface ProjectileEntity {
   id: string;

@@ -1,8 +1,12 @@
 # Ryu Fire Dragon Ball Source-to-Port Gap — 2026-12-16
 
-## Status
+## Status — partial runtime implementation
 
-The original attack is confirmed in the read-only ActionScript source, but the web port has no corresponding producer, selectable upgrade, typed attack identity, or renderer mapping. This document records the source contract before implementation; it does not claim the attack is ported.
+The web port now has a selectable `fire_dragon_ball` subweapon, handles the original `UPG_fireDragonBall` pickup identifier, spends 5 Ninjitsu per shot, emits `ryu_fire_dragon_ball` with 400 source damage and piercing strength 6, and implements defeat-only pass-through in the enemy collision loop. The renderer requests the source `RyuProjectile/fireDragonBallStart` label.
+
+This is **not yet full source parity**. The current controls fire at the existing immediate subweapon input boundary rather than at Ryu's original throw-animation frame event. The current port does not expose the original current animation label needed to distinguish backward climbing throws, so that direction remains forward-only. Runtime asset inspection returned no `fireDragonBallStart` or `fireDragonBallEnd` frame in the currently loaded `RyuProjectile` clip; the renderer therefore falls back to its generic projectile drawing. The current 28×28 collision box is provisional until the original clip's hit rectangle is available. The original `SFX_RYU_FIRE_DRAGON_BALL` and Ryu's `SFX_RYU_GET_PICKUP` have not been mapped to extracted/verified audio buffers and are intentionally not approximated with invented sounds.
+
+Automated verification added: acquisition/selection and 5-ammo debit; standing/crouching/wall-climb muzzle registration; left/right velocity; typed damage catalog at 400; defeat-then-continue and survivor-stop collision; FireEnemy resistance 11 rejection. Latest validation: `bun run lint` passed; the full Vitest suite passed (719/719 across 24 files); `bun run build` passed (603.28 kB main JS chunk, existing >500 kB warning); and `git diff --check` passed. Playwright smoke coverage passed 3/4; the Attack Strength settings page timed out at `page.goto` twice (15s) and is recorded as unresolved rather than passed. Rendering, original frame timing, climb-backward direction, exact hitbox, and audio remain open acceptance items.
 
 ## Original source contract
 

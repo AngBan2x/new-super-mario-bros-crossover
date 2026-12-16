@@ -2,13 +2,14 @@
 
 ## Scope
 
-Adds explicit identities to the three Ryu projectile families currently produced by `src/engine/combat.ts`:
+Adds explicit identities to the Ryu projectile families produced by `src/engine/combat.ts`:
 
 | Port projectile kind | AttackId | Original source family |
 | --- | --- | --- |
 | `shuriken` | `ryu_shuriken` | `RyuProjectile.TYPE_SHURIKEN` |
 | `windmill_shuriken` | `ryu_windmill_shuriken` | `RyuProjectile.TYPE_WINDMILL_SHURIKEN` |
 | `fire_wheel` | `ryu_fire_wheel` | `RyuProjectile.TYPE_ART_OF_FIRE_WHEEL` |
+| `fire_dragon_ball` | `ryu_fire_dragon_ball` | `RyuProjectile.TYPE_FIRE_DRAGON_BALL` |
 
 The ordinary and windmill shuriken share one port producer branch, but receive different identities because the original source defines different projectile types, damage values, and piercing behavior.
 
@@ -16,11 +17,11 @@ The ordinary and windmill shuriken share one port producer branch, but receive d
 
 The original `src/com/smbc/projectiles/RyuProjectile.as` declares four source types: shuriken, windmill shuriken, fire dragon ball, and Art of Fire Wheel. Its setup methods distinguish their damage and status properties. The windmill shuriken and fire dragon ball have armor-piercing behavior; the fire wheel has passthrough-defeat behavior.
 
-The port currently exposes producers for shuriken, windmill shuriken, and fire wheel. A search of `src/engine/*.ts` and `src/types.ts` found no fire-dragon-ball producer or projectile kind. This remains a documented parity gap; this change does not fabricate a producer or attach the fire-dragon-ball identity to another attack.
+The port now exposes a producer and typed identity for all four source projectile families. Fire Dragon Ball has its own 400-source-damage identity, 5-Ninjitsu firing cost, numeric pierce strength 6, and defeat-only pass-through. Its source frame timing, exact hitbox, backward-climb direction and verified sound are still incomplete; see [Ryu Fire Dragon Ball Source-to-Port Gap](./ryu-fire-dragon-ball-source-to-port-gap-2026-12-16.md).
 
 ## Runtime impact
 
-The three identities are metadata only and flow through the existing `ProjectileEntity.attackId` collision path. No damage values, hitboxes, trajectory, gravity, lifetime, ammo costs, cadence, status properties, enemy exceptions, or projectile limits were changed.
+The existing three identities remain metadata-only. Fire Dragon Ball adds a producer and a conditional collision path; its remaining source-parity limits are tracked separately in the gap audit.
 
 This change does not claim full Ryu projectile parity.
 

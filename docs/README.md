@@ -116,3 +116,5 @@ At minimum:
 - **[Samus Projectile Attack Identity — 2026-12-16](./samus-projectile-attack-identity-2026-12-16.md)** — Distinguishes Samus's missile, morph-ball bomb, normal beam, ice beam, and wave beam projectile families.
 - **[Mega Man and Bass Primary Attack Identity — 2026-12-16](./megaman-bass-primary-attack-identity-2026-12-16.md)** — Distinguishes Mega Buster, Bass Buster, and Mega Man's charged shot projectile identities.
 - **[Brick Projectile Damage — Attack Strength Integration — 2026-12-16](./brick-projectile-attack-strength-integration-2026-12-16.md)** — Applies the original Attack Strength multiplier and AS3 integer truncation at the shared projectile-to-Brick damage boundary, with regression coverage and explicit non-goals.
+
+- **[Ryu Fire Dragon Ball Runtime Implementation — 2026-12-16](./ryu-fire-dragon-ball-source-to-port-gap-2026-12-16.md)** — Adds the selectable upgrade, typed attack, source damage/ammo cost and defeat-only projectile pass-through; explicitly records remaining animation-frame, backward-climb, sprite-frame and audio parity gaps.
