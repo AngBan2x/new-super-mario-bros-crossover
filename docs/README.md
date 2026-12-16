@@ -96,6 +96,7 @@ At minimum:
 
 - **[Combat Migration Dependency Audit — 2026-12-15](./combat-migration-dependency-audit-2026-12-15.md)** — Audits runtime attack identity, missing AttackStrength configuration, character-dependent Bowser health, shared melee/projectile dispatch, hit lifecycle and the complete migration gates.
 - **[Attack Strength Settings — 2026-12-16](./attack-strength-settings-2026-12-16.md)** — Ports the five original Attack Strength choices, default, options control and persistence without prematurely changing live combat damage.
+- **[Enemy Combat Runtime Migration Audit — 2026-12-16](./enemy-combat-runtime-migration-audit-2026-12-16.md)** — Enumerates static/dynamic enemy creation, typed damage dispatch, AttackStrength normalization, FireEnemy policy, Koopa/Crab transitions, and legacy HP test dependencies before runtime integration.
 
 - **[Typed Attack Identity Foundation — 2026-12-16](./typed-attack-identity-foundation-2026-12-16.md)** — Adds an explicit typed attack identity separate from projectile kind and preserves the existing Crab fireball exception without changing combat numbers.
 - **[Mega Man / Bass Secondary Attack Identity — 2026-12-16](./megaman-bass-secondary-attack-identity-2026-12-16.md)** — Extends source-backed typed identities to the currently implemented secondary weapons and records original projectile families still missing from the port.
