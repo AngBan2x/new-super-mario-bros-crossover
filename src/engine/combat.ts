@@ -615,11 +615,12 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       // RyuProjectile.fireDragonBall(): source throw speed 600, then 0.75 scale.
       // Direction is mirrored from the player's facing; vertical velocity is
       // intentionally positive in source stage coordinates.
-      const crouching = p.onGround && p.crouching;
       const climbing = p.wallClinging;
-      const offsetX = climbing ? 20 : crouching ? 26 : p.onGround ? 30 : 26;
-      const offsetY = climbing ? 45 : crouching ? 32 : 42;
-      const projectileFacing = dir;
+      const backwards = climbing && ((dir === 1 && input.left) || (dir === -1 && input.right));
+      const projectileFacing = backwards ? (dir === 1 ? -1 : 1) : dir;
+      const pose = climbing ? 'climb' : !p.onGround ? 'fall' : p.crouching ? 'crouch' : 'stand';
+      const offsetX = backwards ? 40 : climbing ? 20 : pose === 'crouch' || pose === 'fall' ? 26 : 30;
+      const offsetY = climbing ? 45 : pose === 'crouch' ? 32 : 42;
       state.projectiles.push({
         id: nextUid('prj'), owner: 'player', kind: 'fire_dragon_ball',
         attackId: 'ryu_fire_dragon_ball',

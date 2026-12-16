@@ -1164,6 +1164,16 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(climbing.projectiles[0]).toMatchObject({
       x: climbing.player.x - 20, y: climbing.player.y - 45, vx: -450,
     });
+
+    const backwardsClimbing = createTestState('ryu');
+    applyPickupToHero(backwardsClimbing, 'UPG_fireDragonBall');
+    backwardsClimbing.player.facing = -1;
+    backwardsClimbing.player.wallClinging = true;
+    backwardsClimbing.player.onGround = false;
+    handlePlayerCombat(backwardsClimbing, emptyInput({ run: true, right: true }), emptyInput(), 1 / 60);
+    expect(backwardsClimbing.projectiles[0]).toMatchObject({
+      x: backwardsClimbing.player.x + 40, y: backwardsClimbing.player.y - 45, vx: 450,
+    });
   });
 
   it('normalizes original UPG_ pickup identifiers from level XML', () => {
