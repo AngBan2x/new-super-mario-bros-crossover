@@ -1128,7 +1128,13 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(nextRyu.ryuNinjitsuAmmoMax).toBe(200);
   });
 
-  it('unlocks Ryu Fire Dragon Ball and fires it for five ninjitsu units', () => {
+  const advanceRyuFireDragonBallThrow = (state: ReturnType<typeof createTestState>) => {
+    for (let frame = 0; frame < 3; frame++) {
+      handlePlayerCombat(state, emptyInput(), emptyInput(), 1 / 60);
+    }
+  };
+
+  it('unlocks Ryu Fire Dragon Ball and fires it on the source second throw frame', () => {
     const state = createTestState('ryu');
     applyPickupToHero(state, 'UPG_fireDragonBall');
     expect(state.player.upgrades).toContain('UPG_fireDragonBall');
@@ -1137,6 +1143,14 @@ describe('SWF hRect hitboxes & collision physics', () => {
 
     state.player.ryuNinjitsuAmmo = 20;
     handlePlayerCombat(state, emptyInput({ run: true }), emptyInput(), 1 / 60);
+    expect(state.player.ryuNinjitsuAmmo).toBe(20);
+    expect(state.projectiles).toHaveLength(0);
+    expect(state.player.ryuFireDragonBallTimer).toBeCloseTo(0.27);
+    handlePlayerCombat(state, emptyInput(), emptyInput(), 1 / 60);
+    handlePlayerCombat(state, emptyInput(), emptyInput(), 1 / 60);
+    expect(state.projectiles).toHaveLength(0);
+    expect(state.player.ryuNinjitsuAmmo).toBe(20);
+    handlePlayerCombat(state, emptyInput(), emptyInput(), 1 / 60);
     expect(state.player.ryuNinjitsuAmmo).toBe(15);
     expect(state.projectiles).toHaveLength(1);
     expect(state.projectiles[0]).toMatchObject({
@@ -1151,8 +1165,19 @@ describe('SWF hRect hitboxes & collision physics', () => {
     crouching.player.facing = -1;
     crouching.player.crouching = true;
     handlePlayerCombat(crouching, emptyInput({ run: true }), emptyInput(), 1 / 60);
+    advanceRyuFireDragonBallThrow(crouching);
     expect(crouching.projectiles[0]).toMatchObject({
       x: crouching.player.x - 26, y: crouching.player.y - 32, vx: -450,
+    });
+
+    const falling = createTestState('ryu');
+    applyPickupToHero(falling, 'UPG_fireDragonBall');
+    falling.player.facing = -1;
+    falling.player.onGround = false;
+    handlePlayerCombat(falling, emptyInput({ run: true }), emptyInput(), 1 / 60);
+    advanceRyuFireDragonBallThrow(falling);
+    expect(falling.projectiles[0]).toMatchObject({
+      x: falling.player.x - 26, y: falling.player.y - 42, vx: -450,
     });
 
     const climbing = createTestState('ryu');
@@ -1161,6 +1186,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     climbing.player.wallClinging = true;
     climbing.player.onGround = false;
     handlePlayerCombat(climbing, emptyInput({ run: true }), emptyInput(), 1 / 60);
+    advanceRyuFireDragonBallThrow(climbing);
     expect(climbing.projectiles[0]).toMatchObject({
       x: climbing.player.x - 20, y: climbing.player.y - 45, vx: -450,
     });
@@ -1171,6 +1197,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     backwardsClimbing.player.wallClinging = true;
     backwardsClimbing.player.onGround = false;
     handlePlayerCombat(backwardsClimbing, emptyInput({ run: true, right: true }), emptyInput(), 1 / 60);
+    advanceRyuFireDragonBallThrow(backwardsClimbing);
     expect(backwardsClimbing.projectiles[0]).toMatchObject({
       x: backwardsClimbing.player.x + 40, y: backwardsClimbing.player.y - 45, vx: 450,
     });

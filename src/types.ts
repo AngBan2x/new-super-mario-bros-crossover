@@ -533,6 +533,11 @@ export interface HeroEntity {
   /** Ryu's shared ninjitsu reserve for all subweapons. */
   ryuNinjitsuAmmo: number;
   ryuNinjitsuAmmoMax: number;
+  /** Ryu throw animation state; source fires on the second 45ms frame. */
+  ryuFireDragonBallTimer?: number;
+  ryuFireDragonBallShotPending?: boolean;
+  ryuFireDragonBallPose?: 'stand' | 'crouch' | 'fall' | 'climb' | 'climbBackwards';
+  ryuFireDragonBallFacing?: -1 | 1;
   sophiaMissileAmmo?: number;
   sophiaHomingMissileAmmo?: number;
   subWeapon: SubWeaponId;

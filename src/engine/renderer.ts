@@ -1112,7 +1112,17 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
     }
   } else if (p.type === 'ryu') {
     let label = 'standStart';
-    if (p.wallClinging) label = 'climbStop';
+    if (p.ryuFireDragonBallTimer !== undefined && p.ryuFireDragonBallPose) {
+      const frameIndex = Math.min(5, Math.floor((0.27 - p.ryuFireDragonBallTimer) / 0.045));
+      const frames: Record<NonNullable<typeof p.ryuFireDragonBallPose>, string[]> = {
+        stand: ['throwStart', 'throw-2', 'throw-3', 'throw-4', 'throw-5', 'throwEnd'],
+        crouch: ['crouchThrowStart', 'crouchThrow-2', 'crouchThrow-3', 'crouchThrow-4', 'crouchThrow-5', 'crouchThrowEnd'],
+        fall: ['fallThrowStart', 'fallThrow-2', 'fallThrow-3', 'fallThrow-4', 'fallThrow-5', 'fallThrowEnd'],
+        climb: ['climbThrowStart', 'climbThrow-2', 'climbThrow-3', 'climbThrow-4', 'climbThrow-5', 'climbThrowEnd'],
+        climbBackwards: ['climbThrowBackwardsStart', 'climbThrowBackwards-2', 'climbThrowBackwards-3', 'climbThrowBackwards-4', 'climbThrowBackwards-5', 'climbThrowBackwardsEnd'],
+      };
+      label = frames[p.ryuFireDragonBallPose][frameIndex];
+    } else if (p.wallClinging) label = 'climbStop';
     else if (p.attackTimer > 0) {
       const step = p.attackTimer > 0.14 ? 'Start' : p.attackTimer > 0.06 ? '-2' : '-3';
       if (!p.onGround) {
@@ -1263,7 +1273,8 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
     label = 'fireWheelStart';
   } else if (pr.kind === 'fire_dragon_ball') {
     clip = 'RyuProjectile';
-    label = 'fireDragonBallStart';
+    // RyuProjectile uses ANIM_FAST_TMR (30fps) and loops source frames 9–12.
+    label = 8 + Math.floor(pr.age * 30) % 4;
   } else if (pr.kind === 'sophia_bullet' || pr.kind === 'sophia_hyper' || pr.kind === 'sophia_crusher') {
     clip = 'SophiaBullet';
     label = pr.kind === 'sophia_crusher' ? 'crusherStart' : pr.kind === 'sophia_hyper' ? 'hyperStart' : 'normalStart';

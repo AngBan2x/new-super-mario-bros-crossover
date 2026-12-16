@@ -611,25 +611,17 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       break;
     }
     case 'fire_dragon_ball': {
-      if (!spendAmmo(5)) return;
-      // RyuProjectile.fireDragonBall(): source throw speed 600, then 0.75 scale.
-      // Direction is mirrored from the player's facing; vertical velocity is
-      // intentionally positive in source stage coordinates.
+      // Source canThrowCurWeapon() checks ammo before starting the throw; the
+      // selected weapon is debited when Ryu.checkFrame() reaches throw-2.
+      if (!state.activeCheats?.infiniteAmmo && p.ryuNinjitsuAmmo < 5) return;
       const climbing = p.wallClinging;
       const backwards = climbing && ((dir === 1 && input.left) || (dir === -1 && input.right));
-      const projectileFacing = backwards ? (dir === 1 ? -1 : 1) : dir;
-      const pose = climbing ? 'climb' : !p.onGround ? 'fall' : p.crouching ? 'crouch' : 'stand';
-      const offsetX = backwards ? 40 : climbing ? 20 : pose === 'crouch' || pose === 'fall' ? 26 : 30;
-      const offsetY = climbing ? 45 : pose === 'crouch' ? 32 : 42;
-      state.projectiles.push({
-        id: nextUid('prj'), owner: 'player', kind: 'fire_dragon_ball',
-        attackId: 'ryu_fire_dragon_ball',
-        x: p.x + projectileFacing * offsetX, y: p.y - offsetY,
-        vx: projectileFacing * 450, vy: 450,
-        width: 28, height: 28, damage: 4, facing: projectileFacing,
-        age: 0, maxAge: 2, bounces: 0, gravityScale: 0,
-        properties: [], pierceStrength: 6,
-      });
+      p.ryuFireDragonBallPose = climbing ? (backwards ? 'climbBackwards' : 'climb')
+        : !p.onGround ? 'fall' : p.crouching ? 'crouch' : 'stand';
+      p.ryuFireDragonBallFacing = dir;
+      p.ryuFireDragonBallTimer = 0.27; // six source frames at ATTACK_ANIM_TMR=45ms.
+      p.ryuFireDragonBallShotPending = true;
+      p.attackTimer = Math.max(p.attackTimer, 0.27);
       break;
     }
     case 'shuriken':
@@ -692,6 +684,28 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
   }
 }
 
+function spawnRyuFireDragonBall(
+  state: GameState,
+  pose: NonNullable<GameState['player']['ryuFireDragonBallPose']>,
+  facing: -1 | 1
+): void {
+  const p = state.player;
+  const backwards = pose === 'climbBackwards';
+  const climbing = pose === 'climb' || backwards;
+  const projectileFacing = backwards ? (facing === 1 ? -1 : 1) : facing;
+  const offsetX = backwards ? 40 : climbing ? 20 : pose === 'crouch' || pose === 'fall' ? 26 : 30;
+  const offsetY = climbing ? 45 : pose === 'crouch' ? 32 : 42;
+  state.projectiles.push({
+    id: nextUid('prj'), owner: 'player', kind: 'fire_dragon_ball',
+    attackId: 'ryu_fire_dragon_ball',
+    x: p.x + projectileFacing * offsetX, y: p.y - offsetY,
+    vx: projectileFacing * 450, vy: 450,
+    width: 28, height: 28, damage: 4, facing: projectileFacing,
+    age: 0, maxAge: 2, bounces: 0, gravityScale: 0,
+    properties: [], pierceStrength: 6,
+  });
+}
+
 export function handlePlayerCombat(
   state: GameState,
   input: InputSnapshot,
@@ -700,6 +714,24 @@ export function handlePlayerCombat(
 ): void {
   const p = state.player;
   if (p.dead || p.goalState || p.pipeState) return;
+
+  if (p.type === 'ryu' && p.ryuFireDragonBallTimer !== undefined) {
+    p.ryuFireDragonBallTimer = Math.max(0, p.ryuFireDragonBallTimer - dt);
+    if (p.ryuFireDragonBallShotPending && p.ryuFireDragonBallTimer <= 0.225) {
+      if (!state.activeCheats?.infiniteAmmo) p.ryuNinjitsuAmmo = Math.max(0, p.ryuNinjitsuAmmo - 5);
+      if (p.ryuFireDragonBallPose && p.ryuFireDragonBallFacing) {
+        spawnRyuFireDragonBall(state, p.ryuFireDragonBallPose, p.ryuFireDragonBallFacing);
+      }
+      p.ryuFireDragonBallShotPending = false;
+    }
+    if (p.ryuFireDragonBallTimer === 0) {
+      p.ryuFireDragonBallTimer = undefined;
+      p.ryuFireDragonBallShotPending = undefined;
+      p.ryuFireDragonBallPose = undefined;
+      p.ryuFireDragonBallFacing = undefined;
+    }
+    return;
+  }
 
   if (p.type === 'bill') {
     const pauseBefore = p.billMachinePauseTimer ?? 0;
