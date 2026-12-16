@@ -50,10 +50,11 @@ test('Mega Man run accepts primary weapon selection and attack input', async ({ 
   const gameCanvas = page.locator('canvas').first();
   await expect(gameCanvas).toBeVisible();
 
-  // Exercise the original Select mapping (Tab) and the default Attack mapping (Z).
-  // The canvas HUD is source-backed and covered by unit tests; exact pixel parity
-  // still requires a manual comparison with the original Flash build.
+  // Exercise the original Select mapping (Tab), the dedicated Special mapping (C),
+  // and the default Attack mapping (Z). Special cycles forward outside classic mode.
+  // Exact HUD/pixel parity still requires comparison with the original Flash build.
   await page.keyboard.press('Tab');
+  await page.keyboard.press('c');
   await page.keyboard.press('z');
   expect(pageErrors).toEqual([]);
 });

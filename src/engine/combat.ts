@@ -830,6 +830,7 @@ export function handlePlayerCombat(
   }
 
   const pressedAttack = isJustPressed(input, prevInput, 'attack');
+  const pressedSpecial = isJustPressed(input, prevInput, 'special');
   const pressedRun = isJustPressed(input, prevInput, 'run');
   const releasedAttack = !input.attack && prevInput.attack;
 
@@ -852,6 +853,24 @@ export function handlePlayerCombat(
       }
       return;
     }
+  }
+
+  // In the original, Special cycles the primary weapon forward outside classic mode.
+  // Classic mode uses this button for the configured secondary weapon; that separate
+  // classic-weapon setting is not yet represented by the port.
+  if (
+    (p.type === 'megaman' || p.type === 'bass') &&
+    pressedSpecial &&
+    state.settingsSnapshot?.powerupMode !== 'classic'
+  ) {
+    const previousWeapon = p.subWeapon;
+    const selectedWeapon = cycleMegaManPrimaryWeapon(p, 1);
+    if (selectedWeapon !== previousWeapon) {
+      p.chargeTimer = 0;
+      soundManager.stopLoop('charge');
+      soundManager.playSound('cursor');
+    }
+    return;
   }
 
   // Mega Man/Bass select a primary weapon: Attack fires it; Run remains movement.

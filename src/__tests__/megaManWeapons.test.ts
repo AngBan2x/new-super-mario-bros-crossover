@@ -23,6 +23,13 @@ describe('Mega Man / Bass primary weapon selection', () => {
     expect(cycleMegaManPrimaryWeapon(player)).toBe('none');
   });
 
+  it('cycles forward with the Special button direction while retaining backward selection by default', () => {
+    const player = createHeroEntity('megaman', 0, 0, 0);
+    player.unlockedWeapons = ['metal_blade', 'pharaoh_shot'];
+    expect(cycleMegaManPrimaryWeapon(player, 1)).toBe('metal_blade');
+    expect(cycleMegaManPrimaryWeapon(player)).toBe('none');
+  });
+
   it('places Charge Kick after Pharaoh Shot and resolves its original HUD icon', () => {
     const player = createHeroEntity('megaman', 0, 0, 0);
     player.unlockedWeapons = ['pharaoh_shot', 'charge_kick'];

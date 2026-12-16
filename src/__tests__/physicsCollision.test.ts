@@ -1129,6 +1129,19 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(nextRyu.ryuNinjitsuAmmoMax).toBe(200);
   });
 
+  describe('Mega Man/Bass Special weapon-selection input', () => {
+    it.each(['megaman', 'bass'] as const)('%s cycles forward on Special without firing the selected weapon', character => {
+      const state = createTestState(character);
+      state.settingsSnapshot = { ...DEFAULT_SETTINGS, powerupMode: 'modern' };
+      state.player.unlockedWeapons = ['metal_blade', 'pharaoh_shot'];
+
+      handlePlayerCombat(state, emptyInput({ special: true }), emptyInput(), 1 / 60);
+
+      expect(state.player.subWeapon).toBe('metal_blade');
+      expect(state.projectiles).toHaveLength(0);
+    });
+  });
+
   describe('Mega Man and Bass Pharaoh Balloon lifecycle', () => {
     const beginPharaohShot = (character: 'megaman' | 'bass') => {
       const state = createTestState(character);

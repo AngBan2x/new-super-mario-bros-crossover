@@ -47,13 +47,13 @@ export function getMegaManSelectableWeapons(player: HeroEntity): SubWeaponId[] {
 }
 
 /** MegaManBase.pressSelBtn() calls updateWeaponsVec(-1): selection wraps backward. */
-export function cycleMegaManPrimaryWeapon(player: HeroEntity): SubWeaponId {
+export function cycleMegaManPrimaryWeapon(player: HeroEntity, direction: -1 | 1 = -1): SubWeaponId {
   const weapons = getMegaManSelectableWeapons(player);
   if (weapons.length === 0) return 'none';
 
   const currentIndex = weapons.indexOf(player.subWeapon);
   const baseIndex = currentIndex < 0 ? 0 : currentIndex;
-  const nextWeapon = weapons[(baseIndex - 1 + weapons.length) % weapons.length];
+  const nextWeapon = weapons[(baseIndex + direction + weapons.length) % weapons.length];
 
   player.subWeapon = nextWeapon;
   player.megaManPrimaryEnergyWeapon = getMegaManEnergyKey(nextWeapon);
