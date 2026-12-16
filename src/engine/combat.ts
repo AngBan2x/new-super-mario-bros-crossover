@@ -29,6 +29,36 @@ import { cycleMegaManPrimaryWeapon } from './megaManWeapons';
 import { aabbOverlap, getHeroCollisionBounds, damagePlayer, hitBlockFromBelow, hitBlockWithProjectile, isSolidAt } from './physics';
 import { getSophiaBulletRotation, getSophiaCannonAim, getSophiaTripleMissileRotation } from './sophia';
 
+function launchPharaohBalloon(
+  state: GameState,
+  balloon: ProjectileEntity,
+  facing: -1 | 1,
+  aimUp: boolean,
+  aimDown: boolean,
+): boolean {
+  const player = state.player;
+  if ((balloon.pharaohChargeLevel ?? 0) < 1) return false;
+  if (!state.activeCheats?.infiniteAmmo && !spendMegaManWeaponEnergy(player, 'pharaoh_shot', 8)) return false;
+
+  balloon.kind = 'pharaoh_shot';
+  balloon.pharaohAttached = false;
+  balloon.pharaohReleasePending = false;
+  balloon.visible = true;
+  balloon.damage = balloon.pharaohChargeLevel === 2 ? 4 : 2;
+  balloon.x = player.x + facing * 38;
+  balloon.y = player.y - (player.onGround ? 26 : 34);
+  balloon.vx = facing * 450 * (aimUp || aimDown ? 0.75 : 1);
+  balloon.vy = (aimUp ? -450 : aimDown ? 450 : 0) * (aimUp || aimDown ? 0.75 : 1);
+  balloon.facing = facing;
+  balloon.age = 0;
+  balloon.maxAge = 1.6;
+  balloon.width = 32;
+  balloon.height = 32;
+  balloon.properties = [];
+  player.shootAnimTimer = 0.22;
+  return true;
+}
+
 /**
  * BillBullet.setDir() uses character- and posture-specific muzzle registration
  * points. Keep these values aligned with BillBullet.OFS_ARR in the read-only AS3 source.
@@ -404,14 +434,51 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       });
       break;
     }
-    case 'pharaoh_shot':
+    case 'pharaoh_shot': {
+      // The original caps active MegaManProjectile instances before creating the
+      // ordinary shot; the attached balloon is a separate projectile object.
+      const megaManProjectileCount = state.projectiles.filter(projectile =>
+        projectile.owner === 'player' && [
+          'mega_buster', 'bass_buster', 'metal_blade', 'pharaoh_shot', 'pharaoh_balloon',
+          'flame_blast', 'hard_knuckle', 'screw_crusher', 'water_shield_orb',
+        ].includes(projectile.kind),
+      ).length;
+      const canCreateInitialShot = megaManProjectileCount < 1;
+      if (canCreateInitialShot) {
+        if (!spendAmmo(4, 'pharaoh_shot')) return;
+        state.projectiles.push({
+          id: nextUid('prj'), owner: 'player', kind: 'pharaoh_shot',
+          attackId: 'megaman_pharaoh_shot',
+          x: p.x + dir * 38, y: p.y - (p.onGround ? 26 : 34),
+          vx: dir * 450 * (input.up || input.down ? 0.75 : 1),
+          vy: (input.up ? -450 : input.down ? 450 : 0) * (input.up || input.down ? 0.75 : 1),
+          width: 32, height: 32, damage: 1.5, facing: dir,
+          age: 0, maxAge: 1.6, bounces: 0, gravityScale: 0, properties: [],
+        });
+      } else {
+        p.shootAnimTimer = 0;
+      }
+      if (!state.projectiles.some(projectile => projectile.kind === 'pharaoh_balloon' && projectile.pharaohAttached) &&
+          (state.activeCheats?.infiniteAmmo || (p.megaManWeaponEnergy.pharaohShot ?? 0) >= 8)) {
+        state.projectiles.push({
+          id: nextUid('prj'), owner: 'player', kind: 'pharaoh_balloon',
+          attackId: 'megaman_pharaoh_shot',
+          x: p.x, y: p.y - p.height - 30, vx: 0, vy: 0,
+          width: 32, height: 32, damage: 4, facing: dir,
+          age: 0, maxAge: 30, bounces: 0, gravityScale: 0,
+          properties: [], visible: false, pharaohChargeLevel: 0, pharaohAttached: true,
+        });
+      }
+      break;
+    }
     case 'flame_blast':
     case 'hard_knuckle':
     case 'screw_crusher': {
       const energyCost = p.subWeapon === 'hard_knuckle' ? 8
-        : p.subWeapon === 'pharaoh_shot' || p.subWeapon === 'flame_blast' ? 4 : 2;
+        : p.subWeapon === 'flame_blast' ? 4 : 2;
       if (!spendAmmo(energyCost, p.subWeapon)) return;
-      soundManager.playSound(p.subWeapon === 'screw_crusher' ? 'screwCrusher' : 'chargeShot');
+      if (p.subWeapon === 'screw_crusher') soundManager.playSound('screwCrusher');
+      else soundManager.playSound('chargeShot');
       state.projectiles.push({
         id: nextUid('prj'),
         owner: 'player',
@@ -419,10 +486,8 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
 
         x: cx,
         y: cy,
-        attackId: p.subWeapon === 'pharaoh_shot' ? 'megaman_pharaoh_shot'
-          : p.subWeapon === 'flame_blast' ? 'megaman_flame_blast'
-          : p.subWeapon === 'hard_knuckle' ? 'megaman_hard_knuckle'
-          : p.subWeapon === 'screw_crusher' ? 'megaman_screw_crusher' : undefined,
+        attackId: p.subWeapon === 'flame_blast' ? 'megaman_flame_blast'
+          : p.subWeapon === 'hard_knuckle' ? 'megaman_hard_knuckle' : 'megaman_screw_crusher',
         vx: dir * (p.subWeapon === 'screw_crusher' ? 280 : 390),
         vy: p.subWeapon === 'screw_crusher' ? -260 : 0,
         width: 26,
@@ -748,6 +813,28 @@ export function handlePlayerCombat(
 
   const pressedAttack = isJustPressed(input, prevInput, 'attack');
   const pressedRun = isJustPressed(input, prevInput, 'run');
+  const releasedAttack = !input.attack && prevInput.attack;
+
+  if ((p.type === 'megaman' || p.type === 'bass') && p.subWeapon === 'pharaoh_shot' && releasedAttack) {
+    const balloon = state.projectiles.find(projectile => projectile.kind === 'pharaoh_balloon' && projectile.pharaohAttached);
+    if (balloon) {
+      if ((balloon.pharaohChargeLevel ?? 0) >= 1) {
+        if (p.slideTimer > 0) {
+          balloon.pharaohReleasePending = true;
+          balloon.pharaohLaunchFacing = p.facing;
+          balloon.pharaohLaunchUp = input.up;
+          balloon.pharaohLaunchDown = input.down;
+        } else if (!launchPharaohBalloon(state, balloon, p.facing, input.up, input.down)) {
+          const index = state.projectiles.indexOf(balloon);
+          if (index >= 0) state.projectiles.splice(index, 1);
+        }
+      } else {
+        const index = state.projectiles.indexOf(balloon);
+        if (index >= 0) state.projectiles.splice(index, 1);
+      }
+      return;
+    }
+  }
 
   // Mega Man/Bass select a primary weapon: Attack fires it; Run remains movement.
   if ((p.type === 'megaman' || p.type === 'bass') && getMegaManEnergyKey(p.subWeapon) && pressedAttack) {
@@ -1386,6 +1473,41 @@ export function updateProjectiles(state: GameState, dt: number): void {
       continue;
     }
     pr.age += dt;
+    if (pr.kind === 'pharaoh_balloon' && pr.pharaohReleasePending && p.slideTimer <= 0) {
+      if (!launchPharaohBalloon(
+        state, pr, pr.pharaohLaunchFacing ?? p.facing,
+        pr.pharaohLaunchUp ?? false, pr.pharaohLaunchDown ?? false,
+      )) {
+        state.projectiles.splice(i, 1);
+      }
+      continue;
+    }
+    if (pr.kind === 'pharaoh_balloon') {
+      if (pr.age < 0.25) {
+        pr.visible = false;
+        pr.vx = 0;
+        pr.vy = 0;
+      } else {
+        pr.visible = true;
+        const chargeAge = pr.age - 0.25;
+        pr.pharaohChargeLevel = chargeAge >= 0.8 ? 2 : chargeAge >= 0.5 ? 1 : 0;
+        if (pr.pharaohAttached) {
+          const horizontalDirection = Math.sign(p.vx);
+          if (horizontalDirection !== 0) {
+            pr.vx = -horizontalDirection * 75;
+          } else if (p.facing > 0) {
+            pr.vx = pr.x < p.x ? 150 : 0;
+          } else {
+            pr.vx = pr.x > p.x ? -150 : 0;
+          }
+          const nextX = Math.max(p.x - 20, Math.min(p.x + 20, pr.x + pr.vx * dt));
+          pr.x = nextX;
+          pr.y = p.y - p.height - 30;
+          pr.vx = 0;
+        }
+      }
+      if (pr.visible === false) continue;
+    }
     if (pr.kind === 'bill_red' && pr.spreadScale !== undefined) {
       pr.spreadScale = Math.min(1.6, pr.spreadScale + 0.018);
     }
@@ -1760,6 +1882,8 @@ export function updateProjectiles(state: GameState, dt: number): void {
 
     // Player projectile vs Enemy
     if (pr.owner === 'player') {
+      if (pr.visible === false) continue;
+      if (pr.pharaohDetached) continue;
       let consumed = false;
       const isRyuWindmill = pr.kind === 'windmill_shuriken';
       const previousWindmillHitIds = isRyuWindmill ? pr.hitIds ?? [] : [];
@@ -1860,6 +1984,14 @@ export function updateProjectiles(state: GameState, dt: number): void {
           consumed = true;
           break;
         }
+        if (pr.kind === 'pharaoh_balloon') {
+          pr.pharaohAttached = false;
+          pr.pharaohDetached = true;
+          pr.vx = pr.x < en.x ? -450 : 450;
+          pr.vy = -350;
+          break;
+        }
+        if (pr.kind === 'pharaoh_shot' && pr.pharaohChargeLevel === 2 && en.hp <= 0) continue;
         if (!pr.properties.includes('pierce_always') && !state.activeCheats?.allWeaponsPierce && pr.kind !== 'holy_water') {
           if (pr.properties.includes('explosive')) {
             triggerBombExplosion(state, pr);

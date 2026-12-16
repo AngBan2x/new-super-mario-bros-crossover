@@ -779,6 +779,15 @@ export interface ProjectileEntity {
   pierceCount?: number;
   hitIds?: string[];
   color?: string;
+  /** Pharaoh Balloon delayed visibility, charge tier, and attached/detached lifecycle. */
+  visible?: boolean;
+  pharaohChargeLevel?: 0 | 1 | 2;
+  pharaohAttached?: boolean;
+  pharaohDetached?: boolean;
+  pharaohReleasePending?: boolean;
+  pharaohLaunchFacing?: -1 | 1;
+  pharaohLaunchUp?: boolean;
+  pharaohLaunchDown?: boolean;
   /** Sophia missile steering metadata. */
   missileAxis?: 'x' | 'y';
   missileDirection?: -1 | 1;

@@ -1128,6 +1128,182 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(nextRyu.ryuNinjitsuAmmoMax).toBe(200);
   });
 
+  describe('Mega Man and Bass Pharaoh Balloon lifecycle', () => {
+    const beginPharaohShot = (character: 'megaman' | 'bass') => {
+      const state = createTestState(character);
+      state.player.subWeapon = 'pharaoh_shot';
+      state.player.unlockedWeapons.push('pharaoh_shot');
+      state.player.megaManWeaponEnergy.pharaohShot = 20;
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      return state;
+    };
+
+    it.each(['megaman', 'bass'] as const)('%s creates a delayed balloon after the 4-energy Pharaoh Shot', character => {
+      const state = beginPharaohShot(character);
+      expect(state.player.megaManWeaponEnergy.pharaohShot).toBe(16);
+      expect(state.projectiles.map(projectile => projectile.kind)).toEqual(['pharaoh_shot', 'pharaoh_balloon']);
+      const balloon = state.projectiles[1];
+      expect(balloon).toMatchObject({
+        visible: false, pharaohAttached: true, pharaohChargeLevel: 0,
+        x: state.player.x, y: state.player.y - state.player.height - 30,
+      });
+      updateProjectiles(state, 0.25);
+      expect(balloon.visible).toBe(true);
+      expect(balloon.pharaohChargeLevel).toBe(0);
+    });
+
+    it('cancels a low-charge balloon without spending its 8-energy launch cost', () => {
+      const state = beginPharaohShot('megaman');
+      updateProjectiles(state, 0.5);
+      const balloon = state.projectiles.find(projectile => projectile.kind === 'pharaoh_balloon');
+      expect(balloon?.pharaohChargeLevel).toBe(0);
+      handlePlayerCombat(state, emptyInput(), emptyInput({ attack: true }), 1 / 60);
+      expect(state.projectiles.some(projectile => projectile.kind === 'pharaoh_balloon')).toBe(false);
+      expect(state.player.megaManWeaponEnergy.pharaohShot).toBe(16);
+    });
+
+    it('launches a medium balloon for 8 energy with the source 2-HP damage tier', () => {
+      const state = beginPharaohShot('bass');
+      updateProjectiles(state, 0.75);
+      const balloon = state.projectiles.find(projectile => projectile.kind === 'pharaoh_balloon');
+      expect(balloon?.pharaohChargeLevel).toBe(1);
+      handlePlayerCombat(state, emptyInput(), emptyInput({ attack: true }), 1 / 60);
+      const shot = state.projectiles.find(projectile => projectile.kind === 'pharaoh_shot' && projectile.pharaohChargeLevel === 1);
+      expect(shot).toMatchObject({ damage: 2, vx: 450, visible: true });
+      expect(state.player.megaManWeaponEnergy.pharaohShot).toBe(8);
+    });
+
+    it('launches a full balloon for 8 energy with source 4-HP damage', () => {
+      const state = beginPharaohShot('megaman');
+      updateProjectiles(state, 1.05);
+      const balloon = state.projectiles.find(projectile => projectile.kind === 'pharaoh_balloon');
+      expect(balloon?.pharaohChargeLevel).toBe(2);
+      handlePlayerCombat(state, emptyInput(), emptyInput({ attack: true }), 1 / 60);
+      expect(state.projectiles.find(projectile => projectile.kind === 'pharaoh_shot' && projectile.pharaohChargeLevel === 2))
+        .toMatchObject({ damage: 4, vx: 450 });
+      expect(state.player.megaManWeaponEnergy.pharaohShot).toBe(8);
+    });
+
+    it('uses the original Pharaoh Shot muzzle registration and diagonal 0.75 speed scaling', () => {
+      const state = createTestState('megaman');
+      state.player.subWeapon = 'pharaoh_shot';
+      state.player.megaManWeaponEnergy.pharaohShot = 8;
+      handlePlayerCombat(state, emptyInput({ attack: true, up: true }), emptyInput(), 1 / 60);
+      expect(state.projectiles[0]).toMatchObject({
+        kind: 'pharaoh_shot',
+        x: state.player.x + 38,
+        y: state.player.y - 26,
+        vx: 337.5,
+        vy: -337.5,
+      });
+    });
+
+    it('keeps the visible balloon above the player and within the source 20px horizontal leash', () => {
+      const state = beginPharaohShot('megaman');
+      const balloon = state.projectiles.find(projectile => projectile.kind === 'pharaoh_balloon')!;
+      updateProjectiles(state, 0.25);
+      state.player.x += 40;
+      state.player.y -= 10;
+      state.player.vx = 100;
+      updateProjectiles(state, 0.1);
+      expect(Math.abs(balloon.x - state.player.x)).toBeLessThanOrEqual(20);
+      expect(balloon.y).toBe(state.player.y - state.player.height - 30);
+    });
+
+    it('grants defeat-only pass-through to FULL shots, but not MEDIUM shots', () => {
+      const makeChargedShot = (charge: 1 | 2): ProjectileEntity => ({
+        id: `pharaoh-charge-${charge}`, owner: 'player', kind: 'pharaoh_shot',
+        attackId: 'megaman_pharaoh_shot',
+        x: 200, y: 200, vx: 0, vy: 0, width: 32, height: 32,
+        damage: charge === 2 ? 4 : 2, facing: 1, age: 0, maxAge: 2,
+        bounces: 0, gravityScale: 0, properties: [], pharaohChargeLevel: charge,
+      });
+      const full = createTestState('megaman');
+      const defeated = makeEnemy('goomba', 200, 216);
+      defeated.hp = 1;
+      defeated.maxHp = 1;
+      const survivor = makeEnemy('goomba', 200, 216);
+      survivor.hp = 8;
+      survivor.maxHp = 8;
+      full.enemies.push(defeated, survivor);
+      const fullShot = makeChargedShot(2);
+      full.projectiles.push(fullShot);
+      updateProjectiles(full, 1 / 60);
+      expect(defeated.hp).toBe(0);
+      expect(survivor.hp).toBeCloseTo(6.5);
+      expect(full.projectiles).not.toContain(fullShot);
+
+      const medium = createTestState('megaman');
+      const mediumDefeated = makeEnemy('goomba', 200, 216);
+      mediumDefeated.hp = 1;
+      mediumDefeated.maxHp = 1;
+      const untouched = makeEnemy('goomba', 200, 216);
+      untouched.hp = 8;
+      untouched.maxHp = 8;
+      medium.enemies.push(mediumDefeated, untouched);
+      const mediumShot = makeChargedShot(1);
+      medium.projectiles.push(mediumShot);
+      updateProjectiles(medium, 1 / 60);
+      expect(mediumDefeated.hp).toBe(0);
+      expect(untouched.hp).toBe(8);
+      expect(medium.projectiles).not.toContain(mediumShot);
+    });
+
+    it('defers a valid release until the source slide state ends', () => {
+      const state = beginPharaohShot('megaman');
+      updateProjectiles(state, 0.75);
+      const balloon = state.projectiles.find(projectile => projectile.kind === 'pharaoh_balloon')!;
+      state.player.slideTimer = 0.5;
+      handlePlayerCombat(state, emptyInput(), emptyInput({ attack: true }), 1 / 60);
+      expect(balloon.pharaohReleasePending).toBe(true);
+      expect(balloon.kind).toBe('pharaoh_balloon');
+      expect(state.player.megaManWeaponEnergy.pharaohShot).toBe(16);
+      state.player.slideTimer = 0;
+      updateProjectiles(state, 1 / 60);
+      expect(balloon.kind).toBe('pharaoh_shot');
+      expect(balloon.damage).toBe(2);
+      expect(state.player.megaManWeaponEnergy.pharaohShot).toBe(8);
+    });
+
+    it('deflects an attached balloon on enemy contact with the source vertical impulse', () => {
+      const state = beginPharaohShot('bass');
+      const balloon = state.projectiles.find(projectile => projectile.kind === 'pharaoh_balloon')!;
+      updateProjectiles(state, 0.25);
+      const enemy = makeEnemy('goomba', balloon.x + 10, balloon.y + 16);
+      state.enemies.push(enemy);
+      updateProjectiles(state, 1 / 60);
+      expect(balloon.pharaohAttached).toBe(false);
+      expect(balloon.pharaohDetached).toBe(true);
+      expect(balloon.vy).toBe(-350);
+      expect(balloon.vx).toBe(-450);
+    });
+
+    it('respects the one-active-projectile cap without charging for a suppressed initial shot', () => {
+      const state = createTestState('megaman');
+      state.player.subWeapon = 'pharaoh_shot';
+      state.player.megaManWeaponEnergy.pharaohShot = 20;
+      state.projectiles.push({
+        id: 'existing-megaman-projectile', owner: 'player', kind: 'mega_buster',
+        x: state.player.x, y: state.player.y - 20, vx: 300, vy: 0,
+        width: 16, height: 16, damage: 1, facing: 1,
+        age: 0, maxAge: 1, bounces: 0, gravityScale: 0, properties: [],
+      });
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      expect(state.projectiles.map(projectile => projectile.kind)).toEqual(['mega_buster', 'pharaoh_balloon']);
+      expect(state.player.megaManWeaponEnergy.pharaohShot).toBe(20);
+      expect(state.player.shootAnimTimer).toBe(0);
+    });
+
+    it('does not create a balloon unless 8 energy remains after the initial shot', () => {
+      const state = createTestState('megaman');
+      state.player.subWeapon = 'pharaoh_shot';
+      state.player.megaManWeaponEnergy.pharaohShot = 8;
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      expect(state.projectiles.map(projectile => projectile.kind)).toEqual(['pharaoh_shot']);
+      expect(state.player.megaManWeaponEnergy.pharaohShot).toBe(4);
+    });
+  });
+
   const advanceRyuFireDragonBallThrow = (state: ReturnType<typeof createTestState>) => {
     for (let frame = 0; frame < 3; frame++) {
       handlePlayerCombat(state, emptyInput(), emptyInput(), 1 / 60);

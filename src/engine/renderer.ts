@@ -1192,7 +1192,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
 }
 
 function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, elapsed: number, env: DrawEnv): void {
-  if (pr.kind === 'bill_laser' && pr.laserActive === false) return;
+  if (pr.visible === false || (pr.kind === 'bill_laser' && pr.laserActive === false)) return;
   let clip = '';
   let label: string | number = 0;
 
@@ -1275,6 +1275,19 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
     clip = 'RyuProjectile';
     // RyuProjectile uses ANIM_FAST_TMR (30fps) and loops source frames 9–12.
     label = 8 + Math.floor(pr.age * 30) % 4;
+  } else if (pr.kind === 'pharaoh_balloon' || pr.kind === 'pharaoh_shot') {
+    clip = 'MegaManProjectile';
+    if (pr.kind === 'pharaoh_balloon') {
+      const animationAge = Math.max(0, pr.age - 0.25);
+      const frame = 43 + Math.floor(animationAge * 10);
+      label = frame <= 50 ? frame : 53 + Math.floor(animationAge * 10) % 2;
+    } else if ((pr.pharaohChargeLevel ?? 0) === 0) {
+      label = 51;
+    } else if (pr.pharaohChargeLevel === 1) {
+      label = 52;
+    } else {
+      label = 53 + Math.floor(pr.age * 10) % 2;
+    }
   } else if (pr.kind === 'sophia_bullet' || pr.kind === 'sophia_hyper' || pr.kind === 'sophia_crusher') {
     clip = 'SophiaBullet';
     label = pr.kind === 'sophia_crusher' ? 'crusherStart' : pr.kind === 'sophia_hyper' ? 'hyperStart' : 'normalStart';
@@ -1300,7 +1313,7 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
     const renderY =
       pr.kind === 'sophia_bullet' || pr.kind === 'sophia_hyper' ||
       pr.kind === 'sophia_crusher' || pr.kind === 'sophia_missile' ||
-      pr.kind === 'homing_missile'
+      pr.kind === 'homing_missile' || pr.kind === 'pharaoh_balloon' || pr.kind === 'pharaoh_shot'
         ? pr.y
         : pr.y + pr.height / 2;
     const isSophiaProjectile =
