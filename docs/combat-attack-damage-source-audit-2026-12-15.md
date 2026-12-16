@@ -25,18 +25,23 @@ Values below are original AS3 integer damage values; normalized candidates are s
 | Bill flare | 200 | 2 |
 | Bill machine gun / spread | 125 | 1.25 |
 | Link sword levels 1 / 2 / 3 | 200 / 275 / 400 | 2 / 2.75 / 4 |
+| Link sword levels 1 / 2 / 3 (Zelda skins) | 150 / 225 / 350 | 1.5 / 2.25 / 3.5 |
 | Link arrow / bomb / shooting sword | 350 / 800 / 200 | 3.5 / 8 / 2 |
 | Mario fireball | 1,000 | 10 |
+| Mario/Luigi HammerWeapon | `int.MAX_VALUE / 4` | effectively instant defeat |
 | Mega Man / Bass buster | 100 / 50 | 1 / 0.5 |
+| Mega Man weak / full charge (normal) | 200 / 300 | 2 / 3 |
 | Mega Man Super Arm / debris | 800 / 250 | 8 / 2.5 |
 | Mega Man charge kick | 350 | 3.5 |
 | Mega Man Metal Blade / Hard Knuckle | 150 / 800 | 1.5 / 8 |
 | Mega Man Pharaoh Shot small / medium / big | 150 / 200 / 400 | 1.5 / 2 / 4 |
 | Mega Man Flame Blast / Magma Bazooka / Water Shield | 350 / 100 / 275 | 3.5 / 1 / 2.75 |
+| Mega Man Magma Bazooka charged / Screw Crusher | 300 / 175 | 3 / 1.75 |
 | Pit arrows / fireball / shield | 300 | 3 |
 | Ryu sword / fire wheel / fire dragon ball | 400 | 4 |
 | Ryu shuriken / windmill shuriken | 300 | 3 |
 | Ryu jump slash | 800 | 8 |
+| Samus Screw Attack | `int.MAX_VALUE / 4` | effectively instant defeat |
 | Samus short / long beam | 150 | 1.5 |
 | Samus ice beam / wave beam | 125 / 225 | 1.25 / 2.25 |
 | Samus missile / bomb | 400 / 400 | 4 / 4 |
