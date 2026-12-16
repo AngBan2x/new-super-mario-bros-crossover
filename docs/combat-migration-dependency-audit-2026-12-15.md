@@ -142,3 +142,8 @@ The coordinated damage migration remains blocked for the reasons above: dynamic 
 A pure source-health resolver now covers every current EnemyKind, including character/BowserType-dependent Bowser and BowserFake health, Koopa flying/walking and shell thresholds, Crab's Mario FireBall 600-to-400 transition and freeze exception, and FireEnemy's default-zero-health / pierce-resistance-11 special case. It is documented in enemy-health-port-vs-source-matrix-2026-12-16.md and covered by table-driven unit tests.
 
 The resolver is not connected to makeEnemy() or damageEnemy(). makeEnemy() currently receives BowserType but not player CharacterId; that context must be threaded through all enemy creation paths. Enemy HP, attack damage, AttackStrength truncation, and all special transitions remain a single coordinated runtime migration.
+
+
+## Brick damage follow-up — 2026-12-16
+
+Brick.as applies DamageValue.dmgMult and source integer truncation to projectile damage against its 125 source-health units. The port's hitBlockWithProjectile() currently adds the legacy projectile damage directly and does not apply AttackStrength; direct-break, BRICK_BREAKER head-hit, passthrough and item-block behavior are separate paths. See brick-damage-source-parity-audit-2026-12-16.md. Brick damage must be migrated alongside enemy damage, but must not be routed indiscriminately through damageEnemy().
