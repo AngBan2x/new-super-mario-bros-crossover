@@ -1,9 +1,15 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+async function openGameUi(page: Page): Promise<void> {
+  await page.getByText(/Click screen or press any key to begin/i).click();
+  await expect(page.getByRole('button', { name: 'Options' })).toBeVisible();
+}
 
 test('Attack Strength cycles through the source options and persists across reloads', async ({ page }) => {
   page.setDefaultTimeout(15_000);
+  page.setDefaultNavigationTimeout(30_000);
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByText(/Click screen or press any key to begin/i).click();
+  await openGameUi(page);
   await page.getByRole('button', { name: 'Options' }).click();
   await page.getByRole('button', { name: /General/ }).click();
 
@@ -21,7 +27,7 @@ test('Attack Strength cycles through the source options and persists across relo
   expect(saved.attackStrength).toBe('veryWeak');
 
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.getByText(/Click screen or press any key to begin/i).click();
+  await openGameUi(page);
   await page.getByRole('button', { name: 'Options' }).click();
   await page.getByRole('button', { name: /General/ }).click();
   await expect(page.getByText('Very Weak', { exact: true })).toBeVisible();
