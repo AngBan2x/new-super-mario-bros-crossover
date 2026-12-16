@@ -128,3 +128,10 @@ The existing source catalog and numeric comparisons are in `combat-attack-damage
 ## Verification
 
 Documentation-only audit. No runtime files or gameplay behavior changed. Repository checks are run before committing this audit.
+
+
+## Follow-up status — 2026-12-16
+
+The typed-identity prerequisite has advanced since this audit was first written. The port now tags the implemented attack families for all ten selectable character IDs, distinguishes Ryu jump slash from ordinary slash, and forwards projectile identity through the generic, Bill, Sophia, and bomb-explosion collision paths. See typed-attack-identity-coverage-audit-2026-12-16.md for the coverage matrix and remaining source-only attack families.
+
+The coordinated damage migration remains blocked for the reasons above: dynamic source damage variants, enemy health profiles and creation context, source truncation order, special transitions, and hit lifecycle still need one shared typed contract. No enemy HP or attack damage values have been migrated by this follow-up.

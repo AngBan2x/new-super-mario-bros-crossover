@@ -100,6 +100,7 @@ At minimum:
 - **[Typed Attack Identity Foundation — 2026-12-16](./typed-attack-identity-foundation-2026-12-16.md)** — Adds an explicit typed attack identity separate from projectile kind and preserves the existing Crab fireball exception without changing combat numbers.
 - **[Mega Man / Bass Secondary Attack Identity — 2026-12-16](./megaman-bass-secondary-attack-identity-2026-12-16.md)** — Extends source-backed typed identities to the currently implemented secondary weapons and records original projectile families still missing from the port.
 - **[Remaining Player Projectile Attack Identities — 2026-12-16](./remaining-player-projectile-attack-identities-2026-12-16.md)** — Adds Bill, Sophia, and Mario/Luigi hammer identities and documents Pit's missing player producer.
+- **[Typed Attack Identity Coverage Audit — 2026-12-16](./typed-attack-identity-coverage-audit-2026-12-16.md)** — Consolidates current playable attack-family coverage, verifies identity propagation through special collision paths, and lists source-only attack gaps blocking damage migration.
 
 - **[Melee Attack Identity — 2026-12-16](./melee-attack-identity-2026-12-16.md)** — Adds typed identities for Samus Screw Attack, Link sword, Simon whip, and Ryu slash without changing combat values.
 - **[Link Projectile Attack Identity — 2026-12-16](./link-projectile-attack-identity-2026-12-16.md)** — Tags Link's boomerang, bomb, arrow, and sword beam with typed identities; no combat values or behavior change.
