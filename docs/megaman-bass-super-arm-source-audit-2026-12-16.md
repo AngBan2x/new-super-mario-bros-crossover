@@ -1,0 +1,87 @@
+# Mega Man / Bass Super Arm — source audit (2026-12-16)
+
+## Scope
+
+Audit the original Super Arm interaction and projectile lifecycle before adding it to the selectable weapon list. The port currently has no Super Arm producer or carried-brick state; this document is a source-backed implementation contract, not a claim of implementation.
+
+## Original AS3 contract
+
+Inspected source files:
+
+- `src/com/smbc/characters/base/MegaManBase.as`
+- `src/com/smbc/projectiles/MegaManProjectile.as`
+- `src/com/smbc/projectiles/BrickPiece.as`
+- `src/com/smbc/ground/Brick.as`
+- `src/com/smbc/ground/ItemBlock.as`
+- `src/com/smbc/data/PickupInfo.as`
+- `src/com/smbc/data/DamageValue.as`
+- `src/com/smbc/characters/MegaMan.as`
+- `src/com/smbc/characters/Bass.as`
+
+### Upgrade and energy
+
+- Upgrade identity: `PickupInfo.MEGA_MAN_SUPER_ARM = "UPG_superArm"`.
+- Both Mega Man and Bass include Super Arm in `OBTAINABLE_UPGRADES_ARR`, `NEVER_LOSE_UPGRADES`, `RESTORABLE_UPGRADES`, `ICON_ORDER_ARR`, and `AMMO_ARR`.
+- Both characters set Super Arm's ammo depletion cost to 8 energy units in `AMMO_DEPLETION_ARR`.
+- Super Arm is at index 1 in `MegaManBase.WEAPON_VEC_DEF`, immediately after Mega Buster.
+
+### Which objects can be grabbed
+
+- `Brick.initiate()` adds `TYPE_SUPER_ARM_GRABBABLE_PAS` only when `itemName == null`.
+- `Brick.getPickup(item)` removes the grabbable property when an item is assigned.
+- `ItemBlock` explicitly removes the grabbable property.
+- Therefore, the target is an ordinary, empty Brick. Item-bearing bricks and ItemBlocks are not eligible.
+- `MegaManBase.hitGround()` grabs only when the selected primary/secondary weapon is Super Arm, its corresponding attack button is held, ammo is sufficient, the character is not sliding, the character is not already carrying a brick, the character is not in a shooting state, and the contacted ground object has the grabbable property.
+- The primary and secondary weapon paths are distinct in the original. A primary Super Arm uses the primary attack button; a secondary Super Arm uses the secondary attack button.
+
+### Carry state and attachment
+
+- `pickUpWithSuperArm(brick)` sets `brick.stopHit = true`, stores it as `carryingItem`, sets its normalized position to the player's position with the brick one character-height above the player, and switches the arm graphic to `superArm`.
+- While carried, `drawObj()` positions the brick relative to the animated arm:
+  - x = `player.nx - TILE_SIZE/2 + (abs(arm.x) + 4) * scaleX`
+  - y = `player.ny - abs(arm.y) - arm.height - TILE_SIZE + 10`
+- This means exact carry placement depends on the original arm subclip's live x/y/height and facing, not just a fixed player-relative offset.
+
+### Throw lifecycle
+
+- A subsequent attack while carrying creates `MegaManProjectile(this, MM_SUPER_ARM, carryingItem)`, removes the level-index listener, clears `carryingItem`, and starts the `throw` arm animation.
+- The Super Arm projectile itself is hidden; the original Brick remains the visible carried/flight object and follows the projectile's normalized coordinates.
+- Projectile initial position is the brick center.
+- Velocity: `vx = 280 * facing`, `vy = -320`; gravity = `1600`; gravity is enabled.
+- It adds all ground objects to its hit-test list, deals `DamageValue.MEGA_MAN_SUPER_ARM = 800` (8 HP in the port's normalized HP units), and carries `PR_PIERCE_AGG`.
+- The projectile continues through enemies susceptible to the piercing property. On ground contact it calls `blowUp()`, which calls `superArmBrick.breakBrick(true)` and destroys the projectile.
+- If the projectile is cleaned up before a ground impact, its cleanup destroys the carried brick so it cannot remain orphaned.
+
+### Brick debris
+
+- `Brick.breakBrick(true)` creates four `BrickPiece` projectiles with enemy damage enabled.
+- Each piece deals `DamageValue.MEGA_MAN_SUPER_ARM_DEBRIS = 250` (2.5 HP).
+- Piece launch parameters:
+  - horizontal speed magnitude 100;
+  - top pieces start at vertical velocity -600;
+  - bottom pieces start at vertical velocity -300;
+  - gravity = 1600;
+  - passive vertical-speed cap = 700;
+  - pieces are destroyed off-screen.
+- The four pieces originate at the quarter points of the broken 32px brick and are tagged as player projectiles; their base projectile collision contract includes piercing behavior.
+- The piece sprite alternates its two frames on its animation timer.
+
+## Port gap and implementation gates
+
+The current web port does not expose `super_arm` in `SubWeaponId` or the Mega Man/Bass selector, and has no carried-brick reference, grabbable-brick collision contract, hidden carrier projectile, or four-piece debris lifecycle.
+
+Do not expose Super Arm in the weapon selector until all of these are implemented and tested:
+
+1. Upgrade acquisition/unlock for both characters and the 8-energy throw cost (not a pickup-time debit).
+2. Eligibility restricted to empty normal bricks; ItemBlocks and bricks containing items remain ineligible.
+3. Primary/secondary attack-button semantics, no pickup while sliding/shooting/already carrying.
+4. Carry attachment tied to the arm animation's actual frame geometry and facing.
+5. Throw animation and brick-following projectile at the source velocity/gravity.
+6. Source 8 HP damage and piercing behavior against enemies.
+7. Ground-impact brick break, four damage-capable debris pieces, and orphan-safe cleanup on death/area changes/off-screen cleanup.
+8. Tests for both Mega Man and Bass, item-block exclusion, cost timing, projectile trajectory, enemy hits, ground impact, debris damage and cleanup.
+9. Browser comparison of carry placement, throw animation, brick flight and debris against the original Flash build.
+
+## Evidence boundary
+
+The source contracts above are directly inspected in the AS3 files. The porting behavior remains unimplemented. Sprite-frame placement and collision timing still require browser/manual comparison; no unsupported assumptions should be promoted to accepted parity.
