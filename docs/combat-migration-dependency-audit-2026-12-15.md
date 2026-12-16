@@ -33,13 +33,21 @@ Do not infer identity from a damage number. Multiple attacks share numeric value
 
 ### 2. Attack strength setting
 
-The original `AttackStrength.as` multipliers are 0.66, 0.75, 1, 1.75 and 3. The port currently has these constants only in `combatDamage.ts`; no current setting state or UI path was found that selects and applies them.
+The original `AttackStrength.as` multipliers are 0.66, 0.75, 1, 1.75 and 3. The original integration is now confirmed:
+- `GameSettings.attackStrength` defaults to `AttackStrength.Normal` and `resetDifficultySettings()` restores Normal.
+- `DifficultySettingsMenu` exposes an Attack Strength row and cycles the selected enum value.
+- `GameSettings.saveData()/loadData()` includes the `attackStrength` entry.
+- `StatManager` copies `GameSettings.attackStrength.strength` into `DamageValue.dmgMult` both when initializing run stats and after loading saved settings.
+- `Enemy.takeDamage()` and `Brick` apply `int(dmg * DamageValue.dmgMult)`; this audit's runtime migration concerns enemy damage, while Brick damage must be checked separately before any shared helper is applied to it.
 
-Before migration, establish:
-- the corresponding original menu/configuration semantics and default;
-- where the selected value is stored and persisted in the port;
-- whether it applies to every attack or has source exceptions;
-- that multiplication and integer truncation occur in original source units before the 1:100 conversion.
+The port currently has the five constants only in `combatDamage.ts`. `GameSettingsState` has no `attackStrength` field, `DEFAULT_SETTINGS` has no Normal default for it, and the port settings menu/persistence has no corresponding control. Thus this is a confirmed parity omission, not an unresolved source behavior.
+
+Required port work:
+- add a typed persisted `attackStrength` setting with default `normal`;
+- expose all five source choices in the corresponding difficulty settings UI and reset behavior;
+- ensure the active run uses the settings snapshot consistently, including after loading/resuming;
+- apply the multiplier to original integer source damage before truncation and 1:100 conversion;
+- verify every attack family receives the multiplier exactly once, with any source exceptions explicitly documented.
 
 Do not silently hardcode Normal and claim settings parity.
 
@@ -115,7 +123,7 @@ The existing source catalog and numeric comparisons are in `combat-attack-damage
 ## Evidence inspected
 
 - Port: `src/engine/combatDamage.ts`, `src/engine/combat.ts`, `src/engine/enemies.ts`, `src/engine/levels.ts`, `src/types.ts`, `src/__tests__/combatDamage.test.ts`.
-- Original: `src/com/smbc/enums/AttackStrength.as`, `src/com/smbc/data/DamageValue.as`, `src/com/smbc/data/HealthValue.as`, `src/com/smbc/enemies/Enemy.as`, `src/com/smbc/enemies/KoopaGreen.as`, `src/com/smbc/enemies/Crab.as`, `src/com/smbc/enemies/Bowser.as`, `src/com/smbc/characters/Link.as`, and source projectile/character classes referenced by the existing attack audit.
+- Original: `src/com/smbc/enums/AttackStrength.as`, `src/com/smbc/data/GameSettings.as`, `src/com/smbc/data/DamageValue.as`, `src/com/smbc/data/HealthValue.as`, `src/com/smbc/managers/StatManager.as`, `src/com/smbc/messageBoxes/DifficultySettingsMenu.as`, `src/com/smbc/enemies/Enemy.as`, `src/com/smbc/enemies/KoopaGreen.as`, `src/com/smbc/enemies/Crab.as`, `src/com/smbc/enemies/Bowser.as`, `src/com/smbc/characters/Link.as`, and source projectile/character classes referenced by the existing attack audit.
 
 ## Verification
 
