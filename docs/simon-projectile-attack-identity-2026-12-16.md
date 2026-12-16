@@ -1,0 +1,28 @@
+# Simon projectile attack identity — 2026-12-16
+
+## Scope
+
+Adds explicit attack identities to Simon's four projectile families created in `src/engine/combat.ts`:
+
+| Projectile kind | AttackId | Original source family |
+| --- | --- | --- |
+| `dagger` | `simon_dagger` | `SimonProjectile.TYPE_DAGGER` |
+| `simon_axe` | `simon_axe` | `SimonProjectile.TYPE_AXE` |
+| `simon_cross` | `simon_cross` | `SimonProjectile.TYPE_CROSS` |
+| `holy_water` | `simon_holy_water` | `SimonProjectile.TYPE_HOLY_WATER` |
+
+## Source verification
+
+The original `src/com/smbc/projectiles/SimonProjectile.as` defines the four projectile type constants and configures their attack damage and properties independently. In particular, the axe and cross use passthrough behavior, while the holy-water bottle has passthrough and armor-piercing properties and becomes a flame after impact. These differences are why each family receives its own identity.
+
+The source class and its `setType()` implementation were inspected directly. The port's attack-damage source mapping is also recorded in `docs/combat-attack-damage-source-audit-2026-12-15.md`.
+
+## Runtime impact
+
+The identity is metadata only and follows the existing `ProjectileEntity.attackId` -> collision -> `damageEnemy()` path. The four IDs are not inferred from projectile visuals.
+
+No damage values, collision boxes, trajectory, gravity, lifetime, hit limits, ammo costs, cadence, status properties, or enemy behavior were changed. In particular, this does not claim full Simon combat parity.
+
+## Verification
+
+Run lint, unit tests, production build, and Playwright E2E before committing. The original AS3 source remains read-only.

@@ -698,6 +698,10 @@ export type AttackId =
   | 'link_arrow'
   | 'link_sword_beam'
   | 'simon_whip'
+  | 'simon_dagger'
+  | 'simon_axe'
+  | 'simon_cross'
+  | 'simon_holy_water'
   | 'ryu_slash';
 
 export interface ProjectileEntity {
