@@ -21,6 +21,7 @@ import { InputSnapshot, isJustPressed } from './input';
 import { cancelSophiaWallTransition, detachSophiaFromCeiling, detachSophiaFromSurface, setSophiaGeometry, attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, canSophiaTransitionToCeilingWithinViewport, evaluateSophiaGroundContact, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaVerticalWallClimb, getSophiaGeometry, getSophiaWheelFrameDelay, shouldAdvanceSophiaBaseBounce, shouldAnimateSophiaWheels, getSophiaWorldHitbox, getSophiaWallJumpMotion, getSophiaWallPlatformTransition, mapSophiaDirectionalInput, SOPHIA_MAIN_HITBOX_LOCAL, startSophiaWallTransition, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
 import { getEnemyDimensions, nextUid } from './levels';
 import { spawnSophiaAmmoDrop } from './sophiaDrops';
+import { tryPickUpSuperArmBrick } from './superArm';
 
 export interface PhysicsCallbacks {
   onChangeArea: (destAreaId: string, pipeNum: number) => void;
@@ -3210,4 +3211,5 @@ export function updatePlayerPhysics(
       p.ryuSpringFlipElapsed = undefined;
     }
   }
+  tryPickUpSuperArmBrick(state, p, input.attack);
 }

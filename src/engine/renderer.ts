@@ -982,7 +982,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
     } else if (shooting) {
       label = 'shoot';
     }
-    const armLabel = shooting ? 'shoot' : walking ? `walk-${(p.walkFrame % 3) + 1}` : 'normal';
+    const armLabel = p.superArmCarry ? 'superArm' : shooting ? 'shoot' : walking ? `walk-${(p.walkFrame % 3) + 1}` : 'normal';
     drew = assets.drawClipFrame(ctx, 'MegaMan', label, p.x, p.y, {
       ...env,
       facing: p.facing,
@@ -992,6 +992,16 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
         MegaManHead: 'openClosed_1',
       },
     });
+    if (p.superArmCarry) {
+      const arm = assets.getFrame('MegaMan', label)?.subClips?.find((clip) => clip.clip === 'MegaManArm');
+      const armLayers = assets.getFrame('MegaManArm', 'superArm')?.layers ?? [];
+      const armHeight = Math.max(0, ...armLayers.map((layer) => layer.uv[3] * 2));
+      if (arm) {
+        const brickX = p.x - TILE_SIZE / 2 + (Math.abs(arm.x) + 4) * p.facing;
+        const brickY = p.y - Math.abs(arm.y) - armHeight - TILE_SIZE + 10;
+        assets.drawClipFrame(ctx, 'Brick', 0, brickX, brickY, env);
+      }
+    }
     if (p.chargeTimer > 0.35 && Math.floor(elapsed * 20) % 2 === 0) {
       ctx.strokeStyle = p.chargeTimer > 0.9 ? '#FACC15' : '#38BDF8';
       ctx.lineWidth = 2;

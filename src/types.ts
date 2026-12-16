@@ -521,6 +521,9 @@ export interface HeroEntity {
   /** Legacy shared resource retained for characters not migrated to typed reserves yet. */
   ammo: number;
   maxAmmo: number;
+  /** Original Super Arm Brick held in Mega Man/Bass's arm. */
+
+  superArmCarry?: { variant?: string };
   /** Independent original weapon-energy pools for Mega Man and Bass. */
   megaManWeaponEnergy: Partial<Record<MegaManWeaponEnergyKey, number>>;
   megaManWeaponEnergyMax: number;
