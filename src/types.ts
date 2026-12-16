@@ -728,6 +728,7 @@ export type AttackId =
   | 'simon_cross'
   | 'simon_holy_water'
   | 'ryu_slash'
+  | 'ryu_jump_slash'
   | 'ryu_shuriken'
   | 'ryu_windmill_shuriken'
   | 'ryu_fire_wheel';

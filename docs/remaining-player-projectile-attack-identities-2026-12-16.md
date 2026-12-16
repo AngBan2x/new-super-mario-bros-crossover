@@ -28,7 +28,11 @@ The original `src/com/smbc/projectiles/SophiaBullet.as` distinguishes normal, hy
 
 ## Mario / Luigi hammer
 
-The port shares one `player_hammer` producer for Mario and Luigi's hammer upgrade. It is tagged `mario_hammer`; this names the shared port attack family, not a claim that the original source has identical character-specific behavior.
+The port shares one `player_hammer` producer for Mario and Luigi's hammer upgrade. It is tagged `mario_hammer`; the held/overhead hammer's active contact damage uses the same identity. This names the shared port attack family, not a claim that the original source has identical character-specific behavior.
+
+## Ryu melee distinction
+
+The port now distinguishes the ordinary Ryu slash (`ryu_slash`) from the airborne upgrade jump slash (`ryu_jump_slash`). The original attack-damage audit records separate source damage values for these attacks (400 and 800 respectively), so collapsing them would lose information needed by the coordinated damage migration.
 
 ## Source-backed gaps
 

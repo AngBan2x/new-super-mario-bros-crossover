@@ -1273,7 +1273,7 @@ export function handlePlayerCombat(
       for (const en of state.enemies) {
         if (en.state === 'dead' || en.state === 'squished') continue;
         if (aabbOverlap(sx, sy, sw, sh, en.x - en.width / 2, en.y - en.height, en.width, en.height)) {
-          damageEnemy(state, en, 3, [], p.x, 'other', 0, 'ryu_slash');
+          damageEnemy(state, en, 3, [], p.x, 'other', 0, isJumpSlash ? 'ryu_jump_slash' : 'ryu_slash');
         }
       }
       hitTilesInMeleeBox(state, sx, sy, sw, sh, true);
