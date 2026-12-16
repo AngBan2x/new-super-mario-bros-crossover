@@ -1755,7 +1755,10 @@ export function updateProjectiles(state: GameState, dt: number): void {
         } else if (isBillProjectile) {
           damageEnemy(state, en, pr.damage, pr.properties, pr.x, 'other', pr.pierceStrength ?? 0);
         } else {
-          damageEnemy(state, en, pr.damage, pr.properties, pr.x, 'other', pr.pierceStrength ?? 0);
+          damageEnemy(
+            state, en, pr.damage, pr.properties, pr.x, 'other', pr.pierceStrength ?? 0,
+            pr.kind === 'mario_fireball' ? 'mario_fireball' : undefined,
+          );
         }
         if (isBillProjectile) {
           beginBillProjectileHitCleanup(pr);

@@ -5014,6 +5014,52 @@ describe('Sophia hover and projectile parity regressions', () => {
     expect(Math.abs(crab.vx)).toBeCloseTo(65 * 1.66);
   });
 
+  it('makes a crab angry but keeps it alive on its first Mario fireball hit', () => {
+    const state = createTestState('mario');
+    state.player.x = 100;
+    const crab = makeEnemy('crab', 200, 160);
+    crab.vx = 40;
+
+    damageEnemy(state, crab, 1, ['fire'], 180, 'other', 0, 'mario_fireball');
+
+    expect(crab.hp).toBe(1);
+    expect(crab.state).toBe('active');
+    expect(crab.angry).toBe(true);
+    expect(crab.vx).toBeCloseTo(-40 * 1.66);
+    expect(crab.facing).toBe(-1);
+  });
+
+  it('applies normal damage to a crab for non-Mario attacks and later fireballs', () => {
+    const state = createTestState('mario');
+    const crab = makeEnemy('crab', 200, 160);
+
+    damageEnemy(state, crab, 0.25, [], 180);
+    expect(crab.hp).toBeCloseTo(0.75);
+    expect(crab.angry).toBeUndefined();
+
+    damageEnemy(state, crab, 0.25, ['fire'], 180, 'other', 0, 'mario_fireball');
+    expect(crab.hp).toBe(1);
+    expect(crab.angry).toBe(true);
+
+    damageEnemy(state, crab, 0.25, ['fire'], 180, 'other', 0, 'mario_fireball');
+    expect(crab.hp).toBeCloseTo(0.75);
+  });
+
+  it('retains the crab fireball health override while frozen without entering angry state', () => {
+    const state = createTestState('mario');
+    const crab = makeEnemy('crab', 200, 160);
+    crab.frozenTimer = 1;
+    crab.state = 'frozen';
+    crab.vx = 0;
+
+    damageEnemy(state, crab, 1, ['fire'], 180, 'other', 0, 'mario_fireball');
+
+    expect(crab.hp).toBe(1);
+    expect(crab.angry).toBeUndefined();
+    expect(crab.state).toBe('frozen');
+    expect(crab.vx).toBe(0);
+  });
+
   it('uses the original 150px/s impulse and 1000px/s² gravity for block bounce', () => {
     const state = createTestState('mario');
     const block = makeTile('qblock', { item: 'Coin', coinsLeft: 1 });

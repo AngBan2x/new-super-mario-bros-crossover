@@ -22,7 +22,8 @@ export function damageEnemy(
   properties: StatusPropertyTag[],
   _sourceX: number,
   source: 'sophia' | 'other' = 'other',
-  pierceStrength?: number
+  pierceStrength?: number,
+  attackKind?: 'mario_fireball'
 ): void {
   if (enemy.state === 'dead' || enemy.state === 'squished') return;
 
@@ -47,7 +48,21 @@ export function damageEnemy(
     return;
   }
 
-  enemy.hp -= dmg;
+  const firstMarioFireballHit = enemy.kind === 'crab' && attackKind === 'mario_fireball' && !enemy.angry;
+  if (firstMarioFireballHit) {
+    // Crab.takeDamage() replaces health with 400 source units on its first
+    // MarioFireBall hit. Keep the current 1-HP legacy scale until the planned
+    // coordinated enemy-health migration; this hit must not defeat the crab.
+    enemy.hp = enemy.maxHp;
+    if (enemy.frozenTimer <= 0) {
+      enemy.angry = true;
+      enemy.vx = Math.abs(enemy.vx) * 1.66;
+      if (state.player.x < enemy.x) enemy.vx = -Math.abs(enemy.vx);
+      enemy.facing = enemy.vx >= 0 ? 1 : -1;
+    }
+  } else {
+    enemy.hp -= dmg;
+  }
   enemy.hitFlashTimer = 0.14;
   soundManager.playSound(source === 'sophia' ? 'sophiaHitEnemy' : 'enemyHit');
 
