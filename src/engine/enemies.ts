@@ -67,7 +67,6 @@ export function damageEnemy(
   if (firstMarioFireballHit) {
     // Crab.takeDamage() replaces health with 400 source units on its first
     // MarioFireBall hit, regardless of the projectile's nominal damage.
-
     enemy.hp = 4;
     if (enemy.frozenTimer <= 0) {
       enemy.angry = true;
@@ -450,7 +449,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
             sp.timer = 2.4 + Math.random() * 1.4;
             const spawnY = Math.max(96, Math.min(state.worldHeight - 96, p.y - 24 + (Math.random() - 0.5) * 140));
             const bbDim = getEnemyDimensions('bullet_bill');
-              const spawnVitals = getSpawnVitals('bullet_bill', p.type);
+            const spawnVitals = getSpawnVitals('bullet_bill', p.type);
             soundManager.playSound('bulletCannon');
             state.enemies.push({
               id: nextUid('bb'),
