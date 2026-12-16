@@ -150,8 +150,8 @@ export type RuntimeEnemyVitals =
  * Converts the source catalog to the port's runtime HP scale.
  *
  * One original AS3 health unit is 0.01 port HP. Special zero-health enemies
- * deliberately remain a separate policy: assigning their source zero to a
- * live entity would make them immediately defeatable by ordinary damage.
+ * deliberately remain a separate policy. Their zero HP is safe only when
+ * the runtime also enforces the source numeric pierce-resistance threshold.
  */
 export function resolveRuntimeEnemyVitals(
   kind: EnemyKind,

@@ -6495,7 +6495,7 @@ describe('source enemy combat runtime integration', () => {
     expect(makeEnemy('hammer_bro', 100, 100).hp).toBe(8);
     expect(makeEnemy('bowser', 100, 100, { BowserType: 'Hammer' }, 'mario').hp).toBe(50);
     expect(makeEnemy('bowser', 100, 100, { BowserType: 'Hammer' }, 'link').hp).toBe(36);
-    expect(makeEnemy('fire_enemy', 100, 100)).toMatchObject({ hp: 1, maxHp: 1, pierceResistance: 11 });
+    expect(makeEnemy('fire_enemy', 100, 100)).toMatchObject({ hp: 0, maxHp: 0, pierceResistance: 11 });
   });
 
   it('applies source attack damage and AttackStrength once before subtracting normalized HP', () => {
@@ -6581,5 +6581,27 @@ describe('special attack damage policies in live combat', () => {
     damageEnemy(state, goomba, 10, [], 180, 'other', 0, 'link_boomerang');
     expect(goomba.hp).toBe(2.5);
     expect(goomba.state).toBe('active');
+  });
+});
+
+
+describe('FireEnemy source zero-health special policy', () => {
+  it('keeps zero HP alive behind resistance 11 and only permits strength 11 or higher', () => {
+    const state = createTestState('mario');
+    const fireEnemy = makeEnemy('fire_enemy', 300, 160);
+    expect(fireEnemy).toMatchObject({ hp: 0, maxHp: 0, pierceResistance: 11, state: 'active' });
+
+    damageEnemy(state, fireEnemy, 1, [], 280);
+    expect(fireEnemy).toMatchObject({ hp: 0, state: 'active' });
+
+    damageEnemy(state, fireEnemy, 1, [], 280, 'other', 10);
+    expect(fireEnemy).toMatchObject({ hp: 0, state: 'active' });
+
+    damageEnemy(state, fireEnemy, 1, ['explosive'], 280);
+    expect(fireEnemy).toMatchObject({ hp: 0, state: 'active' });
+
+    damageEnemy(state, fireEnemy, 1, [], 280, 'other', 11);
+    expect(fireEnemy.hp).toBe(0);
+    expect(fireEnemy.state).toBe('dead');
   });
 });

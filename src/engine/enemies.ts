@@ -22,7 +22,7 @@ function getSpawnVitals(kind: EnemyEntity['kind'], playerType: GameState['player
   const vitals = resolveRuntimeEnemyVitals(kind, { playerType });
   return vitals.policy === 'finite'
     ? { hp: vitals.hp, maxHp: vitals.maxHp }
-    : { hp: 1, maxHp: 1 };
+    : { hp: vitals.sourceHealth / 100, maxHp: vitals.sourceHealth / 100 };
 }
 
 export function damageEnemy(
@@ -50,9 +50,8 @@ export function damageEnemy(
     return;
   }
 
-  const armorBlocksAttack = pierceStrength === undefined
-    ? enemy.armored && !properties.includes('pierce_armor') && !properties.includes('explosive')
-    : (enemy.pierceResistance ?? (enemy.armored ? 5 : 0)) > pierceStrength;
+  const effectivePierceStrength = pierceStrength ?? (properties.includes('pierce_armor') ? 6 : 0);
+  const armorBlocksAttack = (enemy.pierceResistance ?? (enemy.armored ? 5 : 0)) > effectivePierceStrength;
   if (armorBlocksAttack) {
     soundManager.playSound('bump');
     return;

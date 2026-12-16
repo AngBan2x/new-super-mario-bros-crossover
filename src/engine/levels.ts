@@ -253,8 +253,8 @@ export function makeEnemy(
   const { width, height } = getEnemyDimensions(kind);
   const isBowser = kind === 'bowser' || kind === 'bowser_fake';
   const vitals = resolveRuntimeEnemyVitals(kind, { playerType, bowserType: mods?.BowserType });
-  const hp = vitals.policy === 'finite' ? vitals.hp : 1;
-  const maxHp = vitals.policy === 'finite' ? vitals.maxHp : 1;
+  const hp = vitals.policy === 'finite' ? vitals.hp : vitals.sourceHealth / 100;
+  const maxHp = vitals.policy === 'finite' ? vitals.maxHp : vitals.sourceHealth / 100;
 
   const isFlyer =
     kind === 'lakitu' ||
@@ -295,7 +295,7 @@ export function makeEnemy(
     shootTimer: 1.4 + Math.random(),
     jumpTimer: kind === 'fly' ? 0.15 : 1.5 + Math.random(),
     armored: kind === 'beetle' || kind === 'spiketop' || kind === 'spiny',
-    pierceResistance: kind === 'fire_enemy' ? 11 :
+    pierceResistance: vitals.policy === 'zeroHealthSpecial' ? vitals.pierceResistance :
       kind === 'beetle' || kind === 'spiketop' || kind === 'spiny' || kind === 'bullet_bill' || kind === 'barrel' ? 5 : 0,
     behindGround: kind.startsWith('piranha'),
     fireImmune: kind === 'beetle' || kind === 'spiketop' || kind === 'fire_enemy',

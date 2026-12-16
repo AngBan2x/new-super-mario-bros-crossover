@@ -12,7 +12,7 @@ Connects the source-backed enemy-health and attack-damage catalogs to live gamep
 - `buildGameStateFromParsedLevel()` passes its selected `charId` into `makeEnemy()`.
 - Bowser and BowserFake health therefore use both the selected player and XML BowserType.
 - Direct factory calls used by isolated tests retain Mario as the explicit default context.
-- FireEnemy remains at its legacy live HP value (1) with source pierce resistance 11; its source zero-health special policy is not naively assigned to runtime HP.
+- FireEnemy now retains its original 0 HP and source pierce resistance 11. `FireEnemy.as` adds `PR_PIERCE_PAS` 11 while leaving the `HealthValue.FIRE_ENEMY` assignment commented out; `Enemy.as` rejects an attack whose `PR_PIERCE_AGG` strength does not overcome the passive resistance. The port's numeric resistance gate runs before damage subtraction, so ordinary attacks cannot defeat it; strength 11 or higher can.
 
 ### Dynamic enemies
 
@@ -54,14 +54,14 @@ All five manual dynamic spawn paths now use the same normalized health resolver:
 - Added runtime coverage for normalized Goomba/Hammer Bro HP, character-dependent Bowser HP, FireEnemy resistance, source attack damage with Strong/Very Weak AttackStrength, both Koopa transitions, and instant-defeat/control-only attack policies.
 - Updated existing Crab and normalized-HP expectations to source-scale values.
 - `bun run lint`: passed (TypeScript check included).
-- `bun run test`: 713/713 passed across 24 files.
-- `bun run build`: passed; Vite reports the existing advisory for the 602.39 kB minified JS chunk.
+- `bun run test`: 714/714 passed across 24 files after the FireEnemy zero-HP correction.
+- `bun run build`: passed; Vite reports the existing advisory for the 602.45 kB minified JS chunk.
 - `bun run test:e2e -- --grep-invert audio`: 4/4 passed (Attack Strength persistence, application boot, Mario run launch, Mega Man primary weapon input).
 
 ## Boundaries and remaining validation
 
 - This does not claim that every original attack lifecycle or every special attack variant is complete. The source catalog still documents unsupported/incomplete attack variants separately.
 - All five dynamic spawn paths have deterministic runtime coverage: ground blaster, XML Bullet Bill, Lakitu, flying Cheep-Cheep, and Lakitu-spawned Spiny.
-- FireEnemy retains its separate source policy and existing runtime HP representation pending a focused source-behavior migration.
+- FireEnemy's zero-health special policy is integrated with numeric pierce resistance: strengths 0 and 10 are rejected; strength 11 defeats the zero-HP enemy. The runtime now initializes it at 0 / 0, not 1 / 1.
 - CI for the exact integration commit must be checked after push.
 - Manual original-vs-port gameplay acceptance remains outstanding. No release, tag, or deployment is authorized until the user personally tests and approves the build.
