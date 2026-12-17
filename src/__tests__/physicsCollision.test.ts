@@ -8,7 +8,7 @@ import { updateGameState, updateLevelClearPresentation } from '../engine/state';
 import { InputSnapshot } from '../engine/input';
 import { buildGameStateFromParsedLevel, createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
 import { parseLevelDataXml, serializeAreaToXml } from '../engine/levelData';
-import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, spawnDebugPickup, spawnPickupFromBlock, canBreakBricksOnHeadHit, canInteractWithBlocksOnHeadHit, getSophiaVisibleGridGround, hitBlockFromBelow, hitBlockWithProjectile, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
+import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, spawnDebugPickup, spawnPickupFromBlock, canBreakBricksOnHeadHit, canInteractWithBlocksOnHeadHit, getSophiaVisibleGridGround, hitBlockFromBelow, hitBlockWithProjectile, hitChargeKickGroundBlocks, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
 import { attachSophiaToSurfaceImmediately, getSophiaGeometry, getSophiaRenderPose, getSophiaRenderTransform, setSophiaGeometry, startSophiaWallTransition } from '../engine/sophia';
 import { assets } from '../engine/assets';
 import { CharacterId, GameState, PickupEntity, ProjectileEntity, SpringEntity, TileData, TileKind } from '../types';
@@ -1337,6 +1337,64 @@ describe('SWF hRect hitboxes & collision physics', () => {
 
       expect(state.player).toMatchObject({ chargeKickSlideStarted: true, chargeKickActive: true });
       expect(state.player.megaManWeaponEnergy.chargeKick).toBe(4);
+    });
+
+    it('breaks overlapping Brick ground targets with source Charge Kick damage once per slide contact', () => {
+      const state = createTestState('megaman');
+      const brick = makeTile('brick');
+      state.tiles[5][6] = brick;
+      state.player.x = 6 * TILE_SIZE + 16;
+      state.player.y = 5 * TILE_SIZE + 16;
+      state.player.chargeKickActive = true;
+      state.player.slideTimer = 0.5;
+
+      expect(hitChargeKickGroundBlocks(state, state.player)).toBe(1);
+      expect(brick.broken).toBe(true);
+      expect(hitChargeKickGroundBlocks(state, state.player)).toBe(0);
+    });
+
+    it('bounces an ItemBlock touched by an active Charge Kick instead of breaking it', () => {
+      const state = createTestState('bass');
+      const itemBlock = makeTile('qblock', { item: 'mushroom' });
+      state.tiles[5][6] = itemBlock;
+      state.player.x = 6 * TILE_SIZE + 16;
+      state.player.y = 5 * TILE_SIZE + 16;
+      state.player.chargeKickActive = true;
+      state.player.slideTimer = 0.5;
+
+      expect(hitChargeKickGroundBlocks(state, state.player)).toBe(1);
+      expect(itemBlock.kind).toBe('hard');
+      expect(itemBlock.bumpVel).toBe(-150);
+      expect(hitChargeKickGroundBlocks(state, state.player)).toBe(0);
+    });
+
+    it('re-hits an empty ItemBlock only after the Charge Kick leaves and re-enters contact', () => {
+      const state = createTestState('megaman');
+      const itemBlock = makeTile('qblock');
+      state.tiles[5][6] = itemBlock;
+      state.player.x = 6 * TILE_SIZE + 16;
+      state.player.y = 5 * TILE_SIZE + 16;
+      state.player.chargeKickActive = true;
+      state.player.slideTimer = 0.5;
+
+      expect(hitChargeKickGroundBlocks(state, state.player)).toBe(1);
+      expect(hitChargeKickGroundBlocks(state, state.player)).toBe(0);
+      state.player.x = 10 * TILE_SIZE + 16;
+      expect(hitChargeKickGroundBlocks(state, state.player)).toBe(0);
+      state.player.x = 6 * TILE_SIZE + 16;
+      expect(hitChargeKickGroundBlocks(state, state.player)).toBe(1);
+    });
+
+    it('does not attack ground blocks outside an active Charge Kick slide', () => {
+      const state = createTestState('megaman');
+      const brick = makeTile('brick');
+      state.tiles[5][6] = brick;
+      state.player.x = 6 * TILE_SIZE + 16;
+      state.player.y = 5 * TILE_SIZE + 16;
+      state.player.slideTimer = 0.5;
+
+      expect(hitChargeKickGroundBlocks(state, state.player)).toBe(0);
+      expect(brick.broken).toBeUndefined();
     });
 
     it('does not activate or spend energy when the selected weapon is unaffordable', () => {

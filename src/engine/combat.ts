@@ -795,10 +795,12 @@ export function handlePlayerCombat(
       p.chargeKickActive = false;
       p.chargeKickElapsed = 0;
       p.chargeKickHitIds = [];
+      p.chargeKickGroundHitIds = [];
     } else if (!p.chargeKickSlideStarted) {
       p.chargeKickSlideStarted = true;
       p.chargeKickElapsed = 0;
       p.chargeKickHitIds = [];
+      p.chargeKickGroundHitIds = [];
       p.chargeKickActive = (p.subWeapon === 'charge_kick' || (secondaryWeapon === 'charge_kick' && p.chargeKickSecondaryEnabled === true)) && (
         state.activeCheats?.infiniteAmmo === true || spendMegaManWeaponEnergy(p, 'charge_kick', 4)
       );

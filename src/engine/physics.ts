@@ -1003,6 +1003,39 @@ export function canBreakBricksOnHeadHit(player: HeroEntity, alwaysBreak = false)
   return player.type === 'megaman' && (player.skinNum === 13 || player.skinNum === 21);
 }
 
+/** Match MegaManBase.hitGround(): Charge Kick attacks IAttackable ground blocks on contact. */
+export function hitChargeKickGroundBlocks(state: GameState, player: HeroEntity): number {
+  if (!player.chargeKickActive || player.slideTimer <= 0) return 0;
+
+  const bounds = getHeroCollisionBounds(player);
+  const left = bounds.left - 1;
+  const top = bounds.top - 1;
+  const right = bounds.right + 1;
+  const bottom = bounds.bottom + 1;
+  const firstCol = Math.max(0, Math.floor(left / TILE_SIZE));
+  const lastCol = Math.min(state.cols - 1, Math.floor((right - 0.001) / TILE_SIZE));
+  const firstRow = Math.max(0, Math.floor(top / TILE_SIZE));
+  const lastRow = Math.min(state.rows - 1, Math.floor((bottom - 0.001) / TILE_SIZE));
+  const previousHitIds = new Set(player.chargeKickGroundHitIds ?? []);
+  const currentHitIds: string[] = [];
+  let hitCount = 0;
+
+  for (let row = firstRow; row <= lastRow; row++) {
+    for (let col = firstCol; col <= lastCol; col++) {
+      const tile = state.tiles[row]?.[col];
+      if (!tile || (tile.kind !== 'brick' && tile.kind !== 'qblock')) continue;
+      const tileId = `charge-kick-ground:${col}:${row}`;
+      if (!aabbOverlap(left, top, right - left, bottom - top, col * TILE_SIZE, row * TILE_SIZE, TILE_SIZE, TILE_SIZE)) continue;
+      currentHitIds.push(tileId);
+      if (previousHitIds.has(tileId)) continue;
+      if (hitBlockWithProjectile(state, col, row, 350)) hitCount++;
+    }
+  }
+
+  player.chargeKickGroundHitIds = currentHitIds;
+  return hitCount;
+}
+
 export function hitBlockFromBelow(state: GameState, col: number, row: number, canBreakBrick: boolean): boolean {
   if (row < 0 || row >= state.rows || col < 0 || col >= state.cols) return false;
   const tile = state.tiles[row][col];
@@ -3211,5 +3244,6 @@ export function updatePlayerPhysics(
       p.ryuSpringFlipElapsed = undefined;
     }
   }
+  hitChargeKickGroundBlocks(state, p);
   tryPickUpSuperArmBrick(state, p, input.attack, input.special);
 }

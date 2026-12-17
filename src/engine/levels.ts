@@ -146,6 +146,7 @@ export function createHeroEntity(
     classicSelectElapsed: undefined,
     classicSelectTriggered: false,
     chargeKickSecondaryEnabled: prev?.type === charId ? prev.chargeKickSecondaryEnabled ?? false : false,
+    chargeKickGroundHitIds: [],
     megaManPrimaryEnergyWeapon: prev?.type === charId ? prev.megaManPrimaryEnergyWeapon : undefined,
     megaManEnergyRefillWeapon: prev?.type === charId ? prev.megaManEnergyRefillWeapon : undefined,
     megaManEnergyRefillTicksRemaining: prev?.type === charId ? prev.megaManEnergyRefillTicksRemaining ?? 0 : 0,

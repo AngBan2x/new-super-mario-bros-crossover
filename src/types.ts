@@ -500,6 +500,7 @@ export interface HeroEntity {
   chargeKickElapsed?: number;
   /** Enemies hit during the previous frame, matching Character.hitIsAllowed(). */
   chargeKickHitIds?: string[];
+  chargeKickGroundHitIds?: string[];
   hoverFuel: number;
   maxHoverFuel: number;
   sophiaHovering: boolean;
