@@ -28,14 +28,15 @@ Confirmed behavior:
 - Refactored the projectile firing path to accept an explicit Mega Man/Bass weapon, so secondary firing spends the correct weapon energy and creates the corresponding projectile without changing the selected primary slot.
 - Implemented Bass's immediate Select toggle and Mega Man's 350ms hold / quick-release Rush Coil behavior.
 - Added the secondary Charge Kick toggle and enabled its existing slide-energy activation path.
+- Added Charge Kick contact damage against Brick/ItemBlock ground targets. The source uses `DamageValue.MEGA_MAN_CHARGE_KICK = 350` through `Character.landAttack()` / `IAttackable.hitByAttack()`; the port routes the same source-unit damage through the shared brick handler, preserving Brick break, ItemBlock bounce, Attack Strength scaling, and contact re-hit gating.
 - Updated Super Arm pickup and throw handling to accept either effective attack button, including secondary Super Arm and swapped mappings.
 - Added deterministic tests for button mapping, secondary projectile/energy, Bass and Mega Man Select behavior, Rush Coil quick release, Charge Kick swap exclusion/toggle/slide cost, hero-rebuild persistence, and Super Arm secondary pickup/throw.
 
 ## Verification
 
-On the exact code tree at commit `e97123b`:
+On the exact code tree at commit `e341945`:
 
-- Vitest: 777/777 tests passed across 31 files.
+- Vitest: 781/781 tests passed across 31 files.
 - TypeScript type-check (`bun run lint`): passed.
 - Production build (`bun run build`): passed.
 - Playwright E2E (`bun run test:e2e -- --grep-invert audio`): 5/5 passed, including Mega Man/Bass Classic Weapon preference cycling and persistence across reloads, Attack Strength persistence, application boot, Mario launch, and Mega Man primary weapon selection/attack input.
@@ -47,6 +48,6 @@ On the exact code tree at commit `e97123b`:
 
 - General Options now exposes independent Mega Man and Bass Classic Weapon selectors and persists changes. The cycle follows the original enum order while skipping unsupported Magma Bazooka; an older saved `magma_bazooka` value is displayed explicitly as `Magma Bazooka (not ported)` until the user chooses a supported option.
 - Magma Bazooka remains unavailable because its firing/charge behavior is not ported.
-- Charge Kick's secondary toggle and energy-gated slide activation are wired, but full original slide hitbox / ground-target damage parity remains pending.
+- Charge Kick's Brick/ItemBlock ground-target damage and contact cooldown are now implemented; full original slide movement speed/duration, attack hitbox geometry, and remaining enemy/ground contact edge cases still need manual source comparison.
 - No original Flash-versus-port manual comparison was performed in this checkpoint. Automated tests do not constitute manual acceptance.
 - No release, tag, or deployment was created.
