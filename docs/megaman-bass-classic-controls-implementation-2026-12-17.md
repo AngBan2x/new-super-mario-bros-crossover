@@ -33,19 +33,19 @@ Confirmed behavior:
 
 ## Verification
 
-On the exact code tree at commit `58628cf`:
+On the exact code tree at commit `e97123b`:
 
-- Vitest: 776/776 tests passed across 31 files.
+- Vitest: 777/777 tests passed across 31 files.
 - TypeScript type-check (`bun run lint`): passed.
 - Production build (`bun run build`): passed.
-- Playwright E2E (`bun run test:e2e -- --grep-invert audio`): 4/4 passed (settings persistence, application boot, Mario launch, Mega Man primary weapon selection/attack input).
+- Playwright E2E (`bun run test:e2e -- --grep-invert audio`): 5/5 passed, including Mega Man/Bass Classic Weapon preference cycling and persistence across reloads, Attack Strength persistence, application boot, Mario launch, and Mega Man primary weapon selection/attack input.
 - `git diff --check`: passed.
-- Existing Vite warning remains: the main minified JavaScript chunk is approximately 615 kB.
+- Existing Vite warning remains: the main minified JavaScript chunk is approximately 616 kB.
 - No GitHub Actions run was available for this commit at the time of this checkpoint; local verification is reported separately from remote CI.
 
 ## Remaining limitations
 
-- The Options UI does not yet expose selectors for `megaManWeapon` and `bassWeapon`; their source-backed defaults and persistence model exist.
+- General Options now exposes independent Mega Man and Bass Classic Weapon selectors and persists changes. The cycle follows the original enum order while skipping unsupported Magma Bazooka; an older saved `magma_bazooka` value is displayed explicitly as `Magma Bazooka (not ported)` until the user chooses a supported option.
 - Magma Bazooka remains unavailable because its firing/charge behavior is not ported.
 - Charge Kick's secondary toggle and energy-gated slide activation are wired, but full original slide hitbox / ground-target damage parity remains pending.
 - No original Flash-versus-port manual comparison was performed in this checkpoint. Automated tests do not constitute manual acceptance.
