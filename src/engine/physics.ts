@@ -1956,8 +1956,18 @@ export function updatePlayerPhysics(
     }
   } else {
     // Slide / Dash trigger for MegaMan & Bass
+    const isMegaManOrBass = p.type === 'megaman' || p.type === 'bass';
+    const sourceSkinNum = isMegaManOrBass
+      ? CHAR_META[p.type].defaultSkins.find(skin => skin.skinNum === p.skinNum)?.sourceSkinNum ?? p.skinNum
+      : p.skinNum;
+    const slideDisabledBySkin = p.type === 'megaman'
+      ? [16, 17, 25, 26].includes(sourceSkinNum)
+      : p.type === 'bass' && [7, 8].includes(sourceSkinNum);
+    const chargeKickCanEnableSlide =
+      (p.subWeapon === 'charge_kick' || p.chargeKickSecondaryEnabled === true) &&
+      (p.megaManWeaponEnergy?.chargeKick ?? 0) >= 4;
     if (
-      (p.type === 'megaman' || p.type === 'bass') && p.onGround &&
+      isMegaManOrBass && p.onGround && (!slideDisabledBySkin || chargeKickCanEnableSlide) &&
       p.slideTimer <= 0 && p.slideEndX === undefined && !p.superArmCarry &&
       input.down && isJustPressed(input, prevInput, 'jump')
     ) {

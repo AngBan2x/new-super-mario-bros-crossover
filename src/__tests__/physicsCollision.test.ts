@@ -1360,6 +1360,45 @@ describe('SWF hRect hitboxes & collision physics', () => {
     });
   });
 
+  describe('Mega Man/Bass source slide-disabled skins', () => {
+    it.each([
+      ['megaman', 16], ['megaman', 17], ['megaman', 25], ['megaman', 26],
+      ['bass', 7], ['bass', 8],
+    ] as const)('%s source skin %i jumps instead of sliding without Charge Kick', (character, skinNum) => {
+      const state = createTestState(character);
+      state.player.skinNum = skinNum;
+
+      updatePlayerPhysics(state, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+      expect(state.player.slideEndX).toBeUndefined();
+      expect(state.player.vy).toBeLessThan(0);
+    });
+
+    it('allows a disabled skin to slide only with an active, funded Charge Kick slot', () => {
+      const primary = createTestState('bass');
+      primary.player.skinNum = 7;
+      primary.player.subWeapon = 'charge_kick';
+      primary.player.megaManWeaponEnergy.chargeKick = 4;
+      updatePlayerPhysics(primary, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      expect(primary.player.slideEndX).toBe(primary.player.x + 120);
+
+      const secondary = createTestState('megaman');
+      secondary.player.skinNum = 16;
+      secondary.player.chargeKickSecondaryEnabled = true;
+      secondary.player.megaManWeaponEnergy.chargeKick = 4;
+      updatePlayerPhysics(secondary, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      expect(secondary.player.slideEndX).toBe(secondary.player.x + 120);
+
+      const unfunded = createTestState('bass');
+      unfunded.player.skinNum = 7;
+      unfunded.player.subWeapon = 'charge_kick';
+      unfunded.player.megaManWeaponEnergy.chargeKick = 3;
+      updatePlayerPhysics(unfunded, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      expect(unfunded.player.slideEndX).toBeUndefined();
+      expect(unfunded.player.vy).toBeLessThan(0);
+    });
+  });
+
   describe('Mega Man/Bass Charge Kick', () => {
     it.each(['megaman', 'bass'] as const)('%s unlocks Charge Kick from its source upgrade pickup', character => {
       const state = createTestState(character);
