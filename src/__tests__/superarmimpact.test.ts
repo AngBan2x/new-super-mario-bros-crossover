@@ -57,6 +57,22 @@ describe('Super Arm projectile impact', () => {
     expect(state.projectiles.every((piece) => piece.gravityScale === 4 / 3)).toBe(true);
   });
 
+  it('applies the source 2.5 HP damage from a debris piece', () => {
+    const state = createState();
+    const enemy = enemyAt(200, 200);
+    state.enemies.push(enemy);
+    state.projectiles.push({
+      id: 'super-arm-debris-test', owner: 'player', kind: 'super_arm_debris',
+      attackId: 'megaman_super_arm_debris', x: 200, y: 200, vx: 0, vy: 0,
+      width: 16, height: 16, damage: 2.5, facing: 1,
+      age: 0, maxAge: Number.MAX_SAFE_INTEGER, bounces: 0, gravityScale: 0,
+      properties: [], pierceStrength: 10,
+    });
+    updateProjectiles(state, 1 / 60);
+    expect(enemy.hp).toBe(17.5);
+    expect(state.projectiles).toHaveLength(0);
+  });
+
   it('creates debris once on an enemy hit and keeps the invisible piercing carrier active', () => {
     const state = createState();
     const firstEnemy = enemyAt(112, 112);
@@ -71,7 +87,11 @@ describe('Super Arm projectile impact', () => {
     expect(state.projectiles.filter((projectile) => projectile.kind === 'super_arm_debris')).toHaveLength(4);
 
     firstEnemy.x = 500;
+    const secondEnemy = enemyAt(121, 112);
+    state.enemies.push(secondEnemy);
     updateProjectiles(state, 1 / 60);
-    expect(state.projectiles.filter((projectile) => projectile.kind === 'super_arm_debris')).toHaveLength(4);
+    expect(secondEnemy.hp).toBeLessThan(20);
+    expect(brick.hitIds).toContain(secondEnemy.id);
+    expect(state.projectiles).toContain(brick);
   });
 });
