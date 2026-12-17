@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { HeroEntity, SubWeaponId } from '../types';
+import { GameSettingsState, HeroEntity, MegaManClassicWeaponId, SubWeaponId } from '../types';
 import { getMegaManEnergyKey } from './megaManEnergy';
 
 /**
@@ -24,6 +24,18 @@ const WEAPON_SELECTION_ORDER: readonly SubWeaponId[] = [
   'rush_coil',
 ];
 
+const CLASSIC_WEAPON_UPGRADES: Record<MegaManClassicWeaponId, string> = {
+  super_arm: 'UPG_superArm',
+  metal_blade: 'UPG_metalBlade',
+  hard_knuckle: 'UPG_hardKnuckle',
+  pharaoh_shot: 'UPG_pharaohShot',
+  charge_kick: 'UPG_chargeKick',
+  flame_blast: 'UPG_flameBlast',
+  magma_bazooka: 'UPG_magmaBazooka',
+  water_shield: 'UPG_waterShield',
+  screw_crusher: 'UPG_screwCrusher',
+};
+
 const MEGAMAN_ENERGY_BAR_LOWER_SKINS = new Set([1, 4, 7, 9, 11, 17, 21, 22]);
 const BASS_ENERGY_BAR_LOWER_SKINS = new Set([1, 4, 6, 8, 11, 14]);
 
@@ -38,6 +50,25 @@ const WEAPON_ICON_FRAMES: Partial<Record<SubWeaponId, string>> = {
   screw_crusher: 'screwCrusher',
   rush_coil: 'rushCoil',
 };
+
+/**
+ * MegaManBase.secondaryWeapon: Classic Mode exposes only the configured,
+ * already-obtained classic weapon. Unsupported port behaviors stay unavailable.
+ */
+export function getMegaManClassicSecondaryWeapon(
+  player: HeroEntity,
+  settings: Pick<GameSettingsState, 'powerupMode' | 'megaManWeapon' | 'bassWeapon'>
+): SubWeaponId | null {
+  if (settings.powerupMode !== 'classic' || (player.type !== 'megaman' && player.type !== 'bass')) return null;
+
+  const preference = player.type === 'megaman' ? settings.megaManWeapon : settings.bassWeapon;
+  const upgrade = CLASSIC_WEAPON_UPGRADES[preference];
+  if (!player.upgrades.includes(upgrade)) return null;
+  const weapon = preference as SubWeaponId;
+  if (!WEAPON_SELECTION_ORDER.includes(weapon)) return null;
+  if (!player.unlockedWeapons.includes(weapon)) return null;
+  return weapon;
+}
 
 export function getMegaManSelectableWeapons(player: HeroEntity): SubWeaponId[] {
   if (player.type !== 'megaman' && player.type !== 'bass') return [];

@@ -1,13 +1,40 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_SETTINGS } from '../data/catalog';
 import { createHeroEntity } from '../engine/levels';
 import {
   cycleMegaManPrimaryWeapon,
+  getMegaManClassicSecondaryWeapon,
   getMegaManEnergyBarY,
   getMegaManSelectableWeapons,
   getMegaManWeaponIconFrame,
 } from '../engine/megaManWeapons';
 
 describe('Mega Man / Bass primary weapon selection', () => {
+  it('resolves the configured classic secondary only after that character obtains the upgrade', () => {
+    const megaMan = createHeroEntity('megaman', 0, 0, 0);
+    megaMan.unlockedWeapons = ['metal_blade'];
+    const classicSettings = { ...DEFAULT_SETTINGS, powerupMode: 'classic' as const };
+    expect(getMegaManClassicSecondaryWeapon(megaMan, classicSettings)).toBeNull();
+    megaMan.upgrades.push('UPG_metalBlade');
+    expect(getMegaManClassicSecondaryWeapon(megaMan, classicSettings)).toBe('metal_blade');
+    expect(getMegaManClassicSecondaryWeapon(megaMan, DEFAULT_SETTINGS)).toBeNull();
+
+    const bass = createHeroEntity('bass', 0, 0, 0);
+    bass.unlockedWeapons = ['water_shield'];
+    bass.upgrades.push('UPG_waterShield');
+    expect(getMegaManClassicSecondaryWeapon(bass, { ...DEFAULT_SETTINGS, powerupMode: 'classic' })).toBe('water_shield');
+  });
+
+  it('does not expose classic secondary weapons in Modern Mode or unsupported behaviors', () => {
+    const player = createHeroEntity('megaman', 0, 0, 0);
+    player.unlockedWeapons = ['metal_blade'];
+    player.upgrades.push('UPG_metalBlade');
+    expect(getMegaManClassicSecondaryWeapon(player, DEFAULT_SETTINGS)).toBeNull();
+    expect(getMegaManClassicSecondaryWeapon(player, {
+      ...DEFAULT_SETTINGS, powerupMode: 'classic', megaManWeapon: 'magma_bazooka',
+    })).toBeNull();
+  });
+
   it('follows the original weapon order and cycles backward from the default weapon', () => {
     const player = createHeroEntity('megaman', 0, 0, 0);
     player.unlockedWeapons = ['rush_coil', 'metal_blade', 'pharaoh_shot', 'water_shield', 'screw_crusher'];
