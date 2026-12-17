@@ -3,6 +3,7 @@ import { DEFAULT_SETTINGS } from '../data/catalog';
 import { createHeroEntity } from '../engine/levels';
 import {
   cycleMegaManPrimaryWeapon,
+  cycleMegaManClassicWeaponPreference,
   getMegaManClassicSecondaryWeapon,
   getMegaManEnergyBarY,
   getMegaManSelectableWeapons,
@@ -10,6 +11,13 @@ import {
 } from '../engine/megaManWeapons';
 
 describe('Mega Man / Bass primary weapon selection', () => {
+  it('cycles Classic Mode weapon preferences in source order while skipping unported Magma Bazooka', () => {
+    expect(cycleMegaManClassicWeaponPreference('metal_blade', 1)).toBe('hard_knuckle');
+    expect(cycleMegaManClassicWeaponPreference('water_shield', 1)).toBe('screw_crusher');
+    expect(cycleMegaManClassicWeaponPreference('super_arm', -1)).toBe('screw_crusher');
+    expect(cycleMegaManClassicWeaponPreference('magma_bazooka', 1)).toBe('metal_blade');
+  });
+
   it('resolves the configured classic secondary only after that character obtains the upgrade', () => {
     const megaMan = createHeroEntity('megaman', 0, 0, 0);
     megaMan.unlockedWeapons = ['metal_blade'];

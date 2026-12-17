@@ -14,6 +14,7 @@ import {
   SUBWEAPON_LABELS,
 } from '../data/catalog';
 import { AssetLoadStatus } from '../engine/assets';
+import { cycleMegaManClassicWeaponPreference } from '../engine/megaManWeapons';
 import {
   advanceKonamiBuffer,
   AS3_DISCLAIMER_TEXT,
@@ -39,6 +40,7 @@ import {
   GameModeOption,
   GamepadMappings,
   GameSettingsState,
+  MegaManClassicWeaponId,
   PowerupModeOption,
   SubWeaponId,
 } from '../types';
@@ -1069,6 +1071,24 @@ export default function InGameMenus({
       strong: 'Strong',
       veryStrong: 'Very Strong',
     };
+    const classicWeaponLabels: Record<MegaManClassicWeaponId, string> = {
+      super_arm: 'Super Arm',
+      metal_blade: 'Metal Blade',
+      hard_knuckle: 'Hard Knuckle',
+      pharaoh_shot: 'Pharaoh Shot',
+      charge_kick: 'Charge Kick',
+      flame_blast: 'Flame Blast',
+      magma_bazooka: 'Magma Bazooka (not ported)',
+      water_shield: 'Water Shield',
+      screw_crusher: 'Screw Crusher',
+    };
+    const cycleClassicWeaponPreference = (key: 'megaManWeapon' | 'bassWeapon', direction: -1 | 1) => {
+      soundManager.playSound('cursor');
+      onUpdateSettings((prev) => ({
+        ...prev,
+        [key]: cycleMegaManClassicWeaponPreference(prev[key], direction),
+      }));
+    };
     const cycleAttackStrength = (delta: number) => {
       soundManager.playSound('cursor');
       const index = attackStrengths.indexOf(settings.attackStrength);
@@ -1129,6 +1149,18 @@ export default function InGameMenus({
                   sophiaWeapon: p.sophiaWeapon === 'homing_missile' ? 'triple_missile' : 'homing_missile',
                 }))
               }
+            />
+            <OptionRow
+              label="Mega Man Classic Weapon"
+              value={classicWeaponLabels[settings.megaManWeapon]}
+              onPrev={() => cycleClassicWeaponPreference('megaManWeapon', -1)}
+              onNext={() => cycleClassicWeaponPreference('megaManWeapon', 1)}
+            />
+            <OptionRow
+              label="Bass Classic Weapon"
+              value={classicWeaponLabels[settings.bassWeapon]}
+              onPrev={() => cycleClassicWeaponPreference('bassWeapon', -1)}
+              onNext={() => cycleClassicWeaponPreference('bassWeapon', 1)}
             />
             <ToggleRow
               label="Game Boy Palette"

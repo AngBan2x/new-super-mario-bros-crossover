@@ -36,6 +36,22 @@ const CLASSIC_WEAPON_UPGRADES: Record<MegaManClassicWeaponId, string> = {
   screw_crusher: 'UPG_screwCrusher',
 };
 
+export const CLASSIC_WEAPON_PREFERENCE_ORDER: readonly MegaManClassicWeaponId[] = [
+  'super_arm', 'metal_blade', 'hard_knuckle', 'pharaoh_shot', 'charge_kick',
+  'flame_blast', 'water_shield', 'screw_crusher',
+];
+
+export function cycleMegaManClassicWeaponPreference(
+  current: MegaManClassicWeaponId,
+  direction: -1 | 1,
+): MegaManClassicWeaponId {
+  const currentIndex = CLASSIC_WEAPON_PREFERENCE_ORDER.indexOf(current);
+  const baseIndex = currentIndex < 0 ? 0 : currentIndex;
+  return CLASSIC_WEAPON_PREFERENCE_ORDER[
+    (baseIndex + direction + CLASSIC_WEAPON_PREFERENCE_ORDER.length) % CLASSIC_WEAPON_PREFERENCE_ORDER.length
+  ];
+}
+
 const MEGAMAN_ENERGY_BAR_LOWER_SKINS = new Set([1, 4, 7, 9, 11, 17, 21, 22]);
 const BASS_ENERGY_BAR_LOWER_SKINS = new Set([1, 4, 6, 8, 11, 14]);
 
