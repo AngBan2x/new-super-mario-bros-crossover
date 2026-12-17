@@ -38,6 +38,15 @@ describe('Mega Man / Bass weapon energy', () => {
     expect(player.megaManWeaponEnergy.waterShield).toBe(96);
     expect(player.megaManWeaponEnergy.pharaohShot).toBe(112);
   });
+  it('spends the source Magma Bazooka costs for normal and charged volleys', () => {
+    const player = createHeroEntity('megaman', 0, 0, 0);
+    player.megaManWeaponEnergy.magmaBazooka = 20;
+    expect(spendMegaManWeaponEnergy(player, 'magma_bazooka', 2)).toBe(true);
+    expect(player.megaManWeaponEnergy.magmaBazooka).toBe(18);
+    expect(spendMegaManWeaponEnergy(player, 'magma_bazooka', 12)).toBe(true);
+    expect(player.megaManWeaponEnergy.magmaBazooka).toBe(6);
+    expect(spendMegaManWeaponEnergy(player, 'magma_bazooka', 12)).toBe(false);
+  });
   it('rejects unavailable Bass weapons and insufficient energy', () => {
     const bass = createHeroEntity('bass', 0, 0, 0);
     expect(spendMegaManWeaponEnergy(bass, 'rush_coil', 4)).toBe(false);

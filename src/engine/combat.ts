@@ -29,6 +29,56 @@ import { cycleMegaManPrimaryWeapon, getMegaManClassicSecondaryWeapon } from './m
 import { aabbOverlap, getHeroCollisionBounds, damagePlayer, hitBlockFromBelow, hitBlockWithProjectile, isSolidAt } from './physics';
 import { getSophiaBulletRotation, getSophiaCannonAim, getSophiaTripleMissileRotation } from './sophia';
 
+const MEGAMAN_NON_DEFAULT_PROJECTILE_KINDS = new Set([
+  'super_arm_brick', 'metal_blade', 'hard_knuckle', 'pharaoh_shot', 'pharaoh_balloon',
+  'flame_blast', 'magma_bazooka', 'magma_bazooka_charge', 'water_shield_orb', 'screw_crusher',
+]);
+
+function fireMagmaBazookaVolley(state: GameState, charged: boolean): boolean {
+  const player = state.player;
+  if (!charged && state.projectiles.some(projectile =>
+    projectile.owner === 'player' && MEGAMAN_NON_DEFAULT_PROJECTILE_KINDS.has(projectile.kind)
+  )) return false;
+  const energyCost = charged ? 12 : 2;
+  if (!state.activeCheats?.infiniteAmmo &&
+      !spendMegaManWeaponEnergy(player, 'magma_bazooka', energyCost)) return false;
+  const facing = player.facing;
+  const isMegaManSkin = player.type === 'megaman';
+  const skin = isMegaManSkin
+    ? CHAR_META.megaman.defaultSkins.find(definition => definition.skinNum === player.skinNum)
+    : undefined;
+  const isGameBoySkin = isMegaManSkin && player.skinNum === 2;
+  const isRokkoSkin = isMegaManSkin && player.skinNum === 11;
+  const groundOffset = skin?.isProtoMan || isGameBoySkin ? 19 : isRokkoSkin ? 22 : 26;
+  const airOffset = skin?.isProtoMan || isGameBoySkin ? 31 : isRokkoSkin ? 32 : 34;
+  const originX = player.x + facing * 38;
+  const originY = player.y - (player.onGround ? groundOffset : airOffset);
+  for (const trajectory of ['up', 'mid', 'down'] as const) {
+    state.projectiles.push({
+      id: nextUid('prj'),
+      owner: 'player',
+      kind: charged ? 'magma_bazooka_charge' : 'magma_bazooka',
+      attackId: charged ? 'megaman_magma_bazooka_charge' : 'megaman_magma_bazooka',
+      x: originX,
+      y: originY,
+      vx: facing * 450 * (trajectory === 'mid' ? 1 : 0.75),
+      vy: trajectory === 'up' ? -337.5 : trajectory === 'down' ? 337.5 : 0,
+      width: charged ? 30 : 16,
+      height: charged ? 25 : 12,
+      damage: charged ? 3 : 1,
+      facing,
+      age: 0,
+      maxAge: 1.6,
+      bounces: 0,
+      gravityScale: 0,
+      properties: [],
+      pierceStrength: 0,
+    });
+  }
+  player.shootAnimTimer = 0.22;
+  return true;
+}
+
 function launchPharaohBalloon(
   state: GameState,
   balloon: ProjectileEntity,
@@ -472,6 +522,10 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
       }
       break;
     }
+    case 'magma_bazooka': {
+      fireMagmaBazookaVolley(state, false);
+      break;
+    }
     case 'flame_blast':
     case 'hard_knuckle':
     case 'screw_crusher': {
@@ -850,9 +904,32 @@ export function handlePlayerCombat(
   const pressedPrimary = attackButtonsSwapped ? pressedSpecial : pressedAttack;
   const pressedSecondary = attackButtonsSwapped ? pressedAttack : pressedSpecial;
   const primaryHeld = attackButtonsSwapped ? input.special : input.attack;
+  const secondaryHeld = attackButtonsSwapped ? input.attack : input.special;
   const releasedPrimary = attackButtonsSwapped ? releasedSpecial : releasedAttack;
   const releasedSecondary = attackButtonsSwapped ? releasedAttack : releasedSpecial;
   let rushCoilRequested = false;
+
+  if (isMegaMan) {
+    const magmaIsPrimary = p.subWeapon === 'magma_bazooka';
+    const magmaIsSecondary = secondaryWeapon === 'magma_bazooka';
+    if (!magmaIsPrimary && !magmaIsSecondary) p.magmaBazookaChargeTimer = undefined;
+    if (magmaIsPrimary || magmaIsSecondary) {
+      const held = magmaIsPrimary ? primaryHeld : secondaryHeld;
+      const pressed = magmaIsPrimary ? pressedPrimary : pressedSecondary;
+      const released = magmaIsPrimary ? releasedPrimary : releasedSecondary;
+      if (pressed) {
+        p.magmaBazookaChargeTimer = state.activeCheats?.infiniteAmmo ||
+          (p.megaManWeaponEnergy.magmaBazooka ?? 0) >= 12 ? 0 : undefined;
+      } else if (held && p.magmaBazookaChargeTimer !== undefined) {
+        p.magmaBazookaChargeTimer += dt;
+      } else if (released && p.magmaBazookaChargeTimer !== undefined) {
+        const chargeDuration = p.magmaBazookaChargeTimer;
+        p.magmaBazookaChargeTimer = undefined;
+        if (chargeDuration >= 1.45 - 1e-9) fireMagmaBazookaVolley(state, true);
+        return;
+      }
+    }
+  }
 
   if (isMegaMan && classicMode) {
     if (p.type === 'bass' && pressedSelect && canSwapAttackButtons) {
@@ -2152,7 +2229,8 @@ export function updateProjectiles(state: GameState, dt: number): void {
           pr.vy = -350;
           break;
         }
-        if (pr.kind === 'pharaoh_shot' && pr.pharaohChargeLevel === 2 && en.hp <= 0) continue;
+        if ((pr.kind === 'magma_bazooka_charge' ||
+            (pr.kind === 'pharaoh_shot' && pr.pharaohChargeLevel === 2)) && en.hp <= 0) continue;
         if (!pr.properties.includes('pierce_always') && !state.activeCheats?.allWeaponsPierce && pr.kind !== 'holy_water') {
           if (pr.properties.includes('explosive')) {
             triggerBombExplosion(state, pr);

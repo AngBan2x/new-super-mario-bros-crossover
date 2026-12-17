@@ -130,6 +130,10 @@ export function resolveSourceAttackDamage(
       return finiteDamage(attackId, 150, 'low-charge-default');
     case 'megaman_charge_kick':
       return finiteDamage(attackId, 350);
+    case 'megaman_magma_bazooka':
+      return finiteDamage(attackId, 100);
+    case 'megaman_magma_bazooka_charge':
+      return finiteDamage(attackId, 300);
     case 'megaman_flame_blast':
       return finiteDamage(attackId, 350);
     case 'megaman_hard_knuckle':

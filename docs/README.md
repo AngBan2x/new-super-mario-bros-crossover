@@ -131,3 +131,5 @@ At minimum:
 - **[Mega Man / Bass Charge Kick Source-to-Port — 2026-12-16](./megaman-bass-charge-kick-source-to-port-2026-12-16.md)** — Source contract and first implementation slice for Charge Kick pickup, energy cost, slide damage/protection, 80 ms effect animation, audio gap and remaining secondary-slot/ground-object acceptance.
 
 - **[Mega Man / Bass Super Arm Source Audit — 2026-12-16](./megaman-bass-super-arm-source-audit-2026-12-16.md)** — Records the source-backed empty-brick eligibility, primary/secondary grab semantics, carry attachment, 8-energy throw, 8 HP piercing brick projectile and 2.5 HP four-piece debris contract; implementation remains gated on the complete lifecycle.
+
+- **[Mega Man / Bass Magma Bazooka Implementation — 2026-12-17](./megaman-bass-magma-bazooka-implementation-2026-12-17.md)** — Ports the source three-shot normal/charged volleys, 1,450 ms charge, 2/12 energy costs, 100/300 source damage, skin-specific muzzle offsets, exact sprite loops, and defeat-only charged pass-through; documents the missing SFX payload and pending manual acceptance.

@@ -74,6 +74,7 @@ export type SubWeaponId =
   | 'water_shield'
   | 'hard_knuckle'
   | 'rush_coil'
+  | 'magma_bazooka'
   // Samus
   | 'missile'
   | 'ice_beam'
@@ -492,6 +493,8 @@ export interface HeroEntity {
   attackStep: number;
   shootAnimTimer: number;
   chargeTimer: number;
+  /** Dedicated Mega Man/Bass Magma Bazooka charge hold (source chargeTmr). */
+  magmaBazookaChargeTimer?: number;
   dashTimer: number;
   slideTimer: number;
   /** MegaManBase.slide(): one Charge Kick attempt per slide, if equipped and funded. */
@@ -753,8 +756,12 @@ export type AttackId =
   | 'megaman_pharaoh_shot'
   | 'megaman_charge_kick'
   | 'megaman_flame_blast'
+  | 'megaman_magma_bazooka'
+  | 'megaman_magma_bazooka_charge'
+
   | 'megaman_hard_knuckle'
   | 'megaman_screw_crusher'
+
   | 'megaman_water_shield'
   | 'megaman_super_arm'
   | 'megaman_super_arm_debris'

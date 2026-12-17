@@ -11,11 +11,21 @@ import {
 } from '../engine/megaManWeapons';
 
 describe('Mega Man / Bass primary weapon selection', () => {
-  it('cycles Classic Mode weapon preferences in source order while skipping unported Magma Bazooka', () => {
+  it('cycles Classic Mode weapon preferences in the complete source order', () => {
     expect(cycleMegaManClassicWeaponPreference('metal_blade', 1)).toBe('hard_knuckle');
+    expect(cycleMegaManClassicWeaponPreference('flame_blast', 1)).toBe('magma_bazooka');
+    expect(cycleMegaManClassicWeaponPreference('magma_bazooka', 1)).toBe('water_shield');
     expect(cycleMegaManClassicWeaponPreference('water_shield', 1)).toBe('screw_crusher');
     expect(cycleMegaManClassicWeaponPreference('super_arm', -1)).toBe('screw_crusher');
-    expect(cycleMegaManClassicWeaponPreference('magma_bazooka', 1)).toBe('metal_blade');
+  });
+
+  it('places Magma Bazooka after Flame Blast in the original primary selection order', () => {
+    const player = createHeroEntity('megaman', 0, 0, 0);
+    player.unlockedWeapons = ['water_shield', 'magma_bazooka', 'flame_blast'];
+    expect(getMegaManSelectableWeapons(player)).toEqual([
+      'none', 'flame_blast', 'magma_bazooka', 'water_shield',
+    ]);
+    expect(getMegaManWeaponIconFrame('magma_bazooka')).toBe('magmaBazooka');
   });
 
   it('resolves the configured classic secondary only after that character obtains the upgrade', () => {
@@ -38,9 +48,11 @@ describe('Mega Man / Bass primary weapon selection', () => {
     player.unlockedWeapons = ['metal_blade'];
     player.upgrades.push('UPG_metalBlade');
     expect(getMegaManClassicSecondaryWeapon(player, DEFAULT_SETTINGS)).toBeNull();
+    player.unlockedWeapons.push('magma_bazooka');
+    player.upgrades.push('UPG_magmaBazooka');
     expect(getMegaManClassicSecondaryWeapon(player, {
       ...DEFAULT_SETTINGS, powerupMode: 'classic', megaManWeapon: 'magma_bazooka',
-    })).toBeNull();
+    })).toBe('magma_bazooka');
   });
 
   it('follows the original weapon order and cycles backward from the default weapon', () => {
@@ -71,6 +83,9 @@ describe('Mega Man / Bass primary weapon selection', () => {
     expect(getMegaManSelectableWeapons(player)).toEqual(['none', 'pharaoh_shot', 'charge_kick']);
     expect(cycleMegaManPrimaryWeapon(player)).toBe('charge_kick');
     expect(getMegaManWeaponIconFrame('charge_kick')).toBe('chargeKick');
+    player.unlockedWeapons.push('magma_bazooka');
+    expect(getMegaManSelectableWeapons(player)).toEqual(['none', 'pharaoh_shot', 'charge_kick', 'magma_bazooka']);
+    expect(getMegaManWeaponIconFrame('magma_bazooka')).toBe('magmaBazooka');
   });
 
   it('keeps Rush Coil unavailable to Bass and excludes weapons without ported behavior', () => {

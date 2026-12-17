@@ -9,6 +9,7 @@ const WEAPON_KEYS: Partial<Record<SubWeaponId, MegaManWeaponEnergyKey>> = {
   pharaoh_shot: 'pharaohShot',
   charge_kick: 'chargeKick',
   flame_blast: 'flameBlast',
+  magma_bazooka: 'magmaBazooka',
   hard_knuckle: 'hardKnuckle',
   screw_crusher: 'screwCrusher',
   water_shield: 'waterShield',

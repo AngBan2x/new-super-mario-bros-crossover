@@ -1078,7 +1078,7 @@ export default function InGameMenus({
       pharaoh_shot: 'Pharaoh Shot',
       charge_kick: 'Charge Kick',
       flame_blast: 'Flame Blast',
-      magma_bazooka: 'Magma Bazooka (not ported)',
+      magma_bazooka: 'Magma Bazooka',
       water_shield: 'Water Shield',
       screw_crusher: 'Screw Crusher',
     };

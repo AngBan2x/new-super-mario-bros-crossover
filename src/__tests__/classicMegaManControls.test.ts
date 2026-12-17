@@ -18,6 +18,7 @@ const UPGRADE_IDS: Record<SubWeaponId, string> = {
   pharaoh_shot: 'UPG_pharaohShot',
   charge_kick: 'UPG_chargeKick',
   flame_blast: 'UPG_flameBlast',
+  magma_bazooka: 'UPG_magmaBazooka',
   screw_crusher: 'UPG_screwCrusher',
   water_shield: 'UPG_waterShield',
   hard_knuckle: 'UPG_hardKnuckle',

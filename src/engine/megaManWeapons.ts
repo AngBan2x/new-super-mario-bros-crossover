@@ -19,6 +19,9 @@ const WEAPON_SELECTION_ORDER: readonly SubWeaponId[] = [
   'pharaoh_shot',
   'charge_kick',
   'flame_blast',
+
+  'magma_bazooka',
+
   'water_shield',
   'screw_crusher',
   'rush_coil',
@@ -37,8 +40,8 @@ const CLASSIC_WEAPON_UPGRADES: Record<MegaManClassicWeaponId, string> = {
 };
 
 export const CLASSIC_WEAPON_PREFERENCE_ORDER: readonly MegaManClassicWeaponId[] = [
-  'super_arm', 'metal_blade', 'hard_knuckle', 'pharaoh_shot', 'charge_kick',
-  'flame_blast', 'water_shield', 'screw_crusher',
+  'super_arm', 'metal_blade', 'hard_knuckle', 'pharaoh_shot', 'charge_kick', 'flame_blast',
+  'magma_bazooka', 'water_shield', 'screw_crusher',
 ];
 
 export function cycleMegaManClassicWeaponPreference(
@@ -61,7 +64,10 @@ const WEAPON_ICON_FRAMES: Partial<Record<SubWeaponId, string>> = {
   hard_knuckle: 'hardKnuckle',
   pharaoh_shot: 'pharaohShot',
   charge_kick: 'chargeKick',
+
   flame_blast: 'flameBlast',
+  magma_bazooka: 'magmaBazooka',
+
   water_shield: 'waterShield',
   screw_crusher: 'screwCrusher',
   rush_coil: 'rushCoil',

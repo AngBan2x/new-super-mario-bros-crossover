@@ -1235,6 +1235,14 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
   } else if (pr.kind === 'mega_charge') {
     clip = 'MegaManProjectile';
     label = 'strongChargeStart';
+  } else if (pr.kind === 'magma_bazooka') {
+    clip = 'MegaManProjectile';
+    // Source MegaManProjectile.checkFrame() loops frames 10–12 at ANIM_FAST_TMR (30fps).
+    label = 10 + Math.floor(pr.age * 30) % 3;
+  } else if (pr.kind === 'magma_bazooka_charge') {
+    clip = 'MegaManProjectile';
+    // Charged Magma Bazooka loops its source frames 13–15 at the same rate.
+    label = 13 + Math.floor(pr.age * 30) % 3;
   } else if (pr.kind === 'metal_blade') {
     clip = 'MegaManProjectile';
     label = 'metalBladeStart';
@@ -1340,7 +1348,8 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
     const renderY =
       pr.kind === 'sophia_bullet' || pr.kind === 'sophia_hyper' ||
       pr.kind === 'sophia_crusher' || pr.kind === 'sophia_missile' ||
-      pr.kind === 'homing_missile' || pr.kind === 'pharaoh_balloon' || pr.kind === 'pharaoh_shot'
+      pr.kind === 'homing_missile' || pr.kind === 'pharaoh_balloon' || pr.kind === 'pharaoh_shot' ||
+      pr.kind === 'magma_bazooka' || pr.kind === 'magma_bazooka_charge'
         ? pr.y
         : pr.y + pr.height / 2;
     const isSophiaProjectile =

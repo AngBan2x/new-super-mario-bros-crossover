@@ -3,6 +3,7 @@ import {
   ATTACK_STRENGTH_MULTIPLIERS,
   applyAttackStrengthToSourceDamage,
   normalizeSourceDamage,
+  resolveSourceAttackDamage,
   SOURCE_COMBAT_UNITS_PER_PORT_UNIT,
 } from '../engine/combatdamage';
 
@@ -12,6 +13,16 @@ describe('source combat damage normalization', () => {
     expect(normalizeSourceDamage(200)).toBe(2);
     expect(normalizeSourceDamage(275)).toBe(2.75);
     expect(normalizeSourceDamage(400)).toBe(4);
+  });
+
+  it('resolves the original Magma Bazooka normal and charged damage values', () => {
+    const player = { skinNum: 0, powerTier: 0 as const, upgrades: [] };
+    expect(resolveSourceAttackDamage('megaman_magma_bazooka', player)).toMatchObject({
+      policy: 'finite', sourceDamage: 100,
+    });
+    expect(resolveSourceAttackDamage('megaman_magma_bazooka_charge', player)).toMatchObject({
+      policy: 'finite', sourceDamage: 300,
+    });
   });
 
   it('preserves the original AttackStrength multipliers', () => {
