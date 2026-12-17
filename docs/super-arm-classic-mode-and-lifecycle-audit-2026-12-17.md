@@ -49,6 +49,7 @@ Regression cases were added to `src/__tests__/superarmimpact.test.ts` for both p
 - `npm run build`: passed; existing large-chunk warning remains (613.17 kB minified JS).
 - `git diff --check`: passed.
 - Playwright E2E (`npm run test:e2e -- --grep-invert audio`): 4/4 passed (settings persistence, application boot, Mario launch, Mega Man weapon selection/attack input).
-- Vitest: blocked. The runner fails during suite registration with `TypeError: Cannot read properties of undefined (reading 'config')` at the first `describe(...)`, including an unchanged pre-existing test (`superArm.test.ts`). The failure occurs before any test body executes, so no test result is claimed. Investigate the local Vitest/Vite runtime/config mismatch before relying on test outcomes.
+- Local Vitest: blocked in the connected Windows/Node 26.14.0 environment. The runner fails during suite registration with `TypeError: Cannot read properties of undefined (reading 'config')` at the first `describe(...)`, including an unchanged pre-existing test (`superArm.test.ts`). The failure occurs before any test body executes. This is an environment-specific local-runner issue, not a failing assertion.
+- GitHub Actions CI for exact commit `fc3cf499a3de617b51bf60442f4692ec9d99d89f`: passed (run `49956975104`), including the full test suite, type-check, build and Playwright browser smoke tests. The added off-screen cases therefore passed in CI.
 - No browser/manual comparison with the Flash original was performed in this checkpoint.
 - No release, deploy, or release tag was created.
