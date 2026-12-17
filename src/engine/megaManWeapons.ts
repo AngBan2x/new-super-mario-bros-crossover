@@ -13,6 +13,7 @@ import { getMegaManEnergyKey } from './megaManEnergy';
  */
 const WEAPON_SELECTION_ORDER: readonly SubWeaponId[] = [
   'none',
+  'super_arm',
   'metal_blade',
   'hard_knuckle',
   'pharaoh_shot',
@@ -27,6 +28,7 @@ const MEGAMAN_ENERGY_BAR_LOWER_SKINS = new Set([1, 4, 7, 9, 11, 17, 21, 22]);
 const BASS_ENERGY_BAR_LOWER_SKINS = new Set([1, 4, 6, 8, 11, 14]);
 
 const WEAPON_ICON_FRAMES: Partial<Record<SubWeaponId, string>> = {
+  super_arm: 'superArm',
   metal_blade: 'metalBlade',
   hard_knuckle: 'hardKnuckle',
   pharaoh_shot: 'pharaohShot',

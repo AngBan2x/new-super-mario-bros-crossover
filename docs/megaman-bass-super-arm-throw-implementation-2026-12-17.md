@@ -15,7 +15,8 @@ This slice extends the 2026-12-16 empty-Brick pickup/carry foundation with the i
 
 ## Implementation
 
-- Added `super_arm` to the weapon ID and energy-key mapping, plus its menu label. This is data plumbing only; it is intentionally not added to the selectable weapon order.
+- Added `super_arm` to the weapon ID, energy-key mapping, menu label, source-order weapon selector and `MegaManIcon.superArm` frame mapping.
+- Added `UPG_superArm` pickup handling for Mega Man/Bass so the weapon is unlocked without changing the currently selected primary weapon.
 - Added `megaman_super_arm` and `megaman_super_arm_debris` attack identities and their source damage mappings.
 - Added the attack-press throw transition, source projectile motion, one-shot debris creation, enemy-hit continuation, terrain impact handling and viewport cleanup.
 - Added Brick and debris rendering using the extracted `Brick` clip.
@@ -23,7 +24,7 @@ This slice extends the 2026-12-16 empty-Brick pickup/carry foundation with the i
 
 ## Explicit remaining gaps
 
-- The weapon is still not selectable through the normal Mega Man/Bass weapon vector; classic secondary mapping and attack-button swapping are not implemented here.
+- Super Arm is selectable in the normal Mega Man/Bass primary weapon cycle after its `UPG_superArm` pickup. Classic secondary mapping and attack-button swapping are not implemented here.
 - The Brick's in-flight visual registration/pose has not yet been compared frame-by-frame with Flash.
 - Automated tests cover pickup, throw creation/cost, terrain impact, enemy impact, repeated enemy piercing, the four debris pieces' velocities/dimensions/gravity, and the 2.5 HP debris damage. Off-screen cleanup and the complete death/area/reset lifecycle still need dedicated regressions.
 - Carried/projectile cleanup across death, area changes, reset and all level transitions still requires source-backed verification.
@@ -32,7 +33,7 @@ This slice extends the 2026-12-16 empty-Brick pickup/carry foundation with the i
 ## Verification
 
 - `bun run lint`: passed.
-- `bun run test`: 755/755 tests passed (28 files).
+- `bun run test`: 757/757 tests passed (29 files).
 - `bun run build`: passed; Vite retains the existing large-chunk advisory.
 - `bun run test:e2e -- --grep-invert audio`: 4/4 passed.
 - `git diff --check`: passed.
