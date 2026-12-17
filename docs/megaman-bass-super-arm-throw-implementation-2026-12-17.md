@@ -20,20 +20,21 @@ This slice extends the 2026-12-16 empty-Brick pickup/carry foundation with the i
 - Added `megaman_super_arm` and `megaman_super_arm_debris` attack identities and their source damage mappings.
 - Added the attack-press throw transition, source projectile motion, one-shot debris creation, enemy-hit continuation, terrain impact handling and viewport cleanup.
 - Added Brick and debris rendering using the extracted `Brick` clip.
+- Confirmed newly constructed heroes do not inherit the carried Brick while preserving Super Arm unlock and energy across same-character level/player reconstruction.
 - Added direct tests for Mega Man/Bass throw creation, velocity, gravity, damage, 8-energy debit, carry release and insufficient-energy behavior.
 
 ## Explicit remaining gaps
 
 - Super Arm is selectable in the normal Mega Man/Bass primary weapon cycle after its `UPG_superArm` pickup. Classic secondary mapping and attack-button swapping are not implemented here.
 - The Brick's in-flight visual registration/pose has not yet been compared frame-by-frame with Flash.
-- Automated tests cover pickup, throw creation/cost, terrain impact, enemy impact, repeated enemy piercing, the four debris pieces' velocities/dimensions/gravity, and the 2.5 HP debris damage. Off-screen cleanup and the complete death/area/reset lifecycle still need dedicated regressions.
+- Automated tests cover pickup, throw creation/cost, terrain impact, enemy impact, repeated enemy piercing, the four debris pieces' velocities/dimensions/gravity, and the 2.5 HP debris damage. Off-screen cleanup and death/reset lifecycle still need dedicated regressions; area/player reconstruction is covered.
 - Carried/projectile cleanup across death, area changes, reset and all level transitions still requires source-backed verification.
 - Browser comparison against the original and manual acceptance have not been performed.
 
 ## Verification
 
 - `bun run lint`: passed.
-- `bun run test`: 757/757 tests passed (29 files).
+- `bun run test`: 758/758 tests passed (30 files).
 - `bun run build`: passed; Vite retains the existing large-chunk advisory.
 - `bun run test:e2e -- --grep-invert audio`: 4/4 passed.
 - `git diff --check`: passed.
