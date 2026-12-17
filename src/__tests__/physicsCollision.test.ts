@@ -1318,6 +1318,48 @@ describe('SWF hRect hitboxes & collision physics', () => {
     });
   });
 
+  describe('Mega Man/Bass source slide travel', () => {
+    it.each(['megaman', 'bass'] as const)('%s travels exactly 125px at 300px/s, including in water', character => {
+      const state = createTestState(character);
+      const player = state.player;
+      player.x = 200;
+      player.inWater = true;
+      const startX = player.x;
+
+      updatePlayerPhysics(state, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      expect(player.vx).toBe(300);
+      expect(player.slideEndX).toBe(startX + 125);
+
+      for (let frame = 0; frame < 100 && player.slideEndX !== undefined; frame++) {
+        updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+      }
+
+      expect(player.x).toBeCloseTo(startX + 125, 6);
+      expect(player.slideTimer).toBe(0);
+      expect(player.slideEndX).toBeUndefined();
+      expect(player.slideDirection).toBeUndefined();
+      expect(player.vx).toBe(0);
+    });
+
+    it('keeps the source 125px distance when sliding left', () => {
+      const state = createTestState('megaman');
+      const player = state.player;
+      player.x = 320;
+      player.facing = -1;
+      const startX = player.x;
+
+      updatePlayerPhysics(state, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      expect(player.vx).toBe(-300);
+      for (let frame = 0; frame < 100 && player.slideEndX !== undefined; frame++) {
+        updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      }
+
+      expect(player.x).toBeCloseTo(startX - 125, 6);
+      expect(player.slideTimer).toBe(0);
+      expect(player.vx).toBe(0);
+    });
+  });
+
   describe('Mega Man/Bass Charge Kick', () => {
     it.each(['megaman', 'bass'] as const)('%s unlocks Charge Kick from its source upgrade pickup', character => {
       const state = createTestState(character);

@@ -133,3 +133,5 @@ At minimum:
 - **[Mega Man / Bass Super Arm Source Audit — 2026-12-16](./megaman-bass-super-arm-source-audit-2026-12-16.md)** — Records the source-backed empty-brick eligibility, primary/secondary grab semantics, carry attachment, 8-energy throw, 8 HP piercing brick projectile and 2.5 HP four-piece debris contract; implementation remains gated on the complete lifecycle.
 
 - **[Mega Man / Bass Magma Bazooka Implementation — 2026-12-17](./megaman-bass-magma-bazooka-implementation-2026-12-17.md)** — Ports the source three-shot normal/charged volleys, 1,450 ms charge, 2/12 energy costs, 100/300 source damage, skin-specific muzzle offsets, exact sprite loops, and defeat-only charged pass-through; documents the missing SFX payload and pending manual acceptance.
+
+- **[Mega Man / Bass Slide Distance Correction — 2026-12-17](./megaman-bass-slide-distance-implementation-2026-12-17.md)** — Replaces the 320px/s, 340ms approximation with the source 300px/s, 125px distance, locked direction, endpoint clamp and unchanged water-level distance; records ceiling/skin/shoot-state parity gaps.

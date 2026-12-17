@@ -1722,7 +1722,9 @@ export function updatePlayerPhysics(
   if (p.attackCooldown > 0) p.attackCooldown = Math.max(0, p.attackCooldown - dt);
   if (p.shootAnimTimer > 0) p.shootAnimTimer = Math.max(0, p.shootAnimTimer - dt);
   if (p.sophiaTurnTimer && p.sophiaTurnTimer > 0) p.sophiaTurnTimer = Math.max(0, p.sophiaTurnTimer - dt);
-  if (p.slideTimer > 0) p.slideTimer = Math.max(0, p.slideTimer - dt);
+  if (p.slideTimer > 0 && p.slideEndX === undefined) {
+    p.slideTimer = Math.max(0, p.slideTimer - dt);
+  }
   if (p.dashTimer > 0) p.dashTimer = Math.max(0, p.dashTimer - dt);
   if (p.jumpSpinTimer > 0) p.jumpSpinTimer = Math.max(0, p.jumpSpinTimer - dt);
 
@@ -1954,14 +1956,21 @@ export function updatePlayerPhysics(
     }
   } else {
     // Slide / Dash trigger for MegaMan & Bass
-    if ((p.type === 'megaman' || p.type === 'bass') && p.onGround && input.down && isJustPressed(input, prevInput, 'jump')) {
-      p.slideTimer = 0.34;
-      p.vx = p.facing * 320;
+    if (
+      (p.type === 'megaman' || p.type === 'bass') && p.onGround &&
+      p.slideTimer <= 0 && p.slideEndX === undefined && !p.superArmCarry &&
+      input.down && isJustPressed(input, prevInput, 'jump')
+    ) {
+      // MegaManBase.slide(): 300px/s over 125px (the water-level distance is identical).
+      p.slideDirection = p.facing;
+      p.slideEndX = p.x + p.slideDirection * 125;
+      p.slideTimer = 125 / 300;
+      p.vx = p.slideDirection * 300;
     }
 
     // Horizontal Movement
     const isRunning = !p.goalState && (p.type === 'mario' || p.type === 'luigi' || p.type === 'ryu' || p.type === 'sophia') && input.run;
-    const maxSpd = p.slideTimer > 0 ? 320 : isRunning ? meta.runSpeed : meta.walkSpeed;
+    const maxSpd = p.slideTimer > 0 ? 300 : isRunning ? meta.runSpeed : meta.walkSpeed;
     const waterFactor = p.inWater ? 0.68 : 1;
     const targetVx = forcedCrouch
       ? moveDir * meta.walkSpeed * 0.6 * waterFactor
@@ -2322,6 +2331,14 @@ export function updatePlayerPhysics(
     }
 
     // Move & Collide X
+    if (p.slideEndX !== undefined && p.slideTimer <= 0) {
+      p.slideEndX = undefined;
+      p.slideDirection = undefined;
+      p.vx = 0;
+    }
+    if (p.slideEndX !== undefined && p.slideDirection !== undefined && p.slideTimer > 0) {
+      p.vx = p.slideDirection * 300;
+    }
     const prevX = p.x;
     p.x += p.vx * dt;
     const halfW = p.width / 2;
@@ -2396,6 +2413,21 @@ export function updatePlayerPhysics(
           }
           break;
         }
+      }
+    }
+
+    if (p.slideEndX !== undefined && p.slideDirection !== undefined) {
+      const reachedSlideEnd = p.slideDirection > 0
+        ? p.x >= p.slideEndX
+        : p.x <= p.slideEndX;
+      if (reachedSlideEnd || p.vx === 0 || p.slideTimer <= 0) {
+        if (reachedSlideEnd) p.x = p.slideEndX;
+        p.slideEndX = undefined;
+        p.slideDirection = undefined;
+        p.slideTimer = 0;
+        p.vx = 0;
+      } else {
+        p.slideTimer = Math.abs(p.slideEndX - p.x) / 300;
       }
     }
 
