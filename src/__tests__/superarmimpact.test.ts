@@ -94,4 +94,24 @@ describe('Super Arm projectile impact', () => {
     expect(brick.hitIds).toContain(secondEnemy.id);
     expect(state.projectiles).toContain(brick);
   });
+
+  it.each(['super_arm_brick', 'super_arm_debris'] as const)(
+    'removes %s after it leaves the viewport, independent of maxAge',
+    (kind) => {
+      const state = createState();
+      state.projectiles.push({
+        ...brickProjectile(700, 120),
+        id: `offscreen-${kind}`,
+        kind,
+        width: kind === 'super_arm_brick' ? 32 : 16,
+        height: kind === 'super_arm_brick' ? 32 : 16,
+        age: 0,
+        maxAge: Number.MAX_SAFE_INTEGER,
+      });
+
+      updateProjectiles(state, 1 / 60);
+
+      expect(state.projectiles).toHaveLength(0);
+    },
+  );
 });
