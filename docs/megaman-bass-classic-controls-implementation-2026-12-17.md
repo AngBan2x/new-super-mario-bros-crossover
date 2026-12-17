@@ -42,7 +42,7 @@ On the exact code tree at commit `e341945`:
 - Playwright E2E (`bun run test:e2e -- --grep-invert audio`): 5/5 passed, including Mega Man/Bass Classic Weapon preference cycling and persistence across reloads, Attack Strength persistence, application boot, Mario launch, and Mega Man primary weapon selection/attack input.
 - `git diff --check`: passed.
 - Existing Vite warning remains: the main minified JavaScript chunk is approximately 616 kB.
-- No GitHub Actions run was available for this commit at the time of this checkpoint; local verification is reported separately from remote CI.
+- GitHub Actions CI passed for code commit `e341945` (run [50061770578](https://github.com/AngBan2x/new-super-mario-bros-crossover/actions/runs/50061770578)) and documentation commit `4a826cc` (run [50061870684](https://github.com/AngBan2x/new-super-mario-bros-crossover/actions/runs/50061870684)). Both runs completed with `conclusion=success`.
 
 ## Remaining limitations
 
