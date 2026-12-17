@@ -54,6 +54,7 @@ export type SubWeaponId =
   | 'bow'
   // Mega Man / Bass
   | 'metal_blade'
+  | 'super_arm'
   | 'pharaoh_shot'
   | 'charge_kick'
   | 'flame_blast'
@@ -735,6 +736,8 @@ export type AttackId =
   | 'megaman_hard_knuckle'
   | 'megaman_screw_crusher'
   | 'megaman_water_shield'
+  | 'megaman_super_arm'
+  | 'megaman_super_arm_debris'
   | 'samus_screw_attack'
   | 'samus_missile'
   | 'samus_morph_bomb'
@@ -822,6 +825,9 @@ export interface ProjectileEntity {
   flareCenterY?: number;
   flareAngle?: number;
   flareRotationDirection?: -1 | 1;
+  /** Super Arm Brick payload and one-time impact guard. */
+  superArmBrickVariant?: string;
+  superArmImpactHandled?: boolean;
 }
 
 export interface PickupEntity {

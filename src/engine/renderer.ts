@@ -1217,7 +1217,13 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
   let clip = '';
   let label: string | number = 0;
 
-  if (pr.kind === 'mario_fireball') {
+  if (pr.kind === 'super_arm_brick') {
+    assets.drawClipFrame(ctx, 'Brick', 0, pr.x - pr.width / 2, pr.y - pr.height / 2, env);
+    return;
+  } else if (pr.kind === 'super_arm_debris') {
+    assets.drawClipFrame(ctx, 'Brick', Math.floor(pr.age * 12) % 2, pr.x - pr.width / 2, pr.y - pr.height / 2, env);
+    return;
+  } else if (pr.kind === 'mario_fireball') {
     clip = 'MarioFireBall';
     label = Math.floor(elapsed * 16) % 4;
   } else if (pr.kind === 'mega_buster') {

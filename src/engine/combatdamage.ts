@@ -138,6 +138,10 @@ export function resolveSourceAttackDamage(
       return finiteDamage(attackId, 175);
     case 'megaman_water_shield':
       return finiteDamage(attackId, 275);
+    case 'megaman_super_arm':
+      return finiteDamage(attackId, 800);
+    case 'megaman_super_arm_debris':
+      return finiteDamage(attackId, 250);
 
     case 'samus_missile':
     case 'samus_morph_bomb':

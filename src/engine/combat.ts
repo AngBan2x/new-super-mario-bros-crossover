@@ -834,6 +834,24 @@ export function handlePlayerCombat(
   const pressedRun = isJustPressed(input, prevInput, 'run');
   const releasedAttack = !input.attack && prevInput.attack;
 
+  if ((p.type === 'megaman' || p.type === 'bass') && p.superArmCarry && pressedAttack) {
+    if (!state.activeCheats?.infiniteAmmo && !spendMegaManWeaponEnergy(p, 'super_arm', 8)) return;
+    const direction = p.facing;
+    state.projectiles.push({
+      id: nextUid('prj'), owner: 'player', kind: 'super_arm_brick',
+      attackId: 'megaman_super_arm', x: p.x + direction * 22,
+      y: p.y - p.height * 0.68, vx: direction * 280, vy: -320,
+      width: 32, height: 32, damage: 8, facing: direction,
+      age: 0, maxAge: 4, bounces: 0, gravityScale: 4 / 3,
+      properties: [], pierceStrength: 10,
+      superArmBrickVariant: p.superArmCarry.variant,
+    });
+    p.superArmCarry = undefined;
+    p.shootAnimTimer = 0.24;
+    p.attackCooldown = 0.22;
+    return;
+  }
+
   if ((p.type === 'megaman' || p.type === 'bass') && p.subWeapon === 'pharaoh_shot' && releasedAttack) {
     const balloon = state.projectiles.find(projectile => projectile.kind === 'pharaoh_balloon' && projectile.pharaohAttached);
     if (balloon) {
@@ -1497,6 +1515,28 @@ function beginBillProjectileHitCleanup(projectile: ProjectileEntity): void {
   projectile.billHitTimer = 0.05;
 }
 
+function spawnSuperArmDebris(state: GameState, projectile: ProjectileEntity): void {
+  if (projectile.superArmImpactHandled) return;
+  projectile.superArmImpactHandled = true;
+  projectile.visible = false;
+  const velocities = [
+    { x: -100, y: -600 }, { x: 100, y: -600 },
+    { x: -100, y: -300 }, { x: 100, y: -300 },
+  ];
+  velocities.forEach((velocity, index) => {
+    state.projectiles.push({
+      id: nextUid('prj'), owner: 'player', kind: 'super_arm_debris',
+      attackId: 'megaman_super_arm_debris',
+      x: projectile.x + (index % 2 === 0 ? -8 : 8),
+      y: projectile.y + (index < 2 ? -8 : 8),
+      vx: velocity.x, vy: velocity.y, width: 16, height: 16,
+      damage: 2.5, facing: velocity.x < 0 ? -1 : 1,
+      age: 0, maxAge: Number.MAX_SAFE_INTEGER, bounces: 0, gravityScale: 4 / 3,
+      properties: [], pierceStrength: 10,
+    });
+  });
+}
+
 export function updateProjectiles(state: GameState, dt: number): void {
   const p = state.player;
 
@@ -1543,7 +1583,7 @@ export function updateProjectiles(state: GameState, dt: number): void {
           pr.vx = 0;
         }
       }
-      if (pr.visible === false) continue;
+      if (pr.visible === false && (pr.kind as string) !== 'super_arm_brick') continue;
     }
     if (pr.kind === 'bill_red' && pr.spreadScale !== undefined) {
       pr.spreadScale = Math.min(1.6, pr.spreadScale + 0.018);
@@ -1554,7 +1594,8 @@ export function updateProjectiles(state: GameState, dt: number): void {
     // Sophia's normal missile has no source-side age timer; it is destroyed by
     // brick collision or when it leaves the screen. Only homing missiles use
     // their dedicated two-second inactive expiry timer.
-    if (!isBillProjectile && pr.kind !== 'homing_missile' && pr.kind !== 'sophia_missile' && pr.age >= pr.maxAge) {
+    if (!isBillProjectile && pr.kind !== 'homing_missile' && pr.kind !== 'sophia_missile' &&
+      pr.kind !== 'super_arm_brick' && pr.kind !== 'super_arm_debris' && pr.age >= pr.maxAge) {
       if (pr.kind === 'morph_bomb' || pr.kind === 'link_bomb') {
         triggerBombExplosion(state, pr);
       }
@@ -1757,13 +1798,20 @@ export function updateProjectiles(state: GameState, dt: number): void {
     // Active homing missiles set destroyOffScreen=false in SophiaBullet; they
     // remain simulated outside the viewport while they still have a target.
     const trackingHomingMissile = pr.kind === 'homing_missile' && pr.targetEnemyId !== undefined;
+    const superArmOffScreen =
+      (pr.kind === 'super_arm_brick' || pr.kind === 'super_arm_debris') &&
+      (pr.x + pr.width / 2 < state.cameraX ||
+        pr.x - pr.width / 2 > state.cameraX + SCREEN_WIDTH ||
+        pr.y + pr.height / 2 < state.cameraY ||
+        pr.y - pr.height / 2 > state.cameraY + SCREEN_HEIGHT);
     const billOffScreen = isBillProjectile && (
       pr.x + pr.width / 2 < state.cameraX ||
       pr.x - pr.width / 2 > state.cameraX + SCREEN_WIDTH ||
       pr.y + pr.height / 2 < state.cameraY ||
       pr.y - pr.height / 2 > state.cameraY + SCREEN_HEIGHT
     );
-    if (billOffScreen || (!isBillProjectile && !trackingHomingMissile &&
+    if (billOffScreen || superArmOffScreen || (!isBillProjectile && !trackingHomingMissile &&
+      pr.kind !== 'super_arm_brick' && pr.kind !== 'super_arm_debris' &&
       (pr.x < state.cameraX - 80 || pr.x > state.cameraX + 620 || pr.y > state.worldHeight + 60))) {
       state.projectiles.splice(i, 1);
       continue;
@@ -1919,7 +1967,7 @@ export function updateProjectiles(state: GameState, dt: number): void {
 
     // Player projectile vs Enemy
     if (pr.owner === 'player') {
-      if (pr.visible === false) continue;
+      if (pr.visible === false && (pr.kind as string) !== 'super_arm_brick') continue;
       if (pr.pharaohDetached) continue;
       let consumed = false;
       const isRyuWindmill = pr.kind === 'windmill_shuriken';
@@ -2012,6 +2060,10 @@ export function updateProjectiles(state: GameState, dt: number): void {
         }
         if (isBillProjectile) {
           beginBillProjectileHitCleanup(pr);
+          break;
+        }
+        if (pr.kind === 'super_arm_brick') {
+          spawnSuperArmDebris(state, pr);
           break;
         }
         if (pr.kind === 'fire_dragon_ball') {
