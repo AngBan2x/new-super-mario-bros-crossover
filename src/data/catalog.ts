@@ -528,6 +528,8 @@ export const DEFAULT_SETTINGS: GameSettingsState = {
   sfxVolume: 0.75,
   bgmVolume: 0.45,
   classicUpgrades: true,
+  megaManWeapon: 'metal_blade',
+  bassWeapon: 'water_shield',
   sophiaWeapon: 'triple_missile',
   classicSpecialInput: false,
   tutorials: true,

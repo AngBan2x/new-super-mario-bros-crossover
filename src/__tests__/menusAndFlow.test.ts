@@ -53,6 +53,11 @@ function makeCheatedState(
 }
 
 describe('Boot flow, CharacterSelect 2x6 grid, and Options routing', () => {
+  it('defaults Mega Man and Bass Classic Mode weapon preferences to their source settings', () => {
+    expect(DEFAULT_SETTINGS.megaManWeapon).toBe('metal_blade');
+    expect(DEFAULT_SETTINGS.bassWeapon).toBe('water_shield');
+  });
+
   it('defaults the source Attack Strength option to Normal', () => {
     expect(DEFAULT_SETTINGS.attackStrength).toBe('normal');
   });

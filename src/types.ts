@@ -29,6 +29,18 @@ export type CharacterId =
 
 export type CharacterType = CharacterId;
 
+/** Classic Mode weapon preferences persisted by the original GameSettings.megaManWeapon/bassWeapon fields. */
+export type MegaManClassicWeaponId =
+  | 'super_arm'
+  | 'metal_blade'
+  | 'hard_knuckle'
+  | 'pharaoh_shot'
+  | 'charge_kick'
+  | 'flame_blast'
+  | 'magma_bazooka'
+  | 'water_shield'
+  | 'screw_crusher';
+
 export type ScreenTheme = 'nes' | 'midnight' | 'forest' | 'gameboy';
 
 export type StatusPropertyTag =
@@ -923,6 +935,10 @@ export interface GameSettingsState {
   sfxVolume: number;
   bgmVolume: number;
   classicUpgrades: boolean;
+  /** Original GameSettings.megaManWeapon preference; defaults to Metal Blade. */
+  megaManWeapon: MegaManClassicWeaponId;
+  /** Original GameSettings.bassWeapon preference; defaults to Water Shield. */
+  bassWeapon: MegaManClassicWeaponId;
   /** Original GameSettings.sophiaWeapon preference for classic Fire Flower upgrades. */
   sophiaWeapon: 'triple_missile' | 'homing_missile';
   classicSpecialInput: boolean;
