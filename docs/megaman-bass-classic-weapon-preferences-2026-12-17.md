@@ -32,5 +32,7 @@ The original `MegaManSpecialWeapon` enum includes Super Arm, Metal Blade, Hard K
 - `npm run lint`: passed.
 - `npm run build`: passed.
 - `git diff --check`: passed.
-- Full tests and CI verification are pending for this commit.
+- Full Vitest suite via the repository's CI-matching Bun runtime: 761/761 tests passed across 30 files. The earlier `npm`/Node 26 local Vitest invocation issue does not occur under Bun 1.4.5.
+- Playwright E2E (`bun run test:e2e -- --grep-invert audio`): 4/4 passed (settings persistence, app boot, Mario launch, Mega Man primary weapon selection/attack input).
+- GitHub Actions has not reported a run for commit `74233c3` yet; no remote CI result is claimed.
 - No manual Flash comparison, release, or deployment was performed.
