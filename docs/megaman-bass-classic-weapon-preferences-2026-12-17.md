@@ -19,6 +19,8 @@ The original `MegaManSpecialWeapon` enum includes Super Arm, Metal Blade, Hard K
 - Added `megaManWeapon` and `bassWeapon` to `GameSettingsState`.
 - Added source-matching defaults (`metal_blade`, `water_shield`) to `DEFAULT_SETTINGS`.
 - Added a regression test for both defaults.
+- Added `getMegaManClassicSecondaryWeapon()`, a pure source-contract resolver that selects the character-specific preference only in Classic Mode, only when the corresponding source `UPG_*` upgrade is active and unlocked, and only when the selected behavior is implemented in the port's primary weapon catalog. Mega Man and Bass are resolved independently.
+- The resolver deliberately returns `null` for unsupported Magma Bazooka behavior rather than exposing a nonfunctional secondary attack.
 - Existing settings hydration merges parsed settings over `DEFAULT_SETTINGS`, so existing browser saves without these fields are migrated without dropping their other settings. The standard settings persistence path also serializes the new fields.
 
 ## Deliberate limits
@@ -32,7 +34,8 @@ The original `MegaManSpecialWeapon` enum includes Super Arm, Metal Blade, Hard K
 - `npm run lint`: passed.
 - `npm run build`: passed.
 - `git diff --check`: passed.
-- Full Vitest suite via the repository's CI-matching Bun runtime: 761/761 tests passed across 30 files. The earlier `npm`/Node 26 local Vitest invocation issue does not occur under Bun 1.4.5.
-- Playwright E2E (`bun run test:e2e -- --grep-invert audio`): 4/4 passed (settings persistence, app boot, Mario launch, Mega Man primary weapon selection/attack input).
-- GitHub Actions has not reported a run for commit `74233c3` yet; no remote CI result is claimed.
+- Full Vitest suite via the repository's CI-matching Bun runtime: 763/763 tests passed across 30 files (including two new Classic Mode resolver cases). The earlier `npm`/Node 26 local Vitest invocation issue does not occur under Bun 1.4.5.
+- Playwright E2E (`bun run test:e2e -- --grep-invert audio`): 4/4 passed on commit `74233c3` (settings persistence, app boot, Mario launch, Mega Man primary weapon selection/attack input); the later resolver-only code change does not alter UI behavior.
+- Latest lint/type-check, production build, and `git diff --check`: passed after the resolver implementation. Existing large-chunk warning remains.
+- GitHub Actions has not reported a run for commit `74233c3` or its documentation follow-up; no remote CI result is claimed.
 - No manual Flash comparison, release, or deployment was performed.
