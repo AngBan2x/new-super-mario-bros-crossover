@@ -25,7 +25,7 @@ import {
 import { InputSnapshot, isJustPressed } from './input';
 import { nextUid } from './levels';
 import { getMegaManEnergyKey, queueMegaManEnergyPickup, spendMegaManWeaponEnergy } from './megaManEnergy';
-import { cycleMegaManPrimaryWeapon } from './megaManWeapons';
+import { cycleMegaManPrimaryWeapon, getMegaManClassicSecondaryWeapon } from './megaManWeapons';
 import { aabbOverlap, getHeroCollisionBounds, damagePlayer, hitBlockFromBelow, hitBlockWithProjectile, isSolidAt } from './physics';
 import { getSophiaBulletRotation, getSophiaCannonAim, getSophiaTripleMissileRotation } from './sophia';
 
@@ -233,9 +233,10 @@ function hitTilesInMeleeBox(
   }
 }
 
-function fireSubWeapon(state: GameState, input: InputSnapshot): void {
+function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: SubWeaponId): void {
   const p = state.player;
   const dir = p.facing;
+  const weapon = weaponOverride ?? p.subWeapon;
   const cx = p.x + dir * 14;
   const cy = p.y - p.height * 0.58;
 
@@ -322,10 +323,10 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
     return;
   }
 
-  switch (p.subWeapon) {
+  switch (weapon) {
     case 'boomerang':
     case 'magic_boomerang': {
-      const isMagic = p.subWeapon === 'magic_boomerang';
+      const isMagic = weapon === 'magic_boomerang';
       soundManager.playSound('boomerang');
       state.projectiles.push({
         id: nextUid('prj'),
@@ -474,22 +475,22 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
     case 'flame_blast':
     case 'hard_knuckle':
     case 'screw_crusher': {
-      const energyCost = p.subWeapon === 'hard_knuckle' ? 8
-        : p.subWeapon === 'flame_blast' ? 4 : 2;
-      if (!spendAmmo(energyCost, p.subWeapon)) return;
-      if (p.subWeapon === 'screw_crusher') soundManager.playSound('screwCrusher');
+      const energyCost = weapon === 'hard_knuckle' ? 8
+        : weapon === 'flame_blast' ? 4 : 2;
+      if (!spendAmmo(energyCost, weapon)) return;
+      if (weapon === 'screw_crusher') soundManager.playSound('screwCrusher');
       else soundManager.playSound('chargeShot');
       state.projectiles.push({
         id: nextUid('prj'),
         owner: 'player',
-        kind: p.subWeapon,
+        kind: weapon,
 
         x: cx,
         y: cy,
-        attackId: p.subWeapon === 'flame_blast' ? 'megaman_flame_blast'
-          : p.subWeapon === 'hard_knuckle' ? 'megaman_hard_knuckle' : 'megaman_screw_crusher',
-        vx: dir * (p.subWeapon === 'screw_crusher' ? 280 : 390),
-        vy: p.subWeapon === 'screw_crusher' ? -260 : 0,
+        attackId: weapon === 'flame_blast' ? 'megaman_flame_blast'
+          : weapon === 'hard_knuckle' ? 'megaman_hard_knuckle' : 'megaman_screw_crusher',
+        vx: dir * (weapon === 'screw_crusher' ? 280 : 390),
+        vy: weapon === 'screw_crusher' ? -260 : 0,
         width: 26,
         height: 24,
         damage: 3,
@@ -497,9 +498,9 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
         age: 0,
         maxAge: 1.6,
         bounces: 0,
-        gravityScale: p.subWeapon === 'screw_crusher' ? 0.7 : 0,
+        gravityScale: weapon === 'screw_crusher' ? 0.7 : 0,
         properties: ['fire'],
-        pierceStrength: p.subWeapon === 'hard_knuckle' ? 10 : 0,
+        pierceStrength: weapon === 'hard_knuckle' ? 10 : 0,
       });
       break;
     }
@@ -547,7 +548,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       state.projectiles.push({
         id: nextUid('prj'),
         owner: 'player',
-        kind: p.subWeapon,
+        kind: weapon,
 
         x: cx,
         y: cy,
@@ -696,7 +697,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       state.projectiles.push({
         id: nextUid('prj'),
         owner: 'player',
-        kind: p.subWeapon,
+        kind: weapon,
 
         x: cx,
         y: cy,
@@ -780,6 +781,14 @@ export function handlePlayerCombat(
   const p = state.player;
   if (p.dead || p.goalState || p.pipeState) return;
 
+  const isMegaMan = p.type === 'megaman' || p.type === 'bass';
+  const classicMode = state.settingsSnapshot?.powerupMode === 'classic';
+  const secondaryWeapon = isMegaMan && classicMode && state.settingsSnapshot
+    ? getMegaManClassicSecondaryWeapon(p, state.settingsSnapshot)
+    : null;
+  const canSwapAttackButtons = secondaryWeapon !== null && secondaryWeapon !== 'charge_kick';
+  const attackButtonsSwapped = isMegaMan && classicMode && canSwapAttackButtons && p.attackButtonsSwapped === true;
+
   if (p.type === 'megaman' || p.type === 'bass') {
     if (p.slideTimer <= 0) {
       p.chargeKickSlideStarted = false;
@@ -790,7 +799,7 @@ export function handlePlayerCombat(
       p.chargeKickSlideStarted = true;
       p.chargeKickElapsed = 0;
       p.chargeKickHitIds = [];
-      p.chargeKickActive = p.subWeapon === 'charge_kick' && (
+      p.chargeKickActive = (p.subWeapon === 'charge_kick' || (secondaryWeapon === 'charge_kick' && p.chargeKickSecondaryEnabled === true)) && (
         state.activeCheats?.infiniteAmmo === true || spendMegaManWeaponEnergy(p, 'charge_kick', 4)
       );
     } else if (p.chargeKickActive) {
@@ -833,8 +842,47 @@ export function handlePlayerCombat(
   const pressedSpecial = isJustPressed(input, prevInput, 'special');
   const pressedRun = isJustPressed(input, prevInput, 'run');
   const releasedAttack = !input.attack && prevInput.attack;
+  const releasedSpecial = !input.special && prevInput.special;
+  const pressedSelect = isJustPressed(input, prevInput, 'select');
+  const releasedSelect = !input.select && prevInput.select;
+  const pressedPrimary = attackButtonsSwapped ? pressedSpecial : pressedAttack;
+  const pressedSecondary = attackButtonsSwapped ? pressedAttack : pressedSpecial;
+  const primaryHeld = attackButtonsSwapped ? input.special : input.attack;
+  const releasedPrimary = attackButtonsSwapped ? releasedSpecial : releasedAttack;
+  const releasedSecondary = attackButtonsSwapped ? releasedAttack : releasedSpecial;
+  let rushCoilRequested = false;
 
-  if ((p.type === 'megaman' || p.type === 'bass') && p.superArmCarry && pressedAttack) {
+  if (isMegaMan && classicMode) {
+    if (p.type === 'bass' && pressedSelect && canSwapAttackButtons) {
+      p.attackButtonsSwapped = !p.attackButtonsSwapped;
+      p.chargeTimer = 0;
+      soundManager.stopLoop('charge');
+    } else if (p.type === 'megaman') {
+      if (pressedSelect) {
+        p.classicSelectElapsed = 0;
+        p.classicSelectTriggered = false;
+      }
+      if (input.select && p.classicSelectElapsed !== undefined && !p.classicSelectTriggered) {
+        p.classicSelectElapsed += dt;
+        if (p.classicSelectElapsed >= 0.35) {
+          p.classicSelectElapsed = undefined;
+          p.classicSelectTriggered = true;
+          if (canSwapAttackButtons) {
+            p.attackButtonsSwapped = !p.attackButtonsSwapped;
+            p.chargeTimer = 0;
+            soundManager.stopLoop('charge');
+          }
+        }
+      }
+      if (releasedSelect) {
+        rushCoilRequested = p.classicSelectElapsed !== undefined && !p.classicSelectTriggered;
+        p.classicSelectElapsed = undefined;
+        p.classicSelectTriggered = false;
+      }
+    }
+  }
+
+  if (isMegaMan && p.superArmCarry && (pressedPrimary || (secondaryWeapon !== null && secondaryWeapon !== 'charge_kick' && pressedSecondary) || rushCoilRequested)) {
     if (!state.activeCheats?.infiniteAmmo && !spendMegaManWeaponEnergy(p, 'super_arm', 8)) return;
     const direction = p.facing;
     state.projectiles.push({
@@ -852,7 +900,12 @@ export function handlePlayerCombat(
     return;
   }
 
-  if ((p.type === 'megaman' || p.type === 'bass') && p.subWeapon === 'pharaoh_shot' && releasedAttack) {
+  if (isMegaMan && rushCoilRequested) {
+    fireSubWeapon(state, input, 'rush_coil');
+    return;
+  }
+
+  if (isMegaMan && ((p.subWeapon === 'pharaoh_shot' && releasedPrimary) || (secondaryWeapon === 'pharaoh_shot' && releasedSecondary))) {
     const balloon = state.projectiles.find(projectile => projectile.kind === 'pharaoh_balloon' && projectile.pharaohAttached);
     if (balloon) {
       if ((balloon.pharaohChargeLevel ?? 0) >= 1) {
@@ -873,9 +926,9 @@ export function handlePlayerCombat(
     }
   }
 
-  // In the original, Special cycles the primary weapon forward outside classic mode.
-  // Classic mode uses this button for the configured secondary weapon; that separate
-  // classic-weapon setting is not yet represented by the port.
+  // Special cycles the primary weapon in Modern Mode; Classic Mode uses the configured secondary.
+
+
   if (
     (p.type === 'megaman' || p.type === 'bass') &&
     pressedSpecial &&
@@ -892,7 +945,7 @@ export function handlePlayerCombat(
   }
 
   // Mega Man/Bass select a primary weapon: Attack fires it; Run remains movement.
-  if ((p.type === 'megaman' || p.type === 'bass') && p.subWeapon !== 'charge_kick' && getMegaManEnergyKey(p.subWeapon) && pressedAttack) {
+  if (isMegaMan && p.subWeapon !== 'charge_kick' && getMegaManEnergyKey(p.subWeapon) && pressedPrimary) {
     if (p.attackCooldown <= 0) {
       p.attackCooldown = 0.22;
       fireSubWeapon(state, input);
@@ -900,8 +953,20 @@ export function handlePlayerCombat(
     return;
   }
 
+  if (isMegaMan && secondaryWeapon && pressedSecondary) {
+    if (secondaryWeapon === 'charge_kick') {
+      p.chargeKickSecondaryEnabled = !p.chargeKickSecondaryEnabled;
+      return;
+    }
+    if (getMegaManEnergyKey(secondaryWeapon) && p.attackCooldown <= 0) {
+      p.attackCooldown = 0.22;
+      fireSubWeapon(state, input, secondaryWeapon);
+    }
+    return;
+  }
+
   // MegaManBase.pressSelBtn() cycles primary weapons backward in WEAPON_VEC_DEF order.
-  if (isJustPressed(input, prevInput, 'select')) {
+  if (pressedSelect && !(isMegaMan && classicMode)) {
     if (p.type === 'megaman' || p.type === 'bass') {
       const previousWeapon = p.subWeapon;
       const selectedWeapon = cycleMegaManPrimaryWeapon(p);
@@ -942,12 +1007,12 @@ export function handlePlayerCombat(
 
   // Mega Man Charge Shot hold logic applies only while the Mega Buster is selected.
   if (p.type === 'megaman' && p.subWeapon === 'none') {
-    if (input.attack) {
+    if (primaryHeld) {
       p.chargeTimer += dt;
       if (p.chargeTimer > 0.32) {
         soundManager.startChargeLoop();
       }
-    } else if (prevInput.attack) {
+    } else if (releasedPrimary) {
       soundManager.stopLoop('charge');
       if (p.chargeTimer >= 0.9) {
         const dir = p.facing;

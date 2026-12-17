@@ -142,6 +142,10 @@ export function createHeroEntity(
         }
       : {},
     megaManWeaponEnergyMax: 112,
+    attackButtonsSwapped: prev?.type === charId ? prev.attackButtonsSwapped ?? false : false,
+    classicSelectElapsed: undefined,
+    classicSelectTriggered: false,
+    chargeKickSecondaryEnabled: prev?.type === charId ? prev.chargeKickSecondaryEnabled ?? false : false,
     megaManPrimaryEnergyWeapon: prev?.type === charId ? prev.megaManPrimaryEnergyWeapon : undefined,
     megaManEnergyRefillWeapon: prev?.type === charId ? prev.megaManEnergyRefillWeapon : undefined,
     megaManEnergyRefillTicksRemaining: prev?.type === charId ? prev.megaManEnergyRefillTicksRemaining ?? 0 : 0,

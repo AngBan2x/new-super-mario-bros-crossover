@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_SETTINGS } from '../data/catalog';
 import { GameState, HeroEntity, TileData } from '../types';
 import { tryPickUpSuperArmBrick } from '../engine/superArm';
 
@@ -34,6 +35,36 @@ describe('Super Arm brick pickup', () => {
     expect(player.superArmCarry).toEqual({ variant: 'brown' });
     expect(state.tiles[1][1]).toEqual({ kind: 'empty', token: '0', mods: {} });
     expect(player.megaManWeaponEnergy.superArm).toBe(112);
+  });
+
+  it.each(['megaman', 'bass'] as const)('allows %s to pick up Super Arm as the configured Classic Mode secondary', (type) => {
+    const { player, state } = setup();
+    player.type = type;
+    player.megaManPrimaryEnergyWeapon = undefined;
+    player.upgrades = ['UPG_superArm'];
+    player.unlockedWeapons = ['super_arm'];
+    state.settingsSnapshot = {
+      ...DEFAULT_SETTINGS,
+      powerupMode: 'classic',
+      megaManWeapon: 'super_arm',
+      bassWeapon: 'super_arm',
+    };
+    expect(tryPickUpSuperArmBrick(state, player, false, true)).toBe(true);
+    expect(player.superArmCarry).toEqual({ variant: 'brown' });
+  });
+
+  it('uses the swapped physical Attack button for a secondary Super Arm pickup', () => {
+    const { player, state } = setup();
+    player.megaManPrimaryEnergyWeapon = undefined;
+    player.upgrades = ['UPG_superArm'];
+    player.unlockedWeapons = ['super_arm'];
+    player.attackButtonsSwapped = true;
+    state.settingsSnapshot = {
+      ...DEFAULT_SETTINGS,
+      powerupMode: 'classic',
+      megaManWeapon: 'super_arm',
+    };
+    expect(tryPickUpSuperArmBrick(state, player, true, false)).toBe(true);
   });
 
   it('does not pick up a brick containing an item', () => {

@@ -5,17 +5,28 @@
 
 import { TILE_SIZE } from '../data/catalog';
 import { GameState, HeroEntity } from '../types';
+import { getMegaManClassicSecondaryWeapon } from './megaManWeapons';
 
 /** Source Brick.grabbable: only ordinary empty Brick instances can be carried. */
 export function tryPickUpSuperArmBrick(
   state: GameState,
   player: HeroEntity,
   attackHeld: boolean,
+  specialHeld = false,
 ): boolean {
+  const secondaryWeapon = state.settingsSnapshot
+    ? getMegaManClassicSecondaryWeapon(player, state.settingsSnapshot)
+    : null;
+  const swapped = secondaryWeapon !== null && secondaryWeapon !== 'charge_kick' && player.attackButtonsSwapped === true;
+  const primaryHeld = swapped ? specialHeld : attackHeld;
+  const secondaryHeld = swapped ? attackHeld : specialHeld;
+  const superArmSelected =
+    (player.megaManPrimaryEnergyWeapon === 'superArm' && primaryHeld) ||
+    (secondaryWeapon === 'super_arm' && secondaryHeld);
+
   if (
     (player.type !== 'megaman' && player.type !== 'bass') ||
-    player.megaManPrimaryEnergyWeapon !== 'superArm' ||
-    !attackHeld ||
+    !superArmSelected ||
     player.megaManWeaponEnergy.superArm === undefined ||
     player.megaManWeaponEnergy.superArm < 8 ||
     player.slideTimer > 0 ||

@@ -540,6 +540,13 @@ export interface HeroEntity {
   /** Independent original weapon-energy pools for Mega Man and Bass. */
   megaManWeaponEnergy: Partial<Record<MegaManWeaponEnergyKey, number>>;
   megaManWeaponEnergyMax: number;
+  /** Classic Mode attack-button assignment; source StatManager swap state. */
+  attackButtonsSwapped?: boolean;
+  /** Mega Man's 350ms Classic Mode Select hold timer and completion latch. */
+  classicSelectElapsed?: number;
+  classicSelectTriggered?: boolean;
+  /** Classic Mode secondary Charge Kick toggle from the Special button. */
+  chargeKickSecondaryEnabled?: boolean;
   megaManPrimaryEnergyWeapon?: MegaManWeaponEnergyKey;
   megaManEnergyRefillWeapon?: MegaManWeaponEnergyKey;
   megaManEnergyRefillTicksRemaining: number;

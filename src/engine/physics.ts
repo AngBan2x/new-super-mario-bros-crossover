@@ -3211,5 +3211,5 @@ export function updatePlayerPhysics(
       p.ryuSpringFlipElapsed = undefined;
     }
   }
-  tryPickUpSuperArmBrick(state, p, input.attack);
+  tryPickUpSuperArmBrick(state, p, input.attack, input.special);
 }
