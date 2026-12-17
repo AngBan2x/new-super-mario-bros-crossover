@@ -1896,6 +1896,11 @@ export function updateProjectiles(state: GameState, dt: number): void {
         !solidHits.some(solid => solid.col === block.col && solid.row === block.row)
       )];
       if (tileHits.length > 0) {
+        if (pr.kind === 'super_arm_brick') {
+          spawnSuperArmDebris(state, pr);
+          state.projectiles.splice(i, 1);
+          continue;
+        }
         const bottomRow = Math.floor((pr.y + hitboxHeight / 2 - 0.01) / TILE_SIZE);
         const prevX = pr.x - pr.vx * dt;
         const prevBottom = pr.y - pr.vy * dt + hitboxHeight / 2;

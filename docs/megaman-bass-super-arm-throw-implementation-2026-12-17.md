@@ -25,14 +25,14 @@ This slice extends the 2026-12-16 empty-Brick pickup/carry foundation with the i
 
 - The weapon is still not selectable through the normal Mega Man/Bass weapon vector; classic secondary mapping and attack-button swapping are not implemented here.
 - The Brick's in-flight visual registration/pose has not yet been compared frame-by-frame with Flash.
-- Automated tests currently cover pickup and throw creation/cost, but not the complete enemy/terrain impact and four-debris lifecycle.
+- Automated tests cover pickup, throw creation/cost, terrain impact, enemy impact, and the four debris pieces' velocities/dimensions/gravity. Debris damage, repeated enemy piercing, off-screen cleanup and the complete lifecycle still need dedicated regressions.
 - Carried/projectile cleanup across death, area changes, reset and all level transitions still requires source-backed verification.
 - Browser comparison against the original and manual acceptance have not been performed.
 
 ## Verification
 
 - `bun run lint`: passed.
-- `bun run test`: 752/752 tests passed (27 files).
+- `bun run test`: 754/754 tests passed (28 files).
 - `bun run build`: passed; Vite retains the existing large-chunk advisory.
 - `bun run test:e2e -- --grep-invert audio`: 4/4 passed.
 - `git diff --check`: passed.

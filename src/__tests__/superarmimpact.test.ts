@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { updateProjectiles } from '../engine/combat';
+import { EnemyEntity, GameState, HeroEntity, ProjectileEntity, TileData } from '../types';
+
+function createState() {
+  const tiles: TileData[][] = Array.from({ length: 15 }, () =>
+    Array.from({ length: 20 }, () => ({ kind: 'empty', token: '0', mods: {} }) as TileData),
+  );
+  for (let col = 0; col < 20; col++) {
+    tiles[14][col] = { kind: 'ground', token: 'groundBlock', mods: {} };
+  }
+  const player = {
+    type: 'megaman', x: 80, y: 400, width: 24, height: 32, facing: 1,
+  } as HeroEntity;
+  const state = {
+    player, projectiles: [] as ProjectileEntity[], enemies: [], pickups: [], effects: [],
+    tiles, rows: 15, cols: 20, cameraX: 0, cameraY: 0,
+    worldWidth: 640, worldHeight: 480, score: 0, lives: 5,
+    activeCheats: undefined, settingsSnapshot: { attackStrength: 'normal' },
+  } as unknown as GameState;
+  return state;
+}
+
+function brickProjectile(x: number, y: number): ProjectileEntity {
+  return {
+    id: 'super-arm-brick', owner: 'player', kind: 'super_arm_brick',
+    attackId: 'megaman_super_arm', x, y, vx: 0, vy: 0,
+    width: 32, height: 32, damage: 8, facing: 1,
+    age: 0, maxAge: 4, bounces: 0, gravityScale: 0,
+    properties: [], pierceStrength: 10,
+  };
+}
+
+function enemyAt(x: number, y: number) {
+  return {
+    id: `enemy-${x}-${y}`, kind: 'goomba', state: 'walk',
+    x, y, vx: 0, vy: 0, width: 32, height: 32, hp: 20,
+    facing: 1, frozenTimer: 0, stoppedTimer: 0, hitFlashTimer: 0,
+    armored: false, pierceResistance: 0, fireImmune: false,
+    gravityAffected: true, scoreValue: 100, stateTimer: 0,
+  } as unknown as EnemyEntity;
+}
+
+describe('Super Arm projectile impact', () => {
+  it('breaks into four source-velocity debris pieces on terrain contact', () => {
+    const state = createState();
+    state.tiles[4][3] = { kind: 'ground', token: 'groundBlock', mods: {} };
+    state.projectiles.push(brickProjectile(112, 120));
+    updateProjectiles(state, 1 / 60);
+
+    expect(state.projectiles).toHaveLength(4);
+    expect(state.projectiles.map((piece) => [piece.vx, piece.vy]).sort((a, b) => a[0] - b[0] || a[1] - b[1])).toEqual([
+      [-100, -600], [-100, -300], [100, -600], [100, -300],
+    ]);
+    expect(state.projectiles.every((piece) => piece.kind === 'super_arm_debris')).toBe(true);
+    expect(state.projectiles.every((piece) => piece.width === 16 && piece.height === 16)).toBe(true);
+    expect(state.projectiles.every((piece) => piece.gravityScale === 4 / 3)).toBe(true);
+  });
+
+  it('creates debris once on an enemy hit and keeps the invisible piercing carrier active', () => {
+    const state = createState();
+    const firstEnemy = enemyAt(112, 112);
+    state.enemies.push(firstEnemy);
+    const brick = brickProjectile(112, 112);
+    state.projectiles.push(brick);
+    updateProjectiles(state, 1 / 60);
+
+    expect(firstEnemy.hp).toBe(12);
+    expect(brick.visible).toBe(false);
+    expect(brick.superArmImpactHandled).toBe(true);
+    expect(state.projectiles.filter((projectile) => projectile.kind === 'super_arm_debris')).toHaveLength(4);
+
+    firstEnemy.x = 500;
+    updateProjectiles(state, 1 / 60);
+    expect(state.projectiles.filter((projectile) => projectile.kind === 'super_arm_debris')).toHaveLength(4);
+  });
+});
