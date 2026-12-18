@@ -43,8 +43,21 @@ Added to `src/__tests__/physicsCollision.test.ts`:
 
 ## Remaining parity gaps
 
-- Original `ceilingAboveSlide` can keep a character in slide state past the nominal endpoint until overhead clearance; the current port stops at 125 px regardless of that special ceiling condition.
+- Original `ceilingAboveSlide` is now modeled for solid map tiles and moving platforms using the source 50px proximity and overhead band. The slide remains active past `slideEndX`, and the extended movement is not snapped back when clearance returns. A continuous low-ceiling regression test covers this path; wall/edge and direction-reversal details still need Flash comparison.
 - Skin restrictions are enforced for the source IDs represented by the port metadata and known Bass Quick Man IDs. Additional legacy/uncurated skin mappings still need verification.
 - The original `slide()` also rejects carrying-item and certain shooting states; this slice blocks Super Arm carry but does not yet mirror every source shooting-state guard.
 - Exact slide pose, hitbox transitions, dash-jump behavior, live Charge Kick graphic attachment and manual Flash comparison remain pending.
 - No release or production deployment is authorized; the user's personal acceptance remains required.
+
+
+## Ceiling-clearance follow-up — 2026-12-18
+
+- Source review of `MegaManBase.checkState()` confirmed `SLIDE_CEILING_CHECK_DIST = 50`, `SLIDE_TOP_OFS = 30`, and `SLIDE_BOT_OFS = 10`; `ceilingAboveSlide` is recomputed from nearby `Ground` geometry each state check.
+- Added `hasMegaManSlideCeiling()` over solid map tiles and moving platforms, using the source overhead band and 50px center-distance threshold.
+- The slide now remains active beyond the nominal endpoint while that overhead band is obstructed. It preserves the extended travel distance when clearance returns instead of snapping the player back to `slideEndX`.
+- Regression coverage includes a continuous low ceiling; the existing clear-ceiling 125px travel tests remain green for Mega Man and Bass.
+- Focused slide travel tests: **4/4 passed**.
+- Full `bun run test`: **804/804 passed** across 32 files.
+- `bun run lint`: passed (`tsc --noEmit`).
+- `bun run build`: passed; existing Vite chunk-size warning remains (main JS 620.72 kB minified).
+- This does not close shooting-state guards, input-driven slide reversal/`stopSlide`, complete pose/hitbox parity, or manual Flash acceptance.

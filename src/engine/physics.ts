@@ -597,6 +597,40 @@ export function isSolidAt(state: GameState, col: number, row: number): boolean {
   return isSolidTileKind(tile.kind, false, tile.revealed !== false);
 }
 
+/** Mirrors MegaManBase.checkState()'s nearby overhead clearance test during a slide. */
+export function hasMegaManSlideCeiling(state: GameState, player: HeroEntity): boolean {
+  const bounds = getHeroCollisionBounds(player);
+  const top = bounds.top - 30;
+  const bottom = bounds.bottom - 10;
+  const left = bounds.left;
+  const right = bounds.right;
+  const centerX = (left + right) / 2;
+  const centerY = (bounds.top + bounds.bottom) / 2;
+  const overlapsSlideBand = (ground: { left: number; top: number; right: number; bottom: number }) =>
+    Math.hypot(centerX - (ground.left + ground.right) / 2, centerY - (ground.top + ground.bottom) / 2) <= 50 &&
+    top <= ground.bottom && bottom > ground.top && left < ground.right && right > ground.left;
+
+  const firstCol = Math.max(0, Math.floor((left - 50) / TILE_SIZE));
+  const lastCol = Math.min(state.cols - 1, Math.floor((right + 50) / TILE_SIZE));
+  const firstRow = Math.max(0, Math.floor((top - 50) / TILE_SIZE));
+  const lastRow = Math.min(state.rows - 1, Math.floor((bottom + 50) / TILE_SIZE));
+  for (let row = firstRow; row <= lastRow; row++) {
+    for (let col = firstCol; col <= lastCol; col++) {
+      if (isSolidAt(state, col, row) && overlapsSlideBand({
+        left: col * TILE_SIZE, top: row * TILE_SIZE,
+        right: (col + 1) * TILE_SIZE, bottom: (row + 1) * TILE_SIZE,
+      })) return true;
+    }
+  }
+  for (const platform of state.platforms) {
+    if (overlapsSlideBand({
+      left: platform.x, top: platform.y, right: platform.x + platform.width,
+      bottom: platform.y + platform.height,
+    })) return true;
+  }
+  return false;
+}
+
 export function getHeroCrouchHeight(charId: HeroEntity['type']): number {
   switch (charId) {
     case 'samus':
@@ -1973,6 +2007,7 @@ export function updatePlayerPhysics(
     ) {
       // MegaManBase.slide(): 300px/s over 125px (the water-level distance is identical).
       p.slideDirection = p.facing;
+      p.slideCeilingExtended = false;
       p.slideEndX = p.x + p.slideDirection * 125;
       p.slideTimer = 125 / 300;
       p.vx = p.slideDirection * 300;
@@ -2341,12 +2376,16 @@ export function updatePlayerPhysics(
     }
 
     // Move & Collide X
-    if (p.slideEndX !== undefined && p.slideTimer <= 0) {
+    if (
+      p.slideEndX !== undefined && p.slideTimer <= 0 &&
+      !hasMegaManSlideCeiling(state, p)
+    ) {
       p.slideEndX = undefined;
       p.slideDirection = undefined;
+      p.slideCeilingExtended = false;
       p.vx = 0;
     }
-    if (p.slideEndX !== undefined && p.slideDirection !== undefined && p.slideTimer > 0) {
+    if (p.slideEndX !== undefined && p.slideDirection !== undefined) {
       p.vx = p.slideDirection * 300;
     }
     const prevX = p.x;
@@ -2430,14 +2469,18 @@ export function updatePlayerPhysics(
       const reachedSlideEnd = p.slideDirection > 0
         ? p.x >= p.slideEndX
         : p.x <= p.slideEndX;
-      if (reachedSlideEnd || p.vx === 0 || p.slideTimer <= 0) {
-        if (reachedSlideEnd) p.x = p.slideEndX;
+      const ceilingAboveSlide = hasMegaManSlideCeiling(state, p);
+      if (reachedSlideEnd && ceilingAboveSlide) p.slideCeilingExtended = true;
+      if ((reachedSlideEnd || p.vx === 0) && !ceilingAboveSlide) {
+        if (reachedSlideEnd && !p.slideCeilingExtended) p.x = p.slideEndX;
         p.slideEndX = undefined;
         p.slideDirection = undefined;
+        p.slideCeilingExtended = false;
         p.slideTimer = 0;
         p.vx = 0;
       } else {
-        p.slideTimer = Math.abs(p.slideEndX - p.x) / 300;
+        // The original keeps ST_SLIDE past slideEndX while overhead clearance is blocked.
+        p.slideTimer = Math.max(dt, Math.abs(p.slideEndX - p.x) / 300);
       }
     }
 

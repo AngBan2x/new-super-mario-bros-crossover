@@ -8,7 +8,7 @@ import { updateGameState, updateLevelClearPresentation } from '../engine/state';
 import { InputSnapshot } from '../engine/input';
 import { buildGameStateFromParsedLevel, createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
 import { parseLevelDataXml, serializeAreaToXml } from '../engine/levelData';
-import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, spawnDebugPickup, spawnPickupFromBlock, canBreakBricksOnHeadHit, canInteractWithBlocksOnHeadHit, getSophiaVisibleGridGround, hitBlockFromBelow, hitBlockWithProjectile, hitChargeKickGroundBlocks, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
+import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, hasMegaManSlideCeiling, spawnDebugPickup, spawnPickupFromBlock, canBreakBricksOnHeadHit, canInteractWithBlocksOnHeadHit, getSophiaVisibleGridGround, isSolidAt, hitBlockFromBelow, hitBlockWithProjectile, hitChargeKickGroundBlocks, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
 import { attachSophiaToSurfaceImmediately, getSophiaGeometry, getSophiaRenderPose, getSophiaRenderTransform, setSophiaGeometry, startSophiaWallTransition } from '../engine/sophia';
 import { assets } from '../engine/assets';
 import { CharacterId, GameState, PickupEntity, ProjectileEntity, SpringEntity, TileData, TileKind } from '../types';
@@ -1338,6 +1338,27 @@ describe('SWF hRect hitboxes & collision physics', () => {
       expect(player.slideTimer).toBe(0);
       expect(player.slideEndX).toBeUndefined();
       expect(player.slideDirection).toBeUndefined();
+      expect(player.vx).toBe(0);
+    });
+
+    it('continues past the nominal endpoint until a low ceiling clears', () => {
+      const state = createTestState('megaman');
+      const player = state.player;
+      player.x = 176;
+      // Match the source overhead band with a continuous row of solid Ground tiles.
+      for (let col = 5; col <= 10; col++) state.tiles[12][col] = makeTile('ground');
+      expect(isSolidAt(state, 5, 12)).toBe(true);
+      expect(hasMegaManSlideCeiling(state, player)).toBe(true);
+
+      updatePlayerPhysics(state, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      const nominalEnd = player.slideEndX!;
+      for (let frame = 0; frame < 100 && player.slideEndX !== undefined; frame++) {
+        updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+      }
+
+      expect(player.x).toBeGreaterThan(nominalEnd);
+      expect(player.slideEndX).toBeUndefined();
+      expect(player.slideTimer).toBe(0);
       expect(player.vx).toBe(0);
     });
 

@@ -500,6 +500,7 @@ export interface HeroEntity {
   /** MegaManBase.slide(): fixed 125px travel endpoint and locked facing direction. */
   slideEndX?: number;
   slideDirection?: -1 | 1;
+  slideCeilingExtended?: boolean;
   /** MegaManBase.slide(): one Charge Kick attempt per slide, if equipped and funded. */
   chargeKickSlideStarted?: boolean;
   chargeKickActive?: boolean;

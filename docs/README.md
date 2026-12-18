@@ -134,4 +134,4 @@ At minimum:
 
 - **[Mega Man / Bass Magma Bazooka Implementation — 2026-12-17](./megaman-bass-magma-bazooka-implementation-2026-12-17.md)** — Ports the source three-shot normal/charged volleys, 1,450 ms charge, 2/12 energy costs, 100/300 source damage, skin-specific muzzle offsets, exact sprite loops, and defeat-only charged pass-through; documents the missing SFX payload and pending manual acceptance.
 
-- **[Mega Man / Bass Slide Distance Correction — 2026-12-17](./megaman-bass-slide-distance-implementation-2026-12-17.md)** — Replaces the 320px/s, 340ms approximation with the source 300px/s, 125px distance, locked direction, endpoint clamp and unchanged water-level distance; records ceiling/skin/shoot-state parity gaps.
+- **[Mega Man / Bass Slide Distance and Ceiling-Clearance Parity — 2026-12-17](./megaman-bass-slide-distance-implementation-2026-12-17.md)** — Replaces the 320px/s, 340ms approximation with source 300px/s and 125px movement, honors low-ceiling continuation over solid tiles/platforms, and records remaining shooting/input-reversal and manual acceptance gaps.
