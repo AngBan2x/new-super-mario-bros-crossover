@@ -1776,14 +1776,46 @@ describe('SWF hRect hitboxes & collision physics', () => {
       expect(player.vx).toBe(0);
     });
 
-    it('treats a SpringRed ground object as overhead slide obstruction', () => {
+    it('treats a SpringRed ground object as overhead slide obstruction using its source hit rectangle', () => {
       const state = createTestState('megaman');
       state.player.x = 176;
       state.springs.push({
         id: 'slide-ceiling-spring',
         x: 160,
         y: 416,
-        width: 32,
+        width: 28,
+        height: 32,
+        kind: 'red',
+        compressTimer: 0,
+      });
+
+      expect(hasMegaManSlideCeiling(state, state.player)).toBe(true);
+    });
+
+    it('does not treat a SpringRed outside the source horizontal hit rectangle as a ceiling', () => {
+      const state = createTestState('megaman');
+      state.player.x = 176;
+      state.springs.push({
+        id: 'slide-ceiling-spring-outside-x',
+        x: 145,
+        y: 416,
+        width: 28,
+        height: 32,
+        kind: 'red',
+        compressTimer: 0,
+      });
+
+      expect(hasMegaManSlideCeiling(state, state.player)).toBe(false);
+    });
+
+    it('uses SpringRed bottom-Y coordinates when checking overhead clearance', () => {
+      const state = createTestState('megaman');
+      state.player.x = 176;
+      state.springs.push({
+        id: 'slide-ceiling-spring-bottom-y',
+        x: 160,
+        y: 450,
+        width: 28,
         height: 32,
         kind: 'red',
         compressTimer: 0,

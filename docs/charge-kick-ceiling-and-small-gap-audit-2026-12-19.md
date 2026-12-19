@@ -24,6 +24,19 @@ The original enables `canCrossSmallGaps` while grounded in `ST_SLIDE`, clears it
 
 The port implementation is now recorded in [Charge Kick Small-Gap Reconciliation — 2026-12-19](./charge-kick-small-gap-reconciliation-2026-12-19.md). Static solid tile support, two-column eligibility, exact Y alignment, level boundaries, platform exclusion, and the distinct SpringRed queued-launch handoff are implemented and covered by tests. The implementation preserves SpringRed's ungrounded compression/launch lifecycle rather than treating it as an ordinary tile.
 
+## Follow-up correction — SpringRed collision coordinates (2026-12-19)
+
+A deeper comparison of `SpringRed.setColPoints()` with the port's `SpringEntity` representation found that the first ceiling integration used the wrong coordinate origin. The port stores springs as center-X / bottom-Y (`levels.ts` creates them with `centerX` and `bottomY`), while the SWF SpringRed collision rectangle is derived as:
+
+- Left: `spring.x` in the SWF, represented by `springEntity.x - TILE_SIZE / 2` in the port.
+- Right: left + the spring's actual width (28px in the level parser).
+- Bottom: `spring.y + TILE_SIZE` in the SWF, represented by `springEntity.y` in the port.
+- Top: bottom - the spring's actual height.
+
+`hasMegaManSlideCeiling()` now converts the entity coordinates before applying the same distance and directional overlap checks used for Ground objects. The previous rectangle shifted the spring 16px right and 32px down, producing both false positives and false negatives around the clearance band.
+
+Regression coverage now verifies a valid overhead SpringRed, a horizontally adjacent spring that must not obstruct the slide, and the bottom-Y conversion. Verification on 2026-12-19: targeted physics suite 383/383; full Vitest suite 842/842 across 32 files; TypeScript (`npm run lint`) passed; Vite production build passed; `git diff --check` passed; Playwright 9/9 passed. The first full Playwright run had one transient pipe-transition timeout; the isolated pipe test passed, and a complete second run passed all nine tests. Vite still reports the existing >500 kB minified chunk advisory. Manual comparison against Flash remains part of final acceptance.
+
 ## Verification
 
-The ceiling/SpringRed obstruction block passed its full CI run in commit `6bf9148`. The small-gap reconciliation has its own targeted regression suite and will be verified with the full suite, lint, build, diff checks, and CI in its implementation commit. Manual comparison against Flash remains part of final acceptance.
+The earlier ceiling/SpringRed obstruction block passed its full CI run in commit `6bf9148`. The coordinate correction above has passed the full local test, type-check, build and E2E suites; remote CI will verify the commit after push. The small-gap reconciliation has its own targeted regression suite. Manual comparison against Flash remains part of final acceptance.

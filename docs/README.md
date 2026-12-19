@@ -41,8 +41,8 @@ This folder tracks the design, ActionScript 3 parity audits, bug root causes, an
 30. **[Combat Attack Damage Source Audit — 2026-12-15](./combat-attack-damage-source-audit-2026-12-15.md)** — Maps original DamageValue constants to implemented attack families, identifies current Link/Simon/Ryu/Samus mismatches, and records Koopa's exact health thresholds and shell timer sequence.
 31. **[Koopa Shell Recovery Parity — 2026-12-15](./koopa-shell-recovery-parity-2026-12-15.md)** — Aligns stomped Koopa recovery to the source 4,950 ms total and records the remaining staged animation/score and damage-threshold gaps.
 
-32. **[Charge Kick Ceiling and Small-Gap Audit — 2026-12-19](./charge-kick-ceiling-and-small-gap-audit-2026-12-19.md)** — Compares the source 50px Ground-object clearance scan with the port, adds SpringRed to the ceiling query, and records the still-missing small-gap reconciliation contract.
-33. **[Charge Kick Small-Gap Reconciliation — 2026-12-19](./charge-kick-small-gap-reconciliation-2026-12-19.md)** — Implements the source two-column support check for Mega Man/Bass slides and documents the separate SpringRed launch-path limitation.
+32. **[Charge Kick Ceiling and Small-Gap Audit — 2026-12-19](./charge-kick-ceiling-and-small-gap-audit-2026-12-19.md)** — Compares the source 50px Ground-object clearance scan with the port, records SpringRed participation and its center-X/bottom-Y hitbox conversion, and tracks small-gap reconciliation.
+33. **[Charge Kick Small-Gap Reconciliation — 2026-12-19](./charge-kick-small-gap-reconciliation-2026-12-19.md)** — Implements the source two-column support check for Mega Man/Bass slides and preserves SpringRed's queued compression/launch handoff.
 
 ## Mandatory engineering rules
 

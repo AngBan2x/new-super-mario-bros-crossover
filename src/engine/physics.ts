@@ -640,9 +640,14 @@ export function hasMegaManSlideCeiling(state: GameState, player: HeroEntity): bo
   // SpringRed is also a Ground subclass in the original GROUND_STG_DCT;
   // its live collision rectangle participates in MegaManBase.checkState().
   for (const spring of state.springs) {
+    // SpringEntity uses center-X / bottom-Y coordinates, unlike Ground's
+    // top-left coordinates. The port maps these to the SWF SpringRed hitbox:
+    // left = this.x; bottom = this.y + TILE_SIZE; top = bottom - height.
     if (overlapsSlideBand({
-      left: spring.x, top: spring.y, right: spring.x + spring.width,
-      bottom: spring.y + spring.height,
+      left: spring.x - TILE_SIZE / 2,
+      top: spring.y - spring.height,
+      right: spring.x - TILE_SIZE / 2 + spring.width,
+      bottom: spring.y,
     })) return true;
   }
   return false;
