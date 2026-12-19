@@ -209,7 +209,7 @@ export class Game {
   private hookWorld(world: World): void {
     world.initPlatforms(this.difficulty, this.levNum);
     world.onPulleyBreak = (x, y) => { this.state.addPoints(1000); world.add(new ScorePop(1000, x, y, true)); };
-    for (const e of world.entities) { const en = makeEnemy(e) ?? makeHazard(e, world.area.rows * TILE); if (en) world.add(en); }
+    for (const e of world.entities) { const en = makeEnemy(e, world.area.type === 'water') ?? makeHazard(e, world.area.rows * TILE); if (en) world.add(en); }
     world.itemSpawner = (item, block) => {
       const kind = pickupKindFor(item, this.mario.power === 'big');
       if (kind) world.add(new Pickup(kind, block));

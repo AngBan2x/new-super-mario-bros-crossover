@@ -60,6 +60,9 @@ export interface StompState { streak: number; thisCycle: boolean }
 
 export type EnemyState = 'walk' | 'squashed' | 'die' | 'fly' | 'shell' | 'kicked';
 
+/** Random source of the enemies that roll dice when they appear (Cheep type/position, Podoboo delays). Replaced in tests. */
+export const rng = { next: (): number => Math.random() };
+
 export abstract class Enemy extends ActorBase {
   readonly type = 'enemy';
   /** Atlas clip of the enemy sheet. */
@@ -234,9 +237,9 @@ export abstract class Enemy extends ActorBase {
     const double = st.thisCycle && this.doubleStompable;
     st.streak++; st.thisCycle = true;
     awardScore(world, stompPoints(st.streak, this.scoreStomp, double), this.x, this.y - this.h - SCORE_POP_OFFSET_Y);
-    this.onStomped();
+    this.onStomped(world);
   }
-  protected abstract onStomped(): void;
+  protected abstract onStomped(world: World): void;
   /** Frame of the clip to draw. */
   abstract animFrame(): number;
   /**

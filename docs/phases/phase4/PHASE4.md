@@ -34,7 +34,7 @@ Orden acordado el 2026-12-09 (cada una deja el juego jugable, con pruebas y entr
 
 - [x] **4A. Base `Enemy` y Goomba (hecho 2026-12-10, pendiente de prueba en Brave).** `core/enemies.ts` (fisica, activacion por camara, choque entre enemigos, muerte voltea), pisoton/dano/racha de puntos en `Game`, bolas de fuego que matan, golpe desde abajo, vista (`ActorsView`) y `StarBurst`. Pruebas `tests/enemies.ts`.
 - [x] **4B. Koopa verde y rojo (hecho 2026-12-13, pendiente de prueba en Brave)** (caparazon, patada, cadena de puntos, versiones aladas, el rojo no cae de los bordes). Ver seccion 6.
-- [x] **4C. Piranha, Beetle, barras de fuego y podoboo (hecho 2026-12-19, pendiente de prueba en Brave).** Ver seccion 7. Requiere regenerar `atlas.json` (extractor actualizado).
+- [x] **4C. Piranha, Beetle, barras de fuego y podoboo (hecho y confirmado 2026-12-19).** Ver seccion 7. Requiere regenerar `atlas.json` (extractor actualizado).
 - [ ] **4D. Acuaticos y voladores:** Cheep (lento, rapido, saltarin con su spawner), Blooper, Lakitu + Spiney.
 - [ ] **4E. Hammer Bro, canones y Bill Blaster/Bullet Bill** (3H.2).
 - [ ] **4F. Bowser, sus bolas de fuego, puente y hacha** (3E.4).
@@ -59,6 +59,11 @@ Orden acordado el 2026-12-09 (cada una deja el juego jugable, con pruebas y entr
 - **Beetle (`Beetle` en `core/koopas.ts`):** Koopa que no se da la vuelta en bordes, inmune a bolas de fuego, caparazon sin fase de patas, puntos 100/100/200.
 - **Barras de fuego y podoboo (`core/hazards.ts`):** barra de 6 (12 "Long") bolas separadas 16 px girando 106 grados/s (Left antihorario), hitbox = rectangulo del `HRect` rotado (SAT). Podoboo: espera 750 ms la primera vez y luego 750..2000 ms al azar bajo el escenario, salta a 700 px/s (gravedad 800, tope de caida 400) y se voltea al caer. Ambos solo se actualizan cerca de la pantalla. Suponemos el timer FAST para la animacion de las bolas (no verificado en el original).
 - Pendiente: `leavePiranhas`/`destroyNearbyEnemies` al salir de una tuberia (4I).
+
+## 8. Notas de implementacion de 4D (en curso)
+- **4D.1 (hecho): Cheeps nadadores y Blooper (`core/swimmers.ts`).** Level.as ignora el nombre Fast/Slow del mapa y tira una moneda: rojo `CheepFast` (100 px/s) o verde `CheepSlow` (50 px/s), siempre hacia la izquierda, "wave" (±1 tile, 20 px/s) o recto al azar, con un desplazamiento aleatorio de -2..+2 tiles dentro de la banda de agua. El Blooper se hunde a 80 px/s, tras 200 ms (233 con la regla del timer) pasa a "ready" y arranca a nadar hacia Mario cuando este esta mas arriba (acelera 700 px/s^2 hasta 50 px de subida, luego friccion). Pisable solo fuera de niveles `water` (+1000). Ninguno colisiona con terreno ni enemigos. Dados inyectables: `rng` en `core/enemies.ts`.
+- **Atlas:** `Bloopa`, `Lakitu`, `HammerBro` y `BulletBill` se exportan con el nombre de la clase (no `MovieClipInfo_*`): anadidos a `EXTRA_CLIPS` de `tools/extract_atlas.py` (**regenerar `atlas.json`**).
+- Pendiente de 4D: Cheeps voladores con su generador (`flyingCheepStart/End`) y Lakitu + Spiney (`lakituStart/End`).
 
 ## 6. Notas de implementacion de 4B (Koopa)
 - **Archivos:** `core/koopas.ts` (clase `Koopa`), `core/enemyFactory.ts` (`makeEnemy`; evita el ciclo `enemies` <-> `koopas`), cambios en `core/enemies.ts` (ganchos `preMove`, `onWallHit`, `hitEnemy`, `onMarioContact`, `harmless`, `bodyHeight`, `live`). Pruebas `tests/koopas.ts`.

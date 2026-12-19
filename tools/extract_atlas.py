@@ -56,7 +56,7 @@ def place(t, x):
     if f & 4: m, p = matrix(x, p)
     return f, depth, ch, m
 
-EXTRA_CLIPS = {'BrickPiece'}
+EXTRA_CLIPS = {'BrickPiece', 'Bloopa', 'Lakitu', 'HammerBro', 'BulletBill'}
 
 def main(src, out):
     d = load_swf(src); top = list(tags(d)); names = {}
