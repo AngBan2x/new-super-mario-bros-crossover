@@ -458,6 +458,12 @@ export function resolveSourceSkinNum(charId: CharacterId, skinNum: number): numb
   return CHAR_META[charId].defaultSkins.find(skin => skin.skinNum === skinNum)?.sourceSkinNum ?? skinNum;
 }
 
+/** MegaManBase.canDashJump: only Rokko-Chan for Mega Man; Bass except Quick Man skins. */
+export function hasMegaManDashJump(character: 'megaman' | 'bass', skinNum: number): boolean {
+  const sourceSkinNum = resolveSourceSkinNum(character, skinNum);
+  return character === 'megaman' ? sourceSkinNum === 11 : ![7, 8].includes(sourceSkinNum);
+}
+
 export const SUBWEAPON_LABELS: Record<SubWeaponId, string> = {
   none: 'Standard',
   fire_flower: 'Fireballs',

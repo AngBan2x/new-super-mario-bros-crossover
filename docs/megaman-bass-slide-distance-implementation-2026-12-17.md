@@ -81,8 +81,22 @@ Added to `src/__tests__/physicsCollision.test.ts`:
 
 ## Remaining Charge Kick work
 
-- Exact `setHitPoints()`/`hRect` dimensions during slide, including source dash-jump state and wall/ceiling collision transitions.
-- `canDashJump`/dash-jump animation and the full `stopUpdate` path for airborne Hard Knuckle.
+- Wall/ceiling collision transitions and source-visible `Ground` filtering beyond the current solid-tile/moving-platform proxy.
+- Actual `canDashJump` input transition (high jump out of slide) and the full `stopUpdate` path for airborne Hard Knuckle.
 - `MegaManSimpleGraphics.TYPE_CHARGE_KICK` attachment, source frame cadence and cleanup behavior.
 - Verify uncurated legacy skin source IDs and source-visible ground filtering.
 - Manual Flash comparison and user acceptance remain deferred until all implementation work is ready, as requested. No release or deployment is authorized.
+
+
+## Frame-specific slide/dash hitboxes — 2026-12-18
+
+- The extracted `sprites-manifest.json` contains original `MegaMan` frame hitboxes: frame 20 (`dash`) has `hRect [-13.5, -48, 27, 48]`; frame 21 (`slide`) has `hRect [-13.5, -30, 27, 30]`.
+- Source `MegaManBase.slide()` chooses `FL_DASH` when `canDashJump` is true and `FL_SLIDE` otherwise. Source skin rules: Mega Man can dash-jump only with Rokko-Chan (source skin 11); Bass can dash-jump except Quick Man NES/SNES (source skins 7 and 8).
+- Added `hasMegaManDashJump()` using the catalog's source-skin resolver. The renderer now selects the original `dash` or `slide` pose accordingly, and `getHeroCollisionBounds()` switches to the exact frame-specific 27x48 or 27x30 hRect while the slide state is active.
+- `hasMegaManSlideCeiling()` now automatically uses that active frame's hRect, so overhead-clearance checks no longer use the standing collision box.
+- Regression tests cover standard Mega Man, Rokko-Chan, standard Bass, and both Quick Man Bass skins. Existing low-ceiling continuation and reversal tests still pass with the corrected active-slide geometry.
+- Full Vitest suite: **812/812 passed** across 32 files.
+- `bun run lint`: passed (`tsc --noEmit`).
+- `bun run build`: passed; existing Vite large-chunk warning remains (main JS 622.06 kB minified).
+- Playwright E2E (`bun run test:e2e -- --grep-invert audio`): **5/5 passed**.
+- The actual slide-jump input/impulse transition (normal vs high jump, including water), Hard Knuckle's airborne `stopUpdate`, visual attachment Y-offset, and source-visible Ground filtering remain open. Manual Flash comparison remains deferred until the implementation is complete.

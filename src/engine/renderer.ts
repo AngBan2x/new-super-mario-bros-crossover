@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { CHAR_META, SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE, resolveAreaTheme } from '../data/catalog';
+import { CHAR_META, SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE, hasMegaManDashJump, resolveAreaTheme } from '../data/catalog';
 import {
   EnemyEntity,
   GameSettingsState,
@@ -973,7 +973,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
     }
   } else if (p.type === 'megaman' || p.type === 'bass') {
     let label = 'stand';
-    if (p.slideTimer > 0) label = 'slide';
+    if (p.slideEndX !== undefined) label = hasMegaManDashJump(p.type, p.skinNum) ? 'dash' : 'slide';
     else if (p.climbingVine) label = 'climbStart';
     else if (!p.onGround) label = shooting ? 'jumpShoot' : 'jump';
     else if (walking) {

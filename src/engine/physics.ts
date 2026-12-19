@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { CHAR_META, SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE } from '../data/catalog';
+import { CHAR_META, SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE, hasMegaManDashJump, resolveSourceSkinNum } from '../data/catalog';
 import { GameState, HeroEntity, PickupEntity, TileData } from '../types';
 import { applyAttackStrengthToSourceDamage } from './combatdamage';
 import { soundManager } from '../utils/audio';
@@ -223,14 +223,19 @@ function getFlagpoleSlideLandingY(
 export function getHeroCollisionBounds(player: HeroEntity): {
   left: number; top: number; right: number; bottom: number;
 } {
-  return player.type === 'sophia'
-    ? getSophiaWorldHitbox(player)
-    : {
-        left: player.x - player.width / 2,
-        top: player.y - player.height,
-        right: player.x + player.width / 2,
-        bottom: player.y,
-      };
+  if (player.type === 'sophia') return getSophiaWorldHitbox(player);
+  if ((player.type === 'megaman' || player.type === 'bass') && player.slideEndX !== undefined) {
+    // SWF MegaMan/Bass frame hRects: dash = [-13.5,-48,27,48], slide = [-13.5,-30,27,30].
+    const dashPose = hasMegaManDashJump(player.type, player.skinNum);
+    const poseHeight = dashPose ? 48 : 30;
+    return { left: player.x - 13.5, top: player.y - poseHeight, right: player.x + 13.5, bottom: player.y };
+  }
+  return {
+    left: player.x - player.width / 2,
+    top: player.y - player.height,
+    right: player.x + player.width / 2,
+    bottom: player.y,
+  };
 }
 
 
@@ -1998,9 +2003,7 @@ export function updatePlayerPhysics(
   } else {
     // Slide / Dash trigger for MegaMan & Bass
     const isMegaManOrBass = p.type === 'megaman' || p.type === 'bass';
-    const sourceSkinNum = isMegaManOrBass
-      ? CHAR_META[p.type].defaultSkins.find(skin => skin.skinNum === p.skinNum)?.sourceSkinNum ?? p.skinNum
-      : p.skinNum;
+    const sourceSkinNum = isMegaManOrBass ? resolveSourceSkinNum(p.type, p.skinNum) : p.skinNum;
     const slideDisabledBySkin = p.type === 'megaman'
       ? [16, 17, 25, 26].includes(sourceSkinNum)
       : p.type === 'bass' && [7, 8].includes(sourceSkinNum);

@@ -1364,6 +1364,42 @@ describe('SWF hRect hitboxes & collision physics', () => {
     });
   });
 
+  describe('source Mega Man/Bass slide hRects', () => {
+    it('uses the 27x30 slide-frame hRect for Mega Man skins without dash jump', () => {
+      const state = createTestState('megaman');
+      state.player.x = 160;
+      state.player.y = 448;
+      state.player.slideEndX = 285;
+      expect(getHeroCollisionBounds(state.player)).toEqual({ left: 146.5, top: 418, right: 173.5, bottom: 448 });
+    });
+
+    it('uses the 27x48 dash-frame hRect for Rokko-Chan and standard Bass', () => {
+      const rokko = createTestState('megaman');
+      rokko.player.skinNum = 11;
+      rokko.player.x = 160;
+      rokko.player.y = 448;
+      rokko.player.slideEndX = 285;
+      expect(getHeroCollisionBounds(rokko.player)).toEqual({ left: 146.5, top: 400, right: 173.5, bottom: 448 });
+
+      const bass = createTestState('bass');
+      bass.player.x = 160;
+      bass.player.y = 448;
+      bass.player.slideEndX = 285;
+      expect(getHeroCollisionBounds(bass.player)).toEqual({ left: 146.5, top: 400, right: 173.5, bottom: 448 });
+    });
+
+    it('uses the 27x30 slide-frame hRect for both Quick Man Bass skins', () => {
+      for (const skinNum of [7, 8]) {
+        const state = createTestState('bass');
+        state.player.skinNum = skinNum;
+        state.player.x = 160;
+        state.player.y = 448;
+        state.player.slideEndX = 285;
+        expect(getHeroCollisionBounds(state.player)).toEqual({ left: 146.5, top: 418, right: 173.5, bottom: 448 });
+      }
+    });
+  });
+
   describe('Mega Man/Bass source slide travel', () => {
     it.each(['megaman', 'bass'] as const)('%s travels exactly 125px at 300px/s, including in water', character => {
       const state = createTestState(character);
