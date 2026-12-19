@@ -1685,6 +1685,31 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(state.player.vx).toBe(0);
   });
 
+  it('ends Charge Kick when the slide leaves the ground and enters the jump state', () => {
+    const state = createTestState('megaman');
+    const player = state.player;
+    player.x = 176;
+    player.subWeapon = 'charge_kick';
+    player.megaManWeaponEnergy.chargeKick = 8;
+
+    updatePlayerPhysics(state, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    handlePlayerCombat(state, emptyInput(), emptyInput(), 1 / 60);
+    expect(player.slideEndX).toBeDefined();
+    expect(player.chargeKickActive).toBe(true);
+
+    state.tiles[state.rows - 1][5] = makeTile('empty');
+    state.tiles[state.rows - 1][6] = makeTile('empty');
+    player.vy = 1;
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.onGround).toBe(false);
+    expect(player.slideEndX).toBeUndefined();
+    expect(player.slideDirection).toBeUndefined();
+    expect(player.slideTimer).toBe(0);
+    expect(player.chargeKickActive).toBe(false);
+    expect(player.chargeKickSlideStarted).toBe(false);
+  });
+
   it('does not restart horizontal motion after a wall stop while the low ceiling remains', () => {
     const state = createTestState('megaman');
     const player = state.player;

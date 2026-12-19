@@ -3113,6 +3113,20 @@ export function updatePlayerPhysics(
     if (wasGrounded && !p.onGround && !p.onPlatform && p.vy >= 0) {
       p.jumpsRemaining = Math.max(0, p.maxJumps - 1);
       p.coyoteTimer = 0;
+      if ((p.type === 'megaman' || p.type === 'bass') && p.slideEndX !== undefined) {
+        // Flash checkState() switches ST_SLIDE to ST_JUMP on losing Ground;
+        // setState() calls endSlide() and removes the Charge Kick graphic.
+        p.slideEndX = undefined;
+        p.slideDirection = undefined;
+        p.slideCeilingExtended = false;
+        p.slideStopPending = false;
+        p.slideTimer = 0;
+        p.chargeKickActive = false;
+        p.chargeKickSlideStarted = false;
+        p.chargeKickElapsed = 0;
+        p.chargeKickHitIds = [];
+        p.chargeKickGroundHitIds = [];
+      }
     }
 
     if (

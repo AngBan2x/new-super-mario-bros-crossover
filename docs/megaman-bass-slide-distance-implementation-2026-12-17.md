@@ -160,3 +160,11 @@ Added to `src/__tests__/physicsCollision.test.ts`:
 - The port previously reapplied `slideDirection * 300` at the beginning of every physics frame, so removing a wall while the low ceiling remained caused the stopped slide to restart without input. A regression test reproduced the unwanted 5px movement after the wall was removed.
 - The port now preserves zero slide velocity until explicit reversal or ceiling clearance. When the ceiling clears, the existing `vx === 0` termination path ends the slide. The regression also verifies the slide remains active while the low ceiling is still present.
 - Focused wall/ceiling tests: **3/3 passed**. Full Vitest suite: **829/829 passed** across 32 files; lint and `git diff --check` passed. `bun run build` passed with the existing large-chunk warning (main JS 624.48 kB minified).
+
+
+## Slide exits when losing Ground — 2026-12-19
+
+- Source `MegaManBase.checkState()` switches from `ST_SLIDE` to `ST_JUMP` as soon as the character is no longer on Ground. `setState(ST_JUMP)` invokes `endSlide()`, which destroys the attached Charge Kick graphic. The slide-specific hitbox and Charge Kick contact attack therefore stop on the grounded→airborne transition, rather than continuing until the nominal 125px endpoint.
+- A regression test removes the supporting Ground beneath a Mega Man after Charge Kick starts and verifies the jump-state transition clears slide coordinates/direction, slide timer, active Charge Kick state and contact registries.
+- The first test setup retained adjacent floor contact; expanding the removed floor cells to cover the full slide hRect produced the intended airborne transition and passed.
+- Focused Charge Kick/slide suite: **10/10 passed**. Full Vitest suite: **830/830 passed** across 32 files; lint and `git diff --check` passed. `bun run build` passed; the existing large-chunk warning remains (main JS 624.77 kB minified).
