@@ -1809,6 +1809,20 @@ describe('SWF hRect hitboxes & collision physics', () => {
       expect(hitChargeKickGroundBlocks(state, state.player)).toBe(1);
     });
 
+    it('filters non-attackable Ground surfaces from the Charge Kick hit path', () => {
+      const state = createTestState('megaman');
+      const ground = makeTile('ground');
+      state.tiles[5][6] = ground;
+      state.player.x = 6 * TILE_SIZE + 16;
+      state.player.y = 5 * TILE_SIZE + 16;
+      state.player.chargeKickActive = true;
+      state.player.slideTimer = 0.5;
+
+      expect(hitChargeKickGroundBlocks(state, state.player)).toBe(0);
+      expect(ground.kind).toBe('ground');
+      expect(ground.hitCount).toBeUndefined();
+    });
+
     it('does not attack ground blocks outside an active Charge Kick slide', () => {
       const state = createTestState('megaman');
       const brick = makeTile('brick');
