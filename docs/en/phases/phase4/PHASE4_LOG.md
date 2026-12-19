@@ -31,3 +31,8 @@ Format: symptom, diagnosis, cause, fix, verification, files. Numbered L1, L2, ..
 - **Symptoms (user videos):** podoboos flicker through the whole jump; fire bar balls animate wrongly and too fast; leaving a pipe that has a piranha, the plant rises and hurts Mario.
 - **Causes:** (1) `LavaFireBall.checkFrame` returns to `start` after `end`, so the 4th frame is never shown; I cycled 4. (2) Same for `FireBarChild` (`end` repeats frame 3 and resets: 4-frame cycle) and I used the FAST timer; now SLOW (not verified against the original, tune if still off). (3) On an area change the new world had `playerX/Y = 0` until the next step, so the plant saw Mario far away and rose; the player position is now set after `stepTransfer`.
 - **Files:** `graphics/actorsView.ts`, `core/game.ts`, `tests/hazards.ts` (case 9).
+
+## L5. Faint artefacts around the fire bar balls (2026-12-19)
+- **Symptom (`barra_port.mp4`, zoomed):** scattered red speckles around each ball while the bar turns.
+- **Cause:** each ball was drawn rotated (`setRotation`) by the bar's angle; resampling the sprite (with its loose sparks) leaves faint pixels.
+- **Fix:** the balls are no longer rotated, only placed along the bar (the sprite is nearly symmetric). File: `graphics/actorsView.ts`.

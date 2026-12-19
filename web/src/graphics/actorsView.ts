@@ -99,7 +99,7 @@ export class ActorsView {
     };
   }
 
-  /** Fire bar: the fire balls (FireBarChildMc: checkFrame jumps back to `start` on reaching `end`, so only the first 4 frames show; SLOW timer) rotated with the bar around the pivot. */
+  /** Fire bar: the fire balls (FireBarChildMc: checkFrame jumps back to `start` on reaching `end`, so only the first 4 frames show; SLOW timer) placed along the rotating bar (the sprites themselves are not rotated). */
   private fireBar(b: FireBar): View {
     const frames = 4;
     const sps = Array.from({ length: frames }, (_, i) => this.atlas.sprite('FireBarChildMc', i));
@@ -114,7 +114,7 @@ export class ActorsView {
           if (shown >= 0 && shown !== f) imgs[i]![shown]?.setVisible(false);
           const im = imgs[i]![f]; if (!im) continue;
           // The sprite is centred on its origin (offset -24,-24 of a 48x48 frame).
-          im.setOrigin(-sp.offX / sp.w, -sp.offY / sp.h).setVisible(true).setPosition(Math.round(p.x), Math.round(p.y)).setRotation((b.angle * Math.PI) / 180);
+          im.setOrigin(0).setVisible(true).setPosition(Math.round(p.x + sp.offX), Math.round(p.y + sp.offY)); // not rotated: resampling a rotated sprite leaves faint speckles around it
         }
         shown = f;
       },

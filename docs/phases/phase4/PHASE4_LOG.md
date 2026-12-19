@@ -31,3 +31,8 @@ Formato: sintoma, diagnostico, causa, solucion, verificacion, archivos. Se numer
 - **Sintomas (videos del usuario):** los podoboos parpadean todo el salto; las bolas de las barras de fuego se animan mal y muy rapido; al salir de una tuberia con piranha, esta sube y daña a Mario.
 - **Causas:** (1) `LavaFireBall.checkFrame` vuelve a `start` al pasar `end`, asi que el 4º frame nunca se muestra; yo ciclaba 4. (2) Igual en `FireBarChild` (`end` repite el frame 3 y se reinicia: ciclo de 4) y yo usaba el timer FAST; ahora SLOW (no verificado contra el original, ajustar si sigue mal). (3) Al cambiar de area el mundo nuevo tenia `playerX/Y = 0` hasta el paso siguiente, y la piranha veia a Mario lejos y subia; ahora la posicion del jugador se fija despues de `stepTransfer`.
 - **Archivos:** `graphics/actorsView.ts`, `core/game.ts`, `tests/hazards.ts` (caso 9).
+
+## L5. Artefactos tenues alrededor de las bolas de la barra (2026-12-19)
+- **Sintoma (video `barra_port.mp4`, ampliado):** manchas rojas dispersas alrededor de cada bola mientras la barra gira.
+- **Causa:** cada bola se dibujaba rotada (`setRotation`) con el angulo de la barra; el remuestreo del sprite (con sus chispas sueltas) deja pixeles tenues.
+- **Solucion:** las bolas ya no se rotan; solo se colocan a lo largo de la barra (el sprite es casi simetrico). Archivo: `graphics/actorsView.ts`.
