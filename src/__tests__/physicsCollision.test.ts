@@ -1902,6 +1902,52 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(player.chargeKickSlideStarted).toBe(false);
   });
 
+  it.each(['megaman', 'bass'] as const)('moves a falling %s slide below nearby Ground before ending the slide', character => {
+    const state = createTestState(character);
+    const player = state.player;
+    player.x = 176;
+    player.y = 448;
+    player.onGround = true;
+    player.vx = 0;
+    player.vy = 0;
+    player.slideEndX = 300;
+    player.slideDirection = 1;
+    player.slideTimer = 0.1;
+    state.tiles[12][5] = makeTile('ground');
+    for (const col of [4, 5, 6, 7]) state.tiles[state.rows - 1][col] = makeTile('empty');
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.onGround).toBe(false);
+    expect(player.y).toBe(character === 'bass' ? 464 : 446);
+    expect(player.slideEndX).toBeUndefined();
+    expect(player.slideTimer).toBe(0);
+  });
+
+  it('uses the SpringRed hitbox bottom when separating a falling slide', () => {
+    const state = createTestState('megaman');
+    const player = state.player;
+    player.x = 176;
+    player.y = 448;
+    player.onGround = true;
+    player.vx = 0;
+    player.vy = 0;
+    player.slideEndX = 300;
+    player.slideDirection = 1;
+    player.slideTimer = 0.1;
+    state.springs.push({
+      id: 'fall-slide-spring', x: 160, y: 416, width: 28, height: 32,
+      kind: 'red', compressTimer: 0,
+    });
+    for (const col of [4, 5, 6, 7]) state.tiles[state.rows - 1][col] = makeTile('empty');
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.onGround).toBe(false);
+    expect(player.y).toBe(446);
+    expect(player.slideEndX).toBeUndefined();
+  });
+
   it('does not restart horizontal motion after a wall stop while the low ceiling remains', () => {
     const state = createTestState('megaman');
     const player = state.player;

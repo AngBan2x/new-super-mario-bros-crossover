@@ -602,8 +602,8 @@ export function isSolidAt(state: GameState, col: number, row: number): boolean {
   return isSolidTileKind(tile.kind, false, tile.revealed !== false);
 }
 
-/** Mirrors MegaManBase.checkState()'s nearby overhead clearance test during a slide. */
-export function hasMegaManSlideCeiling(state: GameState, player: HeroEntity): boolean {
+/** Returns the bottom edge of the first nearby Ground object overlapping the source slide band. */
+function getMegaManSlideOverheadGroundBottom(state: GameState, player: HeroEntity): number | undefined {
   const bounds = getHeroCollisionBounds(player);
   const top = bounds.top - 30;
   const bottom = bounds.bottom - 10;
@@ -625,32 +625,42 @@ export function hasMegaManSlideCeiling(state: GameState, player: HeroEntity): bo
   const lastRow = Math.min(state.rows - 1, Math.floor((bottom + 50) / TILE_SIZE));
   for (let row = firstRow; row <= lastRow; row++) {
     for (let col = firstCol; col <= lastCol; col++) {
-      if (isSolidAt(state, col, row) && overlapsSlideBand({
-        left: col * TILE_SIZE, top: row * TILE_SIZE,
-        right: (col + 1) * TILE_SIZE, bottom: (row + 1) * TILE_SIZE,
-      })) return true;
+      if (isSolidAt(state, col, row)) {
+        const ground = {
+          left: col * TILE_SIZE, top: row * TILE_SIZE,
+          right: (col + 1) * TILE_SIZE, bottom: (row + 1) * TILE_SIZE,
+        };
+        if (overlapsSlideBand(ground)) return ground.bottom;
+      }
     }
   }
   for (const platform of state.platforms) {
-    if (overlapsSlideBand({
+    const ground = {
       left: platform.x, top: platform.y, right: platform.x + platform.width,
       bottom: platform.y + platform.height,
-    })) return true;
+    };
+    if (overlapsSlideBand(ground)) return ground.bottom;
   }
-  // SpringRed is also a Ground subclass in the original GROUND_STG_DCT;
-  // its live collision rectangle participates in MegaManBase.checkState().
+  // SpringRed (and SpringGreen, which extends it) participates in the source
+  // GROUND_STG_DCT scan with its live, non-tile collision rectangle.
   for (const spring of state.springs) {
     // SpringEntity uses center-X / bottom-Y coordinates, unlike Ground's
     // top-left coordinates. The port maps these to the SWF SpringRed hitbox:
     // left = this.x; bottom = this.y + TILE_SIZE; top = bottom - height.
-    if (overlapsSlideBand({
+    const ground = {
       left: spring.x - TILE_SIZE / 2,
       top: spring.y - spring.height,
       right: spring.x - TILE_SIZE / 2 + spring.width,
       bottom: spring.y,
-    })) return true;
+    };
+    if (overlapsSlideBand(ground)) return ground.bottom;
   }
-  return false;
+  return undefined;
+}
+
+/** Mirrors MegaManBase.checkState()'s nearby overhead clearance test during a slide. */
+export function hasMegaManSlideCeiling(state: GameState, player: HeroEntity): boolean {
+  return getMegaManSlideOverheadGroundBottom(state, player) !== undefined;
 }
 
 function getMegaManSmallGapRedSpring(
@@ -3207,7 +3217,13 @@ export function updatePlayerPhysics(
       p.jumpsRemaining = Math.max(0, p.maxJumps - 1);
       p.coyoteTimer = 0;
       if ((p.type === 'megaman' || p.type === 'bass') && p.slideEndX !== undefined) {
-        // Flash checkState() switches ST_SLIDE to ST_JUMP on losing Ground;
+        // MegaManBase.checkState() first moves the falling slide below any
+        // nearby Ground object overlapping its clearance band, then enters ST_JUMP.
+        const overheadGroundBottom = getMegaManSlideOverheadGroundBottom(state, p);
+        if (overheadGroundBottom !== undefined) {
+          const slideBounds = getHeroCollisionBounds(p);
+          p.y = overheadGroundBottom + slideBounds.bottom - slideBounds.top;
+        }
         // setState() calls endSlide() and removes the Charge Kick graphic.
         p.slideEndX = undefined;
         p.slideDirection = undefined;
