@@ -42,6 +42,8 @@ export class World {
   playerY = 0; playerHalfW = 8;
   /** Mario's horizontal speed (the Flying Cheep spawner aims with it). */
   playerVx = 0;
+  /** Direction buttons Mario is holding (Lakitu follows the player's intention). */
+  playerLeft = false; playerRight = false;
   private readonly solidCount: Uint8Array;
   private readonly blocks = new Map<number, LevelEntity>();
   /** Loose coins of the map (3C.4), for fast overlap checks. */

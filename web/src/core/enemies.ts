@@ -290,7 +290,7 @@ export abstract class Enemy extends ActorBase {
 }
 
 export class Goomba extends Enemy {
-  readonly clip = 'GoombaMc';
+  readonly clip: string = 'GoombaMc';
   constructor(cell: LevelEntity) {
     super(cell);
     this.health = 250; // HealthValue.GOOMBA

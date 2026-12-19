@@ -10,6 +10,7 @@ import type { World } from './world.ts';
 import type { Difficulty } from './levelParser.ts';
 import { TILE } from './tiles.ts';
 import { timerPeriod } from './animTiming.ts';
+import { Lakitu } from './lakitu.ts';
 
 export abstract class EnemySpawner extends ActorBase {
   readonly type = 'spawner';
@@ -91,11 +92,38 @@ export class FlyingCheepSpawner extends EnemySpawner {
   }
 }
 
+// ---- Lakitu ----
+const LAKITU_DELAY: Record<Difficulty, number> = { easy: 48 * 397, normal: 40 * 397, hard: 16 * 397 };
+
+export class LakituSpawner extends EnemySpawner {
+  readonly difficulty: Difficulty;
+  private readonly middle: boolean;
+  private readonly delayS: number;
+  private timer = -1;
+  private spawnedFirst = false;
+  constructor(startX: number, endX: number, middle: boolean, difficulty: Difficulty) {
+    super(startX, endX);
+    this.difficulty = difficulty; this.middle = middle;
+    this.delayS = timerPeriod(LAKITU_DELAY[difficulty]) / 1000;
+  }
+  private make(world: World): void { this.spawn(world, new Lakitu(world, this, this.middle)); this.spawnedFirst = true; }
+  protected run(dt: number, world: World): void {
+    if (this.timer >= 0) {
+      this.timer -= dt;
+      if (this.timer <= 0) { this.timer = -1; if (this.inZone && this.alive < 1) this.make(world); }
+    } else if (this.inZone && this.alive < 1) {
+      if (!this.spawnedFirst) this.make(world); else this.timer = this.delayS;
+    }
+  }
+}
+
 export function makeSpawners(entities: readonly LevelEntity[], difficulty: Difficulty): EnemySpawner[] {
   const out: EnemySpawner[] = [];
-  let cheepStart = NaN;
+  let cheepStart = NaN, lakStart = NaN;
   for (const e of [...entities].sort((a, b) => a.col - b.col || a.row - b.row)) {
     if (e.name.includes('flyingCheepStart')) cheepStart = e.col * TILE;
+    else if (e.name.includes('lakituStart')) lakStart = e.col * TILE;
+    else if (e.name.includes('lakituEnd') && !Number.isNaN(lakStart)) { out.push(new LakituSpawner(lakStart, e.col * TILE, e.name.includes('Middle'), difficulty)); lakStart = NaN; }
     else if (e.name.includes('flyingCheepEnd') && !Number.isNaN(cheepStart)) { out.push(new FlyingCheepSpawner(cheepStart, e.col * TILE, difficulty)); cheepStart = NaN; }
   }
   return out;

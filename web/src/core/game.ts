@@ -149,7 +149,7 @@ export class Game {
     if (m0.onGround && !m0.onSpring) this.stomps.streak = 0; // Character.groundBelow
     this.stepTransfer(dt, input);
     // After the transfer so that a freshly entered area already knows where Mario is (the Piranha must not rise on top of him).
-    this.world.playerX = m0.x; this.world.playerY = m0.y; this.world.playerVx = m0.vx; this.world.playerHalfW = m0.hitW / 2;
+    this.world.playerX = m0.x; this.world.playerY = m0.y; this.world.playerVx = m0.vx; this.world.playerLeft = input.left; this.world.playerRight = input.right; this.world.playerHalfW = m0.hitW / 2;
     this.checkHalfway();
     processHeadHits(this.world, this.mario.headHits, this.mario.x, this.mario.brickState);
     this.collect();
