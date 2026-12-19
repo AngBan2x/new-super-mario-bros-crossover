@@ -22,7 +22,7 @@ The port's `hasMegaManSlideCeiling()` already mirrors the distance filter, band 
 
 The original enables `canCrossSmallGaps` while grounded in `ST_SLIDE`, clears it outside slide, and calls `checkCrossSmallGap(player)` after collision resolution when the player was grounded on the previous update but is no longer grounded. That routine samples the grid columns one tile to either side of the player's current grid column, requires non-Platform Ground at the player's current Y in both columns, and calls `groundBelow()` using the right-side Ground before synchronizing hit points.
 
-The port implementation is now recorded in [Charge Kick Small-Gap Reconciliation — 2026-12-19](./charge-kick-small-gap-reconciliation-2026-12-19.md). Static solid tile support, two-column eligibility, exact Y alignment, level boundaries, and platform exclusion are implemented and covered by tests. The distinct SpringRed queued-launch path remains explicitly open; see that document for why it is not treated as ordinary tile support.
+The port implementation is now recorded in [Charge Kick Small-Gap Reconciliation — 2026-12-19](./charge-kick-small-gap-reconciliation-2026-12-19.md). Static solid tile support, two-column eligibility, exact Y alignment, level boundaries, platform exclusion, and the distinct SpringRed queued-launch handoff are implemented and covered by tests. The implementation preserves SpringRed's ungrounded compression/launch lifecycle rather than treating it as an ordinary tile.
 
 ## Verification
 

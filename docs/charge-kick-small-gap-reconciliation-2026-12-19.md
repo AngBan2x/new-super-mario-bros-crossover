@@ -16,9 +16,11 @@ The base `AnimatedObject.groundBelow()` sets vertical velocity to zero and snaps
 ## Port implementation
 
 - Added `getMegaManSmallGapSupportY()`, gated by Mega Man/Bass and an active `slideEndX` (the port equivalent of `canCrossSmallGaps`).
-- It checks the two neighboring tile columns, exact floor-grid alignment, both level boundaries, and solid tile collision state. Moving platforms are not considered support.
-- Integrated the check after collision resolution and before the existing grounded-to-airborne Charge Kick cleanup. A successful reconciliation restores `onGround`, the exact source floor Y, and zero vertical velocity, preserving the active slide and Charge Kick.
-- No generic coyote-time or broad floor snap was introduced.
+- It checks the two neighboring columns, exact floor-grid alignment, both level boundaries, and solid tile collision state. Moving platforms are not considered support.
+- It also maps port `SpringEntity` coordinates back to the source grid anchor (`x - TILE_SIZE/2`, `y - TILE_SIZE`) for red springs, matching `GroundNestedColumnDictionary`'s exact `Ground.x` / `Ground.y` column-row keys. Green springs are not treated as Ground support.
+- If the right-hand support is `SpringRed`, the port follows `groundBelow(SpringRed)`: queues the saved horizontal velocity/position, starts the 200ms spring compression phase, leaves the player ungrounded, and lets the existing spring-launch lifecycle perform the launch. It does not incorrectly convert a spring into ordinary floor.
+- Integrated the check after collision resolution and before the existing grounded-to-airborne Charge Kick cleanup. Ordinary Ground reconciliation restores `onGround`, exact source floor Y, and zero vertical velocity, preserving the active slide and Charge Kick. A SpringRed handoff correctly ends the slide/Charge Kick as the source state leaves Ground.
+- No generic coyote-time or broad grounded snap was introduced.
 
 ## Regression coverage
 
@@ -26,11 +28,9 @@ The base `AnimatedObject.groundBelow()` sets vertical velocity to zero and snaps
 - The two-column rule is independent of facing direction.
 - Missing support, platform-only support, non-grid-aligned Y, and either level boundary do not recover.
 - Physics integration restores grounded state before the Charge Kick airborne cleanup can run.
-
-## Explicit remaining limitation
-
-The source Ground-column dictionaries also contain `SpringRed`, and `groundBelow(SpringRed)` queues the character for the spring's launch sequence rather than ordinary floor contact. The port stores springs separately from static tiles. This implementation intentionally does not treat a spring as ordinary tile support; exact SpringRed small-gap handoff remains open until its source column registration and queued spring-launch semantics are represented together. This is not claimed as complete source parity.
+- A right-column SpringRed support queues the original spring launch instead of being treated as ordinary floor.
+- A left-column SpringRed counts as the required left-side Ground while ordinary right-column Ground remains the support selected for `groundBelow()`.
 
 ## Verification
 
-Targeted small-gap tests: 7 passing. Full suite, lint, build, diff checks, and CI are run for the implementation commit. Manual comparison against Flash remains part of final acceptance.
+Targeted small-gap tests: 9 passing. Full suite, lint, build, diff checks, and CI are run for the implementation commit. Manual comparison against Flash remains part of final acceptance.

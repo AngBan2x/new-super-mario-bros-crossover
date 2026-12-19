@@ -1633,6 +1633,26 @@ describe('SWF hRect hitboxes & collision physics', () => {
       expect(getMegaManSmallGapSupportY(state, player)).toBe(448);
     });
 
+    it('accepts a left-column SpringRed as Ground support when the right column has ordinary Ground', () => {
+      const state = createTestState('megaman');
+      const player = state.player;
+      player.x = 176;
+      player.y = 448;
+      player.slideEndX = 300;
+      state.tiles[14][5] = makeTile('empty');
+      state.springs.push({
+        id: 'small-gap-left-red-spring',
+        x: 144,
+        y: 480,
+        width: 28,
+        height: 32,
+        kind: 'red',
+        compressTimer: 0,
+      });
+
+      expect(getMegaManSmallGapSupportY(state, player)).toBe(448);
+    });
+
     it('requires both neighboring columns to have solid Ground at the exact same height', () => {
       const state = createTestState('megaman');
       const player = state.player;
@@ -1674,6 +1694,41 @@ describe('SWF hRect hitboxes & collision physics', () => {
 
       player.x = state.cols * TILE_SIZE - 16;
       expect(getMegaManSmallGapSupportY(state, player)).toBeUndefined();
+    });
+
+    it('hands off to a right-column SpringRed launch instead of treating it as ordinary floor', () => {
+      const state = createTestState('megaman');
+      const player = state.player;
+      player.x = 176;
+      player.y = 448;
+      player.slideEndX = 300;
+      player.slideDirection = 1;
+      player.slideTimer = 125 / 300;
+      player.vx = 300;
+      player.chargeKickActive = true;
+      state.tiles[14][5] = makeTile('empty');
+      state.tiles[14][6] = makeTile('empty');
+      state.springs.push({
+        id: 'small-gap-red-spring',
+        x: 208,
+        y: 480,
+        width: 28,
+        height: 32,
+        kind: 'red',
+        compressTimer: 0,
+      });
+
+      updatePlayerPhysics(state, emptyInput(), emptyInput(), 0, NOOP_CALLBACKS);
+
+      expect(state.springs[0].pendingPlayerVx).toBe(300);
+      expect(state.springs[0].pendingPlayerX).toBe(176);
+      expect(state.springs[0].compressTimer).toBe(0.2);
+      expect(player.y).toBe(448);
+      expect(player.vx).toBe(0);
+      expect(player.vy).toBe(0);
+      expect(player.onGround).toBe(false);
+      expect(player.slideEndX).toBeUndefined();
+      expect(player.chargeKickActive).toBe(false);
     });
 
     it('restores floor contact before Charge Kick is ended on a one-column gap', () => {

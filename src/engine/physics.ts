@@ -4,7 +4,7 @@
  */
 
 import { CHAR_META, SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE, hasMegaManDashJump, hasMegaManDoubleJump, resolveSourceSkinNum } from '../data/catalog';
-import { GameState, HeroEntity, PickupEntity, TileData } from '../types';
+import { GameState, HeroEntity, PickupEntity, SpringEntity, TileData } from '../types';
 import { applyAttackStrengthToSourceDamage } from './combatdamage';
 import { soundManager } from '../utils/audio';
 import { assets } from './assets';
@@ -648,10 +648,22 @@ export function hasMegaManSlideCeiling(state: GameState, player: HeroEntity): bo
   return false;
 }
 
+function getMegaManSmallGapRedSpring(
+  state: GameState,
+  column: number,
+  supportY: number
+): SpringEntity | undefined {
+  return state.springs.find(spring =>
+    spring.kind === 'red' &&
+    spring.x - TILE_SIZE / 2 === column &&
+    spring.y - TILE_SIZE === supportY
+  );
+}
+
 /**
  * Mirrors Level.checkCrossSmallGap(): while a Mega Man/Bass slide is active,
- * restore floor contact only when both neighboring grid columns contain solid
- * non-platform Ground at the player's exact current floor height.
+ * restore support only when both neighboring grid columns contain non-platform
+ * Ground at the player's exact current floor height.
  */
 export function getMegaManSmallGapSupportY(state: GameState, player: HeroEntity): number | undefined {
   if (
@@ -671,7 +683,8 @@ export function getMegaManSmallGapSupportY(state: GameState, player: HeroEntity)
   if (row < 0 || row >= state.rows) return undefined;
 
   const hasGroundInColumn = (column: number) =>
-    isSolidAt(state, column / TILE_SIZE, row);
+    isSolidAt(state, column / TILE_SIZE, row) ||
+    getMegaManSmallGapRedSpring(state, column, supportY) !== undefined;
   if (!hasGroundInColumn(leftColumn) || !hasGroundInColumn(rightColumn)) return undefined;
 
   return supportY;
@@ -3157,9 +3170,29 @@ export function updatePlayerPhysics(
     ) {
       const smallGapSupportY = getMegaManSmallGapSupportY(state, p);
       if (smallGapSupportY !== undefined) {
-        p.y = smallGapSupportY;
-        p.vy = 0;
-        p.onGround = true;
+        const currentColumn = Math.floor(p.x / TILE_SIZE) * TILE_SIZE;
+        const rightGapSpring = getMegaManSmallGapRedSpring(
+          state,
+          currentColumn + TILE_SIZE,
+          smallGapSupportY
+        );
+        if (rightGapSpring) {
+          // groundBelow(SpringRed) queues the character for its spring launch;
+          // unlike ordinary Ground, it deliberately does not set onGround.
+          rightGapSpring.pendingPlayerVx = p.vx;
+          rightGapSpring.pendingPlayerX = p.x;
+          rightGapSpring.compressTimer = 0.2;
+          p.y = rightGapSpring.y - rightGapSpring.height;
+          p.vx = 0;
+          p.vy = 0;
+          p.onGround = false;
+          p.onPlatform = false;
+          soundManager.playSound('spring');
+        } else {
+          p.y = smallGapSupportY;
+          p.vy = 0;
+          p.onGround = true;
+        }
       }
     }
 
