@@ -37,3 +37,8 @@ Format: symptom, diagnosis, cause, fix, verification, files. Numbered L1, L2, ..
 - **Cause:** each ball was a raw sheet frame rotated; at some angles the frame edges sample the neighbouring sheet cells.
 - **Discarded attempt:** not rotating the balls (removes the artefacts but is not 1:1: in SMBC the sprites rotate with the bar).
 - **Fix:** each frame is copied into its own canvas with an 8 px transparent margin and rotated around the clip origin. Checked with screenshots at several angles. File: `graphics/actorsView.ts`.
+
+## L6. Swimming Cheeps "in the sky" in 2-3 (2026-12-19)
+- **Symptom:** at the start of 2-3 red or green cheeps (random) appeared in mid-air before reaching the flying-Cheep zone.
+- **Cause:** `makeEnemy` detected Cheeps with `name.includes('Cheep')`, which also matches the `flyingCheepStart/End` markers; each marker created a swimming Cheep (with the red/green coin flip).
+- **Fix:** only names starting with `enemyCheep` / `enemyBlooper`. Test in `tests/swimmers.ts` (case 7).

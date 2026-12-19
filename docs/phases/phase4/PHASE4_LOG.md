@@ -37,3 +37,8 @@ Formato: sintoma, diagnostico, causa, solucion, verificacion, archivos. Se numer
 - **Causa:** cada bola era un cuadro crudo de la hoja de sprites rotado; en ciertos angulos los bordes del cuadro muestrean las celdas vecinas de la hoja.
 - **Intento descartado:** dejar de rotar las bolas (quita los artefactos pero no es 1:1: en SMBC los sprites rotan con la barra).
 - **Solucion:** cada cuadro se copia a un canvas propio con 8 px de margen transparente y se rota alrededor del origen del clip. Verificado con capturas a varios angulos. Archivo: `graphics/actorsView.ts`.
+
+## L6. Cheeps nadadores "en el cielo" en 2-3 (2026-12-19)
+- **Sintoma:** al empezar 2-3 aparecian cheeps rojos o verdes (al azar) en el aire, antes de entrar en la zona de Cheeps voladores.
+- **Causa:** `makeEnemy` detectaba Cheeps con `name.includes('Cheep')`, que tambien coincide con los marcadores `flyingCheepStart/End`; cada marcador creaba un Cheep nadador (con la moneda rojo/verde).
+- **Solucion:** solo nombres que empiezan por `enemyCheep` / `enemyBlooper`. Test en `tests/swimmers.ts` (caso 7).

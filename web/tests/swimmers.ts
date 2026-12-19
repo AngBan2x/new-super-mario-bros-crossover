@@ -64,4 +64,9 @@ rng.next = () => Math.random();
   out.mario.reset(11 * TILE + 8, 7 * TILE); run(out, 3);
   ok(out.world.actors.every((a) => !(a instanceof FlyingCheep)), 'nothing spawns while Mario is outside the zone');
 }
+// 7. Spawner markers are not enemies (flyingCheepStart contains "Cheep")
+{
+  const g = new Game(mkArea([[2, 1, 'flyingCheepStart'], [10, 1, 'flyingCheepEnd']]));
+  ok(!g.world.actors.some((a) => a instanceof Cheep), 'flyingCheepStart/End do not create swimming cheeps');
+}
 done();

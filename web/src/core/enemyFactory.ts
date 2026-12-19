@@ -10,7 +10,7 @@ export function makeEnemy(cell: LevelEntity, water = false): Enemy | null {
   if (cell.name.startsWith('enemyPiranha')) return new Piranha(cell);
   if (cell.name.includes('Beetle')) return new Beetle(cell);
   if (cell.name.includes('Koopa')) return new Koopa(cell);
-  if (cell.name.includes('Cheep')) return new Cheep(cell, rng.next() > 0.5); // Level.as: a coin decides red (fast) or green (slow)
-  if (cell.name.includes('Blooper')) return new Bloopa(cell, water);
+  if (cell.name.startsWith('enemyCheep')) return new Cheep(cell, rng.next() > 0.5); // Level.as: a coin decides red (fast) or green (slow)
+  if (cell.name.startsWith('enemyBlooper')) return new Bloopa(cell, water);
   return null;
 }
