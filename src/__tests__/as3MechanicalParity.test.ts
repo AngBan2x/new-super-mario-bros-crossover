@@ -126,15 +126,28 @@ function createTestState(
 }
 
 describe('Priority 1 — Character physics, water speeds, springs, and Ryu wall jump', () => {
-  it('scales Mario/Luigi water walk speed by 0.68 while keeping non-Mario walk speeds unscaled', () => {
-    const marioState = createTestState('mario');
-    marioState.areaType = 'water';
-    marioState.player.inWater = true;
-    marioState.player.vx = CHAR_META.mario.walkSpeed;
+  it('enforces AS3 grounded water cap (90) and off-ground swimming 0.68x for Mario/Luigi while keeping non-Mario walk speeds unscaled', () => {
+    const swimMario = createTestState('mario');
+    swimMario.areaType = 'water';
+    swimMario.player.inWater = true;
+    swimMario.player.onGround = false;
+    swimMario.player.y = 8 * TILE_SIZE;
+    swimMario.tiles[14].fill(makeTile('empty'));
+    swimMario.player.vx = CHAR_META.mario.walkSpeed;
     for (let i = 0; i < 60; i++) {
-      updatePlayerPhysics(marioState, emptyInput({ right: true }), emptyInput({ right: true }), 1 / 60, NOOP_CALLBACKS);
+      updatePlayerPhysics(swimMario, emptyInput({ right: true }), emptyInput({ right: true }), 1 / 60, NOOP_CALLBACKS);
     }
-    expect(marioState.player.vx).toBeCloseTo(CHAR_META.mario.walkSpeed * 0.68, 1);
+    expect(swimMario.player.vx).toBeCloseTo(CHAR_META.mario.walkSpeed * 0.68, 1);
+
+    const groundMario = createTestState('mario');
+    groundMario.areaType = 'water';
+    groundMario.player.inWater = true;
+    groundMario.player.onGround = true;
+    groundMario.player.vx = CHAR_META.mario.walkSpeed;
+    for (let i = 0; i < 60; i++) {
+      updatePlayerPhysics(groundMario, emptyInput({ right: true }), emptyInput({ right: true }), 1 / 60, NOOP_CALLBACKS);
+    }
+    expect(groundMario.player.vx).toBe(90);
 
     const linkState = createTestState('link');
     linkState.areaType = 'water';
@@ -144,6 +157,45 @@ describe('Priority 1 — Character physics, water speeds, springs, and Ryu wall 
       updatePlayerPhysics(linkState, emptyInput({ right: true }), emptyInput({ right: true }), 1 / 60, NOOP_CALLBACKS);
     }
     expect(linkState.player.vx).toBeCloseTo(CHAR_META.link.walkSpeed, 1);
+  });
+
+  it('restricts 1-tile floor gap crossing to fast-running Mario/Luigi (>220) and sliding MegaMan/Bass', () => {
+    // Non-Mario/non-sliding hero falls into 1-tile floor gap
+    const linkGap = createTestState('link');
+    linkGap.tiles[14][6] = makeTile('empty');
+    linkGap.player.x = 6 * TILE_SIZE + TILE_SIZE / 2;
+    linkGap.player.y = 14 * TILE_SIZE;
+    linkGap.player.vy = 120;
+    linkGap.player.vx = 250;
+    linkGap.player.onGround = false;
+    updatePlayerPhysics(linkGap, emptyInput({ right: true }), emptyInput({ right: true }), 1 / 60, NOOP_CALLBACKS);
+    expect(linkGap.player.onGround).toBe(false);
+    expect(linkGap.player.y).toBeGreaterThan(14 * TILE_SIZE);
+
+    // Fast-running Mario (>220) crosses the 1-tile gap cleanly
+    const marioGap = createTestState('mario');
+    marioGap.tiles[14][6] = makeTile('empty');
+    marioGap.player.x = 6 * TILE_SIZE + TILE_SIZE / 2;
+    marioGap.player.y = 14 * TILE_SIZE;
+    marioGap.player.vy = 120;
+    marioGap.player.vx = 240;
+    marioGap.player.onGround = false;
+    updatePlayerPhysics(marioGap, emptyInput({ right: true, run: true }), emptyInput({ right: true, run: true }), 1 / 60, NOOP_CALLBACKS);
+    expect(marioGap.player.onGround).toBe(true);
+    expect(marioGap.player.y).toBe(14 * TILE_SIZE);
+
+    // Sliding Mega Man crosses 1-tile gap when vx >= 150
+    const mmGap = createTestState('megaman');
+    mmGap.tiles[14][6] = makeTile('empty');
+    mmGap.player.x = 6 * TILE_SIZE + TILE_SIZE / 2;
+    mmGap.player.y = 14 * TILE_SIZE;
+    mmGap.player.vy = 120;
+    mmGap.player.vx = 200;
+    mmGap.player.slideTimer = 0.25;
+    mmGap.player.onGround = false;
+    updatePlayerPhysics(mmGap, emptyInput({ right: true }), emptyInput({ right: true }), 1 / 60, NOOP_CALLBACKS);
+    expect(mmGap.player.onGround).toBe(true);
+    expect(mmGap.player.y).toBe(14 * TILE_SIZE);
   });
 
   it('launches characters off Red/Green springs using AS3 base 500/1000 powers', () => {
@@ -442,3 +494,92 @@ describe('Priority 4 — Exact AS3 AnimationTimers.as delays', () => {
     expect(getRyuAttackStepSuffix(0.2 - (ANIM_DEL_RYU_ATTACK_MS * 3) / 1000, false)).toBe('-3');
   });
 });
+
+describe('Priority 5 — AS3 Hero weapon caps, costs, and Classic Samus missile toggle', () => {
+  it('enforces Link bomb 3-shot cap & 1-ammo cost, Simon cross 2-heart cost, and Ryu 1-per-type cap & windmill 5-ammo cost', () => {
+    const link = createTestState('link');
+    link.player.subWeapon = 'bomb';
+    link.player.unlockedWeapons.push('bomb');
+    link.player.ammo = 10;
+    for (let i = 0; i < 4; i++) {
+      link.player.attackCooldown = 0;
+      handlePlayerCombat(link, emptyInput({ run: true }), emptyInput(), 1 / 60);
+    }
+    expect(link.projectiles.filter((p) => p.kind === 'link_bomb')).toHaveLength(3);
+    expect(link.player.ammo).toBe(7);
+
+    const simon = createTestState('simon');
+    simon.player.subWeapon = 'cross';
+    simon.player.unlockedWeapons.push('cross');
+    simon.player.ammo = 10;
+    handlePlayerCombat(simon, emptyInput({ run: true }), emptyInput(), 1 / 60);
+    expect(simon.player.ammo).toBe(8);
+
+    const ryu = createTestState('ryu');
+    ryu.player.subWeapon = 'windmill_shuriken';
+    ryu.player.unlockedWeapons.push('windmill_shuriken');
+    ryu.player.ammo = 20;
+    handlePlayerCombat(ryu, emptyInput({ run: true }), emptyInput(), 1 / 60);
+    ryu.player.attackCooldown = 0;
+    handlePlayerCombat(ryu, emptyInput({ run: true }), emptyInput(), 1 / 60);
+    expect(ryu.projectiles.filter((p) => p.kind === 'windmill_shuriken')).toHaveLength(1);
+    expect(ryu.player.ammo).toBe(15);
+  });
+
+  it('toggles Classic Samus missile mode on Special/Select and caps total active Samus shots at 3', () => {
+    const samus = createTestState('samus');
+    samus.settingsSnapshot = { ...DEFAULT_SETTINGS, powerupMode: 'classic' };
+    samus.player.unlockedWeapons = ['missile'];
+    samus.player.subWeapon = 'missile';
+    samus.player.ammo = 10;
+
+    // Toggle missile mode via Special ('run')
+    handlePlayerCombat(samus, emptyInput({ run: true }), emptyInput(), 1 / 60);
+    expect(samus.player.samusMissileMode).toBe(true);
+
+    // Fires 3 missiles max on Attack while toggled on
+    for (let i = 0; i < 4; i++) {
+      samus.player.attackCooldown = 0;
+      handlePlayerCombat(samus, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+    }
+    expect(samus.projectiles.filter((p) => p.kind === 'missile')).toHaveLength(3);
+    expect(samus.player.ammo).toBe(7);
+
+    // Toggle back to beam mode via Select
+    handlePlayerCombat(samus, emptyInput({ select: true }), emptyInput(), 1 / 60);
+    expect(samus.player.samusMissileMode).toBe(false);
+  });
+
+  it('shares Mega Man buster/charge shot cap and uses Bass 3/4-shot cap + 75ms buster cooldown', () => {
+    const mm = createTestState('megaman', 20, 15, 0);
+    mm.projectiles.push(
+      { id: 'c1', owner: 'player', kind: 'mega_charge', x: 100, y: 100, vx: 300, vy: 0, width: 16, height: 16, damage: 200, facing: 1, bounces: 0, gravityScale: 0, properties: [], age: 0, maxAge: 2 },
+      { id: 'c2', owner: 'player', kind: 'mega_buster', x: 110, y: 100, vx: 300, vy: 0, width: 10, height: 10, damage: 100, facing: 1, bounces: 0, gravityScale: 0, properties: [], age: 0, maxAge: 2 }
+    );
+    // Standard Mega Man allows 3 combined shots; 3rd fires, 4th is blocked by cap
+    handlePlayerCombat(mm, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+    expect(mm.projectiles).toHaveLength(3);
+    mm.player.attackCooldown = 0;
+    handlePlayerCombat(mm, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+    expect(mm.projectiles).toHaveLength(3);
+
+    // Cut Man skin caps at 2 combined shots
+    mm.player.skinNum = 13;
+    mm.projectiles = mm.projectiles.slice(0, 2);
+    mm.player.attackCooldown = 0;
+    handlePlayerCombat(mm, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+    expect(mm.projectiles).toHaveLength(2);
+
+    const bass = createTestState('bass', 20, 15, 0);
+    for (let i = 0; i < 4; i++) {
+      bass.player.attackCooldown = 0;
+      handlePlayerCombat(bass, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+    }
+    expect(bass.projectiles).toHaveLength(3);
+    bass.projectiles = [];
+    bass.player.attackCooldown = 0;
+    handlePlayerCombat(bass, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+    expect(bass.player.attackCooldown).toBeCloseTo(0.075, 4);
+  });
+});
+

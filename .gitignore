@@ -19,3 +19,6 @@ public/*.swf
 assets/.aistudio/
 __pycache__/
 *.pyc
+.playwright-cli/
+.tmp_shots/
+

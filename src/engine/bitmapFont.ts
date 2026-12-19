@@ -141,19 +141,24 @@ function getFontSheet(
   effectiveInterfaceSkin: number,
   gameBoyFilter: boolean
 ): CachedFontSheet | null {
-  const rawImg = assets.getRawInterfacePngSync(effectiveInterfaceSkin);
+  let activeSkin = effectiveInterfaceSkin;
+  let rawImg = assets.getRawInterfacePngSync(activeSkin);
   if (!rawImg) {
-    assets.preloadInterfaceSkin(effectiveInterfaceSkin);
-    return null;
+    assets.preloadInterfaceSkin(activeSkin);
+    if (activeSkin !== 0) {
+      rawImg = assets.getRawInterfacePngSync(0);
+      if (rawImg) activeSkin = 0;
+    }
+    if (!rawImg) return null;
   }
 
-  const palSheet: ParsedPaletteSheet | null = assets.getParsedMainPaletteSync(effectiveInterfaceSkin);
+  const palSheet: ParsedPaletteSheet | null = assets.getParsedMainPaletteSync(activeSkin);
   const itemNum = FONT_ITEM_NUM[font];
   const pair = palSheet
     ? getFontPalettePair(palSheet, itemNum, 1, type + 1, PALETTE_TYPE_INTERFACE)
     : null;
 
-  const cacheKey = `${font}|t${type}|s${effectiveInterfaceSkin}|gb${gameBoyFilter ? 1 : 0}|p${pair ? 1 : 0}`;
+  const cacheKey = `${font}|t${type}|s${activeSkin}|gb${gameBoyFilter ? 1 : 0}|p${pair ? 1 : 0}`;
   const cached = fontSheetCache.get(cacheKey);
   if (cached) return cached;
 
@@ -186,6 +191,17 @@ function getFontSheet(
     }
   } else if (gameBoyFilter) {
     applyGameBoyPaletteToBuffer(out);
+  }
+
+  // Strip 1px #6F3198 (Palette.COLOR_FRAME) grid dividers so sub-pixel scaling
+  // can never bleed purple halos around bitmap font glyphs.
+  for (let i = 0; i < out.length; i += 4) {
+    if (out[i] === 111 && out[i + 1] === 49 && out[i + 2] === 152) {
+      out[i] = 0;
+      out[i + 1] = 0;
+      out[i + 2] = 0;
+      out[i + 3] = 0;
+    }
   }
 
   let canvas: HTMLCanvasElement;
@@ -410,6 +426,11 @@ export function layoutBitmapText(opts: {
     if (opts.multiline && opts.textBlockWidth && glyph.x > opts.textBlockWidth) {
       if (ch === ' ' && prevVisibleGlyph) {
         glyph.x = prevVisibleGlyph.x;
+      } else if (curWord.length > 0 && curWord[0].x === 0) {
+        currentLine += SPACE_BTW_LINES;
+        glyph.x = 0;
+        glyph.y = currentLine;
+        curWord = [glyph];
       } else {
         currentLine += SPACE_BTW_LINES;
         if (curWord.length > 0) {
@@ -482,18 +503,10 @@ export function drawBitmapTextLayout(
   const drawY = Math.round(y);
 
   if (!layout.sheet) {
-    // Fallback crisp arcade text only during initial async decode frame
-    ctx.save();
-    ctx.fillStyle = '#FCFCFC';
-    ctx.font = 'bold 12px monospace';
-    ctx.textBaseline = 'top';
-    for (const g of layout.glyphs) {
-      if (g.visible) ctx.fillText(g.char, drawX + Math.round(g.x), drawY + Math.round(g.y));
-    }
-    ctx.restore();
     return;
   }
 
+  ctx.imageSmoothingEnabled = false;
   const srcCanvas = layout.sheet.canvas;
   for (const g of layout.glyphs) {
     if (!g.visible) continue;

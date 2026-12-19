@@ -1,6 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { crossfadeLoopSamples, getOriginalSfxGain } from '../utils/audio';
+import {
+  crossfadeLoopSamples,
+  getOriginalSfxGain,
+  resolveBgmSongSpec,
+  resolveEffectiveConsoleIndex,
+} from '../utils/audio';
 
 const sfxManifest = JSON.parse(readFileSync('public/assets/extracted/sfx-manifest.json', 'utf8')) as Record<
   string,
@@ -108,3 +113,139 @@ describe('audio loop preparation', () => {
     expect(loop).not.toBe(source);
   });
 });
+
+describe('AS3 BGM playlist & hurry-up resolution parity', () => {
+  it('resolves INTRO_LEVEL identically to CHOOSE_CHARACTER for the active character', () => {
+    const marioIntro = resolveBgmSongSpec(
+      'INTRO_LEVEL',
+      false,
+      { mapSkin: 0, charId: 'mario', charSkin: 0 },
+      'character',
+      'character'
+    );
+    const marioChoose = resolveBgmSongSpec(
+      'CHOOSE_CHARACTER',
+      false,
+      { mapSkin: 0, charId: 'mario', charSkin: 0 },
+      'character',
+      'character'
+    );
+    const linkIntro = resolveBgmSongSpec(
+      'INTRO_LEVEL',
+      false,
+      { mapSkin: 0, charId: 'link', charSkin: 0 },
+      'character',
+      'character'
+    );
+
+    expect(marioIntro).toBeTruthy();
+    expect(marioIntro?.loop).toBe(false);
+    expect(marioIntro?.resolvedMusicType).toBe('CHOOSE_CHARACTER');
+    expect(marioIntro?.song.manifestKey).toBe(marioChoose?.song.manifestKey);
+    expect(marioIntro?.song.track).toBe(marioChoose?.song.track);
+    expect(linkIntro?.song.manifestKey).toBe('GameZelda_Nsf');
+  });
+
+  it('keeps TITLE_SCREEN and CHAR_SEL on the real mapSkin even when musicSet is character', () => {
+    const titleSmb3 = resolveBgmSongSpec(
+      'TITLE_SCREEN',
+      false,
+      { mapSkin: 3, charId: 'link', charSkin: 0 },
+      'character',
+      'character'
+    );
+    const charSelSmbSnes = resolveBgmSongSpec(
+      'CHAR_SEL',
+      false,
+      { mapSkin: 1, charId: 'samus', charSkin: 0 },
+      'character',
+      'character'
+    );
+    const smb3Console = resolveEffectiveConsoleIndex(
+      'CHAR_SEL',
+      { mapSkin: 3, charId: 'samus', charSkin: 0 },
+      'character'
+    );
+
+    expect(smb3Console).toBe(0);
+    expect(titleSmb3?.song.manifestKey).toBe('GameSuperMarioBros3_Nsfe');
+    expect(charSelSmbSnes?.song.manifestKey).toBe('GameSuperMarioBrosSnes_GameSelect');
+  });
+
+  it('resolves per-song .hurry versions across character and non-NES playlists and populates inherited map skins', () => {
+    const marioWaterNormal = resolveBgmSongSpec(
+      'water',
+      false,
+      { mapSkin: 0, charId: 'mario', charSkin: 0 },
+      'map',
+      'map'
+    );
+    const marioWaterHurry = resolveBgmSongSpec(
+      'water',
+      true,
+      { mapSkin: 0, charId: 'mario', charSkin: 0 },
+      'map',
+      'map'
+    );
+    const megaManUndergroundHurry = resolveBgmSongSpec(
+      'underGround',
+      true,
+      { mapSkin: 0, charId: 'megaman', charSkin: 0 },
+      'character',
+      'character'
+    );
+    const specialNormal = resolveBgmSongSpec(
+      'normal',
+      false,
+      { mapSkin: 14, charId: 'mario', charSkin: 0 },
+      'map',
+      'map'
+    );
+
+    expect(marioWaterNormal?.song.manifestKey).toBe('GameSuperMarioBros_NSF');
+    expect(marioWaterHurry?.song.manifestKey).toBe('GameSuperMarioBros_NSF');
+    expect(marioWaterHurry?.song.track).not.toBe(marioWaterNormal?.song.track);
+    expect(marioWaterHurry?.tempoBoost).toBe(1);
+    expect(megaManUndergroundHurry?.tempoBoost).toBe(1);
+    expect(specialNormal?.song.manifestKey).toBe('GameSuperMarioBrosDeluxe_Gbs');
+  });
+
+  it('resolves themePlayList overrides when the console game matches mapSkin and returns BOSS/FINAL_BOSS tracks', () => {
+    const smb2BaseNormal = resolveBgmSongSpec(
+      'normal',
+      false,
+      { mapSkin: 12, themeNum: 1, setNum: 1, charId: 'mario', charSkin: 0 },
+      'map',
+      'map'
+    );
+    const smb2Theme = resolveBgmSongSpec(
+      'normal',
+      false,
+      { mapSkin: 12, themeNum: 1, setNum: 3, charId: 'mario', charSkin: 0 },
+      'map',
+      'map'
+    );
+    const smb3Boss = resolveBgmSongSpec(
+      'BOSS',
+      false,
+      { mapSkin: 3, charId: 'mario', charSkin: 0 },
+      'map',
+      'map'
+    );
+    const finalBoss = resolveBgmSongSpec(
+      'FINAL_BOSS',
+      false,
+      { mapSkin: 0, charId: 'simon', charSkin: 0 },
+      'character',
+      'character'
+    );
+
+    expect(smb2Theme?.song.manifestKey).toBe('GameSuperMarioBros2_Nsfe');
+    expect(smb2Theme?.song.track).not.toBe(smb2BaseNormal?.song.track);
+    expect(smb3Boss?.loop).toBe(true);
+    expect(smb3Boss?.song.manifestKey).toBe('GameSuperMarioBros3_Nsfe');
+    expect(finalBoss?.loop).toBe(true);
+    expect(finalBoss?.song.manifestKey).toBe('GameCastlevania_Nsf');
+  });
+});
+

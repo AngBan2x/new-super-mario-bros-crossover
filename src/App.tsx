@@ -7,9 +7,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameCanvas, { LiveRunHud } from './components/GameCanvas';
 import InGameMenus from './components/InGameMenus';
 import LevelEditor from './components/LevelEditor';
+import MobileTouchControls, { useAutoTouchControlsEnabled } from './components/MobileTouchControls';
 import { CHAR_ORDER, DEFAULT_SETTINGS, MAP_SKIN_SETS } from './data/catalog';
-import { As3MenuAppContext } from './engine/as3Menus';
+import { As3MenuAppContext, QueuedGameplayMessage } from './engine/as3Menus';
 import { assets, AssetLoadStatus } from './engine/assets';
+import { InputSnapshot } from './engine/input';
+import { consumeTutorialMessages, formatCheatUnlockMessages } from './engine/tutorials';
 import {
   deleteCustomLevel,
   loadCampaignLevels,
@@ -77,9 +80,15 @@ export default function App() {
   const [statProgress, setStatProgress] = useState<StatProgressState>(() => loadStatProgress());
   const [fallenChars, setFallenChars] = useState<CharacterId[]>([]);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [manualTouchOverride, setManualTouchOverride] = useState<boolean | null>(null);
+  const showTouchControls = useAutoTouchControlsEnabled(manualTouchOverride);
   const viewportRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const survivalResumeRef = useRef<boolean>(false);
+  const virtualButtonsRef = useRef<Partial<InputSnapshot>>({});
+  const pendingSystemMessagesRef = useRef<QueuedGameplayMessage[]>([]);
+  const statProgressRef = useRef<StatProgressState>(statProgress);
+  statProgressRef.current = statProgress;
 
   const [bestScore, setBestScore] = useState<number>(() => {
     const saved = localStorage.getItem(STORAGE_BEST_SCORE);
@@ -96,6 +105,7 @@ export default function App() {
     subWeapon: 'none',
     hp: 1,
     ammo: 0,
+    powerTier: 0,
     checkpointReached: false,
     bowserHp: null,
     bowserMaxHp: null,
@@ -159,10 +169,22 @@ export default function App() {
 
   // Load extracted sprites & campaign XMLs
   useEffect(() => {
-    void assets.ensureLoaded().then(() => setAssetsStatus(assets.getStatus()));
+    void assets.ensureLoaded().then(() => {
+      const effIf = settings.interfaceSkin < 0 ? settings.mapSkin : settings.interfaceSkin;
+      assets.preloadInterfaceSkin(effIf);
+      assets.preloadMapSkin(settings.mapSkin);
+      setAssetsStatus(assets.getStatus());
+    });
     const unsub = assets.subscribe(() => setAssetsStatus(assets.getStatus()));
     return unsub;
   }, []);
+
+  useEffect(() => {
+    if (!assets.isReady()) return;
+    const effIf = settings.interfaceSkin < 0 ? settings.mapSkin : settings.interfaceSkin;
+    assets.preloadInterfaceSkin(effIf);
+    assets.preloadMapSkin(settings.mapSkin);
+  }, [settings.interfaceSkin, settings.mapSkin, assetsStatus]);
 
   useEffect(() => {
     if (campaignId === 'custom') {
@@ -353,9 +375,26 @@ export default function App() {
       delta?: StatDelta,
       event?: Parameters<typeof applyStatDeltasAndEvaluateUnlocks>[2]
     ) => {
-      setStatProgress((prev) => applyStatDeltasAndEvaluateUnlocks(prev, delta, event).next);
+      const { next, newlyUnlocked } = applyStatDeltasAndEvaluateUnlocks(
+        statProgressRef.current,
+        delta,
+        event
+      );
+      statProgressRef.current = next;
+      setStatProgress(next);
+      if (newlyUnlocked.length > 0) {
+        const unlockMsgs = formatCheatUnlockMessages(newlyUnlocked, settings.cheatNotify).map(
+          (message) => ({ message, isCheatUnlock: true })
+        );
+        const tutMsgs = consumeTutorialMessages('cheat', settings.tutorials, keyMappings).map(
+          (message) => ({ message })
+        );
+        if (unlockMsgs.length > 0 || tutMsgs.length > 0) {
+          pendingSystemMessagesRef.current.push(...unlockMsgs, ...tutMsgs);
+        }
+      }
     },
-    []
+    [keyMappings, settings.cheatNotify, settings.tutorials]
   );
 
   const launchNewRun = useCallback(
@@ -581,7 +620,8 @@ export default function App() {
       playerLives: hud.lives,
       playerScore: hud.score,
       playerCoins: hud.coins,
-      playerPowerTier: settings.startWithMushroom ? 1 : 0,
+      playerPowerTier: canvasMode === 'paused' || canvasMode === 'playing' ? hud.powerTier : settings.startWithMushroom ? 1 : 0,
+      currentLevelTime: currentLevel?.time ?? 400,
       rescueCharId: selectedChar,
       rescueCharSkin: settings.perCharSkin[selectedChar] ?? 0,
       isFinalCastleRescue,
@@ -616,16 +656,17 @@ export default function App() {
       },
       onGoToLevelSelectTarget: (camp, lvId) => {
         setCampaignId(camp);
-        setSelectedLevelId(lvId);
-        setFallenChars([]);
-        survivalResumeRef.current = false;
-        setInitialCarry({
-          score: 0,
-          coins: 0,
-          lives: settings.gameMode === 'survival' ? 1 : settings.initialLivesCount ?? 3,
-        });
-        setOptionsReturnTo('start_menu');
-        setRoute('char_select');
+        launchNewRun(
+          selectedChar,
+          lvId,
+          {
+            score: 0,
+            coins: 0,
+            lives: settings.gameMode === 'survival' ? 1 : settings.initialLivesCount ?? 3,
+          },
+          false,
+          false
+        );
       },
       onResumeGame: () => {
         soundManager.playSound('pause');
@@ -698,6 +739,7 @@ export default function App() {
       hud.lives,
       hud.score,
       hud.coins,
+      hud.powerTier,
       isFinalCastleRescue,
       fallenChars,
       handleNavigate,
@@ -710,61 +752,10 @@ export default function App() {
     ]
   );
 
-  return (
-    <div className="min-h-screen bg-[#0B0D12] text-[#F4F6FA] flex flex-col font-sans selection:bg-[#D94814]">
-      {/* TOP BAR (Single-row 3-zone contract) */}
-      <header className="bg-[#0B0D12] border-b border-[#272C3A] px-6 py-3 flex items-center justify-between gap-8 select-none">
-        <button
-          type="button"
-          onClick={() => {
-            setPlaytestLevel(null);
-            setWorkspace('game');
-            setOptionsReturnTo('start_menu');
-            setRoute('title');
-          }}
-          className="text-sm font-arcade text-[#F5C451] tracking-wide whitespace-nowrap shrink-0 hover:text-white transition-colors"
-        >
-          Super Mario Bros. Crossover
-        </button>
-
-        <nav className="flex items-center gap-6 text-xs font-medium text-[#9BA3B4]">
-          <button
-            type="button"
-            onClick={() => setWorkspace('game')}
-            className={`hover:text-white transition-colors whitespace-nowrap shrink-0 ${
-              workspace === 'game' ? 'text-white underline underline-offset-4' : ''
-            }`}
-          >
-            Game Screen
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setPlaytestLevel(null);
-              setWorkspace('editor');
-            }}
-            className={`hover:text-white transition-colors whitespace-nowrap shrink-0 ${
-              workspace === 'editor' ? 'text-white underline underline-offset-4' : ''
-            }`}
-          >
-            Level Editor
-          </button>
-        </nav>
-
-        <div className="flex items-center gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={toggleFullscreen}
-            className="px-4 py-1.5 bg-[#141720] hover:bg-[#1E2330] border border-[#3A4154] text-white text-xs font-medium transition-colors whitespace-nowrap shrink-0"
-          >
-            {isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-          </button>
-        </div>
-      </header>
-
-      {/* MAIN WORKSPACE */}
-      {workspace === 'editor' ? (
-        <main className="flex-1 w-full max-w-[1440px] mx-auto p-6">
+  if (workspace === 'editor') {
+    return (
+      <div className="min-h-screen bg-[#0B0D12] text-[#F4F6FA] flex flex-col font-sans selection:bg-[#D94814]">
+        <main className="flex-1 w-full max-w-[1440px] mx-auto p-4 sm:p-6">
           <LevelEditor
             initialLevel={campaignId === 'custom' ? currentLevel : null}
             customLevels={customLevels}
@@ -791,109 +782,149 @@ export default function App() {
             onClose={() => setWorkspace('game')}
           />
         </main>
-      ) : (
-        <main className="flex-1 flex items-center justify-center p-4 sm:p-6">
-          <div
-            ref={viewportRef}
-            className="w-full max-w-[min(82vh*16/15,720px)] aspect-[16/15] relative bg-black border-2 border-[#272C3A] shadow-2xl overflow-hidden"
-          >
-            <GameCanvas
-              route={route}
-              menuAppContext={menuAppContext}
-              campaignId={canvasMode === 'title' ? 'smb' : campaignId}
-              level={activeCanvasLevel}
-              character={canvasMode === 'title' ? 'mario' : selectedChar}
-              settings={settings}
-              mode={canvasMode}
-              keyMappings={keyMappings}
-              gamepadMappings={gamepadMappings}
-              selectedGamepadIndex={selectedGamepadIndex}
-              resetToken={resetToken}
-              initialCarry={initialCarry}
-              isPlaytestingEditor={Boolean(playtestLevel)}
-              suspendKeyboardCapture={false}
-              onModeChange={(nextMode) => {
-                if (nextMode === 'paused') {
-                  setOptionsReturnTo('pause_menu');
-                  setRoute('pause_menu');
-                } else if (nextMode === 'playing') {
-                  setOptionsReturnTo('start_menu');
-                  setRoute('playing');
-                }
-              }}
-              onHudSync={setHud}
-              onStageClear={(score, coins, lives, _timeLeft, isCastleGoal) => {
-                if (playtestLevel) {
-                  setPlaytestLevel(null);
-                  setWorkspace('editor');
-                  return;
-                }
-                recordStatsAndUnlocks(undefined, { stageCleared: true, isCastleGoal });
-                if (isCastleGoal) {
-                  setFallenChars([]);
-                }
-                persistSaveSnapshot(selectedLevelId, selectedChar, score, coins, lives);
-                if (isCastleGoal) {
-                  setRoute('dungeon_rescue');
-                } else {
-                  setRoute('level_clear');
-                }
-              }}
-              onTimeUp={() => {
-                soundManager.playSound('die');
-                setRoute('time_up');
-              }}
-              onGameOver={() => setRoute('game_over')}
-              onWarpLevel={(destLevelId) => {
-                if (levelMap.has(destLevelId)) {
-                  soundManager.playSound('pipe');
-                  setFallenChars([]);
-                  setSelectedLevelId(destLevelId);
-                  setResetToken(0);
-                }
-              }}
-              onStatDelta={(delta) => recordStatsAndUnlocks(delta)}
-              onSurvivalHeroFallen={(fallenCid, score, coins) => {
-                const nextFallen = fallenChars.includes(fallenCid)
-                  ? fallenChars
-                  : [...fallenChars, fallenCid];
-                setFallenChars(nextFallen);
-                const aliveSurvivors = CHAR_ORDER.filter(
-                  (c) => (settings.enabledCharacters?.[c] ?? true) && !nextFallen.includes(c)
-                );
-                if (aliveSurvivors.length > 0) {
-                  survivalResumeRef.current = true;
-                  setHud((prev) => ({ ...prev, score, coins, lives: 1 }));
-                  setInitialCarry({ score, coins, lives: 1 });
-                  setOptionsReturnTo('start_menu');
-                  setRoute('char_select');
-                } else {
-                  soundManager.playSound('gameOver');
-                  setRoute('game_over');
-                }
-              }}
-            />
+      </div>
+    );
+  }
 
-            <InGameMenus
-              fileInputRef={fileInputRef}
-              assetsStatus={assetsStatus}
-              campaignMissing={campaignMissing}
-              onImportSaveFile={handleImportSaveFile}
-              onRetryAssets={() => {
-                void assets.retryLoad();
-                if (campaignId !== 'custom') {
-                  void loadCampaignLevels(campaignId)
-                    .then((loaded) => {
-                      setCampaignMissing(false);
-                      setLevelMap(loaded);
-                    })
-                    .catch(() => setCampaignMissing(true));
-                }
-              }}
-            />
-          </div>
-        </main>
-      )}
+  return (
+    <div
+      ref={viewportRef}
+      className="h-dvh w-screen bg-black text-[#F4F6FA] overflow-hidden relative flex items-center justify-center font-sans selection:bg-[#D94814] select-none"
+    >
+      {/* Unobtrusive Corner Workspace Controls */}
+      <div
+        className={`fixed top-2 right-2 z-30 flex items-center gap-1.5 transition-opacity duration-200 ${
+          route === 'playing' ? 'opacity-30 hover:opacity-100 focus-within:opacity-100' : 'opacity-100'
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            setPlaytestLevel(null);
+            setWorkspace('editor');
+          }}
+          className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-md bg-black/65 hover:bg-black/85 border border-white/20 text-white/90 hover:text-white text-xs font-medium backdrop-blur-sm transition-colors whitespace-nowrap shrink-0"
+        >
+          Level Editor
+        </button>
+        <button
+          type="button"
+          onClick={() => setManualTouchOverride((prev) => !(prev ?? showTouchControls))}
+          className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-md bg-black/65 hover:bg-black/85 border border-white/20 text-white/90 hover:text-white text-xs font-medium backdrop-blur-sm transition-colors whitespace-nowrap shrink-0"
+        >
+          {showTouchControls ? 'Hide Pad' : 'Touch Pad'}
+        </button>
+        <button
+          type="button"
+          onClick={toggleFullscreen}
+          className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-md bg-black/65 hover:bg-black/85 border border-white/20 text-white/90 hover:text-white text-xs font-medium backdrop-blur-sm transition-colors whitespace-nowrap shrink-0"
+        >
+          {isFullscreen ? 'Exit Full' : 'Fullscreen'}
+        </button>
+      </div>
+
+      {/* Centered Full-Bleed 16:15 Stage */}
+      <main className="relative w-[min(100vw,calc(100dvh*16/15))] h-[min(100dvh,calc(100vw*15/16))] max-w-full max-h-full aspect-[16/15] bg-black overflow-hidden">
+        <GameCanvas
+          route={route}
+          menuAppContext={menuAppContext}
+          campaignId={canvasMode === 'title' ? 'smb' : campaignId}
+          level={activeCanvasLevel}
+          character={canvasMode === 'title' ? 'mario' : selectedChar}
+          settings={settings}
+          mode={canvasMode}
+          keyMappings={keyMappings}
+          gamepadMappings={gamepadMappings}
+          selectedGamepadIndex={selectedGamepadIndex}
+          resetToken={resetToken}
+          initialCarry={initialCarry}
+          isPlaytestingEditor={Boolean(playtestLevel)}
+          suspendKeyboardCapture={false}
+          virtualButtonsRef={virtualButtonsRef}
+          pendingSystemMessagesRef={pendingSystemMessagesRef}
+          onModeChange={(nextMode) => {
+            if (nextMode === 'paused') {
+              setOptionsReturnTo('pause_menu');
+              setRoute('pause_menu');
+            } else if (nextMode === 'playing') {
+              setOptionsReturnTo('start_menu');
+              setRoute('playing');
+            }
+          }}
+          onHudSync={setHud}
+          onStageClear={(score, coins, lives, _timeLeft, isCastleGoal) => {
+            if (playtestLevel) {
+              setPlaytestLevel(null);
+              setWorkspace('editor');
+              return;
+            }
+            recordStatsAndUnlocks(undefined, { stageCleared: true, isCastleGoal });
+            if (isCastleGoal) {
+              setFallenChars([]);
+            }
+            persistSaveSnapshot(selectedLevelId, selectedChar, score, coins, lives);
+            if (isCastleGoal) {
+              setRoute('dungeon_rescue');
+            } else {
+              setRoute('level_clear');
+            }
+          }}
+          onTimeUp={() => {
+            setRoute('time_up');
+          }}
+          onGameOver={() => setRoute('game_over')}
+          onWarpLevel={(destLevelId) => {
+            if (levelMap.has(destLevelId)) {
+              soundManager.playSound('pipe');
+              setFallenChars([]);
+              setSelectedLevelId(destLevelId);
+              setResetToken(0);
+            }
+          }}
+          onStatDelta={(delta) => recordStatsAndUnlocks(delta)}
+          onSurvivalHeroFallen={(fallenCid, score, coins) => {
+            const nextFallen = fallenChars.includes(fallenCid)
+              ? fallenChars
+              : [...fallenChars, fallenCid];
+            setFallenChars(nextFallen);
+            const aliveSurvivors = CHAR_ORDER.filter(
+              (c) => (settings.enabledCharacters?.[c] ?? true) && !nextFallen.includes(c)
+            );
+            if (aliveSurvivors.length > 0) {
+              survivalResumeRef.current = true;
+              setHud((prev) => ({ ...prev, score, coins, lives: 1 }));
+              setInitialCarry({ score, coins, lives: 1 });
+              setOptionsReturnTo('start_menu');
+              setRoute('char_select');
+            } else {
+              setRoute('game_over');
+            }
+          }}
+        />
+
+        <InGameMenus
+          fileInputRef={fileInputRef}
+          assetsStatus={assetsStatus}
+          campaignMissing={campaignMissing}
+          onImportSaveFile={handleImportSaveFile}
+          onRetryAssets={() => {
+            void assets.retryLoad();
+            if (campaignId !== 'custom') {
+              void loadCampaignLevels(campaignId)
+                .then((loaded) => {
+                  setCampaignMissing(false);
+                  setLevelMap(loaded);
+                })
+                .catch(() => setCampaignMissing(true));
+            }
+          }}
+        />
+      </main>
+
+      <MobileTouchControls
+        visible={showTouchControls}
+        virtualButtonsRef={virtualButtonsRef}
+      />
     </div>
   );
 }

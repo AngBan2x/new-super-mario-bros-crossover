@@ -3,8 +3,17 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { describe, expect, it } from 'vitest';
-import { CHAR_SELECT_GRID_ORDER, DEFAULT_CHEATS, DEFAULT_SETTINGS } from '../data/catalog';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  AS3_DISCLAIMER_TEXT,
+  CHAR_SELECT_GRID_ORDER,
+  DEFAULT_CHEATS,
+  DEFAULT_SETTINGS,
+} from '../data/catalog';
+import { assets, SpriteClipDef } from '../engine/assets';
+import { As3MenuAppContext, createInitialAs3MenuRuntime, onAs3RouteChanged } from '../engine/as3Menus';
+import { layoutBitmapText } from '../engine/bitmapFont';
+import { drawMessageBox9Slice } from '../engine/bitmapUi';
 import { EMPTY_INPUT } from '../engine/input';
 import { parseLevelDataXml, serializeAreaToXml } from '../engine/levelData';
 import { buildGameStateFromParsedLevel } from '../engine/levels';
@@ -162,3 +171,152 @@ describe('Cheat modifiers integration', () => {
     expect(st.projectiles.length).toBeGreaterThan(0);
   });
 });
+
+describe('AS3 UI, disclaimer, cursor memory, wrapping, and 9-slice MessageBox parity', () => {
+  it('matches exact AS3 Disclaimer copy and GameSettings.setDefaults() classicDamageResponse', () => {
+    expect(AS3_DISCLAIMER_TEXT).toContain('nonprofit fan game created out of love for retro games');
+    expect(AS3_DISCLAIMER_TEXT).toContain('buying their current products.');
+    expect(DEFAULT_SETTINGS.classicDamageResponse).toBe('lose_everything');
+  });
+
+  it('persists menu cursor positions across options/pause/start menus and resets on title/credits', () => {
+    const rt = createInitialAs3MenuRuntime(0);
+    const ctx = {} as As3MenuAppContext;
+
+    onAs3RouteChanged(rt, 'start_menu', ctx, 100);
+    rt.cursor = 2;
+    onAs3RouteChanged(rt, 'options', ctx, 200);
+    expect(rt.cursor).toBe(0);
+    rt.cursor = 3;
+    onAs3RouteChanged(rt, 'options_general', ctx, 300);
+    rt.cursor = 4;
+    onAs3RouteChanged(rt, 'options', ctx, 400);
+    expect(rt.cursor).toBe(3);
+    onAs3RouteChanged(rt, 'start_menu', ctx, 500);
+    expect(rt.cursor).toBe(2);
+
+    // Credits resets start_menu cursor; title/playing resets pause_menu cursor
+    onAs3RouteChanged(rt, 'credits', ctx, 600);
+    onAs3RouteChanged(rt, 'start_menu', ctx, 700);
+    expect(rt.cursor).toBe(0);
+
+    onAs3RouteChanged(rt, 'pause_menu', ctx, 800);
+    rt.cursor = 1;
+    onAs3RouteChanged(rt, 'options', ctx, 900);
+    onAs3RouteChanged(rt, 'pause_menu', ctx, 1000);
+    expect(rt.cursor).toBe(1);
+    onAs3RouteChanged(rt, 'playing', ctx, 1100);
+    onAs3RouteChanged(rt, 'pause_menu', ctx, 1200);
+    expect(rt.cursor).toBe(0);
+  });
+
+  it('wraps single unbroken words past textBlockWidth in layoutBitmapText', () => {
+    const fontClip: SpriteClipDef = {
+      labels: {},
+      frames: Array.from({ length: 64 }, (_, i) => ({
+        frame: i + 1,
+        label: null,
+        layers: [{ bmpCid: 127, uv: [0, 0, 8, 8], x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0 }],
+      })),
+    };
+    const clipSpy = vi.spyOn(assets, 'getClip').mockReturnValue(fontClip);
+    const pngSpy = vi.spyOn(assets, 'getRawInterfacePngSync').mockReturnValue(null);
+    try {
+      const layout = layoutBitmapText({
+        text: 'ABCDEFGHIJKLMNO',
+        font: 'menu',
+        interfaceSkin: 0,
+        multiline: true,
+        textBlockWidth: 60,
+      });
+      const yLines = new Set(layout.glyphs.map((g) => g.y));
+      expect(yLines.size).toBeGreaterThan(1);
+      expect(layout.glyphs.every((g) => g.x <= 60)).toBe(true);
+    } finally {
+      clipSpy.mockRestore();
+      pngSpy.mockRestore();
+    }
+  });
+
+  it('crops MessageBoxBackground 9-slice frames tightly while ignoring #6F3198 dividers', () => {
+    // 12x12 single cell with opaque 4x4 corner at (0,0) and #6F3198 purple divider pixel at (11,11)
+    const width = 12;
+    const height = 12;
+    const data = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < 4; y++) {
+      for (let x = 0; x < 4; x++) {
+        const i = (y * width + x) * 4;
+        data[i] = 255;
+        data[i + 1] = 200;
+        data[i + 2] = 0;
+        data[i + 3] = 255;
+      }
+    }
+    const divIdx = (11 * width + 11) * 4;
+    data[divIdx] = 111;
+    data[divIdx + 1] = 49;
+    data[divIdx + 2] = 152;
+    data[divIdx + 3] = 255;
+
+    const msgClip: SpriteClipDef = {
+      labels: {},
+      frames: Array.from({ length: 9 }, (_, i) => ({
+        frame: i + 1,
+        label: null,
+        layers: [{ bmpCid: 127, uv: [0, 0, 12, 12], x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0 }],
+      })),
+    };
+    const drawCalls: Array<[number, number, number, number, number, number, number, number]> = [];
+    const mockCtx = {
+      imageSmoothingEnabled: true,
+      fillStyle: '',
+      save: () => {},
+      restore: () => {},
+      translate: () => {},
+      scale: () => {},
+      beginPath: () => {},
+      rect: () => {},
+      clip: () => {},
+      fillRect: () => {},
+      drawImage: (
+        _img: unknown,
+        sx: number,
+        sy: number,
+        sw: number,
+        sh: number,
+        dx: number,
+        dy: number,
+        dw: number,
+        dh: number
+      ) => {
+        drawCalls.push([sx, sy, sw, sh, dx, dy, dw, dh]);
+      },
+    } as unknown as CanvasRenderingContext2D;
+
+    const rawSpy = vi.spyOn(assets, 'getRawInterfacePngSync').mockReturnValue({ width, height, data });
+    const sheetSpy = vi.spyOn(assets, 'getStyledSheet').mockReturnValue({} as HTMLCanvasElement);
+    const clipSpy = vi.spyOn(assets, 'getClip').mockReturnValue(msgClip);
+    try {
+      const box = drawMessageBox9Slice(mockCtx, {
+        centerX: 256,
+        centerY: 240,
+        bgWidth: 100,
+        bgHeight: 60,
+        interfaceSkin: 0,
+        gameBoyFilter: false,
+      });
+      // 4x4 visible bounds scaled *2 => 8px corners/edges (excluding 12x12 padded canvas & #6F3198 divider)
+      expect(box.cornerL).toBe(8);
+      expect(box.cornerT).toBe(8);
+      expect(box.outerW).toBe(116);
+      expect(box.outerH).toBe(76);
+      expect(drawCalls.length).toBe(8);
+      expect(drawCalls.every(([, , sw, sh]) => sw === 4 && sh === 4)).toBe(true);
+    } finally {
+      rawSpy.mockRestore();
+      sheetSpy.mockRestore();
+      clipSpy.mockRestore();
+    }
+  });
+});
+

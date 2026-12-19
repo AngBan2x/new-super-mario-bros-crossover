@@ -14,6 +14,7 @@ import {
 } from '../types';
 import { soundManager } from '../utils/audio';
 import {
+  spawnBowserFireSpark,
   spawnExplosion,
   spawnFireballPop,
   spawnScoreEffect,
@@ -231,14 +232,63 @@ function updateHammerPickupAura(state: GameState): void {
   hitTilesInMeleeBox(state, hx, hy, hw, hh, true);
 }
 
+function getSamusActiveShotCount(state: GameState): number {
+  return state.projectiles.filter(
+    (pr) =>
+      pr.owner === 'player' &&
+      (pr.kind === 'samus_beam' ||
+        pr.kind === 'samus_ice' ||
+        pr.kind === 'samus_wave' ||
+        pr.kind === 'missile')
+  ).length;
+}
+
+function isClassicSamusActive(state: GameState, p: HeroEntity): boolean {
+  return (
+    p.type === 'samus' &&
+    (state.settingsSnapshot?.powerupMode === 'classic' || Boolean(state.activeCheats?.classicSamus))
+  );
+}
+
+function fireSamusMissile(state: GameState, p: HeroEntity, shootUp: boolean): boolean {
+  if (getSamusActiveShotCount(state) >= 3) return false;
+  if (!spendWeaponEnergyOrAmmo(state, p, 'missile', 1)) return false;
+  const dir = p.facing;
+  const startY = shootUp ? p.y - p.height - 6 : p.y - p.height * 0.62;
+  soundManager.playSound('samusMissile');
+  state.projectiles.push({
+    id: nextUid('prj'),
+    owner: 'player',
+    kind: 'missile',
+    x: shootUp ? p.x + dir * 2 : p.x + dir * 18,
+    y: startY,
+    vx: shootUp ? 0 : dir * 420,
+    vy: shootUp ? -420 : 0,
+    width: 24,
+    height: 14,
+    damage: scaleDamage(state, 400),
+    facing: dir,
+    age: 0,
+    maxAge: 1.8,
+    bounces: 0,
+    gravityScale: 0,
+    properties: ['explosive', 'pierce_armor'],
+  });
+  return true;
+}
+
 function firePharaohShot(state: GameState, holdDuration: number): void {
+  const activePharaoh = state.projectiles.filter(
+    (pr) => pr.owner === 'player' && pr.kind === 'pharaoh_shot'
+  ).length;
+  if (activePharaoh >= 1) return;
   const p = state.player;
   const dir = p.facing;
   const tier = holdDuration >= 0.85 ? 'big' : holdDuration >= 0.35 ? 'med' : 'small';
   if (!spendWeaponEnergyOrAmmo(state, p, 'pharaoh_shot', tier === 'big' ? 8 : 4)) return;
   const baseDmg = tier === 'big' ? 400 : tier === 'med' ? 200 : 150;
   const size = tier === 'big' ? 32 : tier === 'med' ? 24 : 18;
-  soundManager.playSound('chargeShot');
+  soundManager.playSound(tier === 'big' ? 'megaManPharaohBig' : 'megaManPharaohSmall');
   p.shootAnimTimer = 0.25;
   state.projectiles.push({
     id: nextUid('prj'),
@@ -272,7 +322,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       (pr) => pr.owner === 'player' && pr.kind === 'water_shield_orb' && !pr.releasedShield
     );
     if (activeOrbs.length > 0) {
-      soundManager.playSound('waterShield');
+      soundManager.playSound('waterShieldExpand');
       for (const orb of activeOrbs) {
         orb.releasedShield = true;
         const ang = orb.orbitAngle ?? 0;
@@ -370,7 +420,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       );
       if (activeBoom) return;
       const isMagic = p.subWeapon === 'magic_boomerang';
-      soundManager.playSound('boomerang');
+      soundManager.setLoop('link-boomerang', 'boomerang', true);
       state.projectiles.push({
         id: nextUid('prj'),
         owner: 'player',
@@ -393,8 +443,12 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       break;
     }
     case 'bomb': {
-      if (!spendWeaponEnergyOrAmmo(state, p, 'bomb', 2)) return;
-      soundManager.playSound('bomb');
+      const activeBombs = state.projectiles.filter(
+        (pr) => pr.owner === 'player' && pr.kind === 'link_bomb'
+      ).length;
+      if (activeBombs >= 3) return;
+      if (!spendWeaponEnergyOrAmmo(state, p, 'bomb', 1)) return;
+      soundManager.playSound('linkSetBomb');
       state.projectiles.push({
         id: nextUid('prj'),
         owner: 'player',
@@ -440,8 +494,12 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       break;
     }
     case 'metal_blade': {
+      const activeMb = state.projectiles.filter(
+        (pr) => pr.owner === 'player' && pr.kind === 'metal_blade'
+      ).length;
+      if (activeMb >= 3) return;
       if (!spendWeaponEnergyOrAmmo(state, p, 'metal_blade', 2)) return;
-      soundManager.playSound('megaBuster');
+      soundManager.playSound('megaManMetalBlade');
       const ax = p.aimX || dir;
       const ay = p.aimY;
       const len = Math.hypot(ax, ay) || 1;
@@ -470,7 +528,11 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       break;
     }
     case 'flame_blast': {
-      if (!spendWeaponEnergyOrAmmo(state, p, 'flame_blast', 8)) return;
+      const activeFb = state.projectiles.filter(
+        (pr) => pr.owner === 'player' && pr.kind === 'flame_blast'
+      ).length;
+      if (activeFb >= 3) return;
+      if (!spendWeaponEnergyOrAmmo(state, p, 'flame_blast', 4)) return;
       soundManager.playSound('fireball');
       state.projectiles.push({
         id: nextUid('prj'),
@@ -493,6 +555,10 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       break;
     }
     case 'hard_knuckle': {
+      const activeHk = state.projectiles.filter(
+        (pr) => pr.owner === 'player' && pr.kind === 'hard_knuckle'
+      ).length;
+      if (activeHk >= 1) return;
       if (!spendWeaponEnergyOrAmmo(state, p, 'hard_knuckle', 8)) return;
       soundManager.playSound('chargeShot');
       state.projectiles.push({
@@ -516,7 +582,11 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       break;
     }
     case 'screw_crusher': {
-      if (!spendWeaponEnergyOrAmmo(state, p, 'screw_crusher', 4)) return;
+      const activeSc = state.projectiles.filter(
+        (pr) => pr.owner === 'player' && pr.kind === 'screw_crusher'
+      ).length;
+      if (activeSc >= 4) return;
+      if (!spendWeaponEnergyOrAmmo(state, p, 'screw_crusher', 2)) return;
       soundManager.playSound('screwCrusher');
       state.projectiles.push({
         id: nextUid('prj'),
@@ -595,26 +665,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       break;
     }
     case 'missile': {
-      if (!spendWeaponEnergyOrAmmo(state, p, p.subWeapon, 1)) return;
-      soundManager.playSound('samusMissile');
-      state.projectiles.push({
-        id: nextUid('prj'),
-        owner: 'player',
-        kind: p.subWeapon,
-        x: cx,
-        y: cy,
-        vx: dir * 420,
-        vy: 0,
-        width: 24,
-        height: 14,
-        damage: scaleDamage(state, 400),
-        facing: dir,
-        age: 0,
-        maxAge: 1.8,
-        bounces: 0,
-        gravityScale: 0,
-        properties: ['explosive', 'pierce_armor'],
-      });
+      fireSamusMissile(state, p, input.up && !input.down);
       break;
     }
     case 'dagger': {
@@ -642,7 +693,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
     }
     case 'axe': {
       if (!spendWeaponEnergyOrAmmo(state, p, 'axe', 1)) return;
-      soundManager.playSound('axe');
+      soundManager.setLoop('simon-axe', 'axe', true);
       state.projectiles.push({
         id: nextUid('prj'),
         owner: 'player',
@@ -664,8 +715,8 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       break;
     }
     case 'cross': {
-      if (!spendWeaponEnergyOrAmmo(state, p, 'cross', 1)) return;
-      soundManager.playSound('boomerang');
+      if (!spendWeaponEnergyOrAmmo(state, p, 'cross', 2)) return;
+      soundManager.setLoop('simon-cross', 'cross', true);
       state.projectiles.push({
         id: nextUid('prj'),
         owner: 'player',
@@ -719,8 +770,12 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
     }
     case 'shuriken':
     case 'windmill_shuriken': {
-      if (!spendWeaponEnergyOrAmmo(state, p, p.subWeapon, 3)) return;
-      soundManager.playSound('shuriken');
+      if (state.projectiles.some((pr) => pr.owner === 'player' && pr.kind === p.subWeapon)) return;
+      const ryuCost = p.subWeapon === 'windmill_shuriken' ? 5 : 3;
+      if (!spendWeaponEnergyOrAmmo(state, p, p.subWeapon, ryuCost)) return;
+      soundManager.playSound(
+        p.subWeapon === 'windmill_shuriken' ? 'windmillShuriken' : 'shuriken'
+      );
       state.projectiles.push({
         id: nextUid('prj'),
         owner: 'player',
@@ -743,21 +798,22 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       break;
     }
     case 'magma_bazooka': {
+      if (state.projectiles.some((pr) => pr.owner === 'player' && pr.kind === 'magma_bazooka')) return;
       if (!spendWeaponEnergyOrAmmo(state, p, 'magma_bazooka', 2)) return;
-      soundManager.playSound('fireball');
+      soundManager.playSound('megaManMagmaBazooka');
       for (const angDeg of [-22, 0, 22]) {
         const ang = (angDeg * Math.PI) / 180;
         state.projectiles.push({
           id: nextUid('prj'),
           owner: 'player',
-          kind: 'flame_blast',
+          kind: 'magma_bazooka',
           x: cx,
           y: cy,
           vx: dir * Math.cos(ang) * 390,
           vy: Math.sin(ang) * 390,
           width: 18,
           height: 18,
-          damage: scaleDamage(state, 150),
+          damage: scaleDamage(state, 100),
           facing: dir,
           age: 0,
           maxAge: 1.0,
@@ -771,6 +827,8 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
     case 'charge_kick': {
       if (!spendWeaponEnergyOrAmmo(state, p, 'charge_kick', 4)) return;
       p.slideTimer = 0.38;
+      p.dashTimer = 0.38;
+      p.attackSlide = true;
       p.vx = dir * 320;
       soundManager.playSound('chargeShot');
       break;
@@ -788,7 +846,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
         vy: -120,
         width: 28,
         height: 28,
-        damage: scaleDamage(state, 400),
+        damage: scaleDamage(state, 800),
         facing: dir,
         age: 0,
         maxAge: 1.5,
@@ -799,6 +857,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot): void {
       break;
     }
     case 'fire_wheel': {
+      if (state.projectiles.some((pr) => pr.owner === 'player' && pr.kind === 'fire_wheel')) return;
       if (!spendWeaponEnergyOrAmmo(state, p, 'fire_wheel', 5)) return;
       soundManager.playSound('fireWheel');
       for (let i = -1; i <= 1; i++) {
@@ -842,15 +901,26 @@ export function handlePlayerCombat(
   const pressedAttack = isJustPressed(input, prevInput, 'attack');
   const pressedRun = isJustPressed(input, prevInput, 'run');
 
-  // Cycle unlocked weapons with Select button
-  if (isJustPressed(input, prevInput, 'select') && p.unlockedWeapons.length > 1) {
-    const idx = p.unlockedWeapons.indexOf(p.subWeapon);
-    p.subWeapon = p.unlockedWeapons[(idx + 1) % p.unlockedWeapons.length];
-    if (p.type === 'megaman' || p.type === 'bass') {
-      const cur = p.weaponEnergy[p.subWeapon] ?? MAX_WPN_ENGY;
-      p.ammo = Math.round((cur / MAX_WPN_ENGY) * p.maxAmmo);
+  // Cycle unlocked weapons with Select button (or toggle Classic Samus missile mode)
+  if (isJustPressed(input, prevInput, 'select')) {
+    if (isClassicSamusActive(state, p)) {
+      p.samusMissileMode = !p.samusMissileMode;
+      soundManager.playSound('cursor');
+    } else if (p.unlockedWeapons.length > 1) {
+      const idx = p.unlockedWeapons.indexOf(p.subWeapon);
+      p.subWeapon = p.unlockedWeapons[(idx + 1) % p.unlockedWeapons.length];
+      if (p.type === 'megaman' || p.type === 'bass') {
+        const cur = p.weaponEnergy[p.subWeapon] ?? MAX_WPN_ENGY;
+        p.ammo = Math.round((cur / MAX_WPN_ENGY) * p.maxAmmo);
+      }
+      soundManager.playSound(
+        p.type === 'link'
+          ? 'linkSelectItem'
+          : p.type === 'sophia'
+            ? 'sophiaSelectWeapon'
+            : 'cursor'
+      );
     }
-    soundManager.playSound('cursor');
   }
 
   // Pharaoh Shot hold/charge overhead logic (MegaManBase.as)
@@ -889,6 +959,17 @@ export function handlePlayerCombat(
     p.pharaohCharging = false;
   }
 
+  // Classic Samus toggles missile mode on Special (`run`) when missiles are unlocked
+  if (
+    isClassicSamusActive(state, p) &&
+    pressedRun &&
+    (p.subWeapon === 'missile' || p.unlockedWeapons.includes('missile') || hasCharUpgrade(p, 'UPG_missile'))
+  ) {
+    p.samusMissileMode = !p.samusMissileMode;
+    soundManager.playSound('cursor');
+    return;
+  }
+
   // Secondary / Sub-Weapon trigger (Run or Up+Attack for armed heroes)
   const usesRunAsSub =
     p.type === 'link' ||
@@ -919,7 +1000,7 @@ export function handlePlayerCombat(
     if (input.attack) {
       p.chargeTimer += dt;
       if (p.chargeTimer > 0.35) {
-        soundManager.startChargeLoop();
+        soundManager.startChargeLoop(p.chargeTimer >= 0.9);
       }
     } else if (prevInput.attack) {
       soundManager.stopLoop('charge');
@@ -927,35 +1008,49 @@ export function handlePlayerCombat(
         const isFull = p.chargeTimer >= 0.9;
         const isCutMan = p.skinNum === 13 || p.skinNum === 21;
         const isIceMan = p.skinNum === 14;
-        const dir = p.facing;
-        const bx = p.x + dir * 20;
-        const by = p.y - p.height * 0.56;
-        soundManager.playSound('chargeShot');
-        p.shootAnimTimer = 0.28;
-        const chargeProps: StatusPropertyTag[] =
-          isFull || isCutMan ? ['pierce_armor', 'pierce_always'] : ['pierce_armor'];
-        if (isFull && isIceMan) {
-          chargeProps.push('freeze');
+        const isProtoMan = Boolean(
+          CHAR_META.megaman.defaultSkins.find((s) => s.skinNum === p.skinNum)?.isProtoMan
+        );
+        const maxShots =
+          isCutMan || p.skinNum === 24 || (isProtoMan && p.powerTier === 0 && !p.upgrades.includes('mushroom'))
+            ? 2
+            : 3;
+        const activeShots = state.projectiles.filter(
+          (pr) =>
+            pr.owner === 'player' &&
+            (pr.kind === 'mega_buster' || pr.kind === 'mega_charge' || pr.kind === 'mega_charge_weak')
+        ).length;
+        if (activeShots < maxShots) {
+          const dir = p.facing;
+          const bx = p.x + dir * 20;
+          const by = p.y - p.height * 0.56;
+          soundManager.playSound(isFull ? 'chargeShot' : 'chargeShotWeak');
+          p.shootAnimTimer = 0.28;
+          const chargeProps: StatusPropertyTag[] =
+            isFull || isCutMan ? ['pierce_armor', 'pierce_always'] : ['pierce_armor'];
+          if (isFull && isIceMan) {
+            chargeProps.push('freeze');
+          }
+          const chargeDmg = isFull ? 300 : isCutMan ? 250 : 200;
+          state.projectiles.push({
+            id: nextUid('prj'),
+            owner: 'player',
+            kind: isFull ? 'mega_charge' : 'mega_charge_weak',
+            x: bx,
+            y: by,
+            vx: dir * (isFull ? 520 : 480),
+            vy: 0,
+            width: isFull ? 34 : 24,
+            height: isFull ? 26 : 18,
+            damage: scaleDamage(state, chargeDmg),
+            facing: dir,
+            age: 0,
+            maxAge: 1.3,
+            bounces: 0,
+            gravityScale: 0,
+            properties: chargeProps,
+          });
         }
-        const chargeDmg = isFull ? 300 : isCutMan ? 250 : 200;
-        state.projectiles.push({
-          id: nextUid('prj'),
-          owner: 'player',
-          kind: isFull ? 'mega_charge' : 'mega_charge_weak',
-          x: bx,
-          y: by,
-          vx: dir * (isFull ? 520 : 480),
-          vy: 0,
-          width: isFull ? 34 : 24,
-          height: isFull ? 26 : 18,
-          damage: scaleDamage(state, chargeDmg),
-          facing: dir,
-          age: 0,
-          maxAge: 1.3,
-          bounces: 0,
-          gravityScale: 0,
-          properties: chargeProps,
-        });
         p.chargeTimer = 0;
         return;
       }
@@ -965,10 +1060,10 @@ export function handlePlayerCombat(
     p.chargeTimer = 0;
   }
 
-  // Samus Screw Attack active hitbox while spinning in air (DamageValue.SCREW_ATTACK = 999999)
-  if (p.type === 'samus' && p.upgrades.includes('screwAttack') && p.jumpSpinTimer > 0 && !p.onGround) {
+  // Samus Screw Attack active hitbox while spinning in air (Samus.as:554 excludes Bowser, DamageValue.SCREW_ATTACK = 999999)
+  if (p.type === 'samus' && !p.morphBall && hasCharUpgrade(p, 'UPG_screwAttack') && p.jumpSpinTimer > 0 && !p.onGround) {
     for (const en of state.enemies) {
-      if (en.state === 'dead' || en.state === 'squished') continue;
+      if (en.state === 'dead' || en.state === 'squished' || en.kind === 'bowser' || en.kind === 'bowser_fake') continue;
       if (
         aabbOverlap(
           p.x - p.width * 0.75,
@@ -1033,10 +1128,10 @@ export function handlePlayerCombat(
             id: nextUid('prj'),
             owner: 'player',
             kind: 'mario_fireball',
-            x: p.x + dir * 14,
-            y: p.y - p.height * 0.6,
-            vx: dir * 340,
-            vy: 80,
+            x: p.x + dir * 10,
+            y: p.y - 42,
+            vx: dir * 475,
+            vy: 300,
             width: 16,
             height: 16,
             damage: scaleDamage(state, 1000),
@@ -1044,8 +1139,8 @@ export function handlePlayerCombat(
             age: 0,
             maxAge: 2.0,
             bounces: 6,
-            gravityScale: 0.85,
-            properties: ['fire'],
+            gravityScale: 1350 / 1200,
+            properties: ['fire', 'mario_fireball'],
           });
         }
       }
@@ -1121,7 +1216,11 @@ export function handlePlayerCombat(
         isCutMan || isFireMan || (isProtoMan && p.powerTier === 0 && !p.upgrades.includes('mushroom'))
           ? 2
           : 3;
-      const count = state.projectiles.filter((pr) => pr.owner === 'player' && pr.kind === 'mega_buster').length;
+      const count = state.projectiles.filter(
+        (pr) =>
+          pr.owner === 'player' &&
+          (pr.kind === 'mega_buster' || pr.kind === 'mega_charge' || pr.kind === 'mega_charge_weak')
+      ).length;
       if (count < maxShots) {
         p.attackCooldown = 0.12;
         p.shootAnimTimer = 0.22;
@@ -1150,30 +1249,36 @@ export function handlePlayerCombat(
     }
 
     case 'bass': {
-      p.attackCooldown = 0.11;
-      p.shootAnimTimer = 0.18;
-      soundManager.playSound('megaBuster');
-      const ax = p.aimX || dir;
-      const ay = p.aimY;
-      const len = Math.hypot(ax, ay) || 1;
-      state.projectiles.push({
-        id: nextUid('prj'),
-        owner: 'player',
-        kind: 'bass_buster',
-        x: p.x + (ax / len) * 18,
-        y: p.y - p.height * 0.58 + (ay / len) * 14,
-        vx: (ax / len) * 470,
-        vy: (ay / len) * 470,
-        width: 14,
-        height: 12,
-        damage: scaleDamage(state, 50),
-        facing: dir,
-        age: 0,
-        maxAge: 1.0,
-        bounces: 0,
-        gravityScale: 0,
-        properties: [],
-      });
+      const maxBassShots = p.powerTier > 0 || p.upgrades.includes('mushroom') ? 4 : 3;
+      const activeBassShots = state.projectiles.filter(
+        (pr) => pr.owner === 'player' && pr.kind === 'bass_buster'
+      ).length;
+      if (activeBassShots < maxBassShots) {
+        p.attackCooldown = 0.075;
+        p.shootAnimTimer = 0.18;
+        soundManager.playSound('megaBuster');
+        const ax = p.aimX || dir;
+        const ay = p.aimY;
+        const len = Math.hypot(ax, ay) || 1;
+        state.projectiles.push({
+          id: nextUid('prj'),
+          owner: 'player',
+          kind: 'bass_buster',
+          x: p.x + (ax / len) * 18,
+          y: p.y - p.height * 0.58 + (ay / len) * 14,
+          vx: (ax / len) * 470,
+          vy: (ay / len) * 470,
+          width: 14,
+          height: 12,
+          damage: scaleDamage(state, 50),
+          facing: dir,
+          age: 0,
+          maxAge: 1.0,
+          bounces: 0,
+          gravityScale: 0,
+          properties: [],
+        });
+      }
       break;
     }
 
@@ -1185,7 +1290,7 @@ export function handlePlayerCombat(
         ).length;
         if (activeBombs < 3) {
           p.attackCooldown = 0.22;
-          soundManager.playSound('bomb');
+          soundManager.playSound('samusBombSet');
           state.projectiles.push({
             id: nextUid('prj'),
             owner: 'player',
@@ -1205,7 +1310,16 @@ export function handlePlayerCombat(
             properties: ['explosive', 'pierce_armor'],
           });
         }
-      } else {
+      } else if (
+        isClassicSamusActive(state, p) &&
+        p.samusMissileMode &&
+        (p.subWeapon === 'missile' || p.unlockedWeapons.includes('missile') || hasCharUpgrade(p, 'UPG_missile'))
+      ) {
+        if (fireSamusMissile(state, p, input.up && !input.down)) {
+          p.attackCooldown = 0.16;
+          p.shootAnimTimer = 0.22;
+        }
+      } else if (getSamusActiveShotCount(state) < 3) {
         p.attackCooldown = 0.16;
         p.shootAnimTimer = 0.22;
         const isIce = p.subWeapon === 'ice_beam' || p.upgrades.includes('iceBeam');
@@ -1218,7 +1332,17 @@ export function handlePlayerCombat(
 
         const baseBeamDmg = isWave ? 225 : isIce ? 125 : 150;
         const startY = shootUp ? p.y - p.height - 6 : p.y - p.height * 0.62;
-        soundManager.playSound(isIce ? 'samusIce' : 'samusShot');
+        soundManager.playSound(
+          isPit
+            ? 'pitShoot'
+            : isIce
+              ? 'samusIce'
+              : isWave
+                ? 'samusWaveBeam'
+                : isLong
+                  ? 'samusShot'
+                  : 'samusShortBeam'
+        );
         state.projectiles.push({
           id: nextUid('prj'),
           owner: 'player',
@@ -1245,9 +1369,9 @@ export function handlePlayerCombat(
     case 'simon': {
       p.attackTimer = 0.25;
       p.attackCooldown = 0.3;
-      soundManager.playSound('whip');
       const isLv3 = hasCharUpgrade(p, 'UPG_whipLevel3') || p.powerTier >= 2;
       const isLv2 = !isLv3 && (hasCharUpgrade(p, 'UPG_whipLevel2') || p.powerTier >= 1);
+      soundManager.playSound(isLv3 ? 'flameWhip' : 'whip');
       const whipRange = isLv3 ? 74 : 54;
       const whipDmg = scaleDamage(state, isLv3 ? 400 : isLv2 ? 275 : 200);
       const wx = dir > 0 ? p.x + 8 : p.x - 8 - whipRange;
@@ -1324,7 +1448,7 @@ export function handlePlayerCombat(
           });
         }
       } else if (weap === 'flare_gun') {
-        soundManager.playSound('billSpread');
+        soundManager.playSound('billFlare');
         state.projectiles.push({
           id: nextUid('prj'),
           owner: 'player',
@@ -1377,10 +1501,14 @@ export function handlePlayerCombat(
         (hasCharUpgrade(p, 'UPG_infiniteJumpSlash') ||
           state.activeCheats?.infiniteAmmo ||
           p.ammo >= 5);
-      if (canJumpSlash && !hasCharUpgrade(p, 'UPG_infiniteJumpSlash') && !state.activeCheats?.infiniteAmmo) {
-        p.ammo -= 5;
+      if (canJumpSlash) {
+        if (!hasCharUpgrade(p, 'UPG_infiniteJumpSlash') && !state.activeCheats?.infiniteAmmo) {
+          p.ammo -= 5;
+        }
+        p.jumpSlashActive = true;
+        p.jumpSpinTimer = Math.max(p.jumpSpinTimer, 0.5);
       }
-      soundManager.playSound('ryuSlash');
+      soundManager.playSound(canJumpSlash ? 'ryuJumpSlash' : 'ryuSlash');
       const hasSwordExt = hasCharUpgrade(p, 'UPG_swordExtension');
       const sw = canJumpSlash ? 48 : hasSwordExt ? (p.crouching ? 79 : 75) : 40;
       const sh = canJumpSlash ? 44 : hasSwordExt ? 32 : 26;
@@ -1536,6 +1664,12 @@ export function updateProjectiles(state: GameState, dt: number): void {
       }
       pr.x += pr.vx * dt;
       pr.y += pr.vy * dt;
+      if (
+        pr.kind === 'bowser_fire' &&
+        Math.floor(pr.age / 0.13) !== Math.floor(Math.max(0, pr.age - dt) / 0.13)
+      ) {
+        spawnBowserFireSpark(state, pr.x, pr.y);
+      }
     }
 
     // Remove out of world bounds (tracking homing missiles bypass cull)
@@ -1623,7 +1757,7 @@ export function updateProjectiles(state: GameState, dt: number): void {
 
         if (pr.kind === 'mario_fireball' && pr.bounces > 0 && hitFloorFromAbove && !hitNonFloor) {
           pr.y = bottomRow * TILE_SIZE - pr.height / 2 - 0.5;
-          pr.vy = -310;
+          pr.vy = -270;
           pr.bounces -= 1;
         } else if (pr.kind === 'holy_water') {
           if (!pr.phase) {
@@ -1680,6 +1814,8 @@ export function updateProjectiles(state: GameState, dt: number): void {
       let consumed = false;
       for (const en of state.enemies) {
         if (en.state === 'dead' || en.state === 'squished') continue;
+        if (en.kind.startsWith('piranha') && (en.piranhaState === 'below' || (en.piranhaOffset ?? 0) < 4)) continue;
+        if (en.hammerBroFlying) continue;
         if (pr.hitIds?.includes(en.id)) continue;
         if (
           aabbOverlap(
@@ -1768,7 +1904,7 @@ export function updateProjectiles(state: GameState, dt: number): void {
           pr.vx = -pr.vx;
           pr.vy = -120;
           pr.owner = 'player';
-          soundManager.playSound('bump');
+          soundManager.playSound(p.type === 'link' ? 'linkHitArmor' : 'megaManDeflect');
         } else {
           damagePlayer(state, pr.x);
           state.projectiles.splice(i, 1);
@@ -1776,6 +1912,16 @@ export function updateProjectiles(state: GameState, dt: number): void {
       }
     }
   }
+
+  // AS3 LoopingSoundEffect parity: stop boomerang / axe / cross loops once last active instance leaves
+  const hasBoomerang = state.projectiles.some(
+    (pr) => pr.owner === 'player' && (pr.kind === 'boomerang' || pr.kind === 'magic_boomerang')
+  );
+  const hasAxe = state.projectiles.some((pr) => pr.owner === 'player' && pr.kind === 'simon_axe');
+  const hasCross = state.projectiles.some((pr) => pr.owner === 'player' && pr.kind === 'simon_cross');
+  soundManager.setLoop('link-boomerang', 'boomerang', hasBoomerang);
+  soundManager.setLoop('simon-axe', 'axe', hasAxe);
+  soundManager.setLoop('simon-cross', 'cross', hasCross);
 }
 
 function triggerBombExplosion(state: GameState, pr: ProjectileEntity): void {
@@ -1971,6 +2117,13 @@ function fullyPowerupHero(state: GameState): void {
   }
 }
 
+function pushPendingTutorial(state: GameState, tutId: string): void {
+  if (!state.pendingTutorials) {
+    state.pendingTutorials = [];
+  }
+  state.pendingTutorials.push(tutId);
+}
+
 export function applyPickupToHero(
   state: GameState,
   kind: string,
@@ -2005,7 +2158,9 @@ export function applyPickupToHero(
     }
     case 'oneUp': {
       state.lives += 1;
-      soundManager.playSound('1up');
+      soundManager.playSound(
+        p.type === 'megaman' || p.type === 'bass' ? 'megaManGetNewLife' : '1up'
+      );
       spawnScoreEffect(state, p.x, p.y - p.height, 0, '1UP');
       break;
     }
@@ -2017,6 +2172,7 @@ export function applyPickupToHero(
     }
     case 'star': {
       p.starTimer = 10.5;
+      pushPendingTutorial(state, 'star');
       soundManager.playSound('powerup');
       soundManager.setBgm('star', state.hurryUp);
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
@@ -2096,7 +2252,7 @@ export function applyPickupToHero(
       p.ammo = Math.min(p.maxAmmo, p.ammo + 2);
       state.statDeltas = state.statDeltas || {};
       state.statDeltas.ammoPickupsCollected = (state.statDeltas.ammoPickupsCollected ?? 0) + 1;
-      soundManager.playSound('coin');
+      soundManager.playSound('linkGetHeart');
       spawnScoreEffect(state, p.x, p.y - p.height, 200);
       break;
     }
@@ -2110,7 +2266,7 @@ export function applyPickupToHero(
       }
       state.statDeltas = state.statDeltas || {};
       state.statDeltas.ammoPickupsCollected = (state.statDeltas.ammoPickupsCollected ?? 0) + 1;
-      soundManager.playSound('coin');
+      soundManager.playSound('megaManGetEnergy');
       spawnScoreEffect(state, p.x, p.y - p.height, kind === 'REG_weaponEnergyBig' ? 200 : 100);
       break;
     }
@@ -2119,7 +2275,7 @@ export function applyPickupToHero(
       p.ammo = Math.min(p.maxAmmo, p.ammo + (kind === 'REG_heartBig' ? 5 : 1));
       state.statDeltas = state.statDeltas || {};
       state.statDeltas.ammoPickupsCollected = (state.statDeltas.ammoPickupsCollected ?? 0) + 1;
-      soundManager.playSound('coin');
+      soundManager.playSound(p.type === 'simon' ? 'simonGetHeart' : 'coin');
       spawnScoreEffect(state, p.x, p.y - p.height, kind === 'REG_heartBig' ? 200 : 100);
       break;
     }
@@ -2128,7 +2284,7 @@ export function applyPickupToHero(
       p.ammo = Math.min(p.maxAmmo, p.ammo + (kind === 'REG_ninjitsuAmmoBig' ? 10 : 5));
       state.statDeltas = state.statDeltas || {};
       state.statDeltas.ammoPickupsCollected = (state.statDeltas.ammoPickupsCollected ?? 0) + 1;
-      soundManager.playSound('coin');
+      soundManager.playSound('ryuGetPickup');
       spawnScoreEffect(state, p.x, p.y - p.height, kind === 'REG_ninjitsuAmmoBig' ? 200 : 100);
       break;
     }
@@ -2187,6 +2343,10 @@ export function applyPickupToHero(
         for (const upg of sourcePickup.storedUpgrades) {
           applyPickupToHero(state, upg);
         }
+      }
+      pushPendingTutorial(state, 'mushroom');
+      if (p.type === 'megaman') {
+        pushPendingTutorial(state, 'megamanPowerUp');
       }
       soundManager.playSound('powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
@@ -2297,6 +2457,7 @@ export function applyPickupToHero(
     case 'UPG_ceilingClimb':
     case 'UPG_hover': {
       addUpgrade(p, kind);
+      pushPendingTutorial(state, kind);
       soundManager.playSound(p.type === 'sophia' ? 'sophiaGetPickup' : 'powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
@@ -2304,6 +2465,7 @@ export function applyPickupToHero(
     case 'UPG_crusher':
     case 'UPG_hyper': {
       addUpgrade(p, kind === 'UPG_crusher' ? 'crusher' : 'hyper');
+      pushPendingTutorial(state, kind);
       soundManager.playSound(p.type === 'sophia' ? 'sophiaGetPickup' : 'powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
@@ -2319,6 +2481,7 @@ export function applyPickupToHero(
         unlockWeapon(p, 'missile');
         if (p.subWeapon === 'none') p.subWeapon = 'missile';
       }
+      pushPendingTutorial(state, kind);
       soundManager.playSound(p.type === 'sophia' ? 'sophiaGetPickup' : 'powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
@@ -2339,10 +2502,19 @@ export function applyPickupToHero(
         unlockWeapon(p, 'missile');
         if (p.subWeapon === 'none') p.subWeapon = 'missile';
         p.ammo = Math.min(p.maxAmmo, p.ammo + 2);
+        if (p.type === 'samus') {
+          pushPendingTutorial(state, 'samusAmmo');
+        }
       }
       state.statDeltas = state.statDeltas || {};
       state.statDeltas.ammoPickupsCollected = (state.statDeltas.ammoPickupsCollected ?? 0) + 1;
-      soundManager.playSound(p.type === 'sophia' ? 'sophiaGetPickup' : 'powerup');
+      soundManager.playSound(
+        p.type === 'sophia'
+          ? 'sophiaGetPickup'
+          : p.type === 'samus'
+            ? 'samusGetMissile'
+            : 'powerup'
+      );
       spawnScoreEffect(state, p.x, p.y - p.height, 200);
       break;
     }
@@ -2383,6 +2555,7 @@ export function applyPickupToHero(
         }
         soundManager.playSound('powerup');
         spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+        pushPendingTutorial(state, kind);
       }
       break;
     }

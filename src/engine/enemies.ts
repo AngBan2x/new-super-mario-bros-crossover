@@ -6,9 +6,22 @@
 import { CHAR_META, SCREEN_WIDTH, TILE_SIZE } from '../data/catalog';
 import { EnemyEntity, GameState, ItemDropRateOption, StatusPropertyTag } from '../types';
 import { soundManager } from '../utils/audio';
-import { spawnExplosion, spawnScoreEffect, spawnSophiaExplosion, spawnStarBurst } from './effects';
+import {
+  spawnBowserFireSpark,
+  spawnCanonSmoke,
+  spawnExplosion,
+  spawnScoreEffect,
+  spawnSophiaExplosion,
+  spawnStarBurst,
+} from './effects';
 import { getEnemyDimensions, getEnemyMaxHp, nextUid } from './levels';
-import { aabbOverlap, damagePlayer, getHeroCollisionBounds, hitBlockFromBelow, isSolidAt } from './physics';
+import {
+  aabbOverlap,
+  damagePlayer,
+  getHeroCollisionBounds,
+  hitBlockFromBelow,
+  isSolidAt,
+} from './physics';
 import { getSophiaGeometry } from './sophia';
 import { createSophiaAmmoPickup, spawnSophiaAmmoDrop } from './sophiaDrops';
 import { hasCharUpgrade } from './upgrades';
@@ -16,6 +29,58 @@ import { hasCharUpgrade } from './upgrades';
 export { createSophiaAmmoPickup, spawnSophiaAmmoDrop };
 
 const SHELL_KICK_SEQ_SCORES = [500, 800, 1000, 2000, 4000, 5000, 8000] as const;
+const STOMP_SEQ_SCORES = [100, 200, 400, 500, 800, 1000, 2000, 4000, 5000, 8000] as const;
+
+export function canHeroStomp(state: GameState): boolean {
+  const p = state.player;
+  if (state.mode === 'title') return true;
+  if (p.inWater && (p.type === 'mario' || p.type === 'luigi' || p.type === 'sophia')) {
+    return false;
+  }
+  if (state.activeCheats?.everyoneCanStomp) return true;
+  return p.type === 'mario' || p.type === 'luigi';
+}
+
+export function isEnemyStompable(state: GameState, en: EnemyEntity): boolean {
+  if (en.kind === 'cheep_slow' || en.kind === 'cheep_fast') return false;
+  if (en.kind === 'blooper' && (state.baseWaterLevel || state.areaType === 'water' || state.player.inWater)) {
+    return false;
+  }
+  if (state.activeCheats?.everyoneCanStomp) return true;
+  return !(
+    en.kind.startsWith('piranha') ||
+    en.kind === 'spiny' ||
+    en.kind === 'spiketop' ||
+    en.kind === 'crab' ||
+    en.kind === 'podoboo' ||
+    en.kind === 'fire_enemy' ||
+    en.kind === 'bowser' ||
+    en.kind === 'bowser_fake' ||
+    en.kind === 'icicle'
+  );
+}
+
+export function getEnemyStompScore(en: EnemyEntity): number {
+  if (en.winged || en.kind.startsWith('parakoopa')) return 400;
+  switch (en.kind) {
+    case 'blooper':
+    case 'hammer_bro':
+    case 'hammer_bro_chase':
+      return 1000;
+    case 'lakitu':
+      return 800;
+    case 'bullet_bill':
+    case 'cheep_flying':
+    case 'cheep_slow':
+    case 'cheep_fast':
+      return 200;
+    case 'bowser':
+    case 'bowser_fake':
+      return 5000;
+    default:
+      return 100;
+  }
+}
 
 const DROP_OFFSET: Record<ItemDropRateOption, number> = {
   very_low: -0.08,
@@ -121,23 +186,65 @@ export function damageEnemy(
     !properties.includes('explosive') &&
     !properties.includes('star')
   ) {
-    soundManager.playSound('bump');
+    const pt = state.player.type;
+    soundManager.playSound(
+      pt === 'megaman' || pt === 'bass'
+        ? 'megaManDeflect'
+        : pt === 'samus'
+          ? 'samusBulletProof'
+          : pt === 'link'
+            ? 'linkHitArmor'
+            : pt === 'ryu'
+              ? 'ryuAttackArmor'
+              : 'bump'
+    );
     return;
   }
 
-  if (enemy.kind === 'crab' && enemy.hp > 400 && dmg < 999999 && !properties.includes('star')) {
-    enemy.hp = Math.min(400, Math.max(1, enemy.hp - dmg));
+  const getHitCue = () => {
+    if (source === 'sophia') return 'sophiaHitEnemy' as const;
+    switch (state.player.type) {
+      case 'link':
+        return 'linkHitEnemy' as const;
+      case 'samus':
+        return 'samusHitEnemy' as const;
+      case 'simon':
+        return 'simonHitEnemy' as const;
+      case 'ryu':
+        return 'ryuDamageEnemy' as const;
+      case 'bill':
+        return 'billShotHit' as const;
+      default:
+        return 'enemyHit' as const;
+    }
+  };
+
+  // Crab.as:48-61: MarioFireBall caps drop to 400 HP instead of 1-shotting so Crab turns angry
+  if (enemy.kind === 'crab' && !enemy.angry && dmg < 999999 && !properties.includes('star')) {
+    if (properties.includes('mario_fireball')) {
+      enemy.hp = 400;
+    } else {
+      enemy.hp -= dmg;
+    }
     enemy.hitFlashTimer = 0.14;
-    const speed = 65 * 1.66 * getEnemySpeedFactor(state);
-    enemy.facing = state.player.x < enemy.x ? -1 : 1;
-    enemy.vx = enemy.facing * speed;
-    soundManager.playSound(source === 'sophia' ? 'sophiaHitEnemy' : 'enemyHit');
-    return;
+    if (enemy.hp > 0 && enemy.hp <= 400) {
+      enemy.angry = true;
+      enemy.hp = 400;
+      const speed = 65 * 1.66 * getEnemySpeedFactor(state);
+      enemy.facing = state.player.x < enemy.x ? -1 : 1;
+      enemy.vx = enemy.facing * speed;
+      soundManager.playSound(getHitCue());
+      return;
+    }
+    if (enemy.hp > 0) {
+      soundManager.playSound(getHitCue());
+      return;
+    }
   }
 
   enemy.hp -= dmg;
   enemy.hitFlashTimer = 0.14;
-  soundManager.playSound(source === 'sophia' ? 'sophiaHitEnemy' : 'enemyHit');
+  soundManager.playSound(getHitCue());
 
   if (enemy.hp <= 0) {
     enemy.state = 'dead';
@@ -165,7 +272,19 @@ export function damageEnemy(
       }
       return;
     }
-    soundManager.playSound(enemy.kind === 'bowser' || enemy.kind === 'bowser_fake' ? 'bowserFall' : 'kick');
+    const killCue =
+      enemy.kind === 'bowser' || enemy.kind === 'bowser_fake'
+        ? ('bowserFall' as const)
+        : state.player.type === 'link'
+          ? ('linkKillEnemy' as const)
+          : state.player.type === 'simon'
+            ? ('simonKillEnemy' as const)
+            : state.player.type === 'ryu'
+              ? ('ryuKillEnemy' as const)
+              : state.player.type === 'bill'
+                ? ('billEnemyExplode' as const)
+                : ('kick' as const);
+    soundManager.playSound(killCue);
     if (!suppressScore) {
       spawnScoreEffect(state, enemy.x, enemy.y - enemy.height, enemy.scoreValue);
     }
@@ -185,6 +304,7 @@ export function damageEnemy(
 
 export function updateEnemiesAndHazards(state: GameState, dt: number): void {
   const p = state.player;
+  p.stompedEnemyThisCycle = false;
   const frozenAll = state.stopwatchTimer > 0;
   const speedMult = getEnemySpeedFactor(state);
   if (state.stopwatchTimer > 0) {
@@ -267,51 +387,103 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
     }
   }
 
-  // Spawner Zones (Bullet Bill blasters & Lakitu/Cheep/BowserFire zones)
+  // Spawner Zones (Canon.as BulletBill blasters & Lakitu/Cheep/BowserFire zones)
   if (!frozenAll) {
+    const activeCanonSpawns = state.enemies.filter(
+      (en) =>
+        en.state !== 'dead' &&
+        en.state !== 'squished' &&
+        (en.kind === 'bullet_bill' || en.hammerBroFlying)
+    ).length;
+    let canonCount = activeCanonSpawns;
     for (let r = 0; r < state.rows; r++) {
       for (let c = 0; c < state.cols; c++) {
         const tile = state.tiles[r][c];
         if (tile.token === 'groundBillBlasterTop') {
           const tx = c * TILE_SIZE + 16;
           const ty = r * TILE_SIZE + 28;
-          if (Math.abs(tx - p.x) > 48 && Math.abs(tx - p.x) < 360) {
-            if (tile.blasterCooldown === undefined) tile.blasterCooldown = 2.6 + Math.random();
-            tile.blasterCooldown -= dt;
-            if (tile.blasterCooldown <= 0) {
-              tile.blasterCooldown = 3.2;
-              const dir = p.x < tx ? -1 : 1;
-              const bbDim = getEnemyDimensions('bullet_bill');
-              const bbHp = getEnemyMaxHp('bullet_bill');
+          if (tile.blasterCooldown === undefined) tile.blasterCooldown = 1.0 + Math.random() * 2.5;
+          if (tx < state.cameraX - 64 || tx > state.cameraX + SCREEN_WIDTH + 64) continue;
+          tile.blasterCooldown -= dt;
+          if (tile.blasterCooldown <= 0) {
+            tile.blasterCooldown = 1.0 + Math.random() * 2.5;
+            if (canonCount < 2 && Math.abs(p.x - tx) > TILE_SIZE * 2) {
+              const dir = (p.x >= tx ? 1 : -1) as -1 | 1;
+              canonCount += 1;
               soundManager.playSound('bulletCannon');
-              state.enemies.push({
-                id: nextUid('bb'),
-                kind: 'bullet_bill',
-                x: tx + dir * 20,
-                y: ty,
-                vx: dir * 170 * speedMult,
-                vy: 0,
-                width: bbDim.width,
-                height: bbDim.height,
-                facing: dir,
-                hp: bbHp,
-                maxHp: bbHp,
-                state: 'active',
-                stateTimer: 0,
-                frozenTimer: 0,
-                hitFlashTimer: 0,
-                animTimer: 0,
-                baseX: tx,
-                baseY: ty,
-                winged: false,
-                gravityAffected: false,
-                shellSpeed: 0,
-                shootTimer: 0,
-                jumpTimer: 0,
-                armored: false,
-                fireImmune: true,
-                scoreValue: 200,
-              });
+              spawnCanonSmoke(
+                state,
+                dir > 0 ? c * TILE_SIZE + TILE_SIZE * 1.3 : c * TILE_SIZE - TILE_SIZE * 0.3,
+                r * TILE_SIZE + TILE_SIZE * 0.5
+              );
+              if (state.activeCheats?.allHammerBros) {
+                const hbDim = getEnemyDimensions('hammer_bro');
+                const hbHp = getEnemyMaxHp('hammer_bro');
+                state.enemies.push({
+                  id: nextUid('hbcanon'),
+                  kind: 'hammer_bro',
+                  x: dir > 0 ? c * TILE_SIZE + TILE_SIZE + hbDim.width / 2 : c * TILE_SIZE - hbDim.width / 2,
+                  y: r * TILE_SIZE + TILE_SIZE - 2,
+                  vx: dir * 170 * speedMult,
+                  vy: 0,
+                  width: hbDim.width,
+                  height: hbDim.height,
+                  facing: dir,
+                  hp: hbHp,
+                  maxHp: hbHp,
+                  state: 'active',
+                  stateTimer: 0,
+                  frozenTimer: 0,
+                  hitFlashTimer: 0,
+                  animTimer: 0,
+                  baseX: tx,
+                  baseY: ty,
+                  winged: false,
+                  gravityAffected: true,
+                  gravity: 1250,
+                  shellSpeed: 0,
+                  shootTimer: 0.3 + Math.random() * 0.9,
+                  jumpTimer: 1.0,
+                  hammerBroFlying: true,
+                  hammerBroWalkLeft: tx - TILE_SIZE * 0.5,
+                  hammerBroWalkRight: tx + TILE_SIZE * 0.5,
+                  hammerBroWindupTimer: 0,
+                  armored: false,
+                  fireImmune: false,
+                  scoreValue: 1000,
+                });
+              } else {
+                const bbDim = getEnemyDimensions('bullet_bill');
+                const bbHp = getEnemyMaxHp('bullet_bill');
+                state.enemies.push({
+                  id: nextUid('bb'),
+                  kind: 'bullet_bill',
+                  x: tx + dir * 20,
+                  y: ty,
+                  vx: dir * 170 * speedMult,
+                  vy: 0,
+                  width: bbDim.width,
+                  height: bbDim.height,
+                  facing: dir,
+                  hp: bbHp,
+                  maxHp: bbHp,
+                  state: 'active',
+                  stateTimer: 0,
+                  frozenTimer: 0,
+                  hitFlashTimer: 0,
+                  animTimer: 0,
+                  baseX: tx,
+                  baseY: ty,
+                  winged: false,
+                  gravityAffected: false,
+                  shellSpeed: 0,
+                  shootTimer: 0,
+                  jumpTimer: 0,
+                  armored: false,
+                  fireImmune: true,
+                  scoreValue: 200,
+                });
+              }
             }
           }
         }
@@ -478,6 +650,9 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
   }
 
   // Enemies Loop
+  const cycleBounds = getHeroCollisionBounds(p);
+  const cycleVy = p.vy;
+  let cycleSnapTopY: number | undefined;
   for (let i = state.enemies.length - 1; i >= 0; i--) {
     const en = state.enemies[i];
     if (en.hitFlashTimer > 0) en.hitFlashTimer = Math.max(0, en.hitFlashTimer - dt);
@@ -606,9 +781,15 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
       }
     }
 
-    // Player vs Enemy Collision
-    if (!p.dead && !p.goalState && !p.pipeState) {
-      const bounds = getHeroCollisionBounds(p);
+    // Player vs Enemy Collision (PiranhaGreen.as:123 & HammerBro.as:86 flying ignore player while hidden/emerging)
+    if (
+      !p.dead &&
+      !p.goalState &&
+      !p.pipeState &&
+      !(en.kind.startsWith('piranha') && (en.piranhaState === 'below' || (en.piranhaOffset ?? 0) < 4)) &&
+      !en.hammerBroFlying
+    ) {
+      const bounds = cycleBounds;
       if (
         aabbOverlap(
           bounds.left,
@@ -635,7 +816,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
         // Frozen enemies act safely as solid platforms
         const floorOriented = p.type !== 'sophia' || getSophiaGeometry(p).orientation === 'floor';
         if (en.state === 'frozen') {
-          if (floorOriented && p.vy >= 0 && bounds.bottom <= en.y - en.height + 16) {
+          if (floorOriented && cycleVy >= 0 && bounds.bottom <= en.y - en.height + 16) {
             p.y = en.y - en.height;
             p.vy = 0;
             p.onGround = true;
@@ -662,38 +843,111 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
           continue;
         }
 
-        // Stomp check with AS3 STOMP_PADDING = 15
-        const playerFalling = p.vy >= 0 && floorOriented;
-        const prevBottom = bounds.bottom - p.vy * dt;
+        // Contact-attack & stomp check with AS3 STOMP_PADDING = 15
+        const playerFalling = cycleVy >= 0 && floorOriented;
+        const prevBottom = bounds.bottom - cycleVy * dt;
+        const prevTop = bounds.top - cycleVy * dt;
         const enemyTop = en.y - en.height;
         const playerAbove = prevBottom <= enemyTop + Math.max(15, en.height * 0.45);
-        const stompImmune =
-          !state.activeCheats?.everyoneCanStomp &&
-          (en.kind.startsWith('piranha') ||
-            en.kind === 'spiny' ||
-            en.kind === 'spiketop' ||
-            en.kind === 'crab' ||
-            en.kind === 'podoboo' ||
-            en.kind === 'fire_enemy' ||
-            en.kind === 'bowser' ||
-            en.kind === 'bowser_fake' ||
-            en.kind === 'icicle');
+        const playerBelow = prevTop >= en.y - Math.max(15, en.height * 0.45);
+
+        // Link.as:1085-1120 downward/upward thrust contact attack
+        const linkDownThrust =
+          p.type === 'link' &&
+          playerAbove &&
+          !p.onGround &&
+          !p.climbingVine &&
+          (p.linkThrust === 'down' || (p.attackTimer > 0 && p.aimY > 0));
+        const linkUpThrust =
+          p.type === 'link' &&
+          playerBelow &&
+          !p.onGround &&
+          !p.climbingVine &&
+          (p.linkThrust === 'up' || (p.attackTimer > 0 && p.aimY < 0));
+
+        if (linkDownThrust || linkUpThrust) {
+          const isZelda = p.skinNum === 7 || p.skinNum === 15 || p.skinNum === 17;
+          const baseSwordDmg = hasCharUpgrade(p, 'UPG_magicSword')
+            ? isZelda ? 350 : 400
+            : p.powerTier >= 1
+              ? isZelda ? 225 : 275
+              : isZelda ? 150 : 200;
+          damageEnemy(state, en, baseSwordDmg, ['pierce_armor'], p.x);
+          if (linkDownThrust) {
+            p.vy = -(CHAR_META.link.bouncePower ?? 325);
+            cycleSnapTopY = cycleSnapTopY === undefined ? enemyTop : Math.min(cycleSnapTopY, enemyTop);
+            p.onGround = false;
+          } else if (p.vy < 0) {
+            p.vy = 0;
+          }
+          continue;
+        }
+
+        // Samus.as:554 Screw Attack contact kill (excludes Bowser)
+        if (
+          p.type === 'samus' &&
+          !p.morphBall &&
+          !p.onGround &&
+          hasCharUpgrade(p, 'UPG_screwAttack') &&
+          p.jumpSpinTimer > 0 &&
+          en.kind !== 'bowser' &&
+          en.kind !== 'bowser_fake'
+        ) {
+          damageEnemy(state, en, 999999, ['pierce_armor', 'pierce_always'], p.x);
+          continue;
+        }
+
+        // MegaManBase.as:1685 Charge Kick active attackSlide
+        if ((p.type === 'megaman' || p.type === 'bass') && p.attackSlide && p.slideTimer > 0) {
+          damageEnemy(state, en, 350, ['pierce_armor'], p.x);
+          continue;
+        }
+
+        // Ryu.as:704 Jump Slash contact attack
+        if (p.type === 'ryu' && p.jumpSlashActive && !p.onGround) {
+          damageEnemy(state, en, 800, ['pierce_armor'], p.x);
+          continue;
+        }
 
         if (playerFalling && playerAbove) {
-          if (stompImmune) {
-            if (p.type === 'link' && p.attackTimer > 0) {
-              p.vy = -(CHAR_META[p.type].bouncePower ?? 325);
-            } else {
-              damagePlayer(state, en.x);
-            }
+          if (!canHeroStomp(state) || !isEnemyStompable(state, en)) {
+            damagePlayer(state, en.x);
           } else {
-            p.vy = -430;
+            p.vy = -(CHAR_META[p.type].bouncePower ?? 430);
+            cycleSnapTopY = cycleSnapTopY === undefined ? enemyTop : Math.min(cycleSnapTopY, enemyTop);
             p.onGround = false;
-            p.stompCombo += 1;
-            state.statDeltas = state.statDeltas || {};
-            state.statDeltas.enemiesStomped = (state.statDeltas.enemiesStomped ?? 0) + 1;
-            const comboPts = Math.min(8000, 100 * Math.pow(2, p.stompCombo - 1));
+
+            const isBulletBill = en.kind === 'bullet_bill';
+            const doubleStomp = Boolean(
+              p.stompedEnemyThisCycle && (en.kind === 'goomba' || en.kind === 'beetle')
+            );
+            if (!isBulletBill) {
+              p.stompCombo += 1;
+              p.stompedEnemyThisCycle = true;
+            }
+            if (state.mode !== 'title') {
+              state.statDeltas = state.statDeltas || {};
+              state.statDeltas.enemiesStomped = (state.statDeltas.enemiesStomped ?? 0) + 1;
+            }
+
             soundManager.playSound('stomp');
+            const seqIdx = p.stompCombo - 1;
+            const isMaxOneUp = !isBulletBill && p.stompCombo >= STOMP_SEQ_SCORES.length + 1;
+            if (isMaxOneUp) {
+              state.lives += 1;
+              soundManager.playSound('1up');
+              spawnScoreEffect(state, en.x, en.y - en.height, 0, '1UP');
+            } else {
+              const seqPts =
+                p.stompCombo > 0 && seqIdx < STOMP_SEQ_SCORES.length
+                  ? STOMP_SEQ_SCORES[seqIdx]
+                  : -1;
+              let stompPts = Math.max(seqPts, getEnemyStompScore(en));
+              if (doubleStomp && 400 > stompPts) {
+                stompPts = 400;
+              }
+              spawnScoreEffect(state, en.x, en.y - en.height, stompPts);
+            }
 
             if (en.winged) {
               en.winged = false;
@@ -703,13 +957,11 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
               en.height = dim.height;
               en.gravityAffected = true;
               en.vx = en.facing * 65 * speedMult;
-              spawnScoreEffect(state, en.x, en.y - en.height, comboPts);
             } else if (en.kind === 'goomba' || en.kind === 'fly' || en.kind === 'barrel') {
               en.state = 'squished';
               en.stateTimer = 0.35;
               en.vx = 0;
               recordEnemyDefeatedStats(state, en);
-              spawnScoreEffect(state, en.x, en.y - en.height, comboPts);
             } else if (
               en.kind === 'koopa_green' ||
               en.kind === 'koopa_red' ||
@@ -723,12 +975,12 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
               en.shellStage = 1;
               en.noHitShellTimer = 0;
               en.shellCombo = 0;
-              spawnScoreEffect(state, en.x, en.y - en.height, comboPts);
             } else if (en.kind === 'crab' && en.hp > 400) {
-              // everyoneCanStomp hitting Crab's shell turns it angry first
-              damageEnemy(state, en, 200, ['pierce_armor'], p.x);
+              damageEnemy(state, en, 200, ['pierce_armor'], p.x, 'other', true);
+            } else if (en.kind === 'bowser' || en.kind === 'bowser_fake') {
+              damageEnemy(state, en, 1000, ['pierce_armor'], p.x, 'other', true);
             } else {
-              damageEnemy(state, en, en.hp, ['pierce_armor'], p.x);
+              damageEnemy(state, en, en.hp, ['pierce_armor'], p.x, 'other', true);
             }
           }
         } else {
@@ -737,76 +989,8 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
       }
     }
   }
-}
-
-function updateSpikeTopCrawl(state: GameState, en: EnemyEntity, dt: number, speedMult: number): void {
-  const speed = 55 * speedMult;
-  const dir = en.crawlDir ?? 0;
-
-  if (en.gravityAffected && en.vy !== 0) {
-    en.vy = Math.min(620, en.vy + 1180 * dt);
-    en.y += en.vy * dt;
-    const footRow = Math.floor(en.y / TILE_SIZE);
-    const col = Math.floor(en.x / TILE_SIZE);
-    if (en.vy >= 0 && isSolidAt(state, col, footRow)) {
-      en.y = footRow * TILE_SIZE;
-      en.vy = 0;
-      en.crawlDir = 0;
-      en.gravityAffected = false;
-    }
-    return;
-  }
-
-  // Floor (0), RightWall (1), Ceiling (2), LeftWall (3)
-  if (dir === 0) {
-    en.x += en.facing * speed * dt;
-    const aheadCol = Math.floor((en.x + en.facing * (en.width / 2 + 2)) / TILE_SIZE);
-    const bodyRow = Math.floor((en.y - en.height / 2) / TILE_SIZE);
-    const floorRow = Math.floor((en.y + 3) / TILE_SIZE);
-    const centerCol = Math.floor(en.x / TILE_SIZE);
-    if (isSolidAt(state, aheadCol, bodyRow)) {
-      en.x = en.facing > 0 ? aheadCol * TILE_SIZE - en.width / 2 : (aheadCol + 1) * TILE_SIZE + en.width / 2;
-      en.crawlDir = en.facing > 0 ? 1 : 3;
-    } else if (!isSolidAt(state, centerCol, floorRow) && !isSolidAt(state, aheadCol, floorRow)) {
-      // Check if completely unsupported (airborne drop) vs ledge wrap
-      const backCol = Math.floor((en.x - en.facing * (en.width / 2)) / TILE_SIZE);
-      if (isSolidAt(state, backCol, floorRow)) {
-        en.crawlDir = en.facing > 0 ? 3 : 1;
-        en.y += 4;
-      } else {
-        en.gravityAffected = true;
-        en.vy = 40;
-      }
-    }
-  } else if (dir === 1) {
-    // Climbing up/down wall to the right
-    en.y -= en.facing * speed * dt;
-    const rightCol = Math.floor((en.x + en.width / 2 + 4) / TILE_SIZE);
-    const midRow = Math.floor((en.y - en.height / 2) / TILE_SIZE);
-    if (!isSolidAt(state, rightCol, midRow)) {
-      en.crawlDir = en.facing > 0 ? 2 : 0;
-      en.x += 4;
-    } else if (isSolidAt(state, Math.floor(en.x / TILE_SIZE), Math.floor((en.y - en.height) / TILE_SIZE))) {
-      en.crawlDir = 2;
-    }
-  } else if (dir === 2) {
-    // Crawling along ceiling
-    en.x -= en.facing * speed * dt;
-    const ceilRow = Math.floor((en.y - en.height - 4) / TILE_SIZE);
-    const centerCol = Math.floor(en.x / TILE_SIZE);
-    if (!isSolidAt(state, centerCol, ceilRow)) {
-      en.crawlDir = en.facing > 0 ? 3 : 1;
-      en.y += 4;
-    }
-  } else if (dir === 3) {
-    // Climbing up/down wall to the left
-    en.y += en.facing * speed * dt;
-    const leftCol = Math.floor((en.x - en.width / 2 - 4) / TILE_SIZE);
-    const midRow = Math.floor((en.y - en.height / 2) / TILE_SIZE);
-    if (!isSolidAt(state, leftCol, midRow)) {
-      en.crawlDir = 0;
-      en.x -= 4;
-    }
+  if (cycleSnapTopY !== undefined && p.y > cycleSnapTopY) {
+    p.y = cycleSnapTopY;
   }
 }
 
@@ -815,25 +999,53 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number, speedMult:
 
   if (en.kind.startsWith('piranha')) {
     const isRed = en.kind === 'piranha_red' || en.kind === 'piranha_red_down';
-    const cycleDur = isRed ? 2.7 : 3.2;
-    const cycle = en.animTimer % cycleDur;
-    const safeDist = isRed ? TILE_SIZE * 1.4 : TILE_SIZE * 1.8;
-    const nearPipe = Math.abs(p.x - en.x) < safeDist;
-    const riseEnd = isRed ? 1.0 : 1.2;
-    const holdEnd = isRed ? 1.9 : 2.2;
-    const hideEnd = isRed ? 2.55 : 3.0;
-    const offset =
-      cycle < riseEnd
-        ? (cycle / riseEnd) * 32
-        : cycle < holdEnd
-        ? 32
-        : cycle < hideEnd
-        ? ((hideEnd - cycle) / (hideEnd - holdEnd)) * 32
-        : 0;
-    if (nearPipe && offset < 4) {
-      en.animTimer -= dt;
+    const upsideDown = Boolean(en.upsideDown);
+    const PIR_HEIGHT = 46;
+    const Y_SPEED = 75;
+    let offset = en.piranhaOffset ?? 0;
+    let pState = en.piranhaState ?? 'below';
+
+    if (pState === 'below') {
+      en.shootTimer = Math.max(0, en.shootTimer - dt);
+      if (en.shootTimer <= 0) {
+        const stopRiseDist = isRed ? TILE_SIZE * 1.4 : TILE_SIZE * 2;
+        const stopRiseY = upsideDown ? en.baseY + TILE_SIZE * 10 : en.baseY - TILE_SIZE * 12;
+        const nearHoriz = Math.abs(p.x - en.x) < stopRiseDist;
+        const inVertBand = upsideDown ? p.y < stopRiseY : p.y > stopRiseY;
+        const onTopOfPipe =
+          !upsideDown &&
+          p.x + p.width / 2 > en.x - TILE_SIZE &&
+          p.x - p.width / 2 < en.x + TILE_SIZE &&
+          p.y <= en.baseY;
+        if (!(nearHoriz && inVertBand) && !onTopOfPipe) {
+          pState = 'rise';
+          en.facing = (p.x >= en.x ? 1 : -1) as -1 | 1;
+        }
+      }
+    } else if (pState === 'rise') {
+      offset += Y_SPEED * dt;
+      if (offset >= PIR_HEIGHT) {
+        offset = PIR_HEIGHT;
+        pState = 'above';
+        en.shootTimer = 1.0;
+      }
+    } else if (pState === 'above') {
+      en.shootTimer -= dt;
+      if (en.shootTimer <= 0) {
+        pState = 'lower';
+      }
+    } else if (pState === 'lower') {
+      offset -= Y_SPEED * dt;
+      if (offset <= 0) {
+        offset = 0;
+        pState = 'below';
+        en.shootTimer = 1.0;
+      }
     }
-    en.y = en.upsideDown ? en.baseY + offset : en.baseY - offset;
+
+    en.piranhaState = pState;
+    en.piranhaOffset = offset;
+    en.y = upsideDown ? en.baseY + offset : en.baseY + (PIR_HEIGHT - offset);
     return;
   }
 
@@ -863,31 +1075,35 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number, speedMult:
     return;
   }
 
-  if (en.kind === 'spiketop') {
-    updateSpikeTopCrawl(state, en, dt, speedMult);
-    return;
-  }
-
   if (en.kind === 'fly') {
-    en.jumpTimer -= dt;
-    const onFloor = en.vy === 0 && isSolidAt(state, Math.floor(en.x / TILE_SIZE), Math.floor((en.y + 2) / TILE_SIZE));
+    const onFloor =
+      en.vy === 0 &&
+      isSolidAt(state, Math.floor(en.x / TILE_SIZE), Math.floor((en.y + 2) / TILE_SIZE));
     if (onFloor) {
-      en.vx *= Math.pow(0.1, dt); // Fly.as FRICTION_X = 0.1
+      en.vx = 0;
+      en.jumpTimer -= dt;
       if (en.jumpTimer <= 0) {
-        en.jumpTimer = 0.65 + Math.random() * 0.4;
-        en.facing = p.x < en.x ? -1 : 1;
-        en.vx = en.facing * 65 * 1.25 * speedMult; // WALK_SPEED_MULTIPLIER = 1.25
-        en.vy = -240; // VERTICAL_JUMP_POWER = 240
+        en.jumpTimer = 0.15;
+        en.facing = (p.x >= en.x ? 1 : -1) as -1 | 1;
+        en.vx = en.facing * 65 * 1.25 * speedMult; // Fly.as WALK_SPEED_MULTIPLIER = 1.25
+        en.vy = -240; // Fly.as VERTICAL_JUMP_POWER = 240
+        en.baseY = en.y;
       }
-    }
-    en.x += en.vx * dt;
-    en.vy = Math.min(500, en.vy + 560 * dt); // Fly.as GRAVITY = 560
-    en.y += en.vy * dt;
-    const footRow = Math.floor(en.y / TILE_SIZE);
-    const col = Math.floor(en.x / TILE_SIZE);
-    if (en.vy >= 0 && isSolidAt(state, col, footRow)) {
-      en.y = footRow * TILE_SIZE;
-      en.vy = 0;
+    } else {
+      if (en.y > en.baseY) {
+        en.vx *= Math.pow(0.1, dt); // Fly.as FRICTION_X = 0.1
+      }
+      en.x += en.vx * dt;
+      en.vy = Math.min(500, en.vy + 560 * dt); // Fly.as GRAVITY = 560
+      en.y += en.vy * dt;
+      const footRow = Math.floor(en.y / TILE_SIZE);
+      const col = Math.floor(en.x / TILE_SIZE);
+      if (en.vy >= 0 && isSolidAt(state, col, footRow)) {
+        en.y = footRow * TILE_SIZE;
+        en.vy = 0;
+        en.vx = 0;
+        en.jumpTimer = 0.15;
+      }
     }
     return;
   }
@@ -895,30 +1111,45 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number, speedMult:
   if (en.kind === 'fire_enemy') {
     en.shootTimer -= dt;
     if (en.shootTimer <= 0) {
-      en.shootTimer = 2.4 + Math.random() * 1.4;
-      en.facing = p.x < en.x ? -1 : 1;
-      en.vx = en.facing * 65 * speedMult;
+      en.shootTimer = 0.25; // FireEnemy.as changeDirectionTimer = 250ms
+      const r = Math.random();
+      if (r < 0.33) {
+        en.vx = -65 * speedMult;
+        en.facing = -1;
+      } else if (r < 0.66) {
+        en.vx = 65 * speedMult;
+        en.facing = 1;
+      } else {
+        en.vx = 0;
+      }
     }
     en.x += en.vx * dt;
-    const dirSign = Math.sign(en.vx) || en.facing;
-    const wallCol = Math.floor((en.x + dirSign * (en.width / 2 + 2)) / TILE_SIZE);
-    const midRow = Math.floor((en.y - en.height / 2) / TILE_SIZE);
-    if (isSolidAt(state, wallCol, midRow)) {
-      en.vx = -en.vx;
-      en.facing = (en.vx >= 0 ? 1 : -1) as -1 | 1;
+    if (en.vx !== 0) {
+      const dirSign = Math.sign(en.vx);
+      const wallCol = Math.floor((en.x + dirSign * (en.width / 2 + 2)) / TILE_SIZE);
+      const midRow = Math.floor((en.y - en.height / 2) / TILE_SIZE);
+      if (isSolidAt(state, wallCol, midRow)) {
+        en.vx = -en.vx;
+        en.facing = (en.vx >= 0 ? 1 : -1) as -1 | 1;
+      }
     }
-    en.vy = Math.min(600, en.vy + 1100 * dt);
+    en.vy = Math.min(620, en.vy + (en.gravity ?? 1180) * dt);
     en.y += en.vy * dt;
     const footRow = Math.floor(en.y / TILE_SIZE);
     if (en.vy >= 0 && isSolidAt(state, Math.floor(en.x / TILE_SIZE), footRow)) {
       en.y = footRow * TILE_SIZE;
       en.vy = 0;
+      en.gravity = undefined;
     }
     return;
   }
 
   if (en.kind === 'crab') {
-    const angryMult = en.hp <= 400 ? 1.66 : 1; // Crab.as ANGRY_SPEED_MULTIPLIER = 1.66
+    const isAngry = Boolean(en.angry || en.hp <= 400);
+    if (isAngry && !en.angry) {
+      en.angry = true;
+    }
+    const angryMult = isAngry ? 1.66 : 1; // Crab.as ANGRY_SPEED_MULTIPLIER = 1.66
     const targetSpeed = 65 * angryMult * speedMult;
     if (en.vx === 0) en.vx = en.facing * targetSpeed;
     en.vx = Math.sign(en.vx) * targetSpeed;
@@ -937,16 +1168,22 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number, speedMult:
   }
 
   if (en.kind === 'blooper') {
+    const MAX_BOTTOM_Y = 480 - TILE_SIZE * 3.5; // 368px per Bloopa.as:28
+    const MIN_TOP_Y = state.cameraY + TILE_SIZE * 4; // 128px per Bloopa.as:112
     en.shootTimer -= dt;
-    if (en.shootTimer <= 0) {
-      en.shootTimer = 1.1;
-      en.vy = -170;
-      en.vx = p.x < en.x ? -95 * speedMult : 95 * speedMult;
+    if (en.shootTimer <= 0 && (p.y < en.y || en.y > MAX_BOTTOM_Y)) {
+      en.shootTimer = 0.85;
+      en.vy = -175;
+      en.facing = p.x < en.x ? -1 : 1;
+      en.vx = en.facing * 95 * speedMult;
+    } else if (en.vy >= 0) {
+      en.vy = Math.min(80, en.vy + 220 * dt);
+    } else {
+      en.vy = Math.min(80, en.vy + 260 * dt);
     }
-    en.vy = Math.min(110, en.vy + 220 * dt);
     en.x += en.vx * dt;
-    en.y += en.vy * dt;
-    en.vx *= 0.96;
+    en.y = Math.max(MIN_TOP_Y, Math.min(MAX_BOTTOM_Y + 24, en.y + en.vy * dt));
+    en.vx *= Math.pow(0.15, dt);
     return;
   }
 
@@ -1043,18 +1280,166 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number, speedMult:
   }
 
   if (en.kind === 'bowser' || en.kind === 'bowser_fake') {
-    en.facing = p.x < en.x ? -1 : 1;
-    const isFake = en.kind === 'bowser_fake';
-    const patrolRange = isFake ? TILE_SIZE * 5 : 96;
-    const poorFactor = en.poorBowserFighter ? 0.65 : 1;
-    en.x += Math.sin(en.animTimer * 1.3 * poorFactor) * 48 * poorFactor * dt;
-    en.x = Math.max(en.baseX - patrolRange, Math.min(en.baseX + patrolRange * 0.7, en.x));
-
-    en.jumpTimer -= dt;
-    if (en.jumpTimer <= 0) {
-      en.jumpTimer = (en.poorBowserFighter ? 3.2 : 2.2) + Math.random();
-      if (en.vy === 0) en.vy = -340;
+    if (state.axe?.triggered) {
+      en.vx = 0;
+      en.vy = 0;
+      en.bowserFallingBridge = true;
+      return;
     }
+    if (
+      en.kind === 'bowser' &&
+      en.state !== 'dead' &&
+      state.mode === 'playing' &&
+      !p.dead &&
+      !p.goalState &&
+      en.x + en.width / 2 >= state.cameraX &&
+      en.x - en.width / 2 <= state.cameraX + SCREEN_WIDTH
+    ) {
+      const isFinalWorld = state.levelId.startsWith('8-') || state.levelId.startsWith('13-');
+      const bossTrack: 'BOSS' | 'FINAL_BOSS' = isFinalWorld ? 'FINAL_BOSS' : 'BOSS';
+      state.bossBgmTrack = bossTrack;
+      if (
+        p.starTimer <= 0 &&
+        soundManager.getBgmTrack() !== bossTrack &&
+        soundManager.getBgmTrack() !== 'TIME_UP_WARNING'
+      ) {
+        soundManager.setBgm(bossTrack, state.hurryUp);
+      }
+    }
+
+    const poorFactor = en.poorBowserFighter ? 0.65 : 1;
+    const onFloor =
+      en.vy === 0 &&
+      isSolidAt(state, Math.floor(en.x / TILE_SIZE), Math.floor((en.y + 2) / TILE_SIZE));
+    const isChasing = onFloor && p.x > en.x;
+
+    if ((en.bowserAfterFireTimer ?? 0) > 0) {
+      en.bowserAfterFireTimer = Math.max(0, (en.bowserAfterFireTimer ?? 0) - dt);
+    }
+
+    if (isChasing) {
+      en.facing = 1;
+      en.vx = 62 * poorFactor; // Bowser.as RUN_SPEED = 62
+      en.bowserPrepareTimer = 0;
+    } else {
+      en.facing = -1;
+      if (en.bowserPrepareTimer && en.bowserPrepareTimer > 0) {
+        en.vx = 0;
+      } else {
+        if (en.vx === 0) en.vx = -30 * poorFactor;
+        const maxWalk = 30 * poorFactor;
+        en.vx = Math.max(-maxWalk, Math.min(maxWalk, en.vx));
+      }
+    }
+
+    // Bowser.as fireball loop (FB_TMR 1.5..3.5s, FB_DEL_TMR 450ms windup, MAX_FIREBALLS_ON_SCREEN = 2)
+    const shootsFire = en.bowserType !== 'Hammer';
+    if (!isChasing && shootsFire) {
+      if ((en.bowserPrepareTimer ?? 0) > 0) {
+        en.bowserPrepareTimer = (en.bowserPrepareTimer ?? 0) - dt;
+        if (en.bowserPrepareTimer <= 0) {
+          en.bowserPrepareTimer = 0;
+          const activeFires = state.projectiles.filter(
+            (pr) => pr.owner === 'enemy' && pr.kind === 'bowser_fire'
+          ).length;
+          if (activeFires < 2) {
+            soundManager.playSound('bowserFire');
+            const fireX = en.x + en.facing * 24;
+            const fireY = en.y - 36;
+            spawnBowserFireSpark(state, fireX, fireY, en.kind === 'bowser_fake');
+            state.projectiles.push({
+              id: nextUid('bf'),
+              owner: 'enemy',
+              kind: 'bowser_fire',
+              x: fireX,
+              y: fireY,
+              vx: en.facing * 210,
+              vy: 0,
+              width: 32,
+              height: 16,
+              damage: 1,
+              facing: en.facing,
+              age: 0,
+              maxAge: 3.2,
+              bounces: 0,
+              gravityScale: 0,
+              properties: ['fire'],
+            });
+          }
+          en.bowserAfterFireTimer = 0.3;
+          en.vx = (Math.random() < 0.4 ? -30 : 30) * poorFactor;
+        }
+      } else {
+        const activeFires = state.projectiles.filter(
+          (pr) => pr.owner === 'enemy' && pr.kind === 'bowser_fire'
+        ).length;
+        if (activeFires < 2) {
+          en.shootTimer -= dt;
+          if (en.shootTimer <= 0 || en.bowserFirstFire) {
+            en.bowserFirstFire = false;
+            en.shootTimer = (1.5 + Math.random() * 2.0) * (en.poorBowserFighter ? 1.4 : 1);
+            en.bowserPrepareTimer = 0.45;
+            en.vx = 0;
+          }
+        }
+      }
+    }
+
+    // Bowser.as hammer loop (0.04..0.20s, MAX_HAMMERS_ON_SCREEN = 6)
+    const throwsHammers = en.bowserType === 'Hammer' || en.bowserType === 'FireballHammer';
+    if (!isChasing && throwsHammers) {
+      en.bowserHammerTimer = (en.bowserHammerTimer ?? 0.12) - dt;
+      if (en.bowserHammerTimer <= 0) {
+        en.bowserHammerTimer = (0.04 + Math.random() * 0.16) * (en.poorBowserFighter ? 1.4 : 1);
+        const activeHammers = state.projectiles.filter(
+          (pr) => pr.owner === 'enemy' && String(pr.id ?? '').startsWith('bh')
+        ).length;
+        if (activeHammers < 6) {
+          soundManager.playSound('axe');
+          state.projectiles.push({
+            id: nextUid('bh'),
+            owner: 'enemy',
+            kind: 'enemy_hammer',
+            x: en.x + en.facing * en.width * 0.75,
+            y: en.y - en.height * 1.2,
+            vx: en.facing * 120,
+            vy: -200,
+            width: 18,
+            height: 18,
+            damage: 1,
+            facing: en.facing,
+            age: 0,
+            maxAge: 2.5,
+            bounces: 0,
+            gravityScale: 500 / 1200,
+            properties: ['deflectable'],
+          });
+        }
+      }
+    }
+
+    // Bowser.as jumpPwr = 280, JUMP_TMR 0.4..3.0s
+    if (onFloor) {
+      en.jumpTimer -= dt;
+      if (en.jumpTimer <= 0) {
+        en.jumpTimer = (0.4 + Math.random() * 2.6) * (en.poorBowserFighter ? 1.3 : 1);
+        if (!isChasing) {
+          en.vy = -280;
+        }
+      }
+    }
+
+    en.x += en.vx * dt;
+    const xMin = en.bowserXMin ?? en.baseX - TILE_SIZE * 7;
+    const xMax = en.bowserXMax ?? en.baseX + TILE_SIZE;
+    if (en.x - en.width / 2 <= xMin) {
+      en.x = xMin + en.width / 2;
+      if (en.vx < 0) en.vx = -en.vx;
+    } else if (en.x + en.width / 2 >= xMax) {
+      en.x = xMax - en.width / 2;
+      if (en.vx > 0) en.vx = isChasing ? 0 : -en.vx;
+    }
+
     en.vy += 900 * dt;
     en.y += en.vy * dt;
     const footRow = Math.floor(en.y / TILE_SIZE);
@@ -1063,21 +1448,160 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number, speedMult:
       en.y = footRow * TILE_SIZE;
       en.vy = 0;
     }
+    return;
+  }
 
-    en.shootTimer -= dt;
-    if (en.shootTimer <= 0) {
-      const baseShoot = en.bowserType === 'FireballHammer' ? 1.5 : 2.3;
-      en.shootTimer = en.poorBowserFighter ? baseShoot * 1.4 : baseShoot;
-      if (en.bowserType === 'Hammer' || en.bowserType === 'FireballHammer') {
+  if (en.kind === 'hammer_bro' || en.kind === 'hammer_bro_chase') {
+    const isEvil = Boolean(state.activeCheats?.evilHammerBros);
+    const chaseSpd = 65 * speedMult;
+    const WALK_SPEED = 30 * speedMult;
+    if (en.animTimer >= 27) en.hammerBroChase = true;
+    const isChaseMode = Boolean(en.hammerBroChase || en.kind === 'hammer_bro_chase');
+    const inUndergroundOrCastle =
+      state.areaType === 'underGround' || state.areaType === 'pipeBonus' || state.areaType === 'castle';
+
+    const onFloor =
+      en.vy === 0 &&
+      !en.hammerBroPassThrough &&
+      isSolidAt(state, Math.floor(en.x / TILE_SIZE), Math.floor((en.y + 2) / TILE_SIZE));
+
+    if (en.hammerBroFlying) {
+      en.x += en.vx * dt;
+      en.vy = Math.min(500, en.vy + 1250 * dt);
+      en.y += en.vy * dt;
+      const footRow = Math.floor(en.y / TILE_SIZE);
+      const col = Math.floor(en.x / TILE_SIZE);
+      if (en.vy >= 0 && isSolidAt(state, col, footRow)) {
+        en.y = footRow * TILE_SIZE;
+        en.vy = 0;
+        en.hammerBroFlying = false;
+        en.hammerBroWalkLeft = en.x - TILE_SIZE * 0.5;
+        en.hammerBroWalkRight = en.x + TILE_SIZE * 0.5;
+      }
+      return;
+    }
+
+    en.facing = (p.x < en.x ? -1 : 1) as -1 | 1;
+
+    // Horizontal motion: HammerBro.as WALK_SPEED=30 oscillation ±0.5*TILE_SIZE vs chaseSpeed
+    const pRightEdge = p.x + p.width / 2;
+    const pLeftEdge = p.x - p.width / 2;
+    let activelyChasing = false;
+    if (pRightEdge < en.x) {
+      if (isChaseMode || isEvil) {
+        en.vx = -chaseSpd * (isEvil ? 1.15 : 1);
+        activelyChasing = true;
+      }
+    } else if (pLeftEdge > en.x) {
+      if (isEvil) {
+        en.vx = chaseSpd * 1.15;
+        activelyChasing = true;
+      } else if (isChaseMode) {
+        en.hammerBroWalkLeft = en.x - TILE_SIZE * 0.5;
+        en.hammerBroWalkRight = en.x + TILE_SIZE * 0.5;
+      }
+    } else if (isEvil) {
+      en.vx = 0;
+      activelyChasing = true;
+    }
+
+    if (!activelyChasing) {
+      const wLeft = en.hammerBroWalkLeft ?? en.baseX - TILE_SIZE * 0.5;
+      const wRight = en.hammerBroWalkRight ?? en.baseX + TILE_SIZE * 0.5;
+      if (en.vx === 0) en.vx = WALK_SPEED;
+      en.vx = Math.max(-WALK_SPEED, Math.min(WALK_SPEED, en.vx));
+      en.x += en.vx * dt;
+      if (en.x < wLeft) {
+        en.x = wLeft;
+        en.vx = Math.abs(WALK_SPEED);
+      } else if (en.x > wRight) {
+        en.x = wRight;
+        en.vx = -Math.abs(WALK_SPEED);
+      }
+    } else {
+      en.x += en.vx * dt;
+    }
+
+    // Wall horizontal clamp
+    if (en.vx !== 0) {
+      const dirSign = Math.sign(en.vx);
+      const wallCol = Math.floor((en.x + dirSign * (en.width / 2 + 1)) / TILE_SIZE);
+      const midRow = Math.floor((en.y - en.height / 2) / TILE_SIZE);
+      if (isSolidAt(state, wallCol, midRow)) {
+        en.x = dirSign > 0 ? wallCol * TILE_SIZE - en.width / 2 - 0.5 : (wallCol + 1) * TILE_SIZE + en.width / 2 + 0.5;
+        en.vx = -en.vx;
+      }
+    }
+
+    // Jumping (jumpPwr = 625, smallJumpPwr = 200, gravity = 1250, jumpTimer 0.6..2.0s)
+    if (onFloor) {
+      en.hammerBroJumped = false;
+      en.hammerBroPassThrough = false;
+      en.jumpTimer -= dt;
+      if (en.jumpTimer <= 0) {
+        en.jumpTimer = isEvil ? 0.5 + Math.random() * 0.8 : 0.6 + Math.random() * 1.4;
+        const footRowBelow = Math.floor((en.y + 2) / TILE_SIZE);
+        const groundBelow = state.tiles[footRowBelow]?.[Math.floor(en.x / TILE_SIZE)];
+        const impassableBelow = Boolean(groundBelow && groundBelow.kind !== 'brick');
+        const atBottomBand = en.y >= state.worldHeight - TILE_SIZE * 2;
+        const atTopBand = en.y <= TILE_SIZE * 5;
+        const doHigh =
+          atBottomBand || inUndergroundOrCastle || impassableBelow
+            ? true
+            : atTopBand
+              ? false
+              : Math.random() >= 0.5;
+        en.vy = doHigh ? -625 : -200;
+        en.hammerBroHighJump = doHigh;
+        en.hammerBroJumped = true;
+        en.hammerBroJumpStartY = en.y;
+      }
+    }
+
+    if (en.hammerBroHighJump && en.vy < 0) {
+      en.hammerBroPassThrough = true;
+    } else if (!en.hammerBroHighJump && en.hammerBroJumped && en.vy > 0) {
+      en.hammerBroPassThrough = true;
+    } else {
+      en.hammerBroPassThrough = false;
+    }
+    if (
+      (en.hammerBroJumpStartY !== undefined && en.y - en.hammerBroJumpStartY > TILE_SIZE * 2) ||
+      en.y > state.worldHeight - TILE_SIZE * 2.9 ||
+      inUndergroundOrCastle
+    ) {
+      en.hammerBroPassThrough = false;
+    }
+
+    en.vy = Math.min(500, en.vy + 1250 * dt);
+    en.y += en.vy * dt;
+    if (!en.hammerBroPassThrough && en.vy >= 0) {
+      const footRow = Math.floor(en.y / TILE_SIZE);
+      const col = Math.floor(en.x / TILE_SIZE);
+      if (isSolidAt(state, col, footRow)) {
+        en.y = footRow * TILE_SIZE;
+        en.vy = 0;
+      }
+    }
+    if (en.y > state.worldHeight + 80) {
+      en.state = 'dead';
+      en.stateTimer = 0;
+    }
+
+    // Throwing: HAMMER_TMR (0.3..1.2s) -> 250ms throw windup -> Hammer(120, -200, g=500)
+    if ((en.hammerBroWindupTimer ?? 0) > 0) {
+      en.hammerBroWindupTimer = (en.hammerBroWindupTimer ?? 0) - dt;
+      if (en.hammerBroWindupTimer <= 0) {
+        en.hammerBroWindupTimer = 0;
         soundManager.playSound('axe');
         state.projectiles.push({
-          id: nextUid('bh'),
+          id: nextUid('eh'),
           owner: 'enemy',
           kind: 'enemy_hammer',
-          x: en.x + en.facing * 12,
-          y: en.y - 44,
-          vx: en.facing * (140 + Math.random() * 80),
-          vy: -430,
+          x: en.x + en.facing * en.width * 0.75,
+          y: en.y - en.height * 1.2,
+          vx: en.facing * (isEvil ? 185 : 120),
+          vy: -200,
           width: 18,
           height: 18,
           damage: 1,
@@ -1085,76 +1609,21 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number, speedMult:
           age: 0,
           maxAge: 2.5,
           bounces: 0,
-          gravityScale: 0.9,
+          gravityScale: 500 / 1200,
           properties: ['deflectable'],
         });
       }
-      if (en.bowserType !== 'Hammer') {
-        soundManager.playSound('bowserFire');
-        state.projectiles.push({
-          id: nextUid('bf'),
-          owner: 'enemy',
-          kind: 'bowser_fire',
-          x: en.x + en.facing * 24,
-          y: en.y - 36,
-          vx: en.facing * 210,
-          vy: 0,
-          width: 32,
-          height: 16,
-          damage: 1,
-          facing: en.facing,
-          age: 0,
-          maxAge: 3.2,
-          bounces: 0,
-          gravityScale: 0,
-          properties: ['fire'],
-        });
+    } else {
+      en.shootTimer -= dt;
+      if (en.shootTimer <= 0) {
+        en.shootTimer = isEvil ? 0.25 + Math.random() * 0.45 : 0.3 + Math.random() * 0.9;
+        en.hammerBroWindupTimer = 0.25;
       }
     }
     return;
   }
 
-  if (en.kind === 'hammer_bro' || en.kind === 'hammer_bro_chase') {
-    const isEvil = Boolean(state.activeCheats?.evilHammerBros);
-    en.facing = p.x < en.x ? -1 : 1;
-    const chaseSpd = 65 * speedMult;
-    en.x +=
-      (en.kind === 'hammer_bro_chase' || isEvil
-        ? en.facing * chaseSpd * (isEvil ? 1.15 : 0.85)
-        : Math.sin(en.animTimer * 2.5) * 35) * dt;
-
-    en.jumpTimer -= dt;
-    if (en.jumpTimer <= 0 && en.vy === 0) {
-      en.jumpTimer = isEvil ? 1.0 + Math.random() * 0.7 : 1.5 + Math.random() * 0.8;
-      en.vy = isEvil ? -460 : -380;
-    }
-
-    en.shootTimer -= dt;
-    if (en.shootTimer <= 0) {
-      en.shootTimer = isEvil ? 0.55 + Math.random() * 0.35 : 1.55;
-      soundManager.playSound('axe');
-      state.projectiles.push({
-        id: nextUid('eh'),
-        owner: 'enemy',
-        kind: 'enemy_hammer',
-        x: en.x + en.facing * 8,
-        y: en.y - 34,
-        vx: en.facing * (isEvil ? 185 : 150),
-        vy: -430,
-        width: 18,
-        height: 18,
-        damage: 1,
-        facing: en.facing,
-        age: 0,
-        maxAge: 2.4,
-        bounces: 0,
-        gravityScale: 0.95,
-        properties: ['deflectable'],
-      });
-    }
-  }
-
-  // Standard grounded walkers, barrel & shells
+  // Standard grounded walkers, SpikeTop, Crab, Barrel & Shells
   if (en.kind === 'spiny' && en.stateTimer > 0) {
     en.stateTimer = Math.max(0, en.stateTimer - dt);
   }
@@ -1218,19 +1687,33 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number, speedMult:
   }
 
   if (en.gravityAffected) {
+    const wasFalling = en.prevOnGround === false;
     en.vy = Math.min(620, en.vy + (en.gravity ?? 1180) * dt);
     en.y += en.vy * dt;
     const footRow = Math.floor(en.y / TILE_SIZE);
     const col = Math.floor(en.x / TILE_SIZE);
-    if (en.vy >= 0 && isSolidAt(state, col, footRow)) {
+    const groundedNow = en.vy >= 0 && isSolidAt(state, col, footRow);
+    if (groundedNow) {
       en.y = footRow * TILE_SIZE;
       en.gravity = undefined;
       if (en.kind === 'spiny' && en.stateTimer > 0) {
         en.stateTimer = 0;
         en.facing = p.x < en.x ? -1 : 1;
         en.vx = en.facing * 65 * speedMult;
+      } else if (en.kind === 'spiketop' && wasFalling && !en.bounced) {
+        // SpikeTop.as:46-57 turn toward player when landing after falling (unless bounced)
+        en.facing = p.x < en.x ? -1 : 1;
+        en.vx = en.facing * 65 * speedMult;
+      } else if (en.kind === 'crab' && wasFalling && !en.bounced && (en.angry || en.hp <= 400)) {
+        // Crab.as:89-95 angry crab turns toward player when landing from a fall
+        en.facing = p.x < en.x ? -1 : 1;
+        en.vx = en.facing * 65 * 1.66 * speedMult;
       }
+      en.bounced = false;
+      en.prevOnGround = true;
       en.vy = en.kind === 'parakoopa_green' ? -360 : en.kind === 'barrel' ? -150 : 0;
+    } else {
+      en.prevOnGround = false;
     }
     if (en.y > state.worldHeight + 80) {
       en.state = 'dead';

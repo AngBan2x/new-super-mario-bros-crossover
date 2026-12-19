@@ -56,7 +56,6 @@ import {
   UiHitbox,
 } from './bitmapUi';
 import {
-  advanceKonamiBuffer,
   applySkinPresetFilter,
   CheatItemKey,
   DEFAULT_KEY_MAPPINGS,
@@ -67,7 +66,6 @@ import {
   getNormalizedEnabledCharacters,
   isCheatUnlocked,
   KONAMI_ACTION_SEQUENCE,
-  KONAMI_CODE_SEQUENCE,
   OptionsReturnTarget,
   SavedRunData,
   ScreenRoute,
@@ -75,6 +73,7 @@ import {
   stepCursor,
   unlockAllCheats,
 } from './menuState';
+import { consumeTutorialMessages, resetAllViewedTutorials } from './tutorials';
 
 export interface ActiveModalPrompt {
   kind:
@@ -90,7 +89,8 @@ export interface ActiveModalPrompt {
     | 'set_buttons_start'
     | 'set_buttons_listen'
     | 'set_buttons_error'
-    | 'set_buttons_end';
+    | 'set_buttons_end'
+    | 'tutorial';
   message: string;
   buttons?: string[];
   selectedButton: number;
@@ -100,9 +100,16 @@ export interface ActiveModalPrompt {
   pendingKeys?: ActionMappings;
 }
 
+export interface QueuedGameplayMessage {
+  message: string;
+  isCheatUnlock?: boolean;
+}
+
 export interface As3MenuRuntime {
   cursor: number;
   scrollIndex: number;
+  prevRoute?: ScreenRoute;
+  menuLastIndex: Partial<Record<ScreenRoute, number>>;
   routeEnteredMs: number;
   titleElapsedMs: number;
   disclaimerElapsedMs: number;
@@ -136,6 +143,8 @@ export interface As3MenuRuntime {
 
   // Cheat code listener
   enteringCheatCode: boolean;
+  cheatCodeIndex: number;
+  cheatCodeMusicWasPlaying: boolean;
   konamiCodeBuf: string[];
   konamiActionBuf: string[];
 
@@ -147,6 +156,7 @@ export interface As3MenuRuntime {
 
   // Active AS3 PlainMessageBox / PlainMessageMenuBox modal & hitboxes
   modal: ActiveModalPrompt | null;
+  gameplayMessageQueue: QueuedGameplayMessage[];
   lastHitboxes: UiHitbox[];
   fastForwardKeyDown: boolean;
 }
@@ -168,6 +178,7 @@ export interface As3MenuAppContext {
   playerScore: number;
   playerCoins: number;
   playerPowerTier: 0 | 1 | 2;
+  currentLevelTime?: number;
   rescueCharId: CharacterId;
   rescueCharSkin: number;
   isFinalCastleRescue: boolean;
@@ -249,6 +260,7 @@ export function createInitialAs3MenuRuntime(nowMs = performance.now()): As3MenuR
   return {
     cursor: 0,
     scrollIndex: 0,
+    menuLastIndex: {},
     routeEnteredMs: nowMs,
     titleElapsedMs: 0,
     disclaimerElapsedMs: 0,
@@ -275,6 +287,8 @@ export function createInitialAs3MenuRuntime(nowMs = performance.now()): As3MenuR
     levelSelectWorldIdx: 0,
     levelSelectStageNum: 1,
     enteringCheatCode: false,
+    cheatCodeIndex: 0,
+    cheatCodeMusicWasPlaying: false,
     konamiCodeBuf: [],
     konamiActionBuf: [],
     rescueElapsedMs: 0,
@@ -282,10 +296,79 @@ export function createInitialAs3MenuRuntime(nowMs = performance.now()): As3MenuR
     creditsFastForward: false,
     creditsEndHoldMs: 0,
     modal: null,
+    gameplayMessageQueue: [],
     lastHitboxes: [],
     fastForwardKeyDown: false,
   };
 }
+
+function shiftNextGameplayMessageModal(rt: As3MenuRuntime, nowMs: number): void {
+  if (rt.modal || rt.gameplayMessageQueue.length === 0) return;
+  const next = rt.gameplayMessageQueue.shift()!;
+  if (next.isCheatUnlock) {
+    soundManager.playSound('1up');
+  }
+  rt.modal = {
+    kind: 'tutorial',
+    message: next.message,
+    selectedButton: 0,
+    openMs: nowMs,
+  };
+}
+
+function closeActiveModal(rt: As3MenuRuntime, nowMs: number): void {
+  rt.modal = null;
+  shiftNextGameplayMessageModal(rt, nowMs);
+}
+
+export function enqueueGameplayMessages(
+  rt: As3MenuRuntime,
+  messages: Array<string | QueuedGameplayMessage>,
+  nowMs = performance.now()
+): void {
+  for (const item of messages) {
+    const normalized: QueuedGameplayMessage =
+      typeof item === 'string' ? { message: item } : item;
+    if (!normalized.message) continue;
+    const dupModal = rt.modal?.message === normalized.message;
+    const lastQueued = rt.gameplayMessageQueue[rt.gameplayMessageQueue.length - 1];
+    const dupQueue = lastQueued?.message === normalized.message;
+    if (!dupModal && !dupQueue) {
+      rt.gameplayMessageQueue.push(normalized);
+    }
+  }
+  if (!rt.modal) {
+    shiftNextGameplayMessageModal(rt, nowMs);
+  }
+}
+
+export function cancelCheatCodeEntry(rt: As3MenuRuntime, playBumpSound: boolean): void {
+  if (!rt.enteringCheatCode) return;
+  rt.enteringCheatCode = false;
+  rt.cheatCodeIndex = 0;
+  rt.konamiCodeBuf = [];
+  rt.konamiActionBuf = [];
+  soundManager.stopBgm();
+  if (playBumpSound) {
+    soundManager.playSound('bump');
+  }
+  if (rt.cheatCodeMusicWasPlaying) {
+    rt.cheatCodeMusicWasPlaying = false;
+    soundManager.resumeBgm();
+  }
+}
+
+const PERSISTENT_CURSOR_ROUTES = new Set<ScreenRoute>([
+  'start_menu',
+  'pause_menu',
+  'options',
+  'options_general',
+  'options_more',
+  'options_classic_weapons',
+  'options_sound',
+  'options_skins',
+  'disable_skins',
+]);
 
 export function onAs3RouteChanged(
   rt: As3MenuRuntime,
@@ -293,10 +376,25 @@ export function onAs3RouteChanged(
   ctx: As3MenuAppContext,
   nowMs: number
 ): void {
-  rt.cursor = 0;
+  if (rt.enteringCheatCode && nextRoute !== 'options_cheats') {
+    cancelCheatCodeEntry(rt, false);
+  }
+  if (rt.prevRoute && PERSISTENT_CURSOR_ROUTES.has(rt.prevRoute)) {
+    rt.menuLastIndex[rt.prevRoute] = rt.cursor;
+  }
+  if (nextRoute === 'title' || nextRoute === 'playing') {
+    delete rt.menuLastIndex.pause_menu;
+  }
+  if (nextRoute === 'disclaimer' || nextRoute === 'credits') {
+    delete rt.menuLastIndex.start_menu;
+  }
+  rt.cursor = PERSISTENT_CURSOR_ROUTES.has(nextRoute) ? (rt.menuLastIndex[nextRoute] ?? 0) : 0;
+  rt.prevRoute = nextRoute;
   rt.scrollIndex = 0;
   rt.routeEnteredMs = nowMs;
   rt.enteringCheatCode = false;
+  rt.cheatCodeIndex = 0;
+  rt.cheatCodeMusicWasPlaying = false;
   rt.konamiCodeBuf = [];
   rt.konamiActionBuf = [];
   rt.modal = null;
@@ -341,6 +439,13 @@ export function onAs3RouteChanged(
       );
       rt.charSelIndex = Math.max(0, firstAvail);
     }
+    if (ctx.optionsReturnTo !== 'pause_menu' && ctx.settings.tutorials) {
+      const tutId = ctx.settings.gameMode === 'survival' ? 'survival' : 'characterSelect';
+      const msgs = consumeTutorialMessages(tutId, ctx.settings.tutorials, ctx.keyMappings);
+      if (msgs.length > 0) {
+        enqueueGameplayMessages(rt, msgs, nowMs);
+      }
+    }
   } else if (nextRoute === 'disable_chars') {
     rt.charSelBoxTarget = 'disable_chars';
     rt.charSelChoosingChar = null;
@@ -372,22 +477,35 @@ export function onAs3RouteChanged(
   } else if (nextRoute === 'options_char_skin') {
     rt.skinDescStartMs = nowMs;
   }
+
+  if (
+    nextRoute !== 'boot_logo' &&
+    nextRoute !== 'disclaimer' &&
+    nextRoute !== 'options_buttons' &&
+    nextRoute !== 'pre_level' &&
+    !rt.modal &&
+    rt.gameplayMessageQueue.length > 0
+  ) {
+    shiftNextGameplayMessageModal(rt, nowMs);
+  }
 }
 
 export function stepAs3MenuTimers(
   rt: As3MenuRuntime,
   route: ScreenRoute,
   ctx: As3MenuAppContext,
-  dtMs: number
+  dtMs: number,
+  assetsReady = true
 ): void {
   if (route === 'boot_logo') {
+    if (!assetsReady) return;
     rt.bootElapsedMs += dtMs;
-    if (rt.bootElapsedMs >= 2850) {
+    if (rt.bootElapsedMs >= 2800) {
       ctx.onNavigate('disclaimer');
     }
   } else if (route === 'disclaimer') {
     rt.disclaimerElapsedMs += dtMs;
-    if (rt.disclaimerElapsedMs >= 4000) {
+    if (rt.disclaimerElapsedMs >= 4290) {
       ctx.onNavigate('title');
     }
   } else if (route === 'title') {
@@ -1094,6 +1212,7 @@ function activateStartNewGame(
     };
     return;
   }
+  resetAllViewedTutorials();
   if (ctx.settings.gameMode === 'random_char') {
     const enabled = CHAR_ORDER.filter((c) => getNormalizedEnabledCharacters(ctx.settings)[c]);
     const randChar = enabled[Math.floor(Math.random() * enabled.length)] || 'mario';
@@ -1372,8 +1491,14 @@ function executeMenuItemAction(
       if (!rt.enteringCheatCode) {
         soundManager.playSound('coin');
         rt.enteringCheatCode = true;
+        rt.cheatCodeIndex = 0;
         rt.konamiCodeBuf = [];
         rt.konamiActionBuf = [];
+        rt.cheatCodeMusicWasPlaying = soundManager.isBgmPlaying();
+        if (rt.cheatCodeMusicWasPlaying) {
+          soundManager.pauseBgm();
+        }
+        soundManager.setBgm('CONTRA_TITLE', false);
       }
       return;
     }
@@ -1681,7 +1806,7 @@ function handleModalKey(
     code === k.start
   ) {
     soundManager.playSound('cursor');
-    rt.modal = null;
+    closeActiveModal(rt, nowMs);
     return true;
   }
   return false;
@@ -1830,7 +1955,10 @@ function triggerHeroChosenCelebration(
   rt.charSelChoosingChar = charId;
   rt.charSelChooseTimerMs = ctx.optionsReturnTo === 'pause_menu' ? 500 : CHAR_META[charId].charSelEndDur;
   ctx.onSelectCharacter(charId);
-  soundManager.playSound('powerup');
+  soundManager.setBgm('CHOOSE_CHARACTER', false, {
+    charId,
+    charSkin: ctx.settings.perCharSkin[charId] ?? 0,
+  });
 }
 
 export function handleAs3MenuKeyDown(
@@ -1840,7 +1968,9 @@ export function handleAs3MenuKeyDown(
   ctx: As3MenuAppContext,
   nowMs = performance.now()
 ): boolean {
-  if (route === 'playing') return false;
+  if (route === 'playing') {
+    return rt.modal ? handleModalKey(rt, route, code, ctx, nowMs) : false;
+  }
 
   if (rt.modal) {
     return handleModalKey(rt, route, code, ctx, nowMs);
@@ -1849,10 +1979,12 @@ export function handleAs3MenuKeyDown(
   const k = ctx.keyMappings;
 
   if (route === 'boot_logo') {
+    soundManager.unlock();
     ctx.onNavigate('disclaimer');
     return true;
   }
   if (route === 'disclaimer') {
+    soundManager.unlock();
     ctx.onNavigate('title');
     return true;
   }
@@ -1916,18 +2048,8 @@ export function handleAs3MenuKeyDown(
     return false;
   }
 
-  // Konami code entry mode in CheatMenu
+  // Konami code entry mode in CheatMenu (CheatMenu.as:273-376)
   if (route === 'options_cheats' && rt.enteringCheatCode) {
-    if (code === 'Escape') {
-      rt.enteringCheatCode = false;
-      rt.konamiCodeBuf = [];
-      rt.konamiActionBuf = [];
-      soundManager.playSound('bump');
-      return true;
-    }
-    const codeRes = advanceKonamiBuffer(rt.konamiCodeBuf, code, KONAMI_CODE_SEQUENCE);
-    rt.konamiCodeBuf = codeRes.nextBuffer;
-
     let actTok: string | null = null;
     if (code === k.up || code === 'ArrowUp') actTok = 'up';
     else if (code === k.down || code === 'ArrowDown') actTok = 'down';
@@ -1935,19 +2057,23 @@ export function handleAs3MenuKeyDown(
     else if (code === k.right || code === 'ArrowRight') actTok = 'right';
     else if (code === k.attack || code === 'KeyB') actTok = 'attack';
     else if (code === k.jump || code === 'KeyA') actTok = 'jump';
+    else if (code === 'Escape' || code === 'Backspace' || code === k.run || code === k.start) {
+      actTok = 'cancel';
+    }
 
-    const actRes = actTok
-      ? advanceKonamiBuffer(rt.konamiActionBuf, actTok, KONAMI_ACTION_SEQUENCE)
-      : { matched: false, nextBuffer: rt.konamiActionBuf };
-    if (actTok) rt.konamiActionBuf = actRes.nextBuffer;
+    if (!actTok) return true;
 
-    if (codeRes.matched || actRes.matched) {
-      rt.enteringCheatCode = false;
-      rt.konamiCodeBuf = [];
-      rt.konamiActionBuf = [];
-      soundManager.playSound('1up');
-      ctx.onUpdateSettings((p) => ({ ...p, cheats: unlockAllCheats(p.cheats) }));
-      return true;
+    const expected = KONAMI_ACTION_SEQUENCE[rt.cheatCodeIndex];
+    if (actTok === expected) {
+      rt.cheatCodeIndex += 1;
+      if (rt.cheatCodeIndex === KONAMI_ACTION_SEQUENCE.length) {
+        cancelCheatCodeEntry(rt, false);
+        rt.cursor = 0;
+        soundManager.playSound('1up');
+        ctx.onUpdateSettings((p) => ({ ...p, cheats: unlockAllCheats(p.cheats) }));
+      }
+    } else {
+      cancelCheatCodeEntry(rt, true);
     }
     return true;
   }
@@ -1964,7 +2090,13 @@ export function handleAs3MenuKeyDown(
     ctx.onResumeGame();
     return true;
   }
-  if (route === 'start_menu' && code === k.start) {
+  if (
+    route === 'start_menu' &&
+    code === k.start &&
+    code !== 'Enter' &&
+    code !== 'Space' &&
+    code !== k.jump
+  ) {
     soundManager.playSound('bump');
     rt.modal = {
       kind: 'use_arrow_keys',
@@ -2229,25 +2361,29 @@ export function handleAs3MenuPointerDown(
   ctx: As3MenuAppContext,
   nowMs = performance.now()
 ): boolean {
-  if (route === 'playing') return false;
+  if (route === 'playing' && !rt.modal) return false;
 
-  if (route === 'boot_logo') {
-    ctx.onNavigate('disclaimer');
-    return true;
-  }
-  if (route === 'disclaimer') {
-    ctx.onNavigate('title');
-    return true;
-  }
-  if (route === 'title') {
-    soundManager.unlock();
-    soundManager.playSound('cursor');
-    ctx.onNavigate('start_menu');
-    return true;
-  }
-  if (route === 'pre_level') {
-    ctx.onNavigate('playing');
-    return true;
+  if (route !== 'playing') {
+    if (route === 'boot_logo') {
+      soundManager.unlock();
+      ctx.onNavigate('disclaimer');
+      return true;
+    }
+    if (route === 'disclaimer') {
+      soundManager.unlock();
+      ctx.onNavigate('title');
+      return true;
+    }
+    if (route === 'title' && !rt.modal) {
+      soundManager.unlock();
+      soundManager.playSound('cursor');
+      ctx.onNavigate('start_menu');
+      return true;
+    }
+    if (route === 'pre_level') {
+      ctx.onNavigate('playing');
+      return true;
+    }
   }
 
   const hit = rt.lastHitboxes.find(
@@ -2261,8 +2397,8 @@ export function handleAs3MenuPointerDown(
       return true;
     }
     if (!rt.modal.buttons || rt.modal.buttons.length === 0) {
-      rt.modal = null;
       soundManager.playSound('cursor');
+      closeActiveModal(rt, nowMs);
       return true;
     }
     return true;
@@ -2336,11 +2472,17 @@ export function renderAs3ScreenOrMenu(
   const effInterfaceSkin = s.interfaceSkin < 0 ? s.mapSkin : s.interfaceSkin;
   const gb = s.gameBoyFilter;
   const hitboxes: UiHitbox[] = [];
+  ctx2d.imageSmoothingEnabled = false;
 
   if (route === 'boot_logo') {
     let scale = 1;
-    if (rt.bootElapsedMs < 150) scale = Math.max(0.01, (rt.bootElapsedMs / 1000) * SCALE_INC);
-    else if (rt.bootElapsedMs > 2650) scale = Math.max(0, 1 - ((rt.bootElapsedMs - 2650) / 1000) * SCALE_INC);
+    if (rt.bootElapsedMs <= 0) {
+      scale = 0;
+    } else if (rt.bootElapsedMs < 143) {
+      scale = Math.max(0.01, (rt.bootElapsedMs / 1000) * SCALE_INC);
+    } else if (rt.bootElapsedMs > 2643) {
+      scale = Math.max(0, 1 - ((rt.bootElapsedMs - 2643) / 1000) * SCALE_INC);
+    }
     drawBootLogoScreen(ctx2d, scale);
     rt.lastHitboxes = hitboxes;
     return hitboxes;
@@ -2349,9 +2491,19 @@ export function renderAs3ScreenOrMenu(
   if (route === 'disclaimer') {
     ctx2d.fillStyle = '#000000';
     ctx2d.fillRect(0, 0, 512, 480);
+    const shrinkScale =
+      rt.disclaimerElapsedMs > 4143
+        ? Math.max(0.01, 1 - ((rt.disclaimerElapsedMs - 4143) / 1000) * SCALE_INC)
+        : 1;
+    const growScale =
+      rt.disclaimerElapsedMs <= 0
+        ? 0.01
+        : rt.disclaimerElapsedMs < 143
+          ? Math.max(0.01, (rt.disclaimerElapsedMs / 1000) * SCALE_INC)
+          : 1;
     const res = drawPlainMessageBox(ctx2d, {
       message: AS3_DISCLAIMER_TEXT,
-      scale: getBoxGrowScale(rt.routeEnteredMs, nowMs),
+      scale: Math.min(growScale, shrinkScale),
       interfaceSkin: effInterfaceSkin,
       gameBoyFilter: gb,
       nowMs,
@@ -2375,6 +2527,7 @@ export function renderAs3ScreenOrMenu(
       score: app.playerScore,
       coins: app.playerCoins,
       levelId: app.selectedLevelId,
+      timeLeft: app.currentLevelTime ?? 400,
       showContinueMenu: rt.showContinueMenu,
       continueSelection: rt.continueSel,
       settings: s,
@@ -2394,6 +2547,20 @@ export function renderAs3ScreenOrMenu(
       creditsScrollY: rt.creditsScrollY,
       creditsText: EXACT_CREDITS_TEXT,
     });
+    if (rt.modal) {
+      const res = drawPlainMessageBox(ctx2d, {
+        message: rt.modal.message,
+        buttons: rt.modal.buttons,
+        selectedButton: rt.modal.selectedButton,
+        scale: getBoxGrowScale(rt.modal.openMs, nowMs),
+        centerText: rt.modal.centerText,
+        interfaceSkin: effInterfaceSkin,
+        gameBoyFilter: gb,
+        nowMs,
+      });
+      rt.lastHitboxes = res.hitboxes;
+      return res.hitboxes;
+    }
     rt.lastHitboxes = hitboxes;
     return hitboxes;
   }
@@ -2421,6 +2588,20 @@ export function renderAs3ScreenOrMenu(
       interfaceSkin: effInterfaceSkin,
       gameBoyFilter: gb,
     });
+    if (rt.modal) {
+      const res = drawPlainMessageBox(ctx2d, {
+        message: rt.modal.message,
+        buttons: rt.modal.buttons,
+        selectedButton: rt.modal.selectedButton,
+        scale: getBoxGrowScale(rt.modal.openMs, nowMs),
+        centerText: rt.modal.centerText,
+        interfaceSkin: effInterfaceSkin,
+        gameBoyFilter: gb,
+        nowMs,
+      });
+      rt.lastHitboxes = res.hitboxes;
+      return res.hitboxes;
+    }
     rt.lastHitboxes = hitboxes;
     return hitboxes;
   }
@@ -2552,9 +2733,10 @@ export function renderAs3ScreenOrMenu(
         selectedIndex: Math.min(rt.cursor, items.length - 1),
         preText,
         centerChoices,
+        isLinksMenu: route === 'links',
         scrollIndex: rt.scrollIndex,
         scale: getBoxGrowScale(rt.routeEnteredMs, nowMs),
-        endY: route === 'start_menu' ? 280 : 240,
+        endY: 240,
         interfaceSkin: effInterfaceSkin,
         gameBoyFilter: gb,
         nowMs,

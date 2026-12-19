@@ -158,7 +158,41 @@ export function spawnFireballPop(state: GameState, x: number, y: number): void {
     vx: 0,
     vy: 0,
     age: 0,
-    maxAge: 0.22,
+    maxAge: 6 / 30,
+    clipName: 'StarBurst',
+    clipFps: 30,
+  });
+}
+
+export function spawnCanonSmoke(state: GameState, x: number, y: number): void {
+  // CanonSmoke.as: 5 frames at DEL_SLOWEST (130ms -> ~7.69 fps)
+  state.effects.push({
+    id: nextUid('ef'),
+    kind: 'canon_smoke',
+    x,
+    y,
+    vx: 0,
+    vy: 0,
+    age: 0,
+    maxAge: 5 * 0.13,
+    clipName: 'CanonSmoke',
+    clipFps: 1 / 0.13,
+  });
+}
+
+export function spawnBowserFireSpark(state: GameState, x: number, y: number, isFake = false): void {
+  // BowserFireBallSpark.as: 4 frames at ANIM_SLOWEST_TMR (130ms), FALL_SPEED = 60 px/s
+  state.effects.push({
+    id: nextUid('ef'),
+    kind: 'bowser_fire_spark',
+    x,
+    y,
+    vx: 0,
+    vy: 60,
+    age: 0,
+    maxAge: 4 * 0.13,
+    clipName: isFake ? 'BowserFakeFireBallSpark' : 'BowserFireBallSpark',
+    clipFps: 1 / 0.13,
   });
 }
 
@@ -178,6 +212,7 @@ export function spawnSlashArc(state: GameState, x: number, y: number, facing: 1 
 }
 
 export function spawnStarBurst(state: GameState, x: number, y: number, color = '#FDE047'): void {
+  // StarBurst.as: 6 frames at DEL_FAST (33ms -> 30 fps)
   state.effects.push({
     id: nextUid('ef'),
     kind: 'star_burst',
@@ -186,8 +221,10 @@ export function spawnStarBurst(state: GameState, x: number, y: number, color = '
     vx: 0,
     vy: 0,
     age: 0,
-    maxAge: 0.35,
+    maxAge: 6 / 30,
     color,
+    clipName: 'StarBurst',
+    clipFps: 30,
   });
 }
 

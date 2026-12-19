@@ -3,11 +3,16 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import characterMusicTablesJson from '../data/characterMusicTables.json';
 import musicTablesJson from '../data/musicTables.json';
 import { assets } from '../engine/assets';
-import { AreaType } from '../types';
-
-import { CharacterId, CoinSoundOption, MusicConsoleOption, MusicSetOption } from '../types';
+import {
+  AreaType,
+  CharacterId,
+  CoinSoundOption,
+  MusicConsoleOption,
+  MusicSetOption,
+} from '../types';
 
 export interface SongSpec {
   manifestKey: string;
@@ -23,20 +28,22 @@ export interface BgmContext {
   setNum?: number;
   musicType?: string;
   charId?: CharacterId;
+  charSkin?: number;
 }
 
-const CHAR_HOME_SKIN: Record<CharacterId, number> = {
-  mario: 0,
-  luigi: 11,
-  link: 9,
-  megaman: 0,
-  bass: 1,
-  samus: 3,
-  simon: 15,
-  bill: 5,
-  ryu: 14,
-  sophia: 6,
-};
+// MegaManBase.as line 67: public static const PROTO_MAN_SKIN:Array = [ 3, 4, 5, 8, 9, 19 ];
+const PROTO_MAN_SKIN_SET = new Set([3, 4, 5, 8, 9, 19]);
+
+export const ONE_SHOT_MUSIC_TYPES = new Set([
+  'DIE',
+  'WIN',
+  'WIN_CASTLE',
+  'INTRO_LEVEL',
+  'GAME_OVER',
+  'TIME_UP_WARNING',
+  'CHOOSE_CHARACTER',
+  'CONTRA_TITLE',
+]);
 
 interface MusicTablesFile {
   skins: Record<
@@ -50,7 +57,25 @@ interface MusicTablesFile {
   >;
 }
 
+interface CharacterMusicTablesFile {
+  gamePlaylists: Record<
+    string,
+    {
+      overridableMusicTypes: string[];
+      typePlayList: Record<string, SongSpec>;
+      themePlayList?: Record<string, Record<string, SongSpec>>;
+      extraSongs?: Record<string, SongSpec>;
+    }
+  >;
+  mapSkinGames: Record<string, { console: number; games: Array<string | null> }>;
+  charSkinGames: Record<
+    string,
+    Record<string, { console: number; games: Array<string | null> }>
+  >;
+}
+
 const MUSIC_TABLES = musicTablesJson as unknown as MusicTablesFile;
+const CHAR_MUSIC_TABLES = characterMusicTablesJson as unknown as CharacterMusicTablesFile;
 
 const GME_BUFFER_FRAMES = 4096;
 
@@ -63,50 +88,177 @@ interface LibGmeModule {
   HEAP16: Int16Array;
 }
 
+export function resolveEffectiveConsoleIndex(
+  track: string,
+  ctx: BgmContext,
+  musicConsole: MusicConsoleOption = 'map'
+): number {
+  const normalizedTrack = track === 'INTRO_LEVEL' ? 'CHOOSE_CHARACTER' : track;
+  const mapEntry = CHAR_MUSIC_TABLES.mapSkinGames[String(Math.max(0, ctx.mapSkin ?? 0))];
+  const charEntry =
+    CHAR_MUSIC_TABLES.charSkinGames[ctx.charId ?? 'mario']?.[String(Math.max(0, ctx.charSkin ?? 0))] ||
+    CHAR_MUSIC_TABLES.charSkinGames[ctx.charId ?? 'mario']?.['0'];
+
+  if (musicConsole === 'nes') return 0;
+  if (musicConsole === 'snes') return 1;
+  if (musicConsole === 'gb') return 2;
+  if (musicConsole === 'character') {
+    if (normalizedTrack === 'CHAR_SEL' || normalizedTrack === 'TITLE_SCREEN') {
+      return mapEntry?.console ?? 0;
+    }
+    return charEntry?.console ?? mapEntry?.console ?? 0;
+  }
+  if (musicConsole === 'random') {
+    return ((ctx.mapSkin ?? 0) + (ctx.themeNum ?? 1)) % 3;
+  }
+  return mapEntry?.console ?? 0;
+}
+
 export function resolveBgmSongSpec(
   track: AreaType | 'star' | string,
   hurry: boolean,
-  ctx: BgmContext
-): { song: SongSpec; tempoBoost: number; resolvedMusicType: string } | null {
-  const skinKey = String(Math.max(0, ctx.mapSkin ?? 0));
-  const skin = MUSIC_TABLES.skins[skinKey] || MUSIC_TABLES.skins['0'];
-  if (!skin) return null;
-
-  if (track === 'star') {
-    const base = skin.typePlayList.STAR;
-    if (!base) return null;
-    if (hurry) {
-      if (base.hurry) return { song: base.hurry, tempoBoost: 1, resolvedMusicType: 'STAR' };
-      return { song: base, tempoBoost: 1.35, resolvedMusicType: 'STAR' };
+  ctx: BgmContext,
+  musicConsole: MusicConsoleOption = 'map',
+  musicSet: MusicSetOption = 'map'
+): { song: SongSpec; tempoBoost: number; resolvedMusicType: string; loop: boolean } | null {
+  if (track === 'CONTRA_TITLE') {
+    const contraTitle = CHAR_MUSIC_TABLES.gamePlaylists.GameContra?.extraSongs?.SngTitle;
+    if (contraTitle) {
+      return { song: contraTitle, tempoBoost: 1, resolvedMusicType: 'CONTRA_TITLE', loop: false };
     }
-    return { song: base, tempoBoost: 1, resolvedMusicType: 'STAR' };
   }
 
-  let effectiveType = track;
-  if (ctx.musicType) {
+  if (track === 'TIME_UP_WARNING') {
+    const snesWarn =
+      CHAR_MUSIC_TABLES.gamePlaylists.GameSuperMarioBrosSnes?.extraSongs?.SngTimeUpWarning;
+    if (snesWarn) {
+      return {
+        song: snesWarn,
+        tempoBoost: 1,
+        resolvedMusicType: 'TIME_UP_WARNING',
+        loop: false,
+      };
+    }
+  }
+
+  // AS3 MusicType.CHOOSE_CHARACTER = "INTRO_LEVEL"; playlists key it under CHOOSE_CHARACTER.
+  const normalizedTrack = track === 'INTRO_LEVEL' ? 'CHOOSE_CHARACTER' : track;
+  const isOneShot = ONE_SHOT_MUSIC_TYPES.has(track) || ONE_SHOT_MUSIC_TYPES.has(normalizedTrack);
+  const loop = !isOneShot;
+  const skinKey = String(Math.max(0, ctx.mapSkin ?? 0));
+  const skin = MUSIC_TABLES.skins[skinKey] || MUSIC_TABLES.skins['0'];
+
+  const consoleIdx = Math.max(0, Math.min(2, resolveEffectiveConsoleIndex(normalizedTrack, ctx, musicConsole)));
+  const mapGames = CHAR_MUSIC_TABLES.mapSkinGames[skinKey]?.games;
+  const charId = ctx.charId ?? 'mario';
+  const charSkinKey = String(Math.max(0, ctx.charSkin ?? 0));
+  const charGames =
+    CHAR_MUSIC_TABLES.charSkinGames[charId]?.[charSkinKey]?.games ||
+    CHAR_MUSIC_TABLES.charSkinGames[charId]?.['0']?.games;
+
+  const resolvedMusicSet: 'map' | 'character' =
+    musicSet === 'random'
+      ? (((ctx.mapSkin ?? 0) + (ctx.themeNum ?? 1) + (ctx.setNum ?? 1)) % 2 === 0 ? 'character' : 'map')
+      : musicSet;
+
+  // SoundManager.as: CHOOSE_CHARACTER & DIE always come from character skin games;
+  // CHAR_SEL & TITLE_SCREEN always come from map skin games.
+  const useMapGames =
+    (resolvedMusicSet === 'map' || normalizedTrack === 'CHAR_SEL' || normalizedTrack === 'TITLE_SCREEN') &&
+    normalizedTrack !== 'CHOOSE_CHARACTER' &&
+    normalizedTrack !== 'DIE';
+
+  let pickedGames = useMapGames ? mapGames : charGames;
+  if (!pickedGames || pickedGames.length === 0) {
+    pickedGames = mapGames || charGames;
+  }
+
+  const realGames = pickedGames?.slice(0, 3);
+  const selectedGameClass =
+    realGames?.[consoleIdx] || realGames?.[0] || skin?.gameClass || 'GameSuperMarioBros';
+  const gamePlaylist = CHAR_MUSIC_TABLES.gamePlaylists[selectedGameClass];
+
+  // Proto Man whistle override on CHOOSE_CHARACTER
+  if (
+    normalizedTrack === 'CHOOSE_CHARACTER' &&
+    charId === 'megaman' &&
+    PROTO_MAN_SKIN_SET.has(ctx.charSkin ?? 0)
+  ) {
+    const whistleSong =
+      consoleIdx === 0
+        ? CHAR_MUSIC_TABLES.gamePlaylists.GameMegaMan9?.extraSongs?.SngProtoManWhistle
+        : consoleIdx === 1
+          ? CHAR_MUSIC_TABLES.gamePlaylists.GameMegaMan7?.extraSongs?.SngProtoManWhistle
+          : CHAR_MUSIC_TABLES.gamePlaylists.GameMegaMan4Gb?.extraSongs?.SngProtoWhistle;
+    if (whistleSong) {
+      return {
+        song: whistleSong,
+        tempoBoost: 1,
+        resolvedMusicType: 'CHOOSE_CHARACTER',
+        loop: false,
+      };
+    }
+  }
+
+  if (normalizedTrack === 'star' || normalizedTrack === 'STAR') {
+    const base =
+      gamePlaylist?.typePlayList?.STAR ||
+      CHAR_MUSIC_TABLES.gamePlaylists[mapGames?.[consoleIdx] || '']?.typePlayList?.STAR ||
+      skin?.typePlayList.STAR;
+    if (!base) return null;
+    if (hurry) {
+      if (base.hurry) return { song: base.hurry, tempoBoost: 1, resolvedMusicType: 'STAR', loop };
+      return { song: base, tempoBoost: 1.35, resolvedMusicType: 'STAR', loop };
+    }
+    return { song: base, tempoBoost: 1, resolvedMusicType: 'STAR', loop };
+  }
+
+  let effectiveType = normalizedTrack;
+  const overridable = gamePlaylist?.overridableMusicTypes || skin?.overridableMusicTypes || [];
+  if (ctx.musicType && !isOneShot && normalizedTrack !== 'TITLE_SCREEN' && normalizedTrack !== 'CHAR_SEL') {
     const normalizedOverride =
       ctx.musicType === 'MT_DARK_EPIC' ? 'darkEpic' : ctx.musicType;
-    if (skin.overridableMusicTypes.includes(track)) {
+    if (overridable.includes(normalizedTrack)) {
       effectiveType = normalizedOverride;
     }
   }
 
   const tgKey = `${ctx.themeNum ?? 1}:${ctx.setNum ?? 1}`;
-  const base =
-    skin.themePlayList?.[tgKey]?.[effectiveType] ||
-    skin.typePlayList[effectiveType] ||
-    skin.typePlayList.normal;
-  if (!base) return null;
+  const mapGameAtConsole = mapGames?.[consoleIdx] || mapGames?.[0];
+  const isMapGame = Boolean(mapGameAtConsole) && selectedGameClass === mapGameAtConsole;
 
-  if (hurry) {
-    if (base.hurry) return { song: base.hurry, tempoBoost: 1, resolvedMusicType: effectiveType };
-    if (skin.typePlayList.HURRY) {
-      return { song: skin.typePlayList.HURRY, tempoBoost: 1, resolvedMusicType: effectiveType };
-    }
-    return { song: base, tempoBoost: 1.35, resolvedMusicType: effectiveType };
+  let base: SongSpec | undefined =
+    (isMapGame ? gamePlaylist?.themePlayList?.[tgKey]?.[effectiveType] : undefined) ||
+    (isMapGame && selectedGameClass === skin?.gameClass ? skin?.themePlayList?.[tgKey]?.[effectiveType] : undefined) ||
+    gamePlaylist?.typePlayList?.[effectiveType] ||
+    (effectiveType === 'FINAL_BOSS' ? gamePlaylist?.typePlayList?.BOSS : undefined) ||
+    (isMapGame ? skin?.typePlayList?.[effectiveType] : undefined);
+
+  if (!base && normalizedTrack === 'CHOOSE_CHARACTER') {
+    base =
+      CHAR_MUSIC_TABLES.gamePlaylists[charGames?.[consoleIdx] || '']?.typePlayList?.CHOOSE_CHARACTER ||
+      CHAR_MUSIC_TABLES.gamePlaylists[mapGames?.[consoleIdx] || '']?.typePlayList?.CHOOSE_CHARACTER ||
+      CHAR_MUSIC_TABLES.gamePlaylists.GameSuperMarioBros?.typePlayList?.CHOOSE_CHARACTER;
   }
 
-  return { song: base, tempoBoost: 1, resolvedMusicType: effectiveType };
+  if (!base && !isOneShot && normalizedTrack !== 'BOSS' && normalizedTrack !== 'FINAL_BOSS') {
+    base = gamePlaylist?.typePlayList?.normal || skin?.typePlayList?.normal;
+  }
+
+  if (!base) return null;
+
+  if (hurry && !isOneShot) {
+    if (base.hurry) {
+      return { song: base.hurry, tempoBoost: 1, resolvedMusicType: effectiveType, loop };
+    }
+    const hurryTrack = gamePlaylist?.typePlayList?.HURRY || skin?.typePlayList?.HURRY;
+    if (hurryTrack) {
+      return { song: hurryTrack, tempoBoost: 1, resolvedMusicType: effectiveType, loop };
+    }
+    return { song: base, tempoBoost: 1.35, resolvedMusicType: effectiveType, loop };
+  }
+
+  return { song: base, tempoBoost: 1, resolvedMusicType: effectiveType, loop };
 }
 
 export type SoundCue =
@@ -137,32 +289,106 @@ export type SoundCue =
   | 'checkpoint'
   | 'spring'
   | 'vine'
-  // Character combat SFX
+  // Character combat & action SFX
   | 'swordSlash'
   | 'swordBeam'
   | 'boomerang'
   | 'bow'
   | 'bomb'
+  | 'linkSetBomb'
+  | 'linkSelectItem'
+  | 'linkHitEnemy'
+  | 'linkHitArmor'
+  | 'linkKillEnemy'
+  | 'linkGetItem'
+  | 'linkGetHeart'
+  | 'linkTakeDamage'
+  | 'linkDie'
+  | 'linkIntroLevel'
   | 'megaBuster'
   | 'chargeShot'
+  | 'chargeShotWeak'
+  | 'chargeStart'
+  | 'chargeLoop'
+  | 'chargeHeatStart'
+  | 'chargeHeatLoop'
+  | 'chargeKick'
   | 'screwCrusher'
   | 'waterShield'
+  | 'waterShieldExpand'
+  | 'megaManMetalBlade'
+  | 'megaManPharaohSmall'
+  | 'megaManPharaohBig'
+  | 'megaManIceSlasher'
+  | 'megaManIceHit'
+  | 'megaManMagmaBazooka'
+  | 'megaManLand'
+  | 'megaManDeflect'
+  | 'megaManTeleport'
+  | 'megaManGetEnergy'
+  | 'megaManGetEnergyLoop'
+  | 'megaManGetNewLife'
+  | 'megaManTakeDamage'
+  | 'megaManDie'
+  | 'megaManDieAlt'
   | 'samusShot'
+  | 'samusShortBeam'
+  | 'samusWaveBeam'
   | 'samusIce'
   | 'samusMissile'
   | 'samusStep'
+  | 'samusLand'
+  | 'samusMorphBall'
+  | 'samusScrewAttack'
+  | 'samusBombSet'
+  | 'samusBombExplode'
+  | 'samusBulletProof'
+  | 'samusHitEnemy'
+  | 'samusGetEnergy'
+  | 'samusGetMissile'
+  | 'samusTakeDamage'
+  | 'samusDie'
+  | 'pitJump'
+  | 'pitShoot'
   | 'whip'
+  | 'flameWhip'
   | 'dagger'
   | 'axe'
+  | 'cross'
   | 'holyWater'
   | 'stopwatch'
+  | 'rosary'
+  | 'simonGetHeart'
+  | 'simonGetWeapon'
+  | 'simonHitEnemy'
+  | 'simonHitEnemyC2'
+  | 'simonKillEnemy'
+  | 'simonKillEnemyC2'
+  | 'simonTakeDamage'
   | 'billShot'
   | 'billMachine'
   | 'billSpread'
   | 'billLaser'
+  | 'billFlare'
+  | 'billLand'
+  | 'billShotHit'
+  | 'billEnemyExplode'
+  | 'billGetItem'
+  | 'billDie'
+  | 'billElectrocute'
   | 'ryuSlash'
+  | 'ryuJump'
+  | 'ryuJumpSlash'
   | 'shuriken'
+  | 'windmillShuriken'
   | 'fireWheel'
+  | 'dragonBall'
+  | 'ryuAttackArmor'
+  | 'ryuDamageEnemy'
+  | 'ryuKillEnemy'
+  | 'ryuGetPickup'
+  | 'ryuGetScroll'
+  | 'ryuTakeDamage'
   | 'sophiaJump'
   | 'sophiaLand'
   | 'sophiaHover'
@@ -176,13 +402,16 @@ export type SoundCue =
   | 'sophiaKillEnemy'
   | 'sophiaDie'
   | 'sophiaHitEnemy'
+  | 'sophiaSelectWeapon'
+  | 'sophiaTakeDamage'
+  | 'secondsLeftIntro'
   | 'bowserFire'
   | 'bowserFall'
   | 'bulletCannon'
   | 'enemyHit'
   | 'freeze';
 
-const EXTRACTED_BUFFER_MAP: Partial<Record<SoundCue, string>> = {
+export const EXTRACTED_BUFFER_MAP: Partial<Record<SoundCue, string>> = {
   jump: 'MarioJumpSmallSnd',
   bigJump: 'MarioJumpBigSnd',
   linkJump: 'LinkJumpSnd',
@@ -203,31 +432,113 @@ const EXTRACTED_BUFFER_MAP: Partial<Record<SoundCue, string>> = {
   points: 'GamePointsSnd',
   bridgeBreak: 'GameBridgeBreakSnd',
   vine: 'GameVineSnd',
+  secondsLeftIntro: 'GameSecondsLeftIntroSnd',
+  // Link
   swordSlash: 'LinkStabSnd',
   swordBeam: 'LinkShootSwordSnd',
   boomerang: 'LinkBoomerangSnd',
   bow: 'LinkShootArrowSnd',
   bomb: 'LinkBombExplodeSnd',
+  linkSetBomb: 'LinkSetBombSnd',
+  linkSelectItem: 'LinkSelectItemSnd',
+  linkHitEnemy: 'LinkHitEnemySnd',
+  linkHitArmor: 'LinkHitEnemyArmorSnd',
+  linkKillEnemy: 'LinkKillEnemySnd',
+  linkGetItem: 'LinkGetItemSnd',
+  linkGetHeart: 'LinkGetHeartSnd',
+  linkTakeDamage: 'LinkTakeDamageSnd',
+  linkDie: 'LinkDieSnd',
+  linkIntroLevel: 'LinkIntroLevelSnd',
+  // Mega Man / Bass
   megaBuster: 'MegaManShootSnd',
   chargeShot: 'MegaManChargeShotSnd',
+  chargeShotWeak: 'MegaManChargeShotWeakSnd',
+  chargeStart: 'MegaManChargeStartSnd',
+  chargeLoop: 'MegaManChargeLoopSnd',
+  chargeHeatStart: 'MegaManChargeHeatStartSnd',
+  chargeHeatLoop: 'MegaManChargeHeatLoopSnd',
+  chargeKick: 'MegaManChargeKickSnd',
   screwCrusher: 'MegaManScrewCrusherSnd',
   waterShield: 'MegaManWaterShieldSnd',
+  waterShieldExpand: 'MegaManWaterShieldExpandSnd',
+  megaManMetalBlade: 'MegaManMetalBladeSnd',
+  megaManPharaohSmall: 'MegaManPharaohShotSmallSnd',
+  megaManPharaohBig: 'MegaManPharaohShotBigSnd',
+  megaManIceSlasher: 'MegaManIceSlasherSnd',
+  megaManIceHit: 'MegaManIceSlasherHitSnd',
+  megaManMagmaBazooka: 'MegaManMagmaBazookaSnd',
+  megaManLand: 'MegaManLandSnd',
+  megaManDeflect: 'MegaManDeflectSnd',
+  megaManTeleport: 'MegaManTeleportSnd',
+  megaManGetEnergy: 'MegaManGetEnergySnd',
+  megaManGetEnergyLoop: 'MegaManGetEnergyLoopingSnd',
+  megaManGetNewLife: 'MegaManGetNewLifeSnd',
+  megaManTakeDamage: 'MegaManTakeDamageSnd',
+  megaManDie: 'MegaManDieSnd',
+  megaManDieAlt: 'MegaManDieAltSnd',
+  // Samus / Pit
   samusShot: 'SamusLongBeamSnd',
+  samusShortBeam: 'SamusShortBeamSnd',
+  samusWaveBeam: 'SamusWaveBeamSnd',
   samusIce: 'SamusIceBeamSnd',
   samusMissile: 'SamusShootMissileSnd',
   samusStep: 'SamusStepSnd',
+  samusLand: 'SamusLandSnd',
+  samusMorphBall: 'SamusMorphBallSnd',
+  samusScrewAttack: 'SamusScrewAttackSnd',
+  samusBombSet: 'SamusBombSetSnd',
+  samusBombExplode: 'SamusBombExplodeSnd',
+  samusBulletProof: 'SamusBulletProofSnd',
+  samusHitEnemy: 'SamusHitEnemySnd',
+  samusGetEnergy: 'SamusGetEnergySnd',
+  samusGetMissile: 'SamusGetMissileSnd',
+  samusTakeDamage: 'SamusTakeDamageSnd',
+  samusDie: 'SamusDieSnd',
+  pitJump: 'PitJumpSnd',
+  pitShoot: 'PitShootSnd',
+  // Simon
   whip: 'SimonWhipSnd',
+  flameWhip: 'SimonFlameWhipSnd',
   dagger: 'SimonThrowDaggerSnd',
   axe: 'SimonAxeSnd',
+  cross: 'SimonCrossSnd',
   holyWater: 'SimonHolyWaterExplodeSnd',
   stopwatch: 'SimonStopWatchSnd',
+  rosary: 'SimonRosarySnd',
+  simonGetHeart: 'SimonGetHeartSnd',
+  simonGetWeapon: 'SimonGetWeaponSnd',
+  simonHitEnemy: 'SimonHitEnemySnd',
+  simonHitEnemyC2: 'SimonHitEnemyC2Snd',
+  simonKillEnemy: 'SimonKillEnemySnd',
+  simonKillEnemyC2: 'SimonKillEnemyC2Snd',
+  simonTakeDamage: 'SimonTakeDamageSnd',
+  // Bill
   billShot: 'BillNormalShotSnd',
   billMachine: 'BillMachineGunSnd',
   billSpread: 'BillSpreadSnd',
   billLaser: 'BillLaserSnd',
+  billFlare: 'BillFlareSnd',
+  billLand: 'BillLandSnd',
+  billShotHit: 'BillShotHitSnd',
+  billEnemyExplode: 'BillEnemyExplodeSnd',
+  billGetItem: 'BillGetItemSnd',
+  billDie: 'BillDieSnd',
+  billElectrocute: 'BillElectrecuteSnd',
+  // Ryu
   ryuSlash: 'RyuAttackSnd',
+  ryuJump: 'RyuJumpSnd',
+  ryuJumpSlash: 'RyuJumpSlashSnd',
   shuriken: 'RyuThrowSmallStarSnd',
+  windmillShuriken: 'RyuThrowBigStarSnd',
   fireWheel: 'RyuArtOfFireWheelSnd',
+  dragonBall: 'RyuFireDrgonBallSnd',
+  ryuAttackArmor: 'RyuAttackArmorSnd',
+  ryuDamageEnemy: 'RyuDamageEnemySnd',
+  ryuKillEnemy: 'RyuKillEnemySnd',
+  ryuGetPickup: 'RyuGetPickupSnd',
+  ryuGetScroll: 'RyuGetScrollSnd',
+  ryuTakeDamage: 'RyuTakeDamageSnd',
+  // Sophia
   sophiaBulletExplode: 'SophiaBulletExplodeSnd',
   sophiaJump: 'SophiaJumpSnd',
   sophiaLand: 'SophiaLandSnd',
@@ -241,10 +552,14 @@ const EXTRACTED_BUFFER_MAP: Partial<Record<SoundCue, string>> = {
   sophiaDie: 'SophiaDieSnd',
   sophiaHitEnemy: 'SophiaHitEnemySnd',
   sophiaGetPickup: 'SophiaGetPickupSnd',
+  sophiaSelectWeapon: 'SophiaSelectWeaponSnd',
+  sophiaTakeDamage: 'SophiaTakeDamageSnd',
+  // Common / Hazards
   bowserFire: 'GameBowserFireSnd',
   bowserFall: 'GameBowserFallSnd',
   bulletCannon: 'GameCanonSnd',
   enemyHit: 'MegaManHitEnemySnd',
+  freeze: 'MegaManIceSlasherHitSnd',
 };
 
 // Offsets from the original SoundLevels.SFX_REF (77); the source divides the result by 100.
@@ -269,31 +584,70 @@ const EXTRACTED_SOUND_LEVEL_OFFSET: Partial<Record<SoundCue, number>> = {
   points: -14,
   bridgeBreak: 0,
   vine: 0,
+  secondsLeftIntro: -39,
   swordSlash: 0,
   swordBeam: 13,
   boomerang: -4,
   bow: 0,
   bomb: 0,
+  linkHitEnemy: 11,
+  linkHitArmor: 11,
+  linkKillEnemy: 11,
+  linkDie: 0,
   megaBuster: -12,
   chargeShot: 0,
+  chargeShotWeak: 0,
+  chargeStart: -11,
+  chargeLoop: -11,
+  chargeHeatStart: 0,
+  chargeHeatLoop: 0,
   screwCrusher: 20,
   waterShield: -10,
+  waterShieldExpand: -10,
+  megaManLand: -10,
+  megaManDeflect: -11,
+  megaManGetNewLife: -4,
+  megaManDie: -5,
+  megaManDieAlt: -5,
   samusShot: 0,
+  samusShortBeam: 10,
+  samusWaveBeam: 3,
   samusIce: 0,
   samusMissile: 0,
   samusStep: -5,
+  samusLand: -5,
+  samusMorphBall: 16,
+  samusBombSet: 10,
+  samusBombExplode: 5,
+  samusHitEnemy: 11,
+  samusDie: 9,
   whip: -12,
+  flameWhip: -3,
   dagger: 0,
   axe: -17,
+  cross: -4,
   holyWater: 0,
   stopwatch: 0,
+  rosary: 0,
+  simonGetHeart: -7,
+  simonHitEnemy: -12,
+  simonHitEnemyC2: -12,
+  simonKillEnemy: -12,
+  simonKillEnemyC2: -12,
   billShot: -16,
   billMachine: -16,
   billSpread: -12,
   billLaser: 0,
+  billLand: -7,
+  billShotHit: -5,
   ryuSlash: 0,
+  ryuJump: -10,
   shuriken: -5,
+  windmillShuriken: 0,
   fireWheel: 0,
+  ryuDamageEnemy: 10,
+  ryuKillEnemy: 10,
+  ryuTakeDamage: 5,
   bowserFire: 0,
   bowserFall: 7,
   bulletCannon: 10,
@@ -311,6 +665,8 @@ const EXTRACTED_SOUND_LEVEL_OFFSET: Partial<Record<SoundCue, number>> = {
   sophiaDie: 15,
   sophiaHitEnemy: 23,
   sophiaGetPickup: 10,
+  sophiaSelectWeapon: 15,
+  sophiaTakeDamage: 15,
 };
 
 export function getOriginalSfxGain(cue: SoundCue): number {
@@ -346,6 +702,14 @@ function createSeamlessLoopBuffer(ctx: AudioContext, source: AudioBuffer): Audio
   return loop;
 }
 
+interface ActiveLoopEntry {
+  osc?: OscillatorNode;
+  gain?: GainNode;
+  source?: AudioBufferSourceNode;
+  loopSource?: AudioBufferSourceNode;
+  timerId?: number;
+}
+
 class SoundManager {
   private ctx: AudioContext | null = null;
   private decodedBuffers = new Map<string, AudioBuffer>();
@@ -362,12 +726,19 @@ class SoundManager {
   private bgmKey: string | null = null;
   private bgmStep = 0;
   private hurryUp = false;
+  private bgmLoop = true;
+  private bgmPaused = false;
+  private bgmSavedFallback: { track: string; hurry: boolean; loop: boolean } | null = null;
+  private bgmOnEnded?: () => void;
+  private bgmWarnSource: AudioBufferSourceNode | null = null;
+  private bgmWarnTimer: number | null = null;
   private musicCtx: Required<BgmContext> = {
     mapSkin: 0,
     themeNum: 1,
     setNum: 1,
     musicType: '',
     charId: 'mario',
+    charSkin: 0,
   };
   private bgmRequestToken = 0;
   private activeSongVolume = 100;
@@ -379,12 +750,20 @@ class SoundManager {
   private gmeProcessor: ScriptProcessorNode | null = null;
   private bgmGainNode: GainNode | null = null;
   private musicBytesCache = new Map<string, Uint8Array>();
-  private activeLoops = new Map<string, { osc?: OscillatorNode; gain?: GainNode; source?: AudioBufferSourceNode }>();
+  private activeLoops = new Map<string, ActiveLoopEntry>();
+  private pausedLoopDefs = new Map<string, { type: 'cue'; cue: SoundCue } | { type: 'charge'; isHeat: boolean }>();
+  private loopsPaused = false;
+  private latchedRandomSet: 'map' | 'character' = Math.random() < 0.5 ? 'character' : 'map';
+  private latchedRandomConsole: 'nes' | 'snes' | 'gb' =
+    (['nes', 'snes', 'gb'] as const)[Math.floor(Math.random() * 3)] || 'nes';
+  private lastRandomRollKey = '';
 
   public unlock(): AudioContext | null {
     if (typeof window === 'undefined') return null;
     if (!this.ctx) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
     }
@@ -397,14 +776,31 @@ class SoundManager {
     return this.ctx;
   }
 
+  public getBgmTrack(): string | null {
+    return this.bgmTrack;
+  }
+
   public setMusicContext(ctx: BgmContext): void {
+    const prevKey = `${this.musicCtx.mapSkin}|${this.musicCtx.themeNum}|${this.musicCtx.setNum}|${this.musicCtx.charId}|${this.musicCtx.charSkin}`;
     this.musicCtx = {
       mapSkin: ctx.mapSkin ?? this.musicCtx.mapSkin,
       themeNum: ctx.themeNum ?? this.musicCtx.themeNum,
       setNum: ctx.setNum ?? this.musicCtx.setNum,
       musicType: ctx.musicType ?? '',
       charId: ctx.charId ?? this.musicCtx.charId,
+      charSkin: ctx.charSkin ?? this.musicCtx.charSkin,
     };
+    const nextKey = `${this.musicCtx.mapSkin}|${this.musicCtx.themeNum}|${this.musicCtx.setNum}|${this.musicCtx.charId}|${this.musicCtx.charSkin}`;
+    if (prevKey !== nextKey) {
+      this.rerollRandomMusicIfNeeded(nextKey);
+    }
+  }
+
+  private rerollRandomMusicIfNeeded(rollKey: string): void {
+    if (this.lastRandomRollKey === rollKey) return;
+    this.lastRandomRollKey = rollKey;
+    this.latchedRandomSet = Math.random() < 0.5 ? 'character' : 'map';
+    this.latchedRandomConsole = (['nes', 'snes', 'gb'] as const)[Math.floor(Math.random() * 3)] || 'nes';
   }
 
   public setAudioOptions(opts: {
@@ -414,32 +810,28 @@ class SoundManager {
     musicConsole?: MusicConsoleOption;
     musicSet?: MusicSetOption;
     charId?: CharacterId;
+    charSkin?: number;
   }): void {
+    const prevSet = this.musicSet;
+    const prevConsole = this.musicConsole;
     if (opts.sfxEnabled !== undefined) this.sfxEnabled = opts.sfxEnabled;
     if (opts.bgmEnabled !== undefined) this.bgmEnabled = opts.bgmEnabled;
     if (opts.coinSoundType !== undefined) this.coinSoundType = opts.coinSoundType;
     if (opts.musicConsole !== undefined) this.musicConsole = opts.musicConsole;
     if (opts.musicSet !== undefined) this.musicSet = opts.musicSet;
     if (opts.charId !== undefined) this.musicCtx.charId = opts.charId;
+    if (opts.charSkin !== undefined) this.musicCtx.charSkin = opts.charSkin;
+    if (this.musicSet === 'random' && prevSet !== 'random') {
+      this.latchedRandomSet = Math.random() < 0.5 ? 'character' : 'map';
+    }
+    if (this.musicConsole === 'random' && prevConsole !== 'random') {
+      this.latchedRandomConsole = (['nes', 'snes', 'gb'] as const)[Math.floor(Math.random() * 3)] || 'nes';
+    }
     if (!this.bgmEnabled) {
       this.stopBgm();
     } else if (this.bgmGainNode && this.ctx) {
       this.bgmGainNode.gain.setValueAtTime(this.computeEffectiveBgmGain(), this.ctx.currentTime);
     }
-  }
-
-  private resolveEffectiveMusicSkin(): number {
-    let baseSkin = this.musicCtx.mapSkin;
-    if (this.musicSet === 'character') {
-      baseSkin = CHAR_HOME_SKIN[this.musicCtx.charId] ?? baseSkin;
-    } else if (this.musicSet === 'random') {
-      baseSkin = (this.musicCtx.mapSkin + this.musicCtx.themeNum * 3) % 17;
-    }
-    if (this.musicConsole === 'gb') return 2;
-    if (this.musicConsole === 'snes') return baseSkin === 1 || baseSkin === 4 || baseSkin === 10 || baseSkin === 11 || baseSkin === 13 ? baseSkin : 1;
-    if (this.musicConsole === 'nes') return baseSkin === 2 || baseSkin === 1 || baseSkin === 4 || baseSkin === 10 || baseSkin === 13 ? 0 : baseSkin;
-    if (this.musicConsole === 'character') return CHAR_HOME_SKIN[this.musicCtx.charId] ?? baseSkin;
-    return baseSkin;
   }
 
   private computeEffectiveBgmGain(): number {
@@ -455,6 +847,52 @@ class SoundManager {
     }
   }
 
+  public isBgmPlaying(): boolean {
+    return (
+      !this.bgmPaused &&
+      (this.gmeProcessor !== null || this.bgmTimer !== null || this.bgmWarnSource !== null)
+    );
+  }
+
+  public pauseBgm(): void {
+    if (this.bgmPaused) return;
+    if (!this.bgmTrack) return;
+    this.bgmPaused = true;
+    if (this.gmeProcessor && this.bgmGainNode) {
+      try {
+        this.gmeProcessor.disconnect();
+      } catch {
+        // ignore
+      }
+    }
+    if (this.bgmTimer !== null) {
+      clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    }
+  }
+
+  public resumeBgm(): void {
+    if (!this.bgmPaused) return;
+    this.bgmPaused = false;
+    if (!this.bgmEnabled) {
+      this.stopBgm();
+      return;
+    }
+    if (this.gmeProcessor && this.bgmGainNode) {
+      try {
+        this.gmeProcessor.connect(this.bgmGainNode);
+        return;
+      } catch {
+        // fallback restart below
+      }
+    }
+    if (this.bgmSavedFallback) {
+      const { track, hurry, loop } = this.bgmSavedFallback;
+      this.bgmKey = null;
+      this.setBgm(track, hurry, undefined, { loop });
+    }
+  }
+
   private async preloadExtractedSfx(): Promise<void> {
     if (this.loadingBuffers) return;
     this.loadingBuffers = true;
@@ -467,6 +905,13 @@ class SoundManager {
         return;
       }
 
+      const loopSoundNames = new Set([
+        'SophiaHoverSnd',
+        'MegaManChargeLoopSnd',
+        'MegaManChargeHeatLoopSnd',
+        'MegaManGetEnergyLoopingSnd',
+      ]);
+
       await Promise.all(
         Object.entries(manifest).map(async ([name, entry]) => {
           if (this.decodedBuffers.has(name)) return;
@@ -475,7 +920,7 @@ class SoundManager {
             if (!res.ok) return;
             const arr = await res.arrayBuffer();
             const decoded = await ctx.decodeAudioData(arr);
-            const buf = name === 'SophiaHoverSnd' ? createSeamlessLoopBuffer(ctx, decoded) : decoded;
+            const buf = loopSoundNames.has(name) ? createSeamlessLoopBuffer(ctx, decoded) : decoded;
             this.decodedBuffers.set(name, buf);
           } catch {
             // Graceful fallback to synthesized Web Audio SFX
@@ -514,6 +959,8 @@ class SoundManager {
 
     switch (cue) {
       case 'jump':
+      case 'pitJump':
+      case 'ryuJump':
         this.sweep(ctx, now, 180, 520, 0.14, 'square', vol);
         break;
       case 'bigJump':
@@ -530,6 +977,10 @@ class SoundManager {
         this.sweep(ctx, now, 420, 150, 0.12, 'square', vol);
         break;
       case 'bump':
+      case 'megaManDeflect':
+      case 'samusBulletProof':
+      case 'ryuAttackArmor':
+      case 'linkHitArmor':
         this.sweep(ctx, now, 150, 75, 0.09, 'triangle', vol * 1.1);
         break;
       case 'brickBreak':
@@ -538,6 +989,9 @@ class SoundManager {
         break;
       case 'coin':
       case 'points':
+      case 'simonGetHeart':
+      case 'linkGetHeart':
+      case 'ryuGetPickup':
         this.tone(ctx, now, 987.77, 0.06, 'square', vol);
         this.tone(ctx, now + 0.06, 1318.51, 0.18, 'square', vol);
         break;
@@ -545,20 +999,37 @@ class SoundManager {
         this.arpeggio(ctx, now, [330, 392, 494, 587], 0.05, 'triangle', vol);
         break;
       case 'powerup':
+      case 'linkGetItem':
+      case 'simonGetWeapon':
+      case 'billGetItem':
+      case 'ryuGetScroll':
+      case 'samusGetEnergy':
+      case 'samusGetMissile':
+      case 'megaManGetEnergy':
         this.arpeggio(ctx, now, [523, 659, 784, 1046, 784, 1046, 1318], 0.06, 'square', vol);
         break;
       case 'powerdown':
       case 'pipe':
+      case 'linkTakeDamage':
+      case 'megaManTakeDamage':
+      case 'samusTakeDamage':
+      case 'simonTakeDamage':
+      case 'ryuTakeDamage':
+      case 'sophiaTakeDamage':
         this.arpeggio(ctx, now, [494, 415, 349, 294, 247], 0.06, 'sawtooth', vol);
         break;
       case '1up':
+      case 'megaManGetNewLife':
         this.arpeggio(ctx, now, [330, 392, 659, 523, 587, 784], 0.075, 'square', vol);
         break;
       case 'fireball':
+      case 'megaManMagmaBazooka':
+      case 'dragonBall':
         this.sweep(ctx, now, 620, 180, 0.09, 'square', vol * 0.9);
         break;
       case 'swordSlash':
       case 'ryuSlash':
+      case 'ryuJumpSlash':
         this.noiseBurst(ctx, now, 0.07, vol * 0.7);
         this.sweep(ctx, now, 720, 260, 0.08, 'sawtooth', vol * 0.65);
         break;
@@ -566,13 +1037,21 @@ class SoundManager {
         this.sweep(ctx, now, 1100, 480, 0.13, 'square', vol * 0.7);
         break;
       case 'megaBuster':
+      case 'megaManMetalBlade':
+      case 'megaManIceSlasher':
+      case 'pitShoot':
         this.sweep(ctx, now, 920, 280, 0.08, 'square', vol * 0.8);
         break;
       case 'chargeShot':
+      case 'chargeShotWeak':
+      case 'megaManPharaohBig':
+      case 'megaManPharaohSmall':
         this.sweep(ctx, now, 640, 160, 0.22, 'sawtooth', vol * 1.1);
         this.noiseBurst(ctx, now, 0.14, vol * 0.8);
         break;
       case 'samusShot':
+      case 'samusShortBeam':
+      case 'samusWaveBeam':
       case 'billShot':
         this.sweep(ctx, now, 840, 240, 0.08, 'square', vol * 0.85);
         break;
@@ -580,6 +1059,7 @@ class SoundManager {
         this.sweep(ctx, now, 680, 210, 0.05, 'sawtooth', vol * 0.75);
         break;
       case 'billSpread':
+      case 'billFlare':
         this.sweep(ctx, now, 980, 310, 0.1, 'square', vol * 0.95);
         break;
       case 'billLaser':
@@ -587,11 +1067,13 @@ class SoundManager {
         break;
       case 'samusIce':
       case 'freeze':
+      case 'megaManIceHit':
         this.arpeggio(ctx, now, [1046, 1396, 1760], 0.04, 'triangle', vol);
         break;
       case 'samusMissile':
       case 'sophiaMissile':
       case 'sophiaBulletExplode':
+      case 'billEnemyExplode':
         this.noiseBurst(ctx, now, 0.12, vol * 0.9);
         this.sweep(ctx, now, 420, 140, 0.15, 'sawtooth', vol * 0.8);
         break;
@@ -602,9 +1084,13 @@ class SoundManager {
         this.sweep(ctx, now, 220, 560, 0.14, 'square', vol);
         break;
       case 'sophiaLand':
+      case 'megaManLand':
+      case 'samusLand':
+      case 'billLand':
         this.sweep(ctx, now, 180, 90, 0.07, 'triangle', vol);
         break;
       case 'whip':
+      case 'flameWhip':
         this.noiseBurst(ctx, now, 0.09, vol * 1.1);
         this.sweep(ctx, now, 520, 140, 0.09, 'sawtooth', vol * 0.8);
         break;
@@ -614,15 +1100,19 @@ class SoundManager {
         break;
       case 'axe':
       case 'boomerang':
+      case 'cross':
+      case 'windmillShuriken':
         this.sweep(ctx, now, 340, 560, 0.09, 'triangle', vol * 0.9);
         break;
       case 'holyWater':
       case 'fireWheel':
+      case 'rosary':
         this.noiseBurst(ctx, now, 0.18, vol * 0.8);
         this.sweep(ctx, now, 500, 240, 0.18, 'triangle', vol * 0.7);
         break;
       case 'bomb':
       case 'bridgeBreak':
+      case 'samusBombExplode':
         this.noiseBurst(ctx, now, 0.25, vol * 1.4);
         this.sweep(ctx, now, 160, 42, 0.25, 'sawtooth', vol);
         break;
@@ -660,6 +1150,11 @@ class SoundManager {
         break;
       case 'die':
       case 'sophiaDie':
+      case 'linkDie':
+      case 'megaManDie':
+      case 'megaManDieAlt':
+      case 'samusDie':
+      case 'billDie':
         this.arpeggio(ctx, now, [659, 622, 587, 523, 440, 349, 262], 0.1, 'square', vol);
         break;
       case 'gameOver':
@@ -669,12 +1164,27 @@ class SoundManager {
         this.arpeggio(ctx, now, [659, 523, 659, 523], 0.055, 'square', vol);
         break;
       case 'cursor':
+      case 'linkSelectItem':
+      case 'sophiaSelectWeapon':
         this.tone(ctx, now, 784, 0.04, 'square', vol * 0.7);
         break;
       case 'enemyHit':
       case 'sophiaHitEnemy':
       case 'sophiaKillEnemy':
+      case 'linkHitEnemy':
+      case 'linkKillEnemy':
+      case 'samusHitEnemy':
+      case 'simonHitEnemy':
+      case 'simonHitEnemyC2':
+      case 'simonKillEnemy':
+      case 'simonKillEnemyC2':
+      case 'ryuDamageEnemy':
+      case 'ryuKillEnemy':
+      case 'billShotHit':
         this.sweep(ctx, now, 480, 210, 0.07, 'square', vol * 0.8);
+        break;
+      case 'secondsLeftIntro':
+        this.arpeggio(ctx, now, [659, 784, 988, 1318, 988, 1318], 0.14, 'square', vol);
         break;
       default:
         this.tone(ctx, now, 440, 0.07, 'square', vol * 0.6);
@@ -682,10 +1192,84 @@ class SoundManager {
     }
   }
 
+  /** Plays the AS3 BGM_GAME_SECONDS_LEFT_INTRO warning and fires onEnded before hurry music begins. */
+  public playSecondsLeftIntro(onEnded?: () => void): void {
+    const consoleIdx = resolveEffectiveConsoleIndex('normal', this.musicCtx, this.musicConsole);
+    if (consoleIdx === 1) {
+      // 16-bit SNES uses GameSuperMarioBrosSnes_TimeUpWarningData
+      this.setBgm('TIME_UP_WARNING', false, undefined, {
+        loop: false,
+        onEnded,
+      });
+      if (typeof window !== 'undefined') {
+        if (this.bgmWarnTimer !== null) clearTimeout(this.bgmWarnTimer);
+        this.bgmWarnTimer = window.setTimeout(() => {
+          this.bgmWarnTimer = null;
+          if (this.bgmTrack === 'TIME_UP_WARNING') {
+            this.stopBgm();
+            onEnded?.();
+          }
+        }, 3200);
+      }
+      return;
+    }
+
+    this.stopBgm();
+    this.bgmTrack = 'TIME_UP_WARNING';
+    this.bgmKey = 'TIME_UP_WARNING_WAV';
+    if (!this.bgmEnabled || this.bgmVolume <= 0.01) {
+      onEnded?.();
+      return;
+    }
+    const ctx = this.unlock();
+    const buf = this.decodedBuffers.get('GameSecondsLeftIntroSnd');
+    if (ctx && buf) {
+      const src = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      src.buffer = buf;
+      // SoundLevels.BGM_GAME_SECONDS_LEFT_INTRO = MUS_REF (80) - 42 = 38 => 0.38 scale
+      gain.gain.value = Math.min(1, this.bgmVolume * 0.52);
+      src.connect(gain);
+      gain.connect(ctx.destination);
+      this.bgmWarnSource = src;
+      src.onended = () => {
+        if (this.bgmWarnSource === src) {
+          this.bgmWarnSource = null;
+          if (this.bgmTrack === 'TIME_UP_WARNING') {
+            this.bgmTrack = null;
+            this.bgmKey = null;
+          }
+          onEnded?.();
+        }
+      };
+      src.start();
+      return;
+    }
+
+    this.playSound('secondsLeftIntro');
+    if (typeof window !== 'undefined') {
+      this.bgmWarnTimer = window.setTimeout(() => {
+        this.bgmWarnTimer = null;
+        if (this.bgmTrack === 'TIME_UP_WARNING') {
+          this.bgmTrack = null;
+          this.bgmKey = null;
+        }
+        onEnded?.();
+      }, 1500);
+    } else {
+      onEnded?.();
+    }
+  }
+
   /** Keep an extracted looping cue synchronized with a simulation state. */
   public setLoop(id: string, cue: SoundCue, enabled: boolean): void {
     if (!enabled || !this.sfxEnabled || this.sfxVolume <= 0.01) {
+      this.pausedLoopDefs.delete(id);
       this.stopLoop(id);
+      return;
+    }
+    if (this.loopsPaused) {
+      this.pausedLoopDefs.set(id, { type: 'cue', cue });
       return;
     }
     if (this.activeLoops.has(id)) return;
@@ -702,13 +1286,88 @@ class SoundManager {
     source.connect(gain);
     gain.connect(ctx.destination);
     source.start();
-    this.activeLoops.set(id, { source, gain });
+    this.activeLoops.set(id, { source, gain, ...( { def: { type: 'cue', cue } } as object ) });
   }
 
-  public startChargeLoop(): void {
-    if (this.activeLoops.has('charge') || !this.sfxEnabled || this.sfxVolume <= 0.01) return;
+  /**
+   * MegaManChargeStartSnd / MusicInfo.as:
+   * Base buster plays MegaManChargeStartSnd (1340ms, loopPnt = 1200ms) using Web Audio loopStart/loopEnd;
+   * Heat (lv3) plays MegaManChargeHeatStartSnd then transitions into MegaManChargeHeatLoopSnd.
+   */
+  public startChargeLoop(isHeat = false): void {
+    const loopKey = isHeat ? 'charge_heat' : 'charge_base';
+    if (this.loopsPaused) {
+      this.pausedLoopDefs.set('charge', { type: 'charge', isHeat });
+      return;
+    }
+    const existing = this.activeLoops.get('charge');
+    if (existing) {
+      if ((existing as ActiveLoopEntry & { mode?: string }).mode === loopKey) return;
+      this.stopLoop('charge');
+    }
+    if (!this.sfxEnabled || this.sfxVolume <= 0.01) return;
     const ctx = this.unlock();
     if (!ctx) return;
+
+    const startCue: SoundCue = isHeat ? 'chargeHeatStart' : 'chargeStart';
+    const sustainCue: SoundCue = isHeat ? 'chargeHeatLoop' : 'chargeLoop';
+    const startBuf = this.decodedBuffers.get(EXTRACTED_BUFFER_MAP[startCue] || '');
+    const loopBuf = this.decodedBuffers.get(EXTRACTED_BUFFER_MAP[sustainCue] || '');
+
+    if (startBuf && loopBuf) {
+      const startGain = ctx.createGain();
+      startGain.gain.value = Math.min(1, this.sfxVolume * getOriginalSfxGain(startCue));
+      const startSrc = ctx.createBufferSource();
+      startSrc.buffer = startBuf;
+      startSrc.connect(startGain);
+      startGain.connect(ctx.destination);
+      startSrc.start();
+
+      const loopGain = ctx.createGain();
+      loopGain.gain.value = Math.min(1, this.sfxVolume * getOriginalSfxGain(sustainCue));
+      const loopSrc = ctx.createBufferSource();
+      loopSrc.buffer = loopBuf;
+      loopSrc.loop = true;
+      loopSrc.connect(loopGain);
+      loopGain.connect(ctx.destination);
+
+      const entry: ActiveLoopEntry & { mode?: string; def?: { type: 'charge'; isHeat: boolean } } = {
+        source: startSrc,
+        loopSource: loopSrc,
+        gain: startGain,
+        mode: loopKey,
+        def: { type: 'charge', isHeat },
+      };
+      this.activeLoops.set('charge', entry);
+
+      const rushOffsetSec = Math.min(1.05, Math.max(0.25, startBuf.duration - 0.05));
+      loopSrc.start(ctx.currentTime + rushOffsetSec);
+      return;
+    }
+
+    if (startBuf) {
+      // Base buster charge: SFX_MegaManChargeStartSnd has IND_LOOP_PNT = 1200ms in MusicInfo.as
+      const startGain = ctx.createGain();
+      startGain.gain.value = Math.min(1, this.sfxVolume * getOriginalSfxGain(startCue));
+      const startSrc = ctx.createBufferSource();
+      startSrc.buffer = startBuf;
+      startSrc.loop = true;
+      startSrc.loopStart = Math.min(1.2, Math.max(0.2, startBuf.duration - 0.14));
+      startSrc.loopEnd = startBuf.duration;
+      startSrc.connect(startGain);
+      startGain.connect(ctx.destination);
+      startSrc.start();
+      const entry: ActiveLoopEntry & { mode?: string; def?: { type: 'charge'; isHeat: boolean } } = {
+        source: startSrc,
+        gain: startGain,
+        mode: loopKey,
+        def: { type: 'charge', isHeat },
+      };
+      this.activeLoops.set('charge', entry);
+      return;
+    }
+
+    // Fallback Web Audio oscillator only when extracted buffers haven't decoded yet
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sawtooth';
@@ -718,22 +1377,69 @@ class SoundManager {
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start();
-    this.activeLoops.set('charge', { osc, gain });
+    const entry: ActiveLoopEntry & { mode?: string; def?: { type: 'charge'; isHeat: boolean } } = {
+      osc,
+      gain,
+      mode: loopKey,
+      def: { type: 'charge', isHeat },
+    };
+    this.activeLoops.set('charge', entry);
   }
 
   public stopLoop(id: string): void {
+    this.pausedLoopDefs.delete(id);
     const entry = this.activeLoops.get(id);
     if (!entry) return;
+    if (entry.timerId !== undefined) {
+      clearTimeout(entry.timerId);
+    }
     try {
       entry.osc?.stop();
       entry.source?.stop();
+      entry.loopSource?.stop();
     } catch {
       // ignore already stopped
     }
     this.activeLoops.delete(id);
   }
 
+  public pauseAllLoops(): void {
+    if (this.loopsPaused) return;
+    this.loopsPaused = true;
+    for (const [id, entry] of this.activeLoops.entries()) {
+      const def = (entry as ActiveLoopEntry & { def?: { type: 'cue'; cue: SoundCue } | { type: 'charge'; isHeat: boolean } }).def;
+      if (def) {
+        this.pausedLoopDefs.set(id, def);
+      }
+      if (entry.timerId !== undefined) clearTimeout(entry.timerId);
+      try {
+        entry.osc?.stop();
+        entry.source?.stop();
+        entry.loopSource?.stop();
+      } catch {
+        // ignore already stopped
+      }
+    }
+    this.activeLoops.clear();
+  }
+
+  public resumeAllLoops(): void {
+    if (!this.loopsPaused) return;
+    this.loopsPaused = false;
+    const saved = Array.from(this.pausedLoopDefs.entries());
+    this.pausedLoopDefs.clear();
+    for (const [id, def] of saved) {
+      if (def.type === 'cue') {
+        this.setLoop(id, def.cue, true);
+      } else if (def.type === 'charge') {
+        this.startChargeLoop(def.isHeat);
+      }
+    }
+  }
+
   public stopAllLoops(): void {
+    this.loopsPaused = false;
+    this.pausedLoopDefs.clear();
     for (const key of Array.from(this.activeLoops.keys())) {
       this.stopLoop(key);
     }
@@ -772,7 +1478,12 @@ class SoundManager {
     return this.gmeLoadPromise;
   }
 
-  public setBgm(track: AreaType | 'star' | 'none' | string, hurry = false, ctx?: BgmContext): void {
+  public setBgm(
+    track: AreaType | 'star' | 'none' | string,
+    hurry = false,
+    ctx?: BgmContext,
+    opts?: { loop?: boolean; onEnded?: () => void }
+  ): void {
     if (ctx) this.setMusicContext(ctx);
     const normalized = track === 'none' ? null : track;
     if (!normalized || !this.bgmEnabled) {
@@ -780,26 +1491,54 @@ class SoundManager {
       return;
     }
 
-    const effectiveSkin = this.resolveEffectiveMusicSkin();
-    const routedCtx: Required<BgmContext> = { ...this.musicCtx, mapSkin: effectiveSkin };
-    const nextKey = `${normalized}|${hurry ? 1 : 0}|${routedCtx.mapSkin}|${routedCtx.themeNum}|${routedCtx.setNum}|${routedCtx.musicType}`;
-    const hasActiveBgm = this.bgmTimer !== null || this.gmeProcessor !== null;
+    const routedCtx: Required<BgmContext> = { ...this.musicCtx };
+    const effectiveSet: MusicSetOption =
+      this.musicSet === 'random' ? this.latchedRandomSet : this.musicSet;
+    const effectiveConsole: MusicConsoleOption =
+      this.musicConsole === 'random' ? this.latchedRandomConsole : this.musicConsole;
+    const normalizedTrack = normalized === 'INTRO_LEVEL' ? 'CHOOSE_CHARACTER' : normalized;
+    const loop = opts?.loop ?? !(ONE_SHOT_MUSIC_TYPES.has(normalized) || ONE_SHOT_MUSIC_TYPES.has(normalizedTrack));
+    const nextKey = `${normalizedTrack}|${hurry ? 1 : 0}|${routedCtx.mapSkin}|${routedCtx.charId}|${routedCtx.charSkin}|${routedCtx.themeNum}|${routedCtx.setNum}|${routedCtx.musicType}|${effectiveConsole}|${effectiveSet}|${loop ? 1 : 0}`;
+    const hasActiveBgm =
+      !this.bgmPaused && (this.bgmTimer !== null || this.gmeProcessor !== null);
     if (this.bgmKey === nextKey && hasActiveBgm) return;
 
     this.stopBgm();
-    this.bgmTrack = normalized;
+    this.bgmPaused = false;
+    this.bgmTrack = normalizedTrack;
     this.bgmKey = nextKey;
     this.hurryUp = hurry;
+    this.bgmLoop = loop;
+    this.bgmSavedFallback = { track: normalizedTrack, hurry, loop };
+    this.bgmOnEnded = opts?.onEnded;
     this.bgmStep = 0;
 
     const token = ++this.bgmRequestToken;
-    const resolved = resolveBgmSongSpec(normalized, hurry, routedCtx);
+    const resolved = resolveBgmSongSpec(
+      normalizedTrack,
+      hurry,
+      routedCtx,
+      effectiveConsole,
+      effectiveSet
+    );
     if (resolved && typeof window !== 'undefined') {
-      void this.startGmeBgm(resolved.song, resolved.tempoBoost, resolved.resolvedMusicType, hurry, token);
+      void this.startGmeBgm(
+        resolved.song,
+        resolved.tempoBoost,
+        resolved.resolvedMusicType,
+        hurry,
+        opts?.loop ?? resolved.loop,
+        token
+      );
       return;
     }
 
-    this.startSynthBgm(resolved?.resolvedMusicType || normalized, hurry, token);
+    this.startSynthBgm(
+      resolved?.resolvedMusicType || normalizedTrack,
+      hurry,
+      loop,
+      token
+    );
   }
 
   private async startGmeBgm(
@@ -807,6 +1546,7 @@ class SoundManager {
     tempoBoost: number,
     fallbackType: string,
     hurry: boolean,
+    loop: boolean,
     token: number
   ): Promise<void> {
     if (!assets.isReady()) {
@@ -816,13 +1556,13 @@ class SoundManager {
 
     const manifestEntry = assets.musicManifest?.[song.manifestKey];
     if (!manifestEntry) {
-      this.startSynthBgm(fallbackType, hurry, token);
+      this.startSynthBgm(fallbackType, hurry, loop, token);
       return;
     }
 
     const audioCtx = this.unlock();
     if (!audioCtx) {
-      this.startSynthBgm(fallbackType, hurry, token);
+      this.startSynthBgm(fallbackType, hurry, loop, token);
       return;
     }
 
@@ -835,7 +1575,7 @@ class SoundManager {
         this.musicBytesCache.set(manifestEntry.url, bytes);
       } catch {
         if (token === this.bgmRequestToken) {
-          this.startSynthBgm(fallbackType, hurry, token);
+          this.startSynthBgm(fallbackType, hurry, loop, token);
         }
         return;
       }
@@ -845,7 +1585,7 @@ class SoundManager {
     const mod = await this.loadLibGme();
     if (token !== this.bgmRequestToken) return;
     if (!mod) {
-      this.startSynthBgm(fallbackType, hurry, token);
+      this.startSynthBgm(fallbackType, hurry, loop, token);
       return;
     }
 
@@ -902,6 +1642,7 @@ class SoundManager {
       gain.gain.setValueAtTime(this.computeEffectiveBgmGain(), audioCtx.currentTime);
       gain.connect(audioCtx.destination);
 
+      let oneShotEndedFired = false;
       const proc = audioCtx.createScriptProcessor(GME_BUFFER_FRAMES, 0, 2);
       proc.onaudioprocess = (ev) => {
         const outL = ev.outputBuffer.getChannelData(0);
@@ -912,7 +1653,23 @@ class SoundManager {
           return;
         }
         if (this.gmeModule.ccall('gme_track_ended', 'number', ['number'], [emuPtr]) === 1) {
-          this.gmeModule.ccall('gme_start_track', 'number', ['number', 'number'], [emuPtr, trackIdx]);
+          if (loop) {
+            this.gmeModule.ccall('gme_start_track', 'number', ['number', 'number'], [emuPtr, trackIdx]);
+          } else {
+            outL.fill(0);
+            outR.fill(0);
+            if (!oneShotEndedFired) {
+              oneShotEndedFired = true;
+              const cb = this.bgmOnEnded;
+              setTimeout(() => {
+                if (token === this.bgmRequestToken) {
+                  this.stopBgm();
+                  cb?.();
+                }
+              }, 0);
+            }
+            return;
+          }
         }
         const errPlay = this.gmeModule.ccall(
           'gme_play',
@@ -933,7 +1690,9 @@ class SoundManager {
           outR[i] = heap16[s + 1] / 32768;
         }
       };
-      proc.connect(gain);
+      if (!this.bgmPaused) {
+        proc.connect(gain);
+      }
 
       this.gmeRefPtr = refPtr;
       this.gmeEmuPtr = emuPtr;
@@ -945,12 +1704,12 @@ class SoundManager {
       if (pcmPtr) mod._free(pcmPtr);
       if (refPtr) mod._free(refPtr);
       if (token === this.bgmRequestToken) {
-        this.startSynthBgm(fallbackType, hurry, token);
+        this.startSynthBgm(fallbackType, hurry, loop, token);
       }
     }
   }
 
-  private startSynthBgm(trackKey: string, hurry: boolean, token: number): void {
+  private startSynthBgm(trackKey: string, hurry: boolean, loop: boolean, token: number): void {
     if (token !== this.bgmRequestToken || typeof window === 'undefined') return;
     const melodies: Record<string, number[]> = {
       normal: [659, 659, 0, 659, 0, 523, 659, 0, 784, 0, 0, 0, 392, 0, 0, 0],
@@ -964,6 +1723,15 @@ class SoundManager {
       darkEpic: [392, 0, 466, 523, 0, 466, 392, 349, 330, 0, 392, 466, 0, 392, 330, 294],
       star: [587, 587, 587, 0, 523, 587, 0, 659, 587, 523, 587, 0, 494, 523, 0, 587],
       STAR: [587, 587, 587, 0, 523, 587, 0, 659, 587, 523, 587, 0, 494, 523, 0, 587],
+      TITLE_SCREEN: [659, 659, 0, 659, 0, 523, 659, 0, 784, 0, 0, 0, 392, 0, 0, 0],
+      CHAR_SEL: [523, 659, 784, 1046, 784, 659, 587, 740, 880, 1175, 880, 740],
+      CHOOSE_CHARACTER: [523, 659, 784, 1046],
+      WIN: [392, 523, 659, 784, 1046, 784, 1046],
+      WIN_CASTLE: [523, 659, 784, 1046, 988, 1046, 1318],
+      DIE: [659, 622, 587, 523, 440, 349, 262],
+      GAME_OVER: [523, 392, 330, 440, 494, 440, 392, 349, 392, 330],
+      CREDITS: [523, 659, 784, 659, 523, 587, 659, 784, 880, 784, 659, 523],
+      INTRO_LEVEL: [523, 659, 784],
     };
 
     const notes = melodies[trackKey] || melodies.normal;
@@ -972,10 +1740,16 @@ class SoundManager {
     const stepMs = hurry ? Math.round(baseMs * 0.72) : baseMs;
 
     this.bgmTimer = window.setInterval(() => {
-      if (token !== this.bgmRequestToken) return;
-      if (!this.ctx || this.ctx.state !== 'running' || this.bgmVolume <= 0.01) return;
+      if (token !== this.bgmRequestToken || this.bgmPaused) return;
+      if (!loop && this.bgmStep >= notes.length) {
+        const cb = this.bgmOnEnded;
+        this.stopBgm();
+        cb?.();
+        return;
+      }
       const freq = notes[this.bgmStep % notes.length];
       this.bgmStep++;
+      if (!this.ctx || this.ctx.state !== 'running' || this.bgmVolume <= 0.01) return;
       if (freq > 0) {
         const vol = this.bgmVolume * 0.08;
         const type: OscillatorType =
@@ -987,6 +1761,21 @@ class SoundManager {
 
   public stopBgm(): void {
     this.bgmRequestToken++;
+    this.bgmPaused = false;
+    this.bgmOnEnded = undefined;
+    if (this.bgmWarnTimer !== null) {
+      clearTimeout(this.bgmWarnTimer);
+      this.bgmWarnTimer = null;
+    }
+    if (this.bgmWarnSource) {
+      try {
+        this.bgmWarnSource.onended = null;
+        this.bgmWarnSource.stop();
+      } catch {
+        // ignore
+      }
+      this.bgmWarnSource = null;
+    }
     if (this.bgmTimer !== null) {
       clearInterval(this.bgmTimer);
       this.bgmTimer = null;
@@ -1024,6 +1813,7 @@ class SoundManager {
     }
     this.bgmTrack = null;
     this.bgmKey = null;
+    this.bgmSavedFallback = null;
   }
 
   private tone(

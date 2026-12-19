@@ -5,6 +5,7 @@
 
 import { CHAR_META, MAP_SKIN_SETS } from '../data/catalog';
 import { CharacterId, GameSettingsState, SubWeaponId } from '../types';
+import { ANIM_DEL_SLOWEST_MS } from './animTiming';
 import { assets, SpriteFrame } from './assets';
 import {
   drawBitmapText,
@@ -16,7 +17,13 @@ import {
   FONT_MENU_TYPE_SELECTED,
   layoutBitmapText,
 } from './bitmapFont';
-import { applyGameBoyPaletteToBuffer, readInterfaceBgColor } from './paletteSheet';
+import {
+  applyGameBoyPaletteToBuffer,
+  PALETTE_TYPE_INTERFACE,
+  readAnimStartFrameDelay,
+  readInterfaceBgColor,
+} from './paletteSheet';
+import { toCanonicalUpgradeKey } from './upgrades';
 
 export interface UiHitbox {
   id: string;
@@ -42,6 +49,7 @@ export interface MenuBoxRenderSpec {
   selectedIndex: number;
   preText?: string | null;
   centerChoices?: boolean;
+  isLinksMenu?: boolean;
   scrollIndex?: number;
   scale?: number;
   endX?: number;
@@ -177,6 +185,7 @@ export function getUpgradeIconClipLabel(upgrade: string, subWeapon: SubWeaponId)
     upgMmPharaohShot: 'pharaohShot',
     upgMmChargeKick: 'chargeKick',
     upgMmFlameBlast: 'flameBlast',
+    upgMmMagmaBazooka: 'magmaBazooka',
     upgMmRushCoil: 'rushCoil',
     upgMmRushJet: 'rushJet',
     upgMmRushMarine: 'rushMarine',
@@ -212,6 +221,7 @@ export function getUpgradeIconClipLabel(upgrade: string, subWeapon: SubWeaponId)
     upgRyuInvincibleFireWheel: 'invincibleFireWheel',
     upgRyuArtOfFireWheel: 'artOfFireWheel',
     upgRyuWindmillShuriken: 'windmillShuriken',
+    upgRyuFireDragonBall: 'fireDragonBall',
     upgRyuSwordExtension: 'swordExtension',
     upgSophiaHyper: 'hyper',
     upgSophiaCrusher: 'crusher',
@@ -221,13 +231,80 @@ export function getUpgradeIconClipLabel(upgrade: string, subWeapon: SubWeaponId)
     upgSophiaHomingMissile: 'homingMissile',
     upgSophiaMissile: 'missile',
     upgSophiaThunder: 'thunder',
+    UPG_mushroom: 'mushroom',
+    UPG_fireFlower: 'fireFlower',
+    UPG_star: 'star',
+    UPG_ladder: 'ladder',
+    UPG_bow: 'bow',
+    UPG_bomb: 'bomb',
+    UPG_magicSword: 'magicSword',
+    UPG_magicShield: 'magicShield',
+    UPG_magicBoomerang: 'magicBoomerang',
+    UPG_redRing: 'redRing',
+    UPG_blueRing: 'blueRing',
+    UPG_bombBag: 'bombBag',
+    UPG_quiver: 'quiver',
+    UPG_energyBalancer: 'energyBalancer',
+    UPG_superArm: 'superArm',
+    UPG_metalBlade: 'metalBlade',
+    UPG_hardKnuckle: 'hardKnuckle',
+    UPG_pharaohShot: 'pharaohShot',
+    UPG_chargeKick: 'chargeKick',
+    UPG_flameBlast: 'flameBlast',
+    UPG_magmaBazooka: 'magmaBazooka',
+    UPG_rushCoil: 'rushCoil',
+    UPG_rushJet: 'rushJet',
+    UPG_rushMarine: 'rushMarine',
+    UPG_waterShield: 'waterShield',
+    UPG_screwCrusher: 'screwCrusher',
+    UPG_variaSuit: 'variaSuit',
+    UPG_longBeam: 'longBeam',
+    UPG_iceBeam: 'iceBeam',
+    UPG_waveBeam: 'waveBeam',
+    UPG_morphBall: 'morphBall',
+    UPG_missile: 'missile',
+    UPG_missileExpansion: 'missileExpansion',
+    UPG_highJump: 'highJump',
+    UPG_screwAttack: 'screwAttack',
+    UPG_cross: 'cross',
+    UPG_axe: 'axe',
+    UPG_dagger: 'dagger',
+    UPG_holyWater: 'holyWater',
+    UPG_stopWatch: 'stopWatch',
+    UPG_whipLevel3: 'whipLevel3',
+    UPG_double: 'double',
+    UPG_triple: 'triple',
+    UPG_machine: 'machine',
+    UPG_rapid1: 'rapid1',
+    UPG_rapid2: 'rapid2',
+    UPG_laser: 'laser',
+    UPG_spread: 'spread',
+    UPG_flare: 'flare',
+    UPG_scroll: 'scroll',
+    UPG_shuriken: 'shuriken',
+    UPG_jumpSlash: 'jumpSlash',
+    UPG_invincibleFireWheel: 'invincibleFireWheel',
+    UPG_artOfFireWheel: 'artOfFireWheel',
+    UPG_windmillShuriken: 'windmillShuriken',
+    UPG_fireDragonBall: 'fireDragonBall',
+    UPG_swordExtension: 'swordExtension',
+    UPG_hyper: 'hyper',
+    UPG_crusher: 'crusher',
+    UPG_hover: 'hover',
+    UPG_wallClimb: 'wallClimb',
+    UPG_ceilingClimb: 'ceilingClimb',
+    UPG_homingMissile: 'homingMissile',
+    UPG_thunder: 'thunder',
     fire_flower: 'fireFlower',
     bomb: 'bomb',
     bow: 'bow',
     magic_boomerang: 'magicBoomerang',
+    super_arm: 'superArm',
     metal_blade: 'metalBlade',
     pharaoh_shot: 'pharaohShot',
+    charge_kick: 'chargeKick',
     flame_blast: 'flameBlast',
+    magma_bazooka: 'magmaBazooka',
     screw_crusher: 'screwCrusher',
     water_shield: 'waterShield',
     hard_knuckle: 'hardKnuckle',
@@ -252,7 +329,8 @@ export function getUpgradeIconClipLabel(upgrade: string, subWeapon: SubWeaponId)
     homing_missile: 'homingMissile',
     crusher_beam: 'crusher',
   };
-  return map[upgrade] ?? map[subWeapon] ?? null;
+  const canonical = upgrade ? toCanonicalUpgradeKey(upgrade) : '';
+  return map[upgrade] ?? (canonical ? map[canonical] : undefined) ?? map[subWeapon] ?? null;
 }
 
 export const SOPHIA_UPGRADE_ICON_ORDER = [
@@ -264,11 +342,178 @@ export const SOPHIA_UPGRADE_ICON_ORDER = [
   ['UPG_ceilingClimb', 'ceilingClimb'],
 ] as const;
 
+const HERO_UPGRADE_ICON_ORDER: Record<CharacterId, ReadonlyArray<readonly [string, string]>> = {
+  mario: [['UPG_fireFlower', 'fireFlower']],
+  luigi: [['UPG_fireFlower', 'fireFlower']],
+  link: [
+    ['UPG_magicBoomerang', 'magicBoomerang'],
+    ['UPG_bomb', 'bomb'],
+    ['UPG_bombBag', 'bombBag'],
+    ['UPG_bow', 'bow'],
+    ['UPG_quiver', 'quiver'],
+    ['UPG_blueRing', 'blueRing'],
+    ['UPG_redRing', 'redRing'],
+    ['UPG_magicSword', 'magicSword'],
+  ],
+  samus: [
+    ['UPG_missile', 'missile'],
+    ['UPG_missileExpansion', 'missileExpansion'],
+    ['UPG_iceBeam', 'iceBeam'],
+    ['UPG_waveBeam', 'waveBeam'],
+    ['UPG_variaSuit', 'variaSuit'],
+    ['UPG_highJump', 'highJump'],
+    ['UPG_screwAttack', 'screwAttack'],
+  ],
+  megaman: [
+    ['UPG_superArm', 'superArm'],
+    ['UPG_metalBlade', 'metalBlade'],
+    ['UPG_hardKnuckle', 'hardKnuckle'],
+    ['UPG_pharaohShot', 'pharaohShot'],
+    ['UPG_chargeKick', 'chargeKick'],
+    ['UPG_flameBlast', 'flameBlast'],
+    ['UPG_magmaBazooka', 'magmaBazooka'],
+    ['UPG_waterShield', 'waterShield'],
+    ['UPG_screwCrusher', 'screwCrusher'],
+    ['UPG_rushCoil', 'rushCoil'],
+    ['UPG_rushJet', 'rushJet'],
+    ['UPG_rushMarine', 'rushMarine'],
+    ['UPG_energyBalancer', 'energyBalancer'],
+  ],
+  bass: [
+    ['UPG_superArm', 'superArm'],
+    ['UPG_metalBlade', 'metalBlade'],
+    ['UPG_hardKnuckle', 'hardKnuckle'],
+    ['UPG_pharaohShot', 'pharaohShot'],
+    ['UPG_chargeKick', 'chargeKick'],
+    ['UPG_flameBlast', 'flameBlast'],
+    ['UPG_magmaBazooka', 'magmaBazooka'],
+    ['UPG_waterShield', 'waterShield'],
+    ['UPG_screwCrusher', 'screwCrusher'],
+    ['UPG_energyBalancer', 'energyBalancer'],
+  ],
+  simon: [
+    ['UPG_whipLevel3', 'whipLevel3'],
+    ['UPG_double', 'double'],
+    ['UPG_triple', 'triple'],
+    ['UPG_dagger', 'dagger'],
+    ['UPG_holyWater', 'holyWater'],
+    ['UPG_stopWatch', 'stopWatch'],
+    ['UPG_cross', 'cross'],
+    ['UPG_axe', 'axe'],
+  ],
+  bill: [
+    ['UPG_rapid1', 'rapid1'],
+    ['UPG_rapid2', 'rapid2'],
+    ['UPG_laser', 'laser'],
+    ['UPG_flare', 'flare'],
+    ['UPG_machine', 'machine'],
+    ['UPG_spread', 'spread'],
+  ],
+  ryu: [
+    ['UPG_shuriken', 'shuriken'],
+    ['UPG_artOfFireWheel', 'artOfFireWheel'],
+    ['UPG_windmillShuriken', 'windmillShuriken'],
+    ['UPG_fireDragonBall', 'fireDragonBall'],
+    ['UPG_jumpSlash', 'jumpSlash'],
+    ['UPG_swordExtension', 'swordExtension'],
+    ['UPG_scroll', 'scroll'],
+  ],
+  sophia: SOPHIA_UPGRADE_ICON_ORDER,
+};
+
+function normalizeObtainedUpgradeSet(upgrades: readonly string[]): Set<string> {
+  const out = new Set<string>();
+  for (const u of upgrades) {
+    if (!u) continue;
+    const canon = toCanonicalUpgradeKey(u);
+    out.add(canon);
+    if (u.startsWith('upg')) {
+      const stripped = u.replace(/^upg(?:Link|Mm|Samus|Simon|Bill|Ryu|Sophia)?/, '');
+      if (stripped) {
+        out.add(`UPG_${stripped.charAt(0).toLowerCase()}${stripped.slice(1)}`);
+      }
+    }
+  }
+  return out;
+}
+
 /** Sophia.ICON_ORDER_ARR from the original HUD, filtered to collected upgrades. */
 export function getSophiaUpgradeIconFrames(upgrades: readonly string[]): string[] {
+  const obtained = normalizeObtainedUpgradeSet(upgrades);
   return SOPHIA_UPGRADE_ICON_ORDER
-    .filter(([upgrade]) => upgrades.includes(upgrade))
+    .filter(([upgrade]) => obtained.has(upgrade))
     .map(([, frame]) => frame);
+}
+
+/** Exact AS3 `StatManager.getIconOrderVec(charNum)` HUD order across all 10 heroes. */
+export function getHeroOrderedUpgradeIconFrames(
+  charId: CharacterId,
+  upgrades: readonly string[]
+): string[] {
+  const order = HERO_UPGRADE_ICON_ORDER[charId] ?? [];
+  const obtained = normalizeObtainedUpgradeSet(upgrades);
+  return order.filter(([key]) => obtained.has(key)).map(([, frame]) => frame);
+}
+
+export function getCoinSymbolAnimFrame(nowMs: number, interfaceSkin: number): number {
+  const pal = assets.getParsedMainPaletteSync(interfaceSkin);
+  const startDelay = readAnimStartFrameDelay(pal, 1, PALETTE_TYPE_INTERFACE);
+  const totalSteps = startDelay + 4;
+  const step = Math.floor(Math.max(0, nowMs) / ANIM_DEL_SLOWEST_MS) % totalSteps;
+  return step <= startDelay ? 0 : step - startDelay;
+}
+
+const MEGAMAN_BAR_ALT_Y_SKINS = new Set([1, 4, 7, 9, 11, 17, 21, 22]);
+const BASS_BAR_ALT_Y_SKINS = new Set([1, 4, 6, 8, 11, 14]);
+
+export function resolveHudAmmoDisplay(opts: {
+  charId: CharacterId;
+  subWeapon: SubWeaponId;
+  powerupMode: GameSettingsState['powerupMode'];
+}): { frame: string; x: number; showText: boolean } | null {
+  const { charId, subWeapon, powerupMode } = opts;
+  if (charId === 'simon') {
+    return { frame: 'heartsAmmo', x: 6, showText: true };
+  }
+  if (charId === 'ryu') {
+    return { frame: 'ninjitsuAmmo', x: 6, showText: true };
+  }
+  if (charId === 'link') {
+    if (powerupMode === 'classic' && subWeapon !== 'bow' && subWeapon !== 'bomb') {
+      return null;
+    }
+    if (subWeapon === 'boomerang') return { frame: 'shortBoomerangAmmo', x: 10, showText: false };
+    if (subWeapon === 'magic_boomerang') return { frame: 'magicBoomerangAmmo', x: 10, showText: false };
+    if (subWeapon === 'bow') return { frame: 'bowAmmo', x: 6, showText: true };
+    if (subWeapon === 'bomb') return { frame: 'bombAmmo', x: 6, showText: true };
+    return null;
+  }
+  if (charId === 'samus') {
+    return subWeapon === 'missile' ? { frame: 'missileAmmo', x: 6, showText: true } : null;
+  }
+  if (charId === 'sophia') {
+    if (subWeapon === 'sophia_missile') return { frame: 'missile', x: 6, showText: true };
+    if (subWeapon === 'homing_missile') return { frame: 'homingMissile', x: 6, showText: true };
+    return null;
+  }
+  if ((charId === 'megaman' || charId === 'bass') && subWeapon !== 'none') {
+    const lab = getUpgradeIconClipLabel('', subWeapon);
+    return lab ? { frame: lab, x: 10, showText: false } : null;
+  }
+  return null;
+}
+
+export function getMegaManEnergyBarFrameAndPos(
+  charId: CharacterId,
+  charSkin: number,
+  weaponEnergy: number
+): { frameIdx: number; x: number; y: number } {
+  const frameIdx = Math.max(0, Math.min(28, Math.floor(Math.max(0, weaponEnergy) / 4)));
+  const shiftDown =
+    charId === 'megaman'
+      ? MEGAMAN_BAR_ALT_Y_SKINS.has(charSkin)
+      : BASS_BAR_ALT_Y_SKINS.has(charSkin);
+  return { frameIdx, x: 32, y: shiftDown ? 78 : 70 };
 }
 
 function getInterfaceSheet(interfaceSkin: number, gameBoyFilter: boolean): HTMLImageElement | HTMLCanvasElement | null {
@@ -286,6 +531,70 @@ function getInterfaceSheet(interfaceSkin: number, gameBoyFilter: boolean): HTMLI
   });
 }
 
+const sliceCanvasCache = new Map<string, HTMLCanvasElement>();
+
+interface CropRect {
+  ox: number;
+  oy: number;
+  ow: number;
+  oh: number;
+}
+
+const msgBoxFrameBoundsCache = new Map<string, CropRect>();
+
+function getFrameVisibleCrop(
+  rawPng: { width: number; height: number; data: Uint8ClampedArray } | null,
+  interfaceSkin: number,
+  frameIndex: number,
+  frame: SpriteFrame | null
+): CropRect {
+  const layer = frame?.layers?.[0];
+  if (!layer) return { ox: 0, oy: 0, ow: 0, oh: 0 };
+  const [ux, uy, uw, uh] = layer.uv;
+  if (uw <= 0 || uh <= 0) return { ox: 0, oy: 0, ow: 0, oh: 0 };
+  if (!rawPng || ux < 0 || uy < 0 || ux + uw > rawPng.width || uy + uh > rawPng.height) {
+    return { ox: 0, oy: 0, ow: uw, oh: uh };
+  }
+
+  const key = `s${interfaceSkin}|f${frameIndex}|${ux},${uy},${uw},${uh}`;
+  const cached = msgBoxFrameBoundsCache.get(key);
+  if (cached) return cached;
+
+  let minX = uw;
+  let minY = uh;
+  let maxX = -1;
+  let maxY = -1;
+  const sw = rawPng.width;
+  const data = rawPng.data;
+
+  for (let dy = 0; dy < uh; dy++) {
+    const rowBase = ((uy + dy) * sw + ux) * 4;
+    for (let dx = 0; dx < uw; dx++) {
+      const idx = rowBase + dx * 4;
+      const a = data[idx + 3];
+      if (a === 0) continue;
+      // Ignore #6F3198 grid divider lines if any bleed into cell edge
+      if (data[idx] === 111 && data[idx + 1] === 49 && data[idx + 2] === 152) continue;
+      if (dx < minX) minX = dx;
+      if (dx > maxX) maxX = dx;
+      if (dy < minY) minY = dy;
+      if (dy > maxY) maxY = dy;
+    }
+  }
+
+  const result: CropRect =
+    maxX >= minX && maxY >= minY
+      ? { ox: minX, oy: minY, ow: maxX - minX + 1, oh: maxY - minY + 1 }
+      : { ox: 0, oy: 0, ow: 0, oh: 0 };
+
+  if (msgBoxFrameBoundsCache.size > 512) {
+    const first = msgBoxFrameBoundsCache.keys().next().value;
+    if (first) msgBoxFrameBoundsCache.delete(first);
+  }
+  msgBoxFrameBoundsCache.set(key, result);
+  return result;
+}
+
 function drawSpriteLayerOnRect(
   ctx: CanvasRenderingContext2D,
   sheet: HTMLImageElement | HTMLCanvasElement,
@@ -293,17 +602,48 @@ function drawSpriteLayerOnRect(
   dx: number,
   dy: number,
   dw: number,
-  dh: number
+  dh: number,
+  sliceKeyPrefix?: string,
+  crop?: CropRect
 ): void {
   const layer = frame?.layers?.[0];
-  if (!layer) return;
-  const [ux, uy, uw, uh] = layer.uv;
+  if (!layer || dw <= 0 || dh <= 0) return;
+  const [baseUx, baseUy, baseUw, baseUh] = layer.uv;
+  if (baseUw <= 0 || baseUh <= 0) return;
+  const ux = crop ? baseUx + crop.ox : baseUx;
+  const uy = crop ? baseUy + crop.oy : baseUy;
+  const uw = crop ? crop.ow : baseUw;
+  const uh = crop ? crop.oh : baseUh;
+  if (uw <= 0 || uh <= 0) return;
+
+  if (sliceKeyPrefix && typeof document !== 'undefined') {
+    const key = `${sliceKeyPrefix}|${ux},${uy},${uw},${uh}`;
+    let isolated = sliceCanvasCache.get(key);
+    if (!isolated) {
+      isolated = document.createElement('canvas');
+      isolated.width = uw;
+      isolated.height = uh;
+      const sctx = isolated.getContext('2d');
+      if (sctx) {
+        sctx.imageSmoothingEnabled = false;
+        sctx.drawImage(sheet, ux, uy, uw, uh, 0, 0, uw, uh);
+      }
+      if (sliceCanvasCache.size > 256) {
+        const first = sliceCanvasCache.keys().next().value;
+        if (first) sliceCanvasCache.delete(first);
+      }
+      sliceCanvasCache.set(key, isolated);
+    }
+    ctx.drawImage(isolated, 0, 0, uw, uh, dx, dy, dw, dh);
+    return;
+  }
+
   ctx.drawImage(sheet, ux, uy, uw, uh, dx, dy, dw, dh);
 }
 
 /**
  * Exact AS3 `MessageBoxBackground` 9-slice renderer (`MessageBox.createGraphics`).
- * Inner content region starts at `(cornerSize, cornerSize)` where `cornerSize = 24`.
+ * Crops each slice to its visible bounds (`getVisibleBounds`) so thin borders meet seamlessly without gaps.
  */
 export function drawMessageBox9Slice(
   ctx: CanvasRenderingContext2D,
@@ -315,17 +655,59 @@ export function drawMessageBox9Slice(
     scale?: number;
     interfaceSkin: number;
     gameBoyFilter: boolean;
-    drawContent?: (bgW: number, bgH: number) => void;
+    drawContent?: (bgW: number, bgH: number, contentOriginX: number, contentOriginY: number) => void;
   }
-): { outerX: number; outerY: number; outerW: number; outerH: number; contentX: number; contentY: number } {
+): {
+  outerX: number;
+  outerY: number;
+  outerW: number;
+  outerH: number;
+  contentX: number;
+  contentY: number;
+  cornerL: number;
+  cornerT: number;
+  cornerR: number;
+  cornerB: number;
+} {
   const scale = opts.scale ?? 1;
-  const corner = 24;
   const bgW = Math.max(16, Math.round(opts.bgWidth));
   const bgH = Math.max(16, Math.round(opts.bgHeight));
-  const outerW = bgW + corner * 2;
-  const outerH = bgH + corner * 2;
+
+  const rawPng = assets.getRawInterfacePngSync(opts.interfaceSkin);
+  const bgColor = readInterfaceBgColor(rawPng, opts.interfaceSkin, opts.gameBoyFilter);
+  const sheet = getInterfaceSheet(opts.interfaceSkin, opts.gameBoyFilter);
+  const clip = assets.getClip('MessageBoxBackground');
+  const slicePrefix = `msgbox|s${opts.interfaceSkin}|gb${opts.gameBoyFilter ? 1 : 0}`;
+
+  const fTopLft = clip?.frames[0] ?? null;
+  const fTopMid = clip?.frames[1] ?? null;
+  const fTopRht = clip?.frames[2] ?? null;
+  const fMidLft = clip?.frames[3] ?? null;
+  const fMidRht = clip?.frames[5] ?? null;
+  const fBotLft = clip?.frames[6] ?? null;
+  const fBotMid = clip?.frames[7] ?? null;
+  const fBotRht = clip?.frames[8] ?? null;
+
+  const cTopLft = clip ? getFrameVisibleCrop(rawPng, opts.interfaceSkin, 0, fTopLft) : { ox: 0, oy: 0, ow: 12, oh: 12 };
+  const cTopMid = clip ? getFrameVisibleCrop(rawPng, opts.interfaceSkin, 1, fTopMid) : { ox: 0, oy: 0, ow: 12, oh: 12 };
+  const cTopRht = clip ? getFrameVisibleCrop(rawPng, opts.interfaceSkin, 2, fTopRht) : { ox: 0, oy: 0, ow: 12, oh: 12 };
+  const cMidLft = clip ? getFrameVisibleCrop(rawPng, opts.interfaceSkin, 3, fMidLft) : { ox: 0, oy: 0, ow: 12, oh: 12 };
+  const cMidRht = clip ? getFrameVisibleCrop(rawPng, opts.interfaceSkin, 5, fMidRht) : { ox: 0, oy: 0, ow: 12, oh: 12 };
+  const cBotLft = clip ? getFrameVisibleCrop(rawPng, opts.interfaceSkin, 6, fBotLft) : { ox: 0, oy: 0, ow: 12, oh: 12 };
+  const cBotMid = clip ? getFrameVisibleCrop(rawPng, opts.interfaceSkin, 7, fBotMid) : { ox: 0, oy: 0, ow: 12, oh: 12 };
+  const cBotRht = clip ? getFrameVisibleCrop(rawPng, opts.interfaceSkin, 8, fBotRht) : { ox: 0, oy: 0, ow: 12, oh: 12 };
+
+  const cornerL = fTopLft ? cTopLft.ow * 2 : 24;
+  const cornerT = fTopLft ? cTopLft.oh * 2 : 24;
+  const cornerR = fTopRht ? cTopRht.ow * 2 : cornerL;
+  const cornerB = fBotLft ? cBotLft.oh * 2 : cornerT;
+
+  const outerW = cornerL + bgW + cornerR;
+  const outerH = cornerT + bgH + cornerB;
   const outerX = Math.round(opts.centerX - (outerW * scale) / 2);
   const outerY = Math.round(opts.centerY - (outerH * scale) / 2);
+  const contentOriginX = opts.centerX - outerW / 2 + cornerL;
+  const contentOriginY = opts.centerY - outerH / 2 + cornerT;
 
   if (scale <= 0.01) {
     return {
@@ -333,58 +715,50 @@ export function drawMessageBox9Slice(
       outerY,
       outerW: outerW * scale,
       outerH: outerH * scale,
-      contentX: outerX + corner * scale,
-      contentY: outerY + corner * scale,
+      contentX: Math.round(opts.centerX - (outerW * scale) / 2 + cornerL * scale),
+      contentY: Math.round(opts.centerY - (outerH * scale) / 2 + cornerT * scale),
+      cornerL,
+      cornerT,
+      cornerR,
+      cornerB,
     };
   }
 
-  const rawPng = assets.getRawInterfacePngSync(opts.interfaceSkin);
-  const bgColor = readInterfaceBgColor(rawPng, opts.interfaceSkin, opts.gameBoyFilter);
-  const sheet = getInterfaceSheet(opts.interfaceSkin, opts.gameBoyFilter);
-  const clip = assets.getClip('MessageBoxBackground');
-
   ctx.save();
+  ctx.imageSmoothingEnabled = false;
   ctx.translate(opts.centerX, opts.centerY);
   if (scale !== 1) ctx.scale(scale, scale);
   ctx.translate(-outerW / 2, -outerH / 2);
 
   if (bgColor !== 'rgba(0,0,0,0)') {
     ctx.fillStyle = bgColor;
-    ctx.fillRect(corner, corner, bgW, bgH);
+    ctx.fillRect(cornerL, cornerT, bgW, bgH);
   }
 
   if (sheet && clip) {
-    const fTopLft = clip.frames[0] ?? null;
-    const fTopMid = clip.frames[1] ?? null;
-    const fTopRht = clip.frames[2] ?? null;
-    const fMidLft = clip.frames[3] ?? null;
-    const fMidRht = clip.frames[5] ?? null;
-    const fBotLft = clip.frames[6] ?? null;
-    const fBotMid = clip.frames[7] ?? null;
-    const fBotRht = clip.frames[8] ?? null;
+    const topMidH = cTopMid.oh * 2;
+    const botMidH = cBotMid.oh * 2;
+    const midLftW = cMidLft.ow * 2;
+    const midRhtW = cMidRht.ow * 2;
 
-    drawSpriteLayerOnRect(ctx, sheet, fTopMid, corner, 0, bgW, corner);
-    drawSpriteLayerOnRect(ctx, sheet, fBotMid, corner, corner + bgH, bgW, corner);
-    drawSpriteLayerOnRect(ctx, sheet, fMidLft, 0, corner, corner, bgH);
-    drawSpriteLayerOnRect(ctx, sheet, fMidRht, corner + bgW, corner, corner, bgH);
+    drawSpriteLayerOnRect(ctx, sheet, fTopMid, cornerL, cornerT - topMidH, bgW, topMidH, slicePrefix, cTopMid);
+    drawSpriteLayerOnRect(ctx, sheet, fBotMid, cornerL, cornerT + bgH, bgW, botMidH, slicePrefix, cBotMid);
+    drawSpriteLayerOnRect(ctx, sheet, fMidLft, cornerL - midLftW, cornerT, midLftW, bgH, slicePrefix, cMidLft);
+    drawSpriteLayerOnRect(ctx, sheet, fMidRht, cornerL + bgW, cornerT, midRhtW, bgH, slicePrefix, cMidRht);
 
-    drawSpriteLayerOnRect(ctx, sheet, fTopLft, 0, 0, corner, corner);
-    drawSpriteLayerOnRect(ctx, sheet, fTopRht, corner + bgW, 0, corner, corner);
-    drawSpriteLayerOnRect(ctx, sheet, fBotLft, 0, corner + bgH, corner, corner);
-    drawSpriteLayerOnRect(ctx, sheet, fBotRht, corner + bgW, corner + bgH, corner, corner);
-  } else {
-    ctx.strokeStyle = '#FCFCFC';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(12, 12, outerW - 24, outerH - 24);
+    drawSpriteLayerOnRect(ctx, sheet, fTopLft, 0, 0, cornerL, cornerT, slicePrefix, cTopLft);
+    drawSpriteLayerOnRect(ctx, sheet, fTopRht, cornerL + bgW, 0, cornerR, cornerT, slicePrefix, cTopRht);
+    drawSpriteLayerOnRect(ctx, sheet, fBotLft, 0, cornerT + bgH, cornerL, cornerB, slicePrefix, cBotLft);
+    drawSpriteLayerOnRect(ctx, sheet, fBotRht, cornerL + bgW, cornerT + bgH, cornerR, cornerB, slicePrefix, cBotRht);
   }
 
   if (opts.drawContent) {
     ctx.save();
     ctx.beginPath();
-    ctx.rect(corner, corner, bgW, bgH);
+    ctx.rect(cornerL, cornerT, bgW, bgH);
     ctx.clip();
-    ctx.translate(corner, corner);
-    opts.drawContent(bgW, bgH);
+    ctx.translate(cornerL, cornerT);
+    opts.drawContent(bgW, bgH, contentOriginX, contentOriginY);
     ctx.restore();
   }
 
@@ -395,8 +769,12 @@ export function drawMessageBox9Slice(
     outerY,
     outerW: outerW * scale,
     outerH: outerH * scale,
-    contentX: Math.round(opts.centerX - outerW / 2 + corner),
-    contentY: Math.round(opts.centerY - outerH / 2 + corner),
+    contentX: Math.round(contentOriginX),
+    contentY: Math.round(contentOriginY),
+    cornerL,
+    cornerT,
+    cornerR,
+    cornerB,
   };
 }
 
@@ -448,9 +826,13 @@ export function drawMenuBox(
   }
 
   const contentTotalH = itemStartY + Math.max(1, items.length) * SPACE_BTWN_ITEMS - 14;
-  const bgW = Math.max(120, maxRowW + (centerChoices ? 32 : LEFT_MARGIN) + 8);
+  const edgePad = spec.isLinksMenu ? (interfaceSkin === 13 ? 8 : 2) : LEFT_MARGIN;
+  const bgW = Math.max(120, maxRowW + (centerChoices ? 32 : edgePad) + 8);
   const bgH = Math.min(MAX_MENU_HEIGHT, Math.max(36, contentTotalH));
-  const visibleRows = Math.max(1, Math.floor((bgH - itemStartY + 12) / SPACE_BTWN_ITEMS));
+  const visibleRows =
+    contentTotalH <= MAX_MENU_HEIGHT
+      ? items.length
+      : Math.max(1, Math.floor((bgH - itemStartY + 14) / SPACE_BTWN_ITEMS));
 
   let scrollIdx = spec.scrollIndex ?? 0;
   if (selectedIndex < scrollIdx) scrollIdx = selectedIndex;
@@ -474,9 +856,9 @@ export function drawMenuBox(
     scale,
     interfaceSkin,
     gameBoyFilter,
-    drawContent: (innerW) => {
-      boxOriginX = centerX - (innerW + 48) / 2 + 24;
-      boxOriginY = centerY - (bgH + 48) / 2 + 24;
+    drawContent: (innerW, _innerH, originX, originY) => {
+      boxOriginX = originX;
+      boxOriginY = originY;
 
       if (preLayout) {
         drawBitmapTextLayout(ctx, preLayout, 0, 0);
@@ -629,7 +1011,7 @@ export function drawPlainMessageBox(
     scale,
     interfaceSkin,
     gameBoyFilter,
-    drawContent: (innerW) => {
+    drawContent: (innerW, _innerH, originX, originY) => {
       const msgX = spec.centerText ? Math.round(innerW / 2) : 0;
       drawBitmapTextLayout(ctx, msgLayout, msgX, 0, spec.centerText ? 'center' : 'left');
 
@@ -669,8 +1051,8 @@ export function drawPlainMessageBox(
             hitboxes.push({
               id: `btn:${idx}`,
               index: idx,
-              x: centerX - (innerW + 48) / 2 + 24 + bx - 16,
-              y: centerY - (bgH + 48) / 2 + 24 + btnY - 6,
+              x: originX + bx - 16,
+              y: originY + btnY - 6,
               w: bLayout.width + 32,
               h: 28,
             });
@@ -983,10 +1365,10 @@ export function drawGridMenuBox(
     scale,
     interfaceSkin,
     gameBoyFilter,
-    drawContent: (innerW) => {
+    drawContent: (innerW, _innerH, originX, originY) => {
       const gridOffsetX = Math.max(0, Math.round((innerW - totalGridW) / 2));
-      const boxOriginX = centerX - (innerW + 48) / 2 + 24;
-      const boxOriginY = centerY - (bgH + 48) / 2 + 24;
+      const boxOriginX = originX;
+      const boxOriginY = originY;
 
       drawBitmapTextLayout(ctx, topLayout, Math.round(innerW / 2), 0, 'center');
       if (botLayout) {
@@ -1013,6 +1395,10 @@ export function drawGridMenuBox(
         const iy = GRID_ITEMS_MARGIN_Y + row * (itemHeight + spaceY) - scrollOffsetY;
         if (iy + itemHeight < GRID_ITEMS_MARGIN_Y || iy > GRID_ITEMS_MARGIN_Y + visibleHeight) continue;
 
+        if (staticBorder) {
+          ctx.drawImage(staticBorder, ix, iy, itemWidth, itemHeight);
+        }
+
         const item = items[i];
         drawGridCellPreview(ctx, item, ix, iy, itemWidth, itemHeight, {
           mapSkin,
@@ -1020,22 +1406,8 @@ export function drawGridMenuBox(
           gameBoyFilter,
         });
 
-        if (staticBorder) {
-          ctx.drawImage(staticBorder, ix, iy, itemWidth, itemHeight);
-        } else {
-          ctx.strokeStyle = '#6B7280';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(ix + 1, iy + 1, itemWidth - 2, itemHeight - 2);
-        }
-
-        if (i === selectedIndex) {
-          if (selBorder) {
-            ctx.drawImage(selBorder, ix, iy, itemWidth, itemHeight);
-          } else {
-            ctx.strokeStyle = '#F5C451';
-            ctx.lineWidth = 3;
-            ctx.strokeRect(ix + 1, iy + 1, itemWidth - 2, itemHeight - 2);
-          }
+        if (i === selectedIndex && selBorder) {
+          ctx.drawImage(selBorder, ix, iy, itemWidth, itemHeight);
         }
 
         if (scale >= 0.95) {
@@ -1179,9 +1551,9 @@ export function drawCharacterSelectOverlay(
     scale,
     interfaceSkin,
     gameBoyFilter,
-    drawContent: (innerW) => {
-      const boxOriginX = 256 - (innerW + 48) / 2 + 24;
-      const boxOriginY = 160 - (bgH + 48) / 2 + 24;
+    drawContent: (_innerW, _innerH, originX, originY) => {
+      const boxOriginX = originX;
+      const boxOriginY = originY;
 
       for (let i = 0; i < n; i++) {
         const cell = cells[i];
@@ -1381,6 +1753,7 @@ export function drawTopScreenTextHud(
     bowserHp?: number;
     bowserMaxHp?: number;
     showTime: boolean;
+    showTimeLabel?: boolean;
     settings: GameSettingsState;
     mapSkin: number;
     interfaceSkin: number;
@@ -1437,7 +1810,7 @@ export function drawTopScreenTextHud(
     gameBoyFilter: gb,
   });
 
-  // Mushroom / Fire Flower powerup indicator icon
+  // Mushroom / Fire Flower powerup indicator icon (`UpgradeIcon.as`)
   if (opts.powerTier > 0) {
     const upgLabel = settings.powerupMode === 'classic' && opts.powerTier >= 2 ? 'fireFlower' : 'mushroom';
     const mx = settings.powerupMode === 'classic' ? 70 : 182;
@@ -1454,8 +1827,8 @@ export function drawTopScreenTextHud(
     });
   }
 
-  // Animated coin symbol + count
-  const coinFrame = Math.floor(opts.nowMs / 150) % 4;
+  // Animated coin symbol (`CoinSymbol.as`: 130ms slowest timer + palette start delay) + count
+  const coinFrame = getCoinSymbolAnimFrame(opts.nowMs, interfaceSkin);
   assets.drawClipFrame(ctx, 'CoinSymbol', coinFrame, 222, 40, {
     charId,
     charSkin,
@@ -1496,8 +1869,8 @@ export function drawTopScreenTextHud(
     gameBoyFilter: gb,
   });
 
-  // TIME label + counter
-  if (opts.showTime) {
+  // TIME label + counter (`TIME` label visible everywhere except CharacterSelect)
+  if (opts.showTimeLabel ?? true) {
     drawBitmapText(ctx, {
       text: 'TIME',
       x: 420,
@@ -1507,74 +1880,26 @@ export function drawTopScreenTextHud(
       interfaceSkin,
       gameBoyFilter: gb,
     });
-    if (!settings.cheats.infiniteTime) {
-      drawBitmapText(ctx, {
-        text: String(Math.max(0, Math.ceil(opts.timeLeft))).padStart(3, '0'),
-        x: 432,
-        y: 30,
-        font: 'hud',
-        type: FONT_HUD_TYPE_NORMAL,
-        interfaceSkin,
-        gameBoyFilter: gb,
-      });
-    }
+  }
+  if (opts.showTime && !settings.cheats.infiniteTime) {
+    drawBitmapText(ctx, {
+      text: String(Math.max(0, Math.ceil(opts.timeLeft))).padStart(3, '0'),
+      x: 432,
+      y: 30,
+      font: 'hud',
+      type: FONT_HUD_TYPE_NORMAL,
+      interfaceSkin,
+      gameBoyFilter: gb,
+    });
   }
 
-  // Upgrade icons row (`UPG_ICONS_START_PNT = (70, 48)`, spaced 16px)
+  // Upgrade icons row (`UPG_ICONS_START_PNT = (70, 48)`, spaced 16px, ordered by `ICON_ORDER_ARR`)
   if (settings.powerupMode !== 'classic') {
-    if (charId === 'sophia') {
-      const upgradeFrames = getSophiaUpgradeIconFrames(opts.upgrades);
-      upgradeFrames.forEach((frame, index) => {
-        assets.drawClipFrame(ctx, 'SophiaIcon', frame, 70 + index * 16, 48, {
-          charId,
-          charSkin,
-          charVariantCol: 0,
-          mapSkin,
-          enemySkin: mapSkin,
-          interfaceSkin,
-          themeNum: 1,
-          setNum: 1,
-          gameBoyFilter: gb,
-        });
-      });
-    } else {
-      const shownLabels = new Set<string>();
-      let ux = 70;
-      for (const u of opts.upgrades) {
-        const label = getUpgradeIconClipLabel(u, opts.subWeapon);
-        if (!label || shownLabels.has(label)) continue;
-        shownLabels.add(label);
-        assets.drawClipFrame(ctx, iconClip, label, ux, 48, {
-          charId,
-          charSkin,
-          mapSkin,
-          enemySkin: mapSkin,
-          interfaceSkin,
-          themeNum: 1,
-          setNum: 1,
-          gameBoyFilter: gb,
-        });
-        ux += 16;
-        if (ux > 240) break;
-      }
-    }
-  }
-
-  // Ammo / subweapon icon + count
-  const isSophiaMissileWeapon =
-    charId === 'sophia' &&
-    (opts.subWeapon === 'sophia_missile' || opts.subWeapon === 'homing_missile');
-  const showAmmo =
-    charId === 'simon' ||
-    charId === 'ryu' ||
-    (charId === 'link' && opts.subWeapon !== 'none') ||
-    (charId === 'samus' && opts.subWeapon === 'missile') ||
-    isSophiaMissileWeapon ||
-    ((charId === 'megaman' || charId === 'bass') && opts.subWeapon !== 'none');
-  if (showAmmo) {
-    const ammoLab = getUpgradeIconClipLabel('', opts.subWeapon);
-    if (ammoLab) {
-      assets.drawClipFrame(ctx, iconClip, ammoLab, 6, 70, {
+    const upgradeFrames = getHeroOrderedUpgradeIconFrames(charId, opts.upgrades);
+    upgradeFrames.forEach((frame, index) => {
+      const ux = 70 + index * 16;
+      if (ux > 262) return;
+      assets.drawClipFrame(ctx, iconClip, frame, ux, 48, {
         charId,
         charSkin,
         charVariantCol: charId === 'sophia' ? 0 : undefined,
@@ -1585,8 +1910,28 @@ export function drawTopScreenTextHud(
         setNum: 1,
         gameBoyFilter: gb,
       });
-    }
-    if (charId !== 'megaman' && charId !== 'bass') {
+    });
+  }
+
+  // Ammo / subweapon icon (`AMMO_ICON_PNT = (6, 70)`, `AMMO_ICON_X_ALIGNED = 10`) + count
+  const ammoSpec = resolveHudAmmoDisplay({
+    charId,
+    subWeapon: opts.subWeapon,
+    powerupMode: settings.powerupMode,
+  });
+  if (ammoSpec) {
+    assets.drawClipFrame(ctx, iconClip, ammoSpec.frame, ammoSpec.x, 70, {
+      charId,
+      charSkin,
+      charVariantCol: charId === 'sophia' ? 0 : undefined,
+      mapSkin,
+      enemySkin: mapSkin,
+      interfaceSkin,
+      themeNum: 1,
+      setNum: 1,
+      gameBoyFilter: gb,
+    });
+    if (ammoSpec.showText) {
       const rawAmmo =
         charId === 'sophia'
           ? opts.subWeapon === 'sophia_missile'
@@ -1606,11 +1951,10 @@ export function drawTopScreenTextHud(
     }
   }
 
-  // MegaMan/Bass Weapon Energy Bar
-  if ((charId === 'megaman' || charId === 'bass') && opts.weaponEnergy !== undefined) {
-    const ratio = Math.max(0, Math.min(1, opts.weaponEnergy / 112));
-    const frameIdx = Math.round((1 - ratio) * 28);
-    assets.drawClipFrame(ctx, 'MegaManEnergyBar', frameIdx, 20, 74, {
+  // MegaMan/Bass Weapon Energy Bar (`MegaManEnergyBar.as`: hidden when using base buster)
+  if ((charId === 'megaman' || charId === 'bass') && opts.subWeapon !== 'none' && opts.weaponEnergy !== undefined) {
+    const bar = getMegaManEnergyBarFrameAndPos(charId, charSkin, opts.weaponEnergy);
+    assets.drawClipFrame(ctx, 'MegaManEnergyBar', bar.frameIdx, bar.x, bar.y, {
       charId,
       charSkin,
       mapSkin,
@@ -1620,30 +1964,6 @@ export function drawTopScreenTextHud(
       setNum: 1,
       gameBoyFilter: gb,
     });
-  }
-
-  // Pixel Bowser HP Bar inside stage canvas (top-right under TIME)
-  if (opts.bowserHp !== undefined && opts.bowserMaxHp && opts.bowserMaxHp > 0 && opts.bowserHp > 0) {
-    drawBitmapText(ctx, {
-      text: 'BOWSER',
-      x: 492,
-      y: 52,
-      font: 'hud',
-      type: FONT_HUD_TYPE_NORMAL,
-      interfaceSkin,
-      gameBoyFilter: gb,
-      align: 'right',
-    });
-    ctx.save();
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(390, 68, 102, 10);
-    ctx.strokeStyle = '#FCFCFC';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(391, 69, 100, 8);
-    const fillW = Math.max(2, Math.round((opts.bowserHp / opts.bowserMaxHp) * 96));
-    ctx.fillStyle = gb ? '#C4CFA1' : '#E52521';
-    ctx.fillRect(393, 71, fillW, 4);
-    ctx.restore();
   }
 }
 
@@ -1793,6 +2113,7 @@ export function drawInformativeBlackScreen(
     score: number;
     coins: number;
     levelId: string;
+    timeLeft?: number;
     showContinueMenu: boolean;
     continueSelection: 0 | 1; // 0 = Yes, 1 = No
     settings: GameSettingsState;
@@ -1813,12 +2134,13 @@ export function drawInformativeBlackScreen(
     score: opts.score,
     coins: opts.coins,
     levelId: opts.levelId,
-    timeLeft: 0,
+    timeLeft: opts.timeLeft ?? 400,
     powerTier: 0,
     subWeapon: 'none',
     ammo: 0,
     upgrades: [],
-    showTime: false,
+    showTime: opts.kind === 'pre_level',
+    showTimeLabel: true,
     settings,
     mapSkin: settings.mapSkin,
     interfaceSkin: effInterfaceSkin,

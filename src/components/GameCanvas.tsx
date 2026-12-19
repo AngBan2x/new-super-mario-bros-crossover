@@ -9,24 +9,30 @@ import {
   As3MenuAppContext,
   As3MenuRuntime,
   createInitialAs3MenuRuntime,
+  enqueueGameplayMessages,
   getHighlightedCharSelectPreview,
   handleAs3MenuKeyDown,
   handleAs3MenuKeyUp,
   handleAs3MenuPointerDown,
   handleAs3MenuPointerMove,
   onAs3RouteChanged,
+  QueuedGameplayMessage,
   renderAs3ScreenOrMenu,
   stepAs3MenuTimers,
 } from '../engine/as3Menus';
+import { consumeTutorialMessages } from '../engine/tutorials';
 import { assets } from '../engine/assets';
-import { updateEffects } from '../engine/effects';
-import { updateEnemiesAndHazards } from '../engine/enemies';
 import { captureInput, EMPTY_INPUT, InputSnapshot, isJustPressed } from '../engine/input';
 import { buildGameStateFromParsedLevel } from '../engine/levels';
 import { resolveEffectiveAudioVolumes, ScreenRoute } from '../engine/menuState';
-import { updatePlayerPhysics } from '../engine/physics';
+import { resolveActivePlayingBgmTrack } from '../engine/physics';
 import { renderGame } from '../engine/renderer';
 import { updateGameState, updateLevelClearPresentation } from '../engine/state';
+import {
+  createTitleDemoRuntime,
+  stepTitleDemoSimulation,
+  TitleDemoRuntime,
+} from '../engine/titleDemo';
 import {
   ActionMappings,
   CampaignId,
@@ -50,6 +56,7 @@ export interface LiveRunHud {
   subWeapon: string;
   hp: number;
   ammo: number;
+  powerTier: 0 | 1 | 2;
   checkpointReached: boolean;
   bowserHp: number | null;
   bowserMaxHp: number | null;
@@ -70,6 +77,8 @@ interface GameCanvasProps {
   initialCarry?: { score: number; coins: number; lives: number } | null;
   isPlaytestingEditor?: boolean;
   suspendKeyboardCapture?: boolean;
+  virtualButtonsRef?: React.MutableRefObject<Partial<InputSnapshot>>;
+  pendingSystemMessagesRef?: React.MutableRefObject<QueuedGameplayMessage[]>;
   onModeChange: (next: GameState['mode']) => void;
   onHudSync: (hud: LiveRunHud) => void;
   onStageClear: (
@@ -85,24 +94,6 @@ interface GameCanvasProps {
   onStatDelta?: (delta: StatDelta) => void;
   onSurvivalHeroFallen?: (charId: CharacterId, score: number, coins: number) => void;
 }
-
-const TITLE_GUEST_LANDMARKS: Array<{
-  cid: CharacterId;
-  x: number;
-  y: number;
-  dir: 1 | -1;
-  speed: number;
-}> = [
-  { cid: 'megaman', x: 567, y: 161, dir: -1, speed: 95 },
-  { cid: 'bass', x: 1094, y: 416, dir: 1, speed: 105 },
-  { cid: 'link', x: 1514, y: 288, dir: 1, speed: 96 },
-  { cid: 'luigi', x: 2066, y: 416, dir: -1, speed: 102 },
-  { cid: 'simon', x: 2154, y: 416, dir: 1, speed: 88 },
-  { cid: 'ryu', x: 2766, y: 416, dir: 1, speed: 112 },
-  { cid: 'samus', x: 3248, y: 288, dir: -1, speed: 94 },
-  { cid: 'sophia', x: 3808, y: 416, dir: 1, speed: 108 },
-  { cid: 'bill', x: 4633, y: 416, dir: 1, speed: 104 },
-];
 
 const BLACK_ONLY_ROUTES = new Set<ScreenRoute>([
   'boot_logo',
@@ -124,169 +115,40 @@ function findGroundYAt(state: GameState, worldX: number): number {
   return state.worldHeight - TILE_SIZE * 2;
 }
 
-function createTitleGuestHero(
-  basePlayer: HeroEntity,
-  spec: (typeof TITLE_GUEST_LANDMARKS)[number],
-  settings: GameSettingsState,
-  state: GameState
-): HeroEntity {
-  const meta = CHAR_META[spec.cid];
-  const floorY = spec.y >= 400 ? findGroundYAt(state, spec.x) : spec.y;
-  return {
-    ...basePlayer,
-    id: `attract_${spec.cid}`,
-    type: spec.cid,
-    skinNum: settings.perCharSkin[spec.cid] ?? 0,
-    x: spec.x,
-    y: floorY,
-    vx: spec.dir * spec.speed,
-    vy: 0,
-    width: meta.baseWidth,
-    height: meta.tallHeight,
-    onGround: true,
-    facing: spec.dir,
-    powerTier: 1,
-    animTimer: 0,
-    walkFrame: 0,
-    jumpSpinTimer: 0,
-    dead: false,
-    crouching: false,
-    morphBall: false,
-    climbingVine: false,
-    wallClinging: false,
-    wallRotation: 0,
+function buildTitleDemoGameState(
+  level: ParsedLevel,
+  settings: GameSettingsState
+): { state: GameState; runtime: TitleDemoRuntime } {
+  const titleSettings: GameSettingsState = {
+    ...settings,
+    difficulty: 'normal',
+    mapDifficulty: 'normal',
+    goombaReplacementType: 'goomba',
+    piranhaSpawnType: 'some',
+    enemySpeed: 'normal',
+    startWithMushroom: false,
+    cheats: {
+      ...settings.cheats,
+      allHammerBros: false,
+      evilHammerBros: false,
+      allGroundIsBricks: false,
+      alwaysBreakBricks: false,
+    },
   };
-}
-
-function stepAttractHero(state: GameState, hero: HeroEntity, dt: number, baseSpeed: number): void {
-  const lookDist = hero.facing * 24;
-  const colAhead1 = Math.floor((hero.x + lookDist) / TILE_SIZE);
-  const colAhead2 = Math.floor((hero.x + hero.facing * 44) / TILE_SIZE);
-  const feetRow = Math.floor((hero.y - 4) / TILE_SIZE);
-  const groundRow = Math.floor((hero.y + 8) / TILE_SIZE);
-  const blockedAhead =
-    Boolean(state.tiles[feetRow]?.[colAhead1] && state.tiles[feetRow][colAhead1].kind !== 'empty') ||
-    Boolean(
-      state.tiles[feetRow - 1]?.[colAhead1] && state.tiles[feetRow - 1][colAhead1].kind !== 'empty'
-    );
-  const pitAhead =
-    hero.onGround &&
-    (!state.tiles[groundRow]?.[colAhead1] || state.tiles[groundRow][colAhead1].kind === 'empty') &&
-    (!state.tiles[groundRow]?.[colAhead2] || state.tiles[groundRow][colAhead2].kind === 'empty');
-
-  hero.vx = hero.facing * baseSpeed;
-  if (hero.onGround && (blockedAhead || pitAhead)) {
-    hero.vy = -CHAR_META[hero.type].jumpPower * 0.92;
-    hero.onGround = false;
-  }
-
-  hero.vy = Math.min(680, hero.vy + CHAR_META[hero.type].gravity * dt);
-  hero.x += hero.vx * dt;
-  const nextY = hero.y + hero.vy * dt;
-
-  const footCol = Math.floor(hero.x / TILE_SIZE);
-  const nextFootRow = Math.floor(nextY / TILE_SIZE);
-  const tileBelow = state.tiles[nextFootRow]?.[footCol];
-  if (hero.vy >= 0 && tileBelow && tileBelow.kind !== 'empty') {
-    hero.y = nextFootRow * TILE_SIZE;
-    hero.vy = 0;
-    hero.onGround = true;
-  } else {
-    hero.y = nextY;
-    hero.onGround = false;
-  }
-  hero.animTimer += dt;
-  hero.walkFrame = Math.floor(hero.animTimer * 8) % 4;
-}
-
-function stepTitleDemo(
-  state: GameState,
-  settings: GameSettingsState,
-  dt: number,
-  titleElapsedMs: number
-): void {
-  const stepDt = Math.min(dt, 0.04);
-  state.elapsedTime += stepDt;
-
-  const p = state.player;
-  p.invulnTimer = 1;
-  p.dead = false;
-
-  if (!state.attractHeroes) {
-    state.attractHeroes = [];
-  }
-
-  // TitleLevel.as waits MARIO_WAIT_TMR_DEL = 5000ms before Mario starts running
-  const marioWaiting = titleElapsedMs < 5000;
-  let demoInput: InputSnapshot = EMPTY_INPUT;
-
-  if (!marioWaiting) {
-    const colAhead1 = Math.floor((p.x + 26) / TILE_SIZE);
-    const colAhead2 = Math.floor((p.x + 48) / TILE_SIZE);
-    const feetRow = Math.floor((p.y - 4) / TILE_SIZE);
-    const groundRow = Math.floor((p.y + 8) / TILE_SIZE);
-    const blockedAhead =
-      Boolean(state.tiles[feetRow]?.[colAhead1] && state.tiles[feetRow][colAhead1].kind !== 'empty') ||
-      Boolean(
-        state.tiles[feetRow - 1]?.[colAhead1] && state.tiles[feetRow - 1][colAhead1].kind !== 'empty'
-      );
-    const pitAhead =
-      p.onGround &&
-      (!state.tiles[groundRow]?.[colAhead1] || state.tiles[groundRow][colAhead1].kind === 'empty') &&
-      (!state.tiles[groundRow]?.[colAhead2] || state.tiles[groundRow][colAhead2].kind === 'empty');
-
-    demoInput = {
-      ...EMPTY_INPUT,
-      right: true,
-      jump: p.onGround && (blockedAhead || pitAhead),
-    };
-  }
-
-  updatePlayerPhysics(state, demoInput, EMPTY_INPUT, stepDt, {
-    onChangeArea: () => {},
-    onLevelClear: () => {},
-    onPlayerDeath: () => {},
+  const state = buildGameStateFromParsedLevel({
+    campaignId: 'smb',
+    level,
+    areaId: level.mainArea || 'a',
+    charId: 'mario',
+    settings: titleSettings,
+    carryScore: 0,
+    carryCoins: 0,
+    carryLives: 3,
+    isPlaytestingEditor: false,
   });
-
-  if (marioWaiting) {
-    p.vx = 0;
-  } else {
-    // TitleLevel caps demo Mario vx to ~110 px/s
-    p.vx = Math.min(p.vx, 110);
-  }
-
-  // Spawn guest runners as screen approaches their STATIC_DATA_DCT activateX
-  for (const spec of TITLE_GUEST_LANDMARKS) {
-    const alreadySpawned = state.attractHeroes.some((h) => h.id === `attract_${spec.cid}`);
-    if (!alreadySpawned && state.cameraX + SCREEN_WIDTH + 20 > spec.x) {
-      state.attractHeroes.push(createTitleGuestHero(p, spec, settings, state));
-    }
-  }
-
-  state.attractHeroes.forEach((hero, idx) => {
-    hero.skinNum = settings.perCharSkin[hero.type] ?? 0;
-    const spec = TITLE_GUEST_LANDMARKS.find((s) => s.cid === hero.type);
-    stepAttractHero(state, hero, stepDt, spec?.speed ?? 98 + (idx % 3) * 6);
-  });
-
-  updateEnemiesAndHazards(state, stepDt);
-  updateEffects(state, stepDt);
-
-  // Camera tracks lead Mario gently across 1-1a
-  const targetCam = Math.max(0, Math.min(state.worldWidth - SCREEN_WIDTH, p.x - 160));
-  state.cameraX = targetCam;
-
-  // Reset cleanly if Mario reaches end of 1-1a or falls into pit
-  if (p.y > state.worldHeight - 16 || p.x >= state.worldWidth - 280) {
-    const safeX = 96;
-    p.x = safeX;
-    p.y = findGroundYAt(state, safeX);
-    p.vx = 0;
-    p.vy = 0;
-    p.dead = false;
-    state.cameraX = 0;
-    state.attractHeroes = [];
-  }
+  state.mode = 'title';
+  const runtime = createTitleDemoRuntime(state, settings);
+  return { state, runtime };
 }
 
 function stepCharSelectRoom(
@@ -370,15 +232,20 @@ export default function GameCanvas({
   initialCarry = null,
   isPlaytestingEditor = false,
   suspendKeyboardCapture = false,
+  virtualButtonsRef,
+  pendingSystemMessagesRef,
   onModeChange,
   onHudSync,
   onStageClear,
   onTimeUp,
   onGameOver,
   onWarpLevel,
+  onStatDelta,
+  onSurvivalHeroFallen,
 }: GameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stateRef = useRef<GameState | null>(null);
+  const titleDemoRuntimeRef = useRef<TitleDemoRuntime | null>(null);
   const keysPressedRef = useRef<Record<string, boolean>>({});
   const prevInputRef = useRef<InputSnapshot>(EMPTY_INPUT);
   const as3MenuRuntimeRef = useRef<As3MenuRuntime>(createInitialAs3MenuRuntime());
@@ -391,6 +258,8 @@ export default function GameCanvas({
     onTimeUp,
     onGameOver,
     onWarpLevel,
+    onStatDelta,
+    onSurvivalHeroFallen,
   });
   callbacksRef.current = {
     onModeChange,
@@ -399,6 +268,8 @@ export default function GameCanvas({
     onTimeUp,
     onGameOver,
     onWarpLevel,
+    onStatDelta,
+    onSurvivalHeroFallen,
   };
 
   const routeRef = useRef(route);
@@ -419,6 +290,12 @@ export default function GameCanvas({
   const suspendRef = useRef(suspendKeyboardCapture);
   suspendRef.current = suspendKeyboardCapture;
 
+  const virtualButtonsPropRef = useRef(virtualButtonsRef);
+  virtualButtonsPropRef.current = virtualButtonsRef;
+
+  const pendingSysMsgsPropRef = useRef(pendingSystemMessagesRef);
+  pendingSysMsgsPropRef.current = pendingSystemMessagesRef;
+
   // Notify AS3 menu runtime whenever route changes
   useEffect(() => {
     if (prevRouteRef.current !== route) {
@@ -426,6 +303,8 @@ export default function GameCanvas({
       onAs3RouteChanged(as3MenuRuntimeRef.current, route, menuCtxRef.current, performance.now());
     }
     if (
+      route === 'boot_logo' ||
+      route === 'disclaimer' ||
       route === 'title' ||
       route === 'char_select' ||
       route === 'disable_chars' ||
@@ -462,7 +341,8 @@ export default function GameCanvas({
       }
 
       const activeRoute = routeRef.current;
-      if (activeRoute !== 'playing' && activeRoute !== 'editor') {
+      const rt = as3MenuRuntimeRef.current;
+      if (activeRoute !== 'editor' && (activeRoute !== 'playing' || rt.modal)) {
         if (suspendRef.current) return;
         const allowRepeat =
           e.code === 'ArrowUp' ||
@@ -472,7 +352,7 @@ export default function GameCanvas({
           activeRoute === 'credits';
         if (e.repeat && !allowRepeat) return;
         const handled = handleAs3MenuKeyDown(
-          as3MenuRuntimeRef.current,
+          rt,
           activeRoute,
           e.code,
           menuCtxRef.current,
@@ -519,7 +399,16 @@ export default function GameCanvas({
     };
   }, []);
 
-  // Build / rebuild level when level, character, or resetToken changes
+  const wantTitleDemo =
+    mode === 'title' &&
+    !BLACK_ONLY_ROUTES.has(route) &&
+    route !== 'char_select' &&
+    route !== 'disable_chars' &&
+    route !== 'disable_chars_for_skins' &&
+    route !== 'options_char_skin' &&
+    level?.id === '1-1';
+
+  // Build / rebuild level when level, character, resetToken, or title-demo mode changes
   useEffect(() => {
     void assets.ensureLoaded();
     if (!level) return;
@@ -537,6 +426,17 @@ export default function GameCanvas({
       ? prevState.lives
       : (initialCarry?.lives ?? settingsRef.current.initialLivesCount ?? 3);
 
+    if (wantTitleDemo) {
+      const { state: titleState, runtime: titleRt } = buildTitleDemoGameState(
+        level,
+        settingsRef.current
+      );
+      stateRef.current = titleState;
+      titleDemoRuntimeRef.current = titleRt;
+      return;
+    }
+
+    titleDemoRuntimeRef.current = null;
     const built = buildGameStateFromParsedLevel({
       campaignId,
       level,
@@ -582,6 +482,7 @@ export default function GameCanvas({
         musicConsole: settingsRef.current.musicConsole,
         musicSet: settingsRef.current.musicSet,
         charId: character,
+        charSkin: settingsRef.current.perCharSkin[character] ?? 0,
       });
       const resolvedTheme = resolveAreaTheme(
         built.levelId,
@@ -596,16 +497,34 @@ export default function GameCanvas({
         setNum: resolvedTheme.setNum,
         musicType: resolvedTheme.musicType,
         charId: character,
+        charSkin: settingsRef.current.perCharSkin[character] ?? 0,
       });
-      soundManager.setBgm(built.areaType, false);
+      if (!built.player.dead && !built.player.goalState) {
+        soundManager.setBgm(built.areaType, built.hurryUp);
+      }
+      if (settingsRef.current.tutorials && level.id !== '9-1') {
+        const startMsgs = [
+          ...consumeTutorialMessages('firstCharacterStart', true, keyMapRef.current),
+          ...consumeTutorialMessages(`${character}Start`, true, keyMapRef.current),
+        ];
+        if (startMsgs.length > 0) {
+          enqueueGameplayMessages(as3MenuRuntimeRef.current, startMsgs, performance.now());
+        }
+      }
     }
-  }, [campaignId, level, character, resetToken, isPlaytestingEditor, initialCarry]);
+  }, [campaignId, level, character, resetToken, isPlaytestingEditor, initialCarry, wantTitleDemo]);
 
   // Sync skin / mode / cheat / audio setting changes into running GameState without resetting level progress
   useEffect(() => {
     const st = stateRef.current;
     if (!st) return;
     st.mode = mode;
+    if (!wantTitleDemo) {
+      titleDemoRuntimeRef.current = null;
+      if (st.attractHeroes && st.attractHeroes.length > 0) {
+        st.attractHeroes = [];
+      }
+    }
     st.player.skinNum = settings.perCharSkin[character] ?? 0;
     st.activeCheats = settings.cheats;
     st.settingsSnapshot = settings;
@@ -626,6 +545,7 @@ export default function GameCanvas({
       musicConsole: settings.musicConsole,
       musicSet: settings.musicSet,
       charId: character,
+      charSkin: settings.perCharSkin[character] ?? 0,
     });
     soundManager.setMusicContext({
       mapSkin: settings.mapSkin,
@@ -633,18 +553,56 @@ export default function GameCanvas({
       setNum: resolvedTheme.setNum,
       musicType: resolvedTheme.musicType,
       charId: character,
+      charSkin: settings.perCharSkin[character] ?? 0,
     });
 
     const vols = resolveEffectiveAudioVolumes(settings);
     soundManager.setVolumes(vols.sfx, vols.bgm);
 
-    if (mode === 'playing') {
-      soundManager.setBgm(st.player.starTimer > 0 ? 'star' : st.areaType, st.hurryUp);
-    } else {
+    if (route === 'boot_logo' || route === 'disclaimer' || route === 'time_up' || mode === 'editor') {
       soundManager.stopAllLoops();
       soundManager.stopBgm();
+    } else if (route === 'pre_level') {
+      soundManager.stopAllLoops();
+      soundManager.setBgm('INTRO_LEVEL', false);
+    } else if (route === 'game_over') {
+      soundManager.stopAllLoops();
+      soundManager.setBgm('GAME_OVER', false);
+    } else if (route === 'dungeon_rescue') {
+      soundManager.stopAllLoops();
+      soundManager.setBgm('WIN_CASTLE', false);
+    } else if (route === 'credits') {
+      soundManager.stopAllLoops();
+      soundManager.setBgm('CREDITS', false);
+    } else if (
+      route === 'char_select' ||
+      route === 'disable_chars' ||
+      route === 'disable_chars_for_skins'
+    ) {
+      soundManager.stopAllLoops();
+      if (!as3MenuRuntimeRef.current.charSelChoosingChar) {
+        soundManager.setBgm('CHAR_SEL', false);
+      }
+    } else if (route === 'pause_menu' || mode === 'paused') {
+      soundManager.pauseAllLoops();
+      if (!as3MenuRuntimeRef.current.enteringCheatCode) {
+        soundManager.pauseBgm();
+      }
+    } else if (mode === 'playing') {
+      if (!st.player.dead && !st.player.goalState) {
+        soundManager.resumeAllLoops();
+        soundManager.resumeBgm();
+        soundManager.setBgm(resolveActivePlayingBgmTrack(st), st.hurryUp);
+      }
+    } else if (route === 'level_clear') {
+      soundManager.stopAllLoops();
+    } else {
+      soundManager.stopAllLoops();
+      if (!as3MenuRuntimeRef.current.enteringCheatCode) {
+        soundManager.setBgm('TITLE_SCREEN', false);
+      }
     }
-  }, [mode, settings, character]);
+  }, [mode, route, settings, character]);
 
   // Main 60Hz Simulation, AS3 Menu Timer & Render Loop
   useEffect(() => {
@@ -661,12 +619,36 @@ export default function GameCanvas({
       const activeRoute = routeRef.current;
       const appCtx = menuCtxRef.current;
 
+      // Drain external cheat-unlock / system notifications + gameplay pickup tutorials into AS3 message box queue
+      const pendingSys = pendingSysMsgsPropRef.current?.current;
+      if (pendingSys && pendingSys.length > 0 && activeRoute !== 'pre_level' && activeRoute !== 'boot_logo' && activeRoute !== 'disclaimer') {
+        enqueueGameplayMessages(rt, pendingSys.splice(0), now);
+      }
+
       // Advance AS3 screen/menu timers (boot splash, disclaimer, title wait, char celebration, rescue, credits)
       if (activeRoute !== 'playing' && activeRoute !== 'editor') {
-        stepAs3MenuTimers(rt, activeRoute, appCtx, dt * 1000);
+        const bootReady = assets.isReady();
+        stepAs3MenuTimers(rt, activeRoute, appCtx, dt * 1000, bootReady);
       }
 
       const st = stateRef.current;
+      if (st?.pendingTutorials && st.pendingTutorials.length > 0) {
+        const tutIds = st.pendingTutorials.splice(0);
+        const tutMessages: string[] = [];
+        for (const tid of tutIds) {
+          tutMessages.push(
+            ...consumeTutorialMessages(tid, settingsRef.current.tutorials, keyMapRef.current)
+          );
+        }
+        if (tutMessages.length > 0) {
+          enqueueGameplayMessages(rt, tutMessages, now);
+        }
+      }
+
+      if (rt.modal && activeRoute === 'playing') {
+        keysPressedRef.current = {};
+      }
+
       const canvas = canvasRef.current;
 
       if (canvas) {
@@ -676,12 +658,13 @@ export default function GameCanvas({
               keysPressedRef.current,
               keyMappings,
               selectedGamepadIndex,
-              gamepadMappings
+              gamepadMappings,
+              virtualButtonsPropRef.current?.current
             );
         const prevInput = prevInputRef.current;
 
-        // Forward Gamepad button edges while in AS3 menu routes
-        if (activeRoute !== 'playing' && activeRoute !== 'editor' && !suspendRef.current) {
+        // Forward Gamepad / Touch button edges while in AS3 menu routes or active modal popups
+        if (activeRoute !== 'editor' && (activeRoute !== 'playing' || rt.modal) && !suspendRef.current) {
           const km = keyMapRef.current;
           if (isJustPressed(currInput, prevInput, 'left')) {
             handleAs3MenuKeyDown(rt, activeRoute, 'ArrowLeft', appCtx, now);
@@ -699,6 +682,8 @@ export default function GameCanvas({
             handleAs3MenuKeyDown(rt, activeRoute, km.run, appCtx, now);
           } else if (isJustPressed(currInput, prevInput, 'start')) {
             handleAs3MenuKeyDown(rt, activeRoute, km.start, appCtx, now);
+          } else if (isJustPressed(currInput, prevInput, 'select')) {
+            handleAs3MenuKeyDown(rt, activeRoute, km.select, appCtx, now);
           }
         }
 
@@ -711,10 +696,30 @@ export default function GameCanvas({
               activeRoute === 'options_char_skin')
           ) {
             stepCharSelectRoom(st, rt, activeRoute, appCtx, settingsRef.current, dt);
-          } else if (st.mode === 'title') {
-            stepTitleDemo(st, settingsRef.current, dt, rt.titleElapsedMs);
+          } else if (
+            st.mode === 'title' &&
+            !BLACK_ONLY_ROUTES.has(activeRoute) &&
+            level?.id === '1-1'
+          ) {
+            if (!titleDemoRuntimeRef.current) {
+              titleDemoRuntimeRef.current = createTitleDemoRuntime(st, settingsRef.current);
+            }
+            const pausedByMenu = activeRoute !== 'title' || Boolean(rt.modal);
+            stepTitleDemoSimulation(st, titleDemoRuntimeRef.current, settingsRef.current, dt, pausedByMenu);
+            rt.titleElapsedMs = titleDemoRuntimeRef.current.waitElapsedMs;
+            if (titleDemoRuntimeRef.current.needsReset && level) {
+              const { state: resetSt, runtime: resetRt } = buildTitleDemoGameState(
+                level,
+                settingsRef.current
+              );
+              stateRef.current = resetSt;
+              titleDemoRuntimeRef.current = resetRt;
+              rt.titleElapsedMs = 0;
+            }
           } else if (st.mode === 'playing' && activeRoute === 'playing') {
-            if (isJustPressed(currInput, prevInput, 'start')) {
+            if (rt.modal) {
+              // Level simulation stays frozen while Tutorial / Cheat unlock MessageBox is open
+            } else if (isJustPressed(currInput, prevInput, 'start')) {
               soundManager.playSound('pause');
               st.mode = 'paused';
               callbacksRef.current.onModeChange('paused');
@@ -756,6 +761,7 @@ export default function GameCanvas({
                       powerTier: st.player.powerTier,
                       subWeapon: st.player.subWeapon,
                       unlockedWeapons: st.player.unlockedWeapons,
+                      weaponEnergy: st.player.weaponEnergy,
                       upgrades: st.player.upgrades,
                       upgradeTier: st.player.upgradeTier,
                       availableUpgrades: st.player.availableUpgrades,
@@ -768,14 +774,24 @@ export default function GameCanvas({
                       rapidLevel: st.player.rapidLevel,
                       ammo: st.player.ammo,
                       maxAmmo: st.player.maxAmmo,
+                      hoverFuel: st.player.hoverFuel,
                       sophiaMissileAmmo: st.player.sophiaMissileAmmo,
                       sophiaHomingMissileAmmo: st.player.sophiaHomingMissileAmmo,
                       hp: st.player.hp,
+                      starTimer: st.player.starTimer,
+                      wingTimer: st.player.wingTimer,
+                      hammerTimer: st.player.hammerTimer,
+                      hammerWeaponTimer: st.player.hammerWeaponTimer,
+                      invulnTimer: st.player.invulnTimer,
                     },
                     spawnAtPipeNumber: pipeNum,
                     isPlaytestingEditor,
                   });
                   nextState.checkpoint = st.checkpoint;
+                  nextState.timeLeft = st.timeLeft;
+                  nextState.hurryUp = st.hurryUp;
+                  nextState.stopwatchTimer = st.stopwatchTimer;
+                  nextState.bossBgmTrack = st.bossBgmTrack;
                   nextState.mode = 'playing';
                   stateRef.current = nextState;
                   const nextTheme = resolveAreaTheme(
@@ -791,9 +807,12 @@ export default function GameCanvas({
                     setNum: nextTheme.setNum,
                     musicType: nextTheme.musicType,
                     charId: st.player.type,
+                    charSkin: nextState.player.skinNum,
                   });
                   soundManager.setBgm(
-                    st.player.starTimer > 0 ? 'star' : nextState.areaType,
+                    st.player.starTimer > 0
+                      ? 'star'
+                      : nextState.bossBgmTrack || nextState.areaType,
                     nextState.hurryUp
                   );
                 },
@@ -823,7 +842,6 @@ export default function GameCanvas({
                   if (remLives <= 0) {
                     st.lives = 0;
                     st.mode = 'game_over';
-                    soundManager.playSound('gameOver');
                     callbacksRef.current.onGameOver(st.score);
                     return;
                   }
@@ -861,8 +879,9 @@ export default function GameCanvas({
                     setNum: respawnTheme.setNum,
                     musicType: respawnTheme.musicType,
                     charId: st.player.type,
+                    charSkin: respawnState.player.skinNum,
                   });
-                  soundManager.setBgm(respawnState.areaType, false);
+                  soundManager.setBgm(resolveActivePlayingBgmTrack(respawnState), false);
                 },
               });
             }
@@ -889,7 +908,7 @@ export default function GameCanvas({
             renderAs3ScreenOrMenu(ctx2d, rt, activeRoute, appCtx, now);
           } else {
             renderGame(ctx2d, st, settingsRef.current, { route: activeRoute, nowMs: now });
-            if (activeRoute !== 'playing') {
+            if (activeRoute !== 'playing' || rt.modal) {
               renderAs3ScreenOrMenu(ctx2d, rt, activeRoute, appCtx, now);
             }
           }
@@ -933,6 +952,7 @@ export default function GameCanvas({
                     ? st.player.sophiaHomingMissileAmmo ?? 0
                     : 0
                 : st.player.ammo,
+            powerTier: st.player.powerTier,
             checkpointReached: Boolean(st.checkpoint?.reached),
             bowserHp: bowser ? bowser.hp : null,
             bowserMaxHp: bowser ? bowser.maxHp : null,
@@ -962,12 +982,22 @@ export default function GameCanvas({
       width={SCREEN_WIDTH}
       height={SCREEN_HEIGHT}
       onMouseMove={(e) => {
-        if (routeRef.current === 'playing' || routeRef.current === 'editor') return;
+        if (
+          routeRef.current === 'editor' ||
+          (routeRef.current === 'playing' && !as3MenuRuntimeRef.current.modal)
+        ) {
+          return;
+        }
         const { x, y } = toStageCoords(e);
         handleAs3MenuPointerMove(as3MenuRuntimeRef.current, routeRef.current, x, y);
       }}
       onClick={(e) => {
-        if (routeRef.current === 'playing' || routeRef.current === 'editor') return;
+        if (
+          routeRef.current === 'editor' ||
+          (routeRef.current === 'playing' && !as3MenuRuntimeRef.current.modal)
+        ) {
+          return;
+        }
         soundManager.unlock();
         const { x, y } = toStageCoords(e);
         handleAs3MenuPointerDown(

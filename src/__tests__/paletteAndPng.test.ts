@@ -16,11 +16,14 @@ import {
   COLOR_NEW_REGULAR_PALETTE,
   COLOR_NEW_ROW,
   COLOR_STANDARD_PALETTE,
+  DEFAULT_ICE_PALETTE_RGB,
   RECOLOR_RECTS,
   applyGameBoyPaletteToBuffer,
+  applyIcePaletteToBuffer,
   buildMainWorkingBuffer,
   buildThemeWorkingBuffer,
   parsePaletteSheet,
+  readIcePaletteRgb,
 } from '../engine/paletteSheet';
 import { decodePngRgba } from '../engine/pngDecode';
 import { resolveBgmSongSpec } from '../utils/audio';
@@ -228,15 +231,134 @@ describe('paletteSheet AS3 grid & rect-scoped recoloring', () => {
       0xc4, 0xcf, 0xa1, 255,
     ]);
   });
+
+  it('scopes char recoloring to CHAR_SUIT_ITEMS and layers charFlash over active suits', async () => {
+    const { buildCharWorkingBuffer } = await import('../engine/paletteSheet');
+    // Character palette sheet: item rows 1..10, cols 0..3 -> char block width = 2 + 4*8? Let's inspect strip helper
+    const charSpec1 = RECOLOR_RECTS.character.mario['1'];
+    const charSpec3 = RECOLOR_RECTS.character.mario['3'];
+    expect(charSpec1?.rects?.length).toBeGreaterThan(0);
+
+    // Test applyColorPairToRects directly + verify #ff00ff guard first
+    const { applyColorPairToRects, getInOutPalettePair, PALETTE_TYPE_CHARACTER } = await import('../engine/paletteSheet');
+    const testBuf = new Uint8ClampedArray(4 * 4 * 4);
+    setPx(testBuf, 4, 1, 1, 0xffcc2211);
+    applyColorPairToRects(
+      testBuf,
+      4,
+      4,
+      {
+        inColors: [0xffcc2211],
+        outColors: [COLOR_STANDARD_PALETTE],
+        inRowMarker: 1,
+        outRowMarker: 1,
+      },
+      [[0, 0, 4, 4]]
+    );
+    // Pixel MUST remain unchanged because outColors[0] is COLOR_STANDARD_PALETTE (#ff00ff)
+    const idx = (1 * 4 + 1) * 4;
+    expect([testBuf[idx], testBuf[idx + 1], testBuf[idx + 2]]).toEqual([0xcc, 0x22, 0x11]);
+
+    // Now test against real bmd_mario_palette.png
+    const fs = await import('node:fs');
+    const marioPal = parsePaletteSheet(
+      decodePngRgba(fs.readFileSync('public/assets/extracted/images/bmd_mario_palette.png')),
+      false
+    );
+    expect(marioPal.themeBlockWidth).toBeGreaterThan(0);
+    const [r1x, r1y] = charSpec1.rects[0];
+    const r3x = charSpec3 ? charSpec3.rects[0][0] : r1x + 120;
+    const r3y = charSpec3 ? charSpec3.rects[0][1] : r1y + 120;
+    const sw = Math.max(r1x, r3x) + 16;
+    const sh = Math.max(r1y, r3y) + 16;
+    const sheetBuf = new Uint8ClampedArray(sw * sh * 4);
+
+    // Pick actual inColor from item 1 standard col 0 via getInOutPalettePair
+    const firePair = getInOutPalettePair(marioPal, 1, 0, 3, PALETTE_TYPE_CHARACTER);
+    expect(firePair).not.toBeNull();
+    if (firePair && firePair.inColors.length > 0) {
+      setPx(sheetBuf, sw, r1x, r1y, firePair.inColors[0]);
+      // Outside suit item (in item 3 rect if distinct)
+      if (charSpec3 && (r3x !== r1x || r3y !== r1y)) {
+        setPx(sheetBuf, sw, r3x, r3y, firePair.inColors[0]);
+      }
+
+      const fireOut = buildCharWorkingBuffer(
+        { width: sw, height: sh, data: sheetBuf },
+        'mario',
+        marioPal,
+        0,
+        3,
+        undefined,
+        false,
+        null
+      );
+      const firePxIdx = (r1y * sw + r1x) * 4;
+      const expectedFire = firePair.outColors[0];
+      expect([fireOut.data[firePxIdx], fireOut.data[firePxIdx + 1], fireOut.data[firePxIdx + 2]]).toEqual([
+        (expectedFire >>> 16) & 255,
+        (expectedFire >>> 8) & 255,
+        expectedFire & 255,
+      ]);
+
+      // Layered Star flash (item 3, col 2) over Fire Mario
+      const starOut = buildCharWorkingBuffer(
+        { width: sw, height: sh, data: sheetBuf },
+        'mario',
+        marioPal,
+        0,
+        3,
+        undefined,
+        false,
+        { itemNum: 3, col: 2 }
+      );
+      const starPair = getInOutPalettePair(marioPal, 3, 0, 2, PALETTE_TYPE_CHARACTER);
+      if (starPair && starPair.outColors.length > 0 && starPair.outColors[0] !== COLOR_STANDARD_PALETTE) {
+        const starPxIdx = (r1y * sw + r1x) * 4;
+        const expectedStar = starPair.outColors[0];
+        expect([starOut.data[starPxIdx], starOut.data[starPxIdx + 1], starOut.data[starPxIdx + 2]]).toEqual([
+          (expectedStar >>> 16) & 255,
+          (expectedStar >>> 8) & 255,
+          expectedStar & 255,
+        ]);
+      }
+    }
+  });
+
+  it('recolors frozen sprites via AS3 StatFxFreeze luminance thresholds from gb_palettes row 13', async () => {
+    const fs = await import('node:fs');
+    const gbPng = decodePngRgba(fs.readFileSync('public/assets/extracted/images/gb_palettes.png'));
+    const iceCols = readIcePaletteRgb(gbPng);
+    expect(iceCols).toEqual(DEFAULT_ICE_PALETTE_RGB);
+
+    const rgba = new Uint8ClampedArray([
+      0, 0, 0, 0,         // transparent untouched
+      20, 20, 20, 255,    // dark -> col 3 (14,25,105)
+      95, 95, 95, 255,    // mid-dark -> col 2 (32,56,238)
+      155, 155, 155, 255, // mid-light -> col 1 (60,190,254)
+      245, 245, 245, 255, // light -> col 0 (203,237,254)
+    ]);
+    applyIcePaletteToBuffer(rgba, gbPng, false);
+    expect(Array.from(rgba)).toEqual([
+      0, 0, 0, 0,
+      ...DEFAULT_ICE_PALETTE_RGB[3], 255,
+      ...DEFAULT_ICE_PALETTE_RGB[2], 255,
+      ...DEFAULT_ICE_PALETTE_RGB[1], 255,
+      ...DEFAULT_ICE_PALETTE_RGB[0], 255,
+    ]);
+  });
 });
 
 describe('animTiming AS3 intervals & musicTables resolution', () => {
-  it('steps item block, bush, and wave frames by AnimationTimers.as ms delays', () => {
+  it('steps item block (4f), brick (4f), bush (4f), and wave (8f) frames by AnimationTimers.as ms delays', async () => {
+    const { getBrickAnimIndex } = await import('../engine/animTiming');
     expect(getItemBlockAnimIndex(0)).toBe(0);
     expect(getItemBlockAnimIndex(ANIM_DEL_SLOWEST_MS / 1000)).toBe(1);
     expect(getItemBlockAnimIndex((ANIM_DEL_SLOWEST_MS * 2) / 1000)).toBe(2);
+    expect(getItemBlockAnimIndex((ANIM_DEL_SLOWEST_MS * 3) / 1000)).toBe(3);
+    expect(getBrickAnimIndex((ANIM_DEL_SLOWEST_MS * 3) / 1000, 4)).toBe(3);
     expect(getBushAnimIndex((ANIM_DEL_SUPER_SLOWEST_MS * 3) / 1000)).toBe(3);
-    expect(getWaveAnimIndex((ANIM_DEL_SLOWEST_MS * 3) / 1000)).toBe(3);
+    expect(getWaveAnimIndex((ANIM_DEL_SLOWEST_MS * 7) / 1000, 8)).toBe(7);
   });
 
   it('resolves AS3 playlists, themePlayList overrides, hurry songs, and inheritance', () => {

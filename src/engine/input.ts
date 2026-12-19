@@ -34,7 +34,8 @@ export function captureInput(
   keysPressed: Record<string, boolean>,
   keyMappings: ActionMappings,
   selectedGamepadIndex: number,
-  gamepadMappings: GamepadMappings
+  gamepadMappings: GamepadMappings,
+  virtualButtons?: Partial<InputSnapshot>
 ): InputSnapshot {
   const gp =
     selectedGamepadIndex >= 0
@@ -42,15 +43,15 @@ export function captureInput(
       : EMPTY_INPUT;
 
   return {
-    left: Boolean(keysPressed[keyMappings.left]) || gp.left,
-    right: Boolean(keysPressed[keyMappings.right]) || gp.right,
-    up: Boolean(keysPressed[keyMappings.up]) || gp.up,
-    down: Boolean(keysPressed[keyMappings.down]) || gp.down,
-    jump: Boolean(keysPressed[keyMappings.jump]) || gp.jump,
-    attack: Boolean(keysPressed[keyMappings.attack]) || gp.attack,
-    run: Boolean(keysPressed[keyMappings.run]) || gp.run,
-    start: Boolean(keysPressed[keyMappings.start]) || gp.start,
-    select: Boolean(keysPressed[keyMappings.select]) || gp.select
+    left: Boolean(keysPressed[keyMappings.left]) || gp.left || Boolean(virtualButtons?.left),
+    right: Boolean(keysPressed[keyMappings.right]) || gp.right || Boolean(virtualButtons?.right),
+    up: Boolean(keysPressed[keyMappings.up]) || gp.up || Boolean(virtualButtons?.up),
+    down: Boolean(keysPressed[keyMappings.down]) || gp.down || Boolean(virtualButtons?.down),
+    jump: Boolean(keysPressed[keyMappings.jump]) || gp.jump || Boolean(virtualButtons?.jump),
+    attack: Boolean(keysPressed[keyMappings.attack]) || gp.attack || Boolean(virtualButtons?.attack),
+    run: Boolean(keysPressed[keyMappings.run]) || gp.run || Boolean(virtualButtons?.run),
+    start: Boolean(keysPressed[keyMappings.start]) || gp.start || Boolean(virtualButtons?.start),
+    select: Boolean(keysPressed[keyMappings.select]) || gp.select || Boolean(virtualButtons?.select)
   };
 }
 

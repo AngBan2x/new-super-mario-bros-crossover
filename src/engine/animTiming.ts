@@ -29,17 +29,20 @@ export function animFrameIndex(elapsedSec: number, delayMs: number, frameCount: 
 /**
  * ItemBlock / Brick / Coin / Waves / Scenery / Pickups synced with `AnimationTimers.as`.
  */
-export function getItemBlockAnimIndex(elapsedSec: number): number {
-  // ItemBlock ping-pong or 4-frame slow flash (start,2,3,4)
-  return animFrameIndex(elapsedSec, ANIM_DEL_SLOWEST_MS, 3);
+export function getItemBlockAnimIndex(elapsedSec: number, frameCount = 4): number {
+  return animFrameIndex(elapsedSec, ANIM_DEL_SLOWEST_MS, Math.max(1, frameCount));
+}
+
+export function getBrickAnimIndex(elapsedSec: number, frameCount = 4): number {
+  return animFrameIndex(elapsedSec, ANIM_DEL_SLOWEST_MS, Math.max(1, frameCount));
 }
 
 export function getBushAnimIndex(elapsedSec: number): number {
   return animFrameIndex(elapsedSec, ANIM_DEL_SUPER_SLOWEST_MS, 4);
 }
 
-export function getWaveAnimIndex(elapsedSec: number): number {
-  return animFrameIndex(elapsedSec, ANIM_DEL_SLOWEST_MS, 4);
+export function getWaveAnimIndex(elapsedSec: number, frameCount = 8): number {
+  return animFrameIndex(elapsedSec, ANIM_DEL_SLOWEST_MS, Math.max(1, frameCount));
 }
 
 export function getCoinAnimIndex(elapsedSec: number): number {

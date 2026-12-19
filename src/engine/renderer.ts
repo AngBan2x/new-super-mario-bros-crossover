@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { CHAR_META, SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE, resolveAreaTheme } from '../data/catalog';
+import { SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE, resolveAreaTheme } from '../data/catalog';
 import {
   EnemyEntity,
   EnemyKind,
@@ -19,8 +19,10 @@ import {
   ANIM_DEL_FAST_MS,
   ANIM_DEL_MIN_FAST_MS,
   ANIM_DEL_MODERATE_MS,
+  ANIM_DEL_SLOWEST_MS,
   ANIM_DEL_SLOW_MS,
   animFrameIndex,
+  getBrickAnimIndex,
   getBushAnimIndex,
   getCoinAnimIndex,
   getFireFlowerAnimIndex,
@@ -31,6 +33,14 @@ import {
   getWaveAnimIndex,
 } from './animTiming';
 import { assets } from './assets';
+import {
+  BACKGROUND_Y_OFS,
+  getRisingWaterOffsetY,
+  getWaterHazeOffsetY,
+  getWaterShiftingCanvas,
+  ResolvedBackgroundLayer,
+  WATER_HAZE_MASK_RECT,
+} from './backgrounds';
 import { drawBitmapText, FONT_HUD_TYPE_NORMAL } from './bitmapFont';
 import { drawScorePopEffect, drawTopScreenTextHud, getSophiaUpgradeIconFrames } from './bitmapUi';
 import { ScreenRoute } from './menuState';
@@ -49,10 +59,12 @@ export function getFlagpoleFlagFrame(elapsedTime: number): 'flag' | 'flagEnd' {
   return Math.floor(Math.max(0, elapsedTime) / 0.13) % 2 === 0 ? 'flag' : 'flagEnd';
 }
 
-interface DrawEnv {
+export interface DrawEnv {
   charId: HeroEntity['type'];
   charSkin: number;
   charVariantCol: number;
+  charFlashItem: number;
+  charFlashCol: number;
   mapSkin: number;
   enemySkin: number;
   interfaceSkin: number;
@@ -61,23 +73,110 @@ interface DrawEnv {
   gameBoyFilter: boolean;
 }
 
-function buildHeroDrawEnv(
+const MEGAMAN_SUIT_COL: Record<string, number> = {
+  rush_coil: 2,
+  super_arm: 3,
+  metal_blade: 4,
+  hard_knuckle: 5,
+  pharaoh_shot: 6,
+  flame_blast: 8,
+  magma_bazooka: 9,
+  water_shield: 10,
+  screw_crusher: 11,
+};
+
+const MEGAMAN_CLASSIC_FLASH_ITEM: Record<string, number> = {
+  super_arm: 8,
+  metal_blade: 9,
+  hard_knuckle: 10,
+  pharaoh_shot: 11,
+  charge_kick: 12,
+  flame_blast: 13,
+  magma_bazooka: 5,
+  water_shield: 15,
+  screw_crusher: 16,
+};
+
+export function buildHeroDrawEnv(
   hero: HeroEntity,
   baseEnv: DrawEnv,
   elapsedTime: number,
-  disableSkins: boolean
+  disableSkins: boolean,
+  classicMode = false
 ): DrawEnv {
-  let charVariantCol = 0;
-  if (hero.starTimer > 0) {
-    charVariantCol = 2 + (Math.floor(elapsedTime * 18) % 3);
-  } else if (hero.powerTier >= 2 && hero.type !== 'sophia') {
-    charVariantCol = 1;
+  let charVariantCol = 1;
+  if (hero.type === 'mario' || hero.type === 'luigi') {
+    charVariantCol = hero.subWeapon === 'fire_flower' || hero.powerTier >= 2 ? 3 : 1;
+  } else if (hero.type === 'link') {
+    const hasRed =
+      hero.upgrades.includes('redRing') ||
+      hero.upgrades.includes('UPG_redRing') ||
+      (classicMode && hero.powerTier >= 2);
+    const hasBlue = hero.upgrades.includes('blueRing') || hero.upgrades.includes('UPG_blueRing');
+    charVariantCol = hasRed ? 3 : hasBlue ? 2 : 1;
+  } else if (hero.type === 'samus') {
+    const hasVaria =
+      hero.upgrades.includes('variaSuit') ||
+      hero.upgrades.includes('UPG_variaSuit') ||
+      (classicMode && hero.powerTier >= 2);
+    const missileMode = hero.subWeapon === 'missile';
+    charVariantCol = hasVaria ? (missileMode ? 4 : 3) : missileMode ? 2 : 1;
+  } else if (hero.type === 'megaman' || hero.type === 'bass') {
+    if (hero.subWeapon === 'charge_kick') {
+      charVariantCol = hero.dashTimer > 0 ? 7 : 1;
+    } else {
+      charVariantCol = MEGAMAN_SUIT_COL[hero.subWeapon] ?? 1;
+    }
+  } else if (hero.type === 'sophia') {
+    charVariantCol = 0;
   }
+
+  let charFlashItem = 0;
+  let charFlashCol = 0;
+  const tick30 = Math.floor(Math.max(0, elapsedTime) * 30);
+
+  if (hero.starTimer > 0) {
+    charFlashItem = 3;
+    charFlashCol = 1 + (tick30 % 4);
+  } else if (hero.type === 'sophia' && hero.invulnTimer > 0) {
+    const rawCol = getSophiaDamagePaletteColumn(1.25 - hero.invulnTimer);
+    if (rawCol > 0) {
+      charFlashItem = 2;
+      charFlashCol = ((rawCol - 1) % 3) + 2;
+    }
+  } else if (
+    hero.type === 'samus' &&
+    !hero.onGround &&
+    hero.jumpSpinTimer > 0 &&
+    (hero.upgrades.includes('screwAttack') || hero.upgrades.includes('UPG_screwAttack'))
+  ) {
+    charFlashItem = 4;
+    charFlashCol = 1 + (tick30 % 4);
+  } else if ((hero.type === 'megaman' || hero.type === 'bass') && hero.chargeTimer > 0.2) {
+    charFlashItem =
+      hero.subWeapon === 'magma_bazooka'
+        ? 5
+        : classicMode
+          ? (MEGAMAN_CLASSIC_FLASH_ITEM[hero.subWeapon] ?? 4)
+          : 4;
+    if (hero.chargeTimer >= 0.9) {
+      charFlashCol = 4 + (tick30 % 3);
+    } else if (hero.chargeTimer >= 0.62) {
+      charFlashCol = tick30 % 2 === 1 ? 3 : 0;
+    } else if (hero.chargeTimer >= 0.35) {
+      charFlashCol = tick30 % 2 === 1 ? 2 : 0;
+    } else {
+      charFlashCol = tick30 % 2 === 1 ? 1 : 0;
+    }
+  }
+
   return {
     ...baseEnv,
     charId: hero.type,
     charSkin: disableSkins ? 0 : hero.skinNum,
     charVariantCol,
+    charFlashItem,
+    charFlashCol,
   };
 }
 
@@ -92,9 +191,14 @@ export function renderGame(
   const effectiveMapSkin = settings.disableSkins ? 0 : settings.mapSkin;
   const rawEnemySkin = settings.disableSkins ? 0 : settings.enemySkin;
   const effectiveEnemySkin = rawEnemySkin === 11 ? 1 : rawEnemySkin;
-  const effectiveInterfaceSkin = settings.disableSkins ? 0 : settings.interfaceSkin;
+  const effectiveInterfaceSkin = settings.disableSkins
+    ? 0
+    : settings.interfaceSkin < 0
+      ? effectiveMapSkin
+      : settings.interfaceSkin;
 
   const p = state.player;
+  const classicMode = (state.settingsSnapshot?.powerupMode ?? settings.powerupMode) === 'classic';
   const resolvedTheme = resolveAreaTheme(
     state.levelId,
     state.areaId,
@@ -107,6 +211,8 @@ export function renderGame(
     charId: p.type,
     charSkin: settings.disableSkins ? 0 : p.skinNum,
     charVariantCol: 0,
+    charFlashItem: 0,
+    charFlashCol: 0,
     mapSkin: effectiveMapSkin,
     enemySkin: effectiveEnemySkin,
     interfaceSkin: effectiveInterfaceSkin,
@@ -114,52 +220,50 @@ export function renderGame(
     setNum: resolvedTheme.setNum,
     gameBoyFilter: settings.gameBoyFilter,
   };
-  const env = buildHeroDrawEnv(p, baseEnv, state.elapsedTime, settings.disableSkins);
+  const env = buildHeroDrawEnv(p, baseEnv, state.elapsedTime, settings.disableSkins, classicMode);
 
   // 1. Sky / Background Color
   ctx.fillStyle = settings.gameBoyFilter ? '#cadc9f' : resolvedTheme.bgColor;
   ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 
-  // 2. Parallax Background Images
-  const bgUrls = assets.getBackgroundLayerUrls(
+  // 2. Parallax & Animated Background Layers (BackgroundInfo.as + WaterShiftingBg)
+  const { backgroundLayers, foregroundLayers } = assets.getVisualLayers(
     effectiveMapSkin,
     resolvedTheme.themeNum,
     resolvedTheme.setNum
   );
-  for (let i = 0; i < bgUrls.length; i++) {
-    const bgImg = assets.getImageSync(bgUrls[i]);
-    if (bgImg && bgImg.naturalWidth > 0) {
-      const parallax = i === 0 ? 0.25 : 0.45;
-      const bgW = bgImg.naturalWidth * 2;
-      const bgH = bgImg.naturalHeight * 2;
-      const offsetX = -((state.cameraX * parallax) % bgW);
-      const drawY = Math.max(0, SCREEN_HEIGHT - bgH);
-      for (let x = offsetX; x < SCREEN_WIDTH; x += bgW) {
-        ctx.drawImage(bgImg, 0, 0, bgImg.naturalWidth, bgImg.naturalHeight, Math.round(x), drawY, bgW, bgH);
-      }
-    }
+  for (const layer of backgroundLayers) {
+    drawResolvedVisualLayer(ctx, layer, state.cameraX, state.elapsedTime, env);
   }
 
   ctx.save();
   ctx.translate(-Math.round(state.cameraX), -Math.round(state.cameraY));
 
   // CastleFlag inserted near the back of the level and raised after flagpole clear
-  if (state.castleFlag && (state.mode === 'level_clear' || state.mode === 'victory')) {
+  if (
+    state.castleFlag &&
+    (state.mode === 'level_clear' ||
+      state.mode === 'victory' ||
+      state.player.goalState?.phase === 'celebrating' ||
+      state.player.goalState?.phase === 'done')
+  ) {
     assets.drawClipFrame(
       ctx,
       'CastleFlag',
-      Math.floor(state.elapsedTime * 2) % 2,
+      Math.floor(state.elapsedTime / 0.13) % 5,
       state.castleFlag.x,
       state.castleFlag.y,
       env
     );
   } else if (state.castleDoor && state.castleDoor.castleFlagY !== undefined) {
-    const fx = state.castleDoor.x;
-    const fy = state.castleDoor.castleFlagY;
-    ctx.fillStyle = '#E2E8F0';
-    ctx.fillRect(fx - 1, fy, 2, 20);
-    ctx.fillStyle = '#EF4444';
-    ctx.fillRect(fx - 14, fy, 13, 10);
+    assets.drawClipFrame(
+      ctx,
+      'CastleFlag',
+      Math.floor(state.elapsedTime / 0.13) % 5,
+      state.castleDoor.x - TILE_SIZE / 2,
+      state.castleDoor.castleFlagY,
+      env
+    );
   }
 
   const minCol = Math.max(0, Math.floor(state.cameraX / TILE_SIZE) - 2);
@@ -194,10 +298,11 @@ export function renderGame(
       sceneryNormal.push(sc);
     }
   }
+  const sceneryCells = buildSceneryCellMap(state.scenery);
   const drawSceneryGroup = (items: SceneryItem[]) => {
     for (const sc of items) {
       if (sc.x < state.cameraX - 160 || sc.x > state.cameraX + SCREEN_WIDTH + 160) continue;
-      drawSceneryItem(ctx, sc, state, env);
+      drawSceneryItem(ctx, sc, state, env, sceneryCells);
     }
   };
   drawSceneryGroup(sceneryBack);
@@ -207,18 +312,14 @@ export function renderGame(
   for (const vine of state.vines) {
     if (!vine.active) continue;
     for (let y = vine.y - TILE_SIZE; y >= vine.topY; y -= TILE_SIZE) {
-      const drew = assets.drawClipFrame(ctx, 'VineSegment', 0, vine.x, y + TILE_SIZE, env);
-      if (!drew) {
-        ctx.fillStyle = vine.color === 'blue' ? '#38BDF8' : '#16A34A';
-        ctx.fillRect(vine.x - 4, y, 8, TILE_SIZE);
-      }
+      assets.drawClipFrame(ctx, 'VineSegment', 0, vine.x, y + TILE_SIZE, env);
     }
   }
 
   // 5. Flagpole flag (the pole pieces come from Scenery.flagPole / flagPoleTop)
   if (state.flagpole) {
     const fp = state.flagpole;
-    const drewFlag = assets.drawClipFrame(
+    assets.drawClipFrame(
       ctx,
       'Scenery',
       getFlagpoleFlagFrame(state.elapsedTime),
@@ -226,17 +327,6 @@ export function renderGame(
       fp.flagY,
       env
     );
-    if (!drewFlag) {
-      const h = fp.bottomY - fp.topY;
-      ctx.fillStyle = '#22C55E';
-      ctx.fillRect(fp.x - 2, fp.topY + 8, 4, h - 8);
-      ctx.fillStyle = '#FACC15';
-      ctx.beginPath();
-      ctx.arc(fp.x, fp.topY + 6, 7, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#EF4444';
-      ctx.fillRect(fp.x - TILE_SIZE, fp.flagY, 24, 14);
-    }
   }
   drawSceneryGroup(sceneryFront);
 
@@ -248,10 +338,13 @@ export function renderGame(
   }
   for (const ef of state.effects) {
     if (ef.kind !== 'coin_pop') continue;
-    const drew = assets.drawClipFrame(ctx, 'FlyingCoin', Math.floor(ef.age * 16) % 5, ef.x, ef.y, env);
-    if (!drew) {
-      ctx.fillStyle = '#FACC15';
-      ctx.fillRect(ef.x - 5, ef.y - 12, 10, 14);
+    if (ef.explodedAt !== undefined) {
+      const frame = Math.min(7, Math.floor(((ef.age - ef.explodedAt) / 0.3) * 8));
+      const ex = ef.explosionX ?? ef.x;
+      const ey = ef.explosionY ?? ef.y;
+      assets.drawClipFrame(ctx, 'CoinExplosion', frame, ex, ey, env);
+    } else {
+      assets.drawClipFrame(ctx, 'FlyingCoin', Math.floor(ef.age * 16) % 5, ef.x, ef.y, env);
     }
   }
   for (const en of state.enemies) {
@@ -287,11 +380,7 @@ export function renderGame(
   for (const spr of state.springs) {
     const clip = spr.kind === 'red' ? 'SpringRed' : 'SpringGreen';
     const frame = spr.compressTimer > 0 ? 3 : 0;
-    const drew = assets.drawClipFrame(ctx, clip, frame, spr.x, spr.y - 32, env);
-    if (!drew) {
-      ctx.fillStyle = spr.kind === 'red' ? '#EF4444' : '#22C55E';
-      ctx.fillRect(spr.x - 14, spr.y - (spr.compressTimer > 0 ? 16 : 28), 28, spr.compressTimer > 0 ? 16 : 28);
-    }
+    assets.drawClipFrame(ctx, clip, frame, spr.x, spr.y - 32, env);
   }
 
   // 8. Pully Ropes & Moving Platforms
@@ -303,24 +392,20 @@ export function renderGame(
     if (isPully && plat.ropeX !== undefined && plat.ropeTopY !== undefined) {
       const ropeH = Math.max(0, plat.y - plat.ropeTopY);
       if (ropeH > 0) {
-        const drewEnd = assets.drawClipFrame(ctx, 'PullyRopeEnd', 'gray', plat.ropeX, plat.ropeTopY + 12, env);
-        if (!drewEnd) {
-          ctx.fillStyle = '#CBD5E1';
-          ctx.fillRect(plat.ropeX - 6, plat.ropeTopY - 4, 12, 8);
-        }
-        ctx.fillStyle = '#E2E8F0';
-        ctx.fillRect(Math.round(plat.ropeX) - 2, Math.round(plat.ropeTopY), 4, Math.round(ropeH));
+        assets.drawClipFrame(ctx, 'PullyRope', 'pullyRope', plat.ropeX, plat.ropeTopY, {
+          ...env,
+          scaleY: ropeH / 32,
+        });
+        assets.drawClipFrame(ctx, 'PullyRopeEnd', 'pink', plat.ropeX, plat.y, env);
       }
     }
     const wTiles = Math.max(2, Math.round(plat.width / TILE_SIZE));
-    const frameLabel = wTiles >= 6 ? 'normal-6' : wTiles === 4 ? 'normal-4' : wTiles === 2 ? 'normal-2' : 'normal-3';
-    const drew = assets.drawClipFrame(ctx, 'Platform', frameLabel, plat.x + plat.width / 2, plat.y + 4, env);
-    if (!drew) {
-      ctx.fillStyle = '#F59E0B';
-      ctx.fillRect(plat.x, plat.y, plat.width, plat.height);
-      ctx.fillStyle = '#78350F';
-      ctx.fillRect(plat.x, plat.y + 4, plat.width, 4);
-    }
+    const baseLabel = wTiles >= 6 ? 'normal-6' : wTiles === 4 ? 'normal-4' : wTiles === 2 ? 'normal-2' : 'normal-3';
+    const platFrame = resolveOffsetClipFrame('Platform', baseLabel, animFrameIndex(state.elapsedTime, ANIM_DEL_SLOWEST_MS, 4));
+    assets.drawClipFrame(ctx, 'Platform', platFrame, plat.x + plat.width / 2, plat.y + 4, {
+      ...env,
+      themeTileOffset: true,
+    });
   }
 
   // Emerging power-ups & pickups (after platforms)
@@ -333,11 +418,7 @@ export function renderGame(
   // 9. Bowser Axe
   if (state.axe && !state.axe.triggered) {
     const frameIdx = Math.floor(state.elapsedTime * 8) % 6;
-    const drew = assets.drawClipFrame(ctx, 'BowserAxe', frameIdx, state.axe.x, state.axe.y, env);
-    if (!drew) {
-      ctx.fillStyle = '#FACC15';
-      ctx.fillRect(state.axe.x - 10, state.axe.y - 28, 20, 20);
-    }
+    assets.drawClipFrame(ctx, 'BowserAxe', frameIdx, state.axe.x, state.axe.y, env);
   }
 
   // 11. FireBars
@@ -345,13 +426,7 @@ export function renderGame(
     for (let idx = 0; idx < fb.length; idx++) {
       const bx = fb.x + Math.cos(fb.angle) * idx * 14;
       const by = fb.y + Math.sin(fb.angle) * idx * 14;
-      const drew = assets.drawClipFrame(ctx, 'FireBarChild', Math.floor(state.elapsedTime * 12) % 4, bx, by + 6, env);
-      if (!drew) {
-        ctx.fillStyle = idx % 2 === 0 ? '#F97316' : '#FACC15';
-        ctx.beginPath();
-        ctx.arc(bx, by, 6, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      assets.drawClipFrame(ctx, 'FireBarChild', Math.floor(state.elapsedTime * 12) % 4, bx, by + 6, env);
     }
   }
 
@@ -363,11 +438,10 @@ export function renderGame(
   }
 
   // 13a. Attract-mode guest heroes (TitleLevel 10-hero ensemble)
-  const classicMode = (state.settingsSnapshot?.powerupMode ?? settings.powerupMode) === 'classic';
-  if (state.attractHeroes && state.attractHeroes.length > 0) {
+  if (state.mode === 'title' && state.attractHeroes && state.attractHeroes.length > 0) {
     for (const guest of state.attractHeroes) {
       if (guest.x < state.cameraX - 64 || guest.x > state.cameraX + SCREEN_WIDTH + 64) continue;
-      const gEnv = buildHeroDrawEnv(guest, baseEnv, state.elapsedTime, settings.disableSkins);
+      const gEnv = buildHeroDrawEnv(guest, baseEnv, state.elapsedTime, settings.disableSkins, classicMode);
       drawPlayer(ctx, guest, state.elapsedTime, gEnv, classicMode);
     }
   }
@@ -382,15 +456,7 @@ export function renderGame(
     if (ef.kind === 'coin_pop') continue;
     if (ef.kind === 'sophia_explosion') {
       const frame = Math.min(ef.frameEnd ?? 0, (ef.frameStart ?? 0) + Math.floor(ef.age * 30));
-      const drew = assets.drawClipFrame(ctx, 'SophiaExplosion', frame, ef.x, ef.y, env);
-      if (!drew) {
-        const radius = 8 + Math.min(1, ef.age / ef.maxAge) * 22;
-        ctx.strokeStyle = '#F97316';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(ef.x, ef.y, radius, 0, Math.PI * 2);
-        ctx.stroke();
-      }
+      assets.drawClipFrame(ctx, 'SophiaExplosion', frame, ef.x, ef.y, env);
     } else if (ef.kind === 'text' && ef.text) {
       drawScorePopEffect(
         ctx,
@@ -401,7 +467,7 @@ export function renderGame(
         settings.gameBoyFilter
       );
     } else if (ef.kind === 'brick') {
-      const drewBrick = assets.drawClipFrame(
+      assets.drawClipFrame(
         ctx,
         'BrickPiece',
         state.themeNum === 2 ? 'blue' : 'brown',
@@ -412,42 +478,35 @@ export function renderGame(
           rotationDeg: (ef.age * 720) % 360,
         }
       );
-      if (!drewBrick) {
-        ctx.fillStyle = ef.color || '#C84C0C';
-        ctx.save();
-        ctx.translate(ef.x, ef.y);
-        ctx.rotate(ef.age * 12);
-        ctx.fillRect(-6, -6, 12, 12);
-        ctx.restore();
-      }
     } else if (ef.kind === 'explosion') {
-      const r = 10 + (ef.age / ef.maxAge) * 24;
-      ctx.strokeStyle = ef.color || '#F97316';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(ef.x, ef.y, r, 0, Math.PI * 2);
-      ctx.stroke();
+      const expFrame = Math.min(7, 3 + Math.floor(ef.age * 16));
+      assets.drawClipFrame(ctx, 'MegaManSimpleGraphics', expFrame, ef.x, ef.y, env);
     } else if (ef.kind === 'firework') {
       const frame = Math.min(3, Math.floor(ef.age / 0.115));
-      const drew = assets.drawClipFrame(ctx, 'Firework', frame, ef.x, ef.y, env);
-      if (!drew) {
-        const r = 6 + (ef.age / ef.maxAge) * 38;
-        for (let k = 0; k < 8; k++) {
-          const a = (Math.PI * 2 * k) / 8;
-          ctx.fillStyle = k % 2 === 0 ? '#FDE047' : '#F43F5E';
-          ctx.fillRect(ef.x + Math.cos(a) * r - 2, ef.y + Math.sin(a) * r - 2, 5, 5);
-        }
-      }
-    } else if (ef.kind === 'spark' || ef.kind === 'fireball_pop' || ef.kind === 'star_burst') {
-      ctx.fillStyle = ef.color || '#FDBA74';
-      ctx.fillRect(ef.x - 3, ef.y - 3, 6, 6);
-    } else if (ef.kind === 'slash_arc') {
-      ctx.strokeStyle = ef.color || '#E2E8F0';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      const sgn = ef.scale ?? 1;
-      ctx.arc(ef.x, ef.y, 18, sgn > 0 ? -0.9 : Math.PI - 0.9, sgn > 0 ? 0.9 : Math.PI + 0.9);
-      ctx.stroke();
+      assets.drawClipFrame(ctx, 'Firework', frame, ef.x, ef.y, env);
+    } else if (ef.kind === 'fireball_pop') {
+      const popIdx = Math.min(3, Math.floor(ef.age * 24));
+      const popLabel = (['blowUp', 'blowUp-2', 'blowUp-3', 'blowUp-4'] as const)[popIdx];
+      assets.drawClipFrame(ctx, 'MarioFireBall', popLabel, ef.x, ef.y, env);
+    } else if (
+      ef.kind === 'star_burst' ||
+      ef.kind === 'canon_smoke' ||
+      ef.kind === 'bowser_fire_spark'
+    ) {
+      const clipName =
+        ef.clipName ??
+        (ef.kind === 'canon_smoke'
+          ? 'CanonSmoke'
+          : ef.kind === 'bowser_fire_spark'
+            ? 'BowserFireBallSpark'
+            : 'StarBurst');
+      const clipDef = assets.getClip(clipName);
+      const total = Math.max(1, clipDef?.frames.length ?? 4);
+      const fps = ef.clipFps ?? 30;
+      const frame = Math.min(total - 1, Math.floor(ef.age * fps));
+      assets.drawClipFrame(ctx, clipName, frame, ef.x, ef.y, env);
+    } else if (ef.kind === 'spark') {
+      assets.drawClipFrame(ctx, 'StarBurst', Math.min(5, Math.floor(ef.age * 24)), ef.x, ef.y, env);
     }
   }
 
@@ -465,6 +524,11 @@ export function renderGame(
   drawSceneryGroup(sceneryTop);
 
   ctx.restore();
+
+  // 15b. Foreground Pass (WaterHaze, RisingWater, BlendMode.SCREEN overlays above actors)
+  for (const layer of foregroundLayers) {
+    drawResolvedVisualLayer(ctx, layer, state.cameraX, state.elapsedTime, env);
+  }
 
   // SophiaHoverBar.as is rendered at fixed stage position (30, 100)
   if (
@@ -500,16 +564,170 @@ export function renderGame(
   }
 }
 
+function drawResolvedVisualLayer(
+  ctx: CanvasRenderingContext2D,
+  layer: ResolvedBackgroundLayer,
+  cameraX: number,
+  elapsedTime: number,
+  env: DrawEnv
+): void {
+  let yOffset = BACKGROUND_Y_OFS;
+  if (layer.specialType === 'wh') {
+    yOffset += getWaterHazeOffsetY(elapsedTime);
+  } else if (layer.specialType === 'rw') {
+    yOffset += getRisingWaterOffsetY(elapsedTime);
+  }
+
+  ctx.save();
+  if (layer.specialType === 'wh') {
+    ctx.beginPath();
+    ctx.rect(
+      WATER_HAZE_MASK_RECT.x,
+      WATER_HAZE_MASK_RECT.y,
+      WATER_HAZE_MASK_RECT.width,
+      WATER_HAZE_MASK_RECT.height
+    );
+    ctx.clip();
+  }
+  if (layer.blendMode === 'screen') {
+    ctx.globalCompositeOperation = 'screen';
+  }
+
+  if (layer.clipName) {
+    const clip = assets.getClip(layer.clipName);
+    const totalFrames = Math.max(1, clip?.frames.length ?? 1);
+    const animMs = layer.animSpeedMs > 0 ? layer.animSpeedMs : 120;
+    const frameIdx = Math.floor((Math.max(0, elapsedTime) * 1000) / animMs) % totalFrames;
+    const bgW = assets.getClipTileWidth(layer.clipName, SCREEN_WIDTH);
+    const raw = (cameraX * layer.scrollSpeed) % bgW;
+    const offsetX = -(raw < 0 ? raw + bgW : raw);
+    for (let x = offsetX; x < SCREEN_WIDTH; x += bgW) {
+      assets.drawClipFrame(ctx, layer.clipName, frameIdx, Math.round(x), Math.round(yOffset), env);
+    }
+  } else if (layer.imageUrl) {
+    const bgImg = assets.getImageSync(layer.imageUrl);
+    if (bgImg && bgImg.naturalWidth > 0) {
+      const source: CanvasImageSource =
+        layer.specialType === 'ws' ? getWaterShiftingCanvas(bgImg, elapsedTime) : bgImg;
+      const bgW = bgImg.naturalWidth * 2;
+      const bgH = bgImg.naturalHeight * 2;
+      const raw = (cameraX * layer.scrollSpeed) % bgW;
+      const offsetX = -(raw < 0 ? raw + bgW : raw);
+      for (let x = offsetX; x < SCREEN_WIDTH; x += bgW) {
+        ctx.drawImage(
+          source,
+          0,
+          0,
+          bgImg.naturalWidth,
+          bgImg.naturalHeight,
+          Math.round(x),
+          Math.round(yOffset),
+          bgW,
+          bgH
+        );
+      }
+    }
+  }
+
+  ctx.restore();
+}
+
+function resolveOffsetClipFrame(clipName: string, startLabel: string, offset: number): string | number {
+  const clip = assets.getClip(clipName);
+  const startNum = clip?.labels[startLabel];
+  if (startNum !== undefined) {
+    return Math.max(0, startNum - 1 + offset);
+  }
+  return startLabel;
+}
+
+function getActiveBlockFrameCount(clipName: 'Brick' | 'ItemBlock', env: DrawEnv): number {
+  let count = 4;
+  while (count > 1 && assets.isClipFrameEmpty(clipName, count - 1, env)) {
+    count--;
+  }
+  return count;
+}
+
+export function buildSceneryCellMap(scenery: SceneryItem[]): Map<string, Set<string>> {
+  const map = new Map<string, Set<string>>();
+  for (const sc of scenery) {
+    const base = sc.token.split('&&')[0];
+    const key = `${sc.col},${sc.row}`;
+    let set = map.get(key);
+    if (!set) {
+      set = new Set<string>();
+      map.set(key, set);
+    }
+    set.add(base);
+  }
+  return map;
+}
+
+/**
+ * Exact AS3 `Level.replaceScenery()` neighbor auto-detection for bushes, railings, and platform stems.
+ */
+export function resolveSceneryThemeVariant(
+  sc: SceneryItem,
+  sceneryCells: Map<string, Set<string>>,
+  tiles: TileData[][]
+): string {
+  const t = sc.token.split('&&')[0];
+  if (t === 'bushGreen') {
+    const hasLeft = sceneryCells.get(`${sc.col - 1},${sc.row}`)?.has('bushGreen') ?? false;
+    const hasRight = sceneryCells.get(`${sc.col + 1},${sc.row}`)?.has('bushGreen') ?? false;
+    if (hasLeft && hasRight) return 'bushGreenMid';
+    if (hasRight) return 'bushGreenLeft';
+    if (hasLeft) return 'bushGreenRight';
+    return 'bushGreenSmall';
+  }
+  if (t === 'railing') {
+    const hasTokenPrefix = (col: number, row: number, prefix: string): boolean => {
+      const set = sceneryCells.get(`${col},${row}`);
+      if (!set) return false;
+      for (const tok of set) {
+        if (tok.includes(prefix)) return true;
+      }
+      return false;
+    };
+    const hasLeft = hasTokenPrefix(sc.col - 1, sc.row, 'railing');
+    const hasRight = hasTokenPrefix(sc.col + 1, sc.row, 'railing');
+    if (hasLeft && hasRight) return 'railingMid';
+    if (hasRight) return 'railingLft';
+    if (hasLeft) return 'railingRht';
+    return 'railing';
+  }
+  if (t === 'standardPlatformStem') {
+    const hasLeft = sceneryCells.get(`${sc.col - 1},${sc.row}`)?.has('standardPlatformStem') ?? false;
+    const hasRight = sceneryCells.get(`${sc.col + 1},${sc.row}`)?.has('standardPlatformStem') ?? false;
+    const topTile = tiles[sc.row - 1]?.[sc.col];
+    const hasGroundAbove = Boolean(
+      topTile &&
+        topTile.kind !== 'empty' &&
+        topTile.kind !== 'lava' &&
+        !topTile.broken &&
+        (!topTile.hidden || topTile.revealed)
+    );
+    const topSuffix = hasGroundAbove ? 'Top' : '';
+    if (hasLeft && hasRight) return `standardPlatformStemMid${topSuffix}`;
+    if (hasRight) return `standardPlatformStemLft${topSuffix}`;
+    if (hasLeft) return `standardPlatformStemRht${topSuffix}`;
+    return `standardPlatformStemSin${topSuffix}`;
+  }
+  return t;
+}
+
 function drawSceneryItem(
   ctx: CanvasRenderingContext2D,
   sc: SceneryItem,
   state: GameState,
-  env: DrawEnv
+  env: DrawEnv,
+  sceneryCells: Map<string, Set<string>>
 ): void {
-  const t = sc.token;
+  const t = sc.token.split('&&')[0];
   if (state.areaType === 'castle' && (t === 'castleSmall' || t === 'castleBig')) return;
   if (t.startsWith('sceneryText_')) {
-    const drewText = assets.drawClipFrame(ctx, 'Scenery', t, sc.x, sc.y, env);
+    const drewText = assets.drawClipFrame(ctx, 'Scenery', t, sc.x, sc.y, { ...env, strictLabel: true });
     if (drewText) return;
     const ch = t.replace('sceneryText_', '');
     const txt = ch === 'WelcomeToWarpZone' ? 'WELCOME TO WARP ZONE!' : ch;
@@ -526,10 +744,8 @@ function drawSceneryItem(
     return;
   }
 
-  if (t === 'halfwayPoint') {
-    ctx.fillStyle = state.checkpoint?.reached ? '#4ADE80' : '#FACC15';
-    ctx.fillRect(sc.x - 2, sc.y - 44, 4, 44);
-    ctx.fillRect(sc.x - 2, sc.y - 44, 18, 12);
+  // Level.as: halfwayPoint & gameStateWatch are invisible triggers with no sprite.
+  if (t === 'halfwayPoint' || t === 'gameStateWatch') {
     return;
   }
 
@@ -540,17 +756,28 @@ function drawSceneryItem(
     t.startsWith('standardPlatformStem') ||
     t === 'fence'
   ) {
-    const themeLabel =
-      t === 'bushGreen'
-        ? 'bushGreenSmall'
-        : t === 'standardPlatformStem'
-          ? 'standardPlatformStemMid'
-          : t;
-    const drew = assets.drawClipFrame(ctx, 'SceneryTheme', themeLabel, sc.x, sc.y, {
+    const themeLabel = resolveSceneryThemeVariant(sc, sceneryCells, state.tiles);
+    const frameTarget = themeLabel.startsWith('bushGreen')
+      ? resolveOffsetClipFrame('SceneryTheme', themeLabel, getBushAnimIndex(state.elapsedTime))
+      : themeLabel;
+    const drew = assets.drawClipFrame(ctx, 'SceneryTheme', frameTarget, sc.x, sc.y, {
       ...env,
       themeTileOffset: true,
+      strictLabel: typeof frameTarget === 'string',
     });
     if (drew) return;
+  }
+
+  if (t === 'wavesDay' || t === 'wavesDayEven' || t === 'wavesDayOdd') {
+    const baseLabel = t === 'wavesDayOdd' || (t === 'wavesDay' && sc.col % 2 !== 0) ? 'wavesDayOdd' : 'wavesDayEven';
+    const waveFrame = resolveOffsetClipFrame('Scenery', baseLabel, getWaveAnimIndex(state.elapsedTime, 8));
+    assets.drawClipFrame(ctx, 'Scenery', waveFrame, sc.x, sc.y, env);
+    return;
+  }
+  if (t === 'wavesNight' || t === 'wavesLava') {
+    const waveFrame = resolveOffsetClipFrame('Scenery', t, getWaveAnimIndex(state.elapsedTime, 8));
+    assets.drawClipFrame(ctx, 'Scenery', waveFrame, sc.x, sc.y, env);
+    return;
   }
 
   const clipLabelMap: Record<string, string> = {
@@ -567,33 +794,9 @@ function drawSceneryItem(
     peach: 'peach',
     bridgeChain: 'bridgeChain',
     poleWhite: 'poleWhite',
-    wavesDay: 'wavesDayEven',
-    wavesNight: 'wavesNight',
   };
   const label = clipLabelMap[t] || t;
-  const drew = assets.drawClipFrame(ctx, 'Scenery', label, sc.x, sc.y, env);
-  if (drew) return;
-
-  if (t.includes('hill')) {
-    ctx.fillStyle = '#15803D';
-    ctx.beginPath();
-    ctx.moveTo(sc.x - 36, sc.y);
-    ctx.lineTo(sc.x, sc.y - 44);
-    ctx.lineTo(sc.x + 36, sc.y);
-    ctx.fill();
-  } else if (t.includes('bush')) {
-    const bushBob = getBushAnimIndex(state.elapsedTime) % 2;
-    ctx.fillStyle = bushBob === 0 ? '#4ADE80' : '#22C55E';
-    ctx.fillRect(sc.x - 16, sc.y - 20, 32, 20);
-  } else if (t.includes('cloud')) {
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(sc.x - 24, sc.y - 24, 48, 22);
-  } else if (t.includes('castle')) {
-    ctx.fillStyle = '#B45309';
-    ctx.fillRect(sc.x - 48, sc.y - 96, 96, 96);
-    ctx.fillStyle = '#111827';
-    ctx.fillRect(sc.x - 12, sc.y - 36, 24, 36);
-  }
+  assets.drawClipFrame(ctx, 'Scenery', label, sc.x, sc.y, { ...env, strictLabel: true });
 }
 
 function drawTile(
@@ -610,14 +813,8 @@ function drawTile(
   const botY = y + TILE_SIZE;
 
   if (tile.kind === 'lava') {
-    const drew = assets.drawClipFrame(ctx, 'Scenery', 'wavesLava', cx, botY, env);
-    if (!drew) {
-      const waveOffset = (getWaveAnimIndex(elapsed) % 2) * 2 - 1;
-      ctx.fillStyle = '#DC2626';
-      ctx.fillRect(x, y + 6, TILE_SIZE, TILE_SIZE - 6);
-      ctx.fillStyle = '#FDBA74';
-      ctx.fillRect(x, y + 4 + waveOffset, TILE_SIZE, 4);
-    }
+    const lavaFrame = resolveOffsetClipFrame('Scenery', 'wavesLava', getWaveAnimIndex(elapsed, 8));
+    assets.drawClipFrame(ctx, 'Scenery', lavaFrame, cx, botY, env);
     return;
   }
 
@@ -626,55 +823,35 @@ function drawTile(
     const blockFrame = (tile.bumpOffset ?? 0) < 0
       ? 'hitMoving'
       : tile.usedInvisible ? 'hitRestingInvisible' : 'hitResting';
-    const drew = assets.drawClipFrame(ctx, blockClip, blockFrame, x, y, env);
-    if (drew) return;
-    ctx.fillStyle = '#78350F';
-    ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-    ctx.strokeStyle = '#451A03';
-    ctx.strokeRect(x + 1, y + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+    assets.drawClipFrame(ctx, blockClip, blockFrame, x, y, env);
     return;
   }
 
   if (tile.kind === 'qblock') {
-    const frame = getItemBlockAnimIndex(elapsed);
-    const drew = assets.drawClipFrame(ctx, 'ItemBlock', frame, x, y, env);
-    if (drew) return;
-    ctx.fillStyle = '#F59E0B';
-    ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-    ctx.strokeStyle = '#78350F';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x + 1, y + 1, TILE_SIZE - 2, TILE_SIZE - 2);
-    ctx.fillStyle = '#78350F';
-    ctx.font = 'bold 20px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('?', cx, y + 23);
+    const count = getActiveBlockFrameCount('ItemBlock', env);
+    const frame = getItemBlockAnimIndex(elapsed, count);
+    assets.drawClipFrame(ctx, 'ItemBlock', frame, x, y, env);
     return;
   }
 
   if (tile.kind === 'brick') {
-    const drew = assets.drawClipFrame(ctx, 'Brick', 0, x, y, env);
-    if (drew) return;
-    ctx.fillStyle = '#B45309';
-    ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-    ctx.strokeStyle = '#1E293B';
-    ctx.strokeRect(x + 1, y + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+    const count = getActiveBlockFrameCount('Brick', env);
+    const frame = getBrickAnimIndex(elapsed, count);
+    assets.drawClipFrame(ctx, 'Brick', frame, x, y, env);
     return;
   }
 
   if (tile.kind === 'ice_block') {
-    ctx.fillStyle = '#BAE6FD';
-    ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-    ctx.strokeStyle = '#38BDF8';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x + 1, y + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+    assets.drawClipFrame(ctx, 'GroundTheme', 'groundBlock', x, y, {
+      ...env,
+      themeTileOffset: true,
+      freezeIce: true,
+    });
     return;
   }
 
   if (tile.kind === 'bridge') {
-    const drew = assets.drawClipFrame(ctx, 'BowserBridge', 'normal', x, y, env);
-    if (drew) return;
-    ctx.fillStyle = '#92400E';
-    ctx.fillRect(x, y, TILE_SIZE, 14);
+    assets.drawClipFrame(ctx, 'BowserBridge', 'normal', x, y, env);
     return;
   }
 
@@ -685,26 +862,15 @@ function drawTile(
 
   if (tile.kind.startsWith('pipe') || tile.kind === 'blaster') {
     const simpleLabel = tile.variant || tile.token;
-    const drew = assets.drawClipFrame(ctx, 'SimpleGround', simpleLabel, x, y, env);
-    if (drew) return;
-    ctx.fillStyle = tile.kind === 'blaster' ? '#334155' : '#16A34A';
-    ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-    ctx.strokeStyle = '#052E16';
-    ctx.strokeRect(x + 1, y + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+    assets.drawClipFrame(ctx, 'SimpleGround', simpleLabel, x, y, env);
     return;
   }
 
   const variant = tile.variant || 'groundBlock';
-  const drew = assets.drawClipFrame(ctx, 'GroundTheme', variant, x, y, {
+  assets.drawClipFrame(ctx, 'GroundTheme', variant, x, y, {
     ...env,
     themeTileOffset: true,
   });
-  if (drew) return;
-
-  ctx.fillStyle = tile.kind === 'hard' ? '#92400E' : '#C84C0C';
-  ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-  ctx.strokeStyle = '#451A03';
-  ctx.strokeRect(x + 1, y + 1, TILE_SIZE - 2, TILE_SIZE - 2);
 }
 
 function drawPickup(ctx: CanvasRenderingContext2D, pk: PickupEntity, elapsed: number, env: DrawEnv): void {
@@ -719,13 +885,7 @@ function drawPickup(ctx: CanvasRenderingContext2D, pk: PickupEntity, elapsed: nu
           : Math.floor(elapsed * 6) % 2 === 0
             ? 'standStart'
             : 'standEnd';
-    const drewRush = assets.drawClipFrame(ctx, 'Rush', rushLabel, pk.x, pk.y, env);
-    if (!drewRush) {
-      ctx.fillStyle = '#EF4444';
-      ctx.fillRect(pk.x - 14, pk.y - 20, 28, 20);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(pk.x - 10, pk.y - 16, 20, 8);
-    }
+    assets.drawClipFrame(ctx, 'Rush', rushLabel, pk.x, pk.y, env);
     return;
   }
 
@@ -737,11 +897,26 @@ function drawPickup(ctx: CanvasRenderingContext2D, pk: PickupEntity, elapsed: nu
       : 1;
   const drawY = pk.emergeTimer > 0 ? pk.emergeStartY - (pk.emergeStartY - pk.y) * emergeProgress : pk.y;
   const frameSlow4 = animFrameIndex(elapsed, ANIM_DEL_SLOW_MS, 4);
+  const pickupAlpha = pk.fadeAt !== undefined && pk.age >= pk.fadeAt ? 0.65 : 1;
+
+  if (pk.kind === 'UPG_mushroom') {
+    assets.drawClipFrame(ctx, 'Mushroom', 'redStart', pk.x, drawY, { ...env, alpha: pickupAlpha });
+    return;
+  }
+  if (pk.kind === 'UPG_fireFlower' || pk.kind === 'fireFlower') {
+    assets.drawClipFrame(ctx, 'FireFlower', getFireFlowerAnimIndex(elapsed, env.themeNum), pk.x, drawY, {
+      ...env,
+      alpha: pickupAlpha,
+    });
+    return;
+  }
 
   // AS3 character Pickup clips render UPG_/REG_ identifiers using <CharClass>Pickup + label
   if (pk.kind.startsWith('UPG_') || pk.kind.startsWith('REG_')) {
     const rawLabel = pk.kind.slice(4);
     const clipMap: Record<string, string> = {
+      mario: 'MarioBasePickup',
+      luigi: 'MarioBasePickup',
       link: 'LinkPickup',
       samus: 'SamusPickup',
       megaman: 'MegaManPickup',
@@ -751,32 +926,33 @@ function drawPickup(ctx: CanvasRenderingContext2D, pk: PickupEntity, elapsed: nu
       ryu: 'RyuPickup',
       sophia: 'SophiaPickup',
     };
-    const pickupClip = clipMap[env.charId] ?? 'SophiaPickup';
+    let pickupClip = clipMap[env.charId] ?? 'SophiaPickup';
     let label = rawLabel;
-    if (pickupClip === 'BillPickup' && (rawLabel === 'rapid1' || rawLabel === 'rapid2')) {
+    if (pickupClip === 'MarioBasePickup') {
+      label = 'fireFlower';
+    } else if (pickupClip === 'BillPickup' && (rawLabel === 'rapid1' || rawLabel === 'rapid2')) {
       label = pk.emergeTimer > 0 ? 'rapidSmall' : 'rapid';
     } else if (pickupClip === 'BillPickup' && pk.emergeTimer > 0) {
       label = `${rawLabel}Small`;
+    } else if (pickupClip === 'SimonPickup' && rawLabel === 'whipLevel2') {
+      label = 'whipLevel3';
+    } else if (pickupClip === 'RyuPickup' && rawLabel === 'infiniteJumpSlash') {
+      label = 'jumpSlash';
+    } else if (pickupClip === 'MegaManPickup' && rawLabel === 'chargeShot') {
+      label = 'energyBalancer';
+    } else if (pickupClip === 'MegaManPickup' && (rawLabel === 'bassBuster' || rawLabel === 'megaBuster')) {
+      pickupClip = 'MegaManProjectile';
+      label = rawLabel === 'bassBuster' ? 'bassBuster' : 'megaBusterStart';
+    } else if (pickupClip === 'LinkPickup' && rawLabel === 'shortBoomerang') {
+      pickupClip = 'LinkBoomerang';
+      label = 'yellowStart';
+    } else if (pickupClip === 'SophiaPickup' && rawLabel === 'wallJump') {
+      label = 'wallClimb';
     }
-    const drew = assets.drawClipFrame(ctx, pickupClip, label, pk.x, drawY, {
+    assets.drawClipFrame(ctx, pickupClip, label, pk.x, drawY, {
       ...env,
-      alpha: pk.fadeAt !== undefined && pk.age >= pk.fadeAt ? 0.65 : 1,
+      alpha: pickupAlpha,
     });
-    if (!drew) {
-      ctx.fillStyle =
-        pk.kind.includes('Missile') || pk.kind.includes('missile') || pk.kind.startsWith('REG_')
-          ? '#38BDF8'
-          : '#A855F7';
-      ctx.fillRect(pk.x - 10, drawY - 10, 20, 20);
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(pk.x - 10, drawY - 10, 20, 20);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 8px monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(rawLabel.slice(0, 3).toUpperCase(), pk.x, drawY);
-    }
     return;
   }
 
@@ -791,9 +967,6 @@ function drawPickup(ctx: CanvasRenderingContext2D, pk: PickupEntity, elapsed: nu
   } else if (pk.kind === 'poisonMushroom') {
     clip = 'Mushroom';
     label = 'poisonStart';
-  } else if (pk.kind === 'fireFlower') {
-    clip = 'FireFlower';
-    label = getFireFlowerAnimIndex(elapsed, env.themeNum);
   } else if (pk.kind === 'star') {
     clip = 'Star';
     label = getStarAnimIndex(elapsed);
@@ -820,20 +993,7 @@ function drawPickup(ctx: CanvasRenderingContext2D, pk: PickupEntity, elapsed: nu
     label = 'heart';
   }
 
-  const drew = assets.drawClipFrame(ctx, clip, label, pk.x, drawY, env);
-  if (!drew) {
-    ctx.fillStyle =
-      pk.kind === 'coin'
-        ? '#FACC15'
-        : pk.kind === 'oneUp'
-          ? '#22C55E'
-          : pk.kind === 'ammo'
-            ? '#38BDF8'
-            : '#EF4444';
-    ctx.beginPath();
-    ctx.arc(pk.x, drawY - 12, 10, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  assets.drawClipFrame(ctx, clip, label, pk.x, drawY, { ...env, alpha: pickupAlpha });
 }
 
 function getEnemyVisualSpec(
@@ -905,17 +1065,28 @@ function getEnemyVisualSpec(
   if (kind === 'blooper') return { clip: 'Bloopa', label: en.vy < 0 ? 'stretched' : 'smushed' };
   if (kind === 'lakitu') return { clip: 'Lakitu', label: en.shootTimer < 0.25 ? 'hide' : 'normal' };
   if (kind === 'hammer_bro' || kind === 'hammer_bro_chase') {
-    return { clip: 'HammerBro', label: en.shootTimer < 0.28 ? (f2 === 0 ? 'throw-1' : 'throw-2') : f2 === 0 ? 'walk-1' : 'walk-2' };
+    return {
+      clip: 'HammerBro',
+      label: (en.hammerBroWindupTimer ?? 0) > 0 ? (f2 === 0 ? 'throw-1' : 'throw-2') : f2 === 0 ? 'walk-1' : 'walk-2',
+    };
   }
   if (kind === 'bullet_bill') {
     return { clip: 'BulletBill', label: ['flyStart', 'fly-2', 'fly-3', 'fly-4'][animFrameIndex(en.animTimer, ANIM_DEL_MIN_FAST_MS, 4)] };
   }
   if (kind === 'podoboo') return { clip: 'LavaFireBall', label: animFrameIndex(elapsed, ANIM_DEL_MIN_FAST_MS, 3) };
   if (kind === 'bowser') {
-    return { clip: 'Bowser', label: en.shootTimer < 0.25 ? 'breatheFire' : en.vy !== 0 ? 'jump' : f2 === 0 ? 'walkStart' : 'walkEnd' };
+    if (en.state === 'dead') return { clip: 'Bowser', label: `die_${Math.min(8, Math.max(1, 1 + Math.floor(en.animTimer * 12) % 8))}` };
+    if ((en.bowserPrepareTimer ?? 0) > 0) return { clip: 'Bowser', label: 'prepareFire' };
+    if ((en.bowserAfterFireTimer ?? 0) > 0) return { clip: 'Bowser', label: 'breatheFire' };
+    if (en.vy !== 0) return { clip: 'Bowser', label: 'jump' };
+    return { clip: 'Bowser', label: animFrameIndex(en.animTimer, ANIM_DEL_SLOW_MS, 6) };
   }
   if (kind === 'bowser_fake') {
-    return { clip: 'BowserFake', label: en.shootTimer < 0.25 ? 'breatheFire' : f2 === 0 ? 'walkStart' : 'walkEnd' };
+    if (en.state === 'dead') return { clip: 'BowserFake', label: 'die' };
+    if ((en.bowserPrepareTimer ?? 0) > 0) return { clip: 'BowserFake', label: 'prepareFire' };
+    if ((en.bowserAfterFireTimer ?? 0) > 0) return { clip: 'BowserFake', label: 'breatheFire' };
+    if (en.vy !== 0) return { clip: 'BowserFake', label: 'jump' };
+    return { clip: 'BowserFake', label: animFrameIndex(en.animTimer, ANIM_DEL_SLOW_MS, 6) };
   }
   if (kind === 'crab') {
     const angry = en.hp <= 400;
@@ -924,7 +1095,12 @@ function getEnemyVisualSpec(
       label: angry ? (f2 === 0 ? 'walkStartAngry' : 'walkEndAngry') : f2 === 0 ? 'walkStart' : 'walkEnd',
     };
   }
-  if (kind === 'fly') return { clip: 'Fly', label: f2 === 0 ? 'flyStart' : 'flyEnd' };
+  if (kind === 'fly') {
+    return {
+      clip: 'Fly',
+      label: en.vy === 0 && en.vx === 0 ? 'stand' : f2 === 0 ? 'flyStart' : 'flyEnd',
+    };
+  }
   if (kind === 'fire_enemy') return { clip: 'FireEnemy', label: animFrameIndex(en.animTimer, ANIM_DEL_MIN_FAST_MS, 4) };
   if (kind === 'barrel') return { clip: 'Barrel', label: animFrameIndex(en.animTimer, ANIM_DEL_SLOW_MS, 4) };
   if (kind === 'icicle') return { clip: 'Icicle', label: animFrameIndex(en.animTimer, ANIM_DEL_SLOW_MS, 4) };
@@ -944,32 +1120,17 @@ function drawEnemy(ctx: CanvasRenderingContext2D, en: EnemyEntity, elapsed: numb
   const flippedY = Boolean(en.upsideDown || en.state === 'dead');
   const scaleY = flippedY ? -1 : 1;
   const drawY = flippedY ? en.y - en.height : en.y;
+  // StatFxFreeze.as: solid ice palette until final 1250ms, then toggle off/on every 40ms.
+  const freezeIce =
+    en.state === 'frozen' &&
+    (en.frozenTimer > 1.25 || Math.floor((Math.max(0, en.frozenTimer) * 1000) / 40) % 2 === 1);
 
-  let drew = false;
-  if (en.kind === 'spiketop' && en.crawlDir && en.crawlDir !== 0 && !flippedY) {
-    const rotDeg = en.crawlDir === 1 ? -90 : en.crawlDir === 2 ? 180 : 90;
-    ctx.save();
-    ctx.translate(Math.round(en.x), Math.round(en.y - en.height / 2));
-    ctx.rotate((rotDeg * Math.PI) / 180);
-    drew = assets.drawClipFrame(ctx, clip, label, 0, en.height / 2, {
-      ...env,
-      facing: en.facing,
-    });
-    ctx.restore();
-  } else {
-    drew = assets.drawClipFrame(ctx, clip, label, en.x, drawY, {
-      ...env,
-      facing: en.facing,
-      scaleY,
-    });
-  }
-
-  if (!drew) {
-    ctx.fillStyle = en.kind === 'bowser' || en.kind === 'bowser_fake' ? '#16A34A' : en.kind === 'icicle' ? '#7DD3FC' : '#B91C1C';
-    ctx.fillRect(en.x - en.width / 2, en.y - en.height, en.width, en.height);
-  }
-
-  drawFrozenOverlay(ctx, en);
+  assets.drawClipFrame(ctx, clip, label, en.x, drawY, {
+    ...env,
+    facing: en.facing,
+    scaleY,
+    freezeIce,
+  });
 }
 
 function drawEntityAnchorDiagnostics(
@@ -1011,12 +1172,426 @@ function drawEntityAnchorDiagnostics(
   ctx.restore();
 }
 
-function drawFrozenOverlay(ctx: CanvasRenderingContext2D, en: EnemyEntity): void {
-  if (en.state !== 'frozen') return;
-  ctx.fillStyle = 'rgba(125, 211, 252, 0.55)';
-  ctx.fillRect(en.x - en.width / 2 - 2, en.y - en.height - 2, en.width + 4, en.height + 4);
-  ctx.strokeStyle = '#E0F2FE';
-  ctx.strokeRect(en.x - en.width / 2 - 2, en.y - en.height - 2, en.width + 4, en.height + 4);
+export interface ResolvedPlayerPose {
+  clip: string;
+  label: string | number;
+  facing: 1 | -1;
+  scaleX?: number;
+  rotationDeg?: number;
+  hiddenSubClips?: string[];
+  overrideSubClipFrames?: Record<string, string | number>;
+  overrideSubClipOffsets?: Record<string, { x?: number; y?: number }>;
+  overrideSubClipRotations?: Record<string, number>;
+  hasFeather?: boolean;
+  swordExtension?: boolean;
+  isWhipping?: boolean;
+  isAttacking?: boolean;
+  fallbackLabel?: string | number;
+}
+
+export function resolvePlayerClipPose(
+  p: HeroEntity,
+  elapsed: number,
+  env: DrawEnv,
+  classicMode: boolean
+): ResolvedPlayerPose {
+  const walking = p.onGround && Math.abs(p.vx) > 12;
+  const shooting = p.shootAnimTimer > 0;
+  const climbing = p.climbingVine || p.goalState?.phase === 'sliding' || p.goalState?.phase === 'flag_delay';
+
+  if (p.type === 'mario' || p.type === 'luigi') {
+    const tier = p.powerTier >= 1 ? 2 : 1;
+    let label: string | number = `stand_${tier}`;
+    let fallbackLabel: string | number | undefined;
+
+    if (p.dead) {
+      label = 'die_1';
+    } else if (climbing) {
+      const climbIdx = Math.abs(p.vy) > 5 || p.goalState?.phase === 'sliding'
+        ? animFrameIndex(elapsed, ANIM_DEL_SLOW_MS, 2)
+        : 0;
+      label = climbIdx === 0 ? `climbStart_${tier}` : `climbEnd_${tier}`;
+    } else if (p.crouching) {
+      label = `crouch_${tier}`;
+    } else if (!p.onGround) {
+      if (p.inWater) {
+        if (p.vy < -20 || Math.abs(p.vx) > 25) {
+          const pf = animFrameIndex(elapsed, ANIM_DEL_MODERATE_MS, 8);
+          label = pf === 0 ? `paddleFastStart_${tier}` : pf === 7 ? `paddleFastEnd_${tier}` : `paddleFast-${pf + 1}_${tier}`;
+        } else {
+          label = animFrameIndex(elapsed, ANIM_DEL_SLOWEST_MS, 2) === 0 ? `swimStillStart_${tier}` : `swimStillEnd_${tier}`;
+        }
+      } else if (p.vy > 0 && !assets.isClipFrameEmpty('Mario', `fallStart_${tier}`, env)) {
+        label = animFrameIndex(elapsed, ANIM_DEL_SLOW_MS, 2) === 0 ? `fallStart_${tier}` : `fallEnd_${tier}`;
+        fallbackLabel = `jumpStart_${tier}`;
+      } else {
+        label = animFrameIndex(elapsed, ANIM_DEL_FAST_MS, 2) === 0 ? `jumpStart_${tier}` : `jumpEnd_${tier}`;
+      }
+    } else if (
+      ((p.vx > 40 && p.aimX < 0) || (p.vx < -40 && p.aimX > 0)) &&
+      !assets.isClipFrameEmpty('Mario', `skid_${tier}`, env)
+    ) {
+      label = `skid_${tier}`;
+    } else if (walking) {
+      const hasWalk4 = !assets.isClipFrameEmpty('Mario', `walk-4_${tier}`, env);
+      if (shooting && tier === 2) {
+        const wf = (p.walkFrame % 3) + 1;
+        label = `walkShoot-${wf}_2`;
+      } else {
+        const wf = (p.walkFrame % (hasWalk4 ? 4 : 3)) + 1;
+        label = `walk-${wf}_${tier}`;
+      }
+    } else if (shooting && tier === 2) {
+      label = 'shoot_2';
+    } else if (p.aimY < 0 && !assets.isClipFrameEmpty('Mario', `standUp_${tier}`, env)) {
+      label = `standUp_${tier}`;
+    }
+
+    return {
+      clip: 'Mario',
+      label,
+      facing: p.facing,
+      hasFeather: p.upgrades.includes('capeFeather'),
+      fallbackLabel,
+    };
+  }
+
+  if (p.type === 'megaman' || p.type === 'bass') {
+    let label = 'stand';
+    const throwing =
+      p.attackTimer > 0 &&
+      (p.subWeapon === 'metal_blade' ||
+        p.subWeapon === 'hard_knuckle' ||
+        p.subWeapon === 'screw_crusher' ||
+        p.subWeapon === 'water_shield' ||
+        p.subWeapon === 'super_arm');
+    const aimDiagUp = p.aimY < 0 && p.aimX !== 0;
+    const aimUp = p.aimY < 0 && p.aimX === 0;
+    const aimDiagDwn = p.aimY > 0 && p.aimX !== 0;
+
+    if (p.dashTimer > 0) {
+      label = 'dash';
+    } else if (p.slideTimer > 0) {
+      label = 'slide';
+    } else if (climbing) {
+      if (shooting) {
+        label = aimDiagDwn ? 'climbShootDiagDwn' : aimUp ? 'climbShootUp' : 'climbShootDiagUp';
+      } else {
+        label = Math.abs(p.vy) > 5 && animFrameIndex(elapsed, ANIM_DEL_SLOW_MS, 2) === 1 ? 'climbEnd' : 'climbStart';
+      }
+    } else if (!p.onGround) {
+      if (throwing) label = 'jumpThrow';
+      else if (shooting) {
+        label = aimUp ? 'jumpShootUp' : aimDiagUp ? 'jumpShootDiagUp' : aimDiagDwn ? 'jumpShootDiagDwn' : 'jumpShoot';
+      } else {
+        label = 'jump';
+      }
+    } else if (walking) {
+      const wf = (p.walkFrame % 4) + 1;
+      label = shooting ? `walkShoot-${wf}` : `walk-${wf}`;
+    } else if (throwing) {
+      label = 'throw';
+    } else if (shooting) {
+      label = aimUp ? 'shootUp' : aimDiagUp ? 'shootDiagUp' : aimDiagDwn ? 'shootDiagDwn' : 'shoot';
+    }
+
+    const armLabel = throwing
+      ? label === 'stand' || label === 'throw'
+        ? 'standThrow'
+        : 'throw'
+      : shooting
+        ? 'shoot'
+        : walking
+          ? `walk-${(p.walkFrame % 3) + 1}`
+          : 'normal';
+    const headFrame = Math.floor(elapsed * 10) % 28 === 0 ? 'closedOpen_1' : 'openClosed_1';
+
+    return {
+      clip: 'MegaMan',
+      label,
+      facing: p.facing,
+      hiddenSubClips: p.type === 'bass' ? ['MegaManHead', 'head'] : undefined,
+      overrideSubClipFrames: {
+        MegaManArm: armLabel,
+        MegaManHead: headFrame,
+      },
+    };
+  }
+
+  if (p.type === 'samus') {
+    let label = 'stand';
+    const upAim = p.aimY < 0;
+    if (p.morphBall) {
+      label = ['ballStart', 'ball-2', 'ball-3', 'ballEnd'][animFrameIndex(elapsed, ANIM_DEL_MIN_FAST_MS, 4)];
+    } else if (climbing) {
+      label = Math.abs(p.vy) > 5 && animFrameIndex(elapsed, ANIM_DEL_SLOW_MS, 2) === 1 ? 'climbEnd' : 'climbStart';
+    } else if (p.jumpSpinTimer > 0 && !p.onGround) {
+      label = ['flipStart', 'flip-2', 'flip-3', 'flipEnd'][animFrameIndex(elapsed, ANIM_DEL_FAST_MS, 4)];
+    } else if (p.crouching) {
+      label = shooting ? 'crouchShoot' : 'crouch';
+    } else if (!p.onGround) {
+      label = upAim ? (shooting ? 'upJumpShoot' : 'upJump') : shooting ? 'jumpShoot' : 'jump';
+    } else if (walking) {
+      const wf = (p.walkFrame % 3) + 1;
+      label = upAim ? (shooting ? `upWalkShoot-${wf}` : `upWalk-${wf}`) : shooting ? `shootWalk-${wf}` : `walk-${wf}`;
+    } else {
+      label = upAim ? (shooting ? 'upStandShoot' : 'upStand') : shooting ? 'standShoot' : 'stand';
+    }
+    return { clip: 'Samus', label, facing: p.facing };
+  }
+
+  if (p.type === 'link') {
+    let label = 'stand';
+    const isSpinningAir = !p.onGround && p.jumpSpinTimer > 0 && p.attackTimer <= 0;
+    if (climbing) {
+      label = Math.abs(p.vy) > 5 && animFrameIndex(elapsed, ANIM_DEL_SLOW_MS, 2) === 1 ? 'climbEnd' : 'climbStart';
+    } else if (!p.onGround && p.attackTimer > 0) {
+      if (p.aimY > 0) {
+        label = p.attackTimer > 0.12 ? 'dwnThrustStart' : 'dwnThrustEnd';
+      } else if (p.aimY < 0) {
+        label = p.attackTimer > 0.12 ? 'upThrustStart' : 'upThrustEnd';
+      } else {
+        label = p.attackTimer > 0.14 ? 'attackStart' : p.attackTimer > 0.06 ? 'attack-2' : 'attackEndJump';
+      }
+    } else if (!p.onGround && p.linkThrust) {
+      label =
+        p.linkThrust === 'down'
+          ? (p.linkThrustTimer ?? 0) < 0.08
+            ? 'dwnThrustStart'
+            : 'dwnThrustEnd'
+          : (p.linkThrustTimer ?? 0) < 0.08
+            ? 'upThrustStart'
+            : 'upThrustEnd';
+    } else if (p.attackTimer > 0) {
+      if (p.aimY < 0) {
+        label = p.attackTimer > 0.14 ? 'attackUpStart' : p.attackTimer > 0.06 ? 'attackUp2' : 'attackUpEnd';
+      } else if (p.aimY > 0) {
+        label = p.attackTimer > 0.14 ? 'attackDownStart' : p.attackTimer > 0.06 ? 'attackDown2' : 'attackDownEnd';
+      } else {
+        label = p.attackTimer > 0.14 ? 'attackStart' : p.attackTimer > 0.06 ? 'attack-2' : 'attackEndGround';
+      }
+    } else if (isSpinningAir) {
+      label = animFrameIndex(elapsed, ANIM_DEL_FAST_MS, 4) === 0 ? 'jumpStart' : 'jumpEnd';
+    } else if (!p.onGround) {
+      label = 'jumpStart';
+    } else if (walking) {
+      label = ['walkStart', 'walk-2', 'walk-3', 'walkEnd'][p.walkFrame % 4];
+    }
+
+    const swordTier = p.upgrades.includes('magicSword') ? 3 : p.powerTier >= 1 ? 2 : 1;
+    const shieldTier = p.upgrades.includes('magicShield') ? 2 : 1;
+    let shieldPrefix = 'side';
+    if (label === 'attackDownStart' || label === 'dwnThrustEnd') shieldPrefix = 'down';
+    else if (label === 'attackDown2') shieldPrefix = 'front';
+    else if (label === 'attackUpStart' || label === 'upThrustEnd') shieldPrefix = 'up';
+
+    return {
+      clip: 'Link',
+      label,
+      facing: p.facing,
+      isAttacking: p.attackTimer > 0,
+      overrideSubClipFrames: {
+        LinkSword: `sword_${swordTier}`,
+        LinkShield: `${shieldPrefix}_${shieldTier}`,
+      },
+    };
+  }
+
+  if (p.type === 'simon') {
+    let label = 'stand';
+    const whipTier = p.upgrades.includes('whipLevel3') ? 3 : p.powerTier >= 1 ? 2 : 1;
+    let whipLabel: string | number = `hang_${whipTier}`;
+    const isWhipping = p.attackTimer > 0 && p.shootAnimTimer <= 0;
+
+    if (p.dead) {
+      label = animFrameIndex(elapsed, ANIM_DEL_SLOWEST_MS, 2) === 0 ? 'dieStart' : 'dieEnd';
+    } else if (climbing) {
+      label = Math.abs(p.vy) > 5 && animFrameIndex(elapsed, ANIM_DEL_SLOW_MS, 2) === 1 ? 'climbEnd' : 'climbStart';
+    } else if (p.attackTimer > 0) {
+      if (isWhipping) {
+        const prefix = p.crouching ? 'crouchAttack' : 'attack';
+        label = p.attackTimer > 0.16 ? `${prefix}Start` : p.attackTimer > 0.08 ? `${prefix}-2` : `${prefix}End`;
+        whipLabel =
+          p.attackTimer > 0.16
+            ? `hang_${whipTier}`
+            : p.attackTimer > 0.08
+              ? `wave_${whipTier}`
+              : `straight_${whipTier}`;
+      } else {
+        const prefix = p.crouching ? 'crouchThrow' : 'throw';
+        label = p.attackTimer > 0.16 ? `${prefix}Start` : p.attackTimer > 0.08 ? `${prefix}-2` : `${prefix}End`;
+      }
+    } else if (p.crouching) {
+      label = 'crouch';
+    } else if (!p.onGround) {
+      label = p.vy > 0 ? 'fall' : 'jump';
+    } else if (walking) {
+      label = ['walkStart', 'walk-2', 'walk-3', 'walkEnd'][p.walkFrame % 4];
+    }
+
+    return {
+      clip: 'Simon',
+      label,
+      facing: p.facing,
+      isWhipping,
+      overrideSubClipFrames: { SimonWhip: whipLabel },
+    };
+  }
+
+  if (p.type === 'bill') {
+    if (p.dead) {
+      return {
+        clip: 'Bill',
+        label: animFrameIndex(elapsed, ANIM_DEL_SLOWEST_MS, 2) === 0 ? 'dieStart' : 'dieEnd',
+        facing: p.facing,
+      };
+    }
+    if (climbing) {
+      const cl = Math.abs(p.vy) > 5 && animFrameIndex(elapsed, ANIM_DEL_SLOW_MS, 2) === 1 ? 'climbEnd' : 'climbStart';
+      return { clip: 'Bill', label: cl, facing: p.facing };
+    }
+    if (p.crouching) {
+      return { clip: 'Bill', label: shooting ? 'crouchShoot' : 'crouch', facing: p.facing };
+    }
+    if (!p.onGround) {
+      if (p.jumpSpinTimer > 0) {
+        const jf = ['jumpStart', 'jump-2', 'jump-3', 'jumpEnd'][animFrameIndex(elapsed, ANIM_DEL_MODERATE_MS, 4)];
+        return { clip: 'Bill', label: jf, facing: p.facing };
+      }
+      return {
+        clip: 'Bill',
+        label: 'main',
+        facing: p.facing,
+        overrideSubClipFrames: {
+          BillLegs: 'fall',
+          BillTorso: 'fall',
+        },
+      };
+    }
+    const legLabel = walking ? ['walk-1', 'walk-2', 'walk-3', 'walkEnd'][p.walkFrame % 4] : 'stand';
+    let torsoLabel = 'normal';
+    if (p.aimY < 0 && p.aimX === 0) torsoLabel = shooting ? 'upShoot' : 'up';
+    else if (p.aimY < 0) torsoLabel = shooting ? 'diagUpShoot' : 'diagUp';
+    else if (p.aimY > 0) torsoLabel = shooting ? 'diagDwnShoot' : 'diagDwn';
+    else if (shooting) torsoLabel = 'normalShoot';
+    else if (walking) torsoLabel = ['walk-1', 'walk-2', 'walk-3', 'walk-4', 'walk-5', 'walk-6', 'walkEnd'][p.walkFrame % 7];
+
+    const torsoDown = legLabel === 'walk-2' || p.shootAnimTimer > 0.12;
+    return {
+      clip: 'Bill',
+      label: 'main',
+      facing: p.facing,
+      overrideSubClipFrames: {
+        BillLegs: legLabel,
+        BillTorso: torsoLabel,
+      },
+      overrideSubClipOffsets: torsoDown ? { BillTorso: { y: 2 } } : undefined,
+    };
+  }
+
+  if (p.type === 'ryu') {
+    let label = ['standStart', 'stand-2', 'stand-3', 'stand-4', 'standEnd'][animFrameIndex(elapsed, ANIM_DEL_SLOWEST_MS, 5)];
+    const hasSwordExt = p.upgrades.includes('swordExtension') || p.upgrades.includes('UPG_swordExtension');
+    if (p.dead) {
+      label = 'die';
+    } else if (p.goalState?.phase === 'sliding' || p.goalState?.phase === 'flag_delay') {
+      const cf = ['climbPoleStart', 'climbPole-2', 'climbPoleEnd'][animFrameIndex(elapsed, ANIM_DEL_SLOW_MS, 3)];
+      label = cf;
+    } else if (p.wallClinging || p.climbingVine) {
+      if (Math.abs(p.vy) > 5) {
+        label = ['climbStart', 'climb-2', 'climbEnd'][animFrameIndex(elapsed, ANIM_DEL_SLOW_MS, 3)];
+      } else {
+        label = 'climbStop';
+      }
+    } else if (p.jumpSlashActive && !p.onGround) {
+      label = ['jumpSlashStart', 'jumpSlash-2', 'jumpSlash-3', 'jumpSlash-4', 'jumpSlashEnd'][
+        animFrameIndex(elapsed, ANIM_DEL_FAST_MS, 5)
+      ];
+    } else if (p.attackTimer > 0) {
+      const step = getRyuAttackStepSuffix(p.attackTimer, hasSwordExt);
+      if (!p.onGround) {
+        const hasJumpSlash =
+          p.jumpSpinTimer > 0 &&
+          (p.upgrades.includes('jumpSlash') ||
+            p.upgrades.includes('UPG_jumpSlash') ||
+            p.upgrades.includes('infiniteJumpSlash') ||
+            p.upgrades.includes('UPG_infiniteJumpSlash'));
+        if (hasJumpSlash) {
+          label = ['jumpSlashStart', 'jumpSlash-2', 'jumpSlash-3', 'jumpSlash-4', 'jumpSlashEnd'][
+            animFrameIndex(elapsed, ANIM_DEL_FAST_MS, 5)
+          ];
+        } else {
+          label = `fallAttack${step}`;
+        }
+      } else if (p.crouching) {
+        label = `crouchAttack${step}`;
+      } else {
+        label = `attack${step}`;
+      }
+    } else if (p.crouching) {
+      label = 'crouch';
+    } else if (!p.onGround) {
+      if (p.jumpSpinTimer > 0) {
+        label = ['flipStart', 'flip-2', 'flip-3', 'flip-4', 'flipEnd'][animFrameIndex(elapsed, ANIM_DEL_FAST_MS, 5)];
+      } else {
+        label = 'fall';
+      }
+    } else if (walking) {
+      label = ['walkStart', 'walk-2', 'walk-3', 'walk-4', 'walkEnd'][p.walkFrame % 5];
+    }
+
+    return {
+      clip: 'Ryu',
+      label,
+      facing: p.facing,
+      swordExtension: hasSwordExt,
+    };
+  }
+
+  // Sophia III
+  const pose = getSophiaRenderPose(p, elapsed, classicMode);
+  const transform = getSophiaRenderTransform(p);
+  const climbingVine = p.climbingVine;
+  const frontWheelFrame = climbingVine ? 'start' : pose.frontWheelFrame;
+  let backWheelFrame: string | number = climbingVine ? 'roll-4' : pose.backWheelFrame;
+  if (!climbingVine && pose.syncBackWheelFrame) {
+    backWheelFrame = getSophiaBackWheelFrame(pose.frontWheelFrame);
+  }
+  const sophiaFrame: string | number =
+    !climbingVine && p.sophiaWallTransitionActive && p.sophiaWallTransitionFrameIndex !== undefined
+      ? p.sophiaWallTransitionFrameIndex
+      : 'main';
+
+  return {
+    clip: 'Sophia',
+    label: sophiaFrame,
+    facing: transform.facing,
+    scaleX: transform.scaleX,
+    rotationDeg: transform.rotationDeg,
+    overrideSubClipFrames: {
+      SophiaBase: climbingVine ? 'horz' : pose.baseFrame,
+      SophiaFrontWheel: frontWheelFrame,
+      SophiaBackWheel: backWheelFrame,
+    },
+    overrideSubClipOffsets: climbingVine
+      ? {
+          SophiaBase: { x: 11, y: -15 },
+          SophiaFrontWheel: { x: -9, y: -27 },
+          SophiaBackWheel: { x: 23, y: 5 },
+        }
+      : {
+          SophiaBase: { y: pose.baseOffsetY },
+          SophiaFrontWheel: { x: pose.frontWheelOffsetX, y: pose.wheelOffsetY },
+          SophiaBackWheel: { x: pose.backWheelOffsetX, y: pose.wheelOffsetY },
+        },
+    overrideSubClipRotations: climbingVine
+      ? {
+          SophiaBase: -90,
+          SophiaFrontWheel: -90,
+          SophiaBackWheel: -90,
+        }
+      : undefined,
+  };
 }
 
 function drawPlayer(
@@ -1028,256 +1603,37 @@ function drawPlayer(
 ): void {
   if (p.vineHidden) return;
 
-  const playerEnv = p.type === 'sophia'
-    ? {
-        ...env,
-        charVariantCol: p.starTimer > 0
-          ? env.charVariantCol
-          : p.invulnTimer > 0 ? getSophiaDamagePaletteColumn(1.25 - p.invulnTimer) : 0,
-      }
-    : env;
-
-  const walking = p.onGround && Math.abs(p.vx) > 12;
-  const shooting = p.shootAnimTimer > 0;
-  let drew = false;
-
-  if (p.type === 'mario' || p.type === 'luigi') {
-    const tier = p.powerTier >= 1 ? 2 : 1;
-    let label = `stand_${tier}`;
-    if (p.dead) label = 'die_1';
-    else if (p.climbingVine || p.goalState?.phase === 'sliding' || p.goalState?.phase === 'flag_delay') label = `climbStart_${tier}`;
-    else if (p.crouching) label = `crouch_${tier}`;
-    else if (!p.onGround) label = p.inWater ? `paddleFastStart_${tier}` : p.vy < 0 ? `jumpStart_${tier}` : `fallStart_${tier}`;
-    else if (walking) {
-      const wf = (p.walkFrame % 3) + 1;
-      label = shooting && tier === 2 ? `walkShoot-${wf}_2` : `walk-${wf}_${tier}`;
-    } else if (shooting && tier === 2) {
-      label = 'shoot_2';
-    }
-    drew = assets.drawClipFrame(ctx, 'Mario', label, p.x, p.y, {
+  const pose = resolvePlayerClipPose(p, elapsed, env, classicMode);
+  const drew = assets.drawClipFrame(ctx, pose.clip, pose.label, p.x, p.y, {
+    ...env,
+    facing: pose.facing,
+    scaleX: pose.scaleX,
+    rotationDeg: pose.rotationDeg,
+    hiddenSubClips: pose.hiddenSubClips,
+    overrideSubClipFrames: pose.overrideSubClipFrames,
+    overrideSubClipOffsets: pose.overrideSubClipOffsets,
+    overrideSubClipRotations: pose.overrideSubClipRotations,
+    hasFeather: pose.hasFeather,
+    swordExtension: pose.swordExtension,
+    isWhipping: pose.isWhipping,
+    isAttacking: pose.isAttacking,
+  });
+  if (!drew && pose.fallbackLabel !== undefined) {
+    assets.drawClipFrame(ctx, pose.clip, pose.fallbackLabel, p.x, p.y, {
       ...env,
-      facing: p.facing,
-      hasFeather: p.upgrades.includes('capeFeather'),
-    });
-    if (!drew && label === `fallStart_${tier}`) {
-      drew = assets.drawClipFrame(ctx, 'Mario', `jumpStart_${tier}`, p.x, p.y, {
-        ...env,
-        facing: p.facing,
-        hasFeather: p.upgrades.includes('capeFeather'),
-      });
-    }
-  } else if (p.type === 'megaman' || p.type === 'bass') {
-    let label = 'stand';
-    if (p.slideTimer > 0) label = 'slide';
-    else if (p.climbingVine) label = 'climbStart';
-    else if (!p.onGround) label = shooting ? 'jumpShoot' : 'jump';
-    else if (walking) {
-      const wf = (p.walkFrame % 4) + 1;
-      label = shooting ? `walkShoot-${wf}` : `walk-${wf}`;
-    } else if (shooting) {
-      label = 'shoot';
-    }
-    const armLabel = shooting ? 'shoot' : walking ? `walk-${(p.walkFrame % 3) + 1}` : 'normal';
-    drew = assets.drawClipFrame(ctx, 'MegaMan', label, p.x, p.y, {
-      ...env,
-      facing: p.facing,
-      hiddenSubClips: p.type === 'bass' ? ['MegaManHead', 'head'] : undefined,
-      overrideSubClipFrames: {
-        MegaManArm: armLabel,
-        MegaManHead: 'openClosed_1',
-      },
-    });
-    if (p.pharaohCharging) {
-      const r = 10 + Math.min(10, p.chargeTimer * 10);
-      ctx.fillStyle = p.chargeTimer >= 0.85 ? '#FACC15' : '#FB923C';
-      ctx.beginPath();
-      ctx.arc(p.x, p.y - p.height - 14, r, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (p.chargeTimer > 0.35 && Math.floor(elapsed * 20) % 2 === 0) {
-      ctx.strokeStyle = p.chargeTimer >= 0.9 ? '#FACC15' : '#38BDF8';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y - p.height / 2, 22, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-  } else if (p.type === 'samus') {
-    let label = 'stand';
-    const upAim = p.aimY < 0;
-    if (p.morphBall) {
-      label = ['ballStart', 'ball-2', 'ball-3', 'ballEnd'][Math.floor(elapsed * 12) % 4];
-    } else if (p.jumpSpinTimer > 0 && !p.onGround) {
-      label = 'flipStart';
-    } else if (p.crouching) {
-      label = shooting ? 'crouchShoot' : 'crouch';
-    } else if (!p.onGround) {
-      label = upAim ? (shooting ? 'upJumpShoot' : 'upJump') : shooting ? 'jumpShoot' : 'jump';
-    } else if (walking) {
-      const wf = (p.walkFrame % 3) + 1;
-      label = upAim ? (shooting ? `upWalkShoot-${wf}` : `upWalk-${wf}`) : shooting ? `shootWalk-${wf}` : `walk-${wf}`;
-    } else {
-      label = upAim ? (shooting ? 'upStandShoot' : 'upStand') : shooting ? 'standShoot' : 'stand';
-    }
-    drew = assets.drawClipFrame(ctx, 'Samus', label, p.x, p.y, { ...env, facing: p.facing });
-  } else if (p.type === 'link') {
-    let label = 'stand';
-    if (p.climbingVine) label = 'climbStart';
-    else if (!p.onGround && p.attackTimer > 0) {
-      label =
-        p.aimY > 0
-          ? p.attackTimer > 0.12
-            ? 'dwnThrustStart'
-            : 'dwnThrustEnd'
-          : p.aimY < 0
-            ? p.attackTimer > 0.12
-              ? 'upThrustStart'
-              : 'upThrustEnd'
-            : p.attackTimer > 0.14
-              ? 'attackStart'
-              : 'attack-2';
-    } else if (p.attackTimer > 0) {
-      label = p.attackTimer > 0.14 ? 'attackStart' : p.attackTimer > 0.06 ? 'attack-2' : 'attackEndGround';
-    } else if (!p.onGround) {
-      label = 'jumpStart';
-    } else if (walking) {
-      label = ['walkStart', 'walk-2', 'walk-3', 'walkEnd'][p.walkFrame % 4];
-    }
-    const swordLabel = p.upgrades.includes('magicSword') ? 'sword_2' : 'sword_1';
-    const shieldLabel = p.upgrades.includes('magicShield') ? 'side_2' : 'side_1';
-    drew = assets.drawClipFrame(ctx, 'Link', label, p.x, p.y, {
-      ...env,
-      facing: p.facing,
-      isAttacking: p.attackTimer > 0,
-      overrideSubClipFrames: {
-        LinkSword: swordLabel,
-        LinkShield: shieldLabel,
-      },
-    });
-  } else if (p.type === 'simon') {
-    let label = 'stand';
-    const whipTier = p.upgrades.includes('whipLevel3') ? 3 : p.powerTier >= 1 ? 2 : 1;
-    let whipLabel: string | number = `hang_${whipTier}`;
-    const isWhipping = p.attackTimer > 0 && p.shootAnimTimer <= 0;
-
-    if (p.climbingVine) label = 'climbStart';
-    else if (p.attackTimer > 0) {
-      if (isWhipping) {
-        const prefix = p.crouching ? 'crouchAttack' : 'attack';
-        label = p.attackTimer > 0.16 ? `${prefix}Start` : p.attackTimer > 0.08 ? `${prefix}-2` : `${prefix}End`;
-        whipLabel =
-          p.attackTimer > 0.18
-            ? `hang_${whipTier}`
-            : p.attackTimer > 0.11
-              ? `wave_${whipTier}`
-              : `straight_${whipTier}`;
-      } else {
-        const prefix = p.crouching ? 'crouchThrow' : 'throw';
-        label = p.attackTimer > 0.16 ? `${prefix}Start` : p.attackTimer > 0.08 ? `${prefix}-2` : `${prefix}End`;
-      }
-    } else if (p.crouching) label = 'crouch';
-    else if (!p.onGround) label = 'jump';
-    else if (walking) label = ['walkStart', 'walk-2', 'walk-3', 'walkEnd'][p.walkFrame % 4];
-
-    drew = assets.drawClipFrame(ctx, 'Simon', label, p.x, p.y, {
-      ...env,
-      facing: p.facing,
-      isWhipping,
-      overrideSubClipFrames: { SimonWhip: whipLabel },
-    });
-  } else if (p.type === 'bill') {
-    if (p.crouching) {
-      drew = assets.drawClipFrame(ctx, 'Bill', shooting ? 'crouchShoot' : 'crouch', p.x, p.y, {
-        ...env,
-        facing: p.facing,
-      });
-    } else if (!p.onGround) {
-      drew = assets.drawClipFrame(ctx, 'Bill', `jump-${animFrameIndex(elapsed, ANIM_DEL_MODERATE_MS, 2) + 2}`, p.x, p.y, {
-        ...env,
-        facing: p.facing,
-      });
-    } else {
-      const legLabel = walking ? ['walk-1', 'walk-2', 'walk-3'][p.walkFrame % 3] : 'stand';
-      let torsoLabel = 'normal';
-      if (p.aimY < 0 && p.aimX === 0) torsoLabel = shooting ? 'upShoot' : 'up';
-      else if (p.aimY < 0) torsoLabel = shooting ? 'diagUpShoot' : 'diagUp';
-      else if (p.aimY > 0) torsoLabel = shooting ? 'diagDwnShoot' : 'diagDwn';
-      else torsoLabel = shooting ? 'normalShoot' : 'normal';
-
-      drew = assets.drawClipFrame(ctx, 'Bill', 'main', p.x, p.y, {
-        ...env,
-        facing: p.facing,
-        overrideSubClipFrames: {
-          BillLegs: legLabel,
-          BillTorso: torsoLabel,
-        },
-      });
-    }
-  } else if (p.type === 'ryu') {
-    let label = 'standStart';
-    const hasSwordExt = p.upgrades.includes('swordExtension') || p.upgrades.includes('UPG_swordExtension');
-    if (p.wallClinging) label = 'climbStop';
-    else if (p.attackTimer > 0) {
-      const step = getRyuAttackStepSuffix(p.attackTimer, hasSwordExt);
-      if (!p.onGround) {
-        label = `fallAttack${step}`;
-      } else if (p.crouching) {
-        label = `crouchAttack${step}`;
-      } else {
-        label = `attack${step}`;
-      }
-    } else if (p.crouching) label = 'crouch';
-    else if (!p.onGround) label = `flip-${animFrameIndex(elapsed, ANIM_DEL_FAST_MS, 3) + 2}`;
-    else if (walking) label = ['walkStart', 'walk-2', 'walk-3', 'walkEnd'][p.walkFrame % 4];
-    drew = assets.drawClipFrame(ctx, 'Ryu', label, p.x, p.y, {
-      ...env,
-      facing: p.facing,
-      swordExtension: hasSwordExt,
-    });
-  } else if (p.type === 'sophia') {
-    const pose = getSophiaRenderPose(p, elapsed, classicMode);
-    const transform = getSophiaRenderTransform(p);
-    const climbingVine = p.climbingVine;
-    const frontWheelFrame = climbingVine ? 'start' : pose.frontWheelFrame;
-    let backWheelFrame: string | number = climbingVine ? 'roll-4' : pose.backWheelFrame;
-    if (!climbingVine && pose.syncBackWheelFrame) {
-      backWheelFrame = getSophiaBackWheelFrame(pose.frontWheelFrame);
-    }
-    const sophiaFrame = !climbingVine && p.sophiaWallTransitionActive && p.sophiaWallTransitionFrameIndex !== undefined
-      ? p.sophiaWallTransitionFrameIndex
-      : 'main';
-    drew = assets.drawClipFrame(ctx, 'Sophia', sophiaFrame, p.x, p.y, {
-      ...playerEnv,
-      facing: transform.facing,
-      scaleX: transform.scaleX,
-      rotationDeg: transform.rotationDeg,
-      overrideSubClipFrames: {
-        SophiaBase: climbingVine ? 'horz' : pose.baseFrame,
-        SophiaFrontWheel: frontWheelFrame,
-        SophiaBackWheel: backWheelFrame,
-      },
-      overrideSubClipOffsets: climbingVine
-        ? {
-            SophiaBase: { x: 11, y: -15 },
-            SophiaFrontWheel: { x: -9, y: -27 },
-            SophiaBackWheel: { x: 23, y: 5 },
-          }
-        : {
-            SophiaBase: { y: pose.baseOffsetY },
-            SophiaFrontWheel: { x: pose.frontWheelOffsetX, y: pose.wheelOffsetY },
-            SophiaBackWheel: { x: pose.backWheelOffsetX, y: pose.wheelOffsetY },
-          },
-      overrideSubClipRotations: climbingVine
-        ? {
-            SophiaBase: -90,
-            SophiaFrontWheel: -90,
-            SophiaBackWheel: -90,
-          }
-        : undefined,
+      facing: pose.facing,
+      hasFeather: pose.hasFeather,
     });
   }
 
-  if (!drew) {
-    ctx.fillStyle = CHAR_META[p.type].accentColor;
-    ctx.fillRect(p.x - p.width / 2, p.y - p.height, p.width, p.height);
+  if (p.pharaohCharging && (p.type === 'megaman' || p.type === 'bass')) {
+    const balloonIdx = p.chargeTimer >= 0.9
+      ? 47 + (Math.floor(elapsed * 15) % 4)
+      : Math.min(46, 42 + Math.floor(p.chargeTimer * 5));
+    assets.drawClipFrame(ctx, 'MegaManProjectile', balloonIdx, p.x, p.y - p.height - 14, {
+      ...env,
+      facing: p.facing,
+    });
   }
 
   // Wing air-swim visual aura
@@ -1288,142 +1644,134 @@ function drawPlayer(
       Math.floor(elapsed * 10) % 4,
       p.x - p.facing * 14,
       p.y - p.height * 0.45,
-      { ...env, scaleX: 0.7, scaleY: 0.7 }
+      { ...env, charVariantCol: 0, charFlashItem: 0, charFlashCol: 0, scaleX: 0.7, scaleY: 0.7 }
     );
   }
 
   // Active HammerWeapon swing overlay
   const hammerActive = (p.hammerWeaponTimer ?? p.hammerTimer) > 0;
   if (hammerActive && !p.dead) {
-    const pose = p.hammerWeaponPose ?? (p.hammerFrame !== 'side' ? 'above' : 'side');
-    const hx = pose === 'above' ? p.x : p.x + p.facing * (p.width / 2);
-    const hy = pose === 'above' ? p.y - p.height : p.y - 16;
-    const drewH = assets.drawClipFrame(ctx, 'HammerWeapon', pose, hx, hy, {
+    const hammerPose = p.hammerWeaponPose ?? (p.hammerFrame !== 'side' ? 'above' : 'side');
+    const hx = hammerPose === 'above' ? p.x : p.x + p.facing * (p.width / 2);
+    const hy = hammerPose === 'above' ? p.y - p.height : p.y - 16;
+    assets.drawClipFrame(ctx, 'HammerWeapon', hammerPose, hx, hy, {
       ...env,
+      charVariantCol: 0,
+      charFlashItem: 0,
+      charFlashCol: 0,
       facing: p.facing,
     });
-    if (!drewH) {
-      ctx.fillStyle = '#B45309';
-      ctx.fillRect(hx - 10, hy - 14, 20, 14);
-    }
   }
 }
 
-function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, elapsed: number, env: DrawEnv): void {
-  let clip = '';
-  let label: string | number = 0;
+export function resolveProjectileClipSpec(
+  pr: ProjectileEntity,
+  elapsed: number
+): { clip: string; label: string | number } {
+  const f2Fast = animFrameIndex(elapsed, ANIM_DEL_FAST_MS, 2);
+  const f3Fast = animFrameIndex(elapsed, ANIM_DEL_FAST_MS, 3);
+  const f4Fast = animFrameIndex(elapsed, ANIM_DEL_FAST_MS, 4);
+  const f5Mod = animFrameIndex(pr.age, ANIM_DEL_MODERATE_MS, 5);
 
   if (pr.kind === 'mario_fireball') {
-    clip = 'MarioFireBall';
-    label = Math.floor(elapsed * 16) % 4;
-  } else if (pr.kind === 'mega_buster') {
-    clip = 'MegaManProjectile';
-    label = 'megaBusterStart';
-  } else if (pr.kind === 'bass_buster') {
-    clip = 'MegaManProjectile';
-    label = 'bassBuster';
-  } else if (pr.kind === 'mega_charge') {
-    clip = 'MegaManProjectile';
-    label = 'strongChargeStart';
-  } else if (pr.kind === 'mega_charge_weak') {
-    clip = 'MegaManProjectile';
-    label = 'weakChargeStart';
-  } else if (pr.kind === 'metal_blade') {
-    clip = 'MegaManProjectile';
-    label = 'metalBladeStart';
-  } else if (pr.kind === 'water_shield_orb') {
-    clip = 'MegaManProjectile';
-    label = 'waterShield';
-  } else if (pr.kind === 'pharaoh_shot') {
-    clip = 'MegaManProjectile';
-    label = 'strongChargeStart';
-  } else if (pr.kind === 'flame_blast') {
-    clip = 'MarioFireBall';
-    label = Math.floor(elapsed * 16) % 4;
-  } else if (pr.kind === 'hard_knuckle') {
-    clip = 'MegaManProjectile';
-    label = 'strongChargeStart';
-  } else if (pr.kind === 'screw_crusher') {
-    clip = 'MegaManProjectile';
-    label = 'metalBladeStart';
-  } else if (pr.kind === 'bill_normal') {
-    clip = 'BillBullet';
-    label = 'normal';
-  } else if (pr.kind === 'bill_red') {
-    clip = 'BillBullet';
-    label = 'red';
-  } else if (pr.kind === 'bill_laser') {
-    clip = 'BillBullet';
-    label = 'laser';
-  } else if (pr.kind === 'bill_flare') {
-    clip = 'BillBullet';
-    label = 'flare';
-  } else if (pr.kind === 'samus_beam') {
-    clip = 'SamusShot';
-    label = 'normal';
-  } else if (pr.kind === 'samus_ice') {
-    clip = 'SamusShot';
-    label = 'ice';
-  } else if (pr.kind === 'samus_wave') {
-    clip = 'SamusShot';
-    label = 'wave';
-  } else if (pr.kind === 'missile') {
-    clip = 'SamusShot';
-    label = 'missile';
-  } else if (pr.kind === 'morph_bomb') {
-    clip = 'SamusBomb';
-    label = Math.floor(elapsed * 12) % 3;
-  } else if (pr.kind === 'dagger') {
-    clip = 'SimonProjectile';
-    label = 'dagger';
-  } else if (pr.kind === 'simon_axe') {
-    clip = 'SimonProjectile';
-    label = Math.floor(elapsed * 14) % 4;
-  } else if (pr.kind === 'simon_cross') {
-    clip = 'SimonProjectile';
-    label = 'crossStart';
-  } else if (pr.kind === 'holy_water') {
-    clip = 'SimonProjectile';
-    label = 'holyWaterFlameStart';
-  } else if (pr.kind === 'boomerang' || pr.kind === 'magic_boomerang') {
-    clip = 'LinkBoomerang';
-    label = pr.kind === 'magic_boomerang' ? 'blueStart' : 'yellowStart';
-  } else if (pr.kind === 'arrow') {
-    clip = 'LinkProjectile';
-    label = 'arrow';
-  } else if (pr.kind === 'sword_beam') {
-    clip = 'LinkProjectile';
-    label = 'shootingSwordStart';
-  } else if (pr.kind === 'link_bomb') {
-    clip = 'LinkProjectile';
-    label = 'bomb';
-  } else if (pr.kind === 'shuriken' || pr.kind === 'windmill_shuriken') {
-    clip = 'RyuProjectile';
-    label = pr.kind === 'windmill_shuriken' ? 'windmillShurikenStart' : 'shurikenStart';
-  } else if (pr.kind === 'fire_wheel') {
-    clip = 'RyuProjectile';
-    label = 'fireWheelStart';
-  } else if (pr.kind === 'sophia_bullet' || pr.kind === 'sophia_hyper' || pr.kind === 'sophia_crusher') {
-    clip = 'SophiaBullet';
-    label =
-      pr.kind === 'sophia_crusher'
-        ? 'crusherStart'
-        : pr.kind === 'sophia_hyper'
-          ? 'hyperStart'
-          : 'normalStart';
-  } else if (pr.kind === 'sophia_missile' || pr.kind === 'homing_missile') {
-    clip = 'SophiaBullet';
-    const inactiveHoming = pr.kind === 'homing_missile' && pr.targetEnemyId === undefined;
-    label = inactiveHoming || Math.floor(pr.age * 30) % 2 === 1 ? 'missile' : 'missileFlameStart';
-  } else if (pr.kind === 'bowser_fire') {
-    clip = 'BowserFireBall';
-    label = 'start';
-  } else if (pr.kind === 'enemy_hammer' || pr.kind === 'player_hammer') {
-    clip = 'Hammer';
-    label = 'normalStart';
+    return { clip: 'MarioFireBall', label: f4Fast };
   }
+  if (pr.kind === 'mega_buster') {
+    return { clip: 'MegaManProjectile', label: f2Fast === 0 ? 'megaBusterStart' : 'megaBusterEnd' };
+  }
+  if (pr.kind === 'bass_buster') {
+    return { clip: 'MegaManProjectile', label: 'bassBuster' };
+  }
+  if (pr.kind === 'mega_charge') {
+    return { clip: 'MegaManProjectile', label: 5 + f4Fast };
+  }
+  if (pr.kind === 'mega_charge_weak') {
+    return { clip: 'MegaManProjectile', label: f2Fast === 0 ? 'weakChargeStart' : 'weakChargeEnd' };
+  }
+  if (pr.kind === 'metal_blade') {
+    return { clip: 'MegaManProjectile', label: f2Fast === 0 ? 'metalBladeStart' : 'metalBladeEnd' };
+  }
+  if (pr.kind === 'water_shield_orb') {
+    return { clip: 'MegaManProjectile', label: 'waterShield' };
+  }
+  if (pr.kind === 'pharaoh_shot') {
+    if (pr.width >= 30) return { clip: 'MegaManProjectile', label: f2Fast === 0 ? 'pharaohBigStart' : 'pharaohBigEnd' };
+    if (pr.width >= 22) return { clip: 'MegaManProjectile', label: 'pharaohMedium' };
+    return { clip: 'MegaManProjectile', label: 'pharaohSmall' };
+  }
+  if (pr.kind === 'flame_blast') {
+    if (pr.age > 0.18 && Math.abs(pr.vy) < 25) {
+      return { clip: 'MegaManProjectile', label: 25 + animFrameIndex(pr.age, ANIM_DEL_MIN_FAST_MS, 15) };
+    }
+    return { clip: 'MegaManProjectile', label: 'flameBlastBullet' };
+  }
+  if (pr.kind === 'magma_bazooka') {
+    return { clip: 'MegaManProjectile', label: (pr.width >= 22 ? 12 : 9) + f3Fast };
+  }
+  if (pr.kind === 'hard_knuckle') {
+    if (pr.age < 0.16) return { clip: 'MegaManProjectile', label: 17 + animFrameIndex(pr.age, ANIM_DEL_FAST_MS, 5) };
+    return { clip: 'MegaManProjectile', label: f2Fast === 0 ? 'hardKnuckleStart' : 'hardKnuckleEnd' };
+  }
+  if (pr.kind === 'screw_crusher') {
+    return { clip: 'MegaManProjectile', label: f2Fast === 0 ? 'screwCrusherStart' : 'screwCrusherEnd' };
+  }
+  if (pr.kind === 'bill_normal') return { clip: 'BillBullet', label: 'normal' };
+  if (pr.kind === 'bill_red') return { clip: 'BillBullet', label: 'red' };
+  if (pr.kind === 'bill_laser') return { clip: 'BillBullet', label: 'laser' };
+  if (pr.kind === 'bill_flare') return { clip: 'BillBullet', label: 'flare' };
+  if (pr.kind === 'samus_beam') return { clip: 'SamusShot', label: 'normal' };
+  if (pr.kind === 'samus_ice') return { clip: 'SamusShot', label: 'ice' };
+  if (pr.kind === 'samus_wave') return { clip: 'SamusShot', label: 'wave' };
+  if (pr.kind === 'missile') return { clip: 'SamusShot', label: 'missile' };
+  if (pr.kind === 'morph_bomb') {
+    if (pr.maxAge - pr.age < 0.12) {
+      return { clip: 'SamusBomb', label: 4 + animFrameIndex(elapsed, ANIM_DEL_FAST_MS, 3) };
+    }
+    return { clip: 'SamusBomb', label: f4Fast };
+  }
+  if (pr.kind === 'dagger') return { clip: 'SimonProjectile', label: 'dagger' };
+  if (pr.kind === 'simon_axe') return { clip: 'SimonProjectile', label: f4Fast };
+  if (pr.kind === 'simon_cross') return { clip: 'SimonProjectile', label: 4 + f3Fast };
+  if (pr.kind === 'holy_water') {
+    if (pr.bounces === 0 && Math.abs(pr.vy) > 15) {
+      return { clip: 'SimonProjectile', label: 'holyWaterBottle' };
+    }
+    return { clip: 'SimonProjectile', label: 8 + animFrameIndex(pr.age, ANIM_DEL_MIN_FAST_MS, 9) };
+  }
+  if (pr.kind === 'boomerang' || pr.kind === 'magic_boomerang') {
+    const startIdx = pr.kind === 'magic_boomerang' ? 5 : 0;
+    return { clip: 'LinkBoomerang', label: startIdx + f4Fast };
+  }
+  if (pr.kind === 'arrow') return { clip: 'LinkProjectile', label: 'arrow' };
+  if (pr.kind === 'sword_beam') return { clip: 'LinkProjectile', label: f4Fast };
+  if (pr.kind === 'link_bomb') {
+    if (pr.maxAge - pr.age < 0.45) {
+      return { clip: 'LinkProjectile', label: 5 + Math.min(15, Math.floor((0.45 - Math.max(0, pr.maxAge - pr.age)) * 35)) };
+    }
+    return { clip: 'LinkProjectile', label: 'bomb' };
+  }
+  if (pr.kind === 'shuriken') return { clip: 'RyuProjectile', label: f4Fast };
+  if (pr.kind === 'windmill_shuriken') return { clip: 'RyuProjectile', label: 4 + f4Fast };
+  if (pr.kind === 'fire_dragon') return { clip: 'RyuProjectile', label: 8 + f4Fast };
+  if (pr.kind === 'fire_wheel') return { clip: 'RyuProjectile', label: 12 + f4Fast };
+  if (pr.kind === 'sophia_crusher') return { clip: 'SophiaBullet', label: 8 + f4Fast };
+  if (pr.kind === 'sophia_hyper') return { clip: 'SophiaBullet', label: 'hyperStart' };
+  if (pr.kind === 'sophia_bullet') return { clip: 'SophiaBullet', label: f2Fast === 0 ? 'normalStart' : 'normalEnd' };
+  if (pr.kind === 'sophia_missile' || pr.kind === 'homing_missile') {
+    const inactiveHoming = pr.kind === 'homing_missile' && pr.targetEnemyId === undefined;
+    const mIdx = inactiveHoming ? 3 : 4 + f3Fast;
+    return { clip: 'SophiaBullet', label: mIdx };
+  }
+  if (pr.kind === 'bowser_fire') return { clip: 'BowserFireBall', label: f3Fast };
+  if (pr.kind === 'enemy_hammer' || pr.kind === 'player_hammer') {
+    const startIdx = String(pr.id ?? '').startsWith('bh') ? 5 : 0;
+    return { clip: 'Hammer', label: startIdx + f5Mod };
+  }
+  return { clip: '', label: 0 };
+}
 
-  let drew = false;
+function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, elapsed: number, env: DrawEnv): void {
+  const { clip, label } = resolveProjectileClipSpec(pr, elapsed);
   if (clip) {
     const isSophiaProjectile =
       pr.kind === 'sophia_bullet' ||
@@ -1435,20 +1783,21 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
     const projectileEnv = isSophiaProjectile
       ? {
           ...env,
-          charVariantCol: pr.age < 0.4 ? 2 + (Math.floor(pr.age * 30) % 3) : 0,
+          charVariantCol: 0,
+          charFlashItem: pr.age < 0.4 ? 8 : 0,
+          charFlashCol: pr.age < 0.4 ? 2 + (Math.floor(pr.age * 30) % 4) : 0,
         }
-      : env;
-    drew = assets.drawClipFrame(ctx, clip, label, pr.x, renderY, {
+      : {
+          ...env,
+          charVariantCol: 0,
+          charFlashItem: 0,
+          charFlashCol: 0,
+        };
+    assets.drawClipFrame(ctx, clip, label, pr.x, renderY, {
       ...projectileEnv,
       facing: pr.kind === 'homing_missile' ? 1 : pr.facing,
       rotationDeg: pr.rotationDeg,
     });
-  }
-  if (!drew) {
-    ctx.fillStyle = pr.owner === 'enemy' ? '#EF4444' : '#FACC15';
-    ctx.beginPath();
-    ctx.arc(pr.x, pr.y, Math.max(4, pr.width / 2), 0, Math.PI * 2);
-    ctx.fill();
   }
 }
 
@@ -1470,13 +1819,6 @@ function drawTopHud(
     : settings.interfaceSkin < 0
       ? effectiveMapSkin
       : settings.interfaceSkin;
-
-  const boss = state.enemies.find(
-    (e) =>
-      (e.kind === 'bowser' || e.kind === 'bowser_fake') &&
-      e.state !== 'dead' &&
-      Math.abs(e.x - state.cameraX - SCREEN_WIDTH / 2) < SCREEN_WIDTH
-  );
 
   const route = renderOpts?.route;
   const isCharSelRoom =
@@ -1506,9 +1848,8 @@ function drawTopHud(
     sophiaHomingMissileAmmo: p.sophiaHomingMissileAmmo,
     hoverFuel: p.hoverFuel,
     maxHoverFuel: p.maxHoverFuel,
-    bowserHp: boss ? boss.hp : undefined,
-    bowserMaxHp: boss ? boss.maxHp : undefined,
     showTime: !isCharSelRoom && (state.mode === 'playing' || state.mode === 'paused'),
+    showTimeLabel: !isCharSelRoom,
     settings,
     mapSkin: effectiveMapSkin,
     interfaceSkin: effectiveInterfaceSkin,

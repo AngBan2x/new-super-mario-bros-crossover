@@ -10,7 +10,7 @@ import { collectPickups, handlePlayerCombat, updateProjectiles } from './combat'
 import { spawnFirework, updateEffects } from './effects';
 import { updateEnemiesAndHazards } from './enemies';
 import { InputSnapshot } from './input';
-import { damagePlayer, PhysicsCallbacks, updatePlayerPhysics } from './physics';
+import { damagePlayer, PhysicsCallbacks, resolveActivePlayingBgmTrack, updatePlayerPhysics } from './physics';
 
 export interface SimulationCallbacks extends PhysicsCallbacks {}
 
@@ -62,7 +62,11 @@ export function updateGameState(
     state.timeLeft -= stepDt / 0.397;
     if (Math.floor(state.timeLeft) <= 99 && !state.hurryUp) {
       state.hurryUp = true;
-      soundManager.setBgm(state.player.starTimer > 0 ? 'star' : state.areaType, true);
+      soundManager.playSecondsLeftIntro(() => {
+        if (!state.player.dead && !state.player.goalState && state.mode === 'playing') {
+          soundManager.setBgm(resolveActivePlayingBgmTrack(state), true);
+        }
+      });
     }
     if (state.timeLeft <= 0) {
       state.timeLeft = 0;

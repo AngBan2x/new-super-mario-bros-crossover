@@ -51,6 +51,7 @@ import {
 } from './upgrades';
 
 export interface PhysicsCallbacks {
+  isGuest?: boolean;
   onChangeArea: (destAreaId: string, pipeNum: number) => void;
   onLevelClear: () => void;
   onPlayerDeath: () => void;
@@ -730,7 +731,7 @@ export type HeroBrickState = 'none' | 'bouncer' | 'breaker';
 /** Match Character.brickState !== BRICK_NONE for head-hit collision registration. */
 export function canInteractWithBlocksOnHeadHit(player: HeroEntity): boolean {
   if (player.type === 'samus' && player.morphBall) return false;
-  if (player.type === 'ryu' && player.wallClinging) return false;
+  if (player.type === 'ryu' && (player.wallClinging || player.ryuWallJumpNoBrick)) return false;
   if (player.type === 'sophia') {
     return (
       (player.sophiaOrientation ?? 'floor') === 'floor' &&
@@ -994,6 +995,7 @@ function hitEnemiesAboveBlock(state: GameState, col: number, row: number): void 
       enemy.vy = -350;
       enemy.gravity = 1500;
       enemy.gravityAffected = true;
+      enemy.bounced = true;
       enemy.facing = enemy.vx >= 0 ? 1 : -1;
 
       if (
@@ -1223,6 +1225,7 @@ export function damagePlayer(
 ): void {
   const p = state.player;
   if (p.dead || p.goalState || p.pipeState) return;
+  if (state.mode === 'title' && !pitDeath) return;
   if (!forceKill && (p.invulnTimer > 0 || p.starTimer > 0 || state.activeCheats?.invincible)) {
     return;
   }
@@ -1286,6 +1289,10 @@ export function damagePlayer(
     p.wallRotation = 0;
     p.hammerTimer = 0;
     p.hammerWeaponTimer = 0;
+    p.jumpSlashActive = false;
+    p.attackSlide = false;
+    p.linkThrust = undefined;
+    p.linkThrustTimer = 0;
 
     const knockbackDir =
       sourceX !== undefined ? (p.x < sourceX ? -1 : 1) : p.facing > 0 ? -1 : 1;
@@ -1337,7 +1344,21 @@ export function damagePlayer(
       default:
         break;
     }
-    soundManager.playSound('powerdown');
+    const dmgSound =
+      p.type === 'link'
+        ? 'linkTakeDamage'
+        : p.type === 'megaman' || p.type === 'bass'
+          ? 'megaManTakeDamage'
+          : p.type === 'samus'
+            ? 'samusTakeDamage'
+            : p.type === 'simon'
+              ? 'simonTakeDamage'
+              : p.type === 'ryu'
+                ? 'ryuTakeDamage'
+                : p.type === 'sophia'
+                  ? 'sophiaTakeDamage'
+                  : 'powerdown';
+    soundManager.playSound(dmgSound);
     return;
   }
 
@@ -1350,13 +1371,46 @@ export function damagePlayer(
   p.wallRotation = 0;
   p.hammerTimer = 0;
   p.hammerWeaponTimer = 0;
+  stopActiveLoopsAndPlayDeathAudio(state, pitDeath);
+}
+
+/** AS3 Level.as / SoundManager.as active BGM resolution during active gameplay. */
+export function resolveActivePlayingBgmTrack(state: GameState): string {
+  if (state.player.starTimer > 0) return 'star';
+  if (state.bossBgmTrack) return state.bossBgmTrack;
+  return state.areaType;
+}
+
+const MEGA_MAN_COLOR_PARTICLE_SKINS = new Set([0, 1, 10, 13, 14, 15, 16, 17, 18, 21, 24, 25]);
+const BASS_COLOR_PARTICLE_SKINS = new Set([3, 4, 7, 8]);
+
+/** Damage player handler matching Character.as / MarioBase / MegaManBase / Link / Samus / Simon / Bill / Ryu / Sophia audio. */
+function stopActiveLoopsAndPlayDeathAudio(state: GameState, pitDeath: boolean): void {
+  const p = state.player;
   soundManager.stopAllLoops();
+  if (p.type === 'mario' || p.type === 'luigi' || p.type === 'simon' || p.type === 'ryu') {
+    soundManager.setBgm('DIE', false, { charId: p.type, charSkin: p.skinNum });
+    return;
+  }
+
   soundManager.stopBgm();
   if (p.type === 'sophia') {
     if (pitDeath) soundManager.playSound('sophiaDie');
     else spawnSophiaExplosion(state, 'player', p.x, p.y);
-  } else {
-    soundManager.playSound('die');
+  } else if (p.type === 'link') {
+    soundManager.playSound('linkDie');
+  } else if (p.type === 'megaman') {
+    soundManager.playSound(
+      !pitDeath && MEGA_MAN_COLOR_PARTICLE_SKINS.has(p.skinNum) ? 'megaManDieAlt' : 'megaManDie'
+    );
+  } else if (p.type === 'bass') {
+    soundManager.playSound(
+      !pitDeath && BASS_COLOR_PARTICLE_SKINS.has(p.skinNum) ? 'megaManDieAlt' : 'megaManDie'
+    );
+  } else if (p.type === 'samus') {
+    soundManager.playSound('samusDie');
+  } else if (p.type === 'bill') {
+    soundManager.playSound('billDie');
   }
 }
 
@@ -1572,84 +1626,86 @@ export function updatePlayerPhysics(
   }
 
   // Update block bump animations & MultiCoin 6000ms timer (Brick.as)
-  for (let r = 0; r < state.rows; r++) {
-    for (let c = 0; c < state.cols; c++) {
-      const tile = state.tiles[r][c];
-      if (
-        tile.item?.toLowerCase() === 'multicoin' &&
-        tile.multiCoinTimer !== undefined &&
-        !tile.multiCoinLastHit
-      ) {
-        tile.multiCoinTimer = Math.max(0, tile.multiCoinTimer - dt);
-        if (tile.multiCoinTimer === 0) tile.multiCoinLastHit = true;
-      }
-      if ((tile.bumpVel ?? 0) !== 0 || (tile.bumpOffset ?? 0) < 0) {
-        tile.bumpOffset = (tile.bumpOffset ?? 0) + (tile.bumpVel ?? 0) * dt;
-        tile.bumpVel = (tile.bumpVel ?? 0) + 1000 * dt;
-        if (tile.bumpOffset >= 0 && tile.bumpVel > 0) {
-          tile.bumpOffset = 0;
-          tile.bumpVel = 0;
+  if (!callbacks.isGuest) {
+    for (let r = 0; r < state.rows; r++) {
+      for (let c = 0; c < state.cols; c++) {
+        const tile = state.tiles[r][c];
+        if (
+          tile.item?.toLowerCase() === 'multicoin' &&
+          tile.multiCoinTimer !== undefined &&
+          !tile.multiCoinLastHit
+        ) {
+          tile.multiCoinTimer = Math.max(0, tile.multiCoinTimer - dt);
+          if (tile.multiCoinTimer === 0) tile.multiCoinLastHit = true;
+        }
+        if ((tile.bumpVel ?? 0) !== 0 || (tile.bumpOffset ?? 0) < 0) {
+          tile.bumpOffset = (tile.bumpOffset ?? 0) + (tile.bumpVel ?? 0) * dt;
+          tile.bumpVel = (tile.bumpVel ?? 0) + 1000 * dt;
+          if (tile.bumpOffset >= 0 && tile.bumpVel > 0) {
+            tile.bumpOffset = 0;
+            tile.bumpVel = 0;
+          }
         }
       }
     }
-  }
 
-  // Vine.riseSpeed is 60px/s. Stage-start vines auto-attach the player
-  // after their five-tile growth; block vines remain pickups until touched.
-  for (const vine of state.vines) {
-    if (!vine.active || vine.topY <= vine.targetTopY) continue;
-    vine.topY = Math.max(vine.targetTopY, vine.topY - 60 * dt);
-    if (!vine.autoClimb || vine.autoClimbStarted || vine.topY > vine.targetTopY) continue;
+    // Vine.riseSpeed is 60px/s. Stage-start vines auto-attach the player
+    // after their five-tile growth; block vines remain pickups until touched.
+    for (const vine of state.vines) {
+      if (!vine.active || vine.topY <= vine.targetTopY) continue;
+      vine.topY = Math.max(vine.targetTopY, vine.topY - 60 * dt);
+      if (!vine.autoClimb || vine.autoClimbStarted || vine.topY > vine.targetTopY) continue;
 
-    vine.autoClimbStarted = true;
-    const player = state.player;
-    player.vineHidden = false;
-    player.climbingVine = true;
-    player.vineId = vine.id;
-    player.activeVineId = vine.id;
-    player.vineAutoClimb = true;
-    player.vineExitPending = false;
-    player.x = vine.x;
-    player.y = state.worldHeight - TILE_SIZE * 2;
-    player.vx = 0;
-    player.vy = -130;
-    player.onGround = false;
-    player.wallClinging = false;
-    player.wallSide = 0;
-    if (player.type === 'sophia') prepareSophiaForVine(player);
-  }
+      vine.autoClimbStarted = true;
+      const player = state.player;
+      player.vineHidden = false;
+      player.climbingVine = true;
+      player.vineId = vine.id;
+      player.activeVineId = vine.id;
+      player.vineAutoClimb = true;
+      player.vineExitPending = false;
+      player.x = vine.x;
+      player.y = state.worldHeight - TILE_SIZE * 2;
+      player.vx = 0;
+      player.vy = -130;
+      player.onGround = false;
+      player.wallClinging = false;
+      player.wallSide = 0;
+      if (player.type === 'sophia') prepareSophiaForVine(player);
+    }
 
-  // Update bridge collapse animation (BowserBridge.as)
-  if (state.bridgeCollapse) {
-    state.bridgeCollapse.timer -= dt;
-    if (state.bridgeCollapse.timer <= 0 && state.bridgeCollapse.tiles.length > 0) {
-      const nextTile = state.bridgeCollapse.tiles.shift()!;
-      const t = state.tiles[nextTile.row]?.[nextTile.col];
-      if (t) {
-        t.kind = 'empty';
-        t.broken = true;
-        spawnBrickDebris(
-          state,
-          nextTile.col * TILE_SIZE + 16,
-          nextTile.row * TILE_SIZE + 16,
-          '#92400E'
-        );
-        soundManager.playSound('bridgeBreak');
-      }
-      state.bridgeCollapse.timer = 0.055;
-      if (state.bridgeCollapse.tiles.length === 0) {
-        for (const en of state.enemies) {
-          if (en.kind === 'bowser' || en.kind === 'bowser_fake') {
-            en.state = 'dead';
-            en.vy = 20;
-            en.gravityAffected = true;
-            en.stateTimer = 2.0;
-            recordEnemyDefeatedStats(state, en);
-            soundManager.playSound('bowserFall');
-            spawnScoreEffect(state, en.x, en.y - 40, en.scoreValue);
-          }
+    // Update bridge collapse animation (BowserBridge.as)
+    if (state.bridgeCollapse) {
+      state.bridgeCollapse.timer -= dt;
+      if (state.bridgeCollapse.timer <= 0 && state.bridgeCollapse.tiles.length > 0) {
+        const nextTile = state.bridgeCollapse.tiles.shift()!;
+        const t = state.tiles[nextTile.row]?.[nextTile.col];
+        if (t) {
+          t.kind = 'empty';
+          t.broken = true;
+          spawnBrickDebris(
+            state,
+            nextTile.col * TILE_SIZE + 16,
+            nextTile.row * TILE_SIZE + 16,
+            '#92400E'
+          );
+          soundManager.playSound('bridgeBreak');
         }
-        state.bridgeCollapse = undefined;
+        state.bridgeCollapse.timer = 0.055;
+        if (state.bridgeCollapse.tiles.length === 0) {
+          for (const en of state.enemies) {
+            if (en.kind === 'bowser' || en.kind === 'bowser_fake') {
+              en.state = 'dead';
+              en.vy = 20;
+              en.gravityAffected = true;
+              en.stateTimer = 2.0;
+              recordEnemyDefeatedStats(state, en);
+              soundManager.playSound('bowserFall');
+              spawnScoreEffect(state, en.x, en.y - 40, en.scoreValue);
+            }
+          }
+          state.bridgeCollapse = undefined;
+        }
       }
     }
   }
@@ -1765,7 +1821,7 @@ export function updatePlayerPhysics(
       p.goalState.phase = 'walking';
       p.goalState.timer = 0;
       p.goalState.winMusicDelay = 0.25;
-      soundManager.playSound('stageClear');
+      soundManager.setBgm('WIN', false, { charId: p.type, charSkin: p.skinNum });
     } else if (p.goalState.phase === 'bridge_break') {
       if (state.bridgeCollapse || p.goalState.timer <= 0.7) return;
       p.vx = 0;
@@ -1790,6 +1846,7 @@ export function updatePlayerPhysics(
       }
       p.goalState.timeBonusAccumulator = accumulator;
       p.goalState.timeBonusRemaining = remaining;
+      soundManager.setLoop('level-points', 'points', remaining > 0);
       if (remaining <= 0) {
         beginGoalCelebration(
           state,
@@ -1867,10 +1924,12 @@ export function updatePlayerPhysics(
     if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
     if (p.starTimer > 0) {
       p.starTimer = Math.max(0, p.starTimer - dt);
-      if (p.starTimer === 0) soundManager.setBgm(state.areaType, state.hurryUp);
+      if (p.starTimer === 0) soundManager.setBgm(resolveActivePlayingBgmTrack(state), state.hurryUp);
     }
     if (p.shootAnimTimer > 0) p.shootAnimTimer = Math.max(0, p.shootAnimTimer - dt);
+    if (!callbacks.isGuest) {
     updateMovingPlatforms(state, p, dt);
+  }
     const transition = p.sophiaWallTransition;
     if (transition?.platformId) {
       const support = state.platforms.find((platform) => platform.id === transition.platformId);
@@ -1897,7 +1956,7 @@ export function updatePlayerPhysics(
   if (p.starTimer > 0) {
     p.starTimer = Math.max(0, p.starTimer - dt);
     if (p.starTimer === 0) {
-      soundManager.setBgm(state.areaType, state.hurryUp);
+      soundManager.setBgm(resolveActivePlayingBgmTrack(state), state.hurryUp);
     }
   }
   if (p.wingTimer > 0) {
@@ -1909,7 +1968,12 @@ export function updatePlayerPhysics(
   if (p.sophiaTurnTimer && p.sophiaTurnTimer > 0) {
     p.sophiaTurnTimer = Math.max(0, p.sophiaTurnTimer - dt);
   }
-  if (p.slideTimer > 0) p.slideTimer = Math.max(0, p.slideTimer - dt);
+  if (p.slideTimer > 0) {
+    p.slideTimer = Math.max(0, p.slideTimer - dt);
+    if (p.slideTimer === 0) p.attackSlide = false;
+  } else {
+    p.attackSlide = false;
+  }
   if (p.dashTimer > 0) p.dashTimer = Math.max(0, p.dashTimer - dt);
   if (p.jumpSpinTimer > 0) p.jumpSpinTimer = Math.max(0, p.jumpSpinTimer - dt);
 
@@ -2207,6 +2271,7 @@ export function updatePlayerPhysics(
     const baseWalk = isQuickMan ? meta.walkSpeed * 1.3 : meta.walkSpeed;
     const maxSpd = p.slideTimer > 0 ? 300 : isRunning ? meta.runSpeed : baseWalk;
     const walksSlowInWater = p.type === 'mario' || p.type === 'luigi';
+    const groundedWaterCap = p.inWater && p.onGround && walksSlowInWater ? 90 : null;
     const waterFactor = p.inWater && walksSlowInWater ? 0.68 : 1;
 
     const groundAttackStop =
@@ -2222,7 +2287,9 @@ export function updatePlayerPhysics(
         ? moveDir * baseWalk * 0.6 * waterFactor
         : p.crouching && !isPit && p.type !== 'samus'
           ? 0
-          : moveDir * maxSpd * waterFactor;
+          : groundedWaterCap !== null
+            ? moveDir * groundedWaterCap
+            : moveDir * maxSpd * waterFactor;
 
     if (p.type === 'sophia' && p.slideTimer <= 0) {
       if (p.sophiaWallTransitionActive) {
@@ -2275,13 +2342,15 @@ export function updatePlayerPhysics(
         }
 
         const runSpeedAllowed = input.run && !p.inWater && !p.crouching;
-        const effectiveWalkMax = meta.walkSpeed * waterFactor;
+        const effectiveWalkMax = groundedWaterCap ?? meta.walkSpeed * waterFactor;
         const maxSpeed =
-          runSpeedAllowed || (Math.abs(p.vx) > effectiveWalkMax && moveDir !== 0)
-            ? meta.runSpeed
-            : effectiveWalkMax;
+          groundedWaterCap !== null
+            ? groundedWaterCap
+            : runSpeedAllowed || (Math.abs(p.vx) > effectiveWalkMax && moveDir !== 0)
+              ? meta.runSpeed
+              : effectiveWalkMax;
         p.vx = Math.max(-maxSpeed, Math.min(maxSpeed, p.vx));
-        if (!runSpeedAllowed && Math.abs(p.vx) > effectiveWalkMax && moveDir !== 0) {
+        if ((!runSpeedAllowed || groundedWaterCap !== null) && Math.abs(p.vx) > effectiveWalkMax && moveDir !== 0) {
           p.vx *= Math.pow(0.02, dt);
           if (accelerating && Math.abs(p.vx) < effectiveWalkMax) {
             p.vx = Math.sign(p.vx) * effectiveWalkMax;
@@ -2311,8 +2380,27 @@ export function updatePlayerPhysics(
       p.stompCombo = 0;
       p.classicSimonLockedVx = null;
       p.launchedFromGreenSpring = false;
+      p.jumpSlashActive = false;
+      p.ryuWallJumpNoBrick = false;
+      p.linkThrust = undefined;
+      p.linkThrustTimer = 0;
     } else {
       p.coyoteTimer = Math.max(0, p.coyoteTimer - dt);
+      if (p.type === 'link' && !p.climbingVine && !p.dead && !p.goalState && !p.pipeState && p.attackTimer <= 0) {
+        if (input.down && !input.up) {
+          p.linkThrustTimer = p.linkThrust === 'down' ? (p.linkThrustTimer ?? 0) + dt : 0;
+          p.linkThrust = 'down';
+        } else if (input.up && !input.down) {
+          p.linkThrustTimer = p.linkThrust === 'up' ? (p.linkThrustTimer ?? 0) + dt : 0;
+          p.linkThrust = 'up';
+        } else {
+          p.linkThrust = undefined;
+          p.linkThrustTimer = 0;
+        }
+      } else if (p.linkThrust) {
+        p.linkThrust = undefined;
+        p.linkThrustTimer = 0;
+      }
     }
 
     if (!p.goalState && isJustPressed(input, prevInput, 'jump')) {
@@ -2366,6 +2454,7 @@ export function updatePlayerPhysics(
             (p.wallSide < 0 && input.right) || (p.wallSide > 0 && input.left);
           if (pressingAway || atTopJumpEdge) {
             p.wallClinging = false;
+            p.ryuWallJumpNoBrick = true;
             p.vy = -(atTopJumpEdge && !pressingAway ? 430 : 300);
             if (pressingAway) {
               p.vx = -p.wallSide * meta.walkSpeed;
@@ -2446,7 +2535,17 @@ export function updatePlayerPhysics(
         if (p.type === 'samus' && moveDir !== 0 && !p.morphBall) {
           p.jumpSpinTimer = 0.6;
         }
-        soundManager.playSound(p.type === 'link' ? 'linkJump' : p.powerTier > 0 ? 'bigJump' : 'jump');
+        const isPitHero = p.type === 'samus' && (p.skinNum === 6 || p.skinNum === 11);
+        const jumpCue = isPitHero
+          ? 'pitJump'
+          : p.type === 'link'
+            ? 'linkJump'
+            : p.type === 'ryu'
+              ? 'ryuJump'
+              : p.powerTier > 0
+                ? 'bigJump'
+                : 'jump';
+        soundManager.playSound(jumpCue);
       }
     }
 
@@ -2716,6 +2815,8 @@ export function updatePlayerPhysics(
           if (p.type === 'ryu' && !p.onGround && input.right) {
             p.wallClinging = true;
             p.wallSide = 1;
+            p.jumpSlashActive = false;
+            p.ryuWallJumpNoBrick = false;
             p.vy = Math.min(p.vy, 60);
           }
           break;
@@ -2756,6 +2857,8 @@ export function updatePlayerPhysics(
           if (p.type === 'ryu' && !p.onGround && input.left) {
             p.wallClinging = true;
             p.wallSide = -1;
+            p.jumpSlashActive = false;
+            p.ryuWallJumpNoBrick = false;
             p.vy = Math.min(p.vy, 60);
           }
           break;
@@ -3026,17 +3129,23 @@ export function updatePlayerPhysics(
           p.vy = 0;
           p.onGround = true;
           p.wallClinging = false;
+          p.jumpSlashActive = false;
+          p.ryuWallJumpNoBrick = false;
+          p.linkThrust = undefined;
+          p.linkThrustTimer = 0;
           break;
         }
       }
 
-      // Level.as:2226 checkCrossSmallGap: running heroes cross 1-tile floor gaps without falling
+      // MarioBase.as:524 / MegaManBase.as:1028: only fast-running Mario/Luigi (>220) or sliding MegaMan/Bass cross 1-tile floor gaps
+      const canCrossSmallGaps =
+        ((p.type === 'mario' || p.type === 'luigi') && Math.abs(p.vx) > 220) ||
+        ((p.type === 'megaman' || p.type === 'bass') && p.slideTimer > 0 && Math.abs(p.vx) >= 150);
       if (
         !p.onGround &&
         !ceilingJump &&
-        p.type !== 'sophia' &&
+        canCrossSmallGaps &&
         !p.inWater &&
-        Math.abs(p.vx) >= 145 &&
         prevY <= footRow * TILE_SIZE + 4
       ) {
         const curCol = Math.floor(p.x / TILE_SIZE);
@@ -3348,17 +3457,25 @@ export function updatePlayerPhysics(
       p.coyoteTimer = 0;
     }
 
-    if (p.type === 'sophia' && !wasGrounded && (p.onGround || p.onPlatform)) {
-      deactivateSophiaHover(p);
-      soundManager.playSound('sophiaLand');
-      p.sophiaJumpReleased = true;
-      p.jumpRise = false;
-      p.jumpTargetY = undefined;
-      p.sophiaJumpTargetX = undefined;
-      p.sophiaLandingBounceTimer = 0.06;
-      p.sophiaBaseBounceTimer = 0;
-      p.sophiaBaseBounceOffsetY = 0;
-      p.sophiaBaseBounceActive = false;
+    if (!wasGrounded && (p.onGround || p.onPlatform)) {
+      if (p.type === 'sophia') {
+        deactivateSophiaHover(p);
+        soundManager.playSound('sophiaLand');
+        p.sophiaJumpReleased = true;
+        p.jumpRise = false;
+        p.jumpTargetY = undefined;
+        p.sophiaJumpTargetX = undefined;
+        p.sophiaLandingBounceTimer = 0.06;
+        p.sophiaBaseBounceTimer = 0;
+        p.sophiaBaseBounceOffsetY = 0;
+        p.sophiaBaseBounceActive = false;
+      } else if (p.type === 'megaman' || p.type === 'bass') {
+        soundManager.playSound('megaManLand');
+      } else if (p.type === 'samus') {
+        soundManager.playSound('samusLand');
+      } else if (p.type === 'bill') {
+        soundManager.playSound('billLand');
+      }
     }
 
     // SophiaWheel & Walk animation
@@ -3576,6 +3693,7 @@ export function updatePlayerPhysics(
 
   // Check Halfway Checkpoint (honors lockedCheckpoint unless Cheats.extraCheckpoints)
   if (
+    !callbacks.isGuest &&
     state.checkpoint &&
     !state.checkpoint.reached &&
     (!state.checkpoint.locked || state.activeCheats?.extraCheckpoints)
@@ -3594,7 +3712,7 @@ export function updatePlayerPhysics(
   }
 
   // Check Flagpole Goal (FlagPole.as)
-  if (state.flagpole && !state.flagpole.triggered) {
+  if (!callbacks.isGuest && state.flagpole && !state.flagpole.triggered) {
     const playerBounds = getHeroCollisionBounds(p);
     const poleLeft = state.flagpole.x - 6;
     const poleRight = state.flagpole.x + 6;
@@ -3643,11 +3761,12 @@ export function updatePlayerPhysics(
   }
 
   // Check Bowser Axe Goal
-  if (state.axe && !state.axe.triggered) {
+  if (!callbacks.isGuest && state.axe && !state.axe.triggered) {
     if (Math.abs(p.x - state.axe.x) < 26 && Math.abs(p.y - state.axe.y) < 38) {
       state.axe.triggered = true;
+      soundManager.stopAllLoops();
       soundManager.stopBgm();
-      soundManager.playSound('worldClear');
+      soundManager.setBgm('WIN_CASTLE', false, { charId: p.type, charSkin: p.skinNum });
       spawnExplosion(state, state.axe.x, state.axe.y - 16, '#FACC15');
 
       const bridgeTiles: Array<{ row: number; col: number }> = [];
@@ -3695,7 +3814,7 @@ export function updatePlayerPhysics(
       const lastTimeDigit = Math.ceil(state.timeLeft) % 10;
       if (state.flagpole && !state.activeCheats?.infiniteTime) {
         p.goalState.phase = 'time_bonus';
-        soundManager.playSound('points');
+        soundManager.setLoop('level-points', 'points', true);
         p.goalState.timeBonusRemaining = Math.ceil(state.timeLeft);
         p.goalState.timeBonusAccumulator = 0;
         p.goalState.fireworkDigit = lastTimeDigit;

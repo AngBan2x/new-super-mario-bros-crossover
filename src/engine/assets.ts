@@ -8,12 +8,15 @@ import { CHAR_META } from '../data/catalog';
 import { decodePngRgba, DecodedRgbaImage, rgbaToCanvas } from './pngDecode';
 import {
   applyGameBoyPaletteToBuffer,
+  applyIcePaletteToBuffer,
   buildCharWorkingBuffer,
   buildMainWorkingBuffer,
   buildThemeWorkingBuffer,
+  CharFlashSpec,
   ParsedPaletteSheet,
   parsePaletteSheet,
 } from './paletteSheet';
+import { ResolvedBackgroundLayer, resolveAreaVisualLayers } from './backgrounds';
 
 export interface SpriteLayer {
   name?: string;
@@ -212,9 +215,12 @@ export function resolveVisibleLayersForClip(
   const hiddenLayers = new Set<string>();
   const hiddenSubClips = new Set<string>();
   // CustomMovieClip.as assigns SkinMask as a DisplayObject.mask; Flash never
-  // renders the mask object itself. Keep the mask-only subclip out of the canvas.
+  // renders the mask object itself. Keep mask-only subclips and layers out of the canvas.
   hiddenSubClips.add('SkinMask');
   hiddenSubClips.add('HRect');
+  if (clipName === 'HammerBro') {
+    hiddenLayers.add('skinMask2');
+  }
   const label = frameLabel || '';
 
   if (clipName === 'Mario' || clipName === 'Luigi') {
@@ -360,6 +366,7 @@ class AssetRegistry {
   private decodedPngPromises = new Map<string, Promise<DecodedRgbaImage | null>>();
   private parsedPaletteCache = new Map<string, ParsedPaletteSheet>();
   private recolorCache = new Map<string, HTMLCanvasElement>();
+  private emptyFrameCache = new Map<string, boolean>();
 
   public isReady(): boolean {
     return this.loaded;
@@ -451,6 +458,7 @@ class AssetRegistry {
           this.assetsManifest?.bmd?.palette_000,
           this.assetsManifest?.bmd?.Mario000,
           this.assetsManifest?.bmd?.mario_palette,
+          this.assetsManifest?.gbPalette,
         ].filter(Boolean) as string[];
         await Promise.all([
           ...warmUrls.map((u) => this.loadImage(u)),
@@ -568,6 +576,22 @@ class AssetRegistry {
     }
   }
 
+  public preloadMapSkin(mapSkin: number): void {
+    const bmd = this.assetsManifest?.bmd;
+    if (!bmd) return;
+    const pad3 = String(Math.max(0, mapSkin)).padStart(3, '0');
+    for (const url of [
+      bmd[`Map${pad3}`],
+      bmd[`theme_${pad3}`],
+      bmd[`palette_${pad3}`],
+    ]) {
+      if (url) {
+        void this.loadImage(url);
+        void this.loadDecodedPng(url);
+      }
+    }
+  }
+
   public preloadAllBaseCharacterSheets(): void {
     const bmd = this.assetsManifest?.bmd;
     if (!bmd) return;
@@ -650,12 +674,15 @@ class AssetRegistry {
     charId: CharacterId;
     charSkin: number;
     charVariantCol?: number;
+    charFlashItem?: number;
+    charFlashCol?: number;
     mapSkin: number;
     enemySkin: number;
     interfaceSkin: number;
     themeNum: number;
     setNum: number;
     gameBoyFilter?: boolean;
+    freezeIce?: boolean;
   }): HTMLImageElement | HTMLCanvasElement | null {
     const category = CID_TO_CATEGORY[params.bmpCid];
     const baseUrl = category
@@ -684,19 +711,25 @@ class AssetRegistry {
       category === 'sophia';
 
     const variantCol = params.charVariantCol || 0;
+    const flashItem = params.charFlashItem || 0;
+    const flashCol = params.charFlashCol || 0;
+    const flashSpec: CharFlashSpec | null =
+      isChar && flashItem > 0 && flashCol > 0 ? { itemNum: flashItem, col: flashCol } : null;
+
     const needsThemeRecolor =
       category === 'theme' && (params.themeNum > 1 || params.setNum > 1);
     const needsMainRecolor =
       (category === 'map' || category === 'enemy' || category === 'interface') &&
       (params.themeNum > 1 || params.setNum > 1);
-    const needsCharRecolor = isChar && variantCol > 0;
+    const needsCharRecolor = isChar && (variantCol > 0 || flashSpec !== null);
     const needsGb = Boolean(params.gameBoyFilter);
+    const needsIce = Boolean(params.freezeIce);
 
-    if (!needsThemeRecolor && !needsMainRecolor && !needsCharRecolor && !needsGb) {
+    if (!needsThemeRecolor && !needsMainRecolor && !needsCharRecolor && !needsGb && !needsIce) {
       return img;
     }
 
-    const cacheKey = `${baseUrl}|t${params.themeNum}|s${params.setNum}|v${variantCol}|gb${needsGb ? 1 : 0}`;
+    const cacheKey = `${baseUrl}|t${params.themeNum}|s${params.setNum}|v${variantCol}|fi${flashSpec?.itemNum ?? 0}|fc${flashSpec?.col ?? 0}|gb${needsGb ? 1 : 0}|ice${needsIce ? 1 : 0}`;
     const existing = this.recolorCache.get(cacheKey);
     if (existing) return existing;
 
@@ -739,9 +772,9 @@ class AssetRegistry {
 
     let working: DecodedRgbaImage;
     if (category === 'theme') {
-      working = buildThemeWorkingBuffer(srcDecoded, palSheet, params.themeNum, params.setNum, needsGb);
+      working = buildThemeWorkingBuffer(srcDecoded, palSheet, params.themeNum, params.setNum, needsGb && !needsIce);
     } else if (category === 'map' || category === 'enemy' || category === 'interface') {
-      working = buildMainWorkingBuffer(srcDecoded, category, palSheet, params.themeNum, params.setNum, needsGb);
+      working = buildMainWorkingBuffer(srcDecoded, category, palSheet, params.themeNum, params.setNum, needsGb && !needsIce);
     } else if (isChar) {
       const charRectKey = params.charId === 'megaman' ? 'megaMan' : params.charId;
       working = buildCharWorkingBuffer(
@@ -751,19 +784,25 @@ class AssetRegistry {
         params.charSkin,
         variantCol,
         undefined,
-        needsGb
+        needsGb && !needsIce,
+        flashSpec
       );
     } else {
       const copy = new Uint8ClampedArray(srcDecoded.data.length);
       copy.set(srcDecoded.data);
-      if (needsGb) {
+      if (needsGb && !needsIce) {
         applyGameBoyPaletteToBuffer(copy);
       }
       working = { width: srcDecoded.width, height: srcDecoded.height, data: copy };
     }
 
+    if (needsIce) {
+      const gbImg = this.getDecodedPngSync(this.assetsManifest?.gbPalette);
+      applyIcePaletteToBuffer(working.data, gbImg, needsGb);
+    }
+
     const canvas = rgbaToCanvas(working);
-    if (this.recolorCache.size > 160) {
+    if (this.recolorCache.size > 240) {
       const firstKey = this.recolorCache.keys().next().value;
       if (firstKey) this.recolorCache.delete(firstKey);
     }
@@ -771,11 +810,75 @@ class AssetRegistry {
     return canvas;
   }
 
+  /**
+   * Matches AS3 `CustomMovieClip.frameIsEmpty()`: checks whether a clip frame has
+   * any opaque pixels in the active skin sheet (used for Mario walk-4/fall, Brick, ItemBlock, Bowser).
+   */
+  public isClipFrameEmpty(
+    clipName: string,
+    labelOrIndex: string | number,
+    opts: {
+      charId: CharacterId;
+      charSkin: number;
+      mapSkin: number;
+      enemySkin: number;
+      interfaceSkin: number;
+    }
+  ): boolean {
+    const frame = this.getFrame(clipName, labelOrIndex);
+    if (!frame) return true;
+    const subClips = frame.subClips || [];
+    if (subClips.length > 0) return false;
+    const layers = frame.layers || [];
+    if (layers.length === 0) return true;
+
+    for (const layer of layers) {
+      const category = CID_TO_CATEGORY[layer.bmpCid];
+      const baseUrl = category
+        ? this.getSheetUrlForCategory(
+            category,
+            opts.charId,
+            opts.charSkin,
+            opts.mapSkin,
+            opts.enemySkin,
+            opts.interfaceSkin,
+            layer.bmpCid
+          )
+        : this.assetsManifest?.spritesheetsByCid[String(layer.bmpCid)]?.url;
+      if (!baseUrl) continue;
+      const cacheKey = `${baseUrl}|${clipName}|${frame.frame}|${layer.uv.join(',')}`;
+      const cached = this.emptyFrameCache.get(cacheKey);
+      if (cached === false) return false;
+      if (cached === true) continue;
+
+      const decoded = this.getDecodedPngSync(baseUrl);
+      if (!decoded) {
+        // Not decoded yet; treat as non-empty if we don't have raw pixels
+        return false;
+      }
+      const [ux, uy, uw, uh] = layer.uv;
+      let nonEmpty = false;
+      const maxY = Math.min(decoded.height, uy + uh);
+      const maxX = Math.min(decoded.width, ux + uw);
+      for (let y = Math.max(0, uy); y < maxY && !nonEmpty; y++) {
+        for (let x = Math.max(0, ux); x < maxX; x++) {
+          if (decoded.data[(y * decoded.width + x) * 4 + 3] > 0) {
+            nonEmpty = true;
+            break;
+          }
+        }
+      }
+      this.emptyFrameCache.set(cacheKey, !nonEmpty);
+      if (nonEmpty) return false;
+    }
+    return true;
+  }
+
   public getClip(clipName: string): SpriteClipDef | null {
     return this.spritesManifest?.[clipName] || null;
   }
 
-  public getFrame(clipName: string, labelOrIndex: string | number): SpriteFrame | null {
+  public getFrame(clipName: string, labelOrIndex: string | number, strictLabel = false): SpriteFrame | null {
     const clip = this.getClip(clipName);
     if (!clip || clip.frames.length === 0) return null;
     if (typeof labelOrIndex === 'number') {
@@ -786,6 +889,7 @@ class AssetRegistry {
     if (frameNum !== undefined) {
       return clip.frames[Math.max(0, Math.min(clip.frames.length - 1, frameNum - 1))];
     }
+    if (strictLabel) return null;
     // Partial prefix match fallback
     for (const [k, f] of Object.entries(clip.labels)) {
       if (k.startsWith(labelOrIndex)) {
@@ -813,12 +917,15 @@ class AssetRegistry {
       charId: CharacterId;
       charSkin: number;
       charVariantCol?: number;
+      charFlashItem?: number;
+      charFlashCol?: number;
       mapSkin: number;
       enemySkin: number;
       interfaceSkin: number;
       themeNum: number;
       setNum: number;
       gameBoyFilter?: boolean;
+      freezeIce?: boolean;
       themeTileOffset?: boolean;
       overrideSubClipFrames?: Record<string, string | number>;
       overrideSubClipOffsets?: Record<string, { x?: number; y?: number }>;
@@ -828,15 +935,17 @@ class AssetRegistry {
       swordExtension?: boolean;
       isWhipping?: boolean;
       isAttacking?: boolean;
+      strictLabel?: boolean;
     }
   ): boolean {
     const clip = this.getClip(clipName);
-    const frame = this.getFrame(clipName, labelOrIndex);
+    const frame = this.getFrame(clipName, labelOrIndex, Boolean(opts.strictLabel));
     if (!clip || !frame) return false;
 
     const layers = frame.layers || [];
     const subClips = frame.subClips || [];
-    if (layers.length === 0 && subClips.length === 0) return false;
+    // Intentional blank SWF timeline frame (e.g. SophiaExplosion strobe flicker frames)
+    if (layers.length === 0 && subClips.length === 0) return true;
 
     const effectiveLabel = resolveEffectiveFrameLabel(clip, frame);
     const { hiddenLayers, hiddenSubClips } = resolveVisibleLayersForClip(clipName, effectiveLabel, {
@@ -863,19 +972,22 @@ class AssetRegistry {
 
     // Draw direct layers
     for (const layer of layers) {
-      if (layer.name && hiddenLayers.has(layer.name)) continue;
+      if (layer.name && (hiddenLayers.has(layer.name) || /^skinMask/i.test(layer.name))) continue;
 
       const sheet = this.getStyledSheet({
         bmpCid: layer.bmpCid,
         charId: opts.charId,
         charSkin: opts.charSkin,
         charVariantCol: opts.charVariantCol,
+        charFlashItem: opts.charFlashItem,
+        charFlashCol: opts.charFlashCol,
         mapSkin: opts.mapSkin,
         enemySkin: opts.enemySkin,
         interfaceSkin: opts.interfaceSkin,
         themeNum: opts.themeNum,
         setNum: opts.setNum,
         gameBoyFilter: opts.gameBoyFilter,
+        freezeIce: opts.freezeIce,
       });
       if (!sheet) continue;
 
@@ -927,28 +1039,40 @@ class AssetRegistry {
     return drewAny;
   }
 
+  /** Returns stage-pixel width of frame 0 of a MovieClip (default 512 if full-screen background). */
+  public getClipTileWidth(clipName: string, fallback = 512): number {
+    const clip = this.getClip(clipName);
+    const layer = clip?.frames?.[0]?.layers?.[0];
+    if (!layer) return fallback;
+    const w = Math.round((layer.uv[2] ?? 0) * 2 * Math.abs(layer.scaleX ?? 1));
+    return w > 0 ? w : fallback;
+  }
+
+  /** Resolves AS3-exact Background and Foreground layer metadata with clip/image aliases. */
+  public getVisualLayers(
+    skinNum: number,
+    themeNum: number,
+    setNum: number
+  ): {
+    backgroundLayers: ResolvedBackgroundLayer[];
+    foregroundLayers: ResolvedBackgroundLayer[];
+    matchedSet: { themeNum: number; setNum: number };
+  } {
+    return resolveAreaVisualLayers({
+      skinNum,
+      themeNum,
+      setNum,
+      backgrounds: this.assetsManifest?.backgrounds ?? {},
+      hasClip: (name) => Boolean(this.spritesManifest?.[name]),
+    });
+  }
+
   /** Find best matching background URLs from assetsManifest.backgrounds (`bg_SSS_TT_NN_LL`). */
   public getBackgroundLayerUrls(skinNum: number, themeNum: number, setNum: number): string[] {
-    const bgs = this.assetsManifest?.backgrounds;
-    if (!bgs) return [];
-
-    const pad3 = String(skinNum).padStart(3, '0');
-    const pad2T = String(themeNum).padStart(2, '0');
-    const pad2S = String(setNum).padStart(2, '0');
-
-    const tryPrefix = (s: string, t: string, st: string): string[] => {
-      const found: string[] = [];
-      for (let l = 0; l <= 3; l++) {
-        const key = `bg_${s}_${t}_${st}_${String(l).padStart(2, '0')}`;
-        if (bgs[key]) found.push(bgs[key]);
-      }
-      return found;
-    };
-
-    let urls = tryPrefix(pad3, pad2T, pad2S);
-    if (urls.length === 0) urls = tryPrefix(pad3, pad2T, '01');
-    if (urls.length === 0) urls = tryPrefix(pad3, '01', '01');
-    return urls;
+    const { backgroundLayers } = this.getVisualLayers(skinNum, themeNum, setNum);
+    return backgroundLayers
+      .map((l) => l.imageUrl)
+      .filter((u): u is string => Boolean(u));
   }
 }
 

@@ -39,7 +39,7 @@ export default function PixelSpritePreview({
       if (!ctx) return;
 
       if (animate && now - lastTick > 160) {
-        frame = (frame + 1) % 4;
+        frame = (frame + 1) % 60;
         lastTick = now;
       }
 
@@ -47,13 +47,6 @@ export default function PixelSpritePreview({
       ctx.imageSmoothingEnabled = false;
 
       if (!assets.isReady()) {
-        ctx.fillStyle = '#1E2330';
-        ctx.fillRect(4, 4, canvas.width - 8, canvas.height - 8);
-        ctx.fillStyle = '#F5C451';
-        ctx.font = `bold ${Math.max(12, Math.round(size * 0.42))}px monospace`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(character[0].toUpperCase(), canvas.width / 2, canvas.height / 2 + 1);
         if (animate) rafId = requestAnimationFrame(draw);
         return;
       }
@@ -82,13 +75,13 @@ export default function PixelSpritePreview({
           break;
         case 'link':
           clipName = 'Link';
-          label = animate ? ['walkStart', 'walk-2', 'walk-3', 'walkEnd'][frame] : 'stand';
+          label = animate ? ['walkStart', 'walk-2', 'walk-3', 'walkEnd'][frame % 4] : 'stand';
           overrideSubClipFrames = { LinkShield: 'side_1' };
           break;
         case 'megaman':
         case 'bass':
           clipName = 'MegaMan';
-          label = animate ? `walk-${frame + 1}` : 'stand';
+          label = animate ? `walk-${(frame % 4) + 1}` : 'stand';
           overrideSubClipFrames = {
             MegaManArm: animate ? `walk-${(frame % 3) + 1}` : 'normal',
             MegaManHead: 'openClosed_1',
@@ -100,7 +93,7 @@ export default function PixelSpritePreview({
           break;
         case 'simon':
           clipName = 'Simon';
-          label = animate ? ['walkStart', 'walk-2', 'walk-3', 'walkEnd'][frame] : 'stand';
+          label = animate ? ['walkStart', 'walk-2', 'walk-3', 'walkEnd'][frame % 4] : 'stand';
           break;
         case 'bill':
           clipName = 'Bill';
@@ -112,7 +105,7 @@ export default function PixelSpritePreview({
           break;
         case 'ryu':
           clipName = 'Ryu';
-          label = animate ? ['walkStart', 'walk-2', 'walk-3', 'walkEnd'][frame] : 'standStart';
+          label = animate ? ['walkStart', 'walk-2', 'walk-3', 'walk-4', 'walkEnd'][frame % 5] : 'standStart';
           break;
         case 'sophia':
           clipName = 'Sophia';
@@ -136,6 +129,7 @@ export default function PixelSpritePreview({
         isAttacking: false,
         isWhipping: false,
         overrideSubClipFrames,
+        hiddenSubClips: character === 'bass' ? ['MegaManHead', 'head'] : undefined,
       });
       ctx.restore();
 

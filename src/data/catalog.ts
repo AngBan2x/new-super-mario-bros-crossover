@@ -724,7 +724,7 @@ export const DEFAULT_STAT_PROGRESS: StatProgressState = {
 };
 
 export const AS3_DISCLAIMER_TEXT =
-  'Super Mario Bros. Crossover is a non-profit fan game created as a tribute to classic games. All characters, graphics, music, and sound effects are copyrights of their respective owners.';
+  'Super Mario Bros. Crossover is a nonprofit fan game created out of love for retro games. Please support the companies that made the games it is based on by buying their current products.';
 
 export const AS3_LINKS: Array<{ label: string; url: string }> = [
   { label: 'Super Retro Squad', url: 'http://www.explodingrabbit.com/games/super-retro-squad' },
@@ -1024,7 +1024,7 @@ export const DEFAULT_SETTINGS: GameSettingsState = {
   musicSet: 'character',
   classicUpgrades: true,
   classicSpecialInput: false,
-  classicDamageResponse: 'lose_current',
+  classicDamageResponse: 'lose_everything',
   classicWeapons: {
     bass: 'water_shield',
     billFirst: 'machine_gun',

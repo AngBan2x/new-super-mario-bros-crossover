@@ -187,9 +187,10 @@ export function getEnemyDimensions(kind: EnemyKind): {
       return { width: 28, height: 26 };
     case 'piranha_green':
     case 'piranha_red':
+      return { width: 28, height: 38 };
     case 'piranha_green_down':
     case 'piranha_red_down':
-      return { width: 28, height: 38 };
+      return { width: 28, height: 46 };
     case 'cheep_slow':
     case 'cheep_fast':
     case 'cheep_flying':
@@ -311,12 +312,25 @@ export function makeEnemy(
     kind === 'icicle' ||
     kind.startsWith('piranha');
 
+  const isPiranha = kind.startsWith('piranha');
+  const isUpsideDownPiranha = isPiranha && kind.endsWith('_down');
+  const isHammerBro = kind === 'hammer_bro' || kind === 'hammer_bro_chase';
+
   return {
     id: nextUid('en'),
     kind,
     x,
-    y,
-    vx: kind.startsWith('piranha') || kind === 'podoboo' || kind === 'icicle' ? 0 : kind === 'cheep_fast' ? -130 : -65,
+    y: isPiranha && !isUpsideDownPiranha ? y + 46 : y,
+    vx:
+      isPiranha || kind === 'podoboo' || kind === 'icicle' || kind === 'fly'
+        ? 0
+        : isHammerBro
+          ? 30
+          : isBowser
+            ? -30
+            : kind === 'cheep_fast'
+              ? -130
+              : -65,
     vy: 0,
     width,
     height,
@@ -331,19 +345,55 @@ export function makeEnemy(
     baseX: x,
     baseY: y,
     winged: kind.startsWith('parakoopa'),
-    gravityAffected: !isFlyer,
+    gravityAffected: !isFlyer || kind === 'fly',
+    gravity: isHammerBro ? 1250 : kind === 'fly' ? 560 : undefined,
     shellSpeed: 360,
-    shootTimer: 1.4 + Math.random(),
-    jumpTimer: 1.5 + Math.random(),
+    shootTimer:
+      isPiranha
+        ? 0
+        : kind === 'fire_enemy'
+          ? 0.25
+          : isHammerBro
+            ? 0.3 + Math.random() * 0.9
+            : isBowser
+              ? 0
+              : 1.4 + Math.random(),
+    jumpTimer:
+      kind === 'fly'
+        ? 0.15
+        : isHammerBro
+          ? 0.6 + Math.random() * 1.4
+          : isBowser
+            ? 0.4 + Math.random() * 2.6
+            : 1.5 + Math.random(),
     armored: kind === 'beetle' || kind === 'spiketop' || kind === 'spiny',
     fireImmune: kind === 'beetle' || kind === 'spiketop' || kind === 'podoboo' || kind === 'fire_enemy',
     upsideDown: kind.endsWith('_down'),
-    behindGround: kind.startsWith('piranha'),
+    behindGround: isPiranha,
+    piranhaState: isPiranha ? 'below' : undefined,
+    piranhaOffset: isPiranha ? 0 : undefined,
+    hammerBroChase: kind === 'hammer_bro_chase' ? true : undefined,
+    hammerBroWalkLeft: isHammerBro ? x - TILE_SIZE * 0.5 : undefined,
+    hammerBroWalkRight: isHammerBro ? x + TILE_SIZE * 0.5 : undefined,
+    hammerBroWindupTimer: isHammerBro ? 0 : undefined,
     bowserType: bType,
     poorBowserFighter: Boolean(mods?.poorBowserFighter),
     fakeDisguiseKind: kind === 'bowser_fake' ? getBowserFakeDisguise(levelId) : undefined,
+    bowserFirstFire: isBowser ? true : undefined,
+    bowserHammerTimer: isBowser ? 0.04 + Math.random() * 0.16 : undefined,
+    bowserPrepareTimer: isBowser ? 0 : undefined,
+    bowserAfterFireTimer: isBowser ? 0 : undefined,
+    bowserXMin: kind === 'bowser_fake' ? x - TILE_SIZE * 5 : isBowser ? x - TILE_SIZE * 7 : undefined,
+    bowserXMax: kind === 'bowser_fake' ? x + TILE_SIZE * 5 : isBowser ? x + TILE_SIZE : undefined,
     crawlDir: 0,
-    scoreValue: isBowser ? 5000 : kind === 'hammer_bro' || kind === 'hammer_bro_chase' ? 1000 : kind === 'lakitu' ? 800 : 100,
+    prevOnGround: true,
+    scoreValue: isBowser
+      ? 5000
+      : isHammerBro
+        ? 1000
+        : kind === 'goomba' || kind === 'beetle' || kind === 'fly' || kind === 'barrel'
+          ? 100
+          : 200,
   };
 }
 
@@ -456,7 +506,7 @@ export function buildGameStateFromParsedLevel(params: {
 
   const pullyCorners: Array<{ x: number; y: number; side: 'left' | 'right' }> = [];
   const pullyPlats: Array<{ plat: MovingPlatform; cornerX: number }> = [];
-  const pipeTopLeftLocations: Array<{ x: number; y: number }> = [];
+  const pipeTopLeftLocations: Array<{ x: number; y: number; upsideDown: boolean }> = [];
 
   let playerStart = { x: TILE_SIZE * 2.5, y: (rows - 3) * TILE_SIZE };
   let flagpole: GameState['flagpole'] = null;
@@ -506,7 +556,9 @@ export function buildGameStateFromParsedLevel(params: {
           revealed: !isInvisible,
         };
         if (t === 'groundPipeTopLeft') {
-          pipeTopLeftLocations.push({ x: (c + 1) * TILE_SIZE, y: r * TILE_SIZE });
+          pipeTopLeftLocations.push({ x: (c + 1) * TILE_SIZE, y: r * TILE_SIZE, upsideDown: false });
+        } else if (t === 'groundPipeBottomLeft') {
+          pipeTopLeftLocations.push({ x: (c + 1) * TILE_SIZE, y: (r + 1) * TILE_SIZE, upsideDown: true });
         }
       }
 
@@ -756,7 +808,8 @@ export function buildGameStateFromParsedLevel(params: {
         t !== 'springGreen' &&
         t !== 'springRed' &&
         t !== 'vineStart' &&
-        t !== 'levelExit'
+        t !== 'levelExit' &&
+        t !== 'gameStateWatch'
       ) {
         scenery.push({ token: t, col: c, row: r, x: c * TILE_SIZE + shiftX, y: r * TILE_SIZE + shiftY, mods: item.mods });
       }
@@ -789,15 +842,51 @@ export function buildGameStateFromParsedLevel(params: {
     }
   }
 
-  // Spawn Piranha Plants on every upright pipe if piranhaSpawnType is *_all (Level.as:830)
+  // Spawn Piranha Plants on every upright/inverted pipe if piranhaSpawnType is *_all (Level.as:830)
   if (piranhaSpawnType === 'all' || piranhaSpawnType === 'green_all' || piranhaSpawnType === 'red_all') {
-    const piranhaKind: EnemyKind = forcePiranhaColor === 'red' ? 'piranha_red' : 'piranha_green';
     for (const loc of pipeTopLeftLocations) {
+      const piranhaKind: EnemyKind =
+        forcePiranhaColor === 'red'
+          ? loc.upsideDown
+            ? 'piranha_red_down'
+            : 'piranha_red'
+          : loc.upsideDown
+            ? 'piranha_green_down'
+            : 'piranha_green';
       const exists = enemies.some(
-        (en) => en.kind.startsWith('piranha') && !en.upsideDown && Math.abs(en.baseX - loc.x) < 12 && Math.abs(en.baseY - loc.y) < 16
+        (en) =>
+          en.kind.startsWith('piranha') &&
+          Boolean(en.upsideDown) === loc.upsideDown &&
+          Math.abs(en.baseX - loc.x) < 12 &&
+          Math.abs(en.baseY - loc.y) < 16
       );
       if (!exists) {
         enemies.push(makeEnemy(piranhaKind, loc.x, loc.y, undefined, level.id));
+      }
+    }
+  }
+
+  // Bowser.as:69 MarioBase kills Bowser in 5 fireballs (5000 HP) & Bowser.as:136 bridge xMin/xMax bounds
+  let bridgeStartX = Infinity;
+  let bridgeEndX = -Infinity;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (tiles[r][c]?.kind === 'bridge') {
+        const bx = c * TILE_SIZE;
+        if (bx < bridgeStartX) bridgeStartX = bx;
+        if (bx > bridgeEndX) bridgeEndX = bx;
+      }
+    }
+  }
+  for (const en of enemies) {
+    if (en.kind === 'bowser' || en.kind === 'bowser_fake') {
+      if (charId === 'mario' || charId === 'luigi') {
+        en.hp = 5000;
+        en.maxHp = 5000;
+      }
+      if (en.kind === 'bowser' && bridgeEndX >= bridgeStartX) {
+        en.bowserXMin = bridgeStartX + TILE_SIZE * 3;
+        en.bowserXMax = bridgeEndX + TILE_SIZE;
       }
     }
   }

@@ -40,7 +40,8 @@ export type StatusPropertyTag =
   | 'knockback'
   | 'stop_time'
   | 'star'
-  | 'deflectable';
+  | 'deflectable'
+  | 'mario_fireball';
 
 export type SubWeaponId =
   | 'none'
@@ -569,6 +570,7 @@ export interface HeroEntity {
   };
   /** Link / Simon / Samus / Bill / MegaMan / Sophia state extras. */
   shieldActive?: boolean;
+  samusMissileMode?: boolean;
   doubleShotLevel?: 1 | 2 | 3;
   rapidLevel?: 0 | 1 | 2;
   /** Simon classic trajectory lock & spring state */
@@ -576,6 +578,13 @@ export interface HeroEntity {
   launchedFromGreenSpring?: boolean;
   /** Ryu / MegaMan grabbed brick state */
   carryingBrick?: boolean;
+  /** AS3 Hero contact-attack and brickState parity flags */
+  linkThrust?: 'up' | 'down';
+  linkThrustTimer?: number;
+  attackSlide?: boolean;
+  jumpSlashActive?: boolean;
+  ryuWallJumpNoBrick?: boolean;
+  stompedEnemyThisCycle?: boolean;
   /** Coyote / Buffer / Combo */
   coyoteTimer: number;
   jumpBufferTimer: number;
@@ -654,6 +663,30 @@ export interface EnemyEntity {
   fakeDisguiseKind?: EnemyKind;
   /** SpikeTop / ceiling/wall crawl orientation (0=floor,1=rightWall,2=ceiling,3=leftWall) */
   crawlDir?: number;
+  /** PiranhaGreen/PiranhaRed AS3 state & rise height [0..46] */
+  piranhaState?: 'below' | 'rise' | 'above' | 'lower';
+  piranhaOffset?: number;
+  /** HammerBro AS3 wave/jump/throw/chase state */
+  hammerBroChase?: boolean;
+  hammerBroPassThrough?: boolean;
+  hammerBroHighJump?: boolean;
+  hammerBroJumped?: boolean;
+  hammerBroJumpStartY?: number;
+  hammerBroWalkLeft?: number;
+  hammerBroWalkRight?: number;
+  hammerBroWindupTimer?: number;
+  hammerBroFlying?: boolean;
+  /** Bowser/BowserFake AS3 fire/hammer/bridge bounds & timers */
+  bowserPrepareTimer?: number;
+  bowserAfterFireTimer?: number;
+  bowserHammerTimer?: number;
+  bowserFirstFire?: boolean;
+  bowserXMin?: number;
+  bowserXMax?: number;
+  bowserFallingBridge?: boolean;
+  /** Grounded state tracking for Crab/SpikeTop turn-toward-player on landing */
+  prevOnGround?: boolean;
+  bounced?: boolean;
   scoreValue: number;
 }
 
@@ -723,7 +756,19 @@ export interface PickupEntity {
 
 export interface EffectEntity {
   id: string;
-  kind: 'text' | 'brick' | 'spark' | 'explosion' | 'fireball_pop' | 'coin_pop' | 'firework' | 'star_burst' | 'slash_arc' | 'sophia_explosion';
+  kind:
+    | 'text'
+    | 'brick'
+    | 'spark'
+    | 'explosion'
+    | 'fireball_pop'
+    | 'coin_pop'
+    | 'firework'
+    | 'star_burst'
+    | 'slash_arc'
+    | 'sophia_explosion'
+    | 'canon_smoke'
+    | 'bowser_fire_spark';
   x: number;
   y: number;
   vx: number;
@@ -739,6 +784,8 @@ export interface EffectEntity {
   explosionX?: number;
   explosionY?: number;
   sophiaExplosionType?: 'bullet' | 'enemy' | 'player';
+  clipName?: string;
+  clipFps?: number;
   frameStart?: number;
   frameEnd?: number;
   /** Sophia ammo generated after the enemy-death clip reaches its terminal frame. */
@@ -966,4 +1013,8 @@ export interface GameState {
   };
   /** Guest attract-mode characters rendered on TitleLevel */
   attractHeroes?: HeroEntity[];
+  /** Tutorial IDs triggered during gameplay to drain into the AS3 MessageBox queue */
+  pendingTutorials?: string[];
+  /** Latched boss BGM track when living Bowser enters the screen */
+  bossBgmTrack?: 'BOSS' | 'FINAL_BOSS';
 }

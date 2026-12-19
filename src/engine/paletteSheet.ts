@@ -105,8 +105,9 @@ export function getPaletteCellOrigin(
   themeType = 0,
   itemNum = 1
 ): { x: number; y: number } {
+  const usableType = !sheet.isMain || themeType === PALETTE_TYPE_CHARACTER ? 0 : themeType;
   const colOfs = col === 0 ? 1 : col * sheet.themeBlockWidth + 1;
-  const typeOfs = themeType * TYPE_WIDTH + (themeType * TYPE_COL_WIDTH + 1);
+  const typeOfs = usableType * TYPE_WIDTH + (usableType * TYPE_COL_WIDTH + 1);
   return {
     x: colOfs + typeOfs,
     y: itemNum + (SET_HEIGHT + SPACE_BTW_SETS) * row,
@@ -236,6 +237,25 @@ export function getFontPalettePair(
 }
 
 /**
+ * Port of AS3 `GraphicsManager.getFrameDelay(palette)`:
+ * reads row-0 turquoise (`0xff00ffff`) delay marker columns for animated HUD/tile items.
+ */
+export function readAnimStartFrameDelay(
+  sheet: ParsedPaletteSheet | null,
+  itemNum: number,
+  themeType = PALETTE_TYPE_INTERFACE
+): number {
+  if (!sheet) return 0;
+  for (let col = 0; col < sheet.numThemes; col++) {
+    const strip = readPaletteStrip(sheet, itemNum, 0, col, themeType);
+    if (strip && strip.marker === COLOR_ANIM_FRAME_DELAY) {
+      return Math.max(0, strip.colorsEnd);
+    }
+  }
+  return 0;
+}
+
+/**
  * Sample AS3 `GraphicsManager.MESSAGE_BOX_BG_COLOR_PNT = (219, 84)` from an `InterfaceNNN` sheet.
  */
 export function readInterfaceBgColor(img: DecodedRgbaImage | null, interfaceSkin: number, gameBoyFilter = false): string {
@@ -355,8 +375,27 @@ export function buildMainWorkingBuffer(
   return { width: w, height: h, data: out };
 }
 
+const CHAR_SUIT_ITEMS: Record<string, number[]> = {
+  mario: [1, 4],
+  luigi: [1, 4],
+  link: [1, 6],
+  samus: [1, 5],
+  megaMan: [1, 6, 7],
+  bass: [1, 6, 7],
+  simon: [1],
+  bill: [1],
+  ryu: [1],
+  sophia: [1],
+};
+
+export interface CharFlashSpec {
+  itemNum: number;
+  col: number;
+}
+
 /**
- * Apply AS3 `GraphicsManager.recolorCharacterSheet()` scoped to `recolorRects.character[charKey]`.
+ * Apply AS3 `GraphicsManager.recolorCharacterSheet()` scoped to `recolorRects.character[charKey]`,
+ * plus optional layered `Character.flash()` / `SophiaBullet` palette override over the active suit.
  */
 export function buildCharWorkingBuffer(
   srcImg: DecodedRgbaImage,
@@ -365,7 +404,8 @@ export function buildCharWorkingBuffer(
   skinNum: number,
   variantCol: number,
   itemFilter?: number[],
-  gameBoyFilter = false
+  gameBoyFilter = false,
+  flash?: CharFlashSpec | null
 ): DecodedRgbaImage {
   const w = srcImg.width;
   const h = srcImg.height;
@@ -374,13 +414,46 @@ export function buildCharWorkingBuffer(
 
   const charSpecs = RECOLOR_RECTS.character[charKey];
   if (paletteSheet && charSpecs && variantCol > 0) {
+    const suitItems = itemFilter ?? CHAR_SUIT_ITEMS[charKey];
     for (const [key, spec] of Object.entries(charSpecs)) {
       const itemNum = Number(key);
-      if (itemFilter && !itemFilter.includes(itemNum)) continue;
+      if (suitItems && !suitItems.includes(itemNum)) continue;
       if (!spec.recolor) continue;
       const pair = getInOutPalettePair(paletteSheet, itemNum, skinNum, variantCol, PALETTE_TYPE_CHARACTER);
       if (!pair) continue;
       applyColorPairToRects(out, w, h, pair, spec.rects);
+    }
+  }
+
+  if (paletteSheet && charSpecs && flash && flash.itemNum > 0 && flash.col > 0) {
+    if (flash.itemNum === 8 && charSpecs['8']?.recolor) {
+      const pair = getInOutPalettePair(paletteSheet, 8, skinNum, flash.col, PALETTE_TYPE_CHARACTER);
+      if (pair) {
+        applyColorPairToRects(out, w, h, pair, charSpecs['8'].rects);
+      }
+    } else if (charSpecs['1']?.recolor) {
+      const suitCol = variantCol > 0 ? variantCol : 0;
+      const srcStrip =
+        readPaletteStrip(paletteSheet, 1, skinNum, suitCol, PALETTE_TYPE_CHARACTER) ??
+        readPaletteStrip(paletteSheet, 1, skinNum, 0, PALETTE_TYPE_CHARACTER);
+      let dstStrip = readPaletteStrip(paletteSheet, flash.itemNum, skinNum, flash.col, PALETTE_TYPE_CHARACTER);
+      if ((!dstStrip || dstStrip.colors.length === 0) && flash.itemNum === 3) {
+        dstStrip = readPaletteStrip(paletteSheet, 2, skinNum, flash.col, PALETTE_TYPE_CHARACTER);
+      }
+      if (srcStrip && dstStrip && dstStrip.colors.length > 0 && dstStrip.colors[0] !== COLOR_STANDARD_PALETTE) {
+        applyColorPairToRects(
+          out,
+          w,
+          h,
+          {
+            inColors: srcStrip.colors.slice(0, srcStrip.colorsEnd),
+            outColors: dstStrip.colors,
+            inRowMarker: srcStrip.marker,
+            outRowMarker: dstStrip.marker,
+          },
+          charSpecs['1'].rects
+        );
+      }
     }
   }
 
@@ -401,6 +474,10 @@ export function applyColorPairToRects(
   pair: PaletteColorPair,
   rects: Array<[number, number, number, number]>
 ): void {
+  // CustomMovieClip.recolorBmps: col 1 == COLOR_STANDARD_PALETTE (#ff00ff) means keep current colors
+  if (pair.outColors.length > 0 && pair.outColors[0] === COLOR_STANDARD_PALETTE) {
+    return;
+  }
   const lut = new Map<number, [number, number, number]>();
   const len = Math.min(pair.inColors.length, pair.outColors.length);
   for (let i = 0; i < len; i++) {
@@ -459,5 +536,69 @@ export function applyGameBoyPaletteToBuffer(rgba: Uint8ClampedArray): void {
       rgba[i + 1] = 0xcf;
       rgba[i + 2] = 0xa1;
     }
+  }
+}
+
+export const DEFAULT_ICE_PALETTE_RGB: [
+  [number, number, number],
+  [number, number, number],
+  [number, number, number],
+  [number, number, number],
+] = [
+  [203, 237, 254],
+  [60, 190, 254],
+  [32, 56, 238],
+  [14, 25, 105],
+];
+
+/**
+ * Reads AS3 `StatFxFreeze.colorFrozen()` palette (`palNumOvRd = 14`, `GB_PALETTE_OFFSET = -1` -> row 13, `GB_PAL_OBJ1 = 0`).
+ */
+export function readIcePaletteRgb(
+  gbImg: DecodedRgbaImage | null | undefined
+): [
+  [number, number, number],
+  [number, number, number],
+  [number, number, number],
+  [number, number, number],
+] {
+  if (!gbImg || gbImg.height <= 13 || gbImg.width < 4) {
+    return DEFAULT_ICE_PALETTE_RGB;
+  }
+  const row = 13;
+  const out: Array<[number, number, number]> = [];
+  for (let col = 0; col < 4; col++) {
+    const idx = (row * gbImg.width + col) * 4;
+    if (gbImg.data[idx + 3] === 0) return DEFAULT_ICE_PALETTE_RGB;
+    out.push([gbImg.data[idx], gbImg.data[idx + 1], gbImg.data[idx + 2]]);
+  }
+  return out as [
+    [number, number, number],
+    [number, number, number],
+    [number, number, number],
+    [number, number, number],
+  ];
+}
+
+/**
+ * Quantizes opaque pixels using AS3 `GraphicsManager.BW_FILTER` luminance (`0.3086, 0.6094, 0.0820`)
+ * and `LUM_MULT = 63.75` thresholds into the 4-shade `StatFxFreeze` ice palette (`gb_palettes.png` row 13).
+ */
+export function applyIcePaletteToBuffer(
+  rgba: Uint8ClampedArray,
+  gbImg?: DecodedRgbaImage | null,
+  gameBoyFilter = false
+): void {
+  const [c0, c1, c2, c3] = readIcePaletteRgb(gbImg);
+  for (let i = 0; i < rgba.length; i += 4) {
+    if (rgba[i + 3] === 0) continue;
+    const lum = 0.3086 * rgba[i] + 0.6094 * rgba[i + 1] + 0.082 * rgba[i + 2];
+    const col = lum < 63.75 ? c3 : lum < 127.5 ? c2 : lum < 191.25 ? c1 : c0;
+    rgba[i] = col[0];
+    rgba[i + 1] = col[1];
+    rgba[i + 2] = col[2];
+  }
+  if (gameBoyFilter) {
+    applyGameBoyPaletteToBuffer(rgba);
   }
 }

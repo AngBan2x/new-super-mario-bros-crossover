@@ -388,6 +388,80 @@ def parse_shape_bitmap_cids(tag_type: int, body: bytes) -> list[int]:
     return out
 
 
+def parse_solid_shape_rgba(tag_type: int, body: bytes):
+    """Return (xmin, xmax, ymin, ymax, (r, g, b, a)) for solid-fill or solid-stroke DefineShape* tags."""
+    if tag_type not in (2, 22, 32, 83) or len(body) < 6:
+        return None
+    br = BitReader(body, 2)
+    xmin, xmax, ymin, ymax = br.read_rect_px()
+    if tag_type == 83:
+        br.read_rect_px()
+        br.read_bits(8)
+    p = br.bitpos >> 3
+    if p >= len(body):
+        return None
+    fill_count = body[p]
+    p += 1
+    if fill_count == 0xFF and tag_type in (22, 32, 83) and p + 2 <= len(body):
+        fill_count = struct.unpack_from("<H", body, p)[0]
+        p += 2
+    has_alpha = tag_type in (32, 83)
+    for _ in range(fill_count):
+        if p >= len(body):
+            break
+        ft = body[p]
+        p += 1
+        if ft == 0x00:
+            if has_alpha and p + 4 <= len(body):
+                r, g, b, a = body[p], body[p + 1], body[p + 2], body[p + 3]
+                return (xmin, xmax, ymin, ymax, (r, g, b, a))
+            if not has_alpha and p + 3 <= len(body):
+                r, g, b = body[p], body[p + 1], body[p + 2]
+                return (xmin, xmax, ymin, ymax, (r, g, b, 255))
+            break
+        elif ft in (0x10, 0x12, 0x13):
+            mbr = BitReader(body, p)
+            mbr.read_matrix()
+            p = mbr.bitpos >> 3
+            if ft == 0x13:
+                p += 2
+            if p < len(body):
+                grad_count = body[p] & 0x0F
+                p += 1 + grad_count * (5 if has_alpha else 4)
+        elif ft in (0x40, 0x41, 0x42, 0x43):
+            if p + 2 > len(body):
+                break
+            p += 2
+            mbr = BitReader(body, p)
+            mbr.read_matrix()
+            p = mbr.bitpos >> 3
+
+    if p < len(body):
+        line_count = body[p]
+        p += 1
+        if line_count == 0xFF and tag_type in (22, 32, 83) and p + 2 <= len(body):
+            line_count = struct.unpack_from("<H", body, p)[0]
+            p += 2
+        if line_count > 0:
+            if tag_type in (2, 22) and p + 5 <= len(body):
+                r, g, b = body[p + 2], body[p + 3], body[p + 4]
+                return (xmin, xmax, ymin, ymax, (r, g, b, 255))
+            if tag_type == 32 and p + 6 <= len(body):
+                r, g, b, a = body[p + 2], body[p + 3], body[p + 4], body[p + 5]
+                return (xmin, xmax, ymin, ymax, (r, g, b, a))
+            if tag_type == 83 and p + 4 <= len(body):
+                flags0 = body[p + 2]
+                p += 4
+                join_style = (flags0 >> 4) & 0x03
+                has_fill = (flags0 >> 3) & 0x01
+                if join_style == 2:
+                    p += 2
+                if not has_fill and p + 4 <= len(body):
+                    r, g, b, a = body[p], body[p + 1], body[p + 2], body[p + 3]
+                    return (xmin, xmax, ymin, ymax, (r, g, b, a))
+    return None
+
+
 def get_display_obj_local_bounds(
     cid: int,
     tags_by_cid: dict,
@@ -536,6 +610,37 @@ def decompress_swf_if_needed(swf: bytes) -> bytes:
         except lzma.LZMAError as exc:
             raise RuntimeError(f"Failed to decompress ZWS SWF body: {exc}") from exc
     raise RuntimeError(f"Invalid SWF header {sig!r} (expected FWS, CWS, or ZWS).")
+
+
+def parse_swf_symbol_aliases(swf: bytes) -> dict:
+    """Return mapping cid -> list[str] preserving ALL SymbolClass (Tag 76) names per CID."""
+    pos = 8
+    nbits = swf[pos] >> 3
+    pos += (5 + 4 * nbits + 7) // 8 + 4
+    aliases = {}
+    while pos < len(swf):
+        rc = struct.unpack_from("<H", swf, pos)[0]
+        pos += 2
+        t = rc >> 6
+        l = rc & 0x3F
+        if l == 0x3F:
+            l = struct.unpack_from("<I", swf, pos)[0]
+            pos += 4
+        b = swf[pos : pos + l]
+        pos += l
+        if t == 76:
+            num = struct.unpack_from("<H", b, 0)[0]
+            p = 2
+            for _ in range(num):
+                cid = struct.unpack_from("<H", b, p)[0]
+                p += 2
+                end = b.index(0, p)
+                name = b[p:end].decode("utf-8", errors="replace")
+                p = end + 1
+                aliases.setdefault(cid, []).append(name)
+        if t == 0:
+            break
+    return aliases
 
 
 def parse_swf_sections(swf: bytes):
@@ -704,14 +809,26 @@ def load_swf_from_source(source_path: Path):
 
 
 def discover_default_source() -> Path | None:
-    search_dirs = [ROOT / "original", ROOT / "public", ROOT]
-    for d in search_dirs:
+    search_dirs = [
+        (ROOT / "original", True),
+        (ROOT / "Super Mario Bros Crossover Trilogy", True),
+        (ROOT / "public", False),
+        (ROOT, False),
+    ]
+    skip_parts = {"node_modules", ".git", "dist", "extracted", "aistudio", "__MACOSX"}
+    for d, recursive in search_dirs:
         if not d.exists():
             continue
+        candidates: list[Path] = []
         for ext in ("*.swf", "*.exe", "*.zip"):
-            matches = sorted(p for p in d.glob(ext) if not p.name.startswith("."))
-            if matches:
-                return matches[0]
+            iterator = d.rglob(ext) if recursive else d.glob(ext)
+            for p in iterator:
+                if p.name.startswith(".") or any(part in skip_parts for part in p.parts):
+                    continue
+                candidates.append(p)
+        if candidates:
+            candidates.sort(key=lambda p: _version_sort_key(p.name), reverse=True)
+            return candidates[0]
     return None
 
 
@@ -767,12 +884,15 @@ def check_extracted_assets() -> bool:
     has_sfx = isinstance(sfx, dict) and len(sfx) >= 120
     has_music = isinstance(mus, dict) and len(mus) >= 400
     required_direct_clips = [
-        "HammerBro", "Lakitu", "BulletBill", "Bloopa",
+        "HammerBro", "Lakitu", "BulletBill", "Bloopa", "CastleFlag",
+        "PullyRope", "PullyRopeEnd",
         "Sophia", "SophiaBase", "SophiaFrontWheel", "SophiaBackWheel",
         "SophiaBullet", "SophiaExplosion", "SophiaPickup", "SophiaHoverBar",
     ]
     missing_direct = [name for name in required_direct_clips if name not in sm or not sm[name].get("frames")]
     required_clip_labels = {
+        "PullyRope": ["pullyRope"],
+        "PullyRopeEnd": ["pink", "gray"],
         "SophiaBase": ["horz", "turnStart", "turn-2", "turnEnd", "diag", "up", "open"],
         "SophiaFrontWheel": ["start", "roll-1", "roll-3", "roll-4", "end", "water-1", "water-2", "hoverTrans", "hover", "hoverBigFlame", "hoverSmallFlame"],
         "SophiaBackWheel": ["start", "roll-1", "roll-3", "roll-4", "end", "water-1", "water-2", "hoverTrans", "hover", "hoverBigFlame", "hoverSmallFlame"],
@@ -785,6 +905,11 @@ def check_extracted_assets() -> bool:
         missing_labels = [label for label in labels if label not in available]
         if missing_labels:
             missing_direct.append(f"{clip_name} labels: {', '.join(missing_labels)}")
+    for rope_end_label in ("pink", "gray"):
+        re_fnum = sm.get("PullyRopeEnd", {}).get("labels", {}).get(rope_end_label)
+        re_frame = sm.get("PullyRopeEnd", {}).get("frames", [])[re_fnum - 1] if re_fnum else None
+        if not re_frame or not re_frame.get("layers"):
+            missing_direct.append(f"PullyRopeEnd.{rope_end_label} layers")
     if len(sm.get("SophiaHoverBar", {}).get("frames", [])) < 9:
         missing_direct.append("SophiaHoverBar (expected 9 hover-meter frames)")
     if not (has_core_bmd and has_clips and has_campaigns and has_sfx and has_music) or missing_direct:
@@ -850,12 +975,26 @@ def main():
         action="store_true",
         help="Verify whether extracted assets in public/assets/extracted/ are already present and valid.",
     )
+    parser.add_argument(
+        "--ensure",
+        action="store_true",
+        help="Extract assets automatically if missing and a source archive/SWF exists on disk.",
+    )
     args = parser.parse_args()
 
     if args.check:
         sys.exit(0 if check_extracted_assets() else 1)
 
-    source_path = Path(args.source).expanduser().resolve() if args.source else discover_default_source()
+    if args.ensure:
+        if check_extracted_assets():
+            sys.exit(0)
+        source_path = discover_default_source()
+        if source_path is None:
+            print("SMBC assets not extracted and no source .swf/.exe/.zip found; skipping auto-extract.")
+            sys.exit(0)
+    else:
+        source_path = Path(args.source).expanduser().resolve() if args.source else discover_default_source()
+
     if source_path is None:
         print(
             "Error: Could not find an SMBC Flash source file (.swf, .exe, or .zip).\n"
@@ -876,7 +1015,13 @@ def main():
     CAMP_DIR.mkdir(parents=True, exist_ok=True)
 
     swf, tags_by_cid, tags87_by_cid, sym_map, layer_trail, extra_meta = load_swf_from_source(source_path)
-    print(f"Validated authentic Super Mario Bros. Crossover SWF payload ({len(swf):,} bytes).")
+    sym_aliases_by_cid = parse_swf_symbol_aliases(swf)
+    all_sym_pairs = [
+        (cid, s)
+        for cid, names in sym_aliases_by_cid.items()
+        for s in names
+    ]
+    print(f"Validated authentic Super Mario Bros. Crossover SWF payload ({len(swf):,} bytes, {len(all_sym_pairs)} SymbolClass bindings).")
 
     # Map sprite children back to symbols so unnamed bitmaps get clean descriptive names
     sprite_to_bitmap = {}
@@ -907,7 +1052,7 @@ def main():
 
     # Discover ExplodingRabbitLogo bitmap CID(s) from its DefineSprite -> DefineShape chain
     logo_bmp_cids = set()
-    for cid, sym in sym_map.items():
+    for cid, sym in all_sym_pairs:
         if sym == "com.smbc.graphics.ExplodingRabbitLogo" and cid in sprite_parsed:
             _, subs = sprite_parsed[cid]
             for st, sb in subs:
@@ -945,56 +1090,79 @@ def main():
             continue
         w, h, rgba = decode_define_bits_lossless2(b)
         png_bytes = encode_png_rgba(w, h, rgba)
+        syms = sym_aliases_by_cid.get(cid, [])
         sym = sym_map.get(cid, "")
 
-        if sym.startswith("com.smbc.graphics.BmdInfo_"):
-            short = sym[len("com.smbc.graphics.BmdInfo_") :]
-            fname = make_unique_filename(f"bmd_{short}")
-            assets_manifest["bmd"][short] = f"/assets/extracted/images/{fname}"
-        elif sym.startswith("com.smbc.graphics.BackgroundInfo_"):
-            short = sym[len("com.smbc.graphics.BackgroundInfo_") :]
-            fname = make_unique_filename(short)
-            assets_manifest["backgrounds"][short] = f"/assets/extracted/images/{fname}"
-        elif sym == "com.smbc.graphics.Palette_GbPalettesClass":
+        bmd_shorts = [
+            s[len("com.smbc.graphics.BmdInfo_") :]
+            for s in syms
+            if s.startswith("com.smbc.graphics.BmdInfo_")
+        ]
+        bg_shorts = [
+            s[len("com.smbc.graphics.BackgroundInfo_") :]
+            for s in syms
+            if s.startswith("com.smbc.graphics.BackgroundInfo_")
+        ]
+        is_gb_pal = "com.smbc.graphics.Palette_GbPalettesClass" in syms
+
+        if bmd_shorts:
+            fname = make_unique_filename(f"bmd_{bmd_shorts[0]}")
+            url = f"/assets/extracted/images/{fname}"
+            for short in dict.fromkeys(bmd_shorts):
+                assets_manifest["bmd"][short] = url
+        elif bg_shorts:
+            fname = make_unique_filename(bg_shorts[0])
+            url = f"/assets/extracted/images/{fname}"
+            for short in dict.fromkeys(bg_shorts):
+                assets_manifest["backgrounds"][short] = url
+        elif is_gb_pal:
             fname = make_unique_filename("gb_palettes")
-            assets_manifest["gbPalette"] = f"/assets/extracted/images/{fname}"
+            url = f"/assets/extracted/images/{fname}"
+            assets_manifest["gbPalette"] = url
         elif cid in logo_bmp_cids:
             fname = make_unique_filename("exploding_rabbit_logo")
-            assets_manifest["logo"] = f"/assets/extracted/images/{fname}"
-            assets_manifest["allImages"]["com.smbc.graphics.ExplodingRabbitLogo"] = f"/assets/extracted/images/{fname}"
+            url = f"/assets/extracted/images/{fname}"
+            assets_manifest["logo"] = url
+            assets_manifest["allImages"]["com.smbc.graphics.ExplodingRabbitLogo"] = url
         else:
             # Check if embedded via skin sprite for a Background or Character group
             parent_sprites = bitmap_to_sprites.get(cid, [])
             bg_names = []
             for ps in parent_sprites:
-                ps_sym = sym_map.get(ps, "")
-                if ps_sym.startswith("com.smbc.graphics.BackgroundInfo_"):
-                    bg_names.append(ps_sym[len("com.smbc.graphics.BackgroundInfo_") :])
-                elif ps_sym.startswith("com.smbc.data.MovieClipInfo_bg_") or ps_sym.startswith("com.smbc.data.MovieClipInfo_fg_"):
-                    bg_names.append(ps_sym[len("com.smbc.data.MovieClipInfo_") :])
+                for ps_sym in sym_aliases_by_cid.get(ps, []):
+                    if ps_sym.startswith("com.smbc.graphics.BackgroundInfo_"):
+                        bg_names.append(ps_sym[len("com.smbc.graphics.BackgroundInfo_") :])
+                    elif ps_sym.startswith("com.smbc.data.MovieClipInfo_bg_") or ps_sym.startswith("com.smbc.data.MovieClipInfo_fg_"):
+                        bg_names.append(ps_sym[len("com.smbc.data.MovieClipInfo_") :])
                 for gp in parent_of_sprite.get(ps, []):
-                    gp_sym = sym_map.get(gp, "")
-                    if gp_sym.startswith("com.smbc.graphics.BackgroundInfo_"):
-                        bg_names.append(gp_sym[len("com.smbc.graphics.BackgroundInfo_") :])
-                    elif gp_sym.startswith("com.smbc.data.MovieClipInfo_bg_") or gp_sym.startswith("com.smbc.data.MovieClipInfo_fg_"):
-                        bg_names.append(gp_sym[len("com.smbc.data.MovieClipInfo_") :])
+                    for gp_sym in sym_aliases_by_cid.get(gp, []):
+                        if gp_sym.startswith("com.smbc.graphics.BackgroundInfo_"):
+                            bg_names.append(gp_sym[len("com.smbc.graphics.BackgroundInfo_") :])
+                        elif gp_sym.startswith("com.smbc.data.MovieClipInfo_bg_") or gp_sym.startswith("com.smbc.data.MovieClipInfo_fg_"):
+                            bg_names.append(gp_sym[len("com.smbc.data.MovieClipInfo_") :])
 
             if bg_names:
                 fname = make_unique_filename(bg_names[0])
-                for bn in set(bg_names):
-                    assets_manifest["backgrounds"][bn] = f"/assets/extracted/images/{fname}"
+                url = f"/assets/extracted/images/{fname}"
+                for bn in dict.fromkeys(bg_names):
+                    assets_manifest["backgrounds"][bn] = url
             else:
                 fname = make_unique_filename(f"embedded_{cid}")
+                url = f"/assets/extracted/images/{fname}"
 
         (IMG_DIR / fname).write_bytes(png_bytes)
-        url = f"/assets/extracted/images/{fname}"
         assets_manifest["spritesheetsByCid"][str(cid)] = {"url": url, "width": w, "height": h, "sym": sym}
-        if sym:
-            assets_manifest["allImages"][sym] = url
+        for s in syms:
+            assets_manifest["allImages"][s] = url
+            if s.startswith("com.smbc.graphics.BackgroundInfo_"):
+                assets_manifest["backgrounds"][s[len("com.smbc.graphics.BackgroundInfo_") :]] = url
+            elif s.startswith("com.smbc.graphics.BmdInfo_"):
+                assets_manifest["bmd"][s[len("com.smbc.graphics.BmdInfo_") :]] = url
         img_count += 1
 
-    # Also resolve any BackgroundInfo_* DefineSprites whose bitmap didn't have direct sym match
-    for cid, sym in sym_map.items():
+    # Also resolve any BackgroundInfo_* / MovieClipInfo_bg_* / MovieClipInfo_fg_* DefineSprites
+    # whose bitmap didn't have a direct sym match (preserving all multi-symbol aliases).
+    for cid, sym in all_sym_pairs:
         if sym.startswith("com.smbc.graphics.BackgroundInfo_") or sym.startswith("com.smbc.data.MovieClipInfo_bg_") or sym.startswith("com.smbc.data.MovieClipInfo_fg_"):
             short = sym.split("_", 1)[1] if "_" in sym else sym
             if short not in assets_manifest["backgrounds"]:
@@ -1060,7 +1228,39 @@ def main():
             return sym.rsplit(".", 1)[-1]
         return None
 
-    for cid, sym in sorted(sym_map.items(), key=lambda kv: kv[1]):
+    solid_shape_sheets = {}
+
+    def ensure_solid_shape_sheet(shape_cid: int):
+        if shape_cid in solid_shape_sheets:
+            return solid_shape_sheets[shape_cid]
+        tb = tags_by_cid.get(shape_cid)
+        if not tb:
+            solid_shape_sheets[shape_cid] = None
+            return None
+        parsed = parse_solid_shape_rgba(tb[0], tb[1])
+        if not parsed:
+            solid_shape_sheets[shape_cid] = None
+            return None
+        xmin, xmax, ymin, ymax, rgba_col = parsed
+        rw = max(1.0, xmax - xmin)
+        rh = max(1.0, ymax - ymin)
+        png_w = max(1, min(16, int(round(rw))))
+        png_h = max(1, min(16, int(round(rh))))
+        rgba_bytes = bytes(rgba_col) * (png_w * png_h)
+        fname = make_unique_filename(f"shape_{shape_cid}")
+        (IMG_DIR / fname).write_bytes(encode_png_rgba(png_w, png_h, rgba_bytes))
+        url = f"/assets/extracted/images/{fname}"
+        assets_manifest["spritesheetsByCid"][str(shape_cid)] = {
+            "url": url,
+            "width": png_w,
+            "height": png_h,
+            "sym": sym_map.get(shape_cid, ""),
+        }
+        info = (xmin, xmax, ymin, ymax, png_w, png_h, rgba_col[3])
+        solid_shape_sheets[shape_cid] = info
+        return info
+
+    for cid, sym in sorted(all_sym_pairs, key=lambda kv: kv[1]):
         short_name = resolve_clip_short_name(sym)
         if not short_name:
             continue
@@ -1080,14 +1280,15 @@ def main():
                 display_list.pop(d, None)
             elif st == 26:  # PlaceObject2
                 flags, depth, ch, mat, name = parse_place_object2(sb)
-                if (flags & 0x01) and not (flags & 0x02):
-                    # Move existing at depth
-                    entry = display_list.get(depth)
-                    if entry:
-                        if mat is not None:
-                            entry["mat"] = mat
-                        if name is not None:
-                            entry["name"] = name
+                if flags & 0x01:
+                    entry = display_list.get(depth, {})
+                    display_list[depth] = {
+                        "cid": ch if (flags & 0x02) else entry.get("cid"),
+                        "mat": mat
+                        if mat is not None
+                        else entry.get("mat", {"a": 1.0, "b": 0.0, "c": 0.0, "d": 1.0, "tx": 0.0, "ty": 0.0}),
+                        "name": name if (flags & 0x20) else entry.get("name"),
+                    }
                 else:
                     display_list[depth] = {
                         "cid": ch,
@@ -1101,6 +1302,7 @@ def main():
                 a_rect = None
                 layers = []
                 sub_clips = []
+                has_full_tile_solid_shape = False
 
                 i = 0
                 while i < len(ordered):
@@ -1152,37 +1354,39 @@ def main():
                                     mitem = cand
 
                         if mask_bounds is not None and mitem is not None:
-                            mmat = mitem["mat"]
-                            mx0, mx1, my0, my1 = mask_bounds
-                            inv_skin = invert_mat(imat)
-                            parent_xs = []
-                            parent_ys = []
-                            uv_corners = []
-                            for cx, cy in ((mx0, my0), (mx1, my0), (mx0, my1), (mx1, my1)):
-                                px, py = apply_mat(mmat, cx, cy)
-                                parent_xs.append(px)
-                                parent_ys.append(py)
-                                lx, ly = apply_mat(inv_skin, px, py)
-                                uv_corners.append((lx / BMD_SCALE, ly / BMD_SCALE))
-                            xs = [p[0] for p in uv_corners]
-                            ys = [p[1] for p in uv_corners]
-                            uv_x = round(min(xs))
-                            uv_y = round(min(ys))
-                            uv_w = max(1, round(max(xs) - min(xs)))
-                            uv_h = max(1, round(max(ys) - min(ys)))
-                            sx, sy = mat_scale(imat)
-                            rot = mat_rotation_deg(imat)
-                            layers.append({
-                                "name": item["name"] or "skin",
-                                "bmpCid": bmp_cid,
-                                "uv": [uv_x, uv_y, uv_w, uv_h],
-                                "x": round(min(parent_xs), 2),
-                                "y": round(min(parent_ys), 2),
-                                "scaleX": sx,
-                                "scaleY": sy,
-                                "rotation": rot,
-                                "transformOrigin": "bounds",
-                            })
+                            lname = item["name"] or "skin"
+                            if not lname.lower().startswith("skinmask"):
+                                mmat = mitem["mat"]
+                                mx0, mx1, my0, my1 = mask_bounds
+                                inv_skin = invert_mat(imat)
+                                parent_xs = []
+                                parent_ys = []
+                                uv_corners = []
+                                for cx, cy in ((mx0, my0), (mx1, my0), (mx0, my1), (mx1, my1)):
+                                    px, py = apply_mat(mmat, cx, cy)
+                                    parent_xs.append(px)
+                                    parent_ys.append(py)
+                                    lx, ly = apply_mat(inv_skin, px, py)
+                                    uv_corners.append((lx / BMD_SCALE, ly / BMD_SCALE))
+                                xs = [p[0] for p in uv_corners]
+                                ys = [p[1] for p in uv_corners]
+                                uv_x = round(min(xs))
+                                uv_y = round(min(ys))
+                                uv_w = max(1, round(max(xs) - min(xs)))
+                                uv_h = max(1, round(max(ys) - min(ys)))
+                                sx, sy = mat_scale(imat)
+                                rot = mat_rotation_deg(imat)
+                                layers.append({
+                                    "name": lname,
+                                    "bmpCid": bmp_cid,
+                                    "uv": [uv_x, uv_y, uv_w, uv_h],
+                                    "x": round(min(parent_xs), 2),
+                                    "y": round(min(parent_ys), 2),
+                                    "scaleX": sx,
+                                    "scaleY": sy,
+                                    "rotation": rot,
+                                    "transformOrigin": "bounds",
+                                })
                             i += 1  # consume mask item
                         else:
                             # Direct placed bitmap container without mask
@@ -1213,7 +1417,32 @@ def main():
                             "scaleY": sy,
                             "rotation": mat_rotation_deg(imat),
                         })
+                    elif ic in tags_by_cid and tags_by_cid[ic][0] in (2, 22, 32, 83):
+                        sinfo = ensure_solid_shape_sheet(ic)
+                        if sinfo:
+                            xmin, xmax, ymin, ymax, png_w, png_h, alpha = sinfo
+                            rw = max(1.0, xmax - xmin)
+                            rh = max(1.0, ymax - ymin)
+                            sx, sy = mat_scale(imat)
+                            draw_w = rw * sx
+                            draw_h = rh * sy
+                            layers.append({
+                                "name": item["name"] or "shape",
+                                "bmpCid": ic,
+                                "uv": [0, 0, png_w, png_h],
+                                "x": round(imat["tx"] + xmin * imat["a"] + ymin * imat["c"], 2),
+                                "y": round(imat["ty"] + xmin * imat["b"] + ymin * imat["d"], 2),
+                                "scaleX": round(draw_w / (png_w * BMD_SCALE), 4),
+                                "scaleY": round(draw_h / (png_h * BMD_SCALE), 4),
+                                "rotation": mat_rotation_deg(imat),
+                                "transformOrigin": "matrix",
+                            })
+                            if alpha == 255 and draw_w >= 31.5 and draw_h >= 31.5:
+                                has_full_tile_solid_shape = True
                     i += 1
+
+                if has_full_tile_solid_shape:
+                    layers = [l for l in layers if l.get("name") != "skin"]
 
                 frame_obj = {
                     "frame": len(frames) + 1,
@@ -1243,8 +1472,9 @@ def main():
             "frames": frames,
         }
 
+    (OUT_DIR / "assets-manifest.json").write_text(json.dumps(assets_manifest, indent=2), encoding="utf-8")
     (OUT_DIR / "sprites-manifest.json").write_text(json.dumps(sprites_manifest, separators=(",", ":")), encoding="utf-8")
-    print(f"Extracted {len(sprites_manifest)} MovieClip sprite manifests.")
+    print(f"Extracted {len(sprites_manifest)} MovieClip sprite manifests (+ {len([v for v in solid_shape_sheets.values() if v])} solid vector shapes).")
 
     # 3. Extract all DefineSound tags
     sfx_manifest = {}
@@ -1311,14 +1541,15 @@ def main():
         return None
 
     for cid, payload in sorted(tags87_by_cid.items()):
-        sym = sym_map.get(cid, f"music_{cid}")
+        syms = sym_aliases_by_cid.get(cid, [f"music_{cid}"])
+        sym = syms[0]
         if sym.startswith("sample.") or payload.startswith(b"<LEVELDA"):
             continue
         fmt = detect_music_format(payload)
         if not fmt:
             continue
-        short = sym.rsplit(".", 1)[-1] if "." in sym else sym
-        clean = re.sub(r"[^A-Za-z0-9._-]", "_", short)
+        short0 = sym.rsplit(".", 1)[-1] if "." in sym else sym
+        clean = re.sub(r"[^A-Za-z0-9._-]", "_", short0)
         fname = f"{clean}.{fmt}"
         idx = 2
         while fname in used_music_names:
@@ -1326,12 +1557,16 @@ def main():
             idx += 1
         used_music_names.add(fname)
         (MUSIC_DIR / fname).write_bytes(payload)
-        music_manifest[short] = {
-            "url": f"/assets/extracted/music/{fname}",
-            "format": fmt,
-            "symbol": sym,
-            "bytes": len(payload),
-        }
+        for s in syms:
+            if s.startswith("sample."):
+                continue
+            short = s.rsplit(".", 1)[-1] if "." in s else s
+            music_manifest[short] = {
+                "url": f"/assets/extracted/music/{fname}",
+                "format": fmt,
+                "symbol": s,
+                "bytes": len(payload),
+            }
         music_count += 1
 
     (OUT_DIR / "music-manifest.json").write_text(json.dumps(music_manifest, indent=2), encoding="utf-8")

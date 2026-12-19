@@ -77,3 +77,41 @@ Target state machine matching `SuperMarioBrosCrossover.as` & `ScreenManager.as`:
 5. `char_select`: Authentic `CharacterSelect` (`9-1a` stage backdrop, 2×6 portrait grid with `*Icon` + `PortraitSelector`, Map Skin & Random slots, character preview sprite walking in center).
 6. `pre_level` / `time_up` / `game_over`: `InformativeBlackScreen` (`WORLD 1-1`, hero sprite `× 05`, `TIME UP`, `GAME OVER` with `CONTINUE` / `END`).
 7. `playing` + in-game `PauseMenu` (`Resume Game`, `Options`, `Change Character`, `Restart Level`, `Quit Game`).
+
+---
+
+## 4. Critical Runtime, Atlas Bleed & Multi-Symbol SWF Fixes (Verified)
+
+### 4.1 Title Demo Leak into Active Gameplay (`src/components/GameCanvas.tsx`, `src/engine/renderer.ts`)
+- **Symptom**: Launching World `1-1` showed the 9 `TitleLevel` attract-mode guest heroes (Mega Man hovering in the sky, Bass, Samus, Sophia, Bill frozen in place) and prevented Mario from taking enemy damage (`invulnTimer = 999`).
+- **Root Cause**:
+  1. `App.tsx` maps `route === 'pre_level'` to `canvasMode = 'title'`. `GameCanvas.tsx`'s level-build effect checked `modeRef.current === 'title' && level.id === '1-1'` (without excluding `pre_level` or including title-demo state in its dependency array), so it built `TitleDemoGameState` instead of the real run and later mutated `st.mode = 'playing'` without rebuilding.
+  2. The 60Hz loop also fell through to `createTitleDemoRuntime(st, ...)` whenever `st.mode === 'title'`, mutating real level state during `pre_level`.
+- **Fix**: Introduced a single `wantTitleDemo` guard excluding `BLACK_ONLY_ROUTES` (`boot_logo`, `disclaimer`, `pre_level`, `time_up`, `game_over`, `credits`) and character-select/skin routes; included `wantTitleDemo` in the build effect dependency array; cleared `titleDemoRuntimeRef` and `st.attractHeroes` whenever `!wantTitleDemo`; guarded the frame-loop title demo step behind `!BLACK_ONLY_ROUTES.has(activeRoute) && level?.id === '1-1'`; and guarded `state.attractHeroes` rendering in `renderer.ts` strictly to `state.mode === 'title'`.
+
+### 4.2 Purple `#6F3198` Corners & Font Halos (`src/engine/as3Menus.ts`, `src/engine/bitmapUi.ts`, `src/engine/bitmapFont.ts`)
+- **Symptom**: Translucent purple bars extended from all 4 corners/edges of the `disclaimer` `MessageBoxBackground`, and purple halos surrounded every bitmap font character.
+- **Root Cause**: In `bmd_Interface000.png`..`016.png`, every `MessageBoxBackground` 9-slice piece and `FontChar*` glyph is surrounded by a 1px `#6F3198` (`rgb(111, 49, 152)`, `Palette.COLOR_FRAME`) grid divider. On `BLACK_ONLY_ROUTES` (like `disclaimer`), `renderAs3ScreenOrMenu` ran without `renderGame` having set `imageSmoothingEnabled = false`, causing bilinear filtering and sub-pixel scale animations to sample adjacent `#6F3198` divider pixels.
+- **Fix**:
+  1. Set `ctx2d.imageSmoothingEnabled = false` at the top of `renderAs3ScreenOrMenu`, `drawMessageBox9Slice`, and `drawBitmapTextLayout`.
+  2. Stripped `#6F3198` (`rgb(111, 49, 152)`) grid divider pixels in `bitmapFont.ts` (`getFontSheet`).
+  3. Isolated each `MessageBoxBackground` 9-slice rect into its own cached offscreen canvas (`sliceCanvasCache`) in `bitmapUi.ts` so fractional grow/shrink scales can never bleed adjacent atlas pixels.
+
+### 4.3 Multi-Symbol `SymbolClass` (Tag 76) Overwrites in `scripts/extract_smbc_assets.py`
+- **Symptom**: World `1-1` SMB SNES (`mapSkin=1`) rendered without parallax sky/clouds/hills (`bg_001_01_01_00..02` missing), and 243 of 529 `backgroundMetadata.json` keys were absent from `assets-manifest.json`.
+- **Root Cause**: Flash deduplicates identical embedded bitmaps, sprites, and binaries by assigning multiple `SymbolClass` (Tag 76) names to the same `cid`. `parse_swf_sections` stored `sym_map[cid] = name` as a single string, silently overwriting earlier aliases.
+- **Fix**: Added `parse_swf_symbol_aliases(swf)` returning `cid -> list[str]` and iterated every symbol alias during image, background, `BmdInfo`, `MovieClip`, and music extraction.
+- **Verified Extraction Delta**:
+  - `backgrounds`: `289` -> `535` (`0` of `529` `backgroundMetadata.json` keys missing, including `bg_001_01_01_00..02`)
+  - `bmd`: `267` -> `268` (`BmdInfo_Enemy011` restored)
+  - `sprites-manifest.json` clips: `189` -> `212` (`SimpleGround`, `Ground`, `MessageBoxBackground`, `TopScreenText`, `LevelExit`, `FlyingCoin`, `VineSegment`, `PullyRope`, `BrickPiece`, etc. restored)
+  - `music`: `436` -> `441` (all 5 shared-CID aliases restored)
+  - `HammerBro` frames verified to have `0` `skinMask*` layers in `sprites-manifest.json`.
+
+### 4.4 Additional Parity Fixes & Verification
+- **Rising `CastleFlag` (`src/engine/renderer.ts`)**: Showed the rising `state.castleFlag` during `goalState.phase === 'celebrating' || 'done'` in addition to `level_clear`/`victory`.
+- **`GridMenuBox` Cell Preview Z-Order (`src/engine/bitmapUi.ts`)**: Drawn `staticBorder` before `drawGridCellPreview` so all 16 character/map skin sprites remain visible inside skin selection grids.
+- **Regression Tests (`src/__tests__/waveParityVerification.test.ts`)**: Fixed `sprites-manifest.json` path (was `sprites.json`), verified `bg_001_01_01_00..02` + `Enemy011` + `resolveAreaVisualLayers` for `mapSkin=1, 1-1`, and verified `renderAs3ScreenOrMenu` sets `imageSmoothingEnabled = false` on `disclaimer`.
+- **Automated Verification**: `npm run extract && npm run extract:check` passed; `npm run test -- --run` passed (`16/16` files, `503/503` tests); `npm run build` passed.
+- **Playwright Visual Verification**: Inspected PNG screenshots of `disclaimer` (zero purple corners or letter halos), `title_demo`, `start_menu`, `new_game`, `char_select`, Mario skin select grid (all 16 skins visible), World `1-1` NES (zero stray heroes, Mario dies properly on Goomba collision), World `1-1` SNES pre-level (`WORLD 1-1`, `Mario × 3`), and World `1-1` SNES active play (authentic parallax sky, smiling clouds, hills, bushes, grass ground, `?` block, zero stray heroes).
+
