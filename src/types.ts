@@ -492,6 +492,8 @@ export interface HeroEntity {
   attackCooldown: number;
   attackStep: number;
   shootAnimTimer: number;
+  /** MegaManBase.shootStart(stopWalking=true): 200ms movement lock while grounded. */
+  stopWhileShootingTimer?: number;
   chargeTimer: number;
   /** Dedicated Mega Man/Bass Magma Bazooka charge hold (source chargeTmr). */
   magmaBazookaChargeTimer?: number;
@@ -501,6 +503,8 @@ export interface HeroEntity {
   slideEndX?: number;
   slideDirection?: -1 | 1;
   slideCeilingExtended?: boolean;
+  /** MegaManBase.stopSlide: opposite input under a ceiling ends the slide when clear. */
+  slideStopPending?: boolean;
   /** MegaManBase.slide(): one Charge Kick attempt per slide, if equipped and funded. */
   chargeKickSlideStarted?: boolean;
   chargeKickActive?: boolean;

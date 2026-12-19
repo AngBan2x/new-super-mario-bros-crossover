@@ -1184,6 +1184,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
       handlePlayerCombat(state, emptyInput(), emptyInput({ attack: true }), 1 / 60);
       const shot = state.projectiles.find(projectile => projectile.kind === 'pharaoh_shot' && projectile.pharaohChargeLevel === 1);
       expect(shot).toMatchObject({ damage: 2, vx: 450, visible: true });
+      expect(state.player.stopWhileShootingTimer).toBe(0.2);
       expect(state.player.megaManWeaponEnergy.pharaohShot).toBe(8);
     });
 
@@ -1318,6 +1319,51 @@ describe('SWF hRect hitboxes & collision physics', () => {
     });
   });
 
+  describe('Mega Man/Bass source shooting movement guards', () => {
+    it('blocks grounded movement and slide initiation during stopWhileShooting attacks', () => {
+      const state = createTestState('megaman');
+      state.player.subWeapon = 'metal_blade';
+      state.player.megaManWeaponEnergy.metalBlade = 20;
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      expect(state.player.stopWhileShootingTimer).toBe(0.2);
+
+      updatePlayerPhysics(state, emptyInput({ left: true, down: true, jump: true }), emptyInput(), 0.05, NOOP_CALLBACKS);
+      expect(state.player.vx).toBe(0);
+      expect(state.player.slideEndX).toBeUndefined();
+      expect(state.player.stopWhileShootingTimer).toBeCloseTo(0.15, 6);
+
+      for (let frame = 0; frame < 4; frame++) {
+        updatePlayerPhysics(state, emptyInput({ left: true }), emptyInput(), 0.05, NOOP_CALLBACKS);
+      }
+      expect(state.player.stopWhileShootingTimer).toBeCloseTo(0, 6);
+      expect(state.player.vx).toBeLessThan(0);
+    });
+
+    it('does not apply the grounded movement lock to source stopWalking=false weapons', () => {
+      const state = createTestState('megaman');
+      state.player.subWeapon = 'magma_bazooka';
+      state.player.megaManWeaponEnergy.magmaBazooka = 20;
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      expect(state.player.stopWhileShootingTimer).toBeUndefined();
+    });
+
+    it('locks Bass grounded movement only while rapid-fire remains held', () => {
+      const state = createTestState('bass');
+      state.player.subWeapon = 'none';
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      updatePlayerPhysics(state, emptyInput({ attack: true, left: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      expect(state.player.vx).toBe(0);
+
+      updatePlayerPhysics(state, emptyInput({ left: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      expect(state.player.vx).toBeLessThan(0);
+
+      state.player.attackButtonsSwapped = true;
+      state.player.vx = 0;
+      updatePlayerPhysics(state, emptyInput({ special: true, left: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      expect(state.player.vx).toBe(0);
+    });
+  });
+
   describe('Mega Man/Bass source slide travel', () => {
     it.each(['megaman', 'bass'] as const)('%s travels exactly 125px at 300px/s, including in water', character => {
       const state = createTestState(character);
@@ -1379,6 +1425,37 @@ describe('SWF hRect hitboxes & collision physics', () => {
       expect(player.slideTimer).toBe(0);
       expect(player.vx).toBe(0);
     });
+  });
+
+  it('cancels a slide on opposite input when there is no overhead obstruction', () => {
+    const state = createTestState('megaman');
+    state.player.x = 200;
+    updatePlayerPhysics(state, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(state.player.slideEndX).toBeDefined();
+
+    updatePlayerPhysics(state, emptyInput({ left: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(state.player.slideEndX).toBeUndefined();
+    expect(state.player.slideDirection).toBeUndefined();
+    expect(state.player.slideTimer).toBe(0);
+    expect(state.player.vx).toBe(0);
+  });
+
+  it('reverses a slide under a low ceiling and stops when the ceiling clears', () => {
+    const state = createTestState('megaman');
+    state.player.x = 176;
+    for (let col = 5; col <= 10; col++) state.tiles[12][col] = makeTile('ground');
+    updatePlayerPhysics(state, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    updatePlayerPhysics(state, emptyInput({ left: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(state.player.facing).toBe(-1);
+    expect(state.player.slideDirection).toBe(-1);
+    expect(state.player.slideStopPending).toBe(true);
+
+    for (let col = 5; col <= 10; col++) state.tiles[12][col] = makeTile('empty');
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(state.player.slideEndX).toBeUndefined();
+    expect(state.player.slideStopPending).toBe(false);
+    expect(state.player.vx).toBe(0);
   });
 
   describe('Mega Man/Bass source slide-disabled skins', () => {

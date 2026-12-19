@@ -606,9 +606,13 @@ export function hasMegaManSlideCeiling(state: GameState, player: HeroEntity): bo
   const right = bounds.right;
   const centerX = (left + right) / 2;
   const centerY = (bounds.top + bounds.bottom) / 2;
-  const overlapsSlideBand = (ground: { left: number; top: number; right: number; bottom: number }) =>
-    Math.hypot(centerX - (ground.left + ground.right) / 2, centerY - (ground.top + ground.bottom) / 2) <= 50 &&
-    top <= ground.bottom && bottom > ground.top && left < ground.right && right > ground.left;
+  const overlapsSlideBand = (ground: { left: number; top: number; right: number; bottom: number }) => {
+    const horizontalOverlap = player.facing > 0
+      ? left <= ground.right && right > ground.left
+      : left < ground.right && right >= ground.left;
+    return Math.hypot(centerX - (ground.left + ground.right) / 2, centerY - (ground.top + ground.bottom) / 2) <= 50 &&
+      top <= ground.bottom && bottom > ground.top && horizontalOverlap;
+  };
 
   const firstCol = Math.max(0, Math.floor((left - 50) / TILE_SIZE));
   const lastCol = Math.min(state.cols - 1, Math.floor((right + 50) / TILE_SIZE));
@@ -1755,6 +1759,9 @@ export function updatePlayerPhysics(
   if (p.attackTimer > 0) p.attackTimer = Math.max(0, p.attackTimer - dt);
   if (p.attackCooldown > 0) p.attackCooldown = Math.max(0, p.attackCooldown - dt);
   if (p.shootAnimTimer > 0) p.shootAnimTimer = Math.max(0, p.shootAnimTimer - dt);
+  if ((p.stopWhileShootingTimer ?? 0) > 0) {
+    p.stopWhileShootingTimer = Math.max(0, (p.stopWhileShootingTimer ?? 0) - dt);
+  }
   if (p.sophiaTurnTimer && p.sophiaTurnTimer > 0) p.sophiaTurnTimer = Math.max(0, p.sophiaTurnTimer - dt);
   if (p.slideTimer > 0 && p.slideEndX === undefined) {
     p.slideTimer = Math.max(0, p.slideTimer - dt);
@@ -2000,17 +2007,47 @@ export function updatePlayerPhysics(
     const chargeKickCanEnableSlide =
       (p.subWeapon === 'charge_kick' || p.chargeKickSecondaryEnabled === true) &&
       (p.megaManWeaponEnergy?.chargeKick ?? 0) >= 4;
+    const bassPrimaryAttackHeld = p.attackButtonsSwapped ? input.special : input.attack;
+    const bassRapidFireLock = p.type === 'bass' && p.subWeapon === 'none' && bassPrimaryAttackHeld;
+    const megaManGroundedShotLock = isMegaManOrBass && p.onGround &&
+      ((p.stopWhileShootingTimer ?? 0) > 0 || bassRapidFireLock);
     if (
-      isMegaManOrBass && p.onGround && (!slideDisabledBySkin || chargeKickCanEnableSlide) &&
+      isMegaManOrBass && p.onGround && !megaManGroundedShotLock &&
+      (!slideDisabledBySkin || chargeKickCanEnableSlide) &&
       p.slideTimer <= 0 && p.slideEndX === undefined && !p.superArmCarry &&
       input.down && isJustPressed(input, prevInput, 'jump')
     ) {
       // MegaManBase.slide(): 300px/s over 125px (the water-level distance is identical).
       p.slideDirection = p.facing;
       p.slideCeilingExtended = false;
+      p.slideStopPending = false;
       p.slideEndX = p.x + p.slideDirection * 125;
       p.slideTimer = 125 / 300;
       p.vx = p.slideDirection * 300;
+    }
+
+    let slideCancelledByInput = false;
+    if (p.slideEndX !== undefined && p.slideDirection !== undefined) {
+      const oppositeSlideInput = p.slideDirection > 0
+        ? input.left && !input.right
+        : input.right && !input.left;
+      if (oppositeSlideInput) {
+        const ceilingAboveSlide = p.onGround && hasMegaManSlideCeiling(state, p);
+        if (!ceilingAboveSlide) {
+          p.slideEndX = undefined;
+          p.slideDirection = undefined;
+          p.slideCeilingExtended = false;
+          p.slideStopPending = false;
+          p.slideTimer = 0;
+          p.vx = 0;
+          slideCancelledByInput = true;
+        } else {
+          p.slideDirection = p.slideDirection === 1 ? -1 : 1;
+          p.facing = p.slideDirection;
+          p.vx = p.slideDirection * 300;
+          p.slideStopPending = true;
+        }
+      }
     }
 
     // Horizontal Movement
@@ -2023,7 +2060,10 @@ export function updatePlayerPhysics(
         ? 0
         : moveDir * maxSpd * waterFactor;
 
-    if (p.type === 'sophia' && p.slideTimer <= 0) {
+    if (megaManGroundedShotLock || slideCancelledByInput) {
+      // MegaManBase.movePlayer() returns while grounded and stopWhileShooting is active.
+      p.vx = 0;
+    } else if (p.type === 'sophia' && p.slideTimer <= 0) {
       if (p.sophiaWallTransitionActive) {
         // Original Sophia.movePlayer() returns while cState == ST_WALL_TRANS.
         p.vx = 0;
@@ -2377,12 +2417,13 @@ export function updatePlayerPhysics(
 
     // Move & Collide X
     if (
-      p.slideEndX !== undefined && p.slideTimer <= 0 &&
+      p.slideEndX !== undefined && p.slideTimer <= 0 && p.onGround &&
       !hasMegaManSlideCeiling(state, p)
     ) {
       p.slideEndX = undefined;
       p.slideDirection = undefined;
       p.slideCeilingExtended = false;
+      p.slideStopPending = false;
       p.vx = 0;
     }
     if (p.slideEndX !== undefined && p.slideDirection !== undefined) {
@@ -2471,11 +2512,12 @@ export function updatePlayerPhysics(
         : p.x <= p.slideEndX;
       const ceilingAboveSlide = hasMegaManSlideCeiling(state, p);
       if (reachedSlideEnd && ceilingAboveSlide) p.slideCeilingExtended = true;
-      if ((reachedSlideEnd || p.vx === 0) && !ceilingAboveSlide) {
+      if ((reachedSlideEnd || p.vx === 0 || p.slideStopPending) && !ceilingAboveSlide) {
         if (reachedSlideEnd && !p.slideCeilingExtended) p.x = p.slideEndX;
         p.slideEndX = undefined;
         p.slideDirection = undefined;
         p.slideCeilingExtended = false;
+        p.slideStopPending = false;
         p.slideTimer = 0;
         p.vx = 0;
       } else {
@@ -3012,6 +3054,11 @@ export function updatePlayerPhysics(
       p.jumpsRemaining = Math.max(0, p.maxJumps - 1);
       p.coyoteTimer = 0;
     }
+
+    if (
+      (p.type === 'megaman' || p.type === 'bass') && !wasGrounded &&
+      (p.onGround || p.onPlatform) && (p.stopWhileShootingTimer ?? 0) > 0
+    ) p.vx = 0;
 
     if (p.type === 'bill' && (p.onGround || p.onPlatform)) p.billJumped = false;
 

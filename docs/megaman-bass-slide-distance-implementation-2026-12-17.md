@@ -43,9 +43,9 @@ Added to `src/__tests__/physicsCollision.test.ts`:
 
 ## Remaining parity gaps
 
-- Original `ceilingAboveSlide` is now modeled for solid map tiles and moving platforms using the source 50px proximity and overhead band. The slide remains active past `slideEndX`, and the extended movement is not snapped back when clearance returns. A continuous low-ceiling regression test covers this path; wall/edge and direction-reversal details still need Flash comparison.
+- Original `ceilingAboveSlide` is modeled for solid map tiles and moving platforms using the source 50px proximity and overhead band. The slide remains active past `slideEndX`, and extended movement is not snapped back when clearance returns. Opposite directional input now cancels a slide immediately without a ceiling, or reverses it under a ceiling and defers the stop until clearance returns. Airborne slide state is preserved until landing or a side collision.
 - Skin restrictions are enforced for the source IDs represented by the port metadata and known Bass Quick Man IDs. Additional legacy/uncurated skin mappings still need verification.
-- The original `slide()` also rejects carrying-item and certain shooting states; this slice blocks Super Arm carry but does not yet mirror every source shooting-state guard.
+- The original `slide()` rejects carrying-item and `shoot && stopWhileShooting` states. The port now blocks slide initiation during the source 200ms stop-while-shooting window for Mega Man/Bass attacks whose `shootStart()` uses `stopWalking=true`; Bass Buster instead locks grounded movement only while its remapped primary attack remains held.
 - Exact slide pose, hitbox transitions, dash-jump behavior, live Charge Kick graphic attachment and manual Flash comparison remain pending.
 - No release or production deployment is authorized; the user's personal acceptance remains required.
 
@@ -61,3 +61,28 @@ Added to `src/__tests__/physicsCollision.test.ts`:
 - `bun run lint`: passed (`tsc --noEmit`).
 - `bun run build`: passed; existing Vite chunk-size warning remains (main JS 620.72 kB minified).
 - This does not close shooting-state guards, input-driven slide reversal/`stopSlide`, complete pose/hitbox parity, or manual Flash acceptance.
+
+
+## Shooting guards and slide-direction follow-up — 2026-12-18
+
+- Source `MegaManBase` defines `SHOOT_TMR_DUR = 200` and calls `shootStart(weapon, true)` for Metal Blade, Pharaoh Shot, Hard Knuckle, Screw Crusher, Super Arm throws, and Bass Buster rapid-fire. The port now carries a separate 200ms `stopWhileShootingTimer`; it does not reuse `shootAnimTimer` because visual shoot poses and movement locks are separate contracts.
+- Grounded Mega Man/Bass movement and new slide initiation are blocked while that timer is active. Airborne movement remains available; landing during the active window zeros horizontal velocity, matching `landOnGround()`.
+- Bass Buster movement lock follows the primary attack button while held and respects `attackButtonsSwapped`, then releases immediately with the button. Source `stopWalking=false` weapons such as Magma Bazooka do not receive the lock.
+- `slide()` rejects the grounded stop-while-shooting state as well as Super Arm carry. Existing source skin restrictions remain in effect.
+- Opposite directional input now follows the source `stopSlide` behavior: without overhead clearance obstruction it cancels the slide and stops horizontal velocity; with a low ceiling it reverses facing/direction and defers the stop until the ceiling clears. The source directional edge inequalities are represented according to facing.
+- The slide state is retained while airborne; endpoint completion is resolved on ground contact, while a horizontal wall collision can still terminate it. This follows the original airborne `ST_SLIDE` branch, which keeps the slide state and applies its special vertical ground-displacement checks.
+- Regression coverage adds grounded stop-lock and unlock timing, a `stopWalking=false` Magma Bazooka case, Bass rapid-fire with swapped controls, Pharaoh release lock, free-space slide cancellation, and low-ceiling reversal/clearance.
+- Focused source movement/Pharaoh tests: **21/21 passed**.
+- Full Vitest suite: **809/809 passed** across 32 files.
+- `bun run lint`: passed (`tsc --noEmit`).
+- `bun run build`: passed; existing Vite large-chunk warning remains (main JS 621.86 kB minified).
+- Playwright E2E (`bun run test:e2e -- --grep-invert audio`): **5/5 passed**. The settings test helper now waits for the title prompt specifically (the earlier boot-logo prompt advances only to the disclaimer) and handles the settings submenu being restored after a reload.
+- `git diff --check`: passed. The working tree is prepared for an atomic commit; CI will be checked after push.
+
+## Remaining Charge Kick work
+
+- Exact `setHitPoints()`/`hRect` dimensions during slide, including source dash-jump state and wall/ceiling collision transitions.
+- `canDashJump`/dash-jump animation and the full `stopUpdate` path for airborne Hard Knuckle.
+- `MegaManSimpleGraphics.TYPE_CHARGE_KICK` attachment, source frame cadence and cleanup behavior.
+- Verify uncurated legacy skin source IDs and source-visible ground filtering.
+- Manual Flash comparison and user acceptance remain deferred until all implementation work is ready, as requested. No release or deployment is authorized.

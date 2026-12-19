@@ -1,8 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
 
 async function openGameUi(page: Page): Promise<void> {
+  const optionsButton = page.getByRole('button', { name: 'Options' });
+  // A full reload can restore the last settings submenu instead of the boot prompt.
+  const generalOptions = page.getByRole('heading', { name: 'GENERAL OPTIONS' });
+  if (await generalOptions.isVisible().catch(() => false)) {
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(optionsButton).toBeVisible();
+    return;
+  }
+  if (await optionsButton.isVisible().catch(() => false)) return;
+  // Wait for the title screen specifically; the earlier boot-logo prompt only advances to the disclaimer.
   await page.getByText(/Click screen or press any key to begin/i).click();
-  await expect(page.getByRole('button', { name: 'Options' })).toBeVisible();
+  await expect(optionsButton).toBeVisible();
 }
 
 test('Mega Man and Bass Classic Mode weapon preferences cycle and persist across reloads', async ({ page }) => {

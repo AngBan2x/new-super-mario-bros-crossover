@@ -106,6 +106,7 @@ function launchPharaohBalloon(
   balloon.height = 32;
   balloon.properties = [];
   player.shootAnimTimer = 0.22;
+  if (player.type === 'megaman' || player.type === 'bass') player.stopWhileShootingTimer = 0.2;
   return true;
 }
 
@@ -287,6 +288,9 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
   const p = state.player;
   const dir = p.facing;
   const weapon = weaponOverride ?? p.subWeapon;
+  const startMegaManStopWhileShooting = () => {
+    if (p.type === 'megaman' || p.type === 'bass') p.stopWhileShootingTimer = 0.2;
+  };
   const cx = p.x + dir * 14;
   const cy = p.y - p.height * 0.58;
 
@@ -459,6 +463,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
     }
     case 'metal_blade': {
       if (!spendAmmo(2, 'metal_blade')) return;
+      startMegaManStopWhileShooting();
       soundManager.playSound('megaBuster');
       const ax = p.aimX || dir;
       const ay = p.aimY;
@@ -497,6 +502,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
       const canCreateInitialShot = megaManProjectileCount < 1;
       if (canCreateInitialShot) {
         if (!spendAmmo(4, 'pharaoh_shot')) return;
+        startMegaManStopWhileShooting();
         state.projectiles.push({
           id: nextUid('prj'), owner: 'player', kind: 'pharaoh_shot',
           attackId: 'megaman_pharaoh_shot',
@@ -532,6 +538,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
       const energyCost = weapon === 'hard_knuckle' ? 8
         : weapon === 'flame_blast' ? 4 : 2;
       if (!spendAmmo(energyCost, weapon)) return;
+      if (weapon === 'hard_knuckle' || weapon === 'screw_crusher') startMegaManStopWhileShooting();
       if (weapon === 'screw_crusher') soundManager.playSound('screwCrusher');
       else soundManager.playSound('chargeShot');
       state.projectiles.push({
@@ -975,6 +982,7 @@ export function handlePlayerCombat(
     });
     p.superArmCarry = undefined;
     p.shootAnimTimer = 0.24;
+    p.stopWhileShootingTimer = 0.2;
     p.attackCooldown = 0.22;
     return;
   }
