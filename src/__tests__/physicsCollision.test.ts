@@ -1574,6 +1574,25 @@ describe('SWF hRect hitboxes & collision physics', () => {
   });
 
   describe('source Mega Man/Bass slide hRects', () => {
+    it.each([
+      ['megaman', 16], ['megaman', 17], ['megaman', 25], ['megaman', 26],
+      ['bass', 7], ['bass', 8],
+    ] as const)('%s source skin %i disables the ordinary slide but allows Charge Kick override', (character, skinNum) => {
+      const ordinary = createTestState(character);
+      ordinary.player.skinNum = skinNum;
+      updatePlayerPhysics(ordinary, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      expect(ordinary.player.slideEndX).toBeUndefined();
+      expect(ordinary.player.vy).toBeLessThan(0);
+
+      const chargeKick = createTestState(character);
+      chargeKick.player.skinNum = skinNum;
+      chargeKick.player.subWeapon = 'charge_kick';
+      chargeKick.player.megaManWeaponEnergy.chargeKick = 4;
+      updatePlayerPhysics(chargeKick, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      expect(chargeKick.player.slideEndX).toBeDefined();
+      expect(chargeKick.player.vx).toBe(300);
+    });
+
     it('uses the 27x30 slide-frame hRect for Mega Man skins without dash jump', () => {
       const state = createTestState('megaman');
       state.player.x = 160;
