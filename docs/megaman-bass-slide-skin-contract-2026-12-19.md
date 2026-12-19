@@ -28,7 +28,7 @@ For each case, Down+Jump without Charge Kick does not start a slide; with Charge
 
 ## Verification
 
-Targeted physics collision suite: 392/392 passed. Full Vitest suite: 851/851 across 32 files; `npm run lint` (TypeScript), production build and `git diff --check` passed. Vite reports the existing 625.77 kB main JavaScript chunk above its 500 kB advisory threshold; this block does not change bundling strategy. The local full Playwright run did not complete: the first audio test failed after 31.1s and the next audio timing test continued for 2.9 minutes; I stopped the run rather than treating the unfinished suite as a pass. The failure is outside this skin-test block, but browser verification remains unconfirmed locally. CI is pending for this block. Manual comparison against Flash remains part of final acceptance.
+Targeted physics collision suite: 392/392 passed. Full Vitest suite: 851/851 across 32 files; `npm run lint` (TypeScript), production build and `git diff --check` passed. Vite reports the existing 625.77 kB main JavaScript chunk above its 500 kB advisory threshold; this block does not change bundling strategy. The local full Playwright run did not complete: the first audio test failed after 31.1s and the next audio timing test continued for 2.9 minutes; I stopped the run rather than treating the unfinished suite as a pass. The failure is outside this skin-test block, but browser verification remains unconfirmed locally. GitHub Actions run `50527841282` passed all CI steps, including tests, type-check, build and browser smoke tests. Manual comparison against Flash remains part of final acceptance.
 
 ## Limits
 
