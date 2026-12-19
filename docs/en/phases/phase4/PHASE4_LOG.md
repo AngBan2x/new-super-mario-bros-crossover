@@ -26,3 +26,8 @@ Format: symptom, diagnosis, cause, fix, verification, files. Numbered L1, L2, ..
 - **Bump-from-below death:** the code (`Enemy.die`: vx +-100 away from the player, vy -200, `ny -= height`, gravity 1400, no collisions) already matches the original; nothing changed. Pending the user's visual confirmation.
 - **Check:** `tests/timing.ts` (SLOW = 4 frames) and `tests/enemies.ts` case 10 (frame change every ~8 steps at 60 Hz).
 - **Files:** `core/animTiming.ts`, `graphics/marioSprite.ts`.
+
+## L4. Flickering podoboo, too-fast fire bar balls, piranha on pipe exit (2026-12-19)
+- **Symptoms (user videos):** podoboos flicker through the whole jump; fire bar balls animate wrongly and too fast; leaving a pipe that has a piranha, the plant rises and hurts Mario.
+- **Causes:** (1) `LavaFireBall.checkFrame` returns to `start` after `end`, so the 4th frame is never shown; I cycled 4. (2) Same for `FireBarChild` (`end` repeats frame 3 and resets: 4-frame cycle) and I used the FAST timer; now SLOW (not verified against the original, tune if still off). (3) On an area change the new world had `playerX/Y = 0` until the next step, so the plant saw Mario far away and rose; the player position is now set after `stepTransfer`.
+- **Files:** `graphics/actorsView.ts`, `core/game.ts`, `tests/hazards.ts` (case 9).

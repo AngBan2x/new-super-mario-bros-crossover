@@ -26,3 +26,8 @@ Formato: sintoma, diagnostico, causa, solucion, verificacion, archivos. Se numer
 - **Muerte al golpear desde abajo:** el codigo (`Enemy.die`: vx +-100 alejandose del jugador, vy -200, `ny -= height`, gravedad 1400, sin colisiones) ya coincide con el original; no se cambio nada. Pendiente de confirmacion visual del usuario.
 - **Verificacion:** `tests/timing.ts` (SLOW = 4 frames) y `tests/enemies.ts` caso 10 (cambio de frame cada ~8 pasos a 60 Hz).
 - **Archivos:** `core/animTiming.ts`, `graphics/marioSprite.ts`.
+
+## L4. Podoboo parpadeante, bolas de barra muy rapidas, piranha al salir de tuberia (2026-12-19)
+- **Sintomas (videos del usuario):** los podoboos parpadean todo el salto; las bolas de las barras de fuego se animan mal y muy rapido; al salir de una tuberia con piranha, esta sube y daña a Mario.
+- **Causas:** (1) `LavaFireBall.checkFrame` vuelve a `start` al pasar `end`, asi que el 4º frame nunca se muestra; yo ciclaba 4. (2) Igual en `FireBarChild` (`end` repite el frame 3 y se reinicia: ciclo de 4) y yo usaba el timer FAST; ahora SLOW (no verificado contra el original, ajustar si sigue mal). (3) Al cambiar de area el mundo nuevo tenia `playerX/Y = 0` hasta el paso siguiente, y la piranha veia a Mario lejos y subia; ahora la posicion del jugador se fija despues de `stepTransfer`.
+- **Archivos:** `graphics/actorsView.ts`, `core/game.ts`, `tests/hazards.ts` (caso 9).

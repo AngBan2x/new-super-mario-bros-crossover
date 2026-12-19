@@ -99,15 +99,15 @@ export class ActorsView {
     };
   }
 
-  /** Fire bar: the fire balls (FireBarChildMc, 5 frames at the FAST timer) rotated with the bar around the pivot. */
+  /** Fire bar: the fire balls (FireBarChildMc: checkFrame jumps back to `start` on reaching `end`, so only the first 4 frames show; SLOW timer) rotated with the bar around the pivot. */
   private fireBar(b: FireBar): View {
-    const frames = 5;
+    const frames = 4;
     const sps = Array.from({ length: frames }, (_, i) => this.atlas.sprite('FireBarChildMc', i));
     const imgs = Array.from({ length: b.count }, () => sps.map((sp) => (sp ? this.scene.add.image(0, 0, sp.tex, sp.frame).setVisible(false).setDepth(DEPTH.enemy) : null)));
     let shown = -1;
     return {
       show: () => {
-        const f = Math.floor(b.age / (timerPeriod(DEL.FAST) / 1000)) % frames;
+        const f = Math.floor(b.age / (timerPeriod(DEL.SLOW) / 1000)) % frames;
         const sp = sps[f]; if (!sp) return;
         for (let i = 0; i < imgs.length; i++) {
           const p = b.ballAt(i);
@@ -122,15 +122,15 @@ export class ActorsView {
     };
   }
 
-  /** Podoboo (LavaFireBallMc, 4 frames at the SLOW timer), mirrored vertically while it falls. */
+  /** Podoboo (LavaFireBallMc: the frame after `end` is never shown, so the cycle is the first 3 frames; SLOW timer), mirrored vertically while it falls. */
   private podoboo(): View {
-    const sps = Array.from({ length: 4 }, (_, i) => this.atlas.sprite('LavaFireBallMc', i));
+    const sps = Array.from({ length: 3 }, (_, i) => this.atlas.sprite('LavaFireBallMc', i));
     const imgs = sps.map((s) => (s ? this.scene.add.image(0, 0, s.tex, s.frame).setOrigin(0).setVisible(false).setDepth(DEPTH.enemy) : null));
     let shown = -1;
     return {
       show: (act) => {
         const p = act as Podoboo;
-        const f = Math.floor(p.age / (timerPeriod(DEL.SLOW) / 1000)) % 4;
+        const f = Math.floor(p.age / (timerPeriod(DEL.SLOW) / 1000)) % 3;
         if (f !== shown) { imgs[shown]?.setVisible(false); shown = f; }
         const im = imgs[f], sp = sps[f]; if (!im || !sp) return;
         im.setVisible(true).setFlipY(p.flipped).setPosition(Math.round(p.x + sp.offX), Math.round(p.y + (p.flipped ? -sp.offY - sp.h : sp.offY)));

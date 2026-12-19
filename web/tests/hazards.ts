@@ -94,4 +94,11 @@ const first = <T>(g: Game, c: new (...a: never[]) => T): T => g.world.actors.fin
   let back = false; for (let i = 0; i < 2 / SIM_DT; i++) { g.step(SIM_DT, idle); if (p.y === rest) back = true; }
   ok(back, 'goes back to its resting place below the stage');
 }
+// 9. A Piranha does not rise on top of Mario right after he comes out of a pipe into a new area (his position must be known)
+{
+  const g = new Game(mkArea([[8, 6, 'enemyPiranhaGreen']]));
+  const p = first(g, Piranha); g.mario.reset(8 * TILE + 16, 7 * TILE);
+  g.step(SIM_DT, idle); g.step(SIM_DT, idle);
+  ok(p.box.bot === 7 * TILE + 46, 'with Mario at its pipe the plant stays hidden from the very first step');
+}
 done();
