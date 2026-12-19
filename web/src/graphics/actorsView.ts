@@ -80,6 +80,7 @@ export class ActorsView {
   /** An enemy: frame from the enemy, mirrored by its direction; a dead one is mirrored about its origin (scaleY = -1). */
   private enemy(e: Enemy): View {
     const n = this.atlas.frameCount(e.clip);
+    if (n === 0) console.warn(`Atlas has no clip '${e.clip}': regenerate atlas.json (python3 tools/extract_atlas.py <exe> web/public/assets/atlas.json)`);
     const sps = Array.from({ length: n }, (_, i) => this.atlas.sprite(e.clip, i));
     const imgs = sps.map((s) => (s ? this.scene.add.image(0, 0, s.tex, s.frame).setOrigin(0).setVisible(false).setDepth(e.behindGround ? DEPTH.behindGround : DEPTH.enemy) : null));
     let shown = -1;
