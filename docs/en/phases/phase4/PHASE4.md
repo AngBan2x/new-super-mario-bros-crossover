@@ -35,7 +35,7 @@ Order agreed on 2026-12-09 (each leaves the game playable, with tests and a log 
 - [x] **4A. `Enemy` base and Goomba (done 2026-12-10, pending test in Brave).** `core/enemies.ts` (physics, camera activation, enemy-enemy contact, flipped death), stomp/damage/streak scoring in `Game`, fireballs that kill, hit from below, view (`ActorsView`) and `StarBurst`. Tests `tests/enemies.ts`.
 - [x] **4B. Green and red Koopa (done 2026-12-13, pending Brave test)** (shell, kick, point chain, winged versions, red does not walk off ledges). See section 6.
 - [x] **4C. Piranha, Beetle, fire bars and podoboo (done and confirmed 2026-12-19).** See section 7. Requires regenerating `atlas.json` (extractor updated).
-- [x] **4D (done 2026-12-19, awaiting Brave test; see section 8).** **4D. Aquatic and flying:** Cheep (slow, fast, flying with its spawner), Blooper, Lakitu + Spiney.
+- [x] **4D (done and confirmed 2026-12-19; see section 8).** **4D. Aquatic and flying:** Cheep (slow, fast, flying with its spawner), Blooper, Lakitu + Spiney.
 - [ ] **4E. Hammer Bro, cannons and Bill Blaster/Bullet Bill** (3H.2).
 - [ ] **4F. Bowser, his fireballs, bridge and axe** (3E.4).
 - [ ] **4G. Remaining pickups** (3D.3): star (first), poison mushroom, clock, hammer, atom, Hudson bee, wing, Exploding Rabbit.

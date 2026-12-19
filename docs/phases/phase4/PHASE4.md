@@ -35,7 +35,7 @@ Orden acordado el 2026-12-09 (cada una deja el juego jugable, con pruebas y entr
 - [x] **4A. Base `Enemy` y Goomba (hecho 2026-12-10, pendiente de prueba en Brave).** `core/enemies.ts` (fisica, activacion por camara, choque entre enemigos, muerte voltea), pisoton/dano/racha de puntos en `Game`, bolas de fuego que matan, golpe desde abajo, vista (`ActorsView`) y `StarBurst`. Pruebas `tests/enemies.ts`.
 - [x] **4B. Koopa verde y rojo (hecho 2026-12-13, pendiente de prueba en Brave)** (caparazon, patada, cadena de puntos, versiones aladas, el rojo no cae de los bordes). Ver seccion 6.
 - [x] **4C. Piranha, Beetle, barras de fuego y podoboo (hecho y confirmado 2026-12-19).** Ver seccion 7. Requiere regenerar `atlas.json` (extractor actualizado).
-- [x] **4D. Acuaticos y voladores (hecho 2026-12-19, pendiente de prueba en Brave; ver seccion 8):** Cheep (lento, rapido, saltarin con su spawner), Blooper, Lakitu + Spiney.
+- [x] **4D. Acuaticos y voladores (hecho y confirmado 2026-12-19; ver seccion 8):** Cheep (lento, rapido, saltarin con su spawner), Blooper, Lakitu + Spiney.
 - [ ] **4E. Hammer Bro, canones y Bill Blaster/Bullet Bill** (3H.2).
 - [ ] **4F. Bowser, sus bolas de fuego, puente y hacha** (3E.4).
 - [ ] **4G. Pickups restantes** (3D.3): estrella (primero), hongo venenoso, reloj, martillo, atomo, abeja de Hudson, ala, Exploding Rabbit.
