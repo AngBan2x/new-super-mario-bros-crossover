@@ -637,6 +637,14 @@ export function hasMegaManSlideCeiling(state: GameState, player: HeroEntity): bo
       bottom: platform.y + platform.height,
     })) return true;
   }
+  // SpringRed is also a Ground subclass in the original GROUND_STG_DCT;
+  // its live collision rectangle participates in MegaManBase.checkState().
+  for (const spring of state.springs) {
+    if (overlapsSlideBand({
+      left: spring.x, top: spring.y, right: spring.x + spring.width,
+      bottom: spring.y + spring.height,
+    })) return true;
+  }
   return false;
 }
 

@@ -1632,6 +1632,22 @@ describe('SWF hRect hitboxes & collision physics', () => {
       expect(player.vx).toBe(0);
     });
 
+    it('treats a SpringRed ground object as overhead slide obstruction', () => {
+      const state = createTestState('megaman');
+      state.player.x = 176;
+      state.springs.push({
+        id: 'slide-ceiling-spring',
+        x: 160,
+        y: 416,
+        width: 32,
+        height: 32,
+        kind: 'red',
+        compressTimer: 0,
+      });
+
+      expect(hasMegaManSlideCeiling(state, state.player)).toBe(true);
+    });
+
     it('continues past the nominal endpoint until a low ceiling clears', () => {
       const state = createTestState('megaman');
       const player = state.player;
