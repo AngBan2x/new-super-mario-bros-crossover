@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { CHAR_META, SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE, hasMegaManDashJump, resolveSourceSkinNum } from '../data/catalog';
+import { CHAR_META, SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE, hasMegaManDashJump, hasMegaManDoubleJump, resolveSourceSkinNum } from '../data/catalog';
 import { GameState, HeroEntity, PickupEntity, TileData } from '../types';
 import { applyAttackStrengthToSourceDamage } from './combatdamage';
 import { soundManager } from '../utils/audio';
@@ -2007,6 +2007,7 @@ export function updatePlayerPhysics(
     const slideDisabledBySkin = p.type === 'megaman'
       ? [16, 17, 25, 26].includes(sourceSkinNum)
       : p.type === 'bass' && [7, 8].includes(sourceSkinNum);
+    let megaManSlideStartedThisFrame = false;
     const chargeKickCanEnableSlide =
       (p.subWeapon === 'charge_kick' || p.chargeKickSecondaryEnabled === true) &&
       (p.megaManWeaponEnergy?.chargeKick ?? 0) >= 4;
@@ -2026,6 +2027,7 @@ export function updatePlayerPhysics(
       p.slideStopPending = false;
       p.slideEndX = p.x + p.slideDirection * 125;
       p.slideTimer = 125 / 300;
+      megaManSlideStartedThisFrame = true;
       p.vx = p.slideDirection * 300;
     }
 
@@ -2139,13 +2141,29 @@ export function updatePlayerPhysics(
     }
 
     if (!p.goalState && isJustPressed(input, prevInput, 'jump')) {
-      p.jumpBufferTimer = 0.11;
+      p.jumpBufferTimer = megaManSlideStartedThisFrame ? 0 : 0.11;
     } else {
       p.jumpBufferTimer = p.goalState ? 0 : Math.max(0, p.jumpBufferTimer - dt);
     }
 
+    // MegaManBase.pressJmpBtn() can jump out of ST_SLIDE when overhead clearance allows it.
+    const megaManSlideCharacter = p.type === 'megaman' || p.type === 'bass' ? p.type : undefined;
+    const megaManSlideActive = megaManSlideCharacter !== undefined &&
+      p.slideEndX !== undefined && !megaManSlideStartedThisFrame;
+    const megaManSlideGroundJumpAllowed = megaManSlideCharacter !== undefined &&
+      (p.onGround || p.onPlatform) && !hasMegaManSlideCeiling(state, p) &&
+      (megaManSlideCharacter === 'bass' || hasMegaManDashJump(megaManSlideCharacter, p.skinNum) || !input.down);
+    const megaManSlideAirJumpAllowed = megaManSlideCharacter === 'bass' &&
+      !p.onGround && !p.onPlatform && hasMegaManDoubleJump(megaManSlideCharacter, p.skinNum) && p.jumpsRemaining > 0;
+    const canMegaManJumpOutOfSlide = megaManSlideActive &&
+      (megaManSlideGroundJumpAllowed || megaManSlideAirJumpAllowed);
+    if (megaManSlideActive && isJustPressed(input, prevInput, 'jump') && !canMegaManJumpOutOfSlide) {
+      // Flash handles this as a key event, not a buffered jump after the ceiling/down guard clears.
+      p.jumpBufferTimer = 0;
+    }
+
     // Execute Jump / Wall Jump / Swim
-    if (p.jumpBufferTimer > 0 && p.slideTimer <= 0) {
+    if (p.jumpBufferTimer > 0 && (p.slideTimer <= 0 || canMegaManJumpOutOfSlide)) {
       const sophiaSurfaceJump = p.type === 'sophia' &&
         sophiaGeometry?.orientation !== 'floor' && sophiaGeometry?.support !== undefined &&
         sophiaGeometry.support !== 'none';
@@ -2167,6 +2185,36 @@ export function updatePlayerPhysics(
         } else {
           p.jumpBufferTimer = 0;
         }
+      } else if (canMegaManJumpOutOfSlide) {
+        p.jumpBufferTimer = 0;
+        p.coyoteTimer = 0;
+        const canDoubleJumpAfterSlide = megaManSlideCharacter !== undefined &&
+          hasMegaManDoubleJump(megaManSlideCharacter, p.skinNum);
+        const isDashJump = megaManSlideCharacter !== undefined &&
+          hasMegaManDashJump(megaManSlideCharacter, p.skinNum);
+        const jumpedFromGround = p.onGround || p.onPlatform;
+        if (jumpedFromGround) {
+          p.jumpsRemaining = canDoubleJumpAfterSlide
+            ? Math.max(0, p.maxJumps - 1)
+            : 0;
+        } else {
+          p.jumpsRemaining = Math.max(0, p.jumpsRemaining - 1);
+        }
+        p.onGround = false;
+        p.onPlatform = false;
+        p.vy = jumpedFromGround
+          ? p.inWater && !isDashJump ? -560 : -650
+          : p.inWater ? -500 : -565;
+        p.jumpReleased = false;
+        p.jumpRise = false;
+        p.jumpTargetY = undefined;
+        p.jumpMinY = undefined;
+        p.slideEndX = undefined;
+        p.slideDirection = undefined;
+        p.slideCeilingExtended = false;
+        p.slideStopPending = false;
+        p.slideTimer = 0;
+        soundManager.playSound('jump');
       } else if (p.inWater) {
         p.jumpBufferTimer = 0;
         p.vy = -265;

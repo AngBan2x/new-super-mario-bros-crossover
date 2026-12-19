@@ -82,7 +82,7 @@ Added to `src/__tests__/physicsCollision.test.ts`:
 ## Remaining Charge Kick work
 
 - Wall/ceiling collision transitions and source-visible `Ground` filtering beyond the current solid-tile/moving-platform proxy.
-- Actual `canDashJump` input transition (high jump out of slide) and the full `stopUpdate` path for airborne Hard Knuckle.
+- Full `stopUpdate` path for airborne Hard Knuckle, Charge Kick graphic attachment Y-offset, and source-visible `Ground` filtering beyond the current solid-tile/moving-platform proxy.
 - `MegaManSimpleGraphics.TYPE_CHARGE_KICK` attachment, source frame cadence and cleanup behavior.
 - Verify uncurated legacy skin source IDs and source-visible ground filtering.
 - Manual Flash comparison and user acceptance remain deferred until all implementation work is ready, as requested. No release or deployment is authorized.
@@ -100,3 +100,18 @@ Added to `src/__tests__/physicsCollision.test.ts`:
 - `bun run build`: passed; existing Vite large-chunk warning remains (main JS 622.06 kB minified).
 - Playwright E2E (`bun run test:e2e -- --grep-invert audio`): **5/5 passed**.
 - The actual slide-jump input/impulse transition (normal vs high jump, including water), Hard Knuckle's airborne `stopUpdate`, visual attachment Y-offset, and source-visible Ground filtering remain open. Manual Flash comparison remains deferred until the implementation is complete.
+
+
+## Slide-jump input and impulse parity — 2026-12-18
+
+- Source `MegaManBase.pressJmpBtn()` permits jumping out of `ST_SLIDE` only when `ceilingAboveSlide` is false. Bass can jump with Down held; Mega Man skins other than Rokko-Chan must release Down; Rokko-Chan can jump with Down held.
+- The initial Down+Jump press that starts a slide is not reused as a jump. A blocked slide-jump key press is consumed immediately rather than remaining buffered until Down is released or the ceiling clears.
+- Source grounded slide-jump power is 650 px/s. In water, skins without `canDashJump` use the 560 px/s water high-jump value; Rokko-Chan and standard Bass keep the 650 override. Bass retains its source air double-jump (565 px/s, or 500 in water); Mega Man and Quick Man Bass do not receive that air double-jump.
+- Added `hasMegaManDoubleJump()` using source skin mapping. The port now exits the slide state on a valid jump, applies ground-vs-air and water-vs-land source impulses, preserves Bass's remaining air jump where supported, and clears the slide state/pose without losing horizontal momentum.
+- Regression coverage includes initial press suppression, Mega Man Down-release requirement, Bass/Rokko dash-jumps, Quick Man Bass Charge Kick override without air double-jump, Bass air double-jump during slide, water high-jump variants, and ceiling-blocked input consumption.
+- Focused slide-jump tests: **8/8 passed**.
+- Full Vitest suite: **820/820 passed** across 32 files.
+- `bun run lint`: passed (`tsc --noEmit`).
+- `bun run build`: passed; existing Vite large-chunk warning remains (main JS 623.02 kB minified).
+- Playwright E2E (`bun run test:e2e -- --grep-invert audio`): **5/5 passed**.
+- The preceding frame-specific hRect commit's GitHub Actions CI completed successfully. The current slide-jump block remains uncommitted pending its own atomic commit and CI.

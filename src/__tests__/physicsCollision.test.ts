@@ -1364,6 +1364,105 @@ describe('SWF hRect hitboxes & collision physics', () => {
     });
   });
 
+  describe('source Mega Man/Bass slide jump', () => {
+    it('does not treat the initial Down+Jump slide press as a second jump', () => {
+      const state = createTestState('megaman');
+      updatePlayerPhysics(state, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      expect(state.player.slideEndX).toBeDefined();
+      expect(state.player.vy).toBeGreaterThan(-100);
+    });
+
+    it('lets standard Mega Man jump out only after Down is released', () => {
+      const state = createTestState('megaman');
+      updatePlayerPhysics(state, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      updatePlayerPhysics(state, emptyInput({ down: true }), emptyInput({ down: true, jump: true }), 1 / 60, NOOP_CALLBACKS);
+      updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput({ down: true }), 1 / 60, NOOP_CALLBACKS);
+      expect(state.player.slideEndX).toBeUndefined();
+      expect(state.player.vy).toBeLessThan(-600);
+    });
+
+    it('does not buffer a standard Mega Man slide jump while Down remains held', () => {
+      const state = createTestState('megaman');
+      updatePlayerPhysics(state, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      updatePlayerPhysics(state, emptyInput({ down: true }), emptyInput({ down: true, jump: true }), 1 / 60, NOOP_CALLBACKS);
+      updatePlayerPhysics(state, emptyInput({ down: true, jump: true }), emptyInput({ down: true }), 1 / 60, NOOP_CALLBACKS);
+      expect(state.player.slideEndX).toBeDefined();
+      expect(state.player.jumpBufferTimer).toBe(0);
+    });
+
+    it('uses source high-jump and water high-jump impulses for slide exits', () => {
+      const waterMegaMan = createTestState('megaman');
+      waterMegaMan.areaType = 'water';
+      updatePlayerPhysics(waterMegaMan, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      updatePlayerPhysics(waterMegaMan, emptyInput({ down: true }), emptyInput({ down: true, jump: true }), 1 / 60, NOOP_CALLBACKS);
+      updatePlayerPhysics(waterMegaMan, emptyInput({ jump: true }), emptyInput({ down: true }), 1 / 60, NOOP_CALLBACKS);
+      expect(waterMegaMan.player.vy).toBeLessThan(-500);
+      expect(waterMegaMan.player.vy).toBeGreaterThan(-560);
+
+      const waterRokko = createTestState('megaman');
+      waterRokko.player.skinNum = 11;
+      waterRokko.areaType = 'water';
+      updatePlayerPhysics(waterRokko, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      updatePlayerPhysics(waterRokko, emptyInput({ down: true }), emptyInput({ down: true, jump: true }), 1 / 60, NOOP_CALLBACKS);
+      updatePlayerPhysics(waterRokko, emptyInput({ down: true, jump: true }), emptyInput({ down: true }), 1 / 60, NOOP_CALLBACKS);
+      expect(waterRokko.player.vy).toBeLessThan(-600);
+    });
+
+    it('lets Bass dash-jump while Down is held and preserves its air double jump', () => {
+      const state = createTestState('bass');
+      updatePlayerPhysics(state, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      updatePlayerPhysics(state, emptyInput({ down: true }), emptyInput({ down: true, jump: true }), 1 / 60, NOOP_CALLBACKS);
+      updatePlayerPhysics(state, emptyInput({ down: true, jump: true }), emptyInput({ down: true }), 1 / 60, NOOP_CALLBACKS);
+      expect(state.player.slideEndX).toBeUndefined();
+      expect(state.player.vy).toBeLessThan(-600);
+      expect(state.player.jumpsRemaining).toBe(1);
+    });
+
+    it('lets Quick Man Bass jump out of a slide but does not grant an air double jump', () => {
+      const state = createTestState('bass');
+      state.player.skinNum = 7;
+      state.player.subWeapon = 'charge_kick';
+      state.player.megaManWeaponEnergy.chargeKick = 8;
+      updatePlayerPhysics(state, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      updatePlayerPhysics(state, emptyInput({ down: true }), emptyInput({ down: true, jump: true }), 1 / 60, NOOP_CALLBACKS);
+      expect(state.player.slideEndX).toBeDefined();
+      expect(state.player.inWater).toBe(false);
+      updatePlayerPhysics(state, emptyInput({ down: true, jump: true }), emptyInput({ down: true }), 1 / 60, NOOP_CALLBACKS);
+      expect(state.player.slideEndX).toBeUndefined();
+      expect(state.player.vy).toBeLessThan(-600);
+      expect(state.player.jumpsRemaining).toBe(0);
+    });
+
+    it('allows Bass to use its source air double jump while the slide state is airborne', () => {
+      const state = createTestState('bass');
+      updatePlayerPhysics(state, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      updatePlayerPhysics(state, emptyInput({ down: true }), emptyInput({ down: true, jump: true }), 1 / 60, NOOP_CALLBACKS);
+      state.player.onGround = false;
+      state.player.onPlatform = false;
+      state.player.y -= 12;
+      state.player.jumpsRemaining = 1;
+      updatePlayerPhysics(state, emptyInput({ down: true, jump: true }), emptyInput({ down: true }), 1 / 60, NOOP_CALLBACKS);
+      expect(state.player.slideEndX).toBeUndefined();
+      expect(state.player.vy).toBeLessThan(-500);
+      expect(state.player.vy).toBeGreaterThan(-560);
+      expect(state.player.jumpsRemaining).toBe(0);
+    });
+
+    it('does not jump out while a low ceiling blocks clearance or jump later after it clears', () => {
+      const state = createTestState('megaman');
+      for (let col = 5; col <= 10; col++) state.tiles[12][col] = makeTile('ground');
+      updatePlayerPhysics(state, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      updatePlayerPhysics(state, emptyInput({ down: true }), emptyInput({ down: true, jump: true }), 1 / 60, NOOP_CALLBACKS);
+      updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput({ down: true }), 1 / 60, NOOP_CALLBACKS);
+      expect(state.player.slideEndX).toBeDefined();
+      expect(state.player.jumpBufferTimer).toBe(0);
+
+      for (let col = 5; col <= 10; col++) state.tiles[12][col] = makeTile('empty');
+      updatePlayerPhysics(state, emptyInput(), emptyInput({ jump: true }), 1 / 60, NOOP_CALLBACKS);
+      expect(state.player.slideEndX).toBeDefined();
+    });
+  });
+
   describe('source Mega Man/Bass slide hRects', () => {
     it('uses the 27x30 slide-frame hRect for Mega Man skins without dash jump', () => {
       const state = createTestState('megaman');

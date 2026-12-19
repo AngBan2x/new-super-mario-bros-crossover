@@ -464,6 +464,11 @@ export function hasMegaManDashJump(character: 'megaman' | 'bass', skinNum: numbe
   return character === 'megaman' ? sourceSkinNum === 11 : ![7, 8].includes(sourceSkinNum);
 }
 
+/** MegaManBase.doubleJumpSkill: Bass loses it on both Quick Man skins; Mega Man has no air double jump. */
+export function hasMegaManDoubleJump(character: 'megaman' | 'bass', skinNum: number): boolean {
+  return character === 'bass' && ![7, 8].includes(resolveSourceSkinNum(character, skinNum));
+}
+
 export const SUBWEAPON_LABELS: Record<SubWeaponId, string> = {
   none: 'Standard',
   fire_flower: 'Fireballs',
