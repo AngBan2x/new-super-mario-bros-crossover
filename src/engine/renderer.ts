@@ -1243,6 +1243,11 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
     clip = 'MegaManProjectile';
     // Charged Magma Bazooka loops its source frames 13–15 at the same rate.
     label = 13 + Math.floor(pr.age * 30) % 3;
+  } else if (pr.kind === 'hard_knuckle') {
+    clip = 'MegaManProjectile';
+    label = (pr.startupTimer ?? 0) > 0
+      ? 17 + Math.min(4, Math.floor((pr.startupElapsed ?? 0) / 0.032))
+      : 22 + Math.floor(Math.max(0, pr.age - 0.16) * 30) % 2;
   } else if (pr.kind === 'metal_blade') {
     clip = 'MegaManProjectile';
     label = 'metalBladeStart';

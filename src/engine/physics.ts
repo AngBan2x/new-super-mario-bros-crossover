@@ -1767,6 +1767,13 @@ export function updatePlayerPhysics(
   if ((p.stopWhileShootingTimer ?? 0) > 0) {
     p.stopWhileShootingTimer = Math.max(0, (p.stopWhileShootingTimer ?? 0) - dt);
   }
+  if ((p.hardKnuckleStopUpdateTimer ?? 0) > 0) {
+    p.hardKnuckleStopUpdateTimer = Math.max(0, (p.hardKnuckleStopUpdateTimer ?? 0) - dt);
+    if (p.hardKnuckleStopUpdateTimer > 0) {
+      updateMovingPlatforms(state, p, dt);
+      return;
+    }
+  }
   if (p.sophiaTurnTimer && p.sophiaTurnTimer > 0) p.sophiaTurnTimer = Math.max(0, p.sophiaTurnTimer - dt);
   if (p.slideTimer > 0 && p.slideEndX === undefined) {
     p.slideTimer = Math.max(0, p.slideTimer - dt);

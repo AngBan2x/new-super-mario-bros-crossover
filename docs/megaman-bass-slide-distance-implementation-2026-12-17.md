@@ -115,3 +115,19 @@ Added to `src/__tests__/physicsCollision.test.ts`:
 - `bun run build`: passed; existing Vite large-chunk warning remains (main JS 623.02 kB minified).
 - Playwright E2E (`bun run test:e2e -- --grep-invert audio`): **5/5 passed**.
 - The preceding frame-specific hRect commit's GitHub Actions CI completed successfully. The current slide-jump block remains uncommitted pending its own atomic commit and CI.
+
+
+## Airborne Hard Knuckle startup and stopUpdate — 2026-12-18
+
+- Source `MegaManProjectile.hardKnuckle()` starts on frames 18–22 (`hardKnuckleAppearStart`…`hardKnuckleAppearEnd`) at `EXPLOSION_ANIM_TMR_DEL = 32ms`, then activates on frames 23–24. The appearance phase lasts 160ms and uses an offscreen hRect; the active hRect is `[-8, -6, 16, 12]`.
+- Source spawn X offset is 38px. Ground/air Y offsets are 26/34px normally, 19/31px for Mega Man Game Boy and Proto Man skins, and 22/32px for Rokko-Chan. The port resolves original source skin IDs before applying those offsets.
+- During appearance, the projectile cannot hit or move. After activation it accelerates horizontally at 450px/s² up to 350px/s, follows Up/Down at 50px/s, and ignores gravity. Port animation advances through the five appearance frames at 32ms and loops the two active frames at 30fps.
+- Source damage is 800 (port 8 HP) with aggregate piercing strength 10. The source permits one non-default Mega Man projectile at a time; Hard Knuckle now observes that shared limit before spending energy.
+- When fired airborne, source sets `MegaManBase.stopUpdate` until `hardKnuckleActivate()`. The port models that 160ms player update freeze while the 200ms `stopWhileShooting` timer continues independently. Grounded shots retain the 200ms grounded movement lock without the extra freeze.
+- Regression tests cover spawn coordinates/skin offsets, active hitbox and damage, startup delay, acceleration/vertical aim, airborne freeze/resume, and the one-projectile limit.
+- Focused Hard Knuckle tests: **5/5 passed**.
+- Full Vitest suite: **825/825 passed** across 32 files.
+- `bun run lint`: passed (`tsc --noEmit`).
+- `bun run build`: passed; existing Vite large-chunk warning remains (main JS 624.39 kB minified).
+- Playwright E2E: **5/5 passed** with `--timeout=60000 --workers=1`. The default 30s test timeout was insufficient for the settings tests on this remote desktop; rerunning with 60s completed successfully.
+- Remaining Charge Kick work: visual attachment Y-offset, source-visible `Ground` filtering beyond the current tile/platform proxy, and final wall/edge transition details. Manual Flash comparison remains deferred until implementation is complete.

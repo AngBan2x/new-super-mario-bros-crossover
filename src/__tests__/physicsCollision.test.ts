@@ -1364,6 +1364,116 @@ describe('SWF hRect hitboxes & collision physics', () => {
     });
   });
 
+  describe('Mega Man Hard Knuckle source startup', () => {
+    it('uses source spawn offsets, hitbox, damage and airborne stopUpdate window', () => {
+      const state = createTestState('megaman');
+      const player = state.player;
+      player.x = 160;
+      player.y = 448;
+      player.onGround = false;
+      player.subWeapon = 'hard_knuckle';
+      player.megaManWeaponEnergy.hardKnuckle = 16;
+
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      const projectile = state.projectiles.find(pr => pr.kind === 'hard_knuckle')!;
+      expect(projectile).toMatchObject({
+        x: 198, y: 414, vx: 0, vy: 0, width: 16, height: 12,
+        damage: 8, startupTimer: 0.16, startupElapsed: 0, pierceStrength: 10, properties: [],
+      });
+      expect(player.hardKnuckleStopUpdateTimer).toBe(0.16);
+      expect(player.stopWhileShootingTimer).toBe(0.2);
+      expect(player.megaManWeaponEnergy.hardKnuckle).toBe(8);
+    });
+
+    it('uses the Proto Man, Game Boy and Rokko-Chan source y offsets', () => {
+      const cases = [
+        { skinNum: 2, onGround: true, offset: 19 },
+        { skinNum: 3, onGround: false, offset: 31 },
+        { skinNum: 11, onGround: true, offset: 22 },
+        { skinNum: 11, onGround: false, offset: 32 },
+      ];
+      for (const entry of cases) {
+        const state = createTestState('megaman');
+        state.player.x = 160;
+        state.player.y = 448;
+        state.player.skinNum = entry.skinNum;
+        state.player.onGround = entry.onGround;
+        state.player.subWeapon = 'hard_knuckle';
+        state.player.megaManWeaponEnergy.hardKnuckle = 16;
+        handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+        expect(state.projectiles.find(pr => pr.kind === 'hard_knuckle')?.y).toBe(448 - entry.offset);
+      }
+    });
+
+    it('freezes an airborne player for 160ms while shoot timers continue', () => {
+      const state = createTestState('megaman');
+      const player = state.player;
+      player.x = 200;
+      player.y = 200;
+      player.vx = 100;
+      player.vy = 50;
+      player.onGround = false;
+      player.hardKnuckleStopUpdateTimer = 0.16;
+      player.stopWhileShootingTimer = 0.2;
+      player.shootAnimTimer = 0.2;
+
+      for (let frame = 0; frame < 3; frame++) {
+        updatePlayerPhysics(state, emptyInput({ left: true }), emptyInput(), 0.04, NOOP_CALLBACKS);
+        expect(player.x).toBe(200);
+        expect(player.y).toBe(200);
+      }
+      expect(player.hardKnuckleStopUpdateTimer).toBeCloseTo(0.04);
+      expect(player.stopWhileShootingTimer).toBeCloseTo(0.08);
+      expect(player.shootAnimTimer).toBeCloseTo(0.08);
+
+      updatePlayerPhysics(state, emptyInput({ left: true }), emptyInput(), 0.04, NOOP_CALLBACKS);
+      expect(player.hardKnuckleStopUpdateTimer).toBe(0);
+      expect(player.x).not.toBe(200);
+    });
+
+    it('waits for the appearance animation before accelerating and responding to vertical aim', () => {
+      const state = createTestState('megaman');
+      state.player.x = 160;
+      state.player.y = 448;
+      state.player.onGround = true;
+      state.player.subWeapon = 'hard_knuckle';
+      state.player.megaManWeaponEnergy.hardKnuckle = 16;
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      const projectile = state.projectiles.find(pr => pr.kind === 'hard_knuckle')!;
+      const startX = projectile.x;
+      const startY = projectile.y;
+
+      updateProjectiles(state, 0.08, emptyInput({ up: true }));
+      expect(projectile.startupTimer).toBeCloseTo(0.08);
+      expect(projectile.x).toBe(startX);
+      expect(projectile.y).toBe(startY);
+      updateProjectiles(state, 0.08, emptyInput({ up: true }));
+      expect(projectile.startupTimer).toBe(0);
+      expect(projectile.x).toBe(startX);
+      updateProjectiles(state, 0.08, emptyInput({ up: true }));
+      expect(projectile.vx).toBeGreaterThan(0);
+      expect(projectile.vy).toBe(-50);
+      expect(projectile.x).toBeGreaterThan(startX);
+      expect(projectile.y).toBeLessThan(startY);
+    });
+
+    it('enforces the source one-non-default-projectile limit without spending more energy', () => {
+      const state = createTestState('megaman');
+      state.player.onGround = true;
+      state.player.subWeapon = 'hard_knuckle';
+      state.player.megaManWeaponEnergy.hardKnuckle = 16;
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      expect(state.projectiles.filter(pr => pr.kind === 'hard_knuckle')).toHaveLength(1);
+      expect(state.player.megaManWeaponEnergy.hardKnuckle).toBe(8);
+
+      state.player.attackCooldown = 0;
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      expect(state.projectiles.filter(pr => pr.kind === 'hard_knuckle')).toHaveLength(1);
+      expect(state.player.megaManWeaponEnergy.hardKnuckle).toBe(8);
+      expect(state.player.shootAnimTimer).toBe(0);
+    });
+  });
+
   describe('source Mega Man/Bass slide jump', () => {
     it('does not treat the initial Down+Jump slide press as a second jump', () => {
       const state = createTestState('megaman');

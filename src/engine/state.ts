@@ -80,7 +80,7 @@ export function updateGameState(
   }
   if (state.mode !== 'playing') return;
   handlePlayerCombat(state, input, prevInput, stepDt);
-  updateProjectiles(state, stepDt);
+  updateProjectiles(state, stepDt, input);
   collectPickups(state, stepDt);
   updateLavaFireBalls(state, stepDt);
   updateEnemiesAndHazards(state, stepDt);

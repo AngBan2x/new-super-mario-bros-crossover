@@ -494,6 +494,8 @@ export interface HeroEntity {
   shootAnimTimer: number;
   /** MegaManBase.shootStart(stopWalking=true): 200ms movement lock while grounded. */
   stopWhileShootingTimer?: number;
+  /** MegaManBase.stopUpdate while an airborne Hard Knuckle appears (5 × 32ms). */
+  hardKnuckleStopUpdateTimer?: number;
   chargeTimer: number;
   /** Dedicated Mega Man/Bass Magma Bazooka charge hold (source chargeTmr). */
   magmaBazookaChargeTimer?: number;
@@ -813,6 +815,9 @@ export interface ProjectileEntity {
   facing: -1 | 1;
   age: number;
   maxAge: number;
+  /** Hard Knuckle's 5-frame, 32ms appearance animation before it can hit/move. */
+  startupTimer?: number;
+  startupElapsed?: number;
   bounces: number;
   gravityScale: number;
   properties: StatusPropertyTag[];

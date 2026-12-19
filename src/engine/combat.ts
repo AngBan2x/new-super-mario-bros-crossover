@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { CHAR_META, SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE } from '../data/catalog';
+import { CHAR_META, SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE, resolveSourceSkinNum } from '../data/catalog';
 import { GameState, ProjectileEntity, StatusPropertyTag, SubWeaponId } from '../types';
 import { soundManager } from '../utils/audio';
 import {
@@ -33,6 +33,17 @@ const MEGAMAN_NON_DEFAULT_PROJECTILE_KINDS = new Set([
   'super_arm_brick', 'metal_blade', 'hard_knuckle', 'pharaoh_shot', 'pharaoh_balloon',
   'flame_blast', 'magma_bazooka', 'magma_bazooka_charge', 'water_shield_orb', 'screw_crusher',
 ]);
+
+function getMegaManHardKnuckleYOffset(player: GameState['player']): number {
+  const grounded = player.onGround || player.onPlatform;
+  if (player.type !== 'megaman' && player.type !== 'bass') return grounded ? 26 : 34;
+  const sourceSkinNum = resolveSourceSkinNum(player.type, player.skinNum);
+  if (player.type === 'megaman' && [2, 3, 4, 5, 8, 9, 19].includes(sourceSkinNum)) {
+    return grounded ? 19 : 31;
+  }
+  if (player.type === 'megaman' && sourceSkinNum === 11) return grounded ? 22 : 32;
+  return grounded ? 26 : 34;
+}
 
 function fireMagmaBazookaVolley(state: GameState, charged: boolean): boolean {
   const player = state.player;
@@ -535,33 +546,43 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
     case 'flame_blast':
     case 'hard_knuckle':
     case 'screw_crusher': {
-      const energyCost = weapon === 'hard_knuckle' ? 8
+      const isHardKnuckle = weapon === 'hard_knuckle';
+      if (isHardKnuckle && state.projectiles.some(projectile =>
+        projectile.owner === 'player' && MEGAMAN_NON_DEFAULT_PROJECTILE_KINDS.has(projectile.kind)
+      )) {
+        p.shootAnimTimer = 0;
+        return;
+      }
+      const energyCost = isHardKnuckle ? 8
         : weapon === 'flame_blast' ? 4 : 2;
       if (!spendAmmo(energyCost, weapon)) return;
-      if (weapon === 'hard_knuckle' || weapon === 'screw_crusher') startMegaManStopWhileShooting();
+      if (isHardKnuckle || weapon === 'screw_crusher') startMegaManStopWhileShooting();
+      if (isHardKnuckle && !p.onGround && !p.onPlatform) p.hardKnuckleStopUpdateTimer = 0.16;
       if (weapon === 'screw_crusher') soundManager.playSound('screwCrusher');
+      else if (isHardKnuckle) soundManager.playSound('megaBuster');
       else soundManager.playSound('chargeShot');
       state.projectiles.push({
         id: nextUid('prj'),
         owner: 'player',
         kind: weapon,
 
-        x: cx,
-        y: cy,
+        x: isHardKnuckle ? p.x + dir * 38 : cx,
+        y: isHardKnuckle ? p.y - getMegaManHardKnuckleYOffset(p) : cy,
         attackId: weapon === 'flame_blast' ? 'megaman_flame_blast'
-          : weapon === 'hard_knuckle' ? 'megaman_hard_knuckle' : 'megaman_screw_crusher',
-        vx: dir * (weapon === 'screw_crusher' ? 280 : 390),
+          : isHardKnuckle ? 'megaman_hard_knuckle' : 'megaman_screw_crusher',
+        vx: isHardKnuckle ? 0 : dir * (weapon === 'screw_crusher' ? 280 : 390),
         vy: weapon === 'screw_crusher' ? -260 : 0,
-        width: 26,
-        height: 24,
-        damage: 3,
+        width: isHardKnuckle ? 16 : 26,
+        height: isHardKnuckle ? 12 : 24,
+        damage: isHardKnuckle ? 8 : 3,
         facing: dir,
         age: 0,
-        maxAge: 1.6,
+        maxAge: isHardKnuckle ? 1.76 : 1.6,
+        ...(isHardKnuckle ? { startupTimer: 0.16, startupElapsed: 0 } : {}),
         bounces: 0,
         gravityScale: weapon === 'screw_crusher' ? 0.7 : 0,
-        properties: ['fire'],
-        pierceStrength: weapon === 'hard_knuckle' ? 10 : 0,
+        properties: weapon === 'flame_blast' ? ['fire'] : [],
+        pierceStrength: isHardKnuckle ? 10 : 0,
       });
       break;
     }
@@ -840,6 +861,7 @@ export function handlePlayerCombat(
   dt: number
 ): void {
   const p = state.player;
+  if ((p.hardKnuckleStopUpdateTimer ?? 0) > 0) return;
   if (p.dead || p.goalState || p.pipeState) return;
 
   const isMegaMan = p.type === 'megaman' || p.type === 'bass';
@@ -1689,7 +1711,7 @@ function spawnSuperArmDebris(state: GameState, projectile: ProjectileEntity): vo
   });
 }
 
-export function updateProjectiles(state: GameState, dt: number): void {
+export function updateProjectiles(state: GameState, dt: number, input?: InputSnapshot): void {
   const p = state.player;
 
   for (let i = state.projectiles.length - 1; i >= 0; i--) {
@@ -1702,6 +1724,16 @@ export function updateProjectiles(state: GameState, dt: number): void {
       continue;
     }
     pr.age += dt;
+    let projectileDt = dt;
+    if (pr.kind === 'hard_knuckle' && (pr.startupTimer ?? 0) > 0) {
+      const remainingStartup = pr.startupTimer ?? 0;
+      pr.startupElapsed = (pr.startupElapsed ?? 0) + dt;
+      pr.startupTimer = Math.max(0, remainingStartup - dt);
+      if (pr.startupTimer > 0) continue;
+      projectileDt = Math.max(0, dt - remainingStartup);
+      pr.vx = 0;
+      pr.vy = 0;
+    }
     if (pr.kind === 'pharaoh_balloon' && pr.pharaohReleasePending && p.slideTimer <= 0) {
       if (!launchPharaohBalloon(
         state, pr, pr.pharaohLaunchFacing ?? p.facing,
@@ -1940,11 +1972,16 @@ export function updateProjectiles(state: GameState, dt: number): void {
         }
       }
     } else {
+      const movementDt = pr.kind === 'hard_knuckle' ? projectileDt : dt;
+      if (pr.kind === 'hard_knuckle') {
+        pr.vx = Math.max(-350, Math.min(350, pr.vx + pr.facing * 450 * movementDt));
+        pr.vy = input?.up ? -50 : input?.down ? 50 : 0;
+      }
       if (pr.gravityScale > 0) {
         pr.vy += 1200 * pr.gravityScale * dt;
       }
-      pr.x += pr.vx * dt;
-      pr.y += pr.vy * dt;
+      pr.x += pr.vx * movementDt;
+      pr.y += pr.vy * movementDt;
     }
 
     // Active homing missiles set destroyOffScreen=false in SophiaBullet; they
