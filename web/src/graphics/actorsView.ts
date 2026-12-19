@@ -99,22 +99,34 @@ export class ActorsView {
     };
   }
 
-  /** Fire bar: the fire balls (FireBarChildMc: checkFrame jumps back to `start` on reaching `end`, so only the first 4 frames show; SLOW timer) placed along the rotating bar (the sprites themselves are not rotated). */
+  /** Fire bar: the fire balls (FireBarChildMc: checkFrame jumps back to `start` on reaching `end`, so only the first 4 frames show; SLOW timer) rotated with the bar around its pivot, like the original. */
   private fireBar(b: FireBar): View {
-    const frames = 4;
-    const sps = Array.from({ length: frames }, (_, i) => this.atlas.sprite('FireBarChildMc', i));
-    const imgs = Array.from({ length: b.count }, () => sps.map((sp) => (sp ? this.scene.add.image(0, 0, sp.tex, sp.frame).setVisible(false).setDepth(DEPTH.enemy) : null)));
+    const frames = 4, PAD = 8;
+    // Each frame is copied into its own canvas with a transparent margin: a rotated quad of the raw sheet frame samples the neighbouring cells at its edges.
+    const tex = Array.from({ length: frames }, (_, i) => {
+      const sp = this.atlas.sprite('FireBarChildMc', i); if (!sp) return null;
+      const t = this.scene.textures.get(sp.tex), fr = t.get(sp.frame);
+      const id = `firebar-ball-${i}`;
+      if (!this.scene.textures.exists(id)) {
+        const c = this.scene.textures.createCanvas(id, Math.round(sp.w) + 2 * PAD, Math.round(sp.h) + 2 * PAD)!;
+        c.getContext().drawImage(t.getSourceImage() as CanvasImageSource, fr.cutX, fr.cutY, fr.cutWidth, fr.cutHeight, PAD, PAD, Math.round(sp.w), Math.round(sp.h));
+        c.refresh();
+      }
+      return { id, sp };
+    });
+    const imgs = Array.from({ length: b.count }, () => tex.map((t) => (t ? this.scene.add.image(0, 0, t.id).setVisible(false).setDepth(DEPTH.enemy) : null)));
     let shown = -1;
     return {
       show: () => {
         const f = Math.floor(b.age / (timerPeriod(DEL.SLOW) / 1000)) % frames;
-        const sp = sps[f]; if (!sp) return;
+        const t = tex[f]; if (!t) return;
         for (let i = 0; i < imgs.length; i++) {
           const p = b.ballAt(i);
           if (shown >= 0 && shown !== f) imgs[i]![shown]?.setVisible(false);
           const im = imgs[i]![f]; if (!im) continue;
-          // The sprite is centred on its origin (offset -24,-24 of a 48x48 frame).
-          im.setOrigin(0).setVisible(true).setPosition(Math.round(p.x + sp.offX), Math.round(p.y + sp.offY)); // not rotated: resampling a rotated sprite leaves faint speckles around it
+          // Pivot of the rotation = the clip origin (the sprite is offset by offX/offY inside its padded canvas).
+          im.setOrigin((PAD - t.sp.offX) / (Math.round(t.sp.w) + 2 * PAD), (PAD - t.sp.offY) / (Math.round(t.sp.h) + 2 * PAD)).setVisible(true)
+            .setPosition(Math.round(p.x), Math.round(p.y)).setRotation((b.angle * Math.PI) / 180);
         }
         shown = f;
       },

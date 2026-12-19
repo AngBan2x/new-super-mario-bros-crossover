@@ -34,5 +34,6 @@ Format: symptom, diagnosis, cause, fix, verification, files. Numbered L1, L2, ..
 
 ## L5. Faint artefacts around the fire bar balls (2026-12-19)
 - **Symptom (`barra_port.mp4`, zoomed):** scattered red speckles around each ball while the bar turns.
-- **Cause:** each ball was drawn rotated (`setRotation`) by the bar's angle; resampling the sprite (with its loose sparks) leaves faint pixels.
-- **Fix:** the balls are no longer rotated, only placed along the bar (the sprite is nearly symmetric). File: `graphics/actorsView.ts`.
+- **Cause:** each ball was a raw sheet frame rotated; at some angles the frame edges sample the neighbouring sheet cells.
+- **Discarded attempt:** not rotating the balls (removes the artefacts but is not 1:1: in SMBC the sprites rotate with the bar).
+- **Fix:** each frame is copied into its own canvas with an 8 px transparent margin and rotated around the clip origin. Checked with screenshots at several angles. File: `graphics/actorsView.ts`.

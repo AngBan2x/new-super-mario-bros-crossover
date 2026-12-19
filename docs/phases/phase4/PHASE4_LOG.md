@@ -34,5 +34,6 @@ Formato: sintoma, diagnostico, causa, solucion, verificacion, archivos. Se numer
 
 ## L5. Artefactos tenues alrededor de las bolas de la barra (2026-12-19)
 - **Sintoma (video `barra_port.mp4`, ampliado):** manchas rojas dispersas alrededor de cada bola mientras la barra gira.
-- **Causa:** cada bola se dibujaba rotada (`setRotation`) con el angulo de la barra; el remuestreo del sprite (con sus chispas sueltas) deja pixeles tenues.
-- **Solucion:** las bolas ya no se rotan; solo se colocan a lo largo de la barra (el sprite es casi simetrico). Archivo: `graphics/actorsView.ts`.
+- **Causa:** cada bola era un cuadro crudo de la hoja de sprites rotado; en ciertos angulos los bordes del cuadro muestrean las celdas vecinas de la hoja.
+- **Intento descartado:** dejar de rotar las bolas (quita los artefactos pero no es 1:1: en SMBC los sprites rotan con la barra).
+- **Solucion:** cada cuadro se copia a un canvas propio con 8 px de margen transparente y se rota alrededor del origen del clip. Verificado con capturas a varios angulos. Archivo: `graphics/actorsView.ts`.
