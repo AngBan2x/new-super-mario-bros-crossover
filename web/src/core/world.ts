@@ -40,6 +40,8 @@ export class World {
   playerX = 0;
   /** Mario's feet y and half hit width (Piranha: rises only when he is not on top of / next to its pipe). */
   playerY = 0; playerHalfW = 8;
+  /** Mario's horizontal speed (the Flying Cheep spawner aims with it). */
+  playerVx = 0;
   private readonly solidCount: Uint8Array;
   private readonly blocks = new Map<number, LevelEntity>();
   /** Loose coins of the map (3C.4), for fast overlap checks. */

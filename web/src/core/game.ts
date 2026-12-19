@@ -13,6 +13,7 @@ import { ScorePop, Fireball, MAX_FIREBALLS } from './actors.ts';
 import { Enemy, stepContacts, type Box, type StompState } from './enemies.ts';
 import { makeEnemy } from './enemyFactory.ts';
 import { makeHazard, stepHazards } from './hazards.ts';
+import { makeSpawners } from './spawners.ts';
 import { CastleFlag, FLAG_DROP_SPEED, FLAG_DELAY, WIN_END_DELAY, TIME_SCORE_VALUE } from './flag.ts';
 import { SIM_DT } from './fixedStep.ts';
 import { TILE } from './tiles.ts';
@@ -148,7 +149,7 @@ export class Game {
     if (m0.onGround && !m0.onSpring) this.stomps.streak = 0; // Character.groundBelow
     this.stepTransfer(dt, input);
     // After the transfer so that a freshly entered area already knows where Mario is (the Piranha must not rise on top of him).
-    this.world.playerX = m0.x; this.world.playerY = m0.y; this.world.playerHalfW = m0.hitW / 2;
+    this.world.playerX = m0.x; this.world.playerY = m0.y; this.world.playerVx = m0.vx; this.world.playerHalfW = m0.hitW / 2;
     this.checkHalfway();
     processHeadHits(this.world, this.mario.headHits, this.mario.x, this.mario.brickState);
     this.collect();
@@ -210,6 +211,7 @@ export class Game {
     world.initPlatforms(this.difficulty, this.levNum);
     world.onPulleyBreak = (x, y) => { this.state.addPoints(1000); world.add(new ScorePop(1000, x, y, true)); };
     for (const e of world.entities) { const en = makeEnemy(e, world.area.type === 'water') ?? makeHazard(e, world.area.rows * TILE); if (en) world.add(en); }
+    for (const sp of makeSpawners(world.entities, this.difficulty)) world.add(sp);
     world.itemSpawner = (item, block) => {
       const kind = pickupKindFor(item, this.mario.power === 'big');
       if (kind) world.add(new Pickup(kind, block));

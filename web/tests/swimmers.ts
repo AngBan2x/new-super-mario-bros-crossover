@@ -3,6 +3,7 @@ import { TILE } from '../src/core/tiles.ts';
 import { SIM_DT } from '../src/core/fixedStep.ts';
 import { rng } from '../src/core/enemies.ts';
 import { Cheep, Bloopa } from '../src/core/swimmers.ts';
+import { FlyingCheep } from '../src/core/spawners.ts';
 import { idle, ok, done, mkArea, run } from './helpers.ts';
 
 const first = <T>(g: Game, c: new (...a: never[]) => T): T => g.world.actors.find((a) => a instanceof c) as T;
@@ -48,5 +49,19 @@ rng.next = () => Math.random();
   const g = new Game(mkArea([[6, 6, 'enemyBlooper']])); const b = first(g, Bloopa);
   g.mario.reset(b.x, b.y - 45); for (let k = 0; k < 40 && b.live; k++) g.step(SIM_DT, idle);
   ok(!b.live && g.state.score === 1000, 'stomping a Bloopa on land: +1000');
+}
+// 6. Flying Cheeps: the spawner fills its zone up to the difficulty limit; they jump out of the water and fall away
+{
+  const g = new Game(mkArea([[2, 1, 'flyingCheepStart'], [10, 1, 'flyingCheepEnd']]));
+  g.mario.reset(5 * TILE, 7 * TILE);
+  run(g, 3);
+  const cs = g.world.actors.filter((a): a is FlyingCheep => a instanceof FlyingCheep);
+  ok(cs.length >= 1 && cs.length <= 3, `spawned ${cs.length} flying cheeps (max 3 on normal)`);
+  const c = cs[0]!; ok(c.state === 'walk', 'alive');
+  let top = c.y; for (let k = 0; k < 1.5 / SIM_DT; k++) { g.step(SIM_DT, idle); top = Math.min(top, c.y); }
+  ok(top < c.y || c.removed, 'rises and then falls');
+  const out = new Game(mkArea([[2, 1, 'flyingCheepStart'], [10, 1, 'flyingCheepEnd']]));
+  out.mario.reset(11 * TILE + 8, 7 * TILE); run(out, 3);
+  ok(out.world.actors.every((a) => !(a instanceof FlyingCheep)), 'nothing spawns while Mario is outside the zone');
 }
 done();
