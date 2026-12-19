@@ -141,3 +141,5 @@ At minimum:
 - **[Mega Man / Bass Slide Skin Contract — 2026-12-19](./megaman-bass-slide-skin-contract-2026-12-19.md)** — Verifies source-indexed slide-disabled skins, Charge Kick override eligibility and the distinct dash-jump hitbox/pose gate, with regression coverage for Mega Man and Bass source skins.
 
 - **[Mega Man / Bass Slide Facing Ownership — 2026-12-19](./megaman-bass-slide-facing-ownership-2026-12-19.md)** — Prevents generic directional facing updates from overriding the source-specific slide cancellation and low-ceiling reversal rules; records regression coverage and local Vitest initialization failure.
+
+- **[Mega Man / Bass Slide Wall-Transition Parity — 2026-12-19](./megaman-bass-slide-wall-transition-parity-2026-12-19.md)** — Records the source-to-port audit of low-ceiling wall stops, stopped-slide persistence, opposite-input reversal and ceiling-clear termination; extends regression coverage to both Mega Man and Bass.
