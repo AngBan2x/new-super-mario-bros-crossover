@@ -2484,7 +2484,9 @@ export function updatePlayerPhysics(
       p.slideStopPending = false;
       p.vx = 0;
     }
-    if (p.slideEndX !== undefined && p.slideDirection !== undefined) {
+    if (p.slideEndX !== undefined && p.slideDirection !== undefined && p.vx !== 0) {
+      // A wall collision sets vx to zero; Flash keeps that stopped slide until
+      // an explicit direction change or the low ceiling clears.
       p.vx = p.slideDirection * 300;
     }
     const prevX = p.x;

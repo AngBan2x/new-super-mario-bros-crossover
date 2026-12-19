@@ -152,3 +152,11 @@ Added to `src/__tests__/physicsCollision.test.ts`:
 - Playwright E2E (audio tests excluded): **5/5 passed** in 56.6s with a 60s per-test timeout and one worker.
 - Charge Kick Ground contact continues to be represented by the tile collision proxy: source `Brick` is the only `Ground` subclass implementing `IAttackable`, while `ItemBlock` inherits from `Brick`; generic `Ground`, `Pipe`, `Platform`, `Canon`, `SpringRed`, `BowserBridge` and `SimpleGround` do not implement it. The port therefore restricts this path to `brick` and `qblock` tiles and now explicitly tests that generic `ground` is ignored. The hit registry prevents repeat damage during continuous contact and permits a new hit after separation/recontact.
 - Remaining: broaden source-accurate Ground object collision/contact modeling where the current tile proxy cannot distinguish all Flash `Ground` subclasses, and keep testing slide exits at walls/edges. No manual Flash acceptance has been performed; it remains deferred until implementation is ready.
+
+
+## Slide wall-stop persistence under low ceilings — 2026-12-19
+
+- Source `MegaManBase.checkState()` ends a slide on `vx == 0` only when the low-ceiling continuation is not active. With `ceilingAboveSlide`, a wall collision can leave the character in `ST_SLIDE` with zero horizontal velocity; `movePlayer()` only assigns a new slide velocity when the player explicitly presses the opposite direction, in which case it reverses facing and marks `stopSlide`.
+- The port previously reapplied `slideDirection * 300` at the beginning of every physics frame, so removing a wall while the low ceiling remained caused the stopped slide to restart without input. A regression test reproduced the unwanted 5px movement after the wall was removed.
+- The port now preserves zero slide velocity until explicit reversal or ceiling clearance. When the ceiling clears, the existing `vx === 0` termination path ends the slide. The regression also verifies the slide remains active while the low ceiling is still present.
+- Focused wall/ceiling tests: **3/3 passed**. Full Vitest suite: **829/829 passed** across 32 files; lint and `git diff --check` passed. `bun run build` passed with the existing large-chunk warning (main JS 624.48 kB minified).

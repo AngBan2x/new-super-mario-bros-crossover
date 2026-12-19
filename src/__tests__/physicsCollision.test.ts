@@ -1685,6 +1685,30 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(state.player.vx).toBe(0);
   });
 
+  it('does not restart horizontal motion after a wall stop while the low ceiling remains', () => {
+    const state = createTestState('megaman');
+    const player = state.player;
+    player.x = 176;
+    for (let col = 5; col <= 10; col++) state.tiles[12][col] = makeTile('ground');
+    state.tiles[13][6] = makeTile('ground');
+
+    updatePlayerPhysics(state, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(player.slideEndX).toBeDefined();
+    expect(player.vx).toBe(0);
+    const wallStoppedX = player.x;
+
+    state.tiles[13][6] = makeTile('empty');
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(player.x).toBe(wallStoppedX);
+    expect(player.vx).toBe(0);
+    expect(player.slideEndX).toBeDefined();
+
+    for (let col = 5; col <= 10; col++) state.tiles[12][col] = makeTile('empty');
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(player.slideEndX).toBeUndefined();
+    expect(player.vx).toBe(0);
+  });
+
   it('reverses a slide under a low ceiling and stops when the ceiling clears', () => {
     const state = createTestState('megaman');
     state.player.x = 176;
