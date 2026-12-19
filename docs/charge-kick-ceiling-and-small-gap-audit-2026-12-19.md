@@ -39,4 +39,4 @@ Regression coverage now verifies a valid overhead SpringRed, a horizontally adja
 
 ## Verification
 
-The earlier ceiling/SpringRed obstruction block passed its full CI run in commit `6bf9148`. The coordinate correction above has passed the full local test, type-check, build and E2E suites; remote CI will verify the commit after push. The small-gap reconciliation has its own targeted regression suite. Manual comparison against Flash remains part of final acceptance.
+The earlier ceiling/SpringRed obstruction block passed its full CI run in commit `6bf9148`. The coordinate correction passed the full local test, type-check, build and E2E suites, and GitHub Actions run `50521619920` passed all jobs (tests, type-check, build and browser smoke tests). The small-gap reconciliation has its own targeted regression suite. Manual comparison against Flash remains part of final acceptance.
