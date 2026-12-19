@@ -1914,7 +1914,12 @@ export function updatePlayerPhysics(
         p.sophiaScaleX = heldDirection as 1 | -1;
       }
     }
-  } else if (!p.wallClinging && moveDir !== 0) {
+  } else if (
+    !p.wallClinging && moveDir !== 0 &&
+    !((p.type === 'megaman' || p.type === 'bass') && p.slideEndX !== undefined)
+  ) {
+    // MegaManBase.movePlayer() owns facing changes while ST_SLIDE is active:
+    // only a low-ceiling reversal changes scaleX; cancelling a slide does not.
     p.facing = moveDir as 1 | -1;
   }
 

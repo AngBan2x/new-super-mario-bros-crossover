@@ -1883,17 +1883,21 @@ describe('SWF hRect hitboxes & collision physics', () => {
     });
   });
 
-  it('cancels a slide on opposite input when there is no overhead obstruction', () => {
-    const state = createTestState('megaman');
-    state.player.x = 200;
+  it.each(['megaman', 'bass'] as const)('%s cancels a slide on opposite input without changing facing when there is no overhead obstruction', character => {
+    const state = createTestState(character);
+    const player = state.player;
+    player.x = 200;
     updatePlayerPhysics(state, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
-    expect(state.player.slideEndX).toBeDefined();
+    expect(player.slideEndX).toBeDefined();
+    expect(player.facing).toBe(1);
 
     updatePlayerPhysics(state, emptyInput({ left: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
-    expect(state.player.slideEndX).toBeUndefined();
-    expect(state.player.slideDirection).toBeUndefined();
-    expect(state.player.slideTimer).toBe(0);
-    expect(state.player.vx).toBe(0);
+    expect(player.slideEndX).toBeUndefined();
+    expect(player.slideDirection).toBeUndefined();
+    expect(player.slideTimer).toBe(0);
+    expect(player.vx).toBe(0);
+    // MegaManBase.movePlayer() only changes scaleX on an actual low-ceiling reversal.
+    expect(player.facing).toBe(1);
   });
 
   it('ends Charge Kick when the slide leaves the ground and enters the jump state', () => {
