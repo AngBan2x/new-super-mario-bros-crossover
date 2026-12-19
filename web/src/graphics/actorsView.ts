@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { Actor } from '../core/actors.ts';
 import { FlyingCoin, CoinExplosion, ScorePop, BrickPiece, Fireball, StarBurst } from '../core/actors.ts';
 import { Enemy } from '../core/enemies.ts';
+import { FireBar, Podoboo } from '../core/hazards.ts';
 import { Pickup } from '../core/pickups.ts';
 import { MovingPlatform, Spring } from '../core/platforms.ts';
 import type { World } from '../core/world.ts';
@@ -39,6 +40,8 @@ export class ActorsView {
     if (a instanceof CoinExplosion) return this.frames(a, 'CoinExplosionMc', 0, 8, 0);
     if (a instanceof StarBurst) return this.frames(a, 'StarBurstMc', 0, 6, 0);
     if (a instanceof Enemy) return this.enemy(a);
+    if (a instanceof FireBar) return this.fireBar(a);
+    if (a instanceof Podoboo) return this.podoboo();
     if (a instanceof Pickup) return a.kind === 'fireFlower' ? this.frames(a, 'FireFlowerMc', 0, 5, DEL.FAST) : this.frames(a, 'MushroomMc', a.kind === 'oneUp' ? 10 : 0, 5, DEL.SLOW);
     if (a instanceof MovingPlatform) return this.platform(a);
     if (a instanceof Spring) return this.spring(a);
@@ -78,7 +81,7 @@ export class ActorsView {
   private enemy(e: Enemy): View {
     const n = this.atlas.frameCount(e.clip);
     const sps = Array.from({ length: n }, (_, i) => this.atlas.sprite(e.clip, i));
-    const imgs = sps.map((s) => (s ? this.scene.add.image(0, 0, s.tex, s.frame).setOrigin(0).setVisible(false).setDepth(DEPTH.enemy) : null));
+    const imgs = sps.map((s) => (s ? this.scene.add.image(0, 0, s.tex, s.frame).setOrigin(0).setVisible(false).setDepth(e.behindGround ? DEPTH.behindGround : DEPTH.enemy) : null));
     let shown = -1;
     return {
       show: (act) => {
@@ -87,10 +90,50 @@ export class ActorsView {
         if (!imgs[f]) f = Math.max(0, shown);
         if (f !== shown) { imgs[shown]?.setVisible(false); shown = f; }
         const im = imgs[f], sp = sps[f]; if (!im || !sp) return;
-        const flipY = en.state === 'die', flipX = en.facing < 0;
+        const flipY = en.state === 'die' || en.upsideDown, flipX = en.facing < 0;
         const x = en.x + (flipX ? -(sp.offX + sp.w) : sp.offX);
         const y = flipY ? en.y - sp.offY - sp.h : en.y + sp.offY; // flipped about the origin (scaleY = -1)
         im.setVisible(true).setFlip(flipX, flipY).setPosition(Math.round(x), Math.round(y));
+      },
+      destroy: () => { for (const i of imgs) i?.destroy(); },
+    };
+  }
+
+  /** Fire bar: the fire balls (FireBarChildMc, 5 frames at the FAST timer) rotated with the bar around the pivot. */
+  private fireBar(b: FireBar): View {
+    const frames = 5;
+    const sps = Array.from({ length: frames }, (_, i) => this.atlas.sprite('FireBarChildMc', i));
+    const imgs = Array.from({ length: b.count }, () => sps.map((sp) => (sp ? this.scene.add.image(0, 0, sp.tex, sp.frame).setVisible(false).setDepth(DEPTH.enemy) : null)));
+    let shown = -1;
+    return {
+      show: () => {
+        const f = Math.floor(b.age / (timerPeriod(DEL.FAST) / 1000)) % frames;
+        const sp = sps[f]; if (!sp) return;
+        for (let i = 0; i < imgs.length; i++) {
+          const p = b.ballAt(i);
+          if (shown >= 0 && shown !== f) imgs[i]![shown]?.setVisible(false);
+          const im = imgs[i]![f]; if (!im) continue;
+          // The sprite is centred on its origin (offset -24,-24 of a 48x48 frame).
+          im.setOrigin(-sp.offX / sp.w, -sp.offY / sp.h).setVisible(true).setPosition(Math.round(p.x), Math.round(p.y)).setRotation((b.angle * Math.PI) / 180);
+        }
+        shown = f;
+      },
+      destroy: () => { for (const row of imgs) for (const i of row) i?.destroy(); },
+    };
+  }
+
+  /** Podoboo (LavaFireBallMc, 4 frames at the SLOW timer), mirrored vertically while it falls. */
+  private podoboo(): View {
+    const sps = Array.from({ length: 4 }, (_, i) => this.atlas.sprite('LavaFireBallMc', i));
+    const imgs = sps.map((s) => (s ? this.scene.add.image(0, 0, s.tex, s.frame).setOrigin(0).setVisible(false).setDepth(DEPTH.enemy) : null));
+    let shown = -1;
+    return {
+      show: (act) => {
+        const p = act as Podoboo;
+        const f = Math.floor(p.age / (timerPeriod(DEL.SLOW) / 1000)) % 4;
+        if (f !== shown) { imgs[shown]?.setVisible(false); shown = f; }
+        const im = imgs[f], sp = sps[f]; if (!im || !sp) return;
+        im.setVisible(true).setFlipY(p.flipped).setPosition(Math.round(p.x + sp.offX), Math.round(p.y + (p.flipped ? -sp.offY - sp.h : sp.offY)));
       },
       destroy: () => { for (const i of imgs) i?.destroy(); },
     };

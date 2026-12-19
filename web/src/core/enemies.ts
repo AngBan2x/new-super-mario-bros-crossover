@@ -101,6 +101,14 @@ export abstract class Enemy extends ActorBase {
   get live(): boolean { return this.state !== 'die' && this.state !== 'squashed'; }
   /** Touching Mario hurts neither of them (a resting shell, or a shell just kicked). */
   get harmless(): boolean { return false; }
+  /** Cannot be hit by Mario or his fireballs right now (Piranha.stopHit while it is inside its pipe). */
+  get untouchable(): boolean { return false; }
+  /** Bumps into other enemies (the Piranha only tests against Mario and his projectiles). */
+  get collidesEnemies(): boolean { return true; }
+  /** Drawn upside down (scaleY = -1) without being dead (upside-down Piranha). */
+  get upsideDown(): boolean { return false; }
+  /** Drawn behind the ground tiles (Piranha: it hides inside its pipe). */
+  behindGround = false;
   /** Height of the clip's current frame (DisplayObject.height: used by `dosBot` and the flip in `die`). */
   protected bodyHeight(): number { return BODY_HEIGHT; }
   /** Enemy.destroyOffScreen: removed when it leaves the area where objects are updated. */
@@ -300,7 +308,7 @@ export interface MarioBody {
 
 /** Mario against one enemy (HitTester + Character.hitEnemy): stomp and bounce, or damage. `last` = Mario's box at the start of the step. */
 export function marioVsEnemy(world: World, m: MarioBody, last: Box, e: Enemy, st: StompState): void {
-  if (!e.live || !e.active) return;
+  if (!e.live || !e.active || e.untouchable) return;
   const mb: Box = { top: m.y - m.hitH, bot: m.y, lft: m.x - m.hitW / 2, rht: m.x + m.hitW / 2 };
   if (!overlaps(mb, e.box)) return;
   const L = e.last;
@@ -321,9 +329,9 @@ export function stepContacts(world: World, m: MarioBody, last: Box, st: StompSta
   if (!enemies.length) return;
   for (const a of world.actors) {
     if (!(a instanceof Fireball) || a.removed || a.exploding) continue;
-    for (const e of enemies) if (e.live && e.active && overlaps(a.box, e.box)) { e.hitByFireball(world, a); break; }
+    for (const e of enemies) if (e.live && e.active && !e.untouchable && overlaps(a.box, e.box)) { e.hitByFireball(world, a); break; }
   }
   if (marioActive) for (const e of enemies) marioVsEnemy(world, m, last, e, st);
-  const live = enemies.filter((e) => e.live && e.active);
+  const live = enemies.filter((e) => e.live && e.active && e.collidesEnemies);
   for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) live[i]!.contactWith(world, live[j]!);
 }

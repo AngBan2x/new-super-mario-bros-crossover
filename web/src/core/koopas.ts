@@ -16,7 +16,7 @@
  *  - Timers (CustomTimer) are paused while the object is off screen (LevObj.removedLsr -> stopTimers), so they only run while it is active.
  */
 import { Enemy, ENEMY_WALK_SPEED, ONE_UP, SCORE_POP_OFFSET_Y, awardScore, type MarioBody, type StompState } from './enemies.ts';
-import { StarBurst, STAR_BURST_OFFSET } from './actors.ts';
+import { StarBurst, STAR_BURST_OFFSET, type Fireball } from './actors.ts';
 import type { LevelEntity } from './levelEntities.ts';
 import type { World } from './world.ts';
 import { TILE } from './tiles.ts';
@@ -43,6 +43,8 @@ const BODY_FULL = 98, BODY_SHELL = 48; // bitmap height of the walking / wing fr
 
 // Frames of KoopaGreenMc / KoopaRedMc.
 const F_WING = 0, F_WALK = 2, F_SHELL = 4, F_SPIN = 5, F_SHELL_FEET = 10;
+/** Frame numbers of BeetleMc: walkStart/End, shell, shellSpinStart..End, and the last (unlabelled) one used for the legs. */
+const B_WALK = 0, B_SHELL = 2, B_SPIN = 3, B_SHELL_FEET = 7;
 
 type FlyType = 'jump' | 'horz' | 'vert';
 
@@ -55,7 +57,7 @@ export class Koopa extends Enemy {
   private flyType: FlyType | null = null;
   private falling = false;
   private bounced = false;
-  private t1 = -1; private t2 = -1; private t3 = -1; private noHit = -1;
+  private t1 = -1; protected t2 = -1; private t3 = -1; private noHit = -1;
   private legsActive = false; private legsFeet = false; private lastLegsTick = -1;
   private numContEnemiesHit = 0;
   private waveAngle = 0;
@@ -64,7 +66,7 @@ export class Koopa extends Enemy {
   constructor(cell: LevelEntity) {
     super(cell);
     const n = cell.name;
-    this.clip = n.includes('Red') ? 'KoopaRedMc' : 'KoopaGreenMc'; // KoopaRed extends KoopaGreen, with its own clip
+    this.clip = n.includes('Beetle') ? 'BeetleMc' : n.includes('Red') ? 'KoopaRedMc' : 'KoopaGreenMc'; // KoopaRed extends KoopaGreen, with its own clip; Beetle too
     this.red = n.includes('Red');
     this.colorNum = n.includes('Red') ? 2 : n.includes('Blue') ? 3 : 1;
     if (n.includes('WingedKoopaHorizontal')) this.flyType = 'horz';
@@ -94,6 +96,14 @@ export class Koopa extends Enemy {
   protected override animCycle(): number { return this.state === 'kicked' ? 4 : 2; }
 
   animFrame(): number {
+    if (this.clip === 'BeetleMc') {
+      switch (this.state) {
+        case 'shell': return this.legsFeet ? B_SHELL_FEET : B_SHELL;
+        case 'kicked': return B_SPIN + this.walkFrame;
+        case 'die': return B_SHELL;
+        default: return B_WALK + this.walkFrame;
+      }
+    }
     switch (this.state) {
       case 'shell': return this.legsFeet ? F_SHELL_FEET : F_SHELL;
       case 'kicked': return F_SPIN + this.walkFrame;
@@ -159,10 +169,13 @@ export class Koopa extends Enemy {
 
   private runTimers(dt: number, world: World): void {
     if (this.noHit > 0) this.noHit -= dt; if (this.noHit <= 0) this.noHit = -1;
-    if (this.t1 >= 0) { this.t1 -= dt; if (this.t1 <= 0) { this.t1 = -1; if (this.state === 'shell') { this.legsActive = true; this.t2 = SHELL_TMR_2; } } }
+    if (this.t1 >= 0) { this.t1 -= dt; if (this.t1 <= 0) { this.t1 = -1; if (this.state === 'shell') this.shellTmr1(); } }
     else if (this.t2 >= 0) { this.t2 -= dt; if (this.t2 <= 0) { this.t2 = -1; if (this.state === 'shell') this.t3 = SHELL_TMR_3; } }
     else if (this.t3 >= 0) { this.t3 -= dt; if (this.t3 <= 0) { this.t3 = -1; if (this.state === 'shell') this.startWalk(world); } }
   }
+
+  /** KoopaGreen.shellTmr1Handler: the legs start to show, and the bonus window begins. (Beetle: no legs.) */
+  protected shellTmr1(): void { this.legsActive = true; this.t2 = SHELL_TMR_2; }
 
   /** Legs flicker: every tick of the VERY_SLOW timer while the bonus window / pre-walk timer runs (KoopaGreen.animate). */
   private tickLegs(world: World): void {
@@ -252,4 +265,21 @@ export class Koopa extends Enemy {
     }
     super.hitEnemy(world, o, side);
   }
+}
+
+/**
+ * Beetle (enemies/Beetle.as, extends KoopaGreen): a black shell walker that does not turn at ledges. Fireballs bounce off it (PR_PIERCE_PAS armored),
+ * a stomp turns it into a shell like a Koopa, and its shell skips the legs phase (shellTmr1Handler starts the bonus-window timer directly).
+ */
+export class Beetle extends Koopa {
+  constructor(cell: LevelEntity) {
+    super(cell);
+    this.health = 600; // HealthValue.BEETLE
+    this.scoreBelow = 100; this.scoreAttack = 100; this.scoreStar = 200; this.scoreStomp = 100;
+    this.doubleStompable = true;
+  }
+  protected override bodyHeight(): number { return 48; }
+  protected override shellTmr1(): void { this.t2 = SHELL_TMR_2; }
+  /** Armored: the fireball is spent but the Beetle takes no damage. */
+  override hitByFireball(_world: World, fb: Fireball): void { if (this.live) fb.hitEnemy(); }
 }

@@ -34,7 +34,7 @@ Order agreed on 2026-12-09 (each leaves the game playable, with tests and a log 
 
 - [x] **4A. `Enemy` base and Goomba (done 2026-12-10, pending test in Brave).** `core/enemies.ts` (physics, camera activation, enemy-enemy contact, flipped death), stomp/damage/streak scoring in `Game`, fireballs that kill, hit from below, view (`ActorsView`) and `StarBurst`. Tests `tests/enemies.ts`.
 - [x] **4B. Green and red Koopa (done 2026-12-13, pending Brave test)** (shell, kick, point chain, winged versions, red does not walk off ledges). See section 6.
-- [ ] **4C. Piranha, Beetle, fire bars and podoboo.**
+- [x] **4C. Piranha, Beetle, fire bars and podoboo (done 2026-12-19, awaiting Brave test).** See section 7. Requires regenerating `atlas.json` (extractor updated).
 - [ ] **4D. Aquatic and flying:** Cheep (slow, fast, flying with its spawner), Blooper, Lakitu + Spiney.
 - [ ] **4E. Hammer Bro, cannons and Bill Blaster/Bullet Bill** (3H.2).
 - [ ] **4F. Bowser, his fireballs, bridge and axe** (3E.4).
@@ -52,6 +52,13 @@ Order agreed on 2026-12-09 (each leaves the game playable, with tests and a log 
 - Flipped death: `scaleY = -1; ny -= height` (see log L2).
 - Walk animation: 2 frames, per-enemy counter on the ANIM_SLOW timer (real period 133 ms, see L3), on screen only (see L1).
 - Enemies near the halfway spawn (6 tiles) are removed on respawn there; the same removal after leaving a pipe (`leavePiranhas`) is pending for 4C.
+
+## 7. Implementation notes for 4C
+- **Atlas:** the Beetle (and Crab, Fly, Cheeps, Icicle, Barrel, Fire Enemy) use an unnamed sprite (a 40x82 shape) as crop mask instead of `SkinMask`; `tools/extract_atlas.py` now recognises it (size = shape bounds x scale) and clamps the crop to 4 px below the origin so the neighbouring sheet cell is not included. **`atlas.json` must be regenerated** with the command in `docs/guide/RUNNING.md`.
+- **Piranha (`core/piranha.ts`):** below/rise/above/lower states, 75 px/s, 46 px travel, 1 s wait; it only rises when Mario is not within 2 tiles (red 1.4) nor on top of the pipe; open/close mouth on the SLOW timer; drawn behind the ground; cannot be stomped; untouchable while hidden after lowering (`stopHit`); a fireball kills it (+200). `UpsideDown` versions hang from the ceiling.
+- **Beetle (`Beetle` in `core/koopas.ts`):** a Koopa that does not turn at ledges, fireball-proof, shell without the legs phase, points 100/100/200.
+- **Fire bars and podoboo (`core/hazards.ts`):** bar of 6 (12 "Long") fire balls 16 px apart rotating 106 deg/s (Left counter-clockwise), hit box = the rotated `HRect` (SAT). Podoboo: waits 750 ms the first time then 750..2000 ms at random below the stage, jumps at 700 px/s (gravity 800, fall cap 400) and is flipped while falling. Both only update near the screen. The FAST timer is assumed for the fire balls' animation (not verified against the original).
+- Pending: `leavePiranhas`/`destroyNearbyEnemies` when leaving a pipe (4I).
 
 ## 6. Implementation notes for 4B (Koopa)
 - **Files:** `core/koopas.ts` (`Koopa` class), `core/enemyFactory.ts` (`makeEnemy`; avoids an `enemies` <-> `koopas` import cycle), changes in `core/enemies.ts` (hooks `preMove`, `onWallHit`, `hitEnemy`, `onMarioContact`, `harmless`, `bodyHeight`, `live`). Tests `tests/koopas.ts`.

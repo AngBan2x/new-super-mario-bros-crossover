@@ -65,6 +65,16 @@ def main(src, out):
             n, = struct.unpack('<H', b[:2]); p = 2
             for _ in range(n):
                 i, = struct.unpack('<H', b[p:p + 2]); nm, p = cstr(b, p + 2); names[i] = nm.split('.')[-1]
+    # Some clips (Beetle) use an unnamed sprite wrapping a plain shape as crop mask: size = shape bounds.
+    shape_b = {}
+    for t, b in top:
+        if t in (2, 22, 32, 83):
+            r = BitReader(b, 2); n = r.u(5); xa, xb, ya, yb = (r.sg(n) / 20 for _ in range(4)); shape_b[struct.unpack('<H', b[:2])[0]] = (xb - xa, yb - ya)
+    wrap_b = {}
+    for t, b in top:
+        if t == 39:
+            sub = [place(tt, x)[2] for tt, x in raw_tags(b[4:]) if tt in (26, 70)]
+            if len(sub) == 1 and sub[0] in shape_b: wrap_b[struct.unpack('<H', b[:2])[0]] = shape_b[sub[0]]
     kind = {'SkinMask': 'mask', 'HRect': 'hit', 'SecondaryHRect': 'hit2', 'ARect': 'attack'}
     clips = {}
     for t, b in top:
@@ -90,7 +100,13 @@ def main(src, out):
                 for depth in sorted(dl):
                     o = dl[depth]; k = kind.get(names.get(o['ch'], '')); m = o['m']
                     if m is None: continue
-                    if k is None and names.get(o['ch'], '') == '': cont = (o['ch'], m)
+                    if k is None and names.get(o['ch'], '') == '' and cont and o['ch'] in wrap_b:
+                        bw, bh = wrap_b[o['ch']]
+                        # Keep the crop above the next sheet cell: the sprite never extends more than 4 px below its origin (Koopa: +4).
+                        bh = min(bh * m['sy'], 4 - m['ty']) / m['sy']
+                        layers.append({'srcX': -cont[1]['tx'] + m['tx'], 'srcY': -cont[1]['ty'] + m['ty'],
+                                       'w': bw * m['sx'], 'h': bh * m['sy'], 'offX': m['tx'], 'offY': m['ty'], 'sheet': cont[0]})
+                    elif k is None and names.get(o['ch'], '') == '': cont = (o['ch'], m)
                     elif k == 'mask' and cont:
                         layers.append({'srcX': cont[1]['tx'] * -1 + m['tx'], 'srcY': -cont[1]['ty'] + m['ty'],
                                        'w': m['sx'], 'h': m['sy'], 'offX': m['tx'], 'offY': m['ty'], 'sheet': cont[0]})

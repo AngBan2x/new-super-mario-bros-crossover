@@ -34,7 +34,7 @@ Orden acordado el 2026-12-09 (cada una deja el juego jugable, con pruebas y entr
 
 - [x] **4A. Base `Enemy` y Goomba (hecho 2026-12-10, pendiente de prueba en Brave).** `core/enemies.ts` (fisica, activacion por camara, choque entre enemigos, muerte voltea), pisoton/dano/racha de puntos en `Game`, bolas de fuego que matan, golpe desde abajo, vista (`ActorsView`) y `StarBurst`. Pruebas `tests/enemies.ts`.
 - [x] **4B. Koopa verde y rojo (hecho 2026-12-13, pendiente de prueba en Brave)** (caparazon, patada, cadena de puntos, versiones aladas, el rojo no cae de los bordes). Ver seccion 6.
-- [ ] **4C. Piranha, Beetle, barras de fuego y podoboo.**
+- [x] **4C. Piranha, Beetle, barras de fuego y podoboo (hecho 2026-12-19, pendiente de prueba en Brave).** Ver seccion 7. Requiere regenerar `atlas.json` (extractor actualizado).
 - [ ] **4D. Acuaticos y voladores:** Cheep (lento, rapido, saltarin con su spawner), Blooper, Lakitu + Spiney.
 - [ ] **4E. Hammer Bro, canones y Bill Blaster/Bullet Bill** (3H.2).
 - [ ] **4F. Bowser, sus bolas de fuego, puente y hacha** (3E.4).
@@ -52,6 +52,13 @@ Orden acordado el 2026-12-09 (cada una deja el juego jugable, con pruebas y entr
 - Muerte volteada: `scaleY = -1; ny -= height` (ver L2 del log).
 - Animacion de caminar: 2 frames, contador propio por enemigo con el temporizador ANIM_SLOW (periodo real 133 ms, ver L3), solo en pantalla (ver L1).
 - Los enemigos a menos de 6 tiles del punto medio se eliminan al reaparecer ahi; la misma limpieza al salir de una tuberia (`leavePiranhas`) queda para 4C.
+
+## 7. Notas de implementacion de 4C
+- **Atlas:** el Beetle (y Cangrejo, Mosca, Cheeps, Icicle, Barril, Fire Enemy) usaban un sprite sin nombre (forma de 40x82) como mascara de recorte en vez de `SkinMask`; `tools/extract_atlas.py` ahora lo reconoce (tamano = limites de la forma x escala) y limita el recorte a 4 px bajo el origen para no incluir la celda vecina de la hoja. **Hay que regenerar `atlas.json`** con el comando de `docs/guide/RUNNING.md`.
+- **Piranha (`core/piranha.ts`):** estados below/rise/above/lower, 75 px/s, 46 px de recorrido, espera de 1 s; solo sube si Mario no esta a menos de 2 tiles (rojo 1.4) ni encima de la tuberia; boca abierta/cerrada con el timer SLOW; se dibuja detras del suelo; inmune a pisotones; invulnerable mientras esta abajo tras bajar (`stopHit`); la bola de fuego lo mata (+200). Versiones `UpsideDown` (techo).
+- **Beetle (`Beetle` en `core/koopas.ts`):** Koopa que no se da la vuelta en bordes, inmune a bolas de fuego, caparazon sin fase de patas, puntos 100/100/200.
+- **Barras de fuego y podoboo (`core/hazards.ts`):** barra de 6 (12 "Long") bolas separadas 16 px girando 106 grados/s (Left antihorario), hitbox = rectangulo del `HRect` rotado (SAT). Podoboo: espera 750 ms la primera vez y luego 750..2000 ms al azar bajo el escenario, salta a 700 px/s (gravedad 800, tope de caida 400) y se voltea al caer. Ambos solo se actualizan cerca de la pantalla. Suponemos el timer FAST para la animacion de las bolas (no verificado en el original).
+- Pendiente: `leavePiranhas`/`destroyNearbyEnemies` al salir de una tuberia (4I).
 
 ## 6. Notas de implementacion de 4B (Koopa)
 - **Archivos:** `core/koopas.ts` (clase `Koopa`), `core/enemyFactory.ts` (`makeEnemy`; evita el ciclo `enemies` <-> `koopas`), cambios en `core/enemies.ts` (ganchos `preMove`, `onWallHit`, `hitEnemy`, `onMarioContact`, `harmless`, `bodyHeight`, `live`). Pruebas `tests/koopas.ts`.

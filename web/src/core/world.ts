@@ -38,6 +38,8 @@ export class World {
   viewLeft: number | null = null;
   /** Mario's x, for enemies that fly away from him when they die. */
   playerX = 0;
+  /** Mario's feet y and half hit width (Piranha: rises only when he is not on top of / next to its pipe). */
+  playerY = 0; playerHalfW = 8;
   private readonly solidCount: Uint8Array;
   private readonly blocks = new Map<number, LevelEntity>();
   /** Loose coins of the map (3C.4), for fast overlap checks. */

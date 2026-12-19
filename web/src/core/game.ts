@@ -12,6 +12,7 @@ import { touchTeleporters } from './teleporters.ts';
 import { ScorePop, Fireball, MAX_FIREBALLS } from './actors.ts';
 import { Enemy, stepContacts, type Box, type StompState } from './enemies.ts';
 import { makeEnemy } from './enemyFactory.ts';
+import { makeHazard, stepHazards } from './hazards.ts';
 import { CastleFlag, FLAG_DROP_SPEED, FLAG_DELAY, WIN_END_DELAY, TIME_SCORE_VALUE } from './flag.ts';
 import { SIM_DT } from './fixedStep.ts';
 import { TILE } from './tiles.ts';
@@ -145,7 +146,7 @@ export class Game {
     this.stomps.thisCycle = false;
     if (!this.transfer?.frozen) this.mario.step(dt, input);
     if (m0.onGround && !m0.onSpring) this.stomps.streak = 0; // Character.groundBelow
-    this.world.playerX = m0.x;
+    this.world.playerX = m0.x; this.world.playerY = m0.y; this.world.playerHalfW = m0.hitW / 2;
     this.stepTransfer(dt, input);
     this.checkHalfway();
     processHeadHits(this.world, this.mario.headHits, this.mario.x, this.mario.brickState);
@@ -159,6 +160,7 @@ export class Game {
     this.world.update(dt);
     // Level.checkCollisions: enemies against fireballs, Mario and each other (only while the game is being played).
     stepContacts(this.world, this.mario, last, this.stomps, this.stage === 'play' && this.mario.phase === 'normal' && !this.inTransit);
+    stepHazards(this.world, this.mario, this.stage === 'play' && this.mario.phase === 'normal' && !this.inTransit);
     this.tickClock(dt);
   }
 
@@ -206,7 +208,7 @@ export class Game {
   private hookWorld(world: World): void {
     world.initPlatforms(this.difficulty, this.levNum);
     world.onPulleyBreak = (x, y) => { this.state.addPoints(1000); world.add(new ScorePop(1000, x, y, true)); };
-    for (const e of world.entities) { const en = makeEnemy(e); if (en) world.add(en); }
+    for (const e of world.entities) { const en = makeEnemy(e) ?? makeHazard(e, world.area.rows * TILE); if (en) world.add(en); }
     world.itemSpawner = (item, block) => {
       const kind = pickupKindFor(item, this.mario.power === 'big');
       if (kind) world.add(new Pickup(kind, block));
