@@ -22,8 +22,8 @@ The port's `hasMegaManSlideCeiling()` already mirrors the distance filter, band 
 
 The original enables `canCrossSmallGaps` while grounded in `ST_SLIDE`, clears it outside slide, and calls `checkCrossSmallGap(player)` after collision resolution when the player was grounded on the previous update but is no longer grounded. That routine samples the grid columns one tile to either side of the player's current grid column, requires non-Platform Ground at the player's current Y in both columns, and calls `groundBelow()` using the right-side Ground before synchronizing hit points.
 
-The current web engine has no equivalent `lastOnGround`/small-gap reconciliation path. This is a confirmed parity gap, not yet implemented: the current state model uses tile data and separate platform/spring collections rather than the original Ground-column dictionaries. A follow-up must reproduce the source eligibility and snap behavior using the port's collision model, with tests for both directions, absent support, platform-only support, and level boundaries. Do not approximate this with generic coyote-time or a broad grounded snap.
+The port implementation is now recorded in [Charge Kick Small-Gap Reconciliation — 2026-12-19](./charge-kick-small-gap-reconciliation-2026-12-19.md). Static solid tile support, two-column eligibility, exact Y alignment, level boundaries, and platform exclusion are implemented and covered by tests. The distinct SpringRed queued-launch path remains explicitly open; see that document for why it is not treated as ordinary tile support.
 
 ## Verification
 
-Pending in this commit: targeted Vitest, full test suite, lint, build, diff checks, and CI for the resulting commit. Manual comparison against Flash remains part of final acceptance.
+The ceiling/SpringRed obstruction block passed its full CI run in commit `6bf9148`. The small-gap reconciliation has its own targeted regression suite and will be verified with the full suite, lint, build, diff checks, and CI in its implementation commit. Manual comparison against Flash remains part of final acceptance.

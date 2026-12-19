@@ -8,7 +8,7 @@ import { updateGameState, updateLevelClearPresentation } from '../engine/state';
 import { InputSnapshot } from '../engine/input';
 import { buildGameStateFromParsedLevel, createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
 import { parseLevelDataXml, serializeAreaToXml } from '../engine/levelData';
-import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, hasMegaManSlideCeiling, spawnDebugPickup, spawnPickupFromBlock, canBreakBricksOnHeadHit, canInteractWithBlocksOnHeadHit, getSophiaVisibleGridGround, isSolidAt, hitBlockFromBelow, hitBlockWithProjectile, hitChargeKickGroundBlocks, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
+import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, getMegaManSmallGapSupportY, hasMegaManSlideCeiling, spawnDebugPickup, spawnPickupFromBlock, canBreakBricksOnHeadHit, canInteractWithBlocksOnHeadHit, getSophiaVisibleGridGround, isSolidAt, hitBlockFromBelow, hitBlockWithProjectile, hitChargeKickGroundBlocks, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
 import { attachSophiaToSurfaceImmediately, getSophiaGeometry, getSophiaRenderPose, getSophiaRenderTransform, setSophiaGeometry, startSophiaWallTransition } from '../engine/sophia';
 import { assets } from '../engine/assets';
 import { CharacterId, GameState, PickupEntity, ProjectileEntity, SpringEntity, TileData, TileKind } from '../types';
@@ -1606,6 +1606,95 @@ describe('SWF hRect hitboxes & collision physics', () => {
         state.player.slideEndX = 285;
         expect(getHeroCollisionBounds(state.player)).toEqual({ left: 146.5, top: 418, right: 173.5, bottom: 448 });
       }
+    });
+  });
+
+  describe('Mega Man/Bass small-gap slide recovery', () => {
+    it.each(['megaman', 'bass'] as const)('%s recovers support across a one-column gap', character => {
+      const state = createTestState(character);
+      const player = state.player;
+      player.x = 176;
+      player.y = 448;
+      player.slideEndX = 300;
+      state.tiles[14][5] = makeTile('empty');
+
+      expect(getMegaManSmallGapSupportY(state, player)).toBe(448);
+    });
+
+    it.each([-1, 1] as const)('uses the same two-column support rule when facing %s', facing => {
+      const state = createTestState('megaman');
+      const player = state.player;
+      player.x = 176;
+      player.y = 448;
+      player.facing = facing;
+      player.slideEndX = 300;
+      state.tiles[14][5] = makeTile('empty');
+
+      expect(getMegaManSmallGapSupportY(state, player)).toBe(448);
+    });
+
+    it('requires both neighboring columns to have solid Ground at the exact same height', () => {
+      const state = createTestState('megaman');
+      const player = state.player;
+      player.x = 176;
+      player.y = 448;
+      player.slideEndX = 300;
+      state.tiles[14][5] = makeTile('empty');
+      state.tiles[14][6] = makeTile('empty');
+      state.platforms.push({
+        id: 'small-gap-platform-only',
+        x: 192,
+        y: 448,
+        width: 32,
+        height: 8,
+        vx: 0,
+        vy: 0,
+        baseX: 192,
+        baseY: 448,
+        platformType: 'Static',
+        phase: 0,
+        falling: false,
+        triggered: false,
+      });
+
+      expect(getMegaManSmallGapSupportY(state, player)).toBeUndefined();
+      state.tiles[14][6] = makeTile('ground');
+      player.y = 448.5;
+      expect(getMegaManSmallGapSupportY(state, player)).toBeUndefined();
+    });
+
+    it('does not recover across either level boundary', () => {
+      const state = createTestState('megaman');
+      const player = state.player;
+      player.slideEndX = 300;
+      player.y = 448;
+
+      player.x = 48;
+      expect(getMegaManSmallGapSupportY(state, player)).toBeUndefined();
+
+      player.x = state.cols * TILE_SIZE - 16;
+      expect(getMegaManSmallGapSupportY(state, player)).toBeUndefined();
+    });
+
+    it('restores floor contact before Charge Kick is ended on a one-column gap', () => {
+      const state = createTestState('megaman');
+      const player = state.player;
+      player.x = 176;
+      player.y = 448;
+      player.slideEndX = 300;
+      player.slideDirection = 1;
+      player.slideTimer = 125 / 300;
+      player.vx = 300;
+      player.chargeKickActive = true;
+      state.tiles[14][5] = makeTile('empty');
+
+      updatePlayerPhysics(state, emptyInput(), emptyInput(), 0, NOOP_CALLBACKS);
+
+      expect(player.onGround).toBe(true);
+      expect(player.y).toBe(448);
+      expect(player.vy).toBe(0);
+      expect(player.slideEndX).toBe(300);
+      expect(player.chargeKickActive).toBe(true);
     });
   });
 

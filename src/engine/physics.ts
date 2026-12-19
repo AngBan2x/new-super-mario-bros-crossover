@@ -648,6 +648,35 @@ export function hasMegaManSlideCeiling(state: GameState, player: HeroEntity): bo
   return false;
 }
 
+/**
+ * Mirrors Level.checkCrossSmallGap(): while a Mega Man/Bass slide is active,
+ * restore floor contact only when both neighboring grid columns contain solid
+ * non-platform Ground at the player's exact current floor height.
+ */
+export function getMegaManSmallGapSupportY(state: GameState, player: HeroEntity): number | undefined {
+  if (
+    (player.type !== 'megaman' && player.type !== 'bass') ||
+    player.slideEndX === undefined
+  ) return undefined;
+
+  const currentColumn = Math.floor(player.x / TILE_SIZE) * TILE_SIZE;
+  const leftColumn = currentColumn - TILE_SIZE;
+  const rightColumn = currentColumn + TILE_SIZE;
+  const mapWidth = state.cols * TILE_SIZE;
+  if (leftColumn <= 0 || rightColumn >= mapWidth) return undefined;
+
+  const supportY = Math.floor(player.y / TILE_SIZE) * TILE_SIZE;
+  if (supportY !== player.y) return undefined;
+  const row = supportY / TILE_SIZE;
+  if (row < 0 || row >= state.rows) return undefined;
+
+  const hasGroundInColumn = (column: number) =>
+    isSolidAt(state, column / TILE_SIZE, row);
+  if (!hasGroundInColumn(leftColumn) || !hasGroundInColumn(rightColumn)) return undefined;
+
+  return supportY;
+}
+
 export function getHeroCrouchHeight(charId: HeroEntity['type']): number {
   switch (charId) {
     case 'samus':
@@ -3116,6 +3145,24 @@ export function updatePlayerPhysics(
         soundManager.playSound('spring');
       }
     }
+    // Level.checkCrossSmallGap() runs after collision resolution and before
+    // MegaManBase transitions out of ST_SLIDE. Its source gate is lastOnGround
+    // plus canCrossSmallGaps, represented here by wasGrounded and slideEndX.
+    if (
+      wasGrounded &&
+      !p.onGround &&
+      !p.onPlatform &&
+      p.vy >= 0 &&
+      (p.type === 'megaman' || p.type === 'bass')
+    ) {
+      const smallGapSupportY = getMegaManSmallGapSupportY(state, p);
+      if (smallGapSupportY !== undefined) {
+        p.y = smallGapSupportY;
+        p.vy = 0;
+        p.onGround = true;
+      }
+    }
+
     // Walking off a ledge does not grant a fresh jump. Keep only explicit
     // extra-air-jump charges (e.g. character abilities/powerups).
     if (wasGrounded && !p.onGround && !p.onPlatform && p.vy >= 0) {
