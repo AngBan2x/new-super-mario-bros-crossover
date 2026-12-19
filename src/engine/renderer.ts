@@ -20,6 +20,21 @@ import { getMegaManEnergyKey } from './megaManEnergy';
 import { getMegaManEnergyBarY, getMegaManWeaponIconFrame } from './megaManWeapons';
 import { getSophiaBackWheelFrame, getSophiaDamagePaletteColumn, getSophiaHoverBarFrame, getSophiaRenderPose, getSophiaRenderTransform, getSophiaSelectedAmmo } from './sophia';
 
+/** MegaManSimpleGraphics.TYPE_CHARGE_KICK follows source.nx + 16*scaleX and source.ny - source.height/2. */
+export function getMegaManChargeKickGraphicPosition(
+  player: Pick<HeroEntity, 'x' | 'y' | 'facing' | 'height'>,
+): { x: number; y: number } {
+  return {
+    x: player.x + 16 * player.facing,
+    y: player.y - player.height / 2,
+  };
+}
+
+/** MegaManSimpleGraphics frames 10–12 loop on its source 80ms animation timer. */
+export function getMegaManChargeKickGraphicFrame(elapsed: number): number {
+  return 10 + (Math.floor(Math.max(0, elapsed) / 0.08) % 3);
+}
+
 interface DrawEnv {
   charId: HeroEntity['type'];
   charSkin: number;
@@ -1010,13 +1025,14 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
       ctx.stroke();
     }
     if (p.chargeKickActive && p.slideTimer > 0) {
-      const chargeKickFrame = 9 + (Math.floor((p.chargeKickElapsed ?? 0) / 0.08) % 3);
+      const chargeKickFrame = getMegaManChargeKickGraphicFrame(p.chargeKickElapsed ?? 0);
+      const chargeKickPosition = getMegaManChargeKickGraphicPosition(p);
       assets.drawClipFrame(
         ctx,
         'MegaManSimpleGraphics',
         chargeKickFrame,
-        p.x + 16 * p.facing,
-        p.y - p.height / 2,
+        chargeKickPosition.x,
+        chargeKickPosition.y,
         { ...env, facing: p.facing },
       );
     }

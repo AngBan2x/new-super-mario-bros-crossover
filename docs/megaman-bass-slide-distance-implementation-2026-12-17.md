@@ -130,4 +130,25 @@ Added to `src/__tests__/physicsCollision.test.ts`:
 - `bun run lint`: passed (`tsc --noEmit`).
 - `bun run build`: passed; existing Vite large-chunk warning remains (main JS 624.39 kB minified).
 - Playwright E2E: **5/5 passed** with `--timeout=60000 --workers=1`. The default 30s test timeout was insufficient for the settings tests on this remote desktop; rerunning with 60s completed successfully.
-- Remaining Charge Kick work: visual attachment Y-offset, source-visible `Ground` filtering beyond the current tile/platform proxy, and final wall/edge transition details. Manual Flash comparison remains deferred until implementation is complete.
+- Remaining Charge Kick work: source-visible `Ground` filtering beyond the current tile/platform proxy and final wall/edge transition details. Manual Flash comparison remains deferred until implementation is complete.
+
+
+## Charge Kick graphic attachment geometry — 2026-12-18
+
+- Source `MegaManBase.slide()` attaches `MegaManSimpleGraphics` at `source.nx + 16 * source.scaleX` and `source.ny - source.height / 2`.
+- The extracted `MegaMan` frame 20 (`dash`) and frame 21 (`slide`) manifests show the same visible MovieClip bounds: skin bitmap from y=-66 to -31, head child from y=-42 to -25, and arm child above that. The union is 41px high. This is distinct from the frame-specific collision hRects (48px and 30px).
+- The renderer now anchors Charge Kick at `p.x + 16 * facing`, `p.y - 20.5`, using the visual MovieClip height rather than half the collision hRect. This prevents the effect shifting vertically when the dash/slide collision pose changes.
+- Added regression coverage for both 30px and 48px hRects and both facing directions.
+- Focused renderer geometry test: **1/1 passed**. Full suite/build/E2E verification pending for this block.
+
+
+## Charge Kick graphic attachment and timeline — 2026-12-19
+
+- Source `MegaManSimpleGraphics.TYPE_CHARGE_KICK` sets its position to `source.nx + 16 * source.scaleX` and `source.ny - source.height / 2`, both at creation and on every update. The port now centralizes this exact attachment formula in `getMegaManChargeKickGraphicPosition`; it uses the hero's current height and facing rather than the slide collision hRect height.
+- Source `CHARGE_KICK_ANIM_TMR_DEL` is 80ms. The extracted `MegaManSimpleGraphics` timeline identifies frames 10 (`chargeKickStart`), 11, and 12 (`chargeKickEnd`); source loops to the start immediately after the end frame. The previous port started at frame 9, which was the preceding blank/other-effect frame, and never rendered frame 12. It now loops 10→11→12 at 80ms per frame.
+- Renderer regression tests verify attachment offsets for both facings and distinct character heights, plus exact frame selection at 0, 80, 160 and 240ms.
+- Focused renderer suite: **17/17 passed**. Full Vitest suite: **827/827 passed** across 32 files. `bun run lint` and `git diff --check` passed.
+- `bun run build`: passed; the existing large-chunk warning remains (main JS 624.47 kB minified).
+- Playwright E2E (audio tests excluded): **5/5 passed** in 56.6s with a 60s per-test timeout and one worker.
+- Charge Kick Ground contact continues to be represented by the tile collision proxy: only `brick` and `qblock` tiles are attackable in this path, consistent with source `hitGround(Ground)` checking `IAttackable`. The hit registry prevents repeat damage during continuous contact and permits a new hit after separation/recontact.
+- Remaining: broaden source-accurate Ground object collision/contact modeling where the current tile proxy cannot distinguish all Flash `Ground` subclasses, and keep testing slide exits at walls/edges. No manual Flash acceptance has been performed; it remains deferred until implementation is ready.

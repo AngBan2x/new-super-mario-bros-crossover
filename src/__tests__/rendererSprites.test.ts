@@ -1,7 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { drawSpriteLayer, resolveEffectiveFrameLabel, resolveVisibleLayersForClip, SpriteClipDef } from '../engine/assets';
-import { getAnimatedSceneryFrame, getFlagpoleFlagFrame, getSophiaUpgradeIconFrames } from '../engine/renderer';
+import { getAnimatedSceneryFrame, getFlagpoleFlagFrame, getMegaManChargeKickGraphicFrame, getMegaManChargeKickGraphicPosition, getSophiaUpgradeIconFrames } from '../engine/renderer';
 
+
+describe('Mega Man Charge Kick attachment geometry', () => {
+  it('tracks the source character height and facing for the attached graphic', () => {
+    const slidePose = { x: 100, y: 200, facing: 1, height: 30 } as const;
+    const dashPose = { x: 100, y: 200, facing: 1, height: 48 } as const;
+    expect(getMegaManChargeKickGraphicPosition(slidePose)).toEqual({ x: 116, y: 185 });
+    expect(getMegaManChargeKickGraphicPosition(dashPose)).toEqual({ x: 116, y: 176 });
+    expect(getMegaManChargeKickGraphicPosition({ ...slidePose, facing: -1 })).toEqual({ x: 84, y: 185 });
+  });
+
+  it('loops the original Charge Kick timeline frames 10–12 at 80ms per frame', () => {
+    expect(getMegaManChargeKickGraphicFrame(0)).toBe(10);
+    expect(getMegaManChargeKickGraphicFrame(0.079)).toBe(10);
+    expect(getMegaManChargeKickGraphicFrame(0.08)).toBe(11);
+    expect(getMegaManChargeKickGraphicFrame(0.16)).toBe(12);
+    expect(getMegaManChargeKickGraphicFrame(0.24)).toBe(10);
+  });
+});
 
 describe('shared Scenery timeline frame selection', () => {
   it('animates each connected bush variant on the 280ms stream', () => {
