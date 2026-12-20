@@ -28,7 +28,7 @@ const half = rng.next;
   let h: Hammer | undefined; for (let i = 0; i < 60 * 5 && !h; i++) { g.step(SIM_DT, idle); h = all(g, Hammer)[0]; }
   ok(!!h, 'a hammer appears'); if (h) {
     ok(h.vx === -120 && h.vy === -200, 'thrown to the left at 120 px/s, up at 200');
-    ok(hb.vy !== 0 || Math.abs(h.y - (hb.y - 98 * 1.2)) < 4, 'starts 1.2 body heights above the feet');
+    ok(hb.vy !== 0 || Math.abs(h.y - (hb.y - 48 * 1.2)) < 4, 'starts 1.2 body heights above the feet');
     const y0 = h.y; run(g, 0.2); ok(h.y < y0 || h.removed, 'it rises first');
     h.x = g.mario.x; h.y = g.mario.y - 10; g.mario.power = 'small'; g.step(SIM_DT, idle);
     ok(!g.mario.alive || g.mario.phase !== 'normal', 'a hammer hurts Mario');
@@ -69,4 +69,17 @@ const half = rng.next;
   ok(!bb.live && g.state.score >= 200, 'stomp gives 200');
 }
 void half;
+// 7. Bill Blaster: fires towards Mario from behind the cannon, at most 2, not when Mario is next to it
+{
+  const g = new Game(mkArea([[6, 5, 'groundBillBlasterTop'], [6, 6, 'groundBillBlasterMiddle'], [6, 7, 'groundBillBlasterBottom']]));
+  g.mario.reset(1 * TILE, 7 * TILE);
+  let seen = 0, firstDir = 0, behind = false; const ids = new Set<number>();
+  for (let i = 0; i < 60 * 12; i++) { g.step(SIM_DT, idle); for (const b of all(g, BulletBill)) if (!ids.has(b.id)) { ids.add(b.id); seen++; if (!firstDir) { firstDir = b.vx; behind = b.behindGround; } } }
+  ok(seen >= 2, `the cannon fires (${seen} bills in 12 s)`);
+  ok(firstDir === -170 && behind, 'the first goes left (Mario is on its left), behind the ground');
+  const g2 = new Game(mkArea([[6, 5, 'groundBillBlasterTop'], [6, 6, 'groundBillBlasterMiddle'], [6, 7, 'groundBillBlasterBottom']]));
+  g2.mario.reset(6 * TILE + 16 + 40, 7 * TILE); let n2 = 0;
+  for (let i = 0; i < 60 * 8; i++) { g2.step(SIM_DT, idle); n2 += all(g2, BulletBill).length; }
+  ok(n2 === 0, 'it does not fire while Mario is within 2 tiles');
+}
 done();

@@ -48,3 +48,9 @@ Formato: sintoma, diagnostico, causa, solucion, verificacion, archivos. Se numer
 - **Medicion (60 fps, centroide del contorno verde de la cara):** balanceo (60-390 px, medio periodo ~2.4 s), altura (y~98, 132 al lanzar) y fijacion en x~449 coinciden. Pegado al borde: original oscila 449-457 px (saltos de 2-7 px de 1-3 cuadros, +-1 px vertical); port 448.7 +-0.5.
 - **Analisis:** la logica de `Lakitu.as` (recorte de borde, `vxMax = player.vx + 100`, aceleracion) coincide con `lakitu.ts`; `fx` solo lo usa Sophia. Una simulacion con Mario alternando caminar/correr solo da un desfase fijo. Hipotesis (no verificada): el original corre a 30 fps con velocidades de Mario irregulares; el port, a 60 Hz con camara perfectamente ligada a Mario.
 - **Decision (usuario):** se deja como diferencia conocida; 4D cerrada. Sin cambios de codigo.
+
+## L8. 4E: canones olvidados, parabola del martillo y salto al pisar (2026-12-20)
+- **Canones:** se creyo que el mapa no tenia canones porque se busco el nombre `Canon`; son `groundBillBlasterTop/Middle/Bottom`. Se portaron (`Canon`, `CanonSmoke`).
+- **Parabola del martillo:** nacia a 1,2 x 98 px sobre los pies; el `height` real del Hammer Bro es su arte (48 px; el recorte de 98 px es casi todo vacio), asi que nace a ~58 px. Lakitu usaba tambien 98 (ahora 48).
+- **Pisotear un Bullet Bill:** en el original el cuerpo volteado se eleva ~30 px, no 48 (medido cuadro a cuadro en el video; el sprite negro mide 28 px). Ahora `bodyHeight() = 30`.
+- **Leccion:** el `height` de un clip no es siempre la altura del recorte del atlas; hay que contrastarlo con el video del original.

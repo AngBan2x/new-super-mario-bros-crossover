@@ -3,7 +3,7 @@ import type { Actor } from '../core/actors.ts';
 import { FlyingCoin, CoinExplosion, ScorePop, BrickPiece, Fireball, StarBurst } from '../core/actors.ts';
 import { Enemy } from '../core/enemies.ts';
 import { FireBar, Podoboo } from '../core/hazards.ts';
-import { Hammer } from '../core/hammerBro.ts';
+import { Hammer, CanonSmoke } from '../core/hammerBro.ts';
 import { Pickup } from '../core/pickups.ts';
 import { MovingPlatform, Spring } from '../core/platforms.ts';
 import type { World } from '../core/world.ts';
@@ -44,6 +44,7 @@ export class ActorsView {
     if (a instanceof FireBar) return this.fireBar(a);
     if (a instanceof Podoboo) return this.podoboo();
     if (a instanceof Hammer) return this.hammer();
+    if (a instanceof CanonSmoke) return this.canonSmoke();
     if (a instanceof Pickup) return a.kind === 'fireFlower' ? this.frames(a, 'FireFlowerMc', 0, 5, DEL.FAST) : this.frames(a, 'MushroomMc', a.kind === 'oneUp' ? 10 : 0, 5, DEL.SLOW);
     if (a instanceof MovingPlatform) return this.platform(a);
     if (a instanceof Spring) return this.spring(a);
@@ -149,6 +150,23 @@ export class ActorsView {
         if (f !== shown) { imgs[shown]?.setVisible(false); shown = f; }
         const im = imgs[f], sp = sps[f]; if (!im || !sp) return;
         im.setVisible(true).setFlipY(p.flipped).setPosition(Math.round(p.x + sp.offX), Math.round(p.y + (p.flipped ? -sp.offY - sp.h : sp.offY)));
+      },
+      destroy: () => { for (const i of imgs) i?.destroy(); },
+    };
+  }
+
+  /** CanonSmokeMc `start`..`end` (the `end` frame is never shown), mirrored for the left side. */
+  private canonSmoke(): View {
+    const sps = Array.from({ length: 4 }, (_, i) => this.atlas.sprite('CanonSmokeMc', i));
+    const imgs = sps.map((s) => (s ? this.scene.add.image(0, 0, s.tex, s.frame).setOrigin(0).setVisible(false).setDepth(DEPTH.effect) : null));
+    let shown = -1;
+    return {
+      show: (act) => {
+        const c = act as CanonSmoke, f = Math.min(3, c.frame);
+        if (f !== shown) { imgs[shown]?.setVisible(false); shown = f; }
+        const im = imgs[f], sp = sps[f]; if (!im || !sp) return;
+        const flip = c.dir < 0;
+        im.setVisible(true).setFlipX(flip).setPosition(Math.round(c.x + (flip ? -(sp.offX + sp.w) : sp.offX)), Math.round(c.y + sp.offY));
       },
       destroy: () => { for (const i of imgs) i?.destroy(); },
     };

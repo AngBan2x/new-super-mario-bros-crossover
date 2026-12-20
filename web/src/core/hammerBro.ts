@@ -9,6 +9,7 @@
  */
 import { Enemy, rng, SCREEN_W, ACTIVE_MARGIN } from './enemies.ts';
 import type { Box } from './enemies.ts';
+import { ActorBase } from './actors.ts';
 import { Hazard } from './hazards.ts';
 import { EnemySpawner } from './spawners.ts';
 import type { LevelEntity } from './levelEntities.ts';
@@ -19,7 +20,7 @@ import { DEL, timerPeriod, tickAt } from './animTiming.ts';
 const WALK_SPEED = 30, JUMP_PWR = 625, SMALL_JUMP_PWR = 200;
 const JUMP_MIN = 600, JUMP_MAX = 2000, HAMMER_MIN = 300, HAMMER_MAX = 1200;
 const HAMMER_DELAY = timerPeriod(250) / 1000, CHASE_AFTER = timerPeriod(27000) / 1000;
-const BRO_HEIGHT = 98; // DisplayObject.height of the clip (the crop mask), used to place the hammer and to flip the body on death
+const BRO_HEIGHT = 48; // DisplayObject.height: the art (the clip's 98 px crop cell is mostly empty); places the hammer at 1.2 heights and flips the body on death
 const HAMMER_FRAMES = 4; // normalStart..normalEnd: checkFrame jumps back on reaching `End`, so the last frame is never shown
 
 const rand = (min: number, max: number): number => timerPeriod(Math.trunc(rng.next() * (max - min) + min)) / 1000;
@@ -150,24 +151,62 @@ export class Hammer extends Hazard {
 
 export class BulletBill extends Enemy {
   readonly clip = 'BulletBill';
-  constructor(x: number, y: number) {
+  /** Fired by a Bill Blaster (it comes out from behind the cannon) rather than by the screen-edge spawner. */
+  readonly fromCanon: boolean;
+  private readonly startX: number;
+  constructor(x: number, y: number, right = false, fromCanon = false) {
     super({ x: 0, y: 0 } as LevelEntity);
-    this.x = x; this.y = y;
+    this.x = x; this.y = y; this.startX = x;
     this.halfW = 15.95; this.h = 28;
     this.health = 400; // HealthValue.BULLET_BILL
     this.scoreBelow = 200; this.scoreAttack = 200; this.scoreStar = 200; this.scoreStomp = 200;
     this.gravity = 1250; this.defyGrav = true;
-    this.vx = -170; this.facing = -1;
+    this.vx = right ? 170 : -170; this.facing = right ? 1 : -1;
     this.destroyOffScreen = true;
+    this.fromCanon = fromCanon; this.behindGround = fromCanon;
     this.animDelay = DEL.SLOWEST; this.walkFrames = 4;
   }
   animFrame(): number { return this.state === 'die' ? 0 : this.walkFrame; }
+  /** Measured on the original (stomped Bullet Bill): the flipped body is lifted by ~30 px, the height of its art. */
+  protected override bodyHeight(): number { return 30; }
   override get collidesEnemies(): boolean { return false; }
   protected onStomped(world: World): void { this.die(world); this.vx = 0; this.vy = 0; }
   /** Armored (PIERCE_STR_ARMORED): the fireball is spent and the Bullet Bill takes no damage. */
   override hitByFireball(_world: World, fb: { hitEnemy(): void }): void { if (this.live) fb.hitEnemy(); }
+  protected override preMove(): void {
+    // updateStats: after a tile of travel it comes out in front of the cannon.
+    if (this.behindGround && Math.abs(this.x - this.startX) > TILE) this.behindGround = false;
+  }
   protected override walk(dt: number, _world: World): void { this.x += this.vx * dt; }
   protected override bumpedFromBelow(): void { /* it flies: nothing stands on a block */ }
+}
+
+/** CanonSmoke: puff at the mouth of the cannon (CanonSmokeMc: 4 frames at the SLOWEST timer, then gone). */
+export class CanonSmoke extends ActorBase {
+  readonly type = 'canonSmoke';
+  readonly dir: 1 | -1;
+  constructor(x: number, y: number, right: boolean) { super(); this.x = x; this.y = y; this.dir = right ? 1 : -1; }
+  get frame(): number { return Math.floor(this.age / (timerPeriod(DEL.SLOWEST) / 1000)); }
+  protected step(): void { if (this.frame >= 4) this.removed = true; }
+}
+
+/** Bill Blaster (ground/Canon.as): one per `groundBillBlasterTop` tile; the tile itself is drawn and solid as usual. */
+export class Canon extends ActorBase {
+  readonly type = 'canon';
+  private shootT = rand(1000, 3500);
+  private readonly midX: number;
+  constructor(col: number, row: number) { super(); this.x = col * TILE; this.y = row * TILE; this.midX = this.x + TILE / 2; }
+  protected step(dt: number, world: World): void {
+    this.shootT -= dt;
+    if (this.shootT > 0) return;
+    this.shootT = rand(1000, 3500);
+    const bills = world.actors.filter((a) => a instanceof BulletBill && a.fromCanon && !a.removed).length;
+    const stop = TILE * 2;
+    if (bills >= 2 || !(world.playerX < this.midX - stop || world.playerX > this.midX + stop)) return;
+    const right = world.playerX >= this.midX;
+    world.add(new BulletBill(this.x + TILE / 2, this.y + TILE, right, true));
+    world.add(new CanonSmoke(right ? this.x + TILE * 1.3 : this.x - TILE * 0.3, this.y + TILE / 2, right));
+  }
 }
 
 const BILL_DELAY = timerPeriod(250) / 1000;

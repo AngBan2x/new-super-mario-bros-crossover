@@ -80,7 +80,7 @@ export class Lakitu extends Enemy {
     this.facing = -1;
   }
   override get collidesEnemies(): boolean { return false; }
-  protected override bodyHeight(): number { return 98; }
+  protected override bodyHeight(): number { return 48; }
   /** `normal` (0) or `hide` (1, holding a Spiny). */
   animFrame(): number { return this.frame; }
   protected onStomped(world: World): void { this.die(world); this.vx = 0; this.vy = 0; }

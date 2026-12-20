@@ -48,3 +48,9 @@ Format: symptom, diagnosis, cause, fix, verification, files. Numbered L1, L2, ..
 - **Measurement (60 fps, centroid of the green face outline):** swing (60-390 px, half period ~2.4 s), height (y~98, 132 when throwing) and the pin at x~449 match. While pinned: original oscillates 449-457 px (2-7 px jumps lasting 1-3 frames, +-1 px vertical); port 448.7 +-0.5.
 - **Analysis:** `Lakitu.as` logic (edge clamp, `vxMax = player.vx + 100`, acceleration) matches `lakitu.ts`; `fx` is only used by Sophia. A simulation with Mario alternating walk/run only gives a fixed offset. Hypothesis (unverified): the original runs at 30 fps with irregular Mario speeds; the port runs at 60 Hz with a camera perfectly tied to Mario.
 - **Decision (user):** left as a known difference; 4D closed. No code changes.
+
+## L8. 4E: forgotten cannons, hammer arc and stomp hop (2026-12-20)
+- **Cannons:** the map was thought to have none because the name `Canon` was searched; they are `groundBillBlasterTop/Middle/Bottom`. Ported (`Canon`, `CanonSmoke`).
+- **Hammer arc:** it started 1.2 x 98 px above the feet; the Hammer Bro's real `height` is its art (48 px; the 98 px crop is mostly empty), so it starts ~58 px up. Lakitu also used 98 (now 48).
+- **Stomping a Bullet Bill:** in the original the flipped body is lifted ~30 px, not 48 (measured frame by frame on the video; the black sprite is 28 px tall). Now `bodyHeight() = 30`.
+- **Lesson:** a clip's `height` is not always the atlas crop height; check it against the original video.
