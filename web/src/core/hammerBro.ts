@@ -153,17 +153,18 @@ export class BulletBill extends Enemy {
   readonly clip = 'BulletBill';
   /** Fired by a Bill Blaster (it comes out from behind the cannon) rather than by the screen-edge spawner. */
   readonly fromCanon: boolean;
+  private readonly startX: number;
   constructor(x: number, y: number, right = false, fromCanon = false) {
     super({ x: 0, y: 0 } as LevelEntity);
-    this.x = x; this.y = y;
+    this.x = x; this.y = y; this.startX = x;
     this.halfW = 15.95; this.h = 28;
     this.health = 400; // HealthValue.BULLET_BILL
     this.scoreBelow = 200; this.scoreAttack = 200; this.scoreStar = 200; this.scoreStomp = 200;
     this.gravity = 1250; this.defyGrav = true;
     this.vx = right ? 170 : -170; this.facing = right ? 1 : -1;
     this.destroyOffScreen = true;
-    // The AS3 sets `behindGround` for cannon bullets, but in the original they are drawn in front of the tiles (checked on video).
-    this.fromCanon = fromCanon;
+    // Comes out from behind the blaster only: drawn over ordinary tiles (see actorsView) but under the blaster tiles.
+    this.fromCanon = fromCanon; this.behindGround = fromCanon;
     this.animDelay = DEL.SLOWEST; this.walkFrames = 4;
   }
   animFrame(): number { return this.state === 'die' ? 0 : this.walkFrame; }
@@ -173,6 +174,9 @@ export class BulletBill extends Enemy {
   protected onStomped(world: World): void { this.die(world); this.vx = 0; this.vy = 0; }
   /** Armored (PIERCE_STR_ARMORED): the fireball is spent and the Bullet Bill takes no damage. */
   override hitByFireball(_world: World, fb: { hitEnemy(): void }): void { if (this.live) fb.hitEnemy(); }
+  protected override preMove(): void {
+    if (this.behindGround && Math.abs(this.x - this.startX) > TILE) this.behindGround = false;
+  }
   protected override walk(dt: number, _world: World): void { this.x += this.vx * dt; }
   protected override bumpedFromBelow(): void { /* it flies: nothing stands on a block */ }
 }

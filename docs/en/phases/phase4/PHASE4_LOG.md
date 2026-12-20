@@ -55,4 +55,4 @@ Format: symptom, diagnosis, cause, fix, verification, files. Numbered L1, L2, ..
 - **Stomping a Bullet Bill:** in the original the flipped body is lifted ~30 px, not 48 (measured frame by frame on the video; the black sprite is 28 px tall). Now `bodyHeight() = 30`.
 - **Lesson:** a clip's `height` is not always the atlas crop height; check it against the original video.
 - **Blaster top graphic:** the `groundBillBlasterTop` tile is not in `SimpleGroundMc` (only Middle and Bottom); it is a `Canon` object using the `CanonMc` clip. `levelView` now draws it with that clip (the top part was not drawn before).
-- **Cannon bullet in front of the tiles:** the AS3 sets `behindGround` on cannon bullets, but the original draws them in front (user video); `behindGround` was removed from `BulletBill`.
+- **Cannon bullet in front of the tiles:** the AS3 sets `behindGround` on cannon bullets, but the original draws them in front of ordinary tiles and only behind the blaster (user). `behindBlaster` depth (3.5) between blocks (3) and blaster tiles (3.6); depth is updated after 1 tile of travel.

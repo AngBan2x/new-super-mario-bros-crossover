@@ -73,10 +73,10 @@ void half;
 {
   const g = new Game(mkArea([[6, 5, 'groundBillBlasterTop'], [6, 6, 'groundBillBlasterMiddle'], [6, 7, 'groundBillBlasterBottom']]));
   g.mario.reset(1 * TILE, 7 * TILE);
-  let seen = 0, firstDir = 0, behind = true; const ids = new Set<number>();
+  let seen = 0, firstDir = 0, behind = false; const ids = new Set<number>();
   for (let i = 0; i < 60 * 12; i++) { g.step(SIM_DT, idle); for (const b of all(g, BulletBill)) if (!ids.has(b.id)) { ids.add(b.id); seen++; if (!firstDir) { firstDir = b.vx; behind = b.behindGround; } } }
   ok(seen >= 2, `the cannon fires (${seen} bills in 12 s)`);
-  ok(firstDir === -170 && !behind, 'the first goes left (Mario is on its left), in front of the tiles');
+  ok(firstDir === -170 && behind, 'the first goes left (Mario is on its left), starting behind the blaster');
   const g2 = new Game(mkArea([[6, 5, 'groundBillBlasterTop'], [6, 6, 'groundBillBlasterMiddle'], [6, 7, 'groundBillBlasterBottom']]));
   g2.mario.reset(6 * TILE + 16 + 40, 7 * TILE); let n2 = 0;
   for (let i = 0; i < 60 * 8; i++) { g2.step(SIM_DT, idle); n2 += all(g2, BulletBill).length; }

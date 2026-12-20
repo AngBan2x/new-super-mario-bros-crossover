@@ -11,7 +11,7 @@ import { Atlas } from './atlas.ts';
 import { DEL, timerPeriod } from '../core/animTiming.ts';
 
 /** Depths: above blocks (3) and Mario, except coins that are still inside their block (behind the ground). */
-const DEPTH = { rope: 1.5, platform: 4, behindGround: 1.9, pickup: 5, enemy: 6, effect: 12 } as const;
+const DEPTH = { rope: 1.5, platform: 4, behindGround: 1.9, behindBlaster: 3.5, pickup: 5, enemy: 6, effect: 12 } as const;
 
 interface View { show(a: Actor): void; destroy(): void }
 
@@ -85,7 +85,7 @@ export class ActorsView {
     const n = this.atlas.frameCount(e.clip);
     if (n === 0) console.warn(`Atlas has no clip '${e.clip}': regenerate atlas.json (python3 tools/extract_atlas.py <exe> web/public/assets/atlas.json)`);
     const sps = Array.from({ length: n }, (_, i) => this.atlas.sprite(e.clip, i));
-    const imgs = sps.map((s) => (s ? this.scene.add.image(0, 0, s.tex, s.frame).setOrigin(0).setVisible(false).setDepth(e.behindGround ? DEPTH.behindGround : DEPTH.enemy) : null));
+    const imgs = sps.map((s) => (s ? this.scene.add.image(0, 0, s.tex, s.frame).setOrigin(0).setVisible(false).setDepth(e.behindGround ? (e.clip === 'BulletBill' ? DEPTH.behindBlaster : DEPTH.behindGround) : DEPTH.enemy) : null));
     let shown = -1;
     return {
       show: (act) => {
@@ -94,6 +94,7 @@ export class ActorsView {
         if (!imgs[f]) f = Math.max(0, shown);
         if (f !== shown) { imgs[shown]?.setVisible(false); shown = f; }
         const im = imgs[f], sp = sps[f]; if (!im || !sp) return;
+        im.setDepth(en.behindGround ? (en.clip === 'BulletBill' ? DEPTH.behindBlaster : DEPTH.behindGround) : DEPTH.enemy); // bullets leave the blaster's back after one tile
         const flipY = en.state === 'die' || en.upsideDown, flipX = en.facing < 0;
         const x = en.x + (flipX ? -(sp.offX + sp.w) : sp.offX);
         const y = flipY ? en.y - sp.offY - sp.h : en.y + sp.offY; // flipped about the origin (scaleY = -1)

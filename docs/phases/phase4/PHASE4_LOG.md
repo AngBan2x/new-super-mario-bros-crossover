@@ -55,4 +55,4 @@ Formato: sintoma, diagnostico, causa, solucion, verificacion, archivos. Se numer
 - **Pisotear un Bullet Bill:** en el original el cuerpo volteado se eleva ~30 px, no 48 (medido cuadro a cuadro en el video; el sprite negro mide 28 px). Ahora `bodyHeight() = 30`.
 - **Leccion:** el `height` de un clip no es siempre la altura del recorte del atlas; hay que contrastarlo con el video del original.
 - **Grafico del Top del blaster:** el tile `groundBillBlasterTop` no esta en `SimpleGroundMc` (solo Middle y Bottom); es un objeto `Canon` con el clip `CanonMc`. `levelView` lo dibuja ahora con ese clip (antes no se dibujaba la parte superior).
-- **Bala de canon delante de los tiles:** el AS3 pone `behindGround` en las balas de canon, pero el original las dibuja delante (video del usuario); se quito `behindGround` en `BulletBill`.
+- **Bala de canon delante de los tiles:** el AS3 pone `behindGround` en las balas de canon, pero el original las dibuja delante de los tiles normales y solo detras del blaster (usuario). Profundidad `behindBlaster` (3.5) entre bloques (3) y tiles del blaster (3.6); la profundidad se actualiza al cruzar 1 tile.

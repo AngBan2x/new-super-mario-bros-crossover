@@ -10,7 +10,7 @@ import { groundLabel, type Neighbors } from './groundLabels.ts';
 import { DEL, cycleFrame, tickAt, timerPeriod } from '../core/animTiming.ts';
 
 /** Dibuja un area con los graficos reales. Los objetos sin grafico propio (enemigos, inicio, etc.) no se dibujan. */
-const DEPTH = { scenery: 0, bush: 1, ground: 2, block: 3, coin: 4 } as const;
+const DEPTH = { scenery: 0, bush: 1, ground: 2, block: 3, blaster: 3.6, coin: 4 } as const;
 
 /** Animacion ciclica: frames `first..last` del clip, un frame por tick del timer (delayMs), con retardo extra en el primero. */
 interface Animated { owner?: BlockView; entity?: LevelEntity; imgs: (Phaser.GameObjects.Image | null)[]; n: number; delayMs: number; startDelay: number; tick: number; shown: number }
@@ -247,10 +247,10 @@ export class LevelView {
       } else if (n === 'groundBillBlasterTop') {
         // The Top tile is a Canon object (ground/Canon.as): its art is the CanonMc clip, not a SimpleGroundMc label.
         s = this.atlas.sprite('CanonMc', 0);
-        if (s) this.put(s, x, y, DEPTH.ground); else this.missing.add('CanonMc');
+        if (s) this.put(s, x, y, DEPTH.blaster); else this.missing.add('CanonMc');
       } else if (n.startsWith('groundPipe') || n.startsWith('groundBillBlaster') || n === 'groundUnbreakableBrick') {
         s = this.atlas.spriteByLabel('SimpleGroundMc', n);
-        if (s) this.put(s, x, y, DEPTH.ground); else this.missing.add(`SimpleGroundMc:${n}`);
+        if (s) this.put(s, x, y, n.startsWith('groundBillBlaster') ? DEPTH.blaster : DEPTH.ground); else this.missing.add(`SimpleGroundMc:${n}`);
       } else if (BLOCK_NAMES.has(n)) {
         this.drawBlock(n, x, y, r, c);
       } else if (n === 'coin') {
