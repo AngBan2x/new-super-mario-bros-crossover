@@ -1788,7 +1788,9 @@ describe('SWF hRect hitboxes & collision physics', () => {
         updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
       }
 
-      expect(player.x).toBeCloseTo(startX + 125, 6);
+      // Source checkState() exits only after nx crosses (not merely reaches) slideEndX.
+      expect(player.x).toBeGreaterThan(startX + 125);
+      expect(player.x).toBeLessThanOrEqual(startX + 140);
       expect(player.slideTimer).toBe(0);
       expect(player.slideEndX).toBeUndefined();
       expect(player.slideDirection).toBeUndefined();
@@ -1843,6 +1845,25 @@ describe('SWF hRect hitboxes & collision physics', () => {
       expect(hasMegaManSlideCeiling(state, state.player)).toBe(true);
     });
 
+    it.each([1, -1] as const)('keeps ST_SLIDE active when the player reaches the exact endpoint (%s)', direction => {
+      const state = createTestState('megaman');
+      const player = state.player;
+      player.x = 200;
+      player.facing = direction;
+      player.onGround = true;
+      player.slideDirection = direction;
+      player.slideEndX = player.x + direction * 5;
+      player.slideTimer = 1 / 60;
+      player.vx = direction * 300;
+
+      updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+      expect(player.x).toBe(200 + direction * 5);
+      expect(player.slideEndX).toBe(200 + direction * 5);
+      expect(player.slideDirection).toBe(direction);
+      expect(player.vx).toBe(direction * 300);
+    });
+
     it('continues past the nominal endpoint until a low ceiling clears', () => {
       const state = createTestState('megaman');
       const player = state.player;
@@ -1877,7 +1898,8 @@ describe('SWF hRect hitboxes & collision physics', () => {
         updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
       }
 
-      expect(player.x).toBeCloseTo(startX - 125, 6);
+      expect(player.x).toBeLessThan(startX - 125);
+      expect(player.x).toBeGreaterThanOrEqual(startX - 140);
       expect(player.slideTimer).toBe(0);
       expect(player.vx).toBe(0);
     });

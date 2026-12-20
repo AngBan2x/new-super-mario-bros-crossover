@@ -2637,13 +2637,14 @@ export function updatePlayerPhysics(
     }
 
     if (p.slideEndX !== undefined && p.slideDirection !== undefined) {
+      // MegaManBase.checkState() uses strict nx > slideEndX / nx < slideEndX.
+      // Reaching the exact coordinate is not enough; the source exits only after crossing it.
       const reachedSlideEnd = p.slideDirection > 0
-        ? p.x >= p.slideEndX
-        : p.x <= p.slideEndX;
+        ? p.x > p.slideEndX
+        : p.x < p.slideEndX;
       const ceilingAboveSlide = hasMegaManSlideCeiling(state, p);
       if (reachedSlideEnd && ceilingAboveSlide) p.slideCeilingExtended = true;
       if ((reachedSlideEnd || p.vx === 0 || p.slideStopPending) && !ceilingAboveSlide) {
-        if (reachedSlideEnd && !p.slideCeilingExtended) p.x = p.slideEndX;
         p.slideEndX = undefined;
         p.slideDirection = undefined;
         p.slideCeilingExtended = false;
