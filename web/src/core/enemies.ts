@@ -100,6 +100,8 @@ export abstract class Enemy extends ActorBase {
   }
 
   get box(): Box { return { top: this.y - this.h, bot: this.y, lft: this.x - this.halfW, rht: this.x + this.halfW }; }
+  /** Further boxes that hurt Mario on contact (`hit2` of the clip: Bowser's head). */
+  get extraBoxes(): Box[] { return []; }
   /** Still part of the fight (not dead, not a squashed Goomba): can hit and be hit. */
   get live(): boolean { return this.state !== 'die' && this.state !== 'squashed'; }
   /** Touching Mario hurts neither of them (a resting shell, or a shell just kicked). */
@@ -315,7 +317,7 @@ export interface MarioBody {
 export function marioVsEnemy(world: World, m: MarioBody, last: Box, e: Enemy, st: StompState): void {
   if (!e.live || !e.active || e.untouchable) return;
   const mb: Box = { top: m.y - m.hitH, bot: m.y, lft: m.x - m.hitW / 2, rht: m.x + m.hitW / 2 };
-  if (!overlaps(mb, e.box)) return;
+  if (!overlaps(mb, e.box)) { if (e.extraBoxes.some((b) => overlaps(mb, b))) m.hit(); return; }
   const L = e.last;
   let stomp: boolean;
   if (last.bot <= L.top) stomp = true; // was above: stomp wherever he is horizontally

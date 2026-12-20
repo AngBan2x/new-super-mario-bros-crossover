@@ -4,6 +4,7 @@ import { FlyingCoin, CoinExplosion, ScorePop, BrickPiece, Fireball, StarBurst } 
 import { Enemy } from '../core/enemies.ts';
 import { FireBar, Podoboo } from '../core/hazards.ts';
 import { Hammer, CanonSmoke } from '../core/hammerBro.ts';
+import { BowserFireBall, BowserSpark } from '../core/bowser.ts';
 import { Pickup } from '../core/pickups.ts';
 import { MovingPlatform, Spring } from '../core/platforms.ts';
 import type { World } from '../core/world.ts';
@@ -43,7 +44,9 @@ export class ActorsView {
     if (a instanceof Enemy) return this.enemy(a);
     if (a instanceof FireBar) return this.fireBar(a);
     if (a instanceof Podoboo) return this.podoboo();
-    if (a instanceof Hammer) return this.hammer();
+    if (a instanceof Hammer) return this.hammer(a.first);
+    if (a instanceof BowserFireBall) return this.bowserFireBall(a);
+    if (a instanceof BowserSpark) return this.bowserSpark(a);
     if (a instanceof CanonSmoke) return this.canonSmoke();
     if (a instanceof Pickup) return a.kind === 'fireFlower' ? this.frames(a, 'FireFlowerMc', 0, 5, DEL.FAST) : this.frames(a, 'MushroomMc', a.kind === 'oneUp' ? 10 : 0, 5, DEL.SLOW);
     if (a instanceof MovingPlatform) return this.platform(a);
@@ -174,8 +177,8 @@ export class ActorsView {
   }
 
   /** Hammer (HammerMc normalStart..normalEnd; the last frame is never shown), mirrored when thrown to the left. */
-  private hammer(): View {
-    const sps = Array.from({ length: 4 }, (_, i) => this.atlas.sprite('HammerMc', i));
+  private hammer(first = 0): View {
+    const sps = Array.from({ length: 4 }, (_, i) => this.atlas.sprite('HammerMc', first + i));
     const imgs = sps.map((s) => (s ? this.scene.add.image(0, 0, s.tex, s.frame).setOrigin(0).setVisible(false).setDepth(DEPTH.enemy) : null));
     let shown = -1;
     return {
@@ -185,6 +188,38 @@ export class ActorsView {
         const im = imgs[f], sp = sps[f]; if (!im || !sp) return;
         const flip = h.dir < 0;
         im.setVisible(true).setFlipX(flip).setPosition(Math.round(h.x + (flip ? -(sp.offX + sp.w) : sp.offX)), Math.round(h.y + sp.offY));
+      },
+      destroy: () => { for (const i of imgs) i?.destroy(); },
+    };
+  }
+
+  /** BowserFireBallMc: 2 frames, mirrored (it flies left). */
+  private bowserFireBall(fb: BowserFireBall): View {
+    const sps = [0, 1].map((i) => this.atlas.sprite(fb.clip, i));
+    const imgs = sps.map((s) => (s ? this.scene.add.image(0, 0, s.tex, s.frame).setOrigin(0).setVisible(false).setDepth(DEPTH.enemy) : null));
+    let shown = -1;
+    return {
+      show: (act) => {
+        const b = act as BowserFireBall, f = b.frame;
+        if (f !== shown) { imgs[shown]?.setVisible(false); shown = f; }
+        const im = imgs[f], sp = sps[f]; if (!im || !sp) return;
+        im.setVisible(true).setFlipX(true).setPosition(Math.round(b.x - (sp.offX + sp.w)), Math.round(b.y + sp.offY));
+      },
+      destroy: () => { for (const i of imgs) i?.destroy(); },
+    };
+  }
+
+  /** BowserFireBallSparkMc `start`..`end` (the `end` frame is never shown). */
+  private bowserSpark(s0: BowserSpark): View {
+    const sps = [0, 1, 2].map((i) => this.atlas.sprite(s0.clip, i));
+    const imgs = sps.map((s) => (s ? this.scene.add.image(0, 0, s.tex, s.frame).setOrigin(0).setVisible(false).setDepth(DEPTH.effect) : null));
+    let shown = -1;
+    return {
+      show: (act) => {
+        const s = act as BowserSpark, f = Math.min(2, s.frame);
+        if (f !== shown) { imgs[shown]?.setVisible(false); shown = f; }
+        const im = imgs[f], sp = sps[f]; if (!im || !sp) return;
+        im.setVisible(true).setPosition(Math.round(s.x + sp.offX), Math.round(s.y + sp.offY));
       },
       destroy: () => { for (const i of imgs) i?.destroy(); },
     };

@@ -12,6 +12,8 @@ export interface ParseOptions { difficulty?: Difficulty }
 
 /** Los niveles traen variantes por dificultad: `HideOnDifficulties=easynormal` oculta el objeto en facil y normal. */
 function visible(o: LevObject, d: Difficulty): boolean {
+  // Level.as: objects marked poorBowserFighter are only for characters that struggle against Bowser (Simon, Ryu), never Mario.
+  if (o.props['poorBowserFighter'] !== undefined) return false;
   const h = o.props['HideOnDifficulties'];
   return !h || !h.includes(d);
 }

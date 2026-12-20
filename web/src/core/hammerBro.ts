@@ -126,12 +126,15 @@ export class HammerBro extends Enemy {
 
 export class Hammer extends Hazard {
   readonly dir: 1 | -1;
-  constructor(bro: HammerBro) {
+  /** First frame of its spin in HammerMc (`normalStart` 0, `bowserStart` 5, `bowserFakeStart` 10). */
+  readonly first: number;
+  /** Thrown from `thrower` (x, y at the feet), whose hit box is `hWidth` wide and whose art is `height` tall. */
+  constructor(thrower: { x: number; y: number; facing: 1 | -1 }, hWidth = 20, height = BRO_HEIGHT, first = 0) {
     super();
-    this.dir = bro.facing;
+    this.dir = thrower.facing; this.first = first;
     this.vx = 120 * this.dir; this.vy = -200;
-    this.x = bro.x + this.dir * 20 * 0.75;
-    this.y = bro.y - BRO_HEIGHT * 1.2;
+    this.x = thrower.x + this.dir * hWidth * 0.75;
+    this.y = thrower.y - height * 1.2;
   }
   /** Frame of the spin (ANIM_MODERATE, 4 frames); even frames are flat, odd ones upright. */
   get frame(): number { return Math.floor(this.age / (timerPeriod(DEL.MODERATE) / 1000)) % HAMMER_FRAMES; }

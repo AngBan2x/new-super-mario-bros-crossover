@@ -37,7 +37,7 @@ Order agreed on 2026-12-09 (each leaves the game playable, with tests and a log 
 - [x] **4C. Piranha, Beetle, fire bars and podoboo (done and confirmed 2026-12-19).** See section 7. Requires regenerating `atlas.json` (extractor updated).
 - [x] **4D (done and confirmed 2026-12-19; see section 8).** **4D. Aquatic and flying:** Cheep (slow, fast, flying with its spawner), Blooper, Lakitu + Spiney.
 - [x] **4E. Hammer Bro, Bullet Bill and cannons (done and tested 2026-12-20, see section 9)** (3H.2).
-- [ ] **4F. Bowser, his fireballs, bridge and axe** (3E.4).
+- [ ] **4F. Bowser, his fireballs, bridge and axe** (3E.4). **4F.1 Bowser and fire/hammers: done 2026-12-20, pending test in Brave** (section 10). 4F.2 collapsing bridge, chain, axe with Bowser, arena camera and music: pending.
 - [ ] **4G. Remaining pickups** (3D.3): star (first), poison mushroom, clock, hammer, atom, Hudson bee, wing, Exploding Rabbit.
 - [ ] **4H. Vines** (3F.3): `Vine`, Mario's `ST_VINE` state with its sprites and area change.
 - [ ] **4I. Enemy palettes per theme/skin** (if not solved earlier with each enemy) and clearing nearby enemies when respawning at the halfway point (`HW_ENEMY_REMOVAL_DIST`).
@@ -86,3 +86,14 @@ Order agreed on 2026-12-09 (each leaves the game playable, with tests and a log 
 - **Cannons (Bill Blaster, `Canon` in `core/hammerBro.ts`):** in the map they are `groundBillBlasterTop/Middle/Bottom` (the first pass searched for `Canon` and wrongly concluded there were none). One per `Top` tile; timer 1000-3500 ms; fires a Bullet Bill towards Mario (at most 2 alive from cannons) when Mario is more than 2 tiles away horizontally; the bullet comes out behind the blaster but in front of ordinary tiles (own `behindBlaster` depth) for 1 tile, and leaves a `CanonSmoke` (CanonSmokeMc, 4 frames).
 - **Height when dying:** the Bullet Bill is lifted ~30 px (measured on the original video), not 48.
 - **Blue Hammer Bro palette (underground/castle):** 4I. Tests: `tests/hammerbro.ts`.
+
+## 10. Implementation notes for 4F.1 (Bowser, done, pending test in Brave)
+
+Code in `core/bowser.ts` (AS3 sources: `Bowser.as`, `BowserFake.as`, `BowserFireBall.as`, `BowserFireBallSpark.as`, `Hammer.as`, `Level.as`).
+- **Bowser:** walks left at 30 px/s inside [bridge start + 3 tiles, bridge end + 1 tile] (`setBridge`, computed from the `bowserBridge` tiles); if Mario gets to his right and he is on the ground he runs after him at 62 px/s facing right. Jumps (280) every 0.4 to 3 s. Body box 29x48; the head (`hit2`, 14..44 px in front, 34..61 px above the feet) hurts too (`Enemy.extraBoxes`). Not stompable. 5 Mario fire balls kill him (5000 points); he then shows the `die_N` frame (N = world).
+- **Fire (types `Fireball` and `FireballHammer`):** every 1.5 to 3.5 s he stops 450 ms with his mouth open (`prepareFire` frame), breathes a fire ball (max 2 alive) that flies left at 160 px/s drifting 3 px per frame to one of three heights (0.5 / 1.5 / 2.5 tiles above the ground), and 300 ms later walks again (40% left, 60% right). The ball drops a spark every 2 frames of its cycle (`BowserSpark`, falls at 60 px/s). If Bowser is not on the screen the ball comes in from the right edge: the `bowserFireBallStart` zone triggers that when Mario passes it.
+- **Hammers (types `Hammer` and `FireballHammer`):** one every 40 to 200 ms (max 6 alive); the 4E `Hammer` was generalized (`Hammer(thrower, hWidth, height, first)`) and uses the `bowser*` frames of `HammerMc`.
+- **BowserFake (4-2):** same, but walks +-5 tiles around its spot and uses `BowserFakeMc`, `BowserFakeFireBallMc` and the `bowserFake*` hammers.
+- **`poorBowserFighter`:** objects with that property (mushroom blocks near Bowser) are only for Simon and Ryu; `parseLevel` hides them for Mario (Level.as).
+- **Approximations (see PHASE4_LOG L9):** Bowser's timers always run (not only while active); "on screen" = his sprite touches the 512 visible px; fake Bowser death frame; fall speed `sy=400`.
+- Tests: `tests/bowser.ts`.

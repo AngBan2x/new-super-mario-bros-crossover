@@ -56,3 +56,11 @@ Formato: sintoma, diagnostico, causa, solucion, verificacion, archivos. Se numer
 - **Leccion:** el `height` de un clip no es siempre la altura del recorte del atlas; hay que contrastarlo con el video del original.
 - **Grafico del Top del blaster:** el tile `groundBillBlasterTop` no esta en `SimpleGroundMc` (solo Middle y Bottom); es un objeto `Canon` con el clip `CanonMc`. `levelView` lo dibuja ahora con ese clip (antes no se dibujaba la parte superior).
 - **Bala de canon delante de los tiles:** el AS3 pone `behindGround` en las balas de canon, pero el original las dibuja delante de los tiles normales y solo detras del blaster (usuario). Profundidad `behindBlaster` (3.5) entre bloques (3) y tiles del blaster (3.6); la profundidad se actualiza al cruzar 1 tile.
+
+## L9. 4F.1 Bowser: aproximaciones (2026-12-20)
+- Los temporizadores de Bowser (fuego, salto, martillo) corren siempre mientras vive, no solo cuando esta cerca de la camara: el fuego fuera de pantalla (zona `bowserFireBallStart`) necesita que corran con Bowser lejos. La fisica y el movimiento si solo corren con Bowser activo.
+- `onScreen` del AS3 se aproxima con "su sprite (64 px) toca los 512 px visibles".
+- `BowserFakeMc` no tiene frames `die_N` sino `die`; el AS3 pide `die_4`. Se muestra el frame 15 (cuerpo revelado). **Sin verificar contra el original.**
+- `sy = 400` de Bowser se interpreto como velocidad maxima de caida.
+- Los objetos `poorBowserFighter` se ocultan para Mario en `parseLevel` (antes aparecian bloques de hongo de mas en 4-4, 6-4, 7-4 y 8-4).
+- Camara de la arena, musica de jefe, puente/hacha: 4F.2.

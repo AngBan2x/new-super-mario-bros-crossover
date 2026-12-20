@@ -15,6 +15,7 @@ import { makeEnemy } from './enemyFactory.ts';
 import { makeHazard, stepHazards } from './hazards.ts';
 import { makeSpawners } from './spawners.ts';
 import { makeBillSpawner, Canon } from './hammerBro.ts';
+import { makeBowser } from './bowser.ts';
 import { CastleFlag, FLAG_DROP_SPEED, FLAG_DELAY, WIN_END_DELAY, TIME_SCORE_VALUE } from './flag.ts';
 import { SIM_DT } from './fixedStep.ts';
 import { TILE } from './tiles.ts';
@@ -106,6 +107,7 @@ export class Game {
   passedHw = false;
   /** Number after the dash of the level id (4 = castle). */
   private readonly levNum: number;
+  private readonly worldNum: number;
   private readonly lockedCp: boolean;
   private readonly extraCheckpoints: boolean;
   private readonly levelTime: number;
@@ -124,6 +126,7 @@ export class Game {
     this.state = opts.state ?? new GameState();
     this.difficulty = opts.difficulty ?? 'normal';
     this.levNum = Number(opts.levelId?.split('-')[1] ?? 0) || 0;
+    this.worldNum = Number(opts.levelId?.split('-')[0] ?? 1) || 1;
     this.lockedCp = opts.lockedCp ?? false;
     this.extraCheckpoints = opts.extraCheckpoints ?? false;
     this.levelTime = (opts.time ?? 400) + EXTRA_TIME[this.difficulty];
@@ -212,6 +215,7 @@ export class Game {
     world.initPlatforms(this.difficulty, this.levNum);
     world.onPulleyBreak = (x, y) => { this.state.addPoints(1000); world.add(new ScorePop(1000, x, y, true)); };
     for (const e of world.entities) { const en = makeEnemy(e, world.area.type) ?? makeHazard(e, world.area.rows * TILE); if (en) world.add(en); }
+    for (const e of world.entities) if (e.name === 'enemyBowser' || e.name === 'enemyBowserFake') world.add(makeBowser(e, world.entities, this.worldNum));
     for (const sp of makeSpawners(world.entities, this.difficulty)) world.add(sp);
     for (const e of world.entities) if (e.name === 'groundBillBlasterTop') world.add(new Canon(e.col, e.row));
     const bills = makeBillSpawner(world.entities); if (bills) world.add(bills);

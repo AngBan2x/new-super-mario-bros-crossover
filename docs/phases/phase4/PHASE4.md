@@ -37,7 +37,7 @@ Orden acordado el 2026-12-09 (cada una deja el juego jugable, con pruebas y entr
 - [x] **4C. Piranha, Beetle, barras de fuego y podoboo (hecho y confirmado 2026-12-19).** Ver seccion 7. Requiere regenerar `atlas.json` (extractor actualizado).
 - [x] **4D. Acuaticos y voladores (hecho y confirmado 2026-12-19; ver seccion 8):** Cheep (lento, rapido, saltarin con su spawner), Blooper, Lakitu + Spiney.
 - [x] **4E. Hammer Bro, Bullet Bill y canones (hecho y probado 2026-12-20, ver seccion 9)** (3H.2).
-- [ ] **4F. Bowser, sus bolas de fuego, puente y hacha** (3E.4).
+- [ ] **4F. Bowser, sus bolas de fuego, puente y hacha** (3E.4). **4F.1 Bowser y fuego/martillos: hecho 2026-12-20, pendiente de prueba en Brave** (seccion 10). 4F.2 puente que cae, cadena, hacha con Bowser, camara de la arena y musica: pendiente.
 - [ ] **4G. Pickups restantes** (3D.3): estrella (primero), hongo venenoso, reloj, martillo, atomo, abeja de Hudson, ala, Exploding Rabbit.
 - [ ] **4H. Enredaderas** (3F.3): `Vine`, estado `ST_VINE` de Mario con sus sprites y cambio de area.
 - [ ] **4I. Paletas de enemigos por tema/skin** (si no se resuelve antes con cada enemigo) y limpieza de enemigos cercanos al reaparecer en el punto medio (`HW_ENEMY_REMOVAL_DIST`).
@@ -86,3 +86,14 @@ Orden acordado el 2026-12-09 (cada una deja el juego jugable, con pruebas y entr
 - **Canones (Bill Blaster, `Canon` en `core/hammerBro.ts`):** en el mapa son `groundBillBlasterTop/Middle/Bottom` (el primer analisis buscaba `Canon` y concluyo mal que no habia). Uno por tile `Top`; temporizador 1000-3500 ms; dispara un Bullet Bill hacia Mario (maximo 2 vivos de canon) si Mario esta a mas de 2 tiles en horizontal; la bala sale por detras del blaster pero delante del resto de tiles (profundidad propia `behindBlaster`) durante 1 tile, y deja un `CanonSmoke` (CanonSmokeMc, 4 frames).
 - **Altura al morir:** el Bullet Bill se levanta ~30 px (medido en el video del original), no 48.
 - **Paleta azul del Hammer Bro (subsuelo/castillo):** 4I. Tests: `tests/hammerbro.ts`.
+
+## 10. Notas de implementacion de 4F.1 (Bowser, hecho, pendiente de prueba en Brave)
+
+Codigo en `core/bowser.ts` (fuente AS3: `Bowser.as`, `BowserFake.as`, `BowserFireBall.as`, `BowserFireBallSpark.as`, `Hammer.as`, `Level.as`).
+- **Bowser:** camina a la izquierda a 30 px/s dentro de [inicio del puente + 3 tiles, fin del puente + 1 tile] (`setBridge`, calculado de los tiles `bowserBridge`); si Mario queda a su derecha y esta en el suelo corre tras el a 62 px/s mirando a la derecha. Salta (280) cada 0,4 a 3 s. Caja del cuerpo 29x48; la cabeza (`hit2`, 14..44 px delante, 34..61 px sobre los pies) tambien hace dano (`Enemy.extraBoxes`). No es pisable. 5 bolas de fuego de Mario lo matan (5000 puntos); al morir muestra el frame `die_N` (N = mundo).
+- **Fuego (tipos `Fireball` y `FireballHammer`):** cada 1,5 a 3,5 s se detiene 450 ms con la boca abierta (frame `prepareFire`), lanza una bola (max 2 vivas) que vuela a 160 px/s a la izquierda derivando 3 px por frame hacia una de tres alturas (0,5 / 1,5 / 2,5 tiles sobre el suelo), y 300 ms despues retoma el paso (40% izquierda, 60% derecha). La bola suelta una chispa cada 2 frames del ciclo (`BowserSpark`, cae a 60 px/s). Si Bowser no esta en pantalla la bola entra por el borde derecho: eso lo activa la zona `bowserFireBallStart` cuando Mario la pasa.
+- **Martillos (tipos `Hammer` y `FireballHammer`):** uno cada 40 a 200 ms (max 6 vivos); el `Hammer` de 4E se generalizo (`Hammer(thrower, hWidth, height, first)`) y usa los frames `bowser*` de `HammerMc`.
+- **BowserFake (4-2):** igual, pero camina +-5 tiles alrededor de su sitio y usa `BowserFakeMc`, `BowserFakeFireBallMc` y los martillos `bowserFake*`.
+- **`poorBowserFighter`:** los objetos con esa propiedad (bloques de hongo cerca de Bowser) son solo para Simon y Ryu; `parseLevel` los oculta para Mario (Level.as).
+- **Aproximaciones (ver PHASE4_LOG L9):** temporizadores de Bowser corren siempre (no solo con el activo); "en pantalla" = su sprite toca los 512 px visibles; frame del Bowser falso al morir; altura de caida `sy=400`.
+- Pruebas: `tests/bowser.ts`.

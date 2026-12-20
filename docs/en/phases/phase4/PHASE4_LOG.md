@@ -56,3 +56,11 @@ Format: symptom, diagnosis, cause, fix, verification, files. Numbered L1, L2, ..
 - **Lesson:** a clip's `height` is not always the atlas crop height; check it against the original video.
 - **Blaster top graphic:** the `groundBillBlasterTop` tile is not in `SimpleGroundMc` (only Middle and Bottom); it is a `Canon` object using the `CanonMc` clip. `levelView` now draws it with that clip (the top part was not drawn before).
 - **Cannon bullet in front of the tiles:** the AS3 sets `behindGround` on cannon bullets, but the original draws them in front of ordinary tiles and only behind the blaster (user). `behindBlaster` depth (3.5) between blocks (3) and blaster tiles (3.6); depth is updated after 1 tile of travel.
+
+## L9. 4F.1 Bowser: approximations (2026-12-20)
+- Bowser's timers (fire, jump, hammer) always run while he lives, not only when he is near the camera: the off-screen fire (`bowserFireBallStart` zone) needs them to run with Bowser far away. Physics and movement only run while he is active.
+- The AS3 `onScreen` is approximated by "his sprite (64 px) touches the 512 visible px".
+- `BowserFakeMc` has no `die_N` frames but `die`; the AS3 asks for `die_4`. Frame 15 (the revealed body) is shown. **Not verified against the original.**
+- Bowser's `sy = 400` was read as maximum fall speed.
+- `poorBowserFighter` objects are hidden for Mario in `parseLevel` (before, extra mushroom blocks showed up in 4-4, 6-4, 7-4 and 8-4).
+- Arena camera, boss music, bridge/axe: 4F.2.
