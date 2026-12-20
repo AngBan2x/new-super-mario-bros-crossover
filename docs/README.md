@@ -171,3 +171,5 @@ At minimum:
 - **[Survival Runtime Integration — 2026-12-20](./survival-runtime-integration-2026-12-20.md)** — Connects the Survival roster to new-run selection, deaths, game over, stage/warp revival gates, character filtering and saved-run persistence; documents the still-disabled two-upgrade strengthening path.
 
 - **[Survival Revival Upgrade Progression Audit — 2026-12-20](./survival-revival-upgrade-progression-audit-2026-12-20.md)** — Audits source upgrade selection, Classic/non-Classic fully-upgraded rules, pickup-effect dispatch and the per-character state/persistence required before enabling revival strengthening.
+
+- **[Survival Upgrade Pickup Effect Coverage — 2026-12-20](./survival-upgrade-pickup-effect-coverage-2026-12-20.md)** — Compares all ten characters' active original upgrade tiers against the TypeScript pickup dispatcher and records supported, partial and missing effect paths.
