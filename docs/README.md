@@ -175,3 +175,5 @@ At minimum:
 - **[Survival Upgrade Pickup Effect Coverage — 2026-12-20](./survival-upgrade-pickup-effect-coverage-2026-12-20.md)** — Compares all ten characters' active original upgrade tiers against the TypeScript pickup dispatcher and records supported, partial and missing effect paths.
 
 - **[Survival Upgrade Progression Primitives — 2026-12-20](./survival-upgrade-progression-primitives-2026-12-20.md)** — Adds tested pure TypeScript primitives for original tier selection, viewed filtering, replacement insertion and full-upgrade detection; explicitly records that per-character catalog and runtime integration remain pending.
+
+- [Survival character upgrade catalog (2026-12-20)](survival-character-upgrade-catalog-2026-12-20.md) — active per-character upgrade tiers and special upgrade declarations transcribed from the original ActionScript classes; no runtime effect parity is implied.
