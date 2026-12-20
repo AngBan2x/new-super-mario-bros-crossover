@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import {
+  chooseSurvivalUpgrade,
+  createSurvivalUpgradeProgress,
+  getNextSurvivalUpgradeTier,
+  isSurvivalCharacterFullyUpgraded,
+  prepareSurvivalUpgrade,
+  recordSurvivalUpgradeObtained,
+} from '../engine/survivalUpgrades';
+
+describe('Survival upgrade progression primitives', () => {
+  it('offers the next tier after every candidate in the current tier is spawned', () => {
+    let progress = createSurvivalUpgradeProgress([['alpha', 'beta'], ['gamma']]);
+
+    const first = chooseSurvivalUpgrade(progress, () => 0);
+    expect(first.upgrade).toBe('alpha');
+    progress = prepareSurvivalUpgrade(first.progress, first.upgrade!);
+
+    const second = chooseSurvivalUpgrade(progress, () => 0);
+    expect(second.upgrade).toBe('beta');
+    progress = prepareSurvivalUpgrade(second.progress, second.upgrade!);
+
+    expect(progress.currentTier).toBe(1);
+    expect(progress.available).toEqual(['gamma']);
+    expect(progress.viewed).toEqual([]);
+    expect(chooseSurvivalUpgrade(progress, () => 0).upgrade).toBe('gamma');
+  });
+
+  it('filters viewed candidates before choosing and resets viewed state on tier changes', () => {
+    const initial = createSurvivalUpgradeProgress([['alpha', 'beta'], ['gamma']]);
+    const progress = { ...initial, viewed: ['alpha'] };
+    const selected = chooseSurvivalUpgrade(progress, () => 0);
+    expect(selected.upgrade).toBe('beta');
+    expect(selected.progress.available).toEqual(['beta']);
+  });
+
+  it('adds an explicit replacement only after its predecessor is obtained', () => {
+    let progress = createSurvivalUpgradeProgress(
+      [['wallClimb']],
+      [],
+      { wallClimb: 'ceilingClimb' }
+    );
+    expect(progress.available).toEqual(['wallClimb']);
+    progress = recordSurvivalUpgradeObtained(progress, 'wallClimb');
+    expect(progress.obtained).toContain('wallClimb');
+    expect(progress.available).toEqual(['ceilingClimb']);
+    expect(isSurvivalCharacterFullyUpgraded(progress)).toBe(false);
+  });
+
+  it('returns no next tier after all master candidates have been obtained', () => {
+    const progress = createSurvivalUpgradeProgress(
+      [['alpha'], ['beta']],
+      ['alpha', 'beta']
+    );
+    expect(getNextSurvivalUpgradeTier(progress)).toBe(-1);
+    expect(chooseSurvivalUpgrade(progress).upgrade).toBeNull();
+  });
+
+  it('does not mutate the caller progress when choosing a candidate', () => {
+    const progress = createSurvivalUpgradeProgress([['alpha', 'beta']]);
+    chooseSurvivalUpgrade(progress, () => 0.99);
+    expect(progress.available).toEqual(['alpha', 'beta']);
+    expect(progress.viewed).toEqual([]);
+  });
+});

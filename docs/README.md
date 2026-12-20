@@ -173,3 +173,5 @@ At minimum:
 - **[Survival Revival Upgrade Progression Audit — 2026-12-20](./survival-revival-upgrade-progression-audit-2026-12-20.md)** — Audits source upgrade selection, Classic/non-Classic fully-upgraded rules, pickup-effect dispatch and the per-character state/persistence required before enabling revival strengthening.
 
 - **[Survival Upgrade Pickup Effect Coverage — 2026-12-20](./survival-upgrade-pickup-effect-coverage-2026-12-20.md)** — Compares all ten characters' active original upgrade tiers against the TypeScript pickup dispatcher and records supported, partial and missing effect paths.
+
+- **[Survival Upgrade Progression Primitives — 2026-12-20](./survival-upgrade-progression-primitives-2026-12-20.md)** — Adds tested pure TypeScript primitives for original tier selection, viewed filtering, replacement insertion and full-upgrade detection; explicitly records that per-character catalog and runtime integration remain pending.

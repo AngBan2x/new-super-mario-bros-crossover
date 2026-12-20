@@ -1,0 +1,127 @@
+/**
+ * Pure progression primitives mirroring StatManager's upgrade-tier lifecycle.
+ * Character-specific source catalogs and pickup-effect mappings are intentionally
+ * supplied by callers; unsupported effects must not be inferred here.
+ */
+export interface SurvivalUpgradeProgress {
+  masterTiers: readonly (readonly string[])[];
+  available: string[];
+  obtained: string[];
+  viewed: string[];
+  currentTier: number;
+  replaceableUpgrades: Readonly<Record<string, string>>;
+}
+
+export function createSurvivalUpgradeProgress(
+  masterTiers: readonly (readonly string[])[],
+  obtained: readonly string[] = [],
+  replaceableUpgrades: Readonly<Record<string, string>> = {}
+): SurvivalUpgradeProgress {
+  const progress: SurvivalUpgradeProgress = {
+    masterTiers: masterTiers.map((tier) => [...tier]),
+    available: [],
+    obtained: [...new Set(obtained)],
+    viewed: [],
+    currentTier: 0,
+    replaceableUpgrades: { ...replaceableUpgrades },
+  };
+  return setSurvivalUpgradeTier(progress, 0);
+}
+
+function resolveUnobtainedUpgrade(progress: SurvivalUpgradeProgress, upgrade: string): string | null {
+  const candidate = progress.obtained.includes(upgrade)
+    ? progress.replaceableUpgrades[upgrade]
+    : upgrade;
+  return candidate && !progress.obtained.includes(candidate) ? candidate : null;
+}
+
+/** Mirrors StatManager.getNextAvailableTier, including its wraparound scan. */
+export function getNextSurvivalUpgradeTier(progress: SurvivalUpgradeProgress): number {
+  const maxTier = progress.masterTiers.length - 1;
+  if (maxTier < 0) return -1;
+  let tierStart = progress.currentTier + 1;
+  if (tierStart > maxTier) tierStart = 0;
+
+  for (let tier = tierStart; tier <= maxTier; tier += 1) {
+    if (progress.masterTiers[tier].some((upgrade) => resolveUnobtainedUpgrade(progress, upgrade))) {
+      return tier;
+    }
+  }
+  if (tierStart === 0) return -1;
+
+  for (let tier = 0; tier <= tierStart; tier += 1) {
+    if (progress.masterTiers[tier].some((upgrade) => resolveUnobtainedUpgrade(progress, upgrade))) {
+      return tier;
+    }
+  }
+  return -1;
+}
+
+/** Mirrors StatManager.setTier: reset viewed candidates and add the new tier. */
+export function setSurvivalUpgradeTier(
+  progress: SurvivalUpgradeProgress,
+  tier: number
+): SurvivalUpgradeProgress {
+  if (tier < 0 || tier >= progress.masterTiers.length) return progress;
+  const available = [...progress.available];
+  for (const upgrade of progress.masterTiers[tier]) {
+    const candidate = resolveUnobtainedUpgrade(progress, upgrade);
+    if (candidate && !available.includes(candidate)) available.push(candidate);
+  }
+  return { ...progress, currentTier: tier, available, viewed: [] };
+}
+
+/**
+ * Mirrors getRandomUpgrade's viewed filtering and tier advancement.
+ * The random source is injectable so callers can reproduce and test choices.
+ */
+export function chooseSurvivalUpgrade(
+  progress: SurvivalUpgradeProgress,
+  random: () => number = Math.random
+): { progress: SurvivalUpgradeProgress; upgrade: string | null } {
+  let next = {
+    ...progress,
+    available: progress.available.filter((upgrade) => !progress.viewed.includes(upgrade)),
+  };
+  if (next.available.length === 0) {
+    const tier = getNextSurvivalUpgradeTier(next);
+    if (tier === -1) return { progress: next, upgrade: null };
+    next = setSurvivalUpgradeTier(next, tier);
+  }
+  if (next.available.length === 0) return { progress: next, upgrade: null };
+  const index = Math.min(next.available.length - 1, Math.max(0, Math.floor(random() * next.available.length)));
+  return { progress: next, upgrade: next.available[index] };
+}
+
+/** Mirrors Pickup's call to StatManager.prepareNextUpgrade on spawn. */
+export function prepareSurvivalUpgrade(
+  progress: SurvivalUpgradeProgress,
+  upgrade: string
+): SurvivalUpgradeProgress {
+  const available = progress.available.filter((candidate) => candidate !== upgrade);
+  const viewed = upgrade === 'mushroom' || upgrade === 'fireFlower'
+    ? progress.viewed
+    : [...new Set([...progress.viewed, upgrade])];
+  const next = { ...progress, available, viewed };
+  if (available.length > 0) return next;
+  return setSurvivalUpgradeTier(next, getNextSurvivalUpgradeTier(next));
+}
+
+/** Mirrors addCharUpgrade's available removal and replacement insertion. */
+export function recordSurvivalUpgradeObtained(
+  progress: SurvivalUpgradeProgress,
+  upgrade: string
+): SurvivalUpgradeProgress {
+  const obtained = [...new Set([...progress.obtained, upgrade])];
+  const available = progress.available.filter((candidate) => candidate !== upgrade);
+  const replacement = progress.replaceableUpgrades[upgrade];
+  if (replacement && !obtained.includes(replacement) && !available.includes(replacement)) {
+    available.push(replacement);
+  }
+  return { ...progress, obtained, available };
+}
+
+/** Mirrors the non-Classic charIsFullyUpgraded check (available list is empty). */
+export function isSurvivalCharacterFullyUpgraded(progress: SurvivalUpgradeProgress): boolean {
+  return progress.available.length === 0;
+}
