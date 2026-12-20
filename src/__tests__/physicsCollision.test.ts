@@ -1482,13 +1482,26 @@ describe('SWF hRect hitboxes & collision physics', () => {
       expect(state.player.vy).toBeGreaterThan(-100);
     });
 
-    it('lets standard Mega Man jump out only after Down is released', () => {
+    it('ends Charge Kick graphic state immediately when Mega Man jumps out after releasing Down', () => {
       const state = createTestState('megaman');
+      state.player.subWeapon = 'charge_kick';
+      state.player.megaManWeaponEnergy.chargeKick = 8;
       updatePlayerPhysics(state, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+      handlePlayerCombat(state, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60);
+      expect(state.player.chargeKickActive).toBe(true);
+      expect(state.player.chargeKickSlideStarted).toBe(true);
+
       updatePlayerPhysics(state, emptyInput({ down: true }), emptyInput({ down: true, jump: true }), 1 / 60, NOOP_CALLBACKS);
       updatePlayerPhysics(state, emptyInput({ jump: true }), emptyInput({ down: true }), 1 / 60, NOOP_CALLBACKS);
+
       expect(state.player.slideEndX).toBeUndefined();
+      expect(state.player.slideTimer).toBe(0);
       expect(state.player.vy).toBeLessThan(-600);
+      expect(state.player.chargeKickActive).toBe(false);
+      expect(state.player.chargeKickSlideStarted).toBe(false);
+      expect(state.player.chargeKickElapsed).toBe(0);
+      expect(state.player.chargeKickHitIds).toEqual([]);
+      expect(state.player.chargeKickGroundHitIds).toEqual([]);
     });
 
     it('does not buffer a standard Mega Man slide jump while Down remains held', () => {

@@ -2291,6 +2291,12 @@ export function updatePlayerPhysics(
         p.slideCeilingExtended = false;
         p.slideStopPending = false;
         p.slideTimer = 0;
+        // setState(ST_JUMP) calls MegaManBase.endSlide(), destroying the attached Charge Kick graphic.
+        p.chargeKickActive = false;
+        p.chargeKickSlideStarted = false;
+        p.chargeKickElapsed = 0;
+        p.chargeKickHitIds = [];
+        p.chargeKickGroundHitIds = [];
         soundManager.playSound('jump');
       } else if (p.inWater) {
         p.jumpBufferTimer = 0;
