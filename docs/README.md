@@ -44,6 +44,7 @@ This folder tracks the design, ActionScript 3 parity audits, bug root causes, an
 32. **[Charge Kick Ceiling and Small-Gap Audit — 2026-12-19](./charge-kick-ceiling-and-small-gap-audit-2026-12-19.md)** — Compares the source 50px Ground-object clearance scan with the port, records SpringRed participation and its center-X/bottom-Y hitbox conversion, and tracks small-gap reconciliation.
 33. **[Charge Kick Small-Gap Reconciliation — 2026-12-19](./charge-kick-small-gap-reconciliation-2026-12-19.md)** — Implements the source two-column support check for Mega Man/Bass slides and preserves SpringRed's queued compression/launch handoff.
 34. **[Mega Man / Bass Charge Kick Slide Endpoint Semantics — 2026-12-19](./megaman-bass-charge-kick-slide-endpoint-semantics-2026-12-19.md)** — Matches the original strict endpoint crossing (`nx > slideEndX` / `nx < slideEndX`) and preserves source frame-step overshoot instead of clamping to 125px.
+35. **[Mega Man / Bass Charge Kick Slide-Jump Lifecycle — 2026-12-20](./megaman-bass-charge-kick-slide-jump-lifecycle-2026-12-20.md)** — Clears the transient Charge Kick graphic and hit state immediately when the source permits jumping out of `ST_SLIDE`.
 
 ## Mandatory engineering rules
 
