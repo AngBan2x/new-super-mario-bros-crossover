@@ -165,3 +165,5 @@ At minimum:
 - **[Survival Campaign Roster and Revival Source Audit — 2026-12-20](./survival-campaign-roster-revival-source-audit-2026-12-20.md)** — Documents the original Survival fallen roster, death/life rules, revival mode, one-life cost, strengthening choice and revival gates.
 
 - **[Survival Roster State Foundation — 2026-12-20](./survival-roster-state-foundation-2026-12-20.md)** — Adds the tested pure Survival roster/revival state model; UI/runtime integration and source-equivalent upgrade effects remain pending.
+
+- **[Survival Upgrade Strengthening Source Audit — 2026-12-20](./survival-upgrade-strengthening-source-audit-2026-12-20.md)** — Records the exact AS3 two-pickup strengthening algorithm, all ten character upgrade tiers, full-upgrade detection, and the TypeScript state/effect gaps blocking faithful revival UI.
