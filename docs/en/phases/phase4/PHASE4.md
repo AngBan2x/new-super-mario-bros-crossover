@@ -36,7 +36,7 @@ Order agreed on 2026-12-09 (each leaves the game playable, with tests and a log 
 - [x] **4B. Green and red Koopa (done 2026-12-13, pending Brave test)** (shell, kick, point chain, winged versions, red does not walk off ledges). See section 6.
 - [x] **4C. Piranha, Beetle, fire bars and podoboo (done and confirmed 2026-12-19).** See section 7. Requires regenerating `atlas.json` (extractor updated).
 - [x] **4D (done and confirmed 2026-12-19; see section 8).** **4D. Aquatic and flying:** Cheep (slow, fast, flying with its spawner), Blooper, Lakitu + Spiney.
-- [x] **4E. Hammer Bro and Bullet Bill (done 2026-12-20, pending test in Brave; cannons unused in the map, see section 9)** (3H.2).
+- [x] **4E. Hammer Bro, Bullet Bill and cannons (done and tested 2026-12-20, see section 9)** (3H.2).
 - [ ] **4F. Bowser, his fireballs, bridge and axe** (3E.4).
 - [ ] **4G. Remaining pickups** (3D.3): star (first), poison mushroom, clock, hammer, atom, Hudson bee, wing, Exploding Rabbit.
 - [ ] **4H. Vines** (3F.3): `Vine`, Mario's `ST_VINE` state with its sprites and area change.
@@ -79,7 +79,7 @@ Order agreed on 2026-12-09 (each leaves the game playable, with tests and a log 
 - **Animation:** all of it (walk, wings, spin) uses the shared slow timer (real period 133 ms, see L3), with a per-object counter like the Goomba.
 - **Pending:** palettes per theme and blue (4I), sounds, and terrain collisions for the scripted flyers.
 
-## 9. Implementation notes for 4E (done, pending test in Brave)
+## 9. Implementation notes for 4E (done and tested)
 - **Hammer Bro (`core/hammerBro.ts`, AS3 `enemies/HammerBro.as`):** waves +-16 px at 30 px/s; jumps on a random 600-2000 ms timer (high 625 or low 200; high on the `rows*32-64` row, in castle/underground areas or when standing on anything but a brick; low on row 5) and passes through the ground while jumping (high: upwards; low: while falling, up to 2 tiles); throws a hammer every 300-1200 ms (arm up 250 ms before); faces Mario; after 27 s (or if named `...Chase`) walks towards him at 65 px/s. Health 800 (one fireball kills it), 1000 points. Body height 48 (the art; the clip's 98 px cell is mostly empty) to place the hammer (1.2 heights above the feet) and to flip it on death. New hook `Enemy.solidCell` to drop the ground from its collisions.
 - **Hammer:** arc (vx 120, vy -200, gravity 500, falls at most 500), spins over 4 frames, hit box alternating flat (30x12) and upright (12x30), passes through everything, hurts Mario (it is a `Hazard`), removed off screen or below the stage.
 - **Bullet Bill (`BulletBill`, `BulletBillSpawner`, `makeBillSpawner`):** flies left at 170 px/s ignoring terrain and enemies; armored (fireballs do not hurt it); stompable (200). The spawner (`bulletBillStart..End` zone, one per area) makes one at a time, 250 ms after none is alive, at the right edge, on Mario's row +-2 tiles (clamped to 3..rows-1).
