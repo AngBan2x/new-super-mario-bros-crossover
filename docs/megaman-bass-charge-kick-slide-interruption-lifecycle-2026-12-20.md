@@ -2,13 +2,14 @@
 
 ## Scope
 
-Audited interruption of an active `ST_SLIDE` when Mega Man or Bass takes damage, dies, enters a pipe, or reaches a level goal. The source lifecycle is controlled by `MegaManBase.setState()`: leaving `ST_SLIDE` immediately calls `endSlide()`, which destroys the attached Charge Kick graphic.
+Audited interruption of an active `ST_SLIDE` when Mega Man or Bass attaches to a vine, takes damage, dies, enters a pipe, or reaches a level goal. The source lifecycle is controlled by `MegaManBase.setState()`: leaving `ST_SLIDE` immediately calls `endSlide()`, which destroys the attached Charge Kick graphic.
 
 ## Source evidence
 
 - Non-fatal damage: `MegaManBase.takeDamageStart()` calls `setState(ST_TAKE_DAMAGE)`.
 - Death: `Character.initiateDeath()` calls `setState("die")`.
 - Pipe entry: `Character.enterPipeVert()` and `enterPipeHorz()` call `setState("pipe")`.
+- Vine attachment: `Character.getOnVine()` calls `setState("vine")`.
 - Flagpole: `Character.slideDownFlagPole()` calls `setState(ST_FLAG_SLIDE)`.
 - Mega Man's `setState()` calls `endSlide()` whenever the current state is `ST_SLIDE` and the next state differs.
 
@@ -22,6 +23,7 @@ Reused `endMegaManSlide()` at the transition boundary for:
 - non-fatal Mega Man/Bass damage;
 - fatal damage/death;
 - vertical and horizontal pipe entry;
+- vine attachment;
 - flagpole goal activation;
 - castle axe goal activation.
 
@@ -31,10 +33,11 @@ Same-area teleporter relocation was inspected separately. The source `Character.
 
 ## Regression coverage
 
-Added 10 cases to `src/__tests__/physicsCollision.test.ts` covering Mega Man and Bass:
+Added 12 cases to `src/__tests__/physicsCollision.test.ts` covering Mega Man and Bass:
 - non-fatal damage;
 - fatal damage/death;
 - vertical and horizontal pipe entry;
+- vine attachment;
 - flagpole goal;
 - castle axe goal.
 
@@ -43,7 +46,7 @@ Each verifies cleanup synchronously at the interruption boundary, without waitin
 ## Verification
 
 - Targeted physics collision suite: 407/407 passed.
-- Full Vitest suite: 866/866 passed across 32 files.
+- Full Vitest suite: 868/868 passed across 32 files.
 - `npm run lint`: passed.
 - `npm run build`: passed; existing main bundle advisory remains (625.70 kB minified, above 500 kB).
 - Playwright smoke: 3/3 passed (application boot, Mario run launch, Mega Man weapon selection/attack input).

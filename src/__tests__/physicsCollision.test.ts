@@ -132,6 +132,22 @@ function expectChargeKickSlideEnded(state: GameState): void {
 }
 
 describe('Mega Man / Bass Charge Kick slide interruption lifecycle', () => {
+  it.each(['megaman', 'bass'] as const)('ends the slide when %s attaches to a vine', character => {
+    const state = createTestState(character);
+    const player = state.player;
+    player.x = 160;
+    player.y = 160;
+    player.onGround = false;
+    activateTestChargeKickSlide(state);
+    state.vines.push({ id: 'interrupt-vine', x: 160, y: 200, topY: 50, targetTopY: 50, yStart: 168, active: true });
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.climbingVine).toBe(true);
+    expect(player.vineId).toBe('interrupt-vine');
+    expectChargeKickSlideEnded(state);
+  });
+
   it.each(['megaman', 'bass'] as const)('ends the slide immediately when %s takes non-fatal damage', character => {
     const state = createTestState(character, 20, 15, 1);
     activateTestChargeKickSlide(state);

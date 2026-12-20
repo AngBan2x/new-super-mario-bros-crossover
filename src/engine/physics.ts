@@ -2028,6 +2028,8 @@ export function updatePlayerPhysics(
       p.y >= vine.topY && p.y - p.height <= vine.y
   );
   if (!p.climbingVine && nearVine && p.y <= (nearVine.yStart ?? nearVine.y)) {
+    // Character.getOnVine() changes state to ST_VINE, which ends Mega Man/Bass ST_SLIDE.
+    if (p.type === 'megaman' || p.type === 'bass') endMegaManSlide(p);
     p.climbingVine = true;
     p.vineId = nearVine.id;
     p.vineAutoClimb = false;
