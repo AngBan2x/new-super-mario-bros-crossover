@@ -23,7 +23,7 @@ The web menu exposes four campaign modes (`standard`, `single_char`, `random_cha
 - Random Character already calls `pickRandomCharacter(selectedChar)` on normal next-level transitions.
 - The per-character snapshots are currently in-memory only; they are not serialized into `SavedRunData`. Starting a fresh run or loading a save clears this map.
 - Single Character continues with the selected character on normal stage transitions.
-- Survival still has no fallen-character roster. `GameCanvas.onPlayerDeath` consumes lives and respawns the same character; it does not mark a character fallen or route through roster selection.
+- Survival still has no fallen-character roster or revival flow. The original initializes every character as fallen, lets the initial revival selection spend one life to revive a character, marks a character fallen on death without consuming a life, and ends the run only when all roster entries are fallen. At designated gates, revival mode can also spend a life to strengthen a living character with two random upgrades. See [Survival roster/revival source audit](./survival-campaign-roster-revival-source-audit-2026-12-20.md).
 
 ## Required implementation boundary
 

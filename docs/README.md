@@ -161,3 +161,5 @@ At minimum:
 - **[Standard Mode Level-Boundary Character Carry — 2026-12-20](./standard-mode-character-carry-implementation-2026-12-20.md)** — Implements Standard's return to character selection between cleared stages and keeps in-memory progression snapshots per character for campaign switching.
 
 - **[Random Character Death Reselection — 2026-12-20](./random-character-death-reselection-2026-12-20.md)** — Documents the original death/reload selection path and the web port's new random-character handoff with per-character progression carry.
+
+- **[Survival Campaign Roster and Revival Source Audit — 2026-12-20](./survival-campaign-roster-revival-source-audit-2026-12-20.md)** — Documents the original Survival fallen roster, death/life rules, revival mode, one-life cost, strengthening choice and revival gates.

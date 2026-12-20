@@ -1,0 +1,46 @@
+# Survival Campaign Roster and Revival Source Audit — 2026-12-20
+
+## Original ActionScript contract
+
+### Initial roster and death
+
+- `StatManager.setUpDefaultVecs()` populates `DEF_P_ST_ARR_SURVIVAL` with `Character.PS_FALLEN` for every character. `resetAllStats()` installs that vector in Survival mode; other modes initialize every character as `PS_NORMAL`.
+- `StatManager.startNewGameHandler()` calls `resetAllStats()` and sets `_allowCharacterRevival = true`, so the initial Survival character selection starts in revival mode.
+- In `StatManager.playerDie()`, Survival without Infinite Lives marks the current player and `pStateVec[curCharNum]` as `PS_FALLEN`. It does not call `loseLife()` on death.
+- `EventManager.checkGameOver()` reloads the level in Survival while at least one character is not fallen. It enters game over when `checkPStateVecForAllZeroes()` finds every roster entry fallen.
+- Infinite Lives follows the non-Survival branch: the player is reset to `PS_NORMAL`, and `loseLife()` returns without decrementing the lives counter.
+
+### Character selection and revival
+
+- `ScreenManager.createLevel()` opens `CharacterSelect(statMngr.allowCharacterRevival)` for modes other than Single Character and Random Character, including Survival.
+- `CharacterSelectBox` uses its Revival mode only when Survival is active, `allowRevival` is true and at least one life remains. Otherwise it uses ordinary Character Select mode.
+- Ordinary Character Select makes only non-fallen, enabled characters selectable.
+- Revival mode makes enabled characters selectable while they are not fully upgraded; fallen portraits are marked visually. Thus revival mode can select a fallen character or strengthen a living one.
+- `reviveCharacter()` spends one life. If the chosen character was fallen, it changes that character's state to `PS_NORMAL`. If the chosen character was already alive, it applies two `Character.hitRandomUpgrade()` calls instead. When lives fall below the revival threshold or only one revival candidate remains, the UI returns to ordinary Character Select mode.
+- `_allowCharacterRevival` is cleared when character selection starts. It becomes true again at specific gates: starting a new game, completing the designated end-of-world level (`beatLevelHandler`), entering a warp pipe, or continuing after game over. It is not simply re-enabled after every death.
+
+## Web-port discrepancy
+
+The current web port has no per-character fallen-state roster or revival UI. Its death callback consumes a life and reconstructs the same character for every mode. That behavior is incompatible with Survival, where ordinary death marks the current character fallen without spending a life, then routes back through character selection if another character remains alive.
+
+## Implementation requirements
+
+Survival must be implemented as a cohesive campaign state machine rather than a boolean branch in the death callback:
+
+1. Initialize all enabled characters as fallen and expose the initial revival selection with the source-backed one-life cost.
+2. Store each character's progression snapshot separately from its `alive`/`fallen` status.
+3. On ordinary death, mark only the active character fallen and do not decrement lives; if all are fallen, enter game over, otherwise route to ordinary selection among living characters.
+4. Model the source revival gates (new run, eligible end-of-world clear, warp and continue) and the revival-mode candidates.
+5. Spend one life for a revival-mode choice; revive a fallen character or apply two source-equivalent random upgrades to a living eligible character.
+6. Preserve roster/progression across level rebuilds and include it in save/load state if the port claims campaign continuation parity.
+7. Respect enabled-character configuration and Infinite Lives behavior.
+
+## Scope decision
+
+No Survival gameplay change is made in this audit. Implementing only fallen-state tracking would still be incorrect because it would omit the revival mode, its life cost, the upgrade-strengthening option and the source-specific gates that enable it. The audit is the contract for the next cohesive implementation block.
+
+## Acceptance
+
+- Add deterministic tests for all-fallen game over, death without life loss, normal selection filtering, revival costs, upgrade strengthening and each revival gate.
+- Add Playwright journeys for initial Survival revival, switching to another living character after death, reviving a fallen character at a permitted gate and roster exhaustion.
+- Manual original-versus-port comparison remains required. No release or deployment is authorized.
