@@ -75,3 +75,16 @@ for m in re.finditer(r'mp\(\s*MapInfo\.(\w+)\s*,\s*\[(.*?)\]\s*(?:,\s*(true|fals
 out2 = root / 'web/src/data/mapItems.json'
 out2.write_text(json.dumps(items, indent=1, sort_keys=True) + '\n')
 print('items de mapa:', len(items), '->', out2)
+
+
+# --- Rectangulos de los items de enemigos (GraphicsManager.ENEMY_INFO_ARR + data/EnemyInfo.as) -> web/src/data/enemyItems.json
+enums = {m.group(1): int(m.group(2)) for m in re.finditer(r'const\s+(\w+)\s*:\s*int\s*=\s*(\d+)\s*;', read(root / 'src/com/smbc/data/EnemyInfo.as'))}
+start = gm.find('en( EnemyInfo.')
+end = gm.find('function en(num:int', start)
+eitems = {}
+for m in re.finditer(r'en\(\s*EnemyInfo\.(\w+)\s*,\s*\[(.*?)\]\s*(?:,\s*(true|false))?\s*\)\s*;', gm[start:end]):
+    rects = [[int(v) for v in r] for r in re.findall(r'ar\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)', m.group(2))]
+    eitems[str(enums[m.group(1)])] = {'name': m.group(1), 'rects': rects, 'recolor': m.group(3) != 'false'}
+out3 = root / 'web/src/data/enemyItems.json'
+out3.write_text(json.dumps(eitems, indent=1, sort_keys=True) + '\n')
+print('items de enemigos:', len(eitems), '->', out3)

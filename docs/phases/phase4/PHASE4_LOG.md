@@ -64,3 +64,7 @@ Formato: sintoma, diagnostico, causa, solucion, verificacion, archivos. Se numer
 - `sy = 400` de Bowser se interpreto como velocidad maxima de caida.
 - Los objetos `poorBowserFighter` se ocultan para Mario en `parseLevel` (antes aparecian bloques de hongo de mas en 4-4, 6-4, 7-4 y 8-4).
 - Camara de la arena, musica de jefe, puente/hacha: 4F.2.
+
+## L10. Paletas de enemigos por tema (2026-12-20)
+- **Sintoma:** el Blooper salia rosa oscuro en todos los niveles; en el original es blanco en el agua. Causa: la hoja de enemigos nunca se recoloreaba (solo tema y mapa).
+- **Solucion:** `tools/extract_themes.py` extrae `ENEMY_INFO_ARR` (+ ids de `EnemyInfo.as`) a `web/src/data/enemyItems.json`; `recolorEnemySheet` (graphics/recolor.ts) aplica la fila de paleta `THEME_TYPE.ENEMY` del tema/set del nivel; `PlayScene.applyEnemyPalette` lo hace en cada cambio de grupo. Esto adelanta la parte principal de 4I (Goomba/Koopa/Hammer Bro azules o grises segun tema); falta revisar enemigo por enemigo y la limpieza al salir de tuberias.

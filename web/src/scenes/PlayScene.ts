@@ -19,7 +19,7 @@ import { LevelView } from '../graphics/levelView.ts';
 import { themeShift } from '../graphics/themes.ts';
 import { PaletteSheet, frameDelay } from '../core/paletteSheet.ts';
 import { decodePng, type RawImage } from '../core/png.ts';
-import { recolorSheet, recolorMario, recolorMarioFlash, marioFlashRows, MARIO_PAL_COL } from '../graphics/recolor.ts';
+import { recolorSheet, recolorEnemySheet, recolorMario, recolorMarioFlash, marioFlashRows, MARIO_PAL_COL } from '../graphics/recolor.ts';
 import { gameOfSkin, themeFor, themeGroupsOfSkin, NUM_SKINS, type ThemeGroup } from '../core/themes.ts';
 
 export const VIEW_W = 512, VIEW_H = 480;
@@ -86,6 +86,7 @@ export class PlayScene extends Phaser.Scene {
     this.load.text('lvl', 'assets/level/Smb.xml');
     this.load.json('atlas', 'assets/atlas.json');
     this.load.image('src:enemy', 'assets/images/BmdInfo_Enemy000.png');
+    this.load.binary('bin:src:enemy', 'assets/images/BmdInfo_Enemy000.png'); // decoded for the per-theme enemy recolor
     this.load.binary('bin:src:mpal', 'assets/images/BmdInfo_mario_palette.png'); // Mario's power-up palettes (one row per skin)
     this.loadSkinFiles(0);
   }
@@ -160,7 +161,7 @@ export class PlayScene extends Phaser.Scene {
     const go = async (): Promise<void> => {
       // Se decodifican las hojas del skin antes de usarlas (todo el recoloreado trabaja sobre estos pixeles exactos).
       await Promise.all(['theme', 'map', 'mario', 'pal'].map((k) => this.raw(`src:${k}${n}`)));
-      await this.raw('src:mpal');
+      await this.raw('src:mpal'); await this.raw('src:enemy'); await this.raw('src:pal0');
       this.skin = n; this.loadingSkin = false;
       this.atlas.swapSheet('mario', `src:mario${n}`, this.raws.get(`src:mario${n}`));
       this.marioPalKey = 'normal'; this.marioFlashCache.clear(); this.applyMarioPalette();
@@ -266,10 +267,22 @@ export class PlayScene extends Phaser.Scene {
       c.getContext('2d')!.putImageData(img, 0, 0);
       this.atlas.swapSheetSource(kind, c, { width: img.width, height: img.height, data: img.data });
     }
+    this.applyEnemyPalette(g);
     this.atlas.setShift('theme', sh.dx, sh.dy);
     this.applySky();
     this.applyBackgrounds();
     this.rebuildView();
+  }
+
+  /** Recolors the enemy sheet (skin 0, the only one) with the enemy column of the palette sheet for this level's theme (Themes.getEnemyTheme). */
+  private applyEnemyPalette(g: ThemeGroup): void {
+    const raw = this.raws.get('src:enemy'); if (!raw) return;
+    const eg = this.skin === 0 ? g : themeFor(0, this.levelFullId, this.area.type) ?? g;
+    const img = new ImageData(new Uint8ClampedArray(raw.data), raw.width, raw.height);
+    recolorEnemySheet(img, this.paletteOf(0), eg.set, eg.theme);
+    const c = document.createElement('canvas'); c.width = raw.width; c.height = raw.height;
+    c.getContext('2d')!.putImageData(img, 0, 0);
+    this.atlas.swapSheetSource('enemy', c, { width: img.width, height: img.height, data: img.data });
   }
 
   /** Level backgrounds of the current skin / theme / set (non-parallax layers only); their images are loaded on demand. */

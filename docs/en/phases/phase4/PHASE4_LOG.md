@@ -64,3 +64,7 @@ Format: symptom, diagnosis, cause, fix, verification, files. Numbered L1, L2, ..
 - Bowser's `sy = 400` was read as maximum fall speed.
 - `poorBowserFighter` objects are hidden for Mario in `parseLevel` (before, extra mushroom blocks showed up in 4-4, 6-4, 7-4 and 8-4).
 - Arena camera, boss music, bridge/axe: 4F.2.
+
+## L10. Enemy palettes per theme (2026-12-20)
+- **Symptom:** the Blooper was dark pink in every level; in the original it is white in water. Cause: the enemy sheet was never recolored (only theme and map).
+- **Fix:** `tools/extract_themes.py` extracts `ENEMY_INFO_ARR` (+ ids from `EnemyInfo.as`) to `web/src/data/enemyItems.json`; `recolorEnemySheet` (graphics/recolor.ts) applies the `THEME_TYPE.ENEMY` palette row of the level's theme/set; `PlayScene.applyEnemyPalette` does it on every group change. This brings forward the main part of 4I (blue/gray Goomba/Koopa/Hammer Bro per theme); still to review enemy by enemy, plus the clean-up when leaving pipes.

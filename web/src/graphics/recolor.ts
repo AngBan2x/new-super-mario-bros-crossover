@@ -4,6 +4,7 @@
  * (BitmapData.threshold "==" sobre el valor ARGB completo), uno tras otro y en orden.
  */
 import mapItems from '../data/mapItems.json' with { type: 'json' };
+import enemyItems from '../data/enemyItems.json' with { type: 'json' };
 import { ITEM_NUM_MAP_REG_START, PaletteSheet, THEME_TYPE, replacementsFor } from '../core/paletteSheet.ts';
 
 interface ItemInfo { name: string; recolor: boolean; rects: number[][] }
@@ -54,6 +55,23 @@ export function recolorSheet(img: { data: Uint8ClampedArray | Uint8Array; width:
     if (!pairs) continue;
     const ox = kind === 'theme' ? dx : 0, oy = kind === 'theme' ? dy : 0;
     for (const r of info.rects) replacePairs(img, r[0]! + ox, r[1]! + oy, r[2]!, r[3]!, pairs);
+    done++;
+  }
+  return done;
+}
+
+/**
+ * Recolors the enemy sheet (1x) for a theme/set (GraphicsManager.recolorItems with TYPE_ENEMY: ENEMY_INFO_ARR rectangles, palette column of THEME_TYPE_ENEMY).
+ * Returns how many items were recolored.
+ */
+export function recolorEnemySheet(img: { data: Uint8ClampedArray | Uint8Array; width: number; height: number },
+  pal: PaletteSheet, set: number, theme: number): number {
+  let done = 0;
+  for (const [key, info] of Object.entries(enemyItems as unknown as Record<string, ItemInfo>)) {
+    if (!info.recolor) continue;
+    const pairs = replacementsFor(pal.inOut(Number(key), set, theme, THEME_TYPE.ENEMY).rows);
+    if (!pairs) continue;
+    for (const r of info.rects) replacePairs(img, r[0]!, r[1]!, r[2]!, r[3]!, pairs);
     done++;
   }
   return done;

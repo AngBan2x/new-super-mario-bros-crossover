@@ -1,0 +1,374 @@
+{
+ "1": {
+  "name": "Goomba",
+  "recolor": true,
+  "rects": [
+   [
+    26,
+    7,
+    74,
+    24
+   ]
+  ]
+ },
+ "10": {
+  "name": "CheepFast",
+  "recolor": true,
+  "rects": [
+   [
+    201,
+    7,
+    49,
+    24
+   ]
+  ]
+ },
+ "11": {
+  "name": "CheepSlow",
+  "recolor": true,
+  "rects": [
+   [
+    201,
+    32,
+    49,
+    24
+   ]
+  ]
+ },
+ "12": {
+  "name": "CheepFlying",
+  "recolor": true,
+  "rects": [
+   [
+    201,
+    57,
+    49,
+    24
+   ]
+  ]
+ },
+ "13": {
+  "name": "HammerBro",
+  "recolor": true,
+  "rects": [
+   [
+    276,
+    57,
+    99,
+    49
+   ]
+  ]
+ },
+ "14": {
+  "name": "Lakitu",
+  "recolor": true,
+  "rects": [
+   [
+    451,
+    7,
+    49,
+    49
+   ]
+  ]
+ },
+ "15": {
+  "name": "BulletBill",
+  "recolor": true,
+  "rects": [
+   [
+    251,
+    107,
+    99,
+    24
+   ]
+  ]
+ },
+ "16": {
+  "name": "Bowser",
+  "recolor": true,
+  "rects": [
+   [
+    51,
+    157,
+    449,
+    49
+   ],
+   [
+    1,
+    207,
+    199,
+    49
+   ]
+  ]
+ },
+ "17": {
+  "name": "Hammer",
+  "recolor": true,
+  "rects": [
+   [
+    376,
+    82,
+    24,
+    24
+   ],
+   [
+    401,
+    57,
+    49,
+    49
+   ]
+  ]
+ },
+ "18": {
+  "name": "Podoboo",
+  "recolor": true,
+  "rects": [
+   [
+    351,
+    107,
+    74,
+    24
+   ]
+  ]
+ },
+ "19": {
+  "name": "FireBar",
+  "recolor": true,
+  "rects": [
+   [
+    451,
+    107,
+    49,
+    49
+   ]
+  ]
+ },
+ "2": {
+  "name": "Beetle",
+  "recolor": true,
+  "rects": [
+   [
+    26,
+    32,
+    74,
+    49
+   ]
+  ]
+ },
+ "20": {
+  "name": "BowserFireball",
+  "recolor": true,
+  "rects": [
+   [
+    201,
+    207,
+    174,
+    24
+   ]
+  ]
+ },
+ "21": {
+  "name": "HammerBowser",
+  "recolor": true,
+  "rects": [
+   [
+    1,
+    157,
+    49,
+    49
+   ]
+  ]
+ },
+ "22": {
+  "name": "Crab",
+  "recolor": true,
+  "rects": [
+   [
+    1,
+    257,
+    99,
+    24
+   ]
+  ]
+ },
+ "23": {
+  "name": "Fly",
+  "recolor": true,
+  "rects": [
+   [
+    101,
+    257,
+    74,
+    24
+   ]
+  ]
+ },
+ "24": {
+  "name": "FireEnemy",
+  "recolor": true,
+  "rects": [
+   [
+    176,
+    257,
+    99,
+    24
+   ]
+  ]
+ },
+ "25": {
+  "name": "Barrel",
+  "recolor": true,
+  "rects": [
+   [
+    276,
+    257,
+    99,
+    24
+   ]
+  ]
+ },
+ "26": {
+  "name": "Icicle",
+  "recolor": true,
+  "rects": [
+   [
+    376,
+    257,
+    99,
+    24
+   ]
+  ]
+ },
+ "27": {
+  "name": "BowserFake",
+  "recolor": true,
+  "rects": [
+   [
+    51,
+    282,
+    449,
+    49
+   ]
+  ]
+ },
+ "28": {
+  "name": "HammerBowserFake",
+  "recolor": true,
+  "rects": [
+   [
+    1,
+    282,
+    49,
+    49
+   ]
+  ]
+ },
+ "29": {
+  "name": "BowserFakeFireBall",
+  "recolor": true,
+  "rects": [
+   [
+    201,
+    232,
+    174,
+    24
+   ]
+  ]
+ },
+ "3": {
+  "name": "SpikeTop",
+  "recolor": true,
+  "rects": [
+   [
+    126,
+    7,
+    49,
+    24
+   ]
+  ]
+ },
+ "4": {
+  "name": "Spiney",
+  "recolor": true,
+  "rects": [
+   [
+    126,
+    32,
+    49,
+    49
+   ]
+  ]
+ },
+ "5": {
+  "name": "KoopaGreen",
+  "recolor": true,
+  "rects": [
+   [
+    26,
+    82,
+    99,
+    49
+   ],
+   [
+    1,
+    132,
+    124,
+    24
+   ]
+  ]
+ },
+ "6": {
+  "name": "KoopaRed",
+  "recolor": true,
+  "rects": [
+   [
+    151,
+    82,
+    99,
+    49
+   ],
+   [
+    126,
+    132,
+    124,
+    24
+   ]
+  ]
+ },
+ "7": {
+  "name": "PiranhaGreen",
+  "recolor": true,
+  "rects": [
+   [
+    251,
+    7,
+    49,
+    49
+   ]
+  ]
+ },
+ "8": {
+  "name": "PiranhaRed",
+  "recolor": true,
+  "rects": [
+   [
+    326,
+    7,
+    49,
+    49
+   ]
+  ]
+ },
+ "9": {
+  "name": "Bloopa",
+  "recolor": true,
+  "rects": [
+   [
+    376,
+    7,
+    49,
+    49
+   ]
+  ]
+ }
+}
