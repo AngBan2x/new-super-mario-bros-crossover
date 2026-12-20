@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+import {
+  canContinueSurvival,
+  consumeSurvivalSelection,
+  createSurvivalState,
+  getSurvivalSelectableCharacters,
+  markSurvivalCharacterDead,
+  openSurvivalRevivalGate,
+} from '../engine/survival';
+
+describe('Survival roster lifecycle', () => {
+  it('starts every enabled character fallen and opens the initial revival gate', () => {
+    const state = createSurvivalState(['mario', 'luigi']);
+    expect(state.roster.mario).toBe('fallen');
+    expect(state.roster.luigi).toBe('fallen');
+    expect(state.revivalAvailable).toBe(true);
+    expect(getSurvivalSelectableCharacters(state, true)).toEqual(['mario', 'luigi']);
+  });
+
+  it('spends one life to revive a fallen character', () => {
+    const state = createSurvivalState(['mario', 'luigi']);
+    const result = consumeSurvivalSelection(state, 'mario', 5, true);
+    expect(result?.lives).toBe(4);
+    expect(result?.revived).toBe(true);
+    expect(result?.strengthen).toBe(false);
+    expect(result?.state.roster.mario).toBe('alive');
+    expect(result?.state.revivalAvailable).toBe(false);
+  });
+
+  it('does not spend a life when normal selection picks a living character', () => {
+    const base = createSurvivalState(['mario', 'luigi']);
+    const state = { ...base, roster: { ...base.roster, mario: 'alive' as const }, revivalAvailable: false };
+    const result = consumeSurvivalSelection(state, 'mario', 3, false);
+    expect(result?.lives).toBe(3);
+    expect(result?.revived).toBe(false);
+    expect(result?.strengthen).toBe(false);
+  });
+
+  it('filters fallen characters from ordinary selection', () => {
+    const base = createSurvivalState(['mario', 'luigi', 'link']);
+    const state = { ...base, roster: { ...base.roster, mario: 'alive' as const, link: 'alive' as const } };
+    expect(getSurvivalSelectableCharacters(state, false)).toEqual(['mario', 'link']);
+    expect(getSurvivalSelectableCharacters(state, true)).toEqual(['mario', 'luigi', 'link']);
+  });
+
+  it('marks only the active character fallen on death without changing lives', () => {
+    const base = createSurvivalState(['mario', 'luigi']);
+    const selected = consumeSurvivalSelection(base, 'mario', 5, true)!.state;
+    const afterDeath = markSurvivalCharacterDead(selected, 'mario');
+    expect(afterDeath.roster.mario).toBe('fallen');
+    expect(afterDeath.roster.luigi).toBe('fallen');
+    expect(canContinueSurvival(afterDeath)).toBe(false);
+  });
+
+  it('keeps the active character alive with Infinite Lives', () => {
+    const base = createSurvivalState(['mario']);
+    const alive = consumeSurvivalSelection(base, 'mario', 5, true)!.state;
+    expect(markSurvivalCharacterDead(alive, 'mario', true)).toBe(alive);
+  });
+
+  it('allows revival only after a gate and charges one life to strengthen a living hero', () => {
+    const base = createSurvivalState(['mario', 'luigi']);
+    const first = consumeSurvivalSelection(base, 'mario', 5, true)!;
+    const livingState = { ...first.state, roster: { ...first.state.roster, luigi: 'alive' as const } };
+    const afterDeath = markSurvivalCharacterDead(livingState, 'mario');
+    expect(consumeSurvivalSelection(afterDeath, 'luigi', 4, true)).toBeNull();
+    const gate = openSurvivalRevivalGate(afterDeath);
+    const strengthened = consumeSurvivalSelection(gate, 'luigi', 4, true);
+    expect(strengthened?.lives).toBe(3);
+    expect(strengthened?.revived).toBe(false);
+    expect(strengthened?.strengthen).toBe(true);
+  });
+
+  it('rejects revival without a remaining life and rejects fallen heroes in normal mode', () => {
+    const state = createSurvivalState(['mario']);
+    expect(consumeSurvivalSelection(state, 'mario', 0, true)).toBeNull();
+    expect(consumeSurvivalSelection({ ...state, revivalAvailable: false }, 'mario', 5, false)).toBeNull();
+  });
+});
+
+describe('Survival revival eligibility', () => {
+  it('excludes fully upgraded living characters from revival selection', () => {
+    const base = createSurvivalState(['mario', 'luigi']);
+    const state = {
+      ...base,
+      roster: { ...base.roster, mario: 'alive' as const },
+      revivalAvailable: true,
+    };
+    expect(getSurvivalSelectableCharacters(state, true, ['mario'])).toEqual(['luigi']);
+    expect(consumeSurvivalSelection(state, 'mario', 5, true, ['mario'])).toBeNull();
+  });
+});
