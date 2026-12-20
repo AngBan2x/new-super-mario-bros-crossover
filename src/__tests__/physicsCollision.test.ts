@@ -105,6 +105,95 @@ function createTestState(
   } as GameState;
 }
 
+
+function activateTestChargeKickSlide(state: GameState): void {
+  const player = state.player;
+  player.slideEndX = player.x + 125;
+  player.slideDirection = 1;
+  player.slideTimer = 125 / 300;
+  player.vx = 300;
+  player.chargeKickActive = true;
+  player.chargeKickSlideStarted = true;
+  player.chargeKickElapsed = 0.2;
+  player.chargeKickHitIds = ['enemy'];
+  player.chargeKickGroundHitIds = ['brick'];
+}
+
+function expectChargeKickSlideEnded(state: GameState): void {
+  const player = state.player;
+  expect(player.slideEndX).toBeUndefined();
+  expect(player.slideDirection).toBeUndefined();
+  expect(player.slideTimer).toBe(0);
+  expect(player.chargeKickActive).toBe(false);
+  expect(player.chargeKickSlideStarted).toBe(false);
+  expect(player.chargeKickElapsed).toBe(0);
+  expect(player.chargeKickHitIds).toEqual([]);
+  expect(player.chargeKickGroundHitIds).toEqual([]);
+}
+
+describe('Mega Man / Bass Charge Kick slide interruption lifecycle', () => {
+  it.each(['megaman', 'bass'] as const)('ends the slide immediately when %s takes non-fatal damage', character => {
+    const state = createTestState(character, 20, 15, 1);
+    activateTestChargeKickSlide(state);
+    damagePlayer(state, state.player.x + 100);
+    expectChargeKickSlideEnded(state);
+    expect(state.player.dead).toBe(false);
+  });
+
+  it.each(['megaman', 'bass'] as const)('ends the slide immediately when %s dies', character => {
+    const state = createTestState(character);
+    activateTestChargeKickSlide(state);
+    damagePlayer(state, undefined, true);
+    expectChargeKickSlideEnded(state);
+    expect(state.player.dead).toBe(true);
+  });
+
+  it.each([
+    { character: 'megaman', dir: 'down', x: 160, y: 448, col: 4, row: 14, input: { down: true } },
+    { character: 'bass', dir: 'right', x: 144, y: 448, col: 5, row: 13, input: { right: true } },
+  ] as const)('ends the slide when $character enters a $dir pipe', ({ character, x, y, col, row, dir, input }) => {
+    const state = createTestState(character);
+    const player = state.player;
+    player.x = x;
+    player.y = y;
+    player.onGround = true;
+    activateTestChargeKickSlide(state);
+    state.pipeWarps.push({ col, row, dir, dest: 'b', number: 1 });
+
+    updatePlayerPhysics(state, emptyInput(input), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.pipeState).toMatchObject({ phase: 'enter', dir, dest: 'b' });
+    expectChargeKickSlideEnded(state);
+  });
+
+  it.each(['megaman', 'bass'] as const)('ends the slide when %s reaches the flagpole goal', character => {
+    const state = createTestState(character);
+    const player = state.player;
+    player.x = 160;
+    player.y = 448;
+    player.onGround = true;
+    activateTestChargeKickSlide(state);
+    state.flagpole = { x: 160, topY: 0, bottomY: 480, flagY: 100, triggered: false };
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.goalState?.phase).toBe('sliding');
+    expectChargeKickSlideEnded(state);
+  });
+
+  it.each(['megaman', 'bass'] as const)('ends the slide when %s activates the castle axe goal', character => {
+    const state = createTestState(character);
+    const player = state.player;
+    activateTestChargeKickSlide(state);
+    state.axe = { x: player.x, y: player.y, triggered: false };
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.goalState?.phase).toBe('bridge_break');
+    expectChargeKickSlideEnded(state);
+  });
+});
+
 const NOOP_CALLBACKS = {
   onChangeArea: () => {},
   onLevelClear: () => {},

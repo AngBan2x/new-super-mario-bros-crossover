@@ -1219,6 +1219,7 @@ export function damagePlayer(state: GameState, sourceX?: number, forceKill = fal
   if (p.dead || p.goalState || p.pipeState) return;
   if (!forceKill && (p.invulnTimer > 0 || p.starTimer > 0 || state.activeCheats?.invincible)) return;
   p.sophiaJumpStartTimer = 0;
+  if (p.type === 'megaman' || p.type === 'bass') endMegaManSlide(p);
   if (p.type === 'sophia') {
     // Sophia.takeDamageStart() calls landOnGround(): stop the fixed jump
     // segment, clear its target, deactivate hover, and start the 60ms base bounce.
@@ -3363,6 +3364,7 @@ export function updatePlayerPhysics(
     const wy = warp.row * TILE_SIZE;
     if (warp.dir === 'down' && input.down && p.onGround && sophiaCanEnterPipe) {
       if (Math.abs(p.x - (wx + TILE_SIZE)) < 22 && Math.abs(p.y - wy) < 10) {
+        if (p.type === 'megaman' || p.type === 'bass') endMegaManSlide(p);
         if (p.type === 'sophia') {
           // Sophia.enterPipeVert() stops the wheel animation and calls
           // setUpWheelsForLand(); do not carry the 60ms hoverTrans pose into the pipe.
@@ -3377,6 +3379,7 @@ export function updatePlayerPhysics(
       }
     } else if (warp.dir === 'right' && input.right && p.onGround && sophiaCanEnterPipe) {
       if (Math.abs(p.x + p.width / 2 - wx) < 16 && Math.abs(p.y - (wy + TILE_SIZE)) < 18) {
+        if (p.type === 'megaman' || p.type === 'bass') endMegaManSlide(p);
         p.pipeState = { phase: 'enter', dir: 'right', timer: 0.45, dest: warp.dest, number: warp.number };
         soundManager.playSound('pipe');
         return;
@@ -3460,6 +3463,7 @@ export function updatePlayerPhysics(
       }
       // FlagPole.rcvFlag() initializes the flag at the pole top when the level loads.
       // Touching the pole activates that existing flag; it does not reposition it.
+      if (p.type === 'megaman' || p.type === 'bass') endMegaManSlide(p);
       p.goalState = { phase: 'sliding', timer: 0, flagY: state.flagpole.flagY };
       return;
     }
@@ -3470,6 +3474,7 @@ export function updatePlayerPhysics(
     if (Math.abs(p.x - state.axe.x) < 26 && Math.abs(p.y - state.axe.y) < 38) {
       state.axe.triggered = true;
       soundManager.stopAllLoops();
+      if (p.type === 'megaman' || p.type === 'bass') endMegaManSlide(p);
       p.goalState = { phase: 'bridge_break', timer: 0, flagY: 0, winMusicTrack: 'winCastle' };
       soundManager.setBgm('winCastle', false, state);
       spawnExplosion(state, state.axe.x, state.axe.y - 16, '#FACC15');
