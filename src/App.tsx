@@ -258,7 +258,7 @@ export default function App() {
   );
 
   const persistSaveSnapshot = useCallback(
-    (lvId: string, charId: CharacterId, score: number, coins: number, lives: number) => {
+    (lvId: string, charId: CharacterId, score: number, coins: number, lives: number, characterStates = campaignCharacterStates) => {
       const data: SavedRunData = {
         campaignId,
         levelId: lvId,
@@ -270,12 +270,13 @@ export default function App() {
         gameMode: settings.gameMode,
         powerupMode: settings.powerupMode,
         mapSkin: settings.mapSkin,
+        characterStates,
         savedAt: new Date().toISOString(),
       };
       saveRunToStorage(data);
       setSavedRun(data);
     },
-    [campaignId, settings.difficulty, settings.gameMode, settings.mapSkin, settings.powerupMode]
+    [campaignCharacterStates, campaignId, settings.difficulty, settings.gameMode, settings.mapSkin, settings.powerupMode]
   );
 
   const launchNewRun = useCallback(
@@ -292,14 +293,15 @@ export default function App() {
       setSelectedLevelId(lvId);
       const carryForStart = carry ?? (campaignContinuationPending ? initialCarry : null);
       setInitialCarry(carryForStart);
+      const characterStatesForStart = campaignContinuationPending ? campaignCharacterStates : {};
       if (!campaignContinuationPending) setCampaignCharacterStates({});
       setCampaignContinuationPending(false);
       setResetToken((t) => t + 1);
       setOptionsReturnTo('start_menu');
-      persistSaveSnapshot(lvId, charId, carryForStart?.score ?? 0, carryForStart?.coins ?? 0, carryForStart?.lives ?? 5);
+      persistSaveSnapshot(lvId, charId, carryForStart?.score ?? 0, carryForStart?.coins ?? 0, carryForStart?.lives ?? 5, characterStatesForStart);
       setRoute('pre_level');
     },
-    [campaignContinuationPending, initialCarry, persistSaveSnapshot, selectedLevelId, settings.randomMapSkin]
+    [campaignCharacterStates, campaignContinuationPending, initialCarry, persistSaveSnapshot, selectedLevelId, settings.randomMapSkin]
   );
 
   const handleLoadSavedGame = useCallback(() => {
@@ -315,7 +317,7 @@ export default function App() {
       powerupMode: savedRun.powerupMode,
       mapSkin: savedRun.mapSkin,
     }));
-    setCampaignCharacterStates({});
+    setCampaignCharacterStates(savedRun.characterStates ?? {});
     setCampaignContinuationPending(false);
     setInitialCarry({ score: savedRun.score, coins: savedRun.coins, lives: savedRun.lives });
     setResetToken((t) => t + 1);
@@ -482,17 +484,20 @@ export default function App() {
               onStageClear={(_score, _coins, _lives, _timeLeft, playerCarry) => {
                 setHud((prev) => ({ ...prev, score: _score, coins: _coins, lives: _lives, timeLeft: _timeLeft }));
                 if (!playtestLevel) {
-                  setCampaignCharacterStates((prev) => ({ ...prev, [selectedChar]: playerCarry }));
-                  persistSaveSnapshot(selectedLevelId, selectedChar, _score, _coins, _lives);
+                  const nextCharacterStates = { ...campaignCharacterStates, [selectedChar]: playerCarry };
+                  setCampaignCharacterStates(nextCharacterStates);
+                  persistSaveSnapshot(selectedLevelId, selectedChar, _score, _coins, _lives, nextCharacterStates);
                 }
                 setRoute('level_clear');
               }}
               onGameOver={() => setRoute('game_over')}
-              onRandomCharacterDeath={(deadCharacter, playerCarry) => {
+              onRandomCharacterDeath={(deadCharacter, playerCarry, runStats) => {
                 const nextCharacter = pickRandomCharacter(deadCharacter);
                 const nextPlayerCarry = campaignCharacterStates[nextCharacter];
-                setCampaignCharacterStates((prev) => ({ ...prev, [deadCharacter]: playerCarry }));
+                const nextCharacterStates = { ...campaignCharacterStates, [deadCharacter]: playerCarry };
+                setCampaignCharacterStates(nextCharacterStates);
                 setSelectedChar(nextCharacter);
+                persistSaveSnapshot(selectedLevelId, nextCharacter, runStats.score, runStats.coins, runStats.lives, nextCharacterStates);
                 return { character: nextCharacter, playerCarry: nextPlayerCarry };
               }}
               onWarpLevel={(destLevelId) => {

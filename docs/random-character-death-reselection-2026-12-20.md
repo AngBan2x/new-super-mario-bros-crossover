@@ -15,9 +15,9 @@
 
 ## Verification and limitations
 
-- Full Vitest suite: 876/876 passed.
+- Full Vitest suite: 878/878 passed, including saved-run snapshot round-trip and legacy-save compatibility tests.
 - TypeScript lint/type-check: passed.
-- Production build: passed; main chunk is 627.12 kB and still triggers Vite's advisory threshold warning.
+- Production build: passed; main chunk is 627.28 kB and still triggers Vite's advisory threshold warning.
 - Playwright smoke: 3/3 passed. This smoke suite does not force a death, so Random Character death/reselection still needs a dedicated browser journey and manual Flash comparison.
-- Per-character snapshots remain in-memory only and are not part of `SavedRunData`.
+- Per-character snapshots are included in the optional `SavedRunData.characterStates` field at stage-clear and Random Character death save points; legacy save records remain loadable.
 - No release or deployment is authorized.

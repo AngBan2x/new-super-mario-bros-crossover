@@ -66,7 +66,7 @@ interface GameCanvasProps {
   onHudSync: (hud: LiveRunHud) => void;
   onStageClear: (score: number, coins: number, lives: number, timeLeft: number, playerCarry: Partial<HeroEntity>) => void;
   onGameOver: (score: number) => void;
-  onRandomCharacterDeath?: (deadCharacter: CharacterId, playerCarry: Partial<HeroEntity>) => { character: CharacterId; playerCarry?: Partial<HeroEntity> };
+  onRandomCharacterDeath?: (deadCharacter: CharacterId, playerCarry: Partial<HeroEntity>, runStats: { score: number; coins: number; lives: number }) => { character: CharacterId; playerCarry?: Partial<HeroEntity> };
   onWarpLevel?: (destLevelId: string) => void;
 }
 
@@ -465,7 +465,7 @@ export default function GameCanvas({
                     return;
                   }
                   const randomCharacterResult = settingsRef.current.gameMode === 'random_char'
-                    ? callbacksRef.current.onRandomCharacterDeath?.(st.player.type, getHeroDeathCarry(st.player))
+                    ? callbacksRef.current.onRandomCharacterDeath?.(st.player.type, getHeroDeathCarry(st.player), { score: st.score, coins: st.coins, lives: remLives })
                     : undefined;
                   const respawnCharacter = randomCharacterResult?.character ?? st.player.type;
                   const respawnPlayerCarry = randomCharacterResult ? randomCharacterResult.playerCarry : getHeroDeathCarry(st.player);

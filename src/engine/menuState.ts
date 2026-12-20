@@ -11,6 +11,7 @@ import {
   CheatSettings,
   GameSettingsState,
   GamepadMappings,
+  HeroEntity,
 } from '../types';
 
 export type ScreenRoute =
@@ -51,6 +52,7 @@ export interface SavedRunData {
   gameMode: GameSettingsState['gameMode'];
   powerupMode: GameSettingsState['powerupMode'];
   mapSkin: number;
+  characterStates?: Partial<Record<CharacterId, Partial<HeroEntity>>>;
   savedAt: string;
 }
 

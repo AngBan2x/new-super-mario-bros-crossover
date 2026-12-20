@@ -10,7 +10,7 @@ The original `ScreenManager.createLevel()` sends Standard mode through `Characte
 - `GameCanvas` reports a `getHeroReconstructionCarry()` snapshot at stage clear. `App` stores that snapshot in an in-memory campaign-scoped map keyed by `CharacterId`.
 - When a character is selected for the next Standard level, `GameCanvas` receives that character's last snapshot as `initialPlayerCarry`. This preserves that character's unlocked weapons, upgrades, ammo/resources, health/power and control preferences without carrying movement/combat transients.
 - The stage score, coins and lives are retained across the intervening character-select screen.
-- A fresh run and loading a saved run clear this in-memory roster map. The current save format does not persist per-character campaign snapshots.
+- A fresh run clears the roster map. `SavedRunData` now serializes the per-character snapshots at stage-clear and Random Character death save points; loading a saved run restores them. Legacy save records without this optional field remain compatible.
 - Random Character retains its normal next-level selection and now also reselects after ordinary death/reload. The dying character's death carry is saved; the newly selected character restores its own prior in-memory snapshot when available.
 
 ## Scope and remaining gaps
@@ -24,8 +24,8 @@ The original `ScreenManager.createLevel()` sends Standard mode through `Characte
 
 ## Verification
 
-- `bunx vitest run`: 876 tests passed after the Standard and Random Character lifecycle changes.
+- `bunx vitest run`: 878 tests passed after the Standard, Random Character and saved-run snapshot changes.
 - `npm run lint`: passed after prop wiring.
-- `npm run build`: passed; Vite retains the existing advisory for a 627.12 kB main chunk.
+- `npm run build`: passed; Vite retains the existing advisory for a 627.28 kB main chunk.
 - `npm run test:e2e -- e2e/smoke.spec.ts`: 3/3 passed.
 - `git diff --check`: passed.
