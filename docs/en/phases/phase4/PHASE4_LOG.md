@@ -54,3 +54,4 @@ Format: symptom, diagnosis, cause, fix, verification, files. Numbered L1, L2, ..
 - **Hammer arc:** it started 1.2 x 98 px above the feet; the Hammer Bro's real `height` is its art (48 px; the 98 px crop is mostly empty), so it starts ~58 px up. Lakitu also used 98 (now 48).
 - **Stomping a Bullet Bill:** in the original the flipped body is lifted ~30 px, not 48 (measured frame by frame on the video; the black sprite is 28 px tall). Now `bodyHeight() = 30`.
 - **Lesson:** a clip's `height` is not always the atlas crop height; check it against the original video.
+- **Blaster top graphic:** the `groundBillBlasterTop` tile is not in `SimpleGroundMc` (only Middle and Bottom); it is a `Canon` object using the `CanonMc` clip. `levelView` now draws it with that clip (the top part was not drawn before).

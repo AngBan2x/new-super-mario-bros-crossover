@@ -244,6 +244,10 @@ export class LevelView {
         if (s) this.put(s, x, y, DEPTH.scenery + 0.25); else this.missing.add(`SceneryThemeMc:${n}`);
       } else if (n === 'groundFlagPoleBlock') {
         s = this.sprite('GroundThemeMc', n); if (s) this.put(s, x, y, DEPTH.ground);
+      } else if (n === 'groundBillBlasterTop') {
+        // The Top tile is a Canon object (ground/Canon.as): its art is the CanonMc clip, not a SimpleGroundMc label.
+        s = this.atlas.sprite('CanonMc', 0);
+        if (s) this.put(s, x, y, DEPTH.ground); else this.missing.add('CanonMc');
       } else if (n.startsWith('groundPipe') || n.startsWith('groundBillBlaster') || n === 'groundUnbreakableBrick') {
         s = this.atlas.spriteByLabel('SimpleGroundMc', n);
         if (s) this.put(s, x, y, DEPTH.ground); else this.missing.add(`SimpleGroundMc:${n}`);
