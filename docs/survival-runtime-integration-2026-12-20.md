@@ -9,7 +9,7 @@ This implementation connects the tested Survival roster model to the React menu,
 - Starting a new Survival run creates the roster with all ten currently supported characters fallen and opens the initial revival gate.
 - The first character selection consumes exactly one life and marks that character alive.
 - After an ordinary death, GameCanvas does not decrement lives. It stores the dead character's death carry, marks only that character fallen and opens character selection if another enabled character remains alive.
-- Ordinary Survival selection and the Random cell are restricted to living characters.
+- Character selection and the Random cell use the current candidate list: fallen characters during a revival window (living-character strengthening is gated), otherwise living characters only.
 - When no living character remains, the app enters Game Over.
 - Infinite Lives bypasses the fallen transition and follows the existing same-character respawn path.
 - A stage clear opens the revival gate on the original world-ending level rule: level 4 in each world, plus world 8 level 3. The last world level 8-4 also matches the normal level-4 condition.
