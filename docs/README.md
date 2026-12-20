@@ -149,3 +149,5 @@ At minimum:
 - **[Mega Man / Bass Charge Kick Slide Exit Cleanup — 2026-12-20](./megaman-bass-charge-kick-slide-exit-cleanup-2026-12-20.md)** — Audits all transitions out of ST_SLIDE and centralizes immediate slide/Charge Kick transient cleanup for cancellation, wall-stop/ceiling-clear, endpoint, jump and falling exits; records update-order evidence and regressions.
 
 - **[Mega Man / Bass Charge Kick Slide Interruption Lifecycle — 2026-12-20](./megaman-bass-charge-kick-slide-interruption-lifecycle-2026-12-20.md)** — Covers vine attachment, damage, death, pipe-entry and goal transitions that leave ST_SLIDE; documents source state changes, immediate cleanup and regression cases.
+
+- **[Mega Man / Bass Hero Reconstruction Lifecycle — 2026-12-20](./megaman-bass-hero-reconstruction-lifecycle-2026-12-20.md)** — Audits area and checkpoint/death reconstruction, confirms Charge Kick slide transients and carried Super Arm state are not retained while weapon progression/preferences are, and adds Mega Man/Bass regression coverage.
