@@ -153,3 +153,5 @@ At minimum:
 - **[Mega Man / Bass Hero Reconstruction Lifecycle — 2026-12-20](./megaman-bass-hero-reconstruction-lifecycle-2026-12-20.md)** — Audits area and checkpoint/death reconstruction, confirms Charge Kick slide transients and carried Super Arm state are not retained while weapon progression/preferences are, and adds Mega Man/Bass regression coverage.
 
 - **[Mega Man / Bass Area-Transition Control Preferences — 2026-12-20](./megaman-bass-area-transition-controls-2026-12-20.md)** — Centralizes same-hero rebuild and area-change state carry, preserving character identity, resources and Mega Man/Bass Classic controls while excluding transient movement/combat state.
+
+- **[Death and Checkpoint Reconstruction Contract — 2026-12-20](./death-and-checkpoint-reconstruction-2026-12-20.md)** — Documents the original death/reload/checkpoint path, distinguishes campaign progression from resettable hero state, and adds a source-backed death carry projection with regression coverage.

@@ -9,7 +9,7 @@ import { assets } from '../engine/assets';
 import { updateEffects } from '../engine/effects';
 import { updateEnemiesAndHazards } from '../engine/enemies';
 import { captureInput, EMPTY_INPUT, InputSnapshot, isJustPressed } from '../engine/input';
-import { buildGameStateFromParsedLevel, getHeroReconstructionCarry } from '../engine/levels';
+import { buildGameStateFromParsedLevel, getHeroDeathCarry, getHeroReconstructionCarry } from '../engine/levels';
 import { advanceSceneryAnimationState } from '../engine/sceneryAnimation';
 import { captureAreaRuntime, restoreAreaRuntime, CachedAreaRuntime } from '../engine/areaRuntimeCache';
 import { advanceTitleCamera, resolveEffectiveAudioVolumes } from '../engine/menuState';
@@ -470,6 +470,7 @@ export default function GameCanvas({
                     carryScore: st.score,
                     carryCoins: st.coins,
                     carryLives: remLives,
+                    carryPlayer: getHeroDeathCarry(st.player),
                     spawnAtCheckpoint: useCp,
                     isPlaytestingEditor,
                     sceneryWaveVariantCursor: st.nextSceneryWaveVariant,

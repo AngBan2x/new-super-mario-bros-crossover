@@ -907,3 +907,35 @@ export function getHeroReconstructionCarry(player: HeroEntity): Partial<HeroEnti
     chargeKickSecondaryEnabled: player.chargeKickSecondaryEnabled,
   };
 }
+
+/**
+ * Campaign progression that survives the original game's ordinary death/reload path.
+ * Power tier and in-flight refill state are reset; HP remains at the port's constructor baseline.
+ */
+export function getHeroDeathCarry(player: HeroEntity): Partial<HeroEntity> {
+  return {
+    type: player.type,
+    subWeapon: player.subWeapon,
+    unlockedWeapons: [...player.unlockedWeapons],
+    megaManWeaponEnergy: { ...player.megaManWeaponEnergy },
+    megaManWeaponEnergyMax: player.megaManWeaponEnergyMax,
+    megaManPrimaryEnergyWeapon: player.megaManPrimaryEnergyWeapon,
+    upgrades: [...player.upgrades],
+    sophiaViewedUpgrades: [...player.sophiaViewedUpgrades],
+    ammo: player.ammo,
+    maxAmmo: player.maxAmmo,
+    sophiaMissileAmmo: player.sophiaMissileAmmo,
+    sophiaHomingMissileAmmo: player.sophiaHomingMissileAmmo,
+    linkBombAmmo: player.linkBombAmmo,
+    linkBombAmmoMax: player.linkBombAmmoMax,
+    linkArrowAmmo: player.linkArrowAmmo,
+    linkArrowAmmoMax: player.linkArrowAmmoMax,
+    samusMissileAmmo: player.samusMissileAmmo,
+    samusMissileAmmoMax: player.samusMissileAmmoMax,
+    simonHearts: player.simonHearts,
+    ryuNinjitsuAmmo: player.ryuNinjitsuAmmo,
+    ryuNinjitsuAmmoMax: player.ryuNinjitsuAmmoMax,
+    attackButtonsSwapped: player.attackButtonsSwapped,
+    chargeKickSecondaryEnabled: player.chargeKickSecondaryEnabled,
+  };
+}
