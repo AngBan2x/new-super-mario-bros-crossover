@@ -157,3 +157,5 @@ At minimum:
 - **[Death and Checkpoint Reconstruction Contract — 2026-12-20](./death-and-checkpoint-reconstruction-2026-12-20.md)** — Documents the original death/reload/checkpoint path, distinguishes campaign progression from resettable hero state, and adds a source-backed death carry projection with regression coverage.
 
 - **[Campaign Mode Runtime Parity Audit — 2026-12-20](./campaign-mode-runtime-parity-audit-2026-12-20.md)** — Confirms that Standard, Single Character, Random Character and Survival are menu-exposed but not fully wired into the runtime; documents the original per-level selection and Survival roster contract.
+
+- **[Standard Mode Level-Boundary Character Carry — 2026-12-20](./standard-mode-character-carry-implementation-2026-12-20.md)** — Implements Standard's return to character selection between cleared stages and keeps in-memory progression snapshots per character for campaign switching.

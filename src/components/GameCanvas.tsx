@@ -25,6 +25,7 @@ import {
   GamepadMappings,
   GameSettingsState,
   GameState,
+  HeroEntity,
   ParsedLevel,
 } from '../types';
 import { resolveGameplayBgmTrack, soundManager } from '../utils/audio';
@@ -58,11 +59,12 @@ interface GameCanvasProps {
   selectedGamepadIndex: number;
   resetToken: number;
   initialCarry?: { score: number; coins: number; lives: number } | null;
+  initialPlayerCarry?: Partial<HeroEntity>;
   isPlaytestingEditor?: boolean;
   suspendKeyboardCapture?: boolean;
   onModeChange: (next: GameState['mode']) => void;
   onHudSync: (hud: LiveRunHud) => void;
-  onStageClear: (score: number, coins: number, lives: number, timeLeft: number) => void;
+  onStageClear: (score: number, coins: number, lives: number, timeLeft: number, playerCarry: Partial<HeroEntity>) => void;
   onGameOver: (score: number) => void;
   onWarpLevel?: (destLevelId: string) => void;
 }
@@ -186,6 +188,7 @@ export default function GameCanvas({
   selectedGamepadIndex,
   resetToken,
   initialCarry = null,
+  initialPlayerCarry,
   isPlaytestingEditor = false,
   suspendKeyboardCapture = false,
   onModeChange,
@@ -318,7 +321,7 @@ export default function GameCanvas({
       carryPlayer:
         isSameCampaignContinue && prevState.player.type === character
           ? getHeroReconstructionCarry(prevState.player)
-          : undefined,
+          : initialPlayerCarry,
       isPlaytestingEditor,
       sceneryWaveVariantCursor: isSameCampaignContinue ? prevState.nextSceneryWaveVariant : 'even',
     });
@@ -337,7 +340,7 @@ export default function GameCanvas({
       soundManager.setVolumes(vols.sfx, vols.bgm);
       soundManager.setBgm(built.areaType, false, built);
     }
-  }, [campaignId, level, character, resetToken, isPlaytestingEditor, initialCarry]);
+  }, [campaignId, level, character, resetToken, isPlaytestingEditor, initialCarry, initialPlayerCarry]);
 
   // Sync skin / mode / cheat / audio setting changes into running GameState without resetting level progress
   useEffect(() => {
@@ -444,7 +447,8 @@ export default function GameCanvas({
                     st.score,
                     st.coins,
                     st.lives,
-                    Math.ceil(st.timeLeft)
+                    Math.ceil(st.timeLeft),
+                    getHeroReconstructionCarry(st.player)
                   );
                 },
                 onPlayerDeath: () => {

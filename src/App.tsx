@@ -36,6 +36,7 @@ import {
   GamepadMappings,
   GameSettingsState,
   GameState,
+  HeroEntity,
   ParsedLevel,
 } from './types';
 import { soundManager } from './utils/audio';
@@ -60,6 +61,8 @@ export default function App() {
   const [selectedChar, setSelectedChar] = useState<CharacterId>('mario');
   const [resetToken, setResetToken] = useState<number>(1);
   const [initialCarry, setInitialCarry] = useState<{ score: number; coins: number; lives: number } | null>(null);
+  const [campaignCharacterStates, setCampaignCharacterStates] = useState<Partial<Record<CharacterId, Partial<HeroEntity>>>>({});
+  const [campaignContinuationPending, setCampaignContinuationPending] = useState(false);
 
   const [assetsStatus, setAssetsStatus] = useState<AssetLoadStatus>(assets.getStatus());
   const [campaignMissing, setCampaignMissing] = useState<boolean>(false);
@@ -287,13 +290,16 @@ export default function App() {
       setPlaytestLevel(null);
       setSelectedChar(charId);
       setSelectedLevelId(lvId);
-      setInitialCarry(carry);
+      const carryForStart = carry ?? (campaignContinuationPending ? initialCarry : null);
+      setInitialCarry(carryForStart);
+      if (!campaignContinuationPending) setCampaignCharacterStates({});
+      setCampaignContinuationPending(false);
       setResetToken((t) => t + 1);
       setOptionsReturnTo('start_menu');
-      persistSaveSnapshot(lvId, charId, carry?.score ?? 0, carry?.coins ?? 0, carry?.lives ?? 5);
+      persistSaveSnapshot(lvId, charId, carryForStart?.score ?? 0, carryForStart?.coins ?? 0, carryForStart?.lives ?? 5);
       setRoute('pre_level');
     },
-    [persistSaveSnapshot, selectedLevelId, settings.randomMapSkin]
+    [campaignContinuationPending, initialCarry, persistSaveSnapshot, selectedLevelId, settings.randomMapSkin]
   );
 
   const handleLoadSavedGame = useCallback(() => {
@@ -309,6 +315,8 @@ export default function App() {
       powerupMode: savedRun.powerupMode,
       mapSkin: savedRun.mapSkin,
     }));
+    setCampaignCharacterStates({});
+    setCampaignContinuationPending(false);
     setInitialCarry({ score: savedRun.score, coins: savedRun.coins, lives: savedRun.lives });
     setResetToken((t) => t + 1);
     setOptionsReturnTo('start_menu');
@@ -323,6 +331,14 @@ export default function App() {
     }
     if (nextLevelId) {
       soundManager.playSound('coin');
+      if (settings.gameMode === 'standard') {
+        setSelectedLevelId(nextLevelId);
+        setInitialCarry({ score: hud.score, coins: hud.coins, lives: hud.lives });
+        setCampaignContinuationPending(true);
+        setOptionsReturnTo('start_menu');
+        setRoute('char_select');
+        return;
+      }
       const nextChar =
         settings.gameMode === 'random_char' ? pickRandomCharacter(selectedChar) : selectedChar;
       if (settings.randomMapSkin) {
@@ -455,6 +471,7 @@ export default function App() {
               selectedGamepadIndex={selectedGamepadIndex}
               resetToken={resetToken}
               initialCarry={initialCarry}
+              initialPlayerCarry={campaignCharacterStates[selectedChar]}
               isPlaytestingEditor={Boolean(playtestLevel)}
               suspendKeyboardCapture={route !== 'playing'}
               onModeChange={(nextMode) => {
@@ -462,9 +479,11 @@ export default function App() {
                 else if (nextMode === 'playing') setRoute('playing');
               }}
               onHudSync={setHud}
-              onStageClear={() => {
+              onStageClear={(_score, _coins, _lives, _timeLeft, playerCarry) => {
+                setHud((prev) => ({ ...prev, score: _score, coins: _coins, lives: _lives, timeLeft: _timeLeft }));
                 if (!playtestLevel) {
-                  persistSaveSnapshot(selectedLevelId, selectedChar, hud.score, hud.coins, hud.lives);
+                  setCampaignCharacterStates((prev) => ({ ...prev, [selectedChar]: playerCarry }));
+                  persistSaveSnapshot(selectedLevelId, selectedChar, _score, _coins, _lives);
                 }
                 setRoute('level_clear');
               }}
