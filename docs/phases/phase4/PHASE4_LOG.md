@@ -42,3 +42,9 @@ Formato: sintoma, diagnostico, causa, solucion, verificacion, archivos. Se numer
 - **Sintoma:** al empezar 2-3 aparecian cheeps rojos o verdes (al azar) en el aire, antes de entrar en la zona de Cheeps voladores.
 - **Causa:** `makeEnemy` detectaba Cheeps con `name.includes('Cheep')`, que tambien coincide con los marcadores `flyingCheepStart/End`; cada marcador creaba un Cheep nadador (con la moneda rojo/verde).
 - **Solucion:** solo nombres que empiezan por `enemyCheep` / `enemyBlooper`. Test en `tests/swimmers.ts` (caso 7).
+
+## L7. Lakitu: rebote al ir pegado al borde derecho (2026-12-19) - diferencia conocida
+- **Sintoma (videos `4-1_port.mp4` vs `4-1_smbc.mp4`):** con Mario corriendo a la derecha, el Lakitu del original rebota ligeramente; el del port queda fijo.
+- **Medicion (60 fps, centroide del contorno verde de la cara):** balanceo (60-390 px, medio periodo ~2.4 s), altura (y~98, 132 al lanzar) y fijacion en x~449 coinciden. Pegado al borde: original oscila 449-457 px (saltos de 2-7 px de 1-3 cuadros, +-1 px vertical); port 448.7 +-0.5.
+- **Analisis:** la logica de `Lakitu.as` (recorte de borde, `vxMax = player.vx + 100`, aceleracion) coincide con `lakitu.ts`; `fx` solo lo usa Sophia. Una simulacion con Mario alternando caminar/correr solo da un desfase fijo. Hipotesis (no verificada): el original corre a 30 fps con velocidades de Mario irregulares; el port, a 60 Hz con camara perfectamente ligada a Mario.
+- **Decision (usuario):** se deja como diferencia conocida; 4D cerrada. Sin cambios de codigo.

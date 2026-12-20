@@ -42,3 +42,9 @@ Format: symptom, diagnosis, cause, fix, verification, files. Numbered L1, L2, ..
 - **Symptom:** at the start of 2-3 red or green cheeps (random) appeared in mid-air before reaching the flying-Cheep zone.
 - **Cause:** `makeEnemy` detected Cheeps with `name.includes('Cheep')`, which also matches the `flyingCheepStart/End` markers; each marker created a swimming Cheep (with the red/green coin flip).
 - **Fix:** only names starting with `enemyCheep` / `enemyBlooper`. Test in `tests/swimmers.ts` (case 7).
+
+## L7. Lakitu: bounce while pinned to the right edge (2026-12-19) - known difference
+- **Symptom (videos `4-1_port.mp4` vs `4-1_smbc.mp4`):** with Mario running right, the original Lakitu bounces slightly; the port's stays fixed.
+- **Measurement (60 fps, centroid of the green face outline):** swing (60-390 px, half period ~2.4 s), height (y~98, 132 when throwing) and the pin at x~449 match. While pinned: original oscillates 449-457 px (2-7 px jumps lasting 1-3 frames, +-1 px vertical); port 448.7 +-0.5.
+- **Analysis:** `Lakitu.as` logic (edge clamp, `vxMax = player.vx + 100`, acceleration) matches `lakitu.ts`; `fx` is only used by Sophia. A simulation with Mario alternating walk/run only gives a fixed offset. Hypothesis (unverified): the original runs at 30 fps with irregular Mario speeds; the port runs at 60 Hz with a camera perfectly tied to Mario.
+- **Decision (user):** left as a known difference; 4D closed. No code changes.
