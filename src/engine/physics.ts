@@ -29,6 +29,21 @@ export interface PhysicsCallbacks {
   onPlayerDeath: () => void;
 }
 
+/** Mirrors MegaManBase.setState() -> endSlide(): the attached Charge Kick
+ * graphic and all of its transient gameplay state end with ST_SLIDE. */
+function endMegaManSlide(player: HeroEntity): void {
+  player.slideEndX = undefined;
+  player.slideDirection = undefined;
+  player.slideCeilingExtended = false;
+  player.slideStopPending = false;
+  player.slideTimer = 0;
+  player.chargeKickActive = false;
+  player.chargeKickSlideStarted = false;
+  player.chargeKickElapsed = 0;
+  player.chargeKickHitIds = [];
+  player.chargeKickGroundHitIds = [];
+}
+
 function updateSophiaAimPoseTimer(
   player: HeroEntity,
   up: boolean,
@@ -2116,11 +2131,7 @@ export function updatePlayerPhysics(
       if (oppositeSlideInput) {
         const ceilingAboveSlide = p.onGround && hasMegaManSlideCeiling(state, p);
         if (!ceilingAboveSlide) {
-          p.slideEndX = undefined;
-          p.slideDirection = undefined;
-          p.slideCeilingExtended = false;
-          p.slideStopPending = false;
-          p.slideTimer = 0;
+          endMegaManSlide(p);
           p.vx = 0;
           slideCancelledByInput = true;
         } else {
@@ -2286,17 +2297,8 @@ export function updatePlayerPhysics(
         p.jumpRise = false;
         p.jumpTargetY = undefined;
         p.jumpMinY = undefined;
-        p.slideEndX = undefined;
-        p.slideDirection = undefined;
-        p.slideCeilingExtended = false;
-        p.slideStopPending = false;
-        p.slideTimer = 0;
         // setState(ST_JUMP) calls MegaManBase.endSlide(), destroying the attached Charge Kick graphic.
-        p.chargeKickActive = false;
-        p.chargeKickSlideStarted = false;
-        p.chargeKickElapsed = 0;
-        p.chargeKickHitIds = [];
-        p.chargeKickGroundHitIds = [];
+        endMegaManSlide(p);
         soundManager.playSound('jump');
       } else if (p.inWater) {
         p.jumpBufferTimer = 0;
@@ -2554,10 +2556,7 @@ export function updatePlayerPhysics(
       p.slideEndX !== undefined && p.slideTimer <= 0 && p.onGround &&
       !hasMegaManSlideCeiling(state, p)
     ) {
-      p.slideEndX = undefined;
-      p.slideDirection = undefined;
-      p.slideCeilingExtended = false;
-      p.slideStopPending = false;
+      endMegaManSlide(p);
       p.vx = 0;
     }
     if (p.slideEndX !== undefined && p.slideDirection !== undefined && p.vx !== 0) {
@@ -2651,11 +2650,7 @@ export function updatePlayerPhysics(
       const ceilingAboveSlide = hasMegaManSlideCeiling(state, p);
       if (reachedSlideEnd && ceilingAboveSlide) p.slideCeilingExtended = true;
       if ((reachedSlideEnd || p.vx === 0 || p.slideStopPending) && !ceilingAboveSlide) {
-        p.slideEndX = undefined;
-        p.slideDirection = undefined;
-        p.slideCeilingExtended = false;
-        p.slideStopPending = false;
-        p.slideTimer = 0;
+        endMegaManSlide(p);
         p.vx = 0;
       } else {
         // The original keeps ST_SLIDE past slideEndX while overhead clearance is blocked.
@@ -3237,16 +3232,7 @@ export function updatePlayerPhysics(
           p.y = overheadGroundBottom + slideBounds.bottom - slideBounds.top;
         }
         // setState() calls endSlide() and removes the Charge Kick graphic.
-        p.slideEndX = undefined;
-        p.slideDirection = undefined;
-        p.slideCeilingExtended = false;
-        p.slideStopPending = false;
-        p.slideTimer = 0;
-        p.chargeKickActive = false;
-        p.chargeKickSlideStarted = false;
-        p.chargeKickElapsed = 0;
-        p.chargeKickHitIds = [];
-        p.chargeKickGroundHitIds = [];
+        endMegaManSlide(p);
       }
     }
 

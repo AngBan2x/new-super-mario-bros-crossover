@@ -145,3 +145,5 @@ At minimum:
 - **[Mega Man / Bass Slide Facing Ownership — 2026-12-19](./megaman-bass-slide-facing-ownership-2026-12-19.md)** — Prevents generic directional facing updates from overriding the source-specific slide cancellation and low-ceiling reversal rules; records regression coverage and local Vitest initialization failure.
 
 - **[Mega Man / Bass Slide Wall-Transition Parity — 2026-12-19](./megaman-bass-slide-wall-transition-parity-2026-12-19.md)** — Records the source-to-port audit of low-ceiling wall stops, stopped-slide persistence, opposite-input reversal and ceiling-clear termination; extends regression coverage to both Mega Man and Bass.
+
+- **[Mega Man / Bass Charge Kick Slide Exit Cleanup — 2026-12-20](./megaman-bass-charge-kick-slide-exit-cleanup-2026-12-20.md)** — Audits all transitions out of ST_SLIDE and centralizes immediate slide/Charge Kick transient cleanup for cancellation, wall-stop/ceiling-clear, endpoint, jump and falling exits; records update-order evidence and regressions.

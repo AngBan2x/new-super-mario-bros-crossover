@@ -1796,6 +1796,11 @@ describe('SWF hRect hitboxes & collision physics', () => {
       updatePlayerPhysics(state, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
       expect(player.vx).toBe(300);
       expect(player.slideEndX).toBe(startX + 125);
+      player.chargeKickActive = true;
+      player.chargeKickSlideStarted = true;
+      player.chargeKickElapsed = 0.2;
+      player.chargeKickHitIds = ['enemy'];
+      player.chargeKickGroundHitIds = ['brick'];
 
       for (let frame = 0; frame < 100 && player.slideEndX !== undefined; frame++) {
         updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
@@ -1808,6 +1813,11 @@ describe('SWF hRect hitboxes & collision physics', () => {
       expect(player.slideEndX).toBeUndefined();
       expect(player.slideDirection).toBeUndefined();
       expect(player.vx).toBe(0);
+      expect(player.chargeKickActive).toBe(false);
+      expect(player.chargeKickSlideStarted).toBe(false);
+      expect(player.chargeKickElapsed).toBe(0);
+      expect(player.chargeKickHitIds).toEqual([]);
+      expect(player.chargeKickGroundHitIds).toEqual([]);
     });
 
     it('treats a SpringRed ground object as overhead slide obstruction using its source hit rectangle', () => {
@@ -1925,6 +1935,11 @@ describe('SWF hRect hitboxes & collision physics', () => {
     updatePlayerPhysics(state, emptyInput({ down: true, jump: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
     expect(player.slideEndX).toBeDefined();
     expect(player.facing).toBe(1);
+    player.chargeKickActive = true;
+    player.chargeKickSlideStarted = true;
+    player.chargeKickElapsed = 0.2;
+    player.chargeKickHitIds = ['enemy'];
+    player.chargeKickGroundHitIds = ['brick'];
 
     updatePlayerPhysics(state, emptyInput({ left: true }), emptyInput(), 1 / 60, NOOP_CALLBACKS);
     expect(player.slideEndX).toBeUndefined();
@@ -1933,6 +1948,11 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(player.vx).toBe(0);
     // MegaManBase.movePlayer() only changes scaleX on an actual low-ceiling reversal.
     expect(player.facing).toBe(1);
+    expect(player.chargeKickActive).toBe(false);
+    expect(player.chargeKickSlideStarted).toBe(false);
+    expect(player.chargeKickElapsed).toBe(0);
+    expect(player.chargeKickHitIds).toEqual([]);
+    expect(player.chargeKickGroundHitIds).toEqual([]);
   });
 
   it('ends Charge Kick when the slide leaves the ground and enters the jump state', () => {
@@ -2025,11 +2045,21 @@ describe('SWF hRect hitboxes & collision physics', () => {
       expect(player.x).toBe(wallStoppedX);
       expect(player.vx).toBe(0);
       expect(player.slideEndX).toBeDefined();
+      player.chargeKickActive = true;
+      player.chargeKickSlideStarted = true;
+      player.chargeKickElapsed = 0.2;
+      player.chargeKickHitIds = ['enemy'];
+      player.chargeKickGroundHitIds = ['brick'];
 
       for (let col = 5; col <= 10; col++) state.tiles[12][col] = makeTile('empty');
       updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
       expect(player.slideEndX).toBeUndefined();
       expect(player.vx).toBe(0);
+      expect(player.chargeKickActive).toBe(false);
+      expect(player.chargeKickSlideStarted).toBe(false);
+      expect(player.chargeKickElapsed).toBe(0);
+      expect(player.chargeKickHitIds).toEqual([]);
+      expect(player.chargeKickGroundHitIds).toEqual([]);
     }
   );
 
