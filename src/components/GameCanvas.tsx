@@ -9,7 +9,7 @@ import { assets } from '../engine/assets';
 import { updateEffects } from '../engine/effects';
 import { updateEnemiesAndHazards } from '../engine/enemies';
 import { captureInput, EMPTY_INPUT, InputSnapshot, isJustPressed } from '../engine/input';
-import { buildGameStateFromParsedLevel } from '../engine/levels';
+import { buildGameStateFromParsedLevel, getHeroReconstructionCarry } from '../engine/levels';
 import { advanceSceneryAnimationState } from '../engine/sceneryAnimation';
 import { captureAreaRuntime, restoreAreaRuntime, CachedAreaRuntime } from '../engine/areaRuntimeCache';
 import { advanceTitleCamera, resolveEffectiveAudioVolumes } from '../engine/menuState';
@@ -317,20 +317,7 @@ export default function GameCanvas({
       carryLives,
       carryPlayer:
         isSameCampaignContinue && prevState.player.type === character
-          ? {
-              powerTier: prevState.player.powerTier,
-              subWeapon: prevState.player.subWeapon,
-              unlockedWeapons: prevState.player.unlockedWeapons,
-              megaManWeaponEnergy: prevState.player.megaManWeaponEnergy,
-              megaManWeaponEnergyMax: prevState.player.megaManWeaponEnergyMax,
-              megaManPrimaryEnergyWeapon: prevState.player.megaManPrimaryEnergyWeapon,
-              megaManEnergyRefillWeapon: prevState.player.megaManEnergyRefillWeapon,
-              megaManEnergyRefillTicksRemaining: prevState.player.megaManEnergyRefillTicksRemaining,
-              megaManEnergyRefillTimer: prevState.player.megaManEnergyRefillTimer,
-              megaManEnergyPickupQueue: prevState.player.megaManEnergyPickupQueue,
-              upgrades: prevState.player.upgrades,
-              sophiaViewedUpgrades: prevState.player.sophiaViewedUpgrades,
-            }
+          ? getHeroReconstructionCarry(prevState.player)
           : undefined,
       isPlaytestingEditor,
       sceneryWaveVariantCursor: isSameCampaignContinue ? prevState.nextSceneryWaveVariant : 'even',
@@ -428,24 +415,7 @@ export default function GameCanvas({
                     carryScore: st.score,
                     carryCoins: st.coins,
                     carryLives: st.lives,
-                    carryPlayer: {
-                      powerTier: st.player.powerTier,
-                      subWeapon: st.player.subWeapon,
-                      unlockedWeapons: st.player.unlockedWeapons,
-                      megaManWeaponEnergy: st.player.megaManWeaponEnergy,
-                      megaManWeaponEnergyMax: st.player.megaManWeaponEnergyMax,
-                      megaManPrimaryEnergyWeapon: st.player.megaManPrimaryEnergyWeapon,
-                      megaManEnergyRefillWeapon: st.player.megaManEnergyRefillWeapon,
-                      megaManEnergyRefillTicksRemaining: st.player.megaManEnergyRefillTicksRemaining,
-                      megaManEnergyRefillTimer: st.player.megaManEnergyRefillTimer,
-                      megaManEnergyPickupQueue: st.player.megaManEnergyPickupQueue,
-                      upgrades: st.player.upgrades,
-                      sophiaViewedUpgrades: st.player.sophiaViewedUpgrades,
-                      ammo: st.player.ammo,
-                      sophiaMissileAmmo: st.player.sophiaMissileAmmo,
-                      sophiaHomingMissileAmmo: st.player.sophiaHomingMissileAmmo,
-                      hp: st.player.hp,
-                    },
+                    carryPlayer: getHeroReconstructionCarry(st.player),
                     spawnAtPipeNumber: pipeNum,
                     isPlaytestingEditor,
                     sceneryWaveVariantCursor: st.nextSceneryWaveVariant,

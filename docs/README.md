@@ -151,3 +151,5 @@ At minimum:
 - **[Mega Man / Bass Charge Kick Slide Interruption Lifecycle — 2026-12-20](./megaman-bass-charge-kick-slide-interruption-lifecycle-2026-12-20.md)** — Covers vine attachment, damage, death, pipe-entry and goal transitions that leave ST_SLIDE; documents source state changes, immediate cleanup and regression cases.
 
 - **[Mega Man / Bass Hero Reconstruction Lifecycle — 2026-12-20](./megaman-bass-hero-reconstruction-lifecycle-2026-12-20.md)** — Audits area and checkpoint/death reconstruction, confirms Charge Kick slide transients and carried Super Arm state are not retained while weapon progression/preferences are, and adds Mega Man/Bass regression coverage.
+
+- **[Mega Man / Bass Area-Transition Control Preferences — 2026-12-20](./megaman-bass-area-transition-controls-2026-12-20.md)** — Centralizes same-hero rebuild and area-change state carry, preserving character identity, resources and Mega Man/Bass Classic controls while excluding transient movement/combat state.

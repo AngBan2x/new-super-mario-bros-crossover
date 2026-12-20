@@ -874,3 +874,36 @@ export function buildGameStateFromParsedLevel(params: {
     settingsSnapshot: settings,
   };
 }
+
+export function getHeroReconstructionCarry(player: HeroEntity): Partial<HeroEntity> {
+  return {
+    type: player.type,
+    powerTier: player.powerTier,
+    subWeapon: player.subWeapon,
+    unlockedWeapons: player.unlockedWeapons,
+    megaManWeaponEnergy: player.megaManWeaponEnergy,
+    megaManWeaponEnergyMax: player.megaManWeaponEnergyMax,
+    megaManPrimaryEnergyWeapon: player.megaManPrimaryEnergyWeapon,
+    megaManEnergyRefillWeapon: player.megaManEnergyRefillWeapon,
+    megaManEnergyRefillTicksRemaining: player.megaManEnergyRefillTicksRemaining,
+    megaManEnergyRefillTimer: player.megaManEnergyRefillTimer,
+    megaManEnergyPickupQueue: player.megaManEnergyPickupQueue,
+    upgrades: player.upgrades,
+    sophiaViewedUpgrades: player.sophiaViewedUpgrades,
+    ammo: player.ammo,
+    sophiaMissileAmmo: player.sophiaMissileAmmo,
+    sophiaHomingMissileAmmo: player.sophiaHomingMissileAmmo,
+    linkBombAmmo: player.linkBombAmmo,
+    linkBombAmmoMax: player.linkBombAmmoMax,
+    linkArrowAmmo: player.linkArrowAmmo,
+    linkArrowAmmoMax: player.linkArrowAmmoMax,
+    samusMissileAmmo: player.samusMissileAmmo,
+    samusMissileAmmoMax: player.samusMissileAmmoMax,
+    simonHearts: player.simonHearts,
+    ryuNinjitsuAmmo: player.ryuNinjitsuAmmo,
+    ryuNinjitsuAmmoMax: player.ryuNinjitsuAmmoMax,
+    hp: player.hp,
+    attackButtonsSwapped: player.attackButtonsSwapped,
+    chargeKickSecondaryEnabled: player.chargeKickSecondaryEnabled,
+  };
+}
