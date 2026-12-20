@@ -6,7 +6,7 @@ export type SurvivalRoster = Record<CharacterId, SurvivalCharacterStatus>;
 
 export interface SurvivalState {
   roster: SurvivalRoster;
-  enabledCharacters: CharacterId[];
+  enabledCharacters: readonly CharacterId[];
   revivalAvailable: boolean;
 }
 

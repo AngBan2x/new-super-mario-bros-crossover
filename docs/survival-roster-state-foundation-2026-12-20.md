@@ -6,7 +6,9 @@ This change introduces the pure campaign-state foundation for Survival. It does 
 
 ## Source contract applied
 
-The state model follows the original ActionScript contracts already recorded in [the source audit](./survival-campaign-roster-revival-source-audit-2026-12-20.md):
+The state model follows the original ActionScript contracts already recorded in [the source audit](./survival-campaign-roster-revival-source-audit-2026-12-20.md). `SavedRunData` now also has an optional `survivalState` field, and the storage round-trip test covers roster/gate persistence; App-level save/load wiring is still pending.
+
+
 
 - Every enabled character starts fallen, and the new-run revival gate starts open.
 - Ordinary death marks only the active character fallen and does not decrement lives.

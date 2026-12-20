@@ -56,3 +56,40 @@ describe('saved campaign progression', () => {
     localStorage.removeItem(STORAGE_SAVED_RUN);
   });
 });
+
+describe('saved Survival state', () => {
+  it('round-trips the fallen roster and revival gate', () => {
+    const run = {
+      campaignId: 'smb' as const,
+      levelId: '3-1',
+      character: 'luigi' as const,
+      score: 500,
+      coins: 2,
+      lives: 4,
+      difficulty: 'normal' as const,
+      gameMode: 'survival' as const,
+      powerupMode: 'modern' as const,
+      mapSkin: 0,
+      survivalState: {
+        roster: {
+          mario: 'fallen' as const,
+          luigi: 'alive' as const,
+          link: 'fallen' as const,
+          megaman: 'fallen' as const,
+          bass: 'fallen' as const,
+          samus: 'fallen' as const,
+          simon: 'fallen' as const,
+          bill: 'fallen' as const,
+          ryu: 'fallen' as const,
+          sophia: 'fallen' as const,
+        },
+        enabledCharacters: ['mario', 'luigi', 'link', 'megaman', 'bass', 'samus', 'simon', 'bill', 'ryu', 'sophia'] as const,
+        revivalAvailable: true,
+      },
+      savedAt: '2026-12-20T12:00:00.000Z',
+    };
+    saveRunToStorage(run);
+    expect(loadSavedRunFromStorage()).toEqual(run);
+    localStorage.removeItem(STORAGE_SAVED_RUN);
+  });
+});

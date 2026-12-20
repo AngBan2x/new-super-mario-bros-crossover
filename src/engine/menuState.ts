@@ -4,6 +4,7 @@
  */
 
 import { CHAR_ORDER, CHAR_SELECT_GRID_ORDER, CharSelectCell, SCREEN_WIDTH } from '../data/catalog';
+import type { SurvivalState } from './survival';
 import {
   ActionMappings,
   CampaignId,
@@ -53,6 +54,7 @@ export interface SavedRunData {
   powerupMode: GameSettingsState['powerupMode'];
   mapSkin: number;
   characterStates?: Partial<Record<CharacterId, Partial<HeroEntity>>>;
+  survivalState?: SurvivalState;
   savedAt: string;
 }
 
