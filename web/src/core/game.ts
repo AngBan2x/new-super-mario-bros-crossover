@@ -14,6 +14,7 @@ import { Enemy, stepContacts, type Box, type StompState } from './enemies.ts';
 import { makeEnemy } from './enemyFactory.ts';
 import { makeHazard, stepHazards } from './hazards.ts';
 import { makeSpawners } from './spawners.ts';
+import { makeBillSpawner } from './hammerBro.ts';
 import { CastleFlag, FLAG_DROP_SPEED, FLAG_DELAY, WIN_END_DELAY, TIME_SCORE_VALUE } from './flag.ts';
 import { SIM_DT } from './fixedStep.ts';
 import { TILE } from './tiles.ts';
@@ -210,8 +211,9 @@ export class Game {
   private hookWorld(world: World): void {
     world.initPlatforms(this.difficulty, this.levNum);
     world.onPulleyBreak = (x, y) => { this.state.addPoints(1000); world.add(new ScorePop(1000, x, y, true)); };
-    for (const e of world.entities) { const en = makeEnemy(e, world.area.type === 'water') ?? makeHazard(e, world.area.rows * TILE); if (en) world.add(en); }
+    for (const e of world.entities) { const en = makeEnemy(e, world.area.type) ?? makeHazard(e, world.area.rows * TILE); if (en) world.add(en); }
     for (const sp of makeSpawners(world.entities, this.difficulty)) world.add(sp);
+    const bills = makeBillSpawner(world.entities); if (bills) world.add(bills);
     world.itemSpawner = (item, block) => {
       const kind = pickupKindFor(item, this.mario.power === 'big');
       if (kind) world.add(new Pickup(kind, block));

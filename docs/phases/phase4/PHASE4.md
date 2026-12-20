@@ -36,7 +36,7 @@ Orden acordado el 2026-12-09 (cada una deja el juego jugable, con pruebas y entr
 - [x] **4B. Koopa verde y rojo (hecho 2026-12-13, pendiente de prueba en Brave)** (caparazon, patada, cadena de puntos, versiones aladas, el rojo no cae de los bordes). Ver seccion 6.
 - [x] **4C. Piranha, Beetle, barras de fuego y podoboo (hecho y confirmado 2026-12-19).** Ver seccion 7. Requiere regenerar `atlas.json` (extractor actualizado).
 - [x] **4D. Acuaticos y voladores (hecho y confirmado 2026-12-19; ver seccion 8):** Cheep (lento, rapido, saltarin con su spawner), Blooper, Lakitu + Spiney.
-- [ ] **4E. Hammer Bro, canones y Bill Blaster/Bullet Bill** (3H.2).
+- [x] **4E. Hammer Bro y Bullet Bill (hecho 2026-12-20, pendiente de prueba en Brave; canones sin uso en el mapa, ver seccion 9)** (3H.2).
 - [ ] **4F. Bowser, sus bolas de fuego, puente y hacha** (3E.4).
 - [ ] **4G. Pickups restantes** (3D.3): estrella (primero), hongo venenoso, reloj, martillo, atomo, abeja de Hudson, ala, Exploding Rabbit.
 - [ ] **4H. Enredaderas** (3F.3): `Vine`, estado `ST_VINE` de Mario con sus sprites y cambio de area.
@@ -78,3 +78,10 @@ Orden acordado el 2026-12-09 (cada una deja el juego jugable, con pruebas y entr
 - **Golpe desde abajo:** no muere: sale despedido como caparazon (vy -350, gravedad 1500, vx +-65 alejandose del bloque).
 - **Animacion:** todas (caminar, alas, giro) usan el temporizador compartido lento (periodo real 133 ms, ver L3), con contador por objeto como el Goomba.
 - **Pendiente:** paletas por tema y azul (4I), sonidos, y colisiones con el terreno de los alados guionados.
+
+## 9. Notas de implementacion de 4E (hecho, pendiente de prueba en Brave)
+- **Hammer Bro (`core/hammerBro.ts`, AS3 `enemies/HammerBro.as`):** oscila +-16 px a 30 px/s; salta con temporizador aleatorio 600-2000 ms (alto 625 o bajo 200; alto si esta en la fila `rows*32-64`, en castillo/subsuelo o sobre algo que no sea ladrillo; bajo si esta en la fila 5) y atraviesa el suelo mientras salta (alto: hacia arriba; bajo: al caer, hasta 2 tiles); lanza un martillo cada 300-1200 ms (brazo arriba 250 ms antes); mira hacia Mario; tras 27 s (o si se llama `...Chase`) camina hacia el a 65 px/s. Salud 800 (un fireball lo mata), 1000 puntos. Altura de cuerpo 98 (mascara del clip) para colocar el martillo y voltearlo al morir. Hook nuevo `Enemy.solidCell` para quitar el suelo de sus colisiones.
+- **Hammer:** parabola (vx 120, vy -200, gravedad 500, cae como maximo a 500), gira 4 frames, caja alternando plana (30x12) y vertical (12x30), atraviesa todo, hace dano a Mario (es un `Hazard`), se elimina fuera de pantalla o bajo el escenario.
+- **Bullet Bill (`BulletBill`, `BulletBillSpawner`, `makeBillSpawner`):** vuela a la izquierda a 170 px/s ignorando terreno y enemigos; blindado (el fireball no lo daña); pisable (200). El generador (zona `bulletBillStart..End`, una por area) crea uno a la vez, 250 ms despues de que no haya ninguno, en el borde derecho, en la fila de Mario +-2 tiles (limitada a 3..rows-1).
+- **Canones:** `Smb.xml` no usa ningun canon (`Canon`/`Bill Blaster` no aparecen), asi que no se portan en esta subfase; quedan en el backlog.
+- **Paleta azul del Hammer Bro (subsuelo/castillo):** 4I. Tests: `tests/hammerbro.ts`.

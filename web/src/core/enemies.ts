@@ -182,7 +182,7 @@ export abstract class Enemy extends ActorBase {
     // Resting on the ground counts as a ground hit every frame.
     if (!this.onGround && this.vy >= 0 && ny % TILE === 0) {
       const c0 = Math.floor((this.x - this.halfW) / TILE), c1 = Math.floor((this.x + this.halfW - 1e-6) / TILE);
-      for (let c = c0; c <= c1; c++) if (world.solidAt(c, ny / TILE)) { this.vy = 0; this.onGround = true; break; }
+      for (let c = c0; c <= c1; c++) if (this.solidCell(world, c, ny / TILE)) { this.vy = 0; this.onGround = true; break; }
     }
     this.y = ny;
   }
@@ -190,9 +190,11 @@ export abstract class Enemy extends ActorBase {
   protected solidIn(world: World, x: number, y: number): boolean {
     const c0 = Math.floor((x - this.halfW) / TILE), c1 = Math.floor((x + this.halfW - 1e-6) / TILE);
     const r0 = Math.floor((y - this.h) / TILE), r1 = Math.floor((y - 1e-6) / TILE);
-    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (world.solidAt(c, r)) return true;
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (this.solidCell(world, c, r)) return true;
     return false;
   }
+  /** Whether this enemy collides with the tile (the Hammer Bro removes the ground from its hit tests while it jumps through it). */
+  protected solidCell(world: World, col: number, row: number): boolean { return world.solidAt(col, row); }
 
   /** Enemy.die: flips (mirrored about its feet, then lifted by its bitmap height), hops away from Mario and falls through everything. */
   die(world: World): void {

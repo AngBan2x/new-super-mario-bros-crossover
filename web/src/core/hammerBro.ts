@@ -1,0 +1,201 @@
+/**
+ * Hammer Bro, Hammer and Bullet Bill (Phase 4E).
+ * AS3 sources: enemies/HammerBro.as, projectiles/Hammer.as, enemies/BulletBill.as, level/BulletBillSpawner.as.
+ *  - Hammer Bro: waves 1 tile (+-16 px at 30 px/s) in place, jumps at random (600..2000 ms) high (625) or low (200) and passes
+ *    through the ground while doing so (up through ceilings on a high jump, down through floors on a low one), throws a Hammer
+ *    every 300..1200 ms (the arm goes up 250 ms before it leaves), and after 27 s (or if named `...Chase`) walks towards Mario.
+ *  - Hammer: arc (vx 120, vy -200, gravity 500), spins, passes through everything and hurts Mario.
+ *  - Bullet Bill: flies left at 170 px/s ignoring terrain and enemies; the spawner makes one at a time at the right edge of the screen.
+ */
+import { Enemy, rng, SCREEN_W, ACTIVE_MARGIN } from './enemies.ts';
+import type { Box } from './enemies.ts';
+import { Hazard } from './hazards.ts';
+import { EnemySpawner } from './spawners.ts';
+import type { LevelEntity } from './levelEntities.ts';
+import type { World } from './world.ts';
+import { TILE } from './tiles.ts';
+import { DEL, timerPeriod, tickAt } from './animTiming.ts';
+
+const WALK_SPEED = 30, JUMP_PWR = 625, SMALL_JUMP_PWR = 200;
+const JUMP_MIN = 600, JUMP_MAX = 2000, HAMMER_MIN = 300, HAMMER_MAX = 1200;
+const HAMMER_DELAY = timerPeriod(250) / 1000, CHASE_AFTER = timerPeriod(27000) / 1000;
+const BRO_HEIGHT = 98; // DisplayObject.height of the clip (the crop mask), used to place the hammer and to flip the body on death
+const HAMMER_FRAMES = 4; // normalStart..normalEnd: checkFrame jumps back on reaching `End`, so the last frame is never shown
+
+const rand = (min: number, max: number): number => timerPeriod(Math.trunc(rng.next() * (max - min) + min)) / 1000;
+
+export class HammerBro extends Enemy {
+  readonly clip = 'HammerBro';
+  private chase: boolean;
+  private chaseT = CHASE_AFTER;
+  private mode: 'normal' | 'chase' = 'normal';
+  private jumpT: number;
+  private hammerT = -1; private hammerDelT = -1;
+  private throwFrame = 0;
+  private xWaveLeft: number; private xWaveRight: number;
+  private jumpedHigh = false; private jumped = false;
+  private startJumpLoc = 0;
+  private passThrough = false;
+  private impassableBelow = false;
+  private readonly cannotPassThrough: boolean;
+  private animTick = -1;
+
+  constructor(cell: LevelEntity, areaType = 'normal') {
+    super(cell);
+    this.halfW = 10; this.h = 36;
+    this.health = 800; // HealthValue.HAMMER_BRO
+    this.scoreBelow = 1000; this.scoreAttack = 1000; this.scoreStar = 1000; this.scoreStomp = 1000;
+    this.stompable = true; this.gravity = 1250; this.vyMax = 500;
+    this.facing = -1; this.vx = WALK_SPEED;
+    this.chase = cell.name.includes('Chase');
+    this.cannotPassThrough = areaType === 'underGround' || areaType === 'castle';
+    this.jumpT = rand(JUMP_MIN, JUMP_MAX);
+    this.xWaveLeft = this.x - TILE / 2; this.xWaveRight = this.x + TILE / 2;
+  }
+  /** `throw-N` while the arm is up, else `walk-N`; the walk cycle freezes while airborne (stopAnim). */
+  animFrame(): number { return this.hammerDelT >= 0 ? 2 + this.throwFrame : this.walkFrame; }
+  protected override bodyHeight(): number { return BRO_HEIGHT; }
+  /** The Hammer Bro never turns by itself: `scaleX` follows Mario (HammerBro.updDirection is empty). */
+  protected override updDirection(): void { /* none */ }
+  protected onStomped(world: World): void { this.die(world); this.vx = 0; this.vy = 0; }
+
+  protected override tickAnim(world: World, delayMs: number, frames: number): void {
+    const t = tickAt(world.time * 1000, delayMs);
+    if (this.animTick >= 0 && t !== this.animTick && this.onGround && this.hammerDelT < 0) this.walkFrame = (this.walkFrame + (t - this.animTick)) % frames;
+    this.animTick = t;
+  }
+
+  protected override solidCell(world: World, col: number, row: number): boolean { return !this.passThrough && world.solidAt(col, row); }
+
+  protected override preMove(dt: number, world: World): void {
+    // Timers (they only run while the Hammer Bro is being updated).
+    if (this.chaseT >= 0) { this.chaseT -= dt; if (this.chaseT <= 0) { this.chaseT = -1; this.chase = true; } }
+    if (this.jumpT >= 0) { this.jumpT -= dt; if (this.jumpT <= 0) { this.jumpT = -1; if (this.onGround) this.jump(world); } }
+    if (this.hammerT >= 0) { this.hammerT -= dt; if (this.hammerT <= 0) { this.hammerT = -1; this.hammerDelT = HAMMER_DELAY; this.throwFrame = this.walkFrame; } }
+    if (this.hammerDelT >= 0) {
+      this.hammerDelT -= dt;
+      if (this.hammerDelT <= 0) { this.hammerDelT = -1; world.add(new Hammer(this)); }
+    }
+    // updateStats
+    if (this.onGround) {
+      this.jumped = false;
+      if (this.jumpT < 0) this.jumpT = rand(JUMP_MIN, JUMP_MAX);
+    }
+    if (this.hammerT < 0 && this.hammerDelT < 0) this.hammerT = rand(HAMMER_MIN, HAMMER_MAX);
+    const pLeft = world.playerX - world.playerHalfW, pRight = world.playerX + world.playerHalfW;
+    if (pRight < this.x) {
+      if (this.chase) { this.vx = -this.chaseSpeed; this.mode = 'chase'; } else this.mode = 'normal';
+      this.facing = -1;
+    } else if (pLeft > this.x) {
+      if (this.mode === 'chase') { this.mode = 'normal'; this.resetWave(); }
+      this.facing = 1;
+    } else {
+      if (this.mode === 'chase') { this.mode = 'normal'; this.resetWave(); }
+      this.facing = world.playerX < this.x ? -1 : 1;
+    }
+    if (this.mode === 'normal') {
+      if (this.vx < -WALK_SPEED) this.vx = -WALK_SPEED; else if (this.vx > WALK_SPEED) this.vx = WALK_SPEED;
+      if (this.x < this.xWaveLeft) { this.x = this.xWaveLeft; this.vx = -this.vx; }
+      else if (this.x > this.xWaveRight) { this.x = this.xWaveRight; this.vx = -this.vx; }
+    }
+    const bottom = world.area.rows * TILE;
+    if (this.jumpedHigh && this.vy < 0) this.passThrough = true;
+    else if (!this.jumpedHigh && this.jumped && this.vy > 0) this.passThrough = true;
+    else this.passThrough = false;
+    if (this.y - this.startJumpLoc > TILE * 2 || this.y > bottom - TILE * 2.9) this.passThrough = false;
+    if (this.cannotPassThrough) this.passThrough = false;
+  }
+  private get chaseSpeed(): number { return 65; } // Enemy.defaultWalkSpeed
+  private resetWave(): void { this.xWaveLeft = this.x - TILE / 2; this.xWaveRight = this.x + TILE / 2; }
+
+  private jump(world: World): void {
+    const bottom = world.area.rows * TILE;
+    // groundBelow: standing on anything but a brick makes the ground above it impassable for the jump decision.
+    const col = Math.floor(this.x / TILE), row = Math.round(this.y / TILE);
+    const below = world.blockAt(col, row);
+    this.impassableBelow = !(below && below.name.startsWith('brick'));
+    const high = (): void => { this.vy = -JUMP_PWR; this.onGround = false; this.jumpedHigh = true; this.jumped = true; };
+    const low = (): void => { this.vy = -SMALL_JUMP_PWR; this.onGround = false; this.jumpedHigh = false; this.jumped = true; };
+    if (this.y === bottom - TILE * 2 || this.cannotPassThrough || this.impassableBelow) high();
+    else if (this.y === TILE * 5) low();
+    else if (rng.next() >= 0.5) high(); else low();
+    this.startJumpLoc = this.y;
+  }
+}
+
+export class Hammer extends Hazard {
+  readonly dir: 1 | -1;
+  constructor(bro: HammerBro) {
+    super();
+    this.dir = bro.facing;
+    this.vx = 120 * this.dir; this.vy = -200;
+    this.x = bro.x + this.dir * 20 * 0.75;
+    this.y = bro.y - BRO_HEIGHT * 1.2;
+  }
+  /** Frame of the spin (ANIM_MODERATE, 4 frames); even frames are flat, odd ones upright. */
+  get frame(): number { return Math.floor(this.age / (timerPeriod(DEL.MODERATE) / 1000)) % HAMMER_FRAMES; }
+  get box(): Box {
+    const flat = this.frame % 2 === 0, hw = flat ? 15 : 6, hh = flat ? 6 : 15;
+    return { top: this.y - hh, bot: this.y + hh, lft: this.x - hw, rht: this.x + hw };
+  }
+  touches(b: Box): boolean { const a = this.box; return a.top <= b.bot && a.bot >= b.top && a.lft <= b.rht && a.rht >= b.lft; }
+  protected step(dt: number, world: World): void {
+    this.vy = Math.min(500, this.vy + 500 * dt);
+    this.x += this.vx * dt; this.y += this.vy * dt;
+    const left = world.viewLeft;
+    if (left !== null && (this.x < left - ACTIVE_MARGIN || this.x > left + SCREEN_W + ACTIVE_MARGIN)) this.removed = true; // dosLft / dosRht
+    if (this.y - 24 > world.area.rows * TILE) this.removed = true; // dosBot
+  }
+}
+
+export class BulletBill extends Enemy {
+  readonly clip = 'BulletBill';
+  constructor(x: number, y: number) {
+    super({ x: 0, y: 0 } as LevelEntity);
+    this.x = x; this.y = y;
+    this.halfW = 15.95; this.h = 28;
+    this.health = 400; // HealthValue.BULLET_BILL
+    this.scoreBelow = 200; this.scoreAttack = 200; this.scoreStar = 200; this.scoreStomp = 200;
+    this.gravity = 1250; this.defyGrav = true;
+    this.vx = -170; this.facing = -1;
+    this.destroyOffScreen = true;
+    this.animDelay = DEL.SLOWEST; this.walkFrames = 4;
+  }
+  animFrame(): number { return this.state === 'die' ? 0 : this.walkFrame; }
+  override get collidesEnemies(): boolean { return false; }
+  protected onStomped(world: World): void { this.die(world); this.vx = 0; this.vy = 0; }
+  /** Armored (PIERCE_STR_ARMORED): the fireball is spent and the Bullet Bill takes no damage. */
+  override hitByFireball(_world: World, fb: { hitEnemy(): void }): void { if (this.live) fb.hitEnemy(); }
+  protected override walk(dt: number, _world: World): void { this.x += this.vx * dt; }
+  protected override bumpedFromBelow(): void { /* it flies: nothing stands on a block */ }
+}
+
+const BILL_DELAY = timerPeriod(250) / 1000;
+
+export class BulletBillSpawner extends EnemySpawner {
+  private timer = -1;
+  protected run(dt: number, world: World): void {
+    if (this.timer >= 0) {
+      this.timer -= dt;
+      if (this.timer <= 0) { this.timer = -1; if (this.inZone) this.makeBill(world); }
+    } else if (this.inZone && this.alive === 0) this.timer = BILL_DELAY;
+  }
+  private makeBill(world: World): void {
+    const yNum = Math.min(5, Math.floor(rng.next() * 5) + 1) - 3; // -2..2 tiles around Mario's row
+    const x = (world.viewLeft ?? 0) + SCREEN_W + 16;
+    let y = Math.round(world.playerY / TILE) * TILE + yNum * TILE;
+    while (y > world.area.rows * TILE - TILE) y -= TILE;
+    while (y < TILE * 3) y += TILE;
+    this.spawn(world, new BulletBill(x, y));
+  }
+}
+
+/** Level.as: one Bullet Bill zone per area (the last `bulletBillStart` .. `bulletBillEnd` pair). */
+export function makeBillSpawner(entities: readonly LevelEntity[]): BulletBillSpawner | null {
+  let start = NaN, end = NaN;
+  for (const e of entities) {
+    if (!e.name.includes('bulletBill')) continue;
+    if (e.name.includes('Start')) start = e.col * TILE; else if (e.name.includes('End')) end = e.col * TILE;
+  }
+  return Number.isNaN(start) || Number.isNaN(end) ? null : new BulletBillSpawner(start, end);
+}
