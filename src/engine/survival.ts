@@ -25,6 +25,16 @@ export function createSurvivalState(enabledCharacters: readonly CharacterId[] = 
   };
 }
 
+/** Reconstructs a legacy Survival save that predates persisted rosters. */
+export function restoreLegacySurvivalState(activeCharacter: CharacterId): SurvivalState {
+  const initial = createSurvivalState();
+  return {
+    ...initial,
+    roster: { ...initial.roster, [activeCharacter]: 'alive' },
+    revivalAvailable: false,
+  };
+}
+
 export function markSurvivalCharacterDead(
   state: SurvivalState,
   character: CharacterId,
@@ -37,11 +47,12 @@ export function markSurvivalCharacterDead(
 export function getSurvivalSelectableCharacters(
   state: SurvivalState,
   revivalMode: boolean,
-  fullyUpgraded: readonly CharacterId[] = []
+  fullyUpgraded: readonly CharacterId[] = [],
+  allowStrengthen = true
 ): CharacterId[] {
   return state.enabledCharacters.filter((id) => {
     if (!revivalMode) return state.roster[id] === 'alive';
-    return state.roster[id] === 'fallen' || !fullyUpgraded.includes(id);
+    return state.roster[id] === 'fallen' || (allowStrengthen && !fullyUpgraded.includes(id));
   });
 }
 
@@ -53,19 +64,30 @@ export function openSurvivalRevivalGate(state: SurvivalState): SurvivalState {
   return { ...state, revivalAvailable: true };
 }
 
+/** Mirrors StatManager.beatLevelHandler(worldNum, levNum): worlds end at 4-4,
+ * except the final world, whose revival gate opens after 8-3. */
+export function isSurvivalRevivalGateLevel(levelId: string): boolean {
+  const match = /^(\d+)-(\d+)$/.exec(levelId);
+  if (!match) return false;
+  const worldNum = Number(match[1]);
+  const levelNum = Number(match[2]);
+  return levelNum === 4 || (worldNum === 8 && levelNum === 3);
+}
+
 export function consumeSurvivalSelection(
   state: SurvivalState,
   character: CharacterId,
   lives: number,
   revivalMode: boolean,
-  fullyUpgraded: readonly CharacterId[] = []
+  fullyUpgraded: readonly CharacterId[] = [],
+  allowStrengthen = true
 ): SurvivalSelectionResult | null {
   if (!state.enabledCharacters.includes(character)) return null;
 
   if (revivalMode) {
     if (!state.revivalAvailable || lives <= 0) return null;
     const wasFallen = state.roster[character] !== 'alive';
-    if (!wasFallen && fullyUpgraded.includes(character)) return null;
+    if (!wasFallen && (!allowStrengthen || fullyUpgraded.includes(character))) return null;
     return {
       state: {
         ...state,

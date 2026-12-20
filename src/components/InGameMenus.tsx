@@ -15,6 +15,8 @@ import {
 } from '../data/catalog';
 import { AssetLoadStatus } from '../engine/assets';
 import { cycleMegaManClassicWeaponPreference } from '../engine/megaManWeapons';
+import { createSurvivalState, getSurvivalSelectableCharacters } from '../engine/survival';
+import type { SurvivalState } from '../engine/survival';
 import {
   advanceKonamiBuffer,
   AS3_DISCLAIMER_TEXT,
@@ -66,6 +68,7 @@ interface InGameMenusProps {
   hud: LiveRunHud;
   bestScore: number;
   savedRun: SavedRunData | null;
+  survivalState: SurvivalState | null;
   nextLevelId: string | null;
   isPlaytestingEditor: boolean;
   isFullscreen: boolean;
@@ -121,6 +124,7 @@ export default function InGameMenus({
   hud,
   bestScore,
   savedRun,
+  survivalState,
   nextLevelId,
   isPlaytestingEditor,
   isFullscreen,
@@ -172,13 +176,17 @@ export default function InGameMenus({
     setListeningCheatCode(false);
     setCheatBanner(null);
     if (route === 'char_select') {
-      const idx = CHAR_SELECT_GRID_ORDER.indexOf(selectedChar);
-      setCharGridIdx(idx >= 0 ? idx : 0);
+      const selectable = settings.gameMode === 'survival'
+        ? getSurvivalSelectableCharacters(survivalState ?? createSurvivalState(), Boolean((survivalState?.revivalAvailable ?? true) && hud.lives >= 1), [], false)
+        : CHAR_ORDER;
+      const currentIndex = CHAR_SELECT_GRID_ORDER.indexOf(selectedChar);
+      const firstEligibleIndex = CHAR_SELECT_GRID_ORDER.findIndex((cell) => selectable.includes(cell as CharacterId));
+      setCharGridIdx(selectable.includes(selectedChar) && currentIndex >= 0 ? currentIndex : Math.max(0, firstEligibleIndex));
     }
     if (route === 'options_char_skin') {
       setSkinEditChar(selectedChar);
     }
-  }, [route, selectedChar]);
+  }, [route, selectedChar, settings.gameMode, survivalState, hud.lives]);
 
   // Boot splash fade + auto-advance
   useEffect(() => {
@@ -522,6 +530,13 @@ export default function InGameMenus({
     }
   };
 
+  const survivalMenuState = settings.gameMode === 'survival' ? survivalState ?? createSurvivalState() : null;
+  const survivalRevivalMode = Boolean(survivalMenuState?.revivalAvailable && hud.lives >= 1);
+  const survivalSelectableCharacters = survivalMenuState
+    ? getSurvivalSelectableCharacters(survivalMenuState, survivalRevivalMode, [], false)
+    : CHAR_ORDER;
+  const survivalSelectableSet = new Set<CharacterId>(survivalSelectableCharacters);
+
   const activateCharSelectCell = (cell: (typeof CHAR_SELECT_GRID_ORDER)[number]) => {
     if (cell === 'map_skin') {
       soundManager.playSound('coin');
@@ -529,7 +544,9 @@ export default function InGameMenus({
       return;
     }
     if (cell === 'random') {
-      const randChar = CHAR_ORDER[Math.floor(Math.random() * CHAR_ORDER.length)];
+      const choices = survivalMenuState ? survivalSelectableCharacters : CHAR_ORDER;
+      if (choices.length === 0) return;
+      const randChar = choices[Math.floor(Math.random() * choices.length)];
       soundManager.playSound('powerup');
       onSelectCharacter(randChar);
       if (optionsReturnTo === 'pause_menu') {
@@ -537,6 +554,10 @@ export default function InGameMenus({
       } else {
         onStartNewGame(randChar);
       }
+      return;
+    }
+    if (survivalMenuState && !survivalSelectableSet.has(cell)) {
+      soundManager.playSound('bump');
       return;
     }
     soundManager.playSound('powerup');
@@ -1699,7 +1720,7 @@ export default function InGameMenus({
     return (
       <div className="absolute inset-0 bg-[#05070D]/92 flex flex-col items-center justify-center p-3 gap-2.5 z-20 select-none">
         <div className="font-arcade text-[11px] text-[#F5C451] text-shadow">
-          CHOOSE YOUR HERO · STAGE {selectedLevelId}
+          {survivalMenuState ? (survivalRevivalMode ? 'REVIVE A HERO · COST 1 LIFE' : 'CHOOSE A SURVIVOR') : 'CHOOSE YOUR HERO'} · STAGE {selectedLevelId}
         </div>
 
         {/* 2x6 Portrait Box matching AS3 CharacterSelectBox */}
@@ -1748,17 +1769,21 @@ export default function InGameMenus({
               }
 
               const meta = CHAR_META[cell];
+              const survivalSelectable = !survivalMenuState || survivalSelectableSet.has(cell);
               return (
                 <button
                   key={cell}
                   type="button"
+                  disabled={!survivalSelectable}
                   onMouseEnter={() => setCharGridIdx(idx)}
                   onClick={() => activateCharSelectCell(cell)}
-                  aria-label={meta.name}
+                  aria-label={`${meta.name}${survivalSelectable ? '' : ' (unavailable)'}`}
                   className={`aspect-square flex items-center justify-center border-2 p-1 transition-colors ${
-                    selected
-                      ? 'border-[#F5C451] bg-[#1E2330]'
-                      : 'border-[#272C3A] bg-[#0E131F] hover:border-[#4A536B]'
+                    !survivalSelectable
+                      ? 'border-[#272C3A] bg-[#0E131F] opacity-35 grayscale cursor-not-allowed'
+                      : selected
+                        ? 'border-[#F5C451] bg-[#1E2330]'
+                        : 'border-[#272C3A] bg-[#0E131F] hover:border-[#4A536B]'
                   }`}
                 >
                   <PixelSpritePreview

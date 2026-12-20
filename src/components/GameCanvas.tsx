@@ -67,7 +67,8 @@ interface GameCanvasProps {
   onStageClear: (score: number, coins: number, lives: number, timeLeft: number, playerCarry: Partial<HeroEntity>) => void;
   onGameOver: (score: number) => void;
   onRandomCharacterDeath?: (deadCharacter: CharacterId, playerCarry: Partial<HeroEntity>, runStats: { score: number; coins: number; lives: number }) => { character: CharacterId; playerCarry?: Partial<HeroEntity> };
-  onWarpLevel?: (destLevelId: string) => void;
+  onSurvivalCharacterDeath?: (deadCharacter: CharacterId, playerCarry: Partial<HeroEntity>, runStats: { score: number; coins: number; lives: number }) => void;
+  onWarpLevel?: (destLevelId: string, playerCarry?: Partial<HeroEntity>, runStats?: { score: number; coins: number; lives: number }) => void;
 }
 
 function drawDebugOverlay(ctx: CanvasRenderingContext2D, state: GameState, frozen: boolean): void {
@@ -197,6 +198,7 @@ export default function GameCanvas({
   onStageClear,
   onGameOver,
   onRandomCharacterDeath,
+  onSurvivalCharacterDeath,
   onWarpLevel,
 }: GameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -211,8 +213,8 @@ export default function GameCanvas({
   const debugPausedRef = useRef(false);
   const debugStepRequestedRef = useRef(false);
 
-  const callbacksRef = useRef({ onModeChange, onHudSync, onStageClear, onGameOver, onRandomCharacterDeath, onWarpLevel });
-  callbacksRef.current = { onModeChange, onHudSync, onStageClear, onGameOver, onRandomCharacterDeath, onWarpLevel };
+  const callbacksRef = useRef({ onModeChange, onHudSync, onStageClear, onGameOver, onRandomCharacterDeath, onSurvivalCharacterDeath, onWarpLevel });
+  callbacksRef.current = { onModeChange, onHudSync, onStageClear, onGameOver, onRandomCharacterDeath, onSurvivalCharacterDeath, onWarpLevel };
 
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -405,7 +407,11 @@ export default function GameCanvas({
                 onChangeArea: (destAreaId, pipeNum) => {
                   if (!level) return;
                   if (destAreaId.includes('-') && callbacksRef.current.onWarpLevel) {
-                    callbacksRef.current.onWarpLevel(destAreaId);
+                    callbacksRef.current.onWarpLevel(destAreaId, getHeroReconstructionCarry(st.player), {
+                      score: st.score,
+                      coins: st.coins,
+                      lives: st.lives,
+                    });
                     return;
                   }
                   if (!isPlaytestingEditor) {
@@ -456,6 +462,15 @@ export default function GameCanvas({
                 onPlayerDeath: () => {
                   if (!level) return;
                   const infiniteLives = Boolean(settingsRef.current.cheats.infiniteLives);
+                  if (settingsRef.current.gameMode === 'survival' && !infiniteLives) {
+                    callbacksRef.current.onSurvivalCharacterDeath?.(st.player.type, getHeroDeathCarry(st.player), {
+                      score: st.score,
+                      coins: st.coins,
+                      lives: st.lives,
+                    });
+                    st.mode = 'paused';
+                    return;
+                  }
                   const remLives = infiniteLives ? Math.max(1, st.lives) : st.lives - 1;
                   if (remLives <= 0) {
                     st.lives = 0;

@@ -39,6 +39,8 @@ import {
   HeroEntity,
   ParsedLevel,
 } from './types';
+import { createSurvivalState, consumeSurvivalSelection, markSurvivalCharacterDead, canContinueSurvival, openSurvivalRevivalGate, isSurvivalRevivalGateLevel, restoreLegacySurvivalState } from './engine/survival';
+import type { SurvivalState } from './engine/survival';
 import { soundManager } from './utils/audio';
 import { getConnectedGamepads } from './utils/gamepad';
 
@@ -62,6 +64,7 @@ export default function App() {
   const [resetToken, setResetToken] = useState<number>(1);
   const [initialCarry, setInitialCarry] = useState<{ score: number; coins: number; lives: number } | null>(null);
   const [campaignCharacterStates, setCampaignCharacterStates] = useState<Partial<Record<CharacterId, Partial<HeroEntity>>>>({});
+  const [survivalState, setSurvivalState] = useState<SurvivalState | null>(null);
   const [campaignContinuationPending, setCampaignContinuationPending] = useState(false);
 
   const [assetsStatus, setAssetsStatus] = useState<AssetLoadStatus>(assets.getStatus());
@@ -258,25 +261,26 @@ export default function App() {
   );
 
   const persistSaveSnapshot = useCallback(
-    (lvId: string, charId: CharacterId, score: number, coins: number, lives: number, characterStates = campaignCharacterStates) => {
+    (lvId: string, charId: CharacterId, score: number, coins: number, lives: number, characterStates = campaignCharacterStates, survivalSnapshot = survivalState) => {
       const data: SavedRunData = {
         campaignId,
         levelId: lvId,
         character: charId,
         score,
         coins,
-        lives: Math.max(1, lives),
+        lives: settings.gameMode === 'survival' ? Math.max(0, lives) : Math.max(1, lives),
         difficulty: settings.difficulty,
         gameMode: settings.gameMode,
         powerupMode: settings.powerupMode,
         mapSkin: settings.mapSkin,
         characterStates,
+        survivalState: survivalSnapshot ?? undefined,
         savedAt: new Date().toISOString(),
       };
       saveRunToStorage(data);
       setSavedRun(data);
     },
-    [campaignCharacterStates, campaignId, settings.difficulty, settings.gameMode, settings.mapSkin, settings.powerupMode]
+    [campaignCharacterStates, campaignId, settings.difficulty, settings.gameMode, settings.mapSkin, settings.powerupMode, survivalState]
   );
 
   const launchNewRun = useCallback(
@@ -292,16 +296,28 @@ export default function App() {
       setSelectedChar(charId);
       setSelectedLevelId(lvId);
       const carryForStart = carry ?? (campaignContinuationPending ? initialCarry : null);
-      setInitialCarry(carryForStart);
       const characterStatesForStart = campaignContinuationPending ? campaignCharacterStates : {};
+      let nextSurvivalState: SurvivalState | null = null;
+      let nextCarry = carryForStart;
+      if (settings.gameMode === 'survival') {
+        const baseState = campaignContinuationPending && survivalState ? survivalState : createSurvivalState();
+        const currentLives = carryForStart?.lives ?? 5;
+        const revivalMode = baseState.revivalAvailable && currentLives >= 1;
+        const selection = consumeSurvivalSelection(baseState, charId, currentLives, revivalMode, [], false);
+        if (!selection) return;
+        nextSurvivalState = selection.state;
+        nextCarry = { score: carryForStart?.score ?? 0, coins: carryForStart?.coins ?? 0, lives: selection.lives };
+      }
+      setSurvivalState(nextSurvivalState);
+      setInitialCarry(nextCarry);
       if (!campaignContinuationPending) setCampaignCharacterStates({});
       setCampaignContinuationPending(false);
       setResetToken((t) => t + 1);
       setOptionsReturnTo('start_menu');
-      persistSaveSnapshot(lvId, charId, carryForStart?.score ?? 0, carryForStart?.coins ?? 0, carryForStart?.lives ?? 5, characterStatesForStart);
+      persistSaveSnapshot(lvId, charId, nextCarry?.score ?? 0, nextCarry?.coins ?? 0, nextCarry?.lives ?? 5, characterStatesForStart, nextSurvivalState);
       setRoute('pre_level');
     },
-    [campaignCharacterStates, campaignContinuationPending, initialCarry, persistSaveSnapshot, selectedLevelId, settings.randomMapSkin]
+    [campaignCharacterStates, campaignContinuationPending, initialCarry, persistSaveSnapshot, selectedLevelId, settings.gameMode, settings.randomMapSkin, survivalState]
   );
 
   const handleLoadSavedGame = useCallback(() => {
@@ -318,6 +334,9 @@ export default function App() {
       mapSkin: savedRun.mapSkin,
     }));
     setCampaignCharacterStates(savedRun.characterStates ?? {});
+    setSurvivalState(savedRun.gameMode === 'survival'
+      ? savedRun.survivalState ?? restoreLegacySurvivalState(savedRun.character)
+      : null);
     setCampaignContinuationPending(false);
     setInitialCarry({ score: savedRun.score, coins: savedRun.coins, lives: savedRun.lives });
     setResetToken((t) => t + 1);
@@ -333,10 +352,17 @@ export default function App() {
     }
     if (nextLevelId) {
       soundManager.playSound('coin');
-      if (settings.gameMode === 'standard') {
+      const nextSurvivalState = settings.gameMode === 'survival' && survivalState && isSurvivalRevivalGateLevel(selectedLevelId)
+        ? openSurvivalRevivalGate(survivalState)
+        : survivalState;
+      if (settings.gameMode === 'survival') setSurvivalState(nextSurvivalState);
+      if (settings.gameMode === 'standard' || settings.gameMode === 'survival') {
         setSelectedLevelId(nextLevelId);
         setInitialCarry({ score: hud.score, coins: hud.coins, lives: hud.lives });
         setCampaignContinuationPending(true);
+        if (settings.gameMode === 'survival') {
+          persistSaveSnapshot(nextLevelId, selectedChar, hud.score, hud.coins, hud.lives, campaignCharacterStates, nextSurvivalState);
+        }
         setOptionsReturnTo('start_menu');
         setRoute('char_select');
         return;
@@ -353,7 +379,7 @@ export default function App() {
       setSelectedLevelId(nextLevelId);
       setInitialCarry(null);
       setResetToken(0); // keep running score/lives/powerup
-      persistSaveSnapshot(nextLevelId, nextChar, hud.score, hud.coins, hud.lives);
+      persistSaveSnapshot(nextLevelId, nextChar, hud.score, hud.coins, hud.lives, campaignCharacterStates, nextSurvivalState);
       setRoute('pre_level');
     } else {
       setRoute('level_select');
@@ -366,6 +392,8 @@ export default function App() {
     persistSaveSnapshot,
     playtestLevel,
     selectedChar,
+    campaignCharacterStates,
+    survivalState,
     settings.gameMode,
     settings.randomMapSkin,
   ]);
@@ -483,10 +511,14 @@ export default function App() {
               onHudSync={setHud}
               onStageClear={(_score, _coins, _lives, _timeLeft, playerCarry) => {
                 setHud((prev) => ({ ...prev, score: _score, coins: _coins, lives: _lives, timeLeft: _timeLeft }));
+                const nextSurvivalState = settings.gameMode === 'survival' && survivalState && isSurvivalRevivalGateLevel(selectedLevelId)
+                  ? openSurvivalRevivalGate(survivalState)
+                  : survivalState;
+                if (settings.gameMode === 'survival') setSurvivalState(nextSurvivalState);
                 if (!playtestLevel) {
                   const nextCharacterStates = { ...campaignCharacterStates, [selectedChar]: playerCarry };
                   setCampaignCharacterStates(nextCharacterStates);
-                  persistSaveSnapshot(selectedLevelId, selectedChar, _score, _coins, _lives, nextCharacterStates);
+                  persistSaveSnapshot(selectedLevelId, selectedChar, _score, _coins, _lives, nextCharacterStates, nextSurvivalState);
                 }
                 setRoute('level_clear');
               }}
@@ -500,10 +532,43 @@ export default function App() {
                 persistSaveSnapshot(selectedLevelId, nextCharacter, runStats.score, runStats.coins, runStats.lives, nextCharacterStates);
                 return { character: nextCharacter, playerCarry: nextPlayerCarry };
               }}
-              onWarpLevel={(destLevelId) => {
+              onSurvivalCharacterDeath={(deadCharacter, playerCarry, runStats) => {
+                if (!survivalState) {
+                  setRoute('game_over');
+                  return;
+                }
+                const nextSurvivalState = markSurvivalCharacterDead(survivalState, deadCharacter);
+                const nextCharacterStates = { ...campaignCharacterStates, [deadCharacter]: playerCarry };
+                setCampaignCharacterStates(nextCharacterStates);
+                setSurvivalState(nextSurvivalState);
+                setHud((prev) => ({ ...prev, ...runStats }));
+                persistSaveSnapshot(selectedLevelId, deadCharacter, runStats.score, runStats.coins, runStats.lives, nextCharacterStates, nextSurvivalState);
+                if (!canContinueSurvival(nextSurvivalState)) {
+                  soundManager.playSound('gameOver');
+                  setRoute('game_over');
+                  return;
+                }
+                setInitialCarry(runStats);
+                setCampaignContinuationPending(true);
+                setOptionsReturnTo('start_menu');
+                setRoute('char_select');
+              }}
+              onWarpLevel={(destLevelId, playerCarry, runStats) => {
                 if (levelMap.has(destLevelId)) {
                   soundManager.playSound('pipe');
                   setSelectedLevelId(destLevelId);
+                  if (settings.gameMode === 'survival' && survivalState && playerCarry && runStats) {
+                    const nextSurvivalState = openSurvivalRevivalGate(survivalState);
+                    const nextCharacterStates = { ...campaignCharacterStates, [selectedChar]: playerCarry };
+                    setCampaignCharacterStates(nextCharacterStates);
+                    setSurvivalState(nextSurvivalState);
+                    setInitialCarry(runStats);
+                    setCampaignContinuationPending(true);
+                    setOptionsReturnTo('start_menu');
+                    persistSaveSnapshot(destLevelId, selectedChar, runStats.score, runStats.coins, runStats.lives, nextCharacterStates, nextSurvivalState);
+                    setRoute('char_select');
+                    return;
+                  }
                   setResetToken(0);
                 }
               }}
@@ -542,6 +607,7 @@ export default function App() {
               hud={hud}
               bestScore={bestScore}
               savedRun={savedRun}
+              survivalState={survivalState}
               nextLevelId={nextLevelId}
               isPlaytestingEditor={Boolean(playtestLevel)}
               isFullscreen={isFullscreen}

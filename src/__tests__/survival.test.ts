@@ -6,6 +6,8 @@ import {
   getSurvivalSelectableCharacters,
   markSurvivalCharacterDead,
   openSurvivalRevivalGate,
+  isSurvivalRevivalGateLevel,
+  restoreLegacySurvivalState,
 } from '../engine/survival';
 
 describe('Survival roster lifecycle', () => {
@@ -88,5 +90,39 @@ describe('Survival revival eligibility', () => {
     };
     expect(getSurvivalSelectableCharacters(state, true, ['mario'])).toEqual(['luigi']);
     expect(consumeSurvivalSelection(state, 'mario', 5, true, ['mario'])).toBeNull();
+  });
+});
+
+describe('Survival source revival gates', () => {
+  it('opens after ordinary world-ending stages and the final-world 8-3 exception', () => {
+    expect(isSurvivalRevivalGateLevel('1-4')).toBe(true);
+    expect(isSurvivalRevivalGateLevel('7-4')).toBe(true);
+    expect(isSurvivalRevivalGateLevel('8-3')).toBe(true);
+    expect(isSurvivalRevivalGateLevel('8-4')).toBe(true);
+    expect(isSurvivalRevivalGateLevel('1-3')).toBe(false);
+    expect(isSurvivalRevivalGateLevel('8-2')).toBe(false);
+    expect(isSurvivalRevivalGateLevel('custom-level')).toBe(false);
+  });
+
+  it('keeps living characters unavailable while the two-upgrade strengthening port is gated off', () => {
+    const base = createSurvivalState(['mario', 'luigi']);
+    const state = {
+      ...base,
+      roster: { ...base.roster, mario: 'alive' as const },
+      revivalAvailable: true,
+    };
+    expect(getSurvivalSelectableCharacters(state, true, [], false)).toEqual(['luigi']);
+    expect(consumeSurvivalSelection(state, 'mario', 5, true, [], false)).toBeNull();
+    expect(consumeSurvivalSelection(state, 'luigi', 5, true, [], false)?.strengthen).toBe(false);
+  });
+});
+
+describe('Survival legacy save migration', () => {
+  it('restores the saved active character as the only living roster member', () => {
+    const state = restoreLegacySurvivalState('luigi');
+    expect(state.roster.luigi).toBe('alive');
+    expect(state.roster.mario).toBe('fallen');
+    expect(state.revivalAvailable).toBe(false);
+    expect(getSurvivalSelectableCharacters(state, false)).toEqual(['luigi']);
   });
 });

@@ -167,3 +167,5 @@ At minimum:
 - **[Survival Roster State Foundation — 2026-12-20](./survival-roster-state-foundation-2026-12-20.md)** — Adds the tested pure Survival roster/revival state model; UI/runtime integration and source-equivalent upgrade effects remain pending.
 
 - **[Survival Upgrade Strengthening Source Audit — 2026-12-20](./survival-upgrade-strengthening-source-audit-2026-12-20.md)** — Records the exact AS3 two-pickup strengthening algorithm, all ten character upgrade tiers, full-upgrade detection, and the TypeScript state/effect gaps blocking faithful revival UI.
+
+- **[Survival Runtime Integration — 2026-12-20](./survival-runtime-integration-2026-12-20.md)** — Connects the Survival roster to new-run selection, deaths, game over, stage/warp revival gates, character filtering and saved-run persistence; documents the still-disabled two-upgrade strengthening path.
