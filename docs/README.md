@@ -159,3 +159,5 @@ At minimum:
 - **[Campaign Mode Runtime Parity Audit — 2026-12-20](./campaign-mode-runtime-parity-audit-2026-12-20.md)** — Confirms that Standard, Single Character, Random Character and Survival are menu-exposed but not fully wired into the runtime; documents the original per-level selection and Survival roster contract.
 
 - **[Standard Mode Level-Boundary Character Carry — 2026-12-20](./standard-mode-character-carry-implementation-2026-12-20.md)** — Implements Standard's return to character selection between cleared stages and keeps in-memory progression snapshots per character for campaign switching.
+
+- **[Random Character Death Reselection — 2026-12-20](./random-character-death-reselection-2026-12-20.md)** — Documents the original death/reload selection path and the web port's new random-character handoff with per-character progression carry.

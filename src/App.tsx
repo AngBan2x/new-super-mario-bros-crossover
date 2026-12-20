@@ -488,6 +488,13 @@ export default function App() {
                 setRoute('level_clear');
               }}
               onGameOver={() => setRoute('game_over')}
+              onRandomCharacterDeath={(deadCharacter, playerCarry) => {
+                const nextCharacter = pickRandomCharacter(deadCharacter);
+                const nextPlayerCarry = campaignCharacterStates[nextCharacter];
+                setCampaignCharacterStates((prev) => ({ ...prev, [deadCharacter]: playerCarry }));
+                setSelectedChar(nextCharacter);
+                return { character: nextCharacter, playerCarry: nextPlayerCarry };
+              }}
               onWarpLevel={(destLevelId) => {
                 if (levelMap.has(destLevelId)) {
                   soundManager.playSound('pipe');

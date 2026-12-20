@@ -2,7 +2,7 @@
 
 ## Finding
 
-The web menu exposes four campaign modes (`standard`, `single_char`, `random_char`, `survival`). Standard's normal stage-clear transition and in-session per-character carry are now implemented. Random Character already reselects on normal next-level transitions. Remaining campaign lifecycle gaps are Random Character death/reload reselection and Survival's fallen-character roster.
+The web menu exposes four campaign modes (`standard`, `single_char`, `random_char`, `survival`). Standard's normal stage-clear transition and in-session per-character carry are implemented. Random Character now reselects on both normal next-level transitions and ordinary death/reload. Survival's fallen-character roster remains the major open campaign lifecycle gap.
 
 ## Original ActionScript contract
 
@@ -19,20 +19,19 @@ The web menu exposes four campaign modes (`standard`, `single_char`, `random_cha
 
 - Standard now routes to `char_select` after a cleared level when a next level exists, matching the original level-boundary selection policy. The selected next level and score/coins/lives are retained while the player chooses the next hero.
 - `GameCanvas` emits a reconstruction carry snapshot on stage clear. `App` stores it in an in-memory `CharacterId`-keyed campaign map and supplies a character's previous snapshot when that hero is selected again. The projection preserves progression/resources and control preferences while excluding movement/combat transients.
+- Random Character selects a different character after ordinary death/reload. The dying character's death carry is saved in the campaign map; the newly selected character resumes its own prior snapshot when available, otherwise starts from its constructor baseline.
+- Random Character already calls `pickRandomCharacter(selectedChar)` on normal next-level transitions.
 - The per-character snapshots are currently in-memory only; they are not serialized into `SavedRunData`. Starting a fresh run or loading a save clears this map.
-- Random Character already calls `pickRandomCharacter(selectedChar)` on normal next-level transitions. If the new character has a prior snapshot in the current run, it can now restore it.
-- The death callback in `GameCanvas.tsx` still reconstructs the same `st.player.type`; Random Character does not yet reapply random selection on death/reload.
 - Single Character continues with the selected character on normal stage transitions.
 - Survival still has no fallen-character roster. `GameCanvas.onPlayerDeath` consumes lives and respawns the same character; it does not mark a character fallen or route through roster selection.
 
 ## Required implementation boundary
 
-Survival remains a campaign-lifecycle feature, not a safe one-line conditional. Correct implementation needs campaign-scoped per-character state (fallen state, upgrades/resources and selected-character persistence), roster-aware character selection, and Survival game-over evaluation across the eligible roster. Random Character's death/reload reselection is a smaller follow-up, but must be coordinated with character-specific progression snapshots and the existing death reconstruction path.
+Survival remains a campaign-lifecycle feature, not a safe one-line conditional. Correct implementation needs campaign-scoped per-character state (fallen state, upgrades/resources and selected-character persistence), roster-aware character selection, and Survival game-over evaluation across the eligible roster. The current per-character carry map is a useful in-session progression foundation but does not yet model fallen status or saved-run serialization.
 
 ## Priority and verification
 
-- Standard's normal stage-clear character selection is implemented; a dedicated E2E stage-clear/character-switch journey and manual Flash comparison remain pending.
+- Standard's normal stage-clear character selection and Random Character's ordinary death/next-level reselection are implemented.
+- Dedicated E2E journeys for Standard stage-clear/character-switch and Random Character death/reselection remain pending, as does manual Flash comparison.
 - Treat Survival campaign-mode runtime parity as a Phase 2/3 blocker before claiming full-game acceptance.
-- Track Random Character's death/reload reselection as a separate gap; normal stage-transition reselection already exists.
-- The death-reconstruction correction covers ordinary non-Survival progression only; it does not claim Survival parity.
 - Full Flash comparison remains pending. No release or deployment is authorized.

@@ -66,6 +66,7 @@ interface GameCanvasProps {
   onHudSync: (hud: LiveRunHud) => void;
   onStageClear: (score: number, coins: number, lives: number, timeLeft: number, playerCarry: Partial<HeroEntity>) => void;
   onGameOver: (score: number) => void;
+  onRandomCharacterDeath?: (deadCharacter: CharacterId, playerCarry: Partial<HeroEntity>) => { character: CharacterId; playerCarry?: Partial<HeroEntity> };
   onWarpLevel?: (destLevelId: string) => void;
 }
 
@@ -195,6 +196,7 @@ export default function GameCanvas({
   onHudSync,
   onStageClear,
   onGameOver,
+  onRandomCharacterDeath,
   onWarpLevel,
 }: GameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -209,8 +211,8 @@ export default function GameCanvas({
   const debugPausedRef = useRef(false);
   const debugStepRequestedRef = useRef(false);
 
-  const callbacksRef = useRef({ onModeChange, onHudSync, onStageClear, onGameOver, onWarpLevel });
-  callbacksRef.current = { onModeChange, onHudSync, onStageClear, onGameOver, onWarpLevel };
+  const callbacksRef = useRef({ onModeChange, onHudSync, onStageClear, onGameOver, onRandomCharacterDeath, onWarpLevel });
+  callbacksRef.current = { onModeChange, onHudSync, onStageClear, onGameOver, onRandomCharacterDeath, onWarpLevel };
 
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -462,6 +464,11 @@ export default function GameCanvas({
                     callbacksRef.current.onGameOver(st.score);
                     return;
                   }
+                  const randomCharacterResult = settingsRef.current.gameMode === 'random_char'
+                    ? callbacksRef.current.onRandomCharacterDeath?.(st.player.type, getHeroDeathCarry(st.player))
+                    : undefined;
+                  const respawnCharacter = randomCharacterResult?.character ?? st.player.type;
+                  const respawnPlayerCarry = randomCharacterResult ? randomCharacterResult.playerCarry : getHeroDeathCarry(st.player);
                   const useCp = Boolean(st.checkpoint?.reached);
                   const respawnArea =
                     useCp && level.hwArea ? level.hwArea : level.mainArea || 'a';
@@ -469,12 +476,12 @@ export default function GameCanvas({
                     campaignId,
                     level,
                     areaId: respawnArea,
-                    charId: st.player.type,
+                    charId: respawnCharacter,
                     settings: settingsRef.current,
                     carryScore: st.score,
                     carryCoins: st.coins,
                     carryLives: remLives,
-                    carryPlayer: getHeroDeathCarry(st.player),
+                    carryPlayer: respawnPlayerCarry,
                     spawnAtCheckpoint: useCp,
                     isPlaytestingEditor,
                     sceneryWaveVariantCursor: st.nextSceneryWaveVariant,
