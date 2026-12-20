@@ -50,3 +50,20 @@ No unsupported entry may be silently mapped to a similarly named weapon. No revi
 - `src/com/smbc/characters/Mario.as`, `Luigi.as`, `Link.as`, `MegaMan.as`, `Bass.as`, `Samus.as`, `Simon.as`, `Bill.as`, `Ryu.as`, `Sophia.as`: active `OBTAINABLE_UPGRADES_ARR` declarations.
 - `src/engine/combat.ts`: `applyPickupToHero`, around line 2452.
 - `src/engine/megaManWeapons.ts`: source weapon ID/name mappings.
+
+## Follow-up source declaration verification — 2026-12-20
+
+The ten supported Survival character classes were re-opened and their active `OBTAINABLE_UPGRADES_ARR` declarations were checked directly (not the commented historical alternatives). The exact active tier shapes are:
+
+- Mario and Luigi: one tier containing `MARIO_FIRE_FLOWER`.
+- Link: tier 0 contains `LINK_MAGIC_BOOMERANG`, `LINK_BOW`, `LINK_RED_RING`, `LINK_MAGIC_SWORD`; tier 1 contains `LINK_BOMB_BAG`, `LINK_QUIVER`.
+- Mega Man and Bass: one tier containing the nine `MM_*` weapon upgrades from Super Arm through Screw Crusher. Mega Man additionally declares Rush Coil in `START_WITH_UPGRADES`; it is not an obtainable tier entry. Both declare the nine weapon upgrades as replaceable by `MM_ENERGY_BALANCER`.
+- Samus: tier 0 contains Ice Beam, Wave Beam, Varia Suit and Screw Attack; tier 1 contains Missile Capacity.
+- Simon: tier 0 contains Whip Level 3; tier 1 contains Dagger, Holy Water, Stopwatch, Cross, Axe and Double.
+- Bill: one tier contains Laser, Flare, Machine and Spread.
+- Ryu: tier 0 contains Sword Extension; tier 1 contains Shuriken, Art of Fire Wheel, Windmill Shuriken, Fire Dragon Ball, Jump Slash and Scroll. Shuriken is separately declared in `START_WITH_UPGRADES`, so it must not be mistaken for a missing initial effect when evaluating a fresh hero.
+- Sophia: one tier contains Hover, Crusher and Wall Climb. Wall Climb is explicitly replaceable by Ceiling Climb.
+
+This confirms two important distinctions for the implementation: (1) the tier array is not the complete initial character state (`START_WITH_UPGRADES`, `MUSHROOM_UPGRADES`, `NEVER_LOSE_UPGRADES` and replaceable groups also affect the algorithm); (2) commented-out tier alternatives must not be used as active Survival candidates. Mega Man/Bass replacement is declared against Energy Balancer, while Sophia has the explicit Wall Climb → Ceiling Climb replacement pair.
+
+The port dispatcher was rechecked at `applyPickupToHero`. It has individual cases for `UPG_superArm`, `UPG_chargeKick`, `UPG_fireDragonBall`, Link bow/bomb/bag/quiver, Samus missile expansion, Ryu scroll, and Sophia movement/weapon upgrades. Other source-tier entries currently flow only through broad Mushroom/Fire Flower bundles or lack a corresponding individual pickup case. This follow-up is an audit only; it deliberately does not enable revival strengthening or claim full effect parity.
