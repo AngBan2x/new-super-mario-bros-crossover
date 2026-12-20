@@ -1,8 +1,7 @@
 /**
  * Source-backed character upgrade declarations for Survival progression.
  *
- * IDs intentionally retain the ActionScript constant names. They are catalog
- * keys, not claims that a TypeScript pickup effect is implemented.
+ * IDs use canonical UPG_* pickup strings declared by PickupInfo.as so progression state can share identifiers with the TypeScript pickup runtime.
  */
 export interface SurvivalCharacterUpgradeCatalog {
   tiers: readonly (readonly string[])[];
@@ -43,151 +42,151 @@ const catalog = (
 export const SURVIVAL_CHARACTER_UPGRADE_CATALOGS: Readonly<
   Record<string, SurvivalCharacterUpgradeCatalog>
 > = {
-  mario: catalog([['MARIO_FIRE_FLOWER']]),
-  luigi: catalog([['MARIO_FIRE_FLOWER']]),
+  mario: catalog([['UPG_fireFlower']]),
+  luigi: catalog([['UPG_fireFlower']]),
   link: catalog(
     [
-      ['LINK_MAGIC_BOOMERANG', 'LINK_BOW', 'LINK_RED_RING', 'LINK_MAGIC_SWORD'],
-      ['LINK_BOMB_BAG', 'LINK_QUIVER'],
+      ['UPG_magicBoomerang', 'UPG_bow', 'UPG_redRing', 'UPG_magicSword'],
+      ['UPG_bomb_BAG', 'UPG_quiver'],
     ],
     {
-      mushroomUpgrades: ['LINK_BLUE_RING'],
-      neverLoseUpgrades: ['LINK_BOW', 'LINK_BOMB', 'LINK_QUIVER', 'LINK_BOMB_BAG', 'LINK_MAGIC_SWORD'],
-      restorableUpgrades: ['LINK_MAGIC_BOOMERANG'],
+      mushroomUpgrades: ['UPG_blueRing'],
+      neverLoseUpgrades: ['UPG_bow', 'UPG_bomb', 'UPG_quiver', 'UPG_bomb_BAG', 'UPG_magicSword'],
+      restorableUpgrades: ['UPG_magicBoomerang'],
     }
   ),
   megaMan: catalog(
     [[
-      'MM_SUPER_ARM',
-      'MM_METAL_BLADE',
-      'MM_HARD_KNUCKLE',
-      'MM_PHARAOH_SHOT',
-      'MM_CHARGE_KICK',
-      'MM_FLAME_BLAST',
-      'MM_MAGMA_BAZOOKA',
-      'MM_WATER_SHIELD',
-      'MM_SCREW_CRUSHER',
+      'UPG_superArm',
+      'UPG_metalBlade',
+      'UPG_hardKnuckle',
+      'UPG_pharaohShot',
+      'UPG_chargeKick',
+      'UPG_flameBlast',
+      'UPG_magmaBazooka',
+      'UPG_waterShield',
+      'UPG_screwCrusher',
     ]],
     {
-      mushroomUpgrades: ['MM_CHARGE_SHOT'],
+      mushroomUpgrades: ['UPG_chargeShot'],
       neverLoseUpgrades: [
-        'MM_RUSH_COIL', 'MM_SUPER_ARM', 'MM_METAL_BLADE', 'MM_HARD_KNUCKLE',
-        'MM_PHARAOH_SHOT', 'MM_CHARGE_KICK', 'MM_FLAME_BLAST', 'MM_MAGMA_BAZOOKA',
-        'MM_WATER_SHIELD', 'MM_SCREW_CRUSHER', 'MM_ENERGY_BALANCER',
+        'UPG_rushCoil', 'UPG_superArm', 'UPG_metalBlade', 'UPG_hardKnuckle',
+        'UPG_pharaohShot', 'UPG_chargeKick', 'UPG_flameBlast', 'UPG_magmaBazooka',
+        'UPG_waterShield', 'UPG_screwCrusher', 'UPG_energyBalancer',
       ],
       restorableUpgrades: [
-        'MM_SUPER_ARM', 'MM_METAL_BLADE', 'MM_HARD_KNUCKLE', 'MM_PHARAOH_SHOT',
-        'MM_CHARGE_KICK', 'MM_FLAME_BLAST', 'MM_MAGMA_BAZOOKA', 'MM_WATER_SHIELD',
-        'MM_SCREW_CRUSHER',
+        'UPG_superArm', 'UPG_metalBlade', 'UPG_hardKnuckle', 'UPG_pharaohShot',
+        'UPG_chargeKick', 'UPG_flameBlast', 'UPG_magmaBazooka', 'UPG_waterShield',
+        'UPG_screwCrusher',
       ],
-      startWithUpgrades: ['MM_RUSH_COIL'],
+      startWithUpgrades: ['UPG_rushCoil'],
       replaceableUpgrades: Object.fromEntries([
-        'MM_SUPER_ARM', 'MM_METAL_BLADE', 'MM_HARD_KNUCKLE', 'MM_PHARAOH_SHOT',
-        'MM_CHARGE_KICK', 'MM_FLAME_BLAST', 'MM_MAGMA_BAZOOKA', 'MM_WATER_SHIELD',
-        'MM_SCREW_CRUSHER', 'MM_RUSH_COIL',
-      ].map((upgrade) => [upgrade, 'MM_ENERGY_BALANCER'])),
+        'UPG_superArm', 'UPG_metalBlade', 'UPG_hardKnuckle', 'UPG_pharaohShot',
+        'UPG_chargeKick', 'UPG_flameBlast', 'UPG_magmaBazooka', 'UPG_waterShield',
+        'UPG_screwCrusher', 'UPG_rushCoil',
+      ].map((upgrade) => [upgrade, 'UPG_energyBalancer'])),
     }
   ),
   bass: catalog(
     [[
-      'MM_SUPER_ARM',
-      'MM_METAL_BLADE',
-      'MM_HARD_KNUCKLE',
-      'MM_PHARAOH_SHOT',
-      'MM_CHARGE_KICK',
-      'MM_FLAME_BLAST',
-      'MM_MAGMA_BAZOOKA',
-      'MM_WATER_SHIELD',
-      'MM_SCREW_CRUSHER',
+      'UPG_superArm',
+      'UPG_metalBlade',
+      'UPG_hardKnuckle',
+      'UPG_pharaohShot',
+      'UPG_chargeKick',
+      'UPG_flameBlast',
+      'UPG_magmaBazooka',
+      'UPG_waterShield',
+      'UPG_screwCrusher',
     ]],
     {
       neverLoseUpgrades: [
-        'MM_ENERGY_BALANCER', 'MM_SUPER_ARM', 'MM_METAL_BLADE', 'MM_HARD_KNUCKLE',
-        'MM_PHARAOH_SHOT', 'MM_CHARGE_KICK', 'MM_FLAME_BLAST', 'MM_MAGMA_BAZOOKA',
-        'MM_WATER_SHIELD', 'MM_SCREW_CRUSHER',
+        'UPG_energyBalancer', 'UPG_superArm', 'UPG_metalBlade', 'UPG_hardKnuckle',
+        'UPG_pharaohShot', 'UPG_chargeKick', 'UPG_flameBlast', 'UPG_magmaBazooka',
+        'UPG_waterShield', 'UPG_screwCrusher',
       ],
       restorableUpgrades: [
-        'MM_SUPER_ARM', 'MM_METAL_BLADE', 'MM_HARD_KNUCKLE', 'MM_PHARAOH_SHOT',
-        'MM_CHARGE_KICK', 'MM_FLAME_BLAST', 'MM_MAGMA_BAZOOKA', 'MM_WATER_SHIELD',
-        'MM_SCREW_CRUSHER',
+        'UPG_superArm', 'UPG_metalBlade', 'UPG_hardKnuckle', 'UPG_pharaohShot',
+        'UPG_chargeKick', 'UPG_flameBlast', 'UPG_magmaBazooka', 'UPG_waterShield',
+        'UPG_screwCrusher',
       ],
       replaceableUpgrades: Object.fromEntries([
-        'MM_SUPER_ARM', 'MM_METAL_BLADE', 'MM_HARD_KNUCKLE', 'MM_PHARAOH_SHOT',
-        'MM_CHARGE_KICK', 'MM_FLAME_BLAST', 'MM_MAGMA_BAZOOKA', 'MM_WATER_SHIELD',
-        'MM_SCREW_CRUSHER',
-      ].map((upgrade) => [upgrade, 'MM_ENERGY_BALANCER'])),
+        'UPG_superArm', 'UPG_metalBlade', 'UPG_hardKnuckle', 'UPG_pharaohShot',
+        'UPG_chargeKick', 'UPG_flameBlast', 'UPG_magmaBazooka', 'UPG_waterShield',
+        'UPG_screwCrusher',
+      ].map((upgrade) => [upgrade, 'UPG_energyBalancer'])),
     }
   ),
   samus: catalog(
     [
-      ['SAMUS_ICE_BEAM', 'SAMUS_WAVE_BEAM', 'SAMUS_VARIA_SUIT', 'SAMUS_SCREW_ATTACK'],
-      ['SAMUS_MISSILE_CAPACITY'],
+      ['UPG_iceBeam', 'UPG_waveBeam', 'UPG_variaSuit', 'UPG_screwAttack'],
+      ['UPG_missileExpansion'],
     ],
     {
-      mushroomUpgrades: ['SAMUS_LONG_BEAM'],
-      neverLoseUpgrades: ['SAMUS_MISSILE', 'SAMUS_MORPH_BALL', 'SAMUS_MISSILE_CAPACITY'],
-      restorableUpgrades: ['SAMUS_SCREW_ATTACK', 'SAMUS_HIGH_JUMP', 'SAMUS_VARIA_SUIT'],
-      startWithUpgrades: ['SAMUS_MORPH_BALL'],
-      singleUpgrades: ['SAMUS_ICE_BEAM', 'SAMUS_WAVE_BEAM'],
+      mushroomUpgrades: ['UPG_longBeam'],
+      neverLoseUpgrades: ['UPG_missile', 'UPG_morphBall', 'UPG_missileExpansion'],
+      restorableUpgrades: ['UPG_screwAttack', 'UPG_highJump', 'UPG_variaSuit'],
+      startWithUpgrades: ['UPG_morphBall'],
+      singleUpgrades: ['UPG_iceBeam', 'UPG_waveBeam'],
     }
   ),
   simon: catalog(
     [
-      ['SIMON_WHIP_LEVEL_3'],
-      ['SIMON_DAGGER', 'SIMON_HOLY_WATER', 'SIMON_STOP_WATCH', 'SIMON_CROSS', 'SIMON_AXE', 'SIMON_DOUBLE'],
+      ['UPG_whipLevel3'],
+      ['UPG_dagger', 'UPG_holyWater', 'UPG_stopWatch', 'UPG_cross', 'UPG_axe', 'UPG_double'],
     ],
     {
-      mushroomUpgrades: ['SIMON_WHIP_LEVEL_2'],
+      mushroomUpgrades: ['UPG_whipLevel2'],
       neverLoseUpgrades: [
-        'SIMON_DAGGER', 'SIMON_HOLY_WATER', 'SIMON_STOP_WATCH', 'SIMON_CROSS',
-        'SIMON_AXE', 'SIMON_DOUBLE', 'SIMON_TRIPLE',
+        'UPG_dagger', 'UPG_holyWater', 'UPG_stopWatch', 'UPG_cross',
+        'UPG_axe', 'UPG_double', 'UPG_triple',
       ],
-      startWithUpgrades: ['SIMON_DAGGER'],
-      singleUpgrades: ['SIMON_DAGGER', 'SIMON_HOLY_WATER', 'SIMON_STOP_WATCH', 'SIMON_CROSS', 'SIMON_AXE'],
-      replaceableUpgrades: { SIMON_DOUBLE: 'SIMON_TRIPLE' },
+      startWithUpgrades: ['UPG_dagger'],
+      singleUpgrades: ['UPG_dagger', 'UPG_holyWater', 'UPG_stopWatch', 'UPG_cross', 'UPG_axe'],
+      replaceableUpgrades: { UPG_double: 'UPG_triple' },
     }
   ),
   bill: catalog(
-    [['BILL_LASER', 'BILL_FLARE', 'BILL_MACHINE', 'BILL_SPREAD']],
+    [['UPG_laser', 'UPG_flare', 'UPG_machine', 'UPG_spread']],
     {
-      neverLoseUpgrades: ['BILL_RAPID_1', 'BILL_RAPID_2'],
-      singleUpgrades: ['BILL_LASER', 'BILL_FLARE', 'BILL_MACHINE', 'BILL_SPREAD'],
+      neverLoseUpgrades: ['UPG_rapid1', 'UPG_rapid2'],
+      singleUpgrades: ['UPG_laser', 'UPG_flare', 'UPG_machine', 'UPG_spread'],
       replaceableUpgrades: {
-        BILL_LASER: 'BILL_RAPID_1',
-        BILL_FLARE: 'BILL_RAPID_1',
-        BILL_MACHINE: 'BILL_RAPID_1',
-        BILL_SPREAD: 'BILL_RAPID_1',
-        BILL_RAPID_1: 'BILL_RAPID_2',
+        UPG_laser: 'UPG_rapid1',
+        UPG_flare: 'UPG_rapid1',
+        UPG_machine: 'UPG_rapid1',
+        UPG_spread: 'UPG_rapid1',
+        UPG_rapid1: 'UPG_rapid2',
       },
     }
   ),
   ryu: catalog(
     [
-      ['RYU_SWORD_EXTENSION'],
+      ['UPG_swordExtension'],
       [
-        'RYU_SHURIKEN', 'RYU_ART_OF_FIRE_WHEEL', 'RYU_WINDMILL_SHURIKEN',
-        'RYU_FIRE_DRAGON_BALL', 'RYU_JUMP_SLASH', 'RYU_SCROLL',
+        'UPG_shuriken', 'UPG_artOfFireWheel', 'UPG_windmillShuriken',
+        'UPG_fireDragonBall', 'UPG_jumpSlash', 'UPG_scroll',
       ],
     ],
     {
       neverLoseUpgrades: [
-        'RYU_SHURIKEN', 'RYU_ART_OF_FIRE_WHEEL', 'RYU_WINDMILL_SHURIKEN',
-        'RYU_FIRE_DRAGON_BALL', 'RYU_JUMP_SLASH', 'RYU_SCROLL',
+        'UPG_shuriken', 'UPG_artOfFireWheel', 'UPG_windmillShuriken',
+        'UPG_fireDragonBall', 'UPG_jumpSlash', 'UPG_scroll',
       ],
-      startWithUpgrades: ['RYU_SHURIKEN'],
+      startWithUpgrades: ['UPG_shuriken'],
       singleUpgrades: [
-        'RYU_SHURIKEN', 'RYU_ART_OF_FIRE_WHEEL', 'RYU_WINDMILL_SHURIKEN',
-        'RYU_FIRE_DRAGON_BALL', 'RYU_JUMP_SLASH',
+        'UPG_shuriken', 'UPG_artOfFireWheel', 'UPG_windmillShuriken',
+        'UPG_fireDragonBall', 'UPG_jumpSlash',
       ],
     }
   ),
   sophia: catalog(
-    [['SOPHIA_HOVER', 'SOPHIA_CRUSHER', 'SOPHIA_WALL_CLIMB']],
+    [['UPG_hover', 'UPG_crusher', 'UPG_wallClimb']],
     {
-      mushroomUpgrades: ['SOPHIA_HYPER'],
-      neverLoseUpgrades: ['SOPHIA_MISSILE', 'SOPHIA_HOMING_MISSILE'],
-      restorableUpgrades: ['SOPHIA_WALL_CLIMB', 'SOPHIA_CEILING_CLIMB', 'SOPHIA_HOVER'],
-      replaceableUpgrades: { SOPHIA_WALL_CLIMB: 'SOPHIA_CEILING_CLIMB' },
+      mushroomUpgrades: ['UPG_hyper'],
+      neverLoseUpgrades: ['UPG_missile', 'UPG_homingMissile'],
+      restorableUpgrades: ['UPG_wallClimb', 'UPG_ceilingClimb', 'UPG_hover'],
+      replaceableUpgrades: { UPG_wallClimb: 'UPG_ceilingClimb' },
     }
   ),
 };

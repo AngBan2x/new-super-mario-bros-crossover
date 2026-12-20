@@ -19,11 +19,11 @@ Source of truth: the corresponding character classes under `src/com/smbc/charact
 
 ## Safety boundary
 
-These are symbolic ActionScript constant keys, not an assertion that each corresponding TypeScript pickup effect exists. The catalog is deliberately not wired into live Survival revival selection. The effect-coverage audit remains the gate before that behavior can be enabled.
+Catalog entries are normalized to the canonical `UPG_*` pickup strings declared in `src/com/smbc/data/PickupInfo.as`. This makes their identifiers compatible with the TypeScript pickup dispatcher; it does not assert that every corresponding pickup effect is implemented. The catalog is deliberately not wired into live Survival revival selection. The effect-coverage audit remains the gate before that behavior can be enabled.
 
 ## Validation
 
-The catalog tests verify character coverage, active tier boundaries, separation of initial/mushroom upgrades, replacement declarations, unknown character handling, and defensive copies returned by the lookup helper.
+The catalog tests verify character coverage, active tier boundaries, canonical pickup identifiers, separation of initial/mushroom upgrades, replacement declarations, unknown character handling, and defensive copies returned by the lookup helper.
 
 - Targeted Vitest: 2 files, 11 tests passed.
 - Full Vitest suite: 36 files, 902 tests passed.
