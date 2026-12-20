@@ -13,7 +13,7 @@ Source of truth: the corresponding character classes under `src/com/smbc/charact
 - Samus starts with Morph Ball and declares Ice Beam/Wave Beam as single upgrades.
 - Simon starts with Dagger and has Double → Triple replacement.
 - Bill's replacement chain is Laser/Flare/Machine/Spread → Rapid 1 → Rapid 2.
-- Mega Man's replacement candidates point to Energy Balancer; Rush Coil is replaceable for Mega Man, but not declared as an obtainable tier.
+- Mega Man and Bass replace each of their nine obtainable weapons with Energy Balancer. Mega Man's starting Rush Coil is separately declared as never-lose and is not in its replacement map.
 - Sophia declares Wall Climb → Ceiling Climb.
 - Mario and Luigi share the Mario Fire Flower tier declaration.
 

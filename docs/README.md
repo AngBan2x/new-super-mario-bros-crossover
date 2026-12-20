@@ -177,3 +177,5 @@ At minimum:
 - **[Survival Upgrade Progression Primitives — 2026-12-20](./survival-upgrade-progression-primitives-2026-12-20.md)** — Adds tested pure TypeScript primitives for original tier selection, viewed filtering, replacement insertion and full-upgrade detection; explicitly records that per-character catalog and runtime integration remain pending.
 
 - [Survival character upgrade catalog (2026-12-20)](survival-character-upgrade-catalog-2026-12-20.md) — active per-character upgrade tiers and special upgrade declarations transcribed from the original ActionScript classes; no runtime effect parity is implied.
+
+- [Survival pickup-effect coverage follow-up (2026-12-20)](survival-pickup-effect-coverage-followup-2026-12-20.md) — compares each active catalog upgrade with explicit TypeScript pickup cases and Mushroom/Fire Flower bundles; records missing effects that block safe revival strengthening.

@@ -1,0 +1,80 @@
+# Survival pickup-effect coverage audit — 2026-12-20 (follow-up)
+
+## Scope and method
+
+Compared the active upgrade tiers in `src/engine/survivalUpgradeCatalog.ts` with:
+- canonical pickup string declarations in `src/com/smbc/data/PickupInfo.as`;
+- the TypeScript pickup switch in `applyPickupToHero` (`src/engine/combat.ts`);
+- character-specific effects applied by the generic Mushroom and Fire Flower branches.
+
+A pickup is marked **direct** only when `applyPickupToHero` has an explicit case for that canonical upgrade ID and applies the corresponding character effect. **Bundle** means the ability is granted as part of a generic Mushroom/Fire Flower effect, not by an independently selectable upgrade pickup. **Missing** means neither path currently provides a verified equivalent effect.
+
+## Active obtainable tier coverage
+
+| Character | Upgrade | Coverage | Evidence / limitation |
+|---|---|---|---|
+| Mario | Fire Flower | Bundle | Generic Fire Flower branch equips fire flower. |
+| Luigi | Fire Flower | Bundle | Generic Fire Flower branch equips fire flower. |
+| Link | Magic Boomerang | Bundle | Fire Flower unlocks magic boomerang; no independent upgrade case. |
+| Link | Bow | Direct + bundle | `UPG_bow` unlocks bow; Fire Flower also unlocks it. |
+| Link | Red Ring | Missing | No corresponding effect in the current pickup switch. |
+| Link | Magic Sword | Bundle | Fire Flower adds magic sword; no independent case. |
+| Link | Bomb Bag | Direct | `UPG_bombBag` raises bomb capacity. |
+| Link | Quiver | Direct | `UPG_quiver` raises arrow capacity. |
+| Mega Man / Bass | Super Arm | Direct | `UPG_superArm` adds upgrade and unlocks Super Arm. |
+| Mega Man / Bass | Metal Blade | Missing | No individual case; not part of the Fire Flower bundle. |
+| Mega Man / Bass | Hard Knuckle | Missing | No individual case; not part of the Fire Flower bundle. |
+| Mega Man / Bass | Pharaoh Shot | Bundle | Fire Flower unlocks Pharaoh Shot; no individual case. |
+| Mega Man / Bass | Charge Kick | Direct | `UPG_chargeKick` adds upgrade and unlocks Charge Kick. |
+| Mega Man / Bass | Flame Blast | Missing | No individual case or verified bundle. |
+| Mega Man / Bass | Magma Bazooka | Missing | No individual case or verified bundle. |
+| Mega Man / Bass | Water Shield | Bundle | Fire Flower unlocks Water Shield; no individual case. |
+| Mega Man / Bass | Screw Crusher | Bundle | Fire Flower unlocks Screw Crusher; no individual case. |
+| Samus | Ice Beam | Bundle | Fire Flower adds Ice Beam. |
+| Samus | Wave Beam | Bundle | Fire Flower adds Wave Beam. |
+| Samus | Varia Suit | Missing | No corresponding pickup effect in current switch. |
+| Samus | Screw Attack | Bundle | Fire Flower adds Screw Attack. |
+| Samus | Missile Capacity | Direct | `UPG_missileExpansion` raises missile capacity. |
+| Simon | Whip Level 3 | Bundle | Mushroom and Fire Flower add whip level 3. |
+| Simon | Dagger | Missing | Fire Flower unlocks Cross, Axe, Holy Water and Stopwatch, but not Dagger. |
+| Simon | Holy Water | Bundle | Fire Flower unlocks Holy Water. |
+| Simon | Stopwatch | Bundle | Fire Flower unlocks Stopwatch. |
+| Simon | Cross | Bundle | Fire Flower unlocks Cross. |
+| Simon | Axe | Bundle | Fire Flower unlocks Axe. |
+| Simon | Double | Missing | No corresponding effect in current switch. |
+| Bill | Laser | Bundle | Fire Flower unlocks Laser Gun. |
+| Bill | Flare | Missing | No corresponding effect in current switch. |
+| Bill | Machine | Bundle | Mushroom equips Machine Gun. |
+| Bill | Spread | Bundle | Fire Flower equips Spread Gun. |
+| Ryu | Sword Extension | Missing | No corresponding effect in current switch. |
+| Ryu | Shuriken | Missing | Starting weapon state is not an obtained-upgrade pickup effect. |
+| Ryu | Art of Fire Wheel | Bundle | Fire Flower unlocks Fire Wheel. |
+| Ryu | Windmill Shuriken | Bundle | Fire Flower unlocks Windmill Shuriken. |
+| Ryu | Fire Dragon Ball | Direct | `UPG_fireDragonBall` adds upgrade and unlocks weapon. |
+| Ryu | Jump Slash | Bundle | Mushroom adds Jump Slash. |
+| Ryu | Scroll | Direct | `UPG_scroll` adds Scroll and raises ninjitsu capacity. |
+| Sophia | Hover | Direct | `UPG_hover` adds Hover. |
+| Sophia | Crusher | Direct | `UPG_crusher` adds Crusher. |
+| Sophia | Wall Climb | Direct | `UPG_wallClimb` adds Wall Climb. |
+
+## Consequences for Survival integration
+
+1. Catalog presence alone is not sufficient to offer an upgrade.
+2. Bundle-only effects cannot safely be presented as an independently selectable pickup without an explicit, tested effect mapping.
+3. Missing effects must remain ineligible for revival strengthening until implemented.
+4. Replacement upgrades (for example Energy Balancer, Rapid 1/2, Triple, Ceiling Climb) need their own effect validation before replacement progression is activated.
+5. This audit does not change gameplay behavior. It defines the verified boundary for the next integration step.
+
+## Catalog corrections made during this audit
+
+- Corrected Link's Bomb Bag identifier to canonical `UPG_bombBag`.
+- Removed Rush Coil from Mega Man's replacement map. Source declares it as starting/never-lose, while the replacement array contains only the nine obtainable weapons.
+- Verified Bass has no starting upgrades and its replacement array contains the same nine weapon-to-Energy-Balancer pairs.
+
+## Validation performed
+
+- Catalog/progression targeted Vitest: 2 files, 11 tests passed.
+- Full Vitest suite: 36 files, 902 tests passed.
+- TypeScript lint (`bun run lint`): passed.
+- Playwright Survival E2E: passed (1/1). Two initial attempts timed out while navigating to the app before the Vite page had loaded; after starting Vite separately and confirming an HTTP 200 response, the same E2E test passed. The temporary dev server was stopped afterward.
+- `git diff --check`: run before commit.

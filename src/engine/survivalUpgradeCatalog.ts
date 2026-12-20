@@ -47,11 +47,11 @@ export const SURVIVAL_CHARACTER_UPGRADE_CATALOGS: Readonly<
   link: catalog(
     [
       ['UPG_magicBoomerang', 'UPG_bow', 'UPG_redRing', 'UPG_magicSword'],
-      ['UPG_bomb_BAG', 'UPG_quiver'],
+      ['UPG_bombBag', 'UPG_quiver'],
     ],
     {
       mushroomUpgrades: ['UPG_blueRing'],
-      neverLoseUpgrades: ['UPG_bow', 'UPG_bomb', 'UPG_quiver', 'UPG_bomb_BAG', 'UPG_magicSword'],
+      neverLoseUpgrades: ['UPG_bow', 'UPG_bomb', 'UPG_quiver', 'UPG_bombBag', 'UPG_magicSword'],
       restorableUpgrades: ['UPG_magicBoomerang'],
     }
   ),
@@ -83,7 +83,7 @@ export const SURVIVAL_CHARACTER_UPGRADE_CATALOGS: Readonly<
       replaceableUpgrades: Object.fromEntries([
         'UPG_superArm', 'UPG_metalBlade', 'UPG_hardKnuckle', 'UPG_pharaohShot',
         'UPG_chargeKick', 'UPG_flameBlast', 'UPG_magmaBazooka', 'UPG_waterShield',
-        'UPG_screwCrusher', 'UPG_rushCoil',
+        'UPG_screwCrusher',
       ].map((upgrade) => [upgrade, 'UPG_energyBalancer'])),
     }
   ),
