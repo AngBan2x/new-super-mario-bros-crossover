@@ -320,7 +320,7 @@ export function makeEnemy(
     id: nextUid('en'),
     kind,
     x,
-    y: isPiranha && !isUpsideDownPiranha ? y + 46 : y,
+    y: isPiranha ? (isUpsideDownPiranha ? y - 46 : y + 46) : y,
     vx:
       isPiranha || kind === 'podoboo' || kind === 'icicle' || kind === 'fly'
         ? 0
@@ -517,6 +517,8 @@ export function buildGameStateFromParsedLevel(params: {
   let checkpoint: GameState['checkpoint'] = null;
 
   const difficulty: Difficulty = settings.mapDifficulty || settings.difficulty;
+  const charSkin = settings.disableSkins ? 0 : (settings.perCharSkin[charId] ?? 0);
+  let pitTransferDest: string | undefined;
   const piranhaSpawnType = settings.piranhaSpawnType || 'some';
   const forcePiranhaColor: 'green' | 'red' | null =
     piranhaSpawnType === 'green_some' || piranhaSpawnType === 'green_all'
@@ -530,7 +532,7 @@ export function buildGameStateFromParsedLevel(params: {
     for (const item of rowItems) {
       const c = getStoredCellColumn(item);
       if (c < 0 || c >= cols) continue;
-      if (!shouldSpawnWithModifiers(item.mods, difficulty, charId)) continue;
+      if (!shouldSpawnWithModifiers(item.mods, difficulty, charId, charSkin)) continue;
 
       const t = item.token;
       const shiftX = item.mods.shiftRight ? TILE_SIZE / 2 : 0;
@@ -627,21 +629,29 @@ export function buildGameStateFromParsedLevel(params: {
           scenery.push({ token: t, col: c, row: r, x: c * TILE_SIZE + shiftX, y: r * TILE_SIZE + shiftY, mods: item.mods });
         }
       } else if (t === 'pipeTransporterGlobalVert' || t === 'pipeTransporterGlobalVertEnd') {
+        const rawDest = item.mods.pTransDest;
+        const dest = rawDest === '0' ? area.id : (rawDest || level.mainArea);
         pipeWarps.push({
           col: c,
           row: r,
+          x: centerX,
+          y: bottomY,
           dir: 'down',
-          dest: item.mods.pTransDest || level.mainArea,
+          dest,
           number: item.mods.number ?? 0,
-          isExitOnly: t === 'pipeTransporterGlobalVertEnd' && !item.mods.pTransDest,
+          isExitOnly: t === 'pipeTransporterGlobalVertEnd',
           exitSide: 'top',
         });
       } else if (t === 'pipeTransporterGlobalHorz') {
+        const rawDest = item.mods.pTransDest;
+        const dest = rawDest === '0' ? area.id : (rawDest || level.mainArea);
         pipeWarps.push({
           col: c,
           row: r,
+          x: centerX,
+          y: bottomY,
           dir: 'right',
-          dest: item.mods.pTransDest || level.mainArea,
+          dest,
           number: item.mods.number ?? 0,
           exitSide: 'left',
         });
@@ -653,6 +663,9 @@ export function buildGameStateFromParsedLevel(params: {
         t === 'pitTransferStart' ||
         t === 'pitTransferEnd'
       ) {
+        if (t === 'pitTransferStart' && item.mods.pTransDest) {
+          pitTransferDest = item.mods.pTransDest === '0' ? area.id : item.mods.pTransDest;
+        }
         const kind =
           t === 'teleporterStart'
             ? 'start'
@@ -665,7 +678,7 @@ export function buildGameStateFromParsedLevel(params: {
                   : t === 'pitTransferStart'
                     ? 'pitStart'
                     : 'pitEnd';
-        teleporters.push({ col: c, row: r, kind, number: item.mods.number ?? 0, hit: false });
+        teleporters.push({ col: c, row: r, x: centerX, y: bottomY, kind, number: item.mods.number ?? 0, hit: false });
       } else if (
         t === 'lakituStart' ||
         t === 'lakituEnd' ||
@@ -978,23 +991,10 @@ export function buildGameStateFromParsedLevel(params: {
     spawnX = checkpoint.col * TILE_SIZE + TILE_SIZE / 2;
     spawnY = (checkpoint.row + 1) * TILE_SIZE;
     checkpoint.reached = true;
-  } else if (params.spawnAtPipeNumber !== undefined) {
-    const destPipe = pipeWarps.find((p) => p.number === params.spawnAtPipeNumber) || pipeWarps[0];
-    if (destPipe) {
-      spawnX = destPipe.col * TILE_SIZE + TILE_SIZE;
-      spawnY = destPipe.row * TILE_SIZE;
-      exitPipeState = {
-        phase: 'exit',
-        dir: 'up',
-        timer: 0.45,
-        dest: area.id,
-        number: destPipe.number,
-      };
-    }
   }
 
-  const charSkin = settings.disableSkins ? 0 : (settings.perCharSkin[charId] ?? 0);
   const carry = params.carryPlayer ? { ...params.carryPlayer } : undefined;
+  let player: HeroEntity;
   if (settings.startWithMushroom && charId !== 'bill' && (!carry || (carry.powerTier ?? 0) === 0)) {
     const nextUpgrades = carry?.upgrades ? [...carry.upgrades] : [];
     if (!nextUpgrades.includes('mushroom')) nextUpgrades.push('mushroom');
@@ -1003,9 +1003,37 @@ export function buildGameStateFromParsedLevel(params: {
       powerTier: Math.max(1, carry?.powerTier ?? 0) as 0 | 1 | 2,
       upgrades: nextUpgrades,
     };
-    var player = createHeroEntity(charId, charSkin, spawnX, spawnY, patchedCarry);
+    player = createHeroEntity(charId, charSkin, spawnX, spawnY, patchedCarry);
   } else {
-    var player = createHeroEntity(charId, charSkin, spawnX, spawnY, carry);
+    player = createHeroEntity(charId, charSkin, spawnX, spawnY, carry);
+  }
+
+  if (params.spawnAtPipeNumber !== undefined) {
+    if (params.spawnAtPipeNumber === -1) {
+      const pitEnd = teleporters.find((tp) => tp.kind === 'pitEnd');
+      if (pitEnd) {
+        player.x = pitEnd.x ?? (pitEnd.col * TILE_SIZE + TILE_SIZE / 2);
+        player.y = pitEnd.y ?? (pitEnd.row + 1) * TILE_SIZE;
+      }
+    } else {
+      const destPipe =
+        pipeWarps.find((p) => p.isExitOnly && p.number === params.spawnAtPipeNumber) ||
+        pipeWarps.find((p) => p.isExitOnly) ||
+        pipeWarps.find((p) => p.number === params.spawnAtPipeNumber) ||
+        pipeWarps[0];
+      if (destPipe) {
+        const pipeTopY = destPipe.y !== undefined ? destPipe.y - TILE_SIZE : destPipe.row * TILE_SIZE;
+        player.x = destPipe.x ?? (destPipe.col * TILE_SIZE + TILE_SIZE);
+        player.y = pipeTopY + player.height;
+        exitPipeState = {
+          phase: 'exit',
+          dir: 'up',
+          timer: player.height / 50,
+          dest: area.id,
+          number: destPipe.number,
+        };
+      }
+    }
   }
   player.vineHidden = vines.some((vine) => vine.autoClimb && !vine.autoClimbStarted);
   player.inWater = areaType === 'water' || Boolean(settings.cheats?.waterMode);
@@ -1025,7 +1053,7 @@ export function buildGameStateFromParsedLevel(params: {
 
   const worldWidth = cols * TILE_SIZE;
   const worldHeight = Math.max(SCREEN_HEIGHT, rows * TILE_SIZE);
-  const startCamX = Math.max(0, spawnX - 180);
+  const startCamX = Math.max(0, player.x - 180);
 
   return {
     mode: 'playing',
@@ -1033,6 +1061,7 @@ export function buildGameStateFromParsedLevel(params: {
     levelId: level.id,
     areaId: area.id,
     areaType,
+    pitTransferDest,
     baseWaterLevel: areaType === 'water',
     themeNum,
     themeSet: setNum,

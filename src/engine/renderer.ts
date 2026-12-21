@@ -25,6 +25,7 @@ import {
   getBrickAnimIndex,
   getBushAnimIndex,
   getCoinAnimIndex,
+  getDelayedLoopFrameIndex,
   getFireFlowerAnimIndex,
   getItemBlockAnimIndex,
   getKoopaShellFeetLabel,
@@ -44,6 +45,7 @@ import {
 import { drawBitmapText, FONT_HUD_TYPE_NORMAL } from './bitmapFont';
 import { drawScorePopEffect, drawTopScreenTextHud, getSophiaUpgradeIconFrames } from './bitmapUi';
 import { ScreenRoute } from './menuState';
+import { PALETTE_TYPE_MAP, readAnimStartFrameDelay } from './paletteSheet';
 import {
   getSophiaBackWheelFrame,
   getSophiaDamagePaletteColumn,
@@ -53,6 +55,9 @@ import {
 } from './sophia';
 
 export { getSophiaUpgradeIconFrames };
+
+/** BmdInfo.HIDE_TOP_CASTLES: map skins that hide elevated `castleSmall` props above ground row. */
+const HIDE_TOP_CASTLES = new Set([3, 5, 6, 9, 10, 12, 13, 15]);
 
 /** Scenery.flag uses ANIM_SLOWEST_TMR (130ms) and alternates flag/flagEnd. */
 export function getFlagpoleFlagFrame(elapsedTime: number): 'flag' | 'flagEnd' {
@@ -70,6 +75,10 @@ export interface DrawEnv {
   interfaceSkin: number;
   themeNum: number;
   setNum: number;
+  enemyThemeNum?: number;
+  enemySetNum?: number;
+  interfaceThemeNum?: number;
+  interfaceSetNum?: number;
   gameBoyFilter: boolean;
 }
 
@@ -206,6 +215,20 @@ export function renderGame(
     effectiveMapSkin,
     state.campaignId
   );
+  const resolvedEnemyTheme = resolveAreaTheme(
+    state.levelId,
+    state.areaId,
+    state.areaType,
+    effectiveEnemySkin,
+    state.campaignId
+  );
+  const resolvedInterfaceTheme = resolveAreaTheme(
+    state.levelId,
+    state.areaId,
+    state.areaType,
+    effectiveInterfaceSkin,
+    state.campaignId
+  );
 
   const baseEnv: DrawEnv = {
     charId: p.type,
@@ -218,6 +241,10 @@ export function renderGame(
     interfaceSkin: effectiveInterfaceSkin,
     themeNum: resolvedTheme.themeNum,
     setNum: resolvedTheme.setNum,
+    enemyThemeNum: resolvedEnemyTheme.themeNum,
+    enemySetNum: resolvedEnemyTheme.setNum,
+    interfaceThemeNum: resolvedInterfaceTheme.themeNum,
+    interfaceSetNum: resolvedInterfaceTheme.setNum,
     gameBoyFilter: settings.gameBoyFilter,
   };
   const env = buildHeroDrawEnv(p, baseEnv, state.elapsedTime, settings.disableSkins, classicMode);
@@ -301,7 +328,7 @@ export function renderGame(
   const sceneryCells = buildSceneryCellMap(state.scenery);
   const drawSceneryGroup = (items: SceneryItem[]) => {
     for (const sc of items) {
-      if (sc.x < state.cameraX - 160 || sc.x > state.cameraX + SCREEN_WIDTH + 160) continue;
+      if (sc.x < state.cameraX - 512 || sc.x > state.cameraX + SCREEN_WIDTH + 512) continue;
       drawSceneryItem(ctx, sc, state, env, sceneryCells);
     }
   };
@@ -351,6 +378,10 @@ export function renderGame(
     if (!en.behindGround) continue;
     if (en.x < state.cameraX - 80 || en.x > state.cameraX + SCREEN_WIDTH + 80) continue;
     drawEnemy(ctx, en, state.elapsedTime, env);
+  }
+  // Character.as sets behindGround = true during pipe transitions so pipe tiles mask the hero
+  if (p.pipeState && (p.type !== 'sophia' || !p.dead)) {
+    drawPlayer(ctx, p, state.elapsedTime, env, classicMode);
   }
 
   // 6. Tiles (Invisible mode skin 7 hides standard ground/brick until revealed)
@@ -417,7 +448,9 @@ export function renderGame(
 
   // 9. Bowser Axe
   if (state.axe && !state.axe.triggered) {
-    const frameIdx = Math.floor(state.elapsedTime * 8) % 6;
+    const axeCount = getActiveLoopFrameCount('BowserAxe', env);
+    const axeDelay = getMapAnimStartDelay(env.mapSkin, 60);
+    const frameIdx = getDelayedLoopFrameIndex(state.elapsedTime, axeCount, axeDelay, ANIM_DEL_SLOWEST_MS);
     assets.drawClipFrame(ctx, 'BowserAxe', frameIdx, state.axe.x, state.axe.y, env);
   }
 
@@ -464,7 +497,9 @@ export function renderGame(
         Math.round(ef.x),
         Math.round(ef.y),
         env.interfaceSkin,
-        settings.gameBoyFilter
+        settings.gameBoyFilter,
+        env.interfaceThemeNum,
+        env.interfaceSetNum
       );
     } else if (ef.kind === 'brick') {
       assets.drawClipFrame(
@@ -510,8 +545,8 @@ export function renderGame(
     }
   }
 
-  // 13b. Primary Player (Sophia recolors on damage instead of blinking)
-  if (p.type !== 'sophia' || !p.dead) {
+  // 13b. Primary Player (Sophia recolors on damage instead of blinking; behindGround pipe hero draws before tiles)
+  if (!p.pipeState && (p.type !== 'sophia' || !p.dead)) {
     if (p.type === 'sophia' || !(p.invulnTimer > 0 && Math.floor(p.invulnTimer * 18) % 2 === 0)) {
       drawPlayer(ctx, p, state.elapsedTime, env, classicMode);
     }
@@ -641,12 +676,20 @@ function resolveOffsetClipFrame(clipName: string, startLabel: string, offset: nu
   return startLabel;
 }
 
-function getActiveBlockFrameCount(clipName: 'Brick' | 'ItemBlock', env: DrawEnv): number {
+function getActiveLoopFrameCount(
+  clipName: 'Brick' | 'ItemBlock' | 'Coin' | 'BowserAxe',
+  env: DrawEnv
+): number {
   let count = 4;
   while (count > 1 && assets.isClipFrameEmpty(clipName, count - 1, env)) {
     count--;
   }
   return count;
+}
+
+function getMapAnimStartDelay(mapSkin: number, itemNum: number): number {
+  const pal = assets.getParsedMainPaletteSync(mapSkin);
+  return readAnimStartFrameDelay(pal, itemNum, PALETTE_TYPE_MAP);
 }
 
 export function buildSceneryCellMap(scenery: SceneryItem[]): Map<string, Set<string>> {
@@ -796,6 +839,36 @@ function drawSceneryItem(
     poleWhite: 'poleWhite',
   };
   const label = clipLabelMap[t] || t;
+  if (t === 'castleSmall' && sc.y !== SCREEN_HEIGHT - TILE_SIZE * 3 && HIDE_TOP_CASTLES.has(env.mapSkin)) {
+    return;
+  }
+  if (
+    (env.mapSkin === 3 || env.mapSkin === 4) &&
+    ((t === 'castleSmall' && sc.y === SCREEN_HEIGHT - TILE_SIZE * 3) || t === 'castleBig')
+  ) {
+    const repImg = assets.getReplacementCastleImage(env.mapSkin, env.gameBoyFilter);
+    if (repImg) {
+      const natW = repImg instanceof HTMLImageElement ? repImg.naturalWidth : repImg.width;
+      const natH = repImg instanceof HTMLImageElement ? repImg.naturalHeight : repImg.height;
+      const drawW = natW * 2;
+      const drawH = natH * 2;
+      const tileOfs = 6;
+      let ofsX = t === 'castleSmall' ? -TILE_SIZE * 2 : -TILE_SIZE;
+      const ofsY = -(drawH - TILE_SIZE - 64);
+      const flipAtStart = sc.x < 300;
+      if (flipAtStart) {
+        ofsX += drawW / 2 + (t === 'castleSmall' ? TILE_SIZE * 3 : TILE_SIZE * 4) - tileOfs * 2;
+      } else {
+        ofsX += (t === 'castleSmall' ? TILE_SIZE - tileOfs : TILE_SIZE * 2) - tileOfs;
+      }
+      ctx.save();
+      ctx.translate(Math.round(sc.x + ofsX), Math.round(sc.y + ofsY));
+      if (flipAtStart) ctx.scale(-1, 1);
+      ctx.drawImage(repImg, 0, 0, natW, natH, 0, 0, drawW, drawH);
+      ctx.restore();
+      return;
+    }
+  }
   assets.drawClipFrame(ctx, 'Scenery', label, sc.x, sc.y, { ...env, strictLabel: true });
 }
 
@@ -828,15 +901,17 @@ function drawTile(
   }
 
   if (tile.kind === 'qblock') {
-    const count = getActiveBlockFrameCount('ItemBlock', env);
-    const frame = getItemBlockAnimIndex(elapsed, count);
+    const count = getActiveLoopFrameCount('ItemBlock', env);
+    const delay = getMapAnimStartDelay(env.mapSkin, 55);
+    const frame = getItemBlockAnimIndex(elapsed, count, delay);
     assets.drawClipFrame(ctx, 'ItemBlock', frame, x, y, env);
     return;
   }
 
   if (tile.kind === 'brick') {
-    const count = getActiveBlockFrameCount('Brick', env);
-    const frame = getBrickAnimIndex(elapsed, count);
+    const count = getActiveLoopFrameCount('Brick', env);
+    const delay = getMapAnimStartDelay(env.mapSkin, 51);
+    const frame = getBrickAnimIndex(elapsed, count, delay);
     assets.drawClipFrame(ctx, 'Brick', frame, x, y, env);
     return;
   }
@@ -851,7 +926,10 @@ function drawTile(
   }
 
   if (tile.kind === 'bridge') {
-    assets.drawClipFrame(ctx, 'BowserBridge', 'normal', x, y, env);
+    assets.drawClipFrame(ctx, 'GroundTheme', 'bowserBridge', x, y, {
+      ...env,
+      themeTileOffset: true,
+    });
     return;
   }
 
@@ -960,7 +1038,9 @@ function drawPickup(ctx: CanvasRenderingContext2D, pk: PickupEntity, elapsed: nu
   let label: string | number = 'redStart';
   if (pk.kind === 'coin') {
     clip = 'Coin';
-    label = getCoinAnimIndex(elapsed);
+    const coinCount = getActiveLoopFrameCount('Coin', env);
+    const coinDelay = getMapAnimStartDelay(env.mapSkin, 57);
+    label = getCoinAnimIndex(elapsed, coinCount, coinDelay);
   } else if (pk.kind === 'oneUp') {
     clip = 'Mushroom';
     label = 'greenStart';
@@ -1117,9 +1197,9 @@ function drawEnemy(ctx: CanvasRenderingContext2D, en: EnemyEntity, elapsed: numb
       : en.kind;
   const { clip, label } = getEnemyVisualSpec(displayKind, en, elapsed);
 
-  const flippedY = Boolean(en.upsideDown || en.state === 'dead');
+  const flippedY = en.upsideDown ? en.state !== 'dead' : en.state === 'dead';
   const scaleY = flippedY ? -1 : 1;
-  const drawY = flippedY ? en.y - en.height : en.y;
+  const drawY = !en.upsideDown && flippedY ? en.y - en.height : en.y;
   // StatFxFreeze.as: solid ice palette until final 1250ms, then toggle off/on every 40ms.
   const freezeIce =
     en.state === 'frozen' &&
@@ -1827,6 +1907,14 @@ function drawTopHud(
     route === 'disable_chars_for_skins' ||
     (state.mode === 'title' && route === 'options_char_skin');
 
+  const resolvedInterfaceTheme = resolveAreaTheme(
+    state.levelId,
+    state.areaId,
+    state.areaType,
+    effectiveInterfaceSkin,
+    state.campaignId
+  );
+
   drawTopScreenTextHud(ctx, {
     charId: p.type,
     charSkin: settings.disableSkins ? 0 : p.skinNum,
@@ -1853,6 +1941,8 @@ function drawTopHud(
     settings,
     mapSkin: effectiveMapSkin,
     interfaceSkin: effectiveInterfaceSkin,
+    interfaceThemeNum: resolvedInterfaceTheme.themeNum,
+    interfaceSetNum: resolvedInterfaceTheme.setNum,
     nowMs: renderOpts?.nowMs ?? (typeof performance !== 'undefined' ? performance.now() : 0),
   });
 }

@@ -5,7 +5,7 @@
 
 import { CHAR_META, MAP_SKIN_SETS } from '../data/catalog';
 import { CharacterId, GameSettingsState, SubWeaponId } from '../types';
-import { ANIM_DEL_SLOWEST_MS } from './animTiming';
+import { ANIM_DEL_SLOWEST_MS, getDelayedLoopFrameIndex } from './animTiming';
 import { assets, SpriteFrame } from './assets';
 import {
   drawBitmapText,
@@ -458,9 +458,20 @@ export function getHeroOrderedUpgradeIconFrames(
 export function getCoinSymbolAnimFrame(nowMs: number, interfaceSkin: number): number {
   const pal = assets.getParsedMainPaletteSync(interfaceSkin);
   const startDelay = readAnimStartFrameDelay(pal, 1, PALETTE_TYPE_INTERFACE);
-  const totalSteps = startDelay + 4;
-  const step = Math.floor(Math.max(0, nowMs) / ANIM_DEL_SLOWEST_MS) % totalSteps;
-  return step <= startDelay ? 0 : step - startDelay;
+  let activeCount = 4;
+  if (assets.getClip('CoinSymbol')) {
+    const emptyOpts = {
+      charId: 'mario' as const,
+      charSkin: 0,
+      mapSkin: 0,
+      enemySkin: -1,
+      interfaceSkin,
+    };
+    while (activeCount > 1 && assets.isClipFrameEmpty('CoinSymbol', activeCount - 1, emptyOpts)) {
+      activeCount--;
+    }
+  }
+  return getDelayedLoopFrameIndex(Math.max(0, nowMs) / 1000, activeCount, startDelay, ANIM_DEL_SLOWEST_MS);
 }
 
 const MEGAMAN_BAR_ALT_Y_SKINS = new Set([1, 4, 7, 9, 11, 17, 21, 22]);
@@ -1757,10 +1768,14 @@ export function drawTopScreenTextHud(
     settings: GameSettingsState;
     mapSkin: number;
     interfaceSkin: number;
+    interfaceThemeNum?: number;
+    interfaceSetNum?: number;
     nowMs: number;
   }
 ): void {
   const { charId, charSkin, mapSkin, interfaceSkin, settings } = opts;
+  const ifTheme = opts.interfaceThemeNum ?? 1;
+  const ifSet = opts.interfaceSetNum ?? 1;
   const gb = settings.gameBoyFilter;
   const meta = CHAR_META[charId];
   const skinDef = meta.defaultSkins.find((s) => s.skinNum === charSkin);
@@ -1777,6 +1792,8 @@ export function drawTopScreenTextHud(
     interfaceSkin,
     themeNum: 1,
     setNum: 1,
+    interfaceThemeNum: ifTheme,
+    interfaceSetNum: ifSet,
     gameBoyFilter: gb,
   });
   assets.drawClipFrame(ctx, iconClip, 'portrait', 12, 14, {
@@ -1823,6 +1840,8 @@ export function drawTopScreenTextHud(
       interfaceSkin,
       themeNum: 1,
       setNum: 1,
+      interfaceThemeNum: ifTheme,
+      interfaceSetNum: ifSet,
       gameBoyFilter: gb,
     });
   }
@@ -1837,6 +1856,8 @@ export function drawTopScreenTextHud(
     interfaceSkin,
     themeNum: 1,
     setNum: 1,
+    interfaceThemeNum: ifTheme,
+    interfaceSetNum: ifSet,
     gameBoyFilter: gb,
   });
   drawBitmapText(ctx, {
@@ -1908,6 +1929,8 @@ export function drawTopScreenTextHud(
         interfaceSkin,
         themeNum: 1,
         setNum: 1,
+        interfaceThemeNum: ifTheme,
+        interfaceSetNum: ifSet,
         gameBoyFilter: gb,
       });
     });
@@ -1929,6 +1952,8 @@ export function drawTopScreenTextHud(
       interfaceSkin,
       themeNum: 1,
       setNum: 1,
+      interfaceThemeNum: ifTheme,
+      interfaceSetNum: ifSet,
       gameBoyFilter: gb,
     });
     if (ammoSpec.showText) {
@@ -1976,7 +2001,9 @@ export function drawScorePopEffect(
   x: number,
   y: number,
   interfaceSkin: number,
-  gameBoyFilter: boolean
+  gameBoyFilter: boolean,
+  interfaceThemeNum = 1,
+  interfaceSetNum = 1
 ): void {
   const clean = text.trim().toUpperCase();
   if (clean === '1UP' || clean === '1-UP') {
@@ -1988,6 +2015,8 @@ export function drawScorePopEffect(
       interfaceSkin,
       themeNum: 1,
       setNum: 1,
+      interfaceThemeNum,
+      interfaceSetNum,
       gameBoyFilter,
     });
     return;

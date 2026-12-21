@@ -449,6 +449,8 @@ class AssetRegistry {
           this.assetsManifest?.bmd?.mario_palette,
           this.assetsManifest?.logo,
           this.assetsManifest?.spritesheetsByCid?.['127']?.url,
+          this.assetsManifest?.allImages?.['com.smbc.graphics.BackgroundInfo_rep_003_castle'],
+          this.assetsManifest?.allImages?.['com.smbc.graphics.BackgroundInfo_rep_004_castle'],
         ].filter(Boolean) as string[];
         const rawWarmUrls = [
           this.assetsManifest?.bmd?.Map000,
@@ -459,6 +461,8 @@ class AssetRegistry {
           this.assetsManifest?.bmd?.Mario000,
           this.assetsManifest?.bmd?.mario_palette,
           this.assetsManifest?.gbPalette,
+          this.assetsManifest?.allImages?.['com.smbc.graphics.BackgroundInfo_rep_003_castle'],
+          this.assetsManifest?.allImages?.['com.smbc.graphics.BackgroundInfo_rep_004_castle'],
         ].filter(Boolean) as string[];
         await Promise.all([
           ...warmUrls.map((u) => this.loadImage(u)),
@@ -580,16 +584,61 @@ class AssetRegistry {
     const bmd = this.assetsManifest?.bmd;
     if (!bmd) return;
     const pad3 = String(Math.max(0, mapSkin)).padStart(3, '0');
-    for (const url of [
+    const urls = [
       bmd[`Map${pad3}`],
       bmd[`theme_${pad3}`],
       bmd[`palette_${pad3}`],
-    ]) {
+    ];
+    if (mapSkin === 3) {
+      urls.push(this.assetsManifest?.allImages?.['com.smbc.graphics.BackgroundInfo_rep_003_castle']);
+    } else if (mapSkin === 4) {
+      urls.push(this.assetsManifest?.allImages?.['com.smbc.graphics.BackgroundInfo_rep_004_castle']);
+    }
+    for (const url of urls) {
       if (url) {
         void this.loadImage(url);
         void this.loadDecodedPng(url);
       }
     }
+  }
+
+  public preloadEnemySkin(enemySkin: number): void {
+    const bmd = this.assetsManifest?.bmd;
+    if (!bmd) return;
+    const es = enemySkin === 11 ? 1 : Math.max(0, enemySkin);
+    const pad3 = String(es).padStart(3, '0');
+    for (const url of [bmd[`Enemy${pad3}`], bmd[`palette_${pad3}`]]) {
+      if (url) {
+        void this.loadImage(url);
+        void this.loadDecodedPng(url);
+      }
+    }
+  }
+
+  public getReplacementCastleImage(
+    mapSkin: number,
+    gameBoyFilter = false
+  ): HTMLImageElement | HTMLCanvasElement | null {
+    if (mapSkin !== 3 && mapSkin !== 4) return null;
+    const key =
+      mapSkin === 3
+        ? 'com.smbc.graphics.BackgroundInfo_rep_003_castle'
+        : 'com.smbc.graphics.BackgroundInfo_rep_004_castle';
+    const url = this.assetsManifest?.allImages?.[key];
+    const img = this.getImageSync(url);
+    if (!img || !url) return null;
+    if (!gameBoyFilter) return img;
+    const cacheKey = `${url}|gb1`;
+    const cached = this.recolorCache.get(cacheKey);
+    if (cached) return cached;
+    const decoded = this.getDecodedPngSync(url);
+    if (!decoded) return img;
+    const copy = new Uint8ClampedArray(decoded.data.length);
+    copy.set(decoded.data);
+    applyGameBoyPaletteToBuffer(copy);
+    const canvas = rgbaToCanvas({ width: decoded.width, height: decoded.height, data: copy });
+    this.recolorCache.set(cacheKey, canvas);
+    return canvas;
   }
 
   public preloadAllBaseCharacterSheets(): void {
@@ -681,6 +730,10 @@ class AssetRegistry {
     interfaceSkin: number;
     themeNum: number;
     setNum: number;
+    enemyThemeNum?: number;
+    enemySetNum?: number;
+    interfaceThemeNum?: number;
+    interfaceSetNum?: number;
     gameBoyFilter?: boolean;
     freezeIce?: boolean;
   }): HTMLImageElement | HTMLCanvasElement | null {
@@ -710,17 +763,29 @@ class AssetRegistry {
       category === 'ryu' ||
       category === 'sophia';
 
+    const effectiveThemeNum =
+      category === 'enemy'
+        ? (params.enemyThemeNum ?? params.themeNum)
+        : category === 'interface'
+          ? (params.interfaceThemeNum ?? params.themeNum)
+          : params.themeNum;
+    const effectiveSetNum =
+      category === 'enemy'
+        ? (params.enemySetNum ?? params.setNum)
+        : category === 'interface'
+          ? (params.interfaceSetNum ?? params.setNum)
+          : params.setNum;
+
     const variantCol = params.charVariantCol || 0;
     const flashItem = params.charFlashItem || 0;
     const flashCol = params.charFlashCol || 0;
     const flashSpec: CharFlashSpec | null =
       isChar && flashItem > 0 && flashCol > 0 ? { itemNum: flashItem, col: flashCol } : null;
 
-    const needsThemeRecolor =
-      category === 'theme' && (params.themeNum > 1 || params.setNum > 1);
-    const needsMainRecolor =
-      (category === 'map' || category === 'enemy' || category === 'interface') &&
-      (params.themeNum > 1 || params.setNum > 1);
+    // AS3 GraphicsManager.recolorItems ALWAYS applies palette column (themeNum, setNum),
+    // including (1, 1) which differs from the raw uncolored master sheet on 11 of 17 skins.
+    const needsThemeRecolor = category === 'theme';
+    const needsMainRecolor = category === 'map' || category === 'enemy' || category === 'interface';
     const needsCharRecolor = isChar && (variantCol > 0 || flashSpec !== null);
     const needsGb = Boolean(params.gameBoyFilter);
     const needsIce = Boolean(params.freezeIce);
@@ -729,7 +794,7 @@ class AssetRegistry {
       return img;
     }
 
-    const cacheKey = `${baseUrl}|t${params.themeNum}|s${params.setNum}|v${variantCol}|fi${flashSpec?.itemNum ?? 0}|fc${flashSpec?.col ?? 0}|gb${needsGb ? 1 : 0}|ice${needsIce ? 1 : 0}`;
+    const cacheKey = `${baseUrl}|t${effectiveThemeNum}|s${effectiveSetNum}|v${variantCol}|fi${flashSpec?.itemNum ?? 0}|fc${flashSpec?.col ?? 0}|gb${needsGb ? 1 : 0}|ice${needsIce ? 1 : 0}`;
     const existing = this.recolorCache.get(cacheKey);
     if (existing) return existing;
 
@@ -772,9 +837,9 @@ class AssetRegistry {
 
     let working: DecodedRgbaImage;
     if (category === 'theme') {
-      working = buildThemeWorkingBuffer(srcDecoded, palSheet, params.themeNum, params.setNum, needsGb && !needsIce);
+      working = buildThemeWorkingBuffer(srcDecoded, palSheet, effectiveThemeNum, effectiveSetNum, needsGb && !needsIce);
     } else if (category === 'map' || category === 'enemy' || category === 'interface') {
-      working = buildMainWorkingBuffer(srcDecoded, category, palSheet, params.themeNum, params.setNum, needsGb && !needsIce);
+      working = buildMainWorkingBuffer(srcDecoded, category, palSheet, effectiveThemeNum, effectiveSetNum, needsGb && !needsIce);
     } else if (isChar) {
       const charRectKey = params.charId === 'megaman' ? 'megaMan' : params.charId;
       working = buildCharWorkingBuffer(
@@ -924,6 +989,10 @@ class AssetRegistry {
       interfaceSkin: number;
       themeNum: number;
       setNum: number;
+      enemyThemeNum?: number;
+      enemySetNum?: number;
+      interfaceThemeNum?: number;
+      interfaceSetNum?: number;
       gameBoyFilter?: boolean;
       freezeIce?: boolean;
       themeTileOffset?: boolean;
@@ -986,6 +1055,10 @@ class AssetRegistry {
         interfaceSkin: opts.interfaceSkin,
         themeNum: opts.themeNum,
         setNum: opts.setNum,
+        enemyThemeNum: opts.enemyThemeNum,
+        enemySetNum: opts.enemySetNum,
+        interfaceThemeNum: opts.interfaceThemeNum,
+        interfaceSetNum: opts.interfaceSetNum,
         gameBoyFilter: opts.gameBoyFilter,
         freezeIce: opts.freezeIce,
       });
@@ -994,19 +1067,7 @@ class AssetRegistry {
       const sheetW = sheet instanceof HTMLImageElement ? sheet.naturalWidth : sheet.width;
       const sheetH = sheet instanceof HTMLImageElement ? sheet.naturalHeight : sheet.height;
 
-      let [ux, uy, uw, uh] = layer.uv;
-
-      // For GroundTheme / SceneryTheme (cid 163), apply theme offset inside theme_NNN.png when within theme 1
-      if (opts.themeTileOffset && layer.bmpCid === 163 && opts.themeNum > 1) {
-        const colIdx = (opts.themeNum - 1) % 4;
-        const rowIdx = Math.floor((opts.themeNum - 1) / 4);
-        const candX = ux + colIdx * 221;
-        const candY = uy + rowIdx * 238;
-        if (candX + uw <= sheetW && candY + uh <= sheetH) {
-          ux = candX;
-          uy = candY;
-        }
-      }
+      const [ux, uy, uw, uh] = layer.uv;
 
       if (ux < 0 || uy < 0 || ux + uw > sheetW || uy + uh > sheetH) continue;
 

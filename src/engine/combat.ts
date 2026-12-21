@@ -1371,7 +1371,7 @@ export function handlePlayerCombat(
       p.attackCooldown = 0.3;
       const isLv3 = hasCharUpgrade(p, 'UPG_whipLevel3') || p.powerTier >= 2;
       const isLv2 = !isLv3 && (hasCharUpgrade(p, 'UPG_whipLevel2') || p.powerTier >= 1);
-      soundManager.playSound(isLv3 ? 'flameWhip' : 'whip');
+      soundManager.playSound(p.skinNum === 6 && isLv3 ? 'flameWhip' : 'whip');
       const whipRange = isLv3 ? 74 : 54;
       const whipDmg = scaleDamage(state, isLv3 ? 400 : isLv2 ? 275 : 200);
       const wx = dir > 0 ? p.x + 8 : p.x - 8 - whipRange;
@@ -2207,8 +2207,9 @@ export function applyPickupToHero(
       break;
     }
     case 'atom': {
-      // Atom.as: destroys all on-screen enemies
-      soundManager.playSound('bomb');
+      // Atom.as / Character.as:1612-1615: destroys all on-screen enemies; plays rosary on Castlevania mapSkin (15), else powerup
+      const effectiveMapSkin = state.settingsSnapshot?.disableSkins ? 0 : (state.settingsSnapshot?.mapSkin ?? 0);
+      soundManager.playSound(effectiveMapSkin === 15 ? 'rosary' : 'powerup');
       for (const en of [...state.enemies]) {
         if (en.state === 'dead' || en.state === 'squished') continue;
         if (

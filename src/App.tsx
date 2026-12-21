@@ -72,6 +72,7 @@ export default function App() {
     score: number;
     coins: number;
     lives: number;
+    player?: Partial<import('./types').HeroEntity>;
   } | null>(null);
 
   const [assetsStatus, setAssetsStatus] = useState<AssetLoadStatus>(assets.getStatus());
@@ -873,10 +874,19 @@ export default function App() {
             setRoute('time_up');
           }}
           onGameOver={() => setRoute('game_over')}
-          onWarpLevel={(destLevelId) => {
+          onWarpLevel={(destLevelId, carry) => {
             if (levelMap.has(destLevelId)) {
               soundManager.playSound('pipe');
               setFallenChars([]);
+              if (carry) {
+                setHud((prev) => ({
+                  ...prev,
+                  score: carry.score,
+                  coins: carry.coins,
+                  lives: carry.lives,
+                }));
+                setInitialCarry(carry);
+              }
               setSelectedLevelId(destLevelId);
               setResetToken(0);
             }

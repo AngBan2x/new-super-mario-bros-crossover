@@ -21,4 +21,5 @@ __pycache__/
 *.pyc
 .playwright-cli/
 .tmp_shots/
-
+verify_tmp/
+Super Mario Bros Crossover Trilogy/

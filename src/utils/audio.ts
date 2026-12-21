@@ -336,6 +336,7 @@ export type SoundCue =
   | 'samusWaveBeam'
   | 'samusIce'
   | 'samusMissile'
+  | 'samusJump'
   | 'samusStep'
   | 'samusLand'
   | 'samusMorphBall'
@@ -482,6 +483,7 @@ export const EXTRACTED_BUFFER_MAP: Partial<Record<SoundCue, string>> = {
   samusWaveBeam: 'SamusWaveBeamSnd',
   samusIce: 'SamusIceBeamSnd',
   samusMissile: 'SamusShootMissileSnd',
+  samusJump: 'SamusJumpSnd',
   samusStep: 'SamusStepSnd',
   samusLand: 'SamusLandSnd',
   samusMorphBall: 'SamusMorphBallSnd',
@@ -614,6 +616,7 @@ const EXTRACTED_SOUND_LEVEL_OFFSET: Partial<Record<SoundCue, number>> = {
   samusWaveBeam: 3,
   samusIce: 0,
   samusMissile: 0,
+  samusJump: 0,
   samusStep: -5,
   samusLand: -5,
   samusMorphBall: 16,

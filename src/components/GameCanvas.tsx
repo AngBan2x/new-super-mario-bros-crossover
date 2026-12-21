@@ -74,7 +74,7 @@ interface GameCanvasProps {
   gamepadMappings: GamepadMappings;
   selectedGamepadIndex: number;
   resetToken: number;
-  initialCarry?: { score: number; coins: number; lives: number } | null;
+  initialCarry?: { score: number; coins: number; lives: number; player?: Partial<HeroEntity> } | null;
   isPlaytestingEditor?: boolean;
   suspendKeyboardCapture?: boolean;
   virtualButtonsRef?: React.MutableRefObject<Partial<InputSnapshot>>;
@@ -90,7 +90,15 @@ interface GameCanvasProps {
   ) => void;
   onTimeUp: () => void;
   onGameOver: (score: number) => void;
-  onWarpLevel?: (destLevelId: string) => void;
+  onWarpLevel?: (
+    destLevelId: string,
+    carry?: {
+      score: number;
+      coins: number;
+      lives: number;
+      player?: Partial<HeroEntity>;
+    }
+  ) => void;
   onStatDelta?: (delta: StatDelta) => void;
   onSurvivalHeroFallen?: (charId: CharacterId, score: number, coins: number) => void;
 }
@@ -315,11 +323,13 @@ export default function GameCanvas({
     }
   }, [route]);
 
-  // Preload active interface palette & bitmap when interfaceSkin / mapSkin changes
+  // Preload active interface & enemy palettes/sheets when skins change
   useEffect(() => {
     const effIface = settings.interfaceSkin < 0 ? settings.mapSkin : settings.interfaceSkin;
+    const effEnemy = settings.enemySkin < 0 ? settings.mapSkin : settings.enemySkin;
     assets.preloadInterfaceSkin(effIface);
-  }, [settings.interfaceSkin, settings.mapSkin]);
+    assets.preloadEnemySkin(effEnemy);
+  }, [settings.interfaceSkin, settings.enemySkin, settings.mapSkin]);
 
   // Global keyboard listener for both AS3 menus and active gameplay
   useEffect(() => {
@@ -464,7 +474,7 @@ export default function GameCanvas({
               rapidLevel: prevState.player.rapidLevel,
               maxAmmo: prevState.player.maxAmmo,
             }
-          : undefined,
+          : initialCarry?.player,
       isPlaytestingEditor,
     });
 
@@ -745,7 +755,33 @@ export default function GameCanvas({
                   if (!level) return;
                   flushStats(st);
                   if (destAreaId.includes('-') && callbacksRef.current.onWarpLevel) {
-                    callbacksRef.current.onWarpLevel(destAreaId);
+                    callbacksRef.current.onWarpLevel(destAreaId, {
+                      score: st.score,
+                      coins: st.coins,
+                      lives: st.lives,
+                      player: {
+                        powerTier: st.player.powerTier,
+                        subWeapon: st.player.subWeapon,
+                        unlockedWeapons: st.player.unlockedWeapons,
+                        weaponEnergy: st.player.weaponEnergy,
+                        upgrades: st.player.upgrades,
+                        upgradeTier: st.player.upgradeTier,
+                        availableUpgrades: st.player.availableUpgrades,
+                        viewedUpgrades: st.player.viewedUpgrades,
+                        storedUpgrades: st.player.storedUpgrades,
+                        storedViewedUpgrades: st.player.storedViewedUpgrades,
+                        storedUpgradeTier: st.player.storedUpgradeTier,
+                        sophiaViewedUpgrades: st.player.sophiaViewedUpgrades,
+                        doubleShotLevel: st.player.doubleShotLevel,
+                        rapidLevel: st.player.rapidLevel,
+                        ammo: st.player.ammo,
+                        maxAmmo: st.player.maxAmmo,
+                        hoverFuel: st.player.hoverFuel,
+                        sophiaMissileAmmo: st.player.sophiaMissileAmmo,
+                        sophiaHomingMissileAmmo: st.player.sophiaHomingMissileAmmo,
+                        hp: st.player.hp,
+                      },
+                    });
                     return;
                   }
                   const nextState = buildGameStateFromParsedLevel({

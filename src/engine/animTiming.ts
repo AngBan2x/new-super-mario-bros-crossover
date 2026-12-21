@@ -27,14 +27,32 @@ export function animFrameIndex(elapsedSec: number, delayMs: number, frameCount: 
 }
 
 /**
- * ItemBlock / Brick / Coin / Waves / Scenery / Pickups synced with `AnimationTimers.as`.
+ * AS3 `CustomMovieClip.animStartFrameDelay`: rests on frame 0 for `startDelay + 1` steps
+ * before cycling through frames `1..(activeCount - 1)` at `delayMs`.
  */
-export function getItemBlockAnimIndex(elapsedSec: number, frameCount = 4): number {
-  return animFrameIndex(elapsedSec, ANIM_DEL_SLOWEST_MS, Math.max(1, frameCount));
+export function getDelayedLoopFrameIndex(
+  elapsedSec: number,
+  activeCount: number,
+  startDelay: number,
+  delayMs = ANIM_DEL_SLOWEST_MS
+): number {
+  const count = Math.max(1, activeCount);
+  if (count <= 1 || delayMs <= 0) return 0;
+  const delay = Math.max(0, startDelay);
+  const totalSteps = delay + count;
+  const step = Math.floor((Math.max(0, elapsedSec) * 1000 + 1e-6) / delayMs) % totalSteps;
+  return step <= delay ? 0 : step - delay;
 }
 
-export function getBrickAnimIndex(elapsedSec: number, frameCount = 4): number {
-  return animFrameIndex(elapsedSec, ANIM_DEL_SLOWEST_MS, Math.max(1, frameCount));
+/**
+ * ItemBlock / Brick / Coin / Waves / Scenery / Pickups synced with `AnimationTimers.as`.
+ */
+export function getItemBlockAnimIndex(elapsedSec: number, frameCount = 4, startDelay = 0): number {
+  return getDelayedLoopFrameIndex(elapsedSec, frameCount, startDelay, ANIM_DEL_SLOWEST_MS);
+}
+
+export function getBrickAnimIndex(elapsedSec: number, frameCount = 4, startDelay = 0): number {
+  return getDelayedLoopFrameIndex(elapsedSec, frameCount, startDelay, ANIM_DEL_SLOWEST_MS);
 }
 
 export function getBushAnimIndex(elapsedSec: number): number {
@@ -45,9 +63,9 @@ export function getWaveAnimIndex(elapsedSec: number, frameCount = 8): number {
   return animFrameIndex(elapsedSec, ANIM_DEL_SLOWEST_MS, Math.max(1, frameCount));
 }
 
-export function getCoinAnimIndex(elapsedSec: number): number {
-  // Coin.as:39 ANIM_SLOWEST_TMR (130ms)
-  return animFrameIndex(elapsedSec, ANIM_DEL_SLOWEST_MS, 4);
+export function getCoinAnimIndex(elapsedSec: number, frameCount = 4, startDelay = 0): number {
+  // Coin.as:39 ANIM_SLOWEST_TMR (130ms) + palette animStartFrameDelay
+  return getDelayedLoopFrameIndex(elapsedSec, frameCount, startDelay, ANIM_DEL_SLOWEST_MS);
 }
 
 export function getStarAnimIndex(elapsedSec: number): number {

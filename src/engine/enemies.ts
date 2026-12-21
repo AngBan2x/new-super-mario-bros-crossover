@@ -203,13 +203,13 @@ export function damageEnemy(
 
   const getHitCue = () => {
     if (source === 'sophia') return 'sophiaHitEnemy' as const;
-    switch (state.player.type) {
+    switch (state.player?.type) {
       case 'link':
         return 'linkHitEnemy' as const;
       case 'samus':
         return 'samusHitEnemy' as const;
       case 'simon':
-        return 'simonHitEnemy' as const;
+        return state.player?.skinNum === 6 ? ('simonHitEnemyC2' as const) : ('simonHitEnemy' as const);
       case 'ryu':
         return 'ryuDamageEnemy' as const;
       case 'bill':
@@ -231,7 +231,7 @@ export function damageEnemy(
       enemy.angry = true;
       enemy.hp = 400;
       const speed = 65 * 1.66 * getEnemySpeedFactor(state);
-      enemy.facing = state.player.x < enemy.x ? -1 : 1;
+      enemy.facing = (state.player?.x ?? sourceX) < enemy.x ? -1 : 1;
       enemy.vx = enemy.facing * speed;
       soundManager.playSound(getHitCue());
       return;
@@ -244,7 +244,12 @@ export function damageEnemy(
 
   enemy.hp -= dmg;
   enemy.hitFlashTimer = 0.14;
-  soundManager.playSound(getHitCue());
+  // Simon.as:726-734: CV2 skin (skinNum === 6) plays SFX_SIMON_KILL_ENEMY_C2 instead of HIT_ENEMY_C2 on lethal hits;
+  // other Simon skins play SFX_SIMON_HIT_ENEMY and let Enemy.die() play kick.
+  const simonC2Lethal = state.player?.type === 'simon' && state.player?.skinNum === 6 && enemy.hp <= 0;
+  if (!simonC2Lethal) {
+    soundManager.playSound(getHitCue());
+  }
 
   if (enemy.hp <= 0) {
     enemy.state = 'dead';
@@ -275,20 +280,20 @@ export function damageEnemy(
     const killCue =
       enemy.kind === 'bowser' || enemy.kind === 'bowser_fake'
         ? ('bowserFall' as const)
-        : state.player.type === 'link'
+        : state.player?.type === 'link'
           ? ('linkKillEnemy' as const)
-          : state.player.type === 'simon'
-            ? ('simonKillEnemy' as const)
-            : state.player.type === 'ryu'
+          : state.player?.type === 'simon' && state.player?.skinNum === 6
+            ? ('simonKillEnemyC2' as const)
+            : state.player?.type === 'ryu'
               ? ('ryuKillEnemy' as const)
-              : state.player.type === 'bill'
+              : state.player?.type === 'bill'
                 ? ('billEnemyExplode' as const)
                 : ('kick' as const);
     soundManager.playSound(killCue);
     if (!suppressScore) {
       spawnScoreEffect(state, enemy.x, enemy.y - enemy.height, enemy.scoreValue);
     }
-    if (state.player.type === 'sophia') {
+    if (state.player?.type === 'sophia') {
       if (pendingSophiaDrop && state.mode !== 'title') {
         state.pickups.push(pendingSophiaDrop);
         soundManager.playSound('powerupAppear');
@@ -1045,7 +1050,7 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number, speedMult:
 
     en.piranhaState = pState;
     en.piranhaOffset = offset;
-    en.y = upsideDown ? en.baseY + offset : en.baseY + (PIR_HEIGHT - offset);
+    en.y = upsideDown ? en.baseY - (PIR_HEIGHT - offset) : en.baseY + (PIR_HEIGHT - offset);
     return;
   }
 

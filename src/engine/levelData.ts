@@ -288,7 +288,8 @@ export function createBlankCustomLevelXml(levelId = 'C-1', width = 60, height = 
 export function shouldSpawnWithModifiers(
   mods: TokenModifiers,
   difficulty: Difficulty,
-  charId: CharacterId
+  charId: CharacterId,
+  charSkin = 0
 ): boolean {
   if (mods.HideOnDifficulties && mods.HideOnDifficulties.includes(difficulty)) {
     return false;
@@ -296,8 +297,22 @@ export function shouldSpawnWithModifiers(
 
   const isWide = charId === 'sophia';
   const isBadSwimmer = charId === 'sophia' || charId === 'bill';
-  const usesHorz = charId === 'mario' || charId === 'luigi' || charId === 'megaman' || charId === 'samus' || charId === 'bill' || charId === 'ryu' || charId === 'sophia';
-  const usesVert = charId === 'bill' || charId === 'samus' || charId === 'sophia' || charId === 'bass';
+  const isQuickMan = charId === 'bass' && (charSkin === 7 || charSkin === 8);
+  const usesHorz =
+    charId === 'link' ||
+    charId === 'ryu' ||
+    charId === 'bill' ||
+    charId === 'sophia' ||
+    charId === 'samus' ||
+    charId === 'simon' ||
+    charId === 'megaman' ||
+    isQuickMan;
+  const usesVert =
+    charId === 'link' ||
+    charId === 'ryu' ||
+    charId === 'bill' ||
+    charId === 'sophia' ||
+    isQuickMan;
 
   if (mods.WideCharacter === 'Hide' && isWide) return false;
   if (mods.WideCharacter === 'Show' && !isWide) return false;

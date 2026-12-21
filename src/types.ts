@@ -288,6 +288,8 @@ export interface TileData {
 export interface PipeWarp {
   col: number;
   row: number;
+  x?: number;
+  y?: number;
   dir: 'down' | 'right' | 'up';
   dest: string; // e.g. 'b', 'a', 'c', '4-1', etc.
   number: number;
@@ -298,6 +300,8 @@ export interface PipeWarp {
 export interface TeleporterZone {
   col: number;
   row: number;
+  x?: number;
+  y?: number;
   kind: 'start' | 'startOne' | 'end' | 'checkpoint' | 'pitStart' | 'pitEnd';
   number: number;
   hit?: boolean;
@@ -585,7 +589,8 @@ export interface HeroEntity {
   jumpSlashActive?: boolean;
   ryuWallJumpNoBrick?: boolean;
   stompedEnemyThisCycle?: boolean;
-  /** Coyote / Buffer / Combo */
+  /** Coyote / Buffer / Combo / Samus step SFX */
+  samusStepTimer?: number;
   coyoteTimer: number;
   jumpBufferTimer: number;
   stompCombo: number;
@@ -952,6 +957,7 @@ export interface GameState {
   scenery: SceneryItem[];
   pipeWarps: PipeWarp[];
   teleporters: TeleporterZone[];
+  pitTransferDest?: string;
   spawners: SpawnerZone[];
   platforms: MovingPlatform[];
   springs: SpringEntity[];

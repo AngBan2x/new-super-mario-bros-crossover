@@ -2461,7 +2461,7 @@ export function updatePlayerPhysics(
               p.facing = (-p.wallSide) as 1 | -1;
             }
             p.jumpReleased = false;
-            soundManager.playSound('jump');
+            soundManager.playSound('ryuJump');
           }
         }
       } else if (p.onGround || p.onPlatform || p.coyoteTimer > 0 || p.jumpsRemaining > 0) {
@@ -2538,13 +2538,15 @@ export function updatePlayerPhysics(
         const isPitHero = p.type === 'samus' && (p.skinNum === 6 || p.skinNum === 11);
         const jumpCue = isPitHero
           ? 'pitJump'
-          : p.type === 'link'
-            ? 'linkJump'
-            : p.type === 'ryu'
-              ? 'ryuJump'
-              : p.powerTier > 0
-                ? 'bigJump'
-                : 'jump';
+          : p.type === 'samus'
+            ? 'samusJump'
+            : p.type === 'link'
+              ? 'linkJump'
+              : p.type === 'ryu'
+                ? 'ryuJump'
+                : p.powerTier > 0
+                  ? 'bigJump'
+                  : 'jump';
         soundManager.playSound(jumpCue);
       }
     }
@@ -3541,8 +3543,20 @@ export function updatePlayerPhysics(
       const delaySec = getCharacterWalkDelayMs(p.type, p.skinNum, Math.abs(p.vx), p.onGround, p.inWater) / 1000;
       p.animTimer += dt / delaySec;
       p.walkFrame = Math.floor(p.animTimer) % 12;
+      if (p.type === 'samus' && !p.morphBall && p.skinNum !== 6 && p.skinNum !== 11 && !p.pipeState && !p.goalState && !p.dead) {
+        p.samusStepTimer = (p.samusStepTimer ?? 0.15) - dt;
+        if (p.samusStepTimer <= 0) {
+          soundManager.playSound('samusStep');
+          p.samusStepTimer += 0.15;
+        }
+      } else if (p.type === 'samus') {
+        p.samusStepTimer = 0.15;
+      }
     } else {
       p.walkFrame = 0;
+      if (p.type === 'samus') {
+        p.samusStepTimer = 0.15;
+      }
     }
   }
 
@@ -3561,10 +3575,13 @@ export function updatePlayerPhysics(
       ? state.teleporters.find((tp) => tp.kind === 'pitEnd' && tp.number === pit.number)
       : undefined;
     if (pitEnd) {
-      p.x = pitEnd.col * TILE_SIZE + TILE_SIZE / 2;
-      p.y = (pitEnd.row + 1) * TILE_SIZE;
+      p.x = pitEnd.x ?? (pitEnd.col * TILE_SIZE + TILE_SIZE / 2);
+      p.y = pitEnd.y ?? (pitEnd.row + 1) * TILE_SIZE;
       p.vy = 0;
       soundManager.playSound('pipe');
+    } else if (state.pitTransferDest) {
+      callbacks.onChangeArea(state.pitTransferDest, -1);
+      return;
     } else if (state.activeCheats?.bouncyPits && !p.climbingVine) {
       p.y = state.worldHeight;
       p.vy = -(meta.bouncyPitPower ?? 1000);
@@ -3584,10 +3601,13 @@ export function updatePlayerPhysics(
     (getSophiaGeometry(p).orientation === 'floor' && !p.sophiaWallTransitionActive);
   for (const warp of state.pipeWarps) {
     if (warp.isExitOnly) continue;
-    const wx = warp.col * TILE_SIZE;
-    const wy = warp.row * TILE_SIZE;
+    const targetX = warp.x ?? warp.col * TILE_SIZE + TILE_SIZE;
+    const targetTopY = warp.y !== undefined ? warp.y - TILE_SIZE : warp.row * TILE_SIZE;
+    const wx = warp.x !== undefined ? warp.x - TILE_SIZE / 2 : warp.col * TILE_SIZE;
+    const wyBot = warp.y ?? (warp.row + 1) * TILE_SIZE;
     if (warp.dir === 'down' && input.down && p.onGround && sophiaCanEnterPipe) {
-      if (Math.abs(p.x - (wx + TILE_SIZE)) < 22 && Math.abs(p.y - wy) < 10) {
+      if (Math.abs(p.x - targetX) < 22 && Math.abs(p.y - targetTopY) < 10) {
+        p.x = targetX;
         if (p.type === 'sophia') {
           p.sophiaHoverExitTimer = 0;
           p.sophiaHoverTransitionTimer = 0;
@@ -3605,7 +3625,7 @@ export function updatePlayerPhysics(
         return;
       }
     } else if (warp.dir === 'right' && input.right && p.onGround && sophiaCanEnterPipe) {
-      if (Math.abs(p.x + p.width / 2 - wx) < 16 && Math.abs(p.y - (wy + TILE_SIZE)) < 18) {
+      if (Math.abs(p.x + p.width / 2 - wx) < 16 && Math.abs(p.y - wyBot) < 18) {
         p.pipeState = {
           phase: 'enter',
           dir: 'right',

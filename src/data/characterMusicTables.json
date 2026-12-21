@@ -12734,9 +12734,10 @@
       "9": {
         "console": 0,
         "games": [
-          "GameSuperMarioBros",
-          "GameSuperMarioBrosSnes",
-          "GameSuperMarioLand2"
+          "GameSuperMarioBrosAtari",
+          "GameSuperMarioBrosAtari",
+          "GameSuperMarioBrosAtari",
+          "GameSuperMarioBros"
         ]
       },
       "10": {
@@ -12888,9 +12889,10 @@
       "11": {
         "console": 0,
         "games": [
-          "GameSuperMarioBros",
-          "GameSuperMarioBrosSnes",
-          "GameSuperMarioLand2"
+          "GameSuperMarioBrosAtari",
+          "GameSuperMarioBrosAtari",
+          "GameSuperMarioBrosAtari",
+          "GameSuperMarioBros"
         ]
       },
       "12": {
@@ -12905,16 +12907,18 @@
       "13": {
         "console": 0,
         "games": [
-          "GameSuperMarioBros2",
-          "GameSuperMarioBros2Snes",
-          "GameSuperMarioLand2"
+          "GameSuperMarioBrosSpecial",
+          "GameSuperMarioBrosSnes",
+          "GameSuperMarioLand",
+          "GameSuperMarioBrosSpecial"
         ]
       },
       "14": {
-        "console": 0,
+        "console": 2,
         "games": [
-          "GameSuperMarioBros2",
-          "GameSuperMarioBros2Snes",
+          "GameSuperMarioBrosLostLevels",
+          "GameSuperMarioBrosSnes",
+          "GameSuperMarioLand2",
           "GameSuperMarioLand2"
         ]
       },
