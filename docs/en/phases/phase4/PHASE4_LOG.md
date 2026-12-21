@@ -98,3 +98,8 @@ Format: symptom, diagnosis, cause, fix, verification, files. Numbered L1, L2, ..
 
 ## L16. Abrupt camera after the axe with the wall on (2026-12-21)
 - With the wall (`screenScrollsLeft` false) `scrollScreen` forces `rightScrollPos = 240` also after the axe, so the camera jumped at once (Mario was around x=450 on screen). User decision: after the axe the same right-edge following as without the wall is used; 240 only applies outside that sequence. The final target of the exit camera with the wall is still Mario at x=240. Test in `tests/camera.ts`.
+
+## L17. 4G.1 Star and star power (2026-12-21)
+- **`star` pickup** (`core/pickups.ts`, `Star.as`): leaves the block like the others, walks at 120 px/s, bounces with vy -500 every time it lands, gravity 1400 with no fall cap, turns at walls and stops at ceilings; 28x31 box (`StarMc`). 4-frame animation at FAST pace (the fifth loops back to the first). It does not hop when the block below is hit. Gives 1000 points.
+- **Star power on Mario** (`Character.activateStarPwr`): 9.5 s of fast palette flashing, 1.2 s of slow flashing and 1.3 s more until it ends (12 s in total); while it lasts `hit()` does no damage (enemies, projectiles, fire bars), touching an enemy kills it with `scoreStar` and a `StarBurst` from any side, and dying ends it. The flash uses palette row 3 of the character sheet (`MARIO_STAR_ITEM`); checked in a screenshot.
+- **Pending in 4G:** star sound/music (sounds phase), the upgrade icon in the HUD (`updateUpgIcons`), infinite fire balls under star power (`starPwr` in `Character`, not checked with the fire player), and the remaining pickups.

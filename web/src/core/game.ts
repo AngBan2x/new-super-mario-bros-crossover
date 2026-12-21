@@ -7,7 +7,7 @@ import { World } from './world.ts';
 import { GameState, INITIAL_LIVES } from './gameState.ts';
 import { Mario, type Input } from '../entities/mario.ts';
 import { processHeadHits } from './blocks.ts';
-import { Pickup, pickupKindFor, PICKUP_W, PICKUP_H } from './pickups.ts';
+import { Pickup, pickupKindFor } from './pickups.ts';
 import { touchTeleporters } from './teleporters.ts';
 import { ScorePop, Fireball, MAX_FIREBALLS } from './actors.ts';
 import { Enemy, stepContacts, type Box, type StompState } from './enemies.ts';
@@ -212,7 +212,7 @@ export class Game {
     if (m.phase !== 'normal') return;
     for (const a of this.world.actors) {
       if (!(a instanceof Pickup) || a.removed || a.inBox) continue;
-      if (Math.abs(a.x - m.x) < (PICKUP_W + m.hitW) / 2 && a.y > m.y - m.hitH && a.y - PICKUP_H < m.y) {
+      if (Math.abs(a.x - m.x) < (a.w + m.hitW) / 2 && a.y > m.y - m.hitH && a.y - a.h < m.y) {
         a.collect(this.world);
         if (a.kind !== 'oneUp') m.collect(a.kind);
       }

@@ -92,10 +92,13 @@ export function recolorMario(img: { data: Uint8ClampedArray | Uint8Array; width:
   return true;
 }
 
+/** Character palette sheet items of the flashes: power-up (IND_PALETTE_POWER_UP) and star (IND_PALETTE_STAR). */
+export const MARIO_FLASH_ITEM = 2, MARIO_STAR_ITEM = 3;
+
 /** Flash palette rows of the power-up (item 2 of the character sheet, columns 1..n; Character.flash cycles them). */
-export function marioFlashRows(pal: PaletteSheet, skin: number): number[][] {
+export function marioFlashRows(pal: PaletteSheet, skin: number, item = MARIO_FLASH_ITEM): number[][] {
   const rows: number[][] = [];
-  for (let col = 1; col < pal.numCols; col++) { const r = pal.box(2, skin, col, 0); if (!r) break; rows.push(r); }
+  for (let col = 1; col < pal.numCols; col++) { const r = pal.box(item, skin, col, 0); if (!r) break; rows.push(r); }
   return rows;
 }
 
@@ -105,8 +108,8 @@ export function marioFlashRows(pal: PaletteSheet, skin: number): number[][] {
  * A flash row whose colour 1 is magenta (COLOR_STANDARD_PALETTE) means "plain colours" (resetColor).
  */
 export function recolorMarioFlash(img: { data: Uint8ClampedArray | Uint8Array; width: number; height: number },
-  pal: PaletteSheet, skin: number, step: number): boolean {
-  const flash = marioFlashRows(pal, skin)[step];
+  pal: PaletteSheet, skin: number, step: number, item = MARIO_FLASH_ITEM): boolean {
+  const flash = marioFlashRows(pal, skin, item)[step];
   const base = pal.box(MARIO_ITEM, skin, 0, 0), normal = pal.box(MARIO_ITEM, skin, MARIO_PAL_COL.normal, 0);
   if (!flash || !base || !normal) return false;
   const pass = (a: number[], b: number[]) => {

@@ -49,7 +49,11 @@ const GROW_DROP_MAX = 32;
 
 /** Freeze while big Mario powers up to fire (Character.FREEZE_GAME_TMR_DEL) and palette flash period (ANIM_FAST_TMR approx). */
 export const POWER_UP_FREEZE = 1;
-export const POWER_FLASH_TIME = timerPeriod(DEL.FAST) / 1000; // Character.flashAnimTmr = ANIM_FAST_TMR
+export const POWER_FLASH_TIME = timerPeriod(DEL.FAST) / 1000;
+/** Character.STAR_PWR_TMR_1/2/3_DUR (9500 / 1200 / 1300 ms): fast flash, then slow flash while the music ends, then the power ends. */
+export const STAR_FAST_TIME = 9.5;
+export const STAR_TOTAL_TIME = 9.5 + 1.2 + 1.3;
+export const STAR_SLOW_FLASH_TIME = timerPeriod(DEL.SLOW) / 1000; // STAR_PWR_SLOW_FLASH_ANIM_TMR // Character.flashAnimTmr = ANIM_FAST_TMR
 export const GROW_FRAME_TIME = 0.05;  // ANIM_MIN_FAST_TMR (50 ms) por frame de growStart..growEnd
 export const HURT_FRAME_TIME = 0.075; // ANIM_MODERATE_TMR (75 ms) por frame de takeDamageStart..End
 export type Power = 'small' | 'big';
@@ -91,6 +95,11 @@ export class Mario {
   phase: Phase = 'normal';
   phaseTime = 0;
   invuln = 0;
+  /** Seconds since the star was taken (-1 = no star power) and Character.flash tick counter of its palette cycle. */
+  starT = -1;
+  starTick = 0;
+  private starAcc = 0;
+  get star(): boolean { return this.starT >= 0; }
   crouching = false;
   skidding = false;
   hitboxes = { ...DEFAULT_HITBOXES };
@@ -140,7 +149,11 @@ export class Mario {
   /** true mientras una transicion congela el resto del mundo (como freezeGame() del original) */
   get freezesWorld(): boolean { return this.phase === 'growing' || this.phase === 'shrinking' || this.phase === 'powering'; }
   /** Tick of the power-up palette flash (Character.flash), or -1 when not powering up. */
-  get flashStep(): number { return this.phase === 'powering' ? Math.floor(this.phaseTime / POWER_FLASH_TIME) : -1; }
+  get flashStep(): number { return this.phase === 'powering' ? Math.floor(this.phaseTime / POWER_FLASH_TIME) : this.star ? this.starTick : -1; }
+  /** Which palette the flash cycles: item 2 (power-up) or item 3 (star) of the character palette sheet. */
+  get flashPalette(): 'power' | 'star' { return this.phase === 'powering' ? 'power' : 'star'; }
+  /** Character.activateStarPwr (restarts the timers if already active). */
+  activateStar(): void { this.starT = 0; this.starTick = 0; this.starAcc = 0; }
   get alive(): boolean { return this.phase !== 'dying'; }
   /** How Mario treats bricks: small bounces them, big breaks them (MarioBase brickState). */
   get brickState(): BrickState { return this.phase === 'dying' ? 'none' : this.power === 'big' ? 'breaker' : 'bouncer'; }
@@ -159,8 +172,9 @@ export class Mario {
   }
 
   /** Hongo o flor de fuego recogidos (3D): el hongo agranda; la flor agranda y da el poder de fuego. */
-  collect(kind: 'mushroom' | 'fireFlower'): void {
+  collect(kind: 'mushroom' | 'fireFlower' | 'star'): void {
     if (this.phase !== 'normal') return;
+    if (kind === 'star') { this.activateStar(); return; }
     // MarioBase.hitPickup: a flower picked up by small Mario only works as a mushroom.
     if (this.power === 'small') { this.fireAfterGrow = false; this.grow(); }
     else if (kind === 'fireFlower' && !this.fire) {
@@ -190,7 +204,7 @@ export class Mario {
 
   /** Recibe un golpe: grande -> chico (con animacion e invulnerabilidad); chico -> muere. */
   hit(): void {
-    if (this.phase !== 'normal' || this.invuln > 0) return;
+    if (this.phase !== 'normal' || this.invuln > 0 || this.star) return; // starPwr: damage does nothing
     if (this.power === 'big') { this.fire = false; this.phase = 'shrinking'; this.phaseTime = 0; this.crouching = false; }
     else this.die();
   }
@@ -198,6 +212,7 @@ export class Mario {
   /** Muerte: congelado 250 ms, salto de -500 px/s y caida sin colisiones. En un pozo no hay pausa ni salto. */
   die(pit = false): void {
     if (this.phase === 'dying') return;
+    this.starT = -1; // Character.die ends the star power
     this.phase = 'dying'; this.phaseTime = 0; this.pitDeath = pit; this.dieLaunched = false;
     this.vx = 0; this.crouching = false; this.jumpRise = false; this.frictionY = false;
     this.vy = 0;
@@ -205,7 +220,7 @@ export class Mario {
 
   /** Vuelve al estado inicial (reaparicion). */
   reset(x: number, y: number): void {
-    Object.assign(this, { x, y, vx: 0, vy: 0, power: 'small', fire: false, visible: true, fireAfterGrow: false, shootTime: 0, phase: 'normal', phaseTime: 0, pipeMode: null, pipeDone: false, invuln: 0, crouching: false,
+    Object.assign(this, { x, y, vx: 0, vy: 0, power: 'small', fire: false, visible: true, fireAfterGrow: false, shootTime: 0, phase: 'normal', phaseTime: 0, pipeMode: null, pipeDone: false, invuln: 0, starT: -1, starTick: 0, starAcc: 0, crouching: false,
       skidding: false, needsRespawn: false, onGround: false });
     this.jumpRise = false; this.frictionY = false; this.releasedJump = true; this.jumpHeld = false; this.vxMax = MAX_WALK;
   }
@@ -250,6 +265,12 @@ export class Mario {
   }
 
   step(dt: number, inp: Input): void {
+    if (this.starT >= 0) {
+      this.starT += dt; this.starAcc += dt;
+      const period = this.starT < STAR_FAST_TIME ? POWER_FLASH_TIME : STAR_SLOW_FLASH_TIME;
+      while (this.starAcc >= period) { this.starAcc -= period; this.starTick++; }
+      if (this.starT >= STAR_TOTAL_TIME) { this.starT = -1; this.starTick = 0; }
+    }
     this.headHits.length = 0;
     if (this.stepPhase(dt)) return;
     if (this.invuln > 0) this.invuln = Math.max(0, this.invuln - dt);

@@ -21,7 +21,7 @@ import { LevelView } from '../graphics/levelView.ts';
 import { themeShift } from '../graphics/themes.ts';
 import { PaletteSheet, frameDelay } from '../core/paletteSheet.ts';
 import { decodePng, type RawImage } from '../core/png.ts';
-import { recolorSheet, recolorEnemySheet, recolorMario, recolorMarioFlash, marioFlashRows, MARIO_PAL_COL } from '../graphics/recolor.ts';
+import { recolorSheet, recolorEnemySheet, recolorMario, recolorMarioFlash, marioFlashRows, MARIO_PAL_COL, MARIO_STAR_ITEM, MARIO_FLASH_ITEM } from '../graphics/recolor.ts';
 import { gameOfSkin, themeFor, themeGroupsOfSkin, NUM_SKINS, type ThemeGroup } from '../core/themes.ts';
 
 export const VIEW_W = 512, VIEW_H = 480;
@@ -201,8 +201,9 @@ export class PlayScene extends Phaser.Scene {
     const step = this.mario.flashStep;
     const pal = this.characterPalette();
     if (step >= 0 && pal) {
-      const n = marioFlashRows(pal, this.skin).length;
-      if (n > 0) return `f${step % n}`;
+      const star = this.mario.flashPalette === 'star';
+      const n = marioFlashRows(pal, this.skin, star ? MARIO_STAR_ITEM : MARIO_FLASH_ITEM).length;
+      if (n > 0) return `${star ? 's' : 'f'}${step % n}`;
     }
     return this.mario.fire && step < 0 ? 'fire' : 'normal';
   }
@@ -220,7 +221,7 @@ export class PlayScene extends Phaser.Scene {
     let hit = this.marioFlashCache.get(cacheKey);
     if (!hit) {
       const img = new ImageData(new Uint8ClampedArray(raw.data), raw.width, raw.height);
-      const ok = key === 'fire' ? recolorMario(img, pal, this.skin, MARIO_PAL_COL.fire) : key === 'normal' ? recolorMario(img, pal, this.skin, MARIO_PAL_COL.normal) : recolorMarioFlash(img, pal, this.skin, Number(key.slice(1)));
+      const ok = key === 'fire' ? recolorMario(img, pal, this.skin, MARIO_PAL_COL.fire) : key === 'normal' ? recolorMario(img, pal, this.skin, MARIO_PAL_COL.normal) : recolorMarioFlash(img, pal, this.skin, Number(key.slice(1)), key[0] === 's' ? MARIO_STAR_ITEM : MARIO_FLASH_ITEM);
       if (!ok) return;
       const c = document.createElement('canvas'); c.width = raw.width; c.height = raw.height;
       c.getContext('2d')!.putImageData(img, 0, 0);

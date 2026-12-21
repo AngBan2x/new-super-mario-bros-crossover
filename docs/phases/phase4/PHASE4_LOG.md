@@ -98,3 +98,8 @@ Formato: sintoma, diagnostico, causa, solucion, verificacion, archivos. Se numer
 
 ## L16. Camara brusca tras el hacha con la pared activada (2026-12-21)
 - Con la pared (`screenScrollsLeft` falso) `scrollScreen` fuerza `rightScrollPos = 240` tambien tras el hacha, asi que la camara saltaba de golpe (Mario estaba hacia x=450 en pantalla). Decision del usuario: tras el hacha se usa el mismo seguimiento por el borde derecho que sin pared; el 240 solo aplica fuera de esa secuencia. El destino final de la camara de salida con pared sigue siendo Mario en x=240. Prueba en `tests/camera.ts`.
+
+## L17. 4G.1 Estrella y poder de estrella (2026-12-21)
+- **Pickup `star`** (`core/pickups.ts`, `Star.as`): sale del bloque como los demas, camina a 120 px/s, rebota con vy -500 cada vez que pisa el suelo, gravedad 1400 sin tope de caida, da la vuelta en paredes y se detiene en techos; caja 28x31 (`StarMc`). Animacion de 4 fotogramas al ritmo FAST (el quinto vuelve al primero). No salta cuando se golpea el bloque de debajo. Da 1000 puntos.
+- **Poder de estrella en Mario** (`Character.activateStarPwr`): 9,5 s de parpadeo rapido de paleta, 1,2 s de parpadeo lento y 1,3 s mas hasta terminar (12 s en total); mientras dura, `hit()` no hace dano (enemigos, proyectiles, barras de fuego), tocar un enemigo lo mata con `scoreStar` y `StarBurst` por cualquier lado, y morir lo termina. El parpadeo usa la fila de paleta 3 de la hoja de personajes (`MARIO_STAR_ITEM`); verificado en captura.
+- **Pendiente de 4G:** sonido/musica de la estrella (fase de sonidos), icono de mejora en la interfaz (`updateUpgIcons`), bolas de fuego infinitas con estrella (`starPwr` en `Character`, sin comprobar con el jugador de fuego), y el resto de pickups.

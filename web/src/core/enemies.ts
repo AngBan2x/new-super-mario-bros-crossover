@@ -226,6 +226,12 @@ export abstract class Enemy extends ActorBase {
     if (!this.live || !this.standsOn(block)) return;
     this.bumpedFromBelow(world, block);
   }
+  /** Enemy.hitCharacter with starPwr: score, star burst and death, whatever the side. */
+  hitByStar(world: World): void {
+    awardScore(world, this.scoreStar, this.x, this.y - this.h - SCORE_POP_OFFSET_Y);
+    world.add(new StarBurst(this.x, this.y)); // TYPE_STAR is placed like TYPE_SHELL_KICK
+    this.die(world);
+  }
   protected standsOn(block: LevelEntity): boolean {
     return Math.abs(this.y - block.y) < 1 && Math.abs(this.x - (block.x + TILE / 2)) < TILE / 2 + this.halfW;
   }
@@ -311,6 +317,8 @@ export class Goomba extends Enemy {
 export interface MarioBody {
   x: number; y: number; hitW: number; hitH: number; onGround: boolean;
   hit(): void; bounce(enemyTop: number): void;
+  /** Character.starPwr. */
+  star?: boolean;
 }
 
 /** Mario against one enemy (HitTester + Character.hitEnemy): stomp and bounce, or damage. `last` = Mario's box at the start of the step. */
@@ -318,6 +326,7 @@ export function marioVsEnemy(world: World, m: MarioBody, last: Box, e: Enemy, st
   if (!e.live || !e.active || e.untouchable) return;
   const mb: Box = { top: m.y - m.hitH, bot: m.y, lft: m.x - m.hitW / 2, rht: m.x + m.hitW / 2 };
   if (!overlaps(mb, e.box)) { if (e.extraBoxes.some((b) => overlaps(mb, b))) m.hit(); return; }
+  if (m.star) { e.hitByStar(world); return; }
   const L = e.last;
   let stomp: boolean;
   if (last.bot <= L.top) stomp = true; // was above: stomp wherever he is horizontally
