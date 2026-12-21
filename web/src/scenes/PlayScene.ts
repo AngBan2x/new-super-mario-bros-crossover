@@ -532,7 +532,7 @@ export class PlayScene extends Phaser.Scene {
     if (!after) this.bossCam.reset();
     const scrollsLeft = !this.settings.leftWall;
     const prev = this.cameraX;
-    let cam = this.bossCam.step(prev, delta / 1000, { marioX: m.x, marioHalfW: m.hitW / 2, bowserOnScreen: arena, axeLimit: axe ? axe.x + TILE / 2 + 16 + 8 - VIEW_W : null, keepOnRight: after, atExit: this.play.stage === 'exit' || this.play.stage === 'thanks', scrollsLeft, mapW });
+    let cam = this.bossCam.step(prev, delta / 1000, { marioX: m.x, marioHalfW: m.hitW / 2, bowserOnScreen: arena, axeLimit: axe ? axe.x + TILE / 2 + 16 + 8 - VIEW_W : null, keepOnRight: after, atExit: (this.play.stage === 'exit' || this.play.stage === 'thanks') && m.vx === 0, scrollsLeft, mapW }); // atExit = player.touchedExit && player.vx == 0: while he decelerates the camera only follows him
     // The port keeps the camera from jumping when the limit lies behind it (e.g. the axe is already past the view).
     this.cameraX = scrollsLeft ? cam : Math.max(prev, cam);
     if (after) this.play.exitCameraDone = this.bossCam.exitDone;
