@@ -97,3 +97,6 @@ Codigo en `core/bowser.ts` (fuente AS3: `Bowser.as`, `BowserFake.as`, `BowserFir
 - **`poorBowserFighter`:** los objetos con esa propiedad (bloques de hongo cerca de Bowser) son solo para Simon y Ryu; `parseLevel` los oculta para Mario (Level.as).
 - **Aproximaciones (ver PHASE4_LOG L9):** temporizadores de Bowser corren siempre (no solo con el activo); "en pantalla" = su sprite toca los 512 px visibles; frame del Bowser falso al morir; altura de caida `sy=400`.
 - Pruebas: `tests/bowser.ts`.
+
+
+Ver L11 de PHASE4_LOG.md: camara de arena (`core/camera.ts`), gravedad de Bowser y fix de crecer bajo techo.

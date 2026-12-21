@@ -97,3 +97,6 @@ Code in `core/bowser.ts` (AS3 sources: `Bowser.as`, `BowserFake.as`, `BowserFire
 - **`poorBowserFighter`:** objects with that property (mushroom blocks near Bowser) are only for Simon and Ryu; `parseLevel` hides them for Mario (Level.as).
 - **Approximations (see PHASE4_LOG L9):** Bowser's timers always run (not only while active); "on screen" = his sprite touches the 512 visible px; fake Bowser death frame; fall speed `sy=400`.
 - Tests: `tests/bowser.ts`.
+
+
+See L11 in PHASE4_LOG.md: arena camera (`core/camera.ts`), Bowser gravity and the grow-under-ceiling fix.

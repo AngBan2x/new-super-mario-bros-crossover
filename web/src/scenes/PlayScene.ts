@@ -1,4 +1,6 @@
 import { COIN_KEY_BY_SKIN, SKY_COLOR_BY_SKIN, blockSkyColor, clearExteriorSky, coinRects, skyRects } from '../graphics/skySheet.ts';
+import { BossCamera } from '../core/camera.ts';
+import { Bowser } from '../core/bowser.ts';
 import { backgroundLayers } from '../graphics/backgrounds.ts';
 import { BackgroundView, textureKey } from '../graphics/backgroundView.ts';
 import Phaser from 'phaser';
@@ -40,6 +42,7 @@ export class PlayScene extends Phaser.Scene {
   private settings = loadSettings();
   private start = { x: 0, y: 0 };
   private cameraX = 0;
+  private bossCam = new BossCamera();
   private bgView?: BackgroundView;
   private fgView?: BackgroundView;
   private bgSig = '';
@@ -521,7 +524,14 @@ export class PlayScene extends Phaser.Scene {
     this.view.syncBlocks(this.worldTime);
     this.actorsView.sync(this.world);
     // Como en el original, la camara solo avanza hacia la derecha.
-    this.cameraX = Math.max(this.cameraX, Math.min(m.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W));
+    const mapW = this.area.cols * TILE;
+    const bowser = this.world.actors.find((a): a is Bowser => a instanceof Bowser && !a.removed && !a.dying);
+    const axe = this.world.byKind('axe')[0] ?? this.play.axeGrabbedAt;
+    const arena = !!bowser && this.play.stage === 'play' && bowser.isOnScreen(this.cameraX);
+    const after = this.play.axeGrabbedAt !== null;
+    if (arena || after) {
+      this.cameraX = this.bossCam.step(this.cameraX, delta / 1000, { marioX: m.x, marioHalfW: m.hitW / 2, bowserOnScreen: arena, axeLimit: axe ? axe.x + TILE / 2 + 8 - VIEW_W : null, keepOnRight: after, mapW });
+    } else this.cameraX = Math.max(this.cameraX, Math.min(m.x - VIEW_W / 2, mapW - VIEW_W));
     this.cameras.main.scrollX = Math.round(Math.max(0, this.cameraX)); // entero: ver marioSprite (frames vecinos en el atlas)
     const b = this.debug && this.showBounds ? this.marioSprite.image?.getBounds() : undefined;
     if (b) {

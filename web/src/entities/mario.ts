@@ -44,6 +44,9 @@ export const DIE_GRAVITY = 1200;      // DIE_GRAVITY
 export const DIE_VY_MAX = 540;        // DIE_VY_MAX_PSV
 export const DIE_RESPAWN = 3.0;       // DIE_TMR_DEL_NORMAL / _PIT
 export const INVULN_TIME = 1.25;      // noDamageTmrDur
+/** Max px Mario is moved down when he grows with his head inside a ceiling (big hit height - small hit height + margin). */
+const GROW_DROP_MAX = 32;
+
 /** Freeze while big Mario powers up to fire (Character.FREEZE_GAME_TMR_DEL) and palette flash period (ANIM_FAST_TMR approx). */
 export const POWER_UP_FREEZE = 1;
 export const POWER_FLASH_TIME = timerPeriod(DEL.FAST) / 1000; // Character.flashAnimTmr = ANIM_FAST_TMR
@@ -255,6 +258,13 @@ export class Mario {
     // Original stuckInWall (Character.as): a big Mario inside solid tiles (stood up / grew in a one-tile gap) has movePlayer skipped,
     // vx = vy = 0 and is shifted STUCK_IN_WALL_SHIFT = 3 px per frame against the direction he faces until he is free.
     if (this.power === 'big' && !this.crouching && this.overlaps(this.x, this.y)) {
+      // Port fix (the original keeps shifting sideways until he reaches the screen edge and is crushed): a Mario who grew in mid-air with his head
+      // inside a ceiling first drops down if the space below is free (at most one growth height).
+      if (!this.onGround) {
+        for (let d = 1; d <= GROW_DROP_MAX; d++) {
+          if (!this.overlaps(this.x, this.y + d)) { this.y += d; this.vy = 0; this.jumpRise = false; return; }
+        }
+      }
       this.vx = 0; this.vy = 0; this.jumpRise = false;
       this.x += (this.facing > 0 ? -1 : 1) * STUCK_IN_WALL_SHIFT * ORIGINAL_FPS * dt;
       return;

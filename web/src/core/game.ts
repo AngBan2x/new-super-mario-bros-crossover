@@ -324,6 +324,8 @@ export class Game {
 
   /** Where the axe was (it is removed when grabbed). */
   private axeSpot: { x: number; y: number } | null = null;
+  /** The axe was touched (Level.keepPlayerOnRight) and where it was. */
+  get axeGrabbedAt(): { x: number; y: number } | null { return this.axeSpot; }
 
   private prevRun = false;
   /** MarioBase.pressAtkBtn: with the fire flower the run/attack button throws a fireball (max 2 on screen, not while crouching). */

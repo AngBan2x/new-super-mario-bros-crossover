@@ -75,7 +75,8 @@ export class Bowser extends Enemy {
     this.worldNum = worldNum;
     this.health = 5000; // DamageValue.MARIO_FIRE_BALL * NUM_FIREBALLS_TO_KILL (Mario)
     this.scoreBelow = 5000; this.scoreAttack = 5000; this.scoreStar = 5000; this.scoreStomp = 5000;
-    this.stompable = false; this.vyMax = 400;
+    this.stompable = false;
+    this.gravity = 500; // Bowser.as keeps the AnimatedObject default (500); with jumpPwr 280 the hop is ~78 px
     this.facing = -1; this.vx = -WALK_SPEED;
     this.fbLev = [this.y - TILE * 0.5, this.y - TILE * 1.5, this.y - TILE * 2.5];
     this.jumpT.start(rand(JUMP_MIN, JUMP_MAX));
@@ -96,6 +97,10 @@ export class Bowser extends Enemy {
     const a = this.x + this.facing * 14, b = this.x + this.facing * 44;
     return [{ top: this.y - 61, bot: this.y - 34, lft: Math.min(a, b), rht: Math.max(a, b) }];
   }
+
+  /** Same test as onScreenNow for a camera at `left` (Level.scrollScreen asks `bowser.onScreen`). */
+  isOnScreen(left: number): boolean { return this.x + BOWSER_ART_W / 2 > left && this.x - BOWSER_ART_W / 2 < left + SCREEN_W; }
+  get dying(): boolean { return this.state === 'die'; }
 
   /** True while any part of him is on the screen (Level sets `onScreen`). */
   protected onScreenNow(world: World): boolean {
