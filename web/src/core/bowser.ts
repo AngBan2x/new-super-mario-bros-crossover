@@ -31,7 +31,7 @@ const FB_OFFSCREEN_TIME = 0.4; // UPD_OFF_SCRN_TMR_DUR
 const SPARK_FALL = 60;
 const SCREEN_W = 512;
 const WALK_FRAMES = 6;
-const FRAME_JUMP = 6, FRAME_PREPARE = 7, FRAME_BREATHE = 8, FRAME_DIE_1 = 18;
+const FRAME_JUMP = 6, FRAME_PREPARE = 7, FRAME_BREATHE = 8, FRAME_FALL_START = 11, FRAME_FALL_END = 12, FRAME_DIE_1 = 18;
 
 const rand = (min: number, max: number): number => timerPeriod(Math.trunc(rng.next() * (max - min) + min)) / 1000;
 
@@ -89,10 +89,12 @@ export class Bowser extends Enemy {
 
   protected override bodyHeight(): number { return BOWSER_ART_H; }
   override get collidesEnemies(): boolean { return false; }
+  override get untouchable(): boolean { return this.breaking; }
   protected override updDirection(): void { /* scaleX is set by the state, not by vx */ }
   protected onStomped(): void { /* not stompable */ }
   /** The head (hit2) sticks out in front of the body and hurts too. */
   override get extraBoxes(): Box[] {
+    if (this.breaking) return [];
     // hit2 (14..44 px in front of the origin, 34..61 px above the feet); he looks the way he faces.
     const a = this.x + this.facing * 14, b = this.x + this.facing * 44;
     return [{ top: this.y - 61, bot: this.y - 34, lft: Math.min(a, b), rht: Math.max(a, b) }];
@@ -101,6 +103,16 @@ export class Bowser extends Enemy {
   /** Same test as onScreenNow for a camera at `left` (Level.scrollScreen asks `bowser.onScreen`). */
   isOnScreen(left: number): boolean { return this.x + BOWSER_ART_W / 2 > left && this.x - BOWSER_ART_W / 2 < left + SCREEN_W; }
   get dying(): boolean { return this.state === 'die'; }
+  /** Bowser.breakBridge*: the axe was touched; he hangs in the air flapping while the bridge breaks, then falls. */
+  private breaking = false; private fallFrame = FRAME_FALL_START;
+  get isBreakingBridge(): boolean { return this.breaking; }
+  breakBridgeStart(): void {
+    this.breaking = true; this.fallFrame = FRAME_FALL_START; this.vx = 0; this.vy = 0; this.defyGrav = true; this.gotAxe = true;
+    this.preparing = false; this.fbT.reset(); this.fbDelT.reset(); this.afterT.reset(); this.jumpT.reset(); this.hammerT.reset();
+  }
+  breakBridgeInc(): void { this.fallFrame = this.fallFrame === FRAME_FALL_END ? FRAME_FALL_START : FRAME_FALL_END; }
+  /** The last piece is gone: gravity is back on and he drops through the gap. */
+  breakBridgeEnd(): void { this.defyGrav = false; this.onGround = false; }
 
   /** True while any part of him is on the screen (Level sets `onScreen`). */
   protected onScreenNow(world: World): boolean {
@@ -110,6 +122,7 @@ export class Bowser extends Enemy {
 
   animFrame(): number {
     if (this.state === 'die') return this.dieFrame();
+    if (this.breaking) return this.fallFrame;
     if (this.preparing) return FRAME_PREPARE;
     if (this.afterT.running) return FRAME_BREATHE;
     if (!this.onGround) return FRAME_JUMP;
@@ -124,7 +137,7 @@ export class Bowser extends Enemy {
   }
 
   protected override step(dt: number, world: World): void {
-    if (this.state !== 'die') this.runTimers(dt, world);
+    if (this.state !== 'die' && !this.breaking) this.runTimers(dt, world);
     super.step(dt, world);
   }
 
@@ -168,6 +181,7 @@ export class Bowser extends Enemy {
   private jump(): void { this.vy = -JUMP_PWR; this.onGround = false; }
 
   protected override preMove(_dt: number, world: World): void {
+    if (this.breaking) return;
     // updateStats
     if (this.onGround && !this.jumpT.running) this.jumpT.start(rand(JUMP_MIN, JUMP_MAX));
     if (this.onGround && world.playerX > this.x && !this.gotAxe) {

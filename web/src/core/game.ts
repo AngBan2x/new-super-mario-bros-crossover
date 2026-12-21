@@ -15,7 +15,8 @@ import { makeEnemy } from './enemyFactory.ts';
 import { makeHazard, stepHazards } from './hazards.ts';
 import { makeSpawners } from './spawners.ts';
 import { makeBillSpawner, Canon } from './hammerBro.ts';
-import { makeBowser } from './bowser.ts';
+import { makeBowser, Bowser } from './bowser.ts';
+import { timerPeriod } from './animTiming.ts';
 import { CastleFlag, FLAG_DROP_SPEED, FLAG_DELAY, WIN_END_DELAY, TIME_SCORE_VALUE } from './flag.ts';
 import { SIM_DT } from './fixedStep.ts';
 import { TILE } from './tiles.ts';
@@ -60,13 +61,18 @@ interface Transfer { dest: string; exit: number; delay: number; frozen: boolean;
 
 /** End-of-level sequence: play -> flag (slide) -> walk (to the castle) -> timeScore -> castle (flag up) -> complete. */
 /** Castle levels (no Bowser yet): 'axe' = Mario walks right on his own after the axe, 'exit' = he stopped at the exit, 'thanks' = Toad's message. */
-export type Stage = 'play' | 'flag' | 'walk' | 'timeScore' | 'castle' | 'complete' | 'axe' | 'exit' | 'thanks';
+export type Stage = 'play' | 'bridge' | 'flag' | 'walk' | 'timeScore' | 'castle' | 'complete' | 'axe' | 'exit' | 'thanks';
 /** If Mario never reaches the castle door (blocked), the level is completed after this many seconds of walking. */
 const WALK_TIMEOUT = 20;
 /** Distance Mario still travels after the buttons are released at speed `vx` (Character: vx *= 0.075^dt until MIN_WALK_SPEED 40). */
 export function castleSlide(vx: number): number { return vx > 40 ? (vx - 40) / Math.log(1 / 0.075) : 0; }
 /** Character.AXE_FALL_TMR_DEL: after this, a Mario still left of the axe is moved to its right side. */
 const AXE_FALL_DELAY = 0.3;
+/** BowserAxe.killBridgeDur (CustomTimer ms): one bridge piece breaks per tick. */
+const KILL_BRIDGE_PERIOD = timerPeriod(75) / 1000;
+/** BowserBridge break clip: frames 1..9 at ANIM_MIN_FAST_TMR (50 ms). */
+export const BRIDGE_BREAK_FRAME = timerPeriod(50) / 1000;
+export const BRIDGE_BREAK_FRAMES = 9;
 /** Level.HW_ENEMY_REMOVAL_DIST: enemies this close to the halfway spawn are removed. */
 const HW_ENEMY_REMOVAL_DIST = TILE * 6;
 const AXE_WALK_SPEED = 175; // vx = vxMax (walk) when the axe is grabbed
@@ -149,7 +155,9 @@ export class Game {
     if (!this.transfer?.frozen && !this.mario.freezesWorld) this.world.advancePlatforms(dt);
     const m0 = this.mario, last: Box = { top: m0.y - m0.hitH, bot: m0.y, lft: m0.x - m0.hitW / 2, rht: m0.x + m0.hitW / 2 };
     this.stomps.thisCycle = false;
-    if (!this.transfer?.frozen) this.mario.step(dt, input);
+    if (!this.transfer?.frozen && this.stage !== 'bridge') this.mario.step(dt, input); // freezePlayer: stopUpdate
+    for (const b of this.world.bridgeBreaks) b.t += dt;
+    while (this.world.bridgeBreaks.length && this.world.bridgeBreaks[0]!.t >= BRIDGE_BREAK_FRAMES * BRIDGE_BREAK_FRAME) this.world.bridgeBreaks.shift();
     if (m0.onGround && !m0.onSpring) this.stomps.streak = 0; // Character.groundBelow
     this.stepTransfer(dt, input);
     // After the transfer so that a freshly entered area already knows where Mario is (the Piranha must not rise on top of him).
@@ -260,9 +268,28 @@ export class Game {
     if (!axe) return;
     const hw = m.hitW / 2;
     if (m.x + hw <= axe.x || m.x - hw >= axe.x + TILE || m.y <= axe.y || m.y - m.hitH >= axe.y + TILE) return;
+    this.clockRunning = false;
+    const bowser = this.world.actors.find((x): x is Bowser => x instanceof Bowser && !x.removed && !x.dying);
+    const pieces = this.world.entities.filter((e) => e.name === 'bowserBridge' && !e.removed);
+    if (!bowser || !pieces.length) { this.grabAxe(axe); return; }
+    // BowserAxe.touchPlayer with a live Bowser: Mario freezes, the chain disappears and the bridge breaks from the axe side, one piece per tick.
+    this.world.axeTouched = axe;
+    for (const c of this.world.entities) if (c.name === 'bridgeChain') this.world.remove(c);
+    this.bridgePieces = pieces.sort((p, q) => q.x - p.x);
+    this.bridgeBowser = bowser; bowser.breakBridgeStart();
+    this.bridgeT = 0; this.stage = 'bridge'; this.stageTime = 0;
+    m.vx = 0;
+  }
+
+  private bridgePieces: LevelEntity[] = [];
+  private bridgeBowser: Bowser | null = null;
+  private bridgeT = 0;
+
+  /** Character.getAxe: Mario walks right on his own to the level exit. */
+  private grabAxe(axe: LevelEntity): void {
+    const m = this.mario;
     this.axeSpot = { x: axe.x, y: axe.y };
     this.world.remove(axe);
-    this.clockRunning = false;
     this.stage = 'axe'; this.stageTime = 0; this.axeTime = 0; this.axeFallDone = false;
     m.vx = AXE_WALK_SPEED; m.facing = 1;
   }
@@ -278,6 +305,24 @@ export class Game {
     this.stageTime += dt;
     pole?.step(dt);
     this.world.castle?.step(dt);
+    if (this.stage === 'bridge') {
+      this.bridgeT += dt;
+      while (this.bridgeT >= KILL_BRIDGE_PERIOD && this.bridgePieces.length) {
+        this.bridgeT -= KILL_BRIDGE_PERIOD;
+        const piece = this.bridgePieces.shift()!;
+        this.world.remove(piece);
+        this.world.bridgeBreaks.push({ x: piece.x, y: piece.y, t: 0 });
+        this.bridgeBowser?.breakBridgeInc();
+        if (!this.bridgePieces.length) {
+          // killBridgeTmrCompLsr: Bowser falls, Mario is released and picks the axe.
+          this.bridgeBowser?.breakBridgeEnd();
+          const axe = this.world.axeTouched;
+          this.world.axeTouched = null;
+          if (axe) this.grabAxe(axe);
+        }
+      }
+      return;
+    }
     if (this.stage === 'flag') {
       if (!pole || pole.done) {
         m.holdOnPole();
@@ -305,7 +350,7 @@ export class Game {
       if ((exit && m.x + castleSlide(m.vx) >= exit.x) || this.stageTime > WALK_TIMEOUT) { this.stage = 'exit'; this.stageTime = 0; }
     } else if (this.stage === 'exit') {
       // Character.touchLevelExit (castle): buttons released, Mario is visible and slows down to a stop.
-      if (m.vx === 0 || this.stageTime > 3) { m.vx = 0; this.stage = 'thanks'; this.stageTime = 0; }
+      if ((m.vx === 0 && (this.exitCameraDone || this.stageTime > 6)) || this.stageTime > 6) { m.vx = 0; this.stage = 'thanks'; this.stageTime = 0; }
     } else if (this.stage === 'thanks') {
       if (this.stageTime >= THANKS_LINE_DELAY + THANKS_END_DELAY) { this.stage = 'complete'; this.stageTime = 0; }
     } else if (this.stage === 'timeScore') {
@@ -323,6 +368,8 @@ export class Game {
   }
 
   /** Where the axe was (it is removed when grabbed). */
+  /** Set by the scene: the camera finished sliding back at the exit (Level.keepPlayerOnRight ends). Without a scene there is nothing to wait for. */
+  exitCameraDone = true;
   private axeSpot: { x: number; y: number } | null = null;
   /** The axe was touched (Level.keepPlayerOnRight) and where it was. */
   get axeGrabbedAt(): { x: number; y: number } | null { return this.axeSpot; }

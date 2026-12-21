@@ -19,12 +19,18 @@ export interface CamInput {
   axeLimit: number | null;
   /** After the axe was touched. */
   keepOnRight: boolean;
+  /** Mario touched the level exit and stopped (Level: player.touchedExit && player.vx == 0). */
+  atExit?: boolean;
   mapW: number;
 }
 
 export class BossCamera {
   /** Last logic used, for tests. */
   mode: 'normal' | 'arena' | 'afterAxe' = 'normal';
+  /** rightScrollPos while it slides back to the centre at the exit; `exitDone` once it passed it (the thank-you text appears). */
+  private exitRight: number | null = null;
+  exitDone = false;
+  reset(): void { this.exitRight = null; this.exitDone = false; }
 
   step(cam: number, dt: number, i: CamInput): number {
     const maxScroll = i.axeLimit !== null ? Math.min(i.axeLimit, i.mapW - VIEW_W) : i.mapW - VIEW_W;
@@ -33,6 +39,11 @@ export class BossCamera {
     if (i.keepOnRight) {
       this.mode = 'afterAxe';
       right = VIEW_W - i.marioHalfW - 8;
+      if (i.atExit) {
+        this.exitRight = (this.exitRight ?? right) - SCROLL_SPEED * dt;
+        if (this.exitRight < CENTER) this.exitDone = true; else right = this.exitRight;
+        if (this.exitDone) right = CENTER;
+      }
     } else if (i.bowserOnScreen) {
       this.mode = 'arena';
       right = ARENA_RIGHT; left = ARENA_LEFT;

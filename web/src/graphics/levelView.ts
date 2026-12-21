@@ -1,4 +1,5 @@
 import { castleHidden } from './castles.ts';
+import { BRIDGE_BREAK_FRAME, BRIDGE_BREAK_FRAMES } from '../core/game.ts';
 import Phaser from 'phaser';
 import type { Area, Cell } from '../core/levelParser.ts';
 import type { World } from '../core/world.ts';
@@ -33,7 +34,11 @@ export class LevelView {
   private castleFirst = 0;
   /** Drawn castles (scenery `castle*`): their sprites are opaque sky blue between the merlons, so the flag only shows above their top edge. */
   private castles: { x0: number; x1: number; top: number }[] = [];
-  private axeViews: { e?: LevelEntity; imgs: Phaser.GameObjects.Image[] }[] = [];
+  private axeViews: { e?: LevelEntity; imgs: Phaser.GameObjects.Image[]; hit?: Phaser.GameObjects.Image }[] = [];
+  /** Bowser's bridge: one image per piece, the chain, and the break animations in progress. */
+  private bridgeViews: { e?: LevelEntity; img: Phaser.GameObjects.Image }[] = [];
+  private chainViews: { e?: LevelEntity; img: Phaser.GameObjects.Image }[] = [];
+  private breakViews = new Map<object, Phaser.GameObjects.Image[]>();
   private coinViews: { e: LevelEntity; imgs: Phaser.GameObjects.Image[]; done: boolean }[] = [];
   private objs: Phaser.GameObjects.Image[] = [];
   /** etiquetas pedidas que no existen en el atlas (para pruebas y depuracion) */
@@ -46,7 +51,7 @@ export class LevelView {
   update(timeMs: number): void {
     for (const a of this.anim) {
       if (a.owner && a.owner.shown !== 'normal') continue;
-      if (a.entity?.removed) continue;
+      if (a.entity?.removed || (a.entity && a.entity === this.world.axeTouched)) continue;
       const tick = tickAt(timeMs, a.delayMs);
       if (tick === a.tick) continue;
       a.tick = tick;
@@ -92,7 +97,7 @@ export class LevelView {
     return img;
   }
 
-  destroy(): void { for (const o of this.objs) o.destroy(); this.objs = []; this.anim = []; this.blockViews = []; this.coinViews = []; this.flagViews = null; this.axeViews = []; this.castleImgs = []; this.castleFirst = 0; this.castles = []; }
+  destroy(): void { for (const o of this.objs) o.destroy(); this.objs = []; this.anim = []; this.blockViews = []; this.coinViews = []; this.flagViews = null; this.axeViews = []; this.bridgeViews = []; this.chainViews = []; this.breakViews.clear(); this.castleImgs = []; this.castleFirst = 0; this.castles = []; }
 
   private sameGround(cell: Cell | undefined, base: string): boolean {
     if (!cell) return false;
@@ -153,12 +158,37 @@ export class LevelView {
     this.blockViews.push(bv);
   }
 
+  /** BowserBridge.startBreak: the break clip (BowserBridgeMc frames 1..9) plays once at ANIM_MIN_FAST on each broken piece. */
+  private syncBridgeBreaks(): void {
+    const live = new Set<object>(this.world.bridgeBreaks);
+    for (const [k, imgs] of this.breakViews) if (!live.has(k)) { for (const im of imgs) im.destroy(); this.breakViews.delete(k); }
+    for (const b of this.world.bridgeBreaks) {
+      let imgs = this.breakViews.get(b);
+      if (!imgs) {
+        imgs = [];
+        for (let i = 0; i < BRIDGE_BREAK_FRAMES; i++) {
+          const sp = this.atlas.sprite('BowserBridgeMc', 1 + i);
+          imgs.push(sp ? this.scene.add.image(b.x + sp.offX, b.y + sp.offY, sp.tex, sp.frame).setOrigin(0).setDepth(DEPTH.ground).setVisible(false) : (null as never));
+        }
+        this.breakViews.set(b, imgs);
+      }
+      const f = Math.min(BRIDGE_BREAK_FRAMES - 1, Math.floor(b.t / BRIDGE_BREAK_FRAME));
+      imgs.forEach((im, i) => im?.setVisible(i === f));
+    }
+  }
+
   /** Brings block images in line with the entities (visual state and bounce offset). Call once per frame. */
   syncBlocks(timeMs = 0): void {
     const pole = this.world.pole;
     if (pole && this.flagViews) { const dy = Math.round(pole.flagY - pole.flagStartY); this.flagViews.imgs.forEach((im, i) => { im.y = this.flagViews!.baseY[i]! + dy; }); }
     this.syncCastleFlag(timeMs);
-    for (const av of this.axeViews) if (av.e?.removed) { for (const im of av.imgs) im.setVisible(false); }
+    for (const av of this.axeViews) {
+      if (av.e?.removed) { for (const im of av.imgs) im.setVisible(false); av.hit?.setVisible(false); }
+      else if (av.e && av.e === this.world.axeTouched) { for (const im of av.imgs) im.setVisible(false); av.hit?.setVisible(true); }
+    }
+    for (const bv of this.bridgeViews) if (bv.e?.removed) bv.img.setVisible(false);
+    for (const cv of this.chainViews) if (cv.e?.removed) cv.img.setVisible(false);
+    this.syncBridgeBreaks();
     for (const cv of this.coinViews) if (!cv.done && cv.e.removed) { cv.done = true; for (const im of cv.imgs) im.setVisible(false); }
     for (const bv of this.blockViews) {
       const v = visualOf(bv.e);
@@ -271,7 +301,7 @@ export class LevelView {
       } else if (n === 'bowserBridge') {
         // BowserBridge extends Ground: drawn like ground (it is solid).
         s = this.atlas.spriteByLabel('GroundThemeMc', 'bowserBridge');
-        if (s) this.put(s, x, y, DEPTH.ground); else this.missing.add('GroundThemeMc:bowserBridge');
+        if (s) this.bridgeViews.push({ e: this.world.entities.find((en) => en.name === 'bowserBridge' && en.col === c && en.row === r), img: this.put(s, x, y, DEPTH.ground) }); else this.missing.add('GroundThemeMc:bowserBridge');
       } else if (n === 'bowserAxe') {
         // Pickup anchored at the bottom centre of its cell; animated until grabbed (Level.getEntity removes it then).
         s = this.sprite('BowserAxeMc', 'start');
@@ -280,7 +310,9 @@ export class LevelView {
           const img = this.put(s, cx, cy, DEPTH.coin);
           const e = this.world.byKind('axe').find((a) => a.col === c && a.row === r);
           const a = this.animate(img, 'BowserAxeMc', 'start', DEL.SLOWEST, 0, cx, cy, 4, 'end', undefined, e);
-          this.axeViews.push({ e, imgs: (a ? a.imgs : [img]).filter((i): i is Phaser.GameObjects.Image => !!i) });
+          const hs = this.sprite('BowserAxeMc', 'hitStart');
+          const hit = hs ? this.put(hs, cx, cy, DEPTH.coin).setVisible(false) : undefined;
+          this.axeViews.push({ e, imgs: (a ? a.imgs : [img]).filter((i): i is Phaser.GameObjects.Image => !!i), hit });
         }
       } else if (n === 'toad' || n === 'peach') {
         // Scenery.as turns the bottom label into an NPC drawn from the character's icon clip (MarioBaseIconMc 'toad' / 'princess').
@@ -294,7 +326,7 @@ export class LevelView {
         s = this.atlas.spriteByLabel('SceneryMc', n);
         // Scenery.as FRONT_LAYER_DCT (castles, railing) is drawn after the normal scenery (bushes); BACK_LAYER_DCT (waves, colour fills) before it.
         const depth = n.startsWith('castle') || n === 'railing' ? DEPTH.bush + 0.5 : /^(waves|color)/.test(n) ? DEPTH.scenery - 0.5 : DEPTH.scenery;
-        if (s) { const img = this.put(s, fx, y, depth, n.startsWith('castle')); if (n === 'flag') { const a = this.animate(img, 'SceneryMc', 'flag', DEL.SLOWEST, 0, fx, y, 0, 'flagEnd'); const imgs = (a ? a.imgs : [img]).filter((i): i is Phaser.GameObjects.Image => !!i); this.flagViews = { imgs, baseY: imgs.map((i) => i.y) }; } }
+        if (s) { const img = this.put(s, fx, y, depth, n.startsWith('castle')); if (n === 'bridgeChain') this.chainViews.push({ e: this.world.entities.find((en) => en.name === 'bridgeChain' && en.col === c && en.row === r), img }); if (n === 'flag') { const a = this.animate(img, 'SceneryMc', 'flag', DEL.SLOWEST, 0, fx, y, 0, 'flagEnd'); const imgs = (a ? a.imgs : [img]).filter((i): i is Phaser.GameObjects.Image => !!i); this.flagViews = { imgs, baseY: imgs.map((i) => i.y) }; } }
       }
     }
   }

@@ -36,6 +36,10 @@ export class World {
   time = 0;
   /** Left edge of the camera (the scene sets it every frame); null = everything counts as on screen (tests). Enemies only update near the screen. */
   viewLeft: number | null = null;
+  /** Bowser's axe was touched while he was alive: it shows its hit frame until the bridge is gone. */
+  axeTouched: LevelEntity | null = null;
+  /** Bridge pieces that are breaking (BowserBridge.startBreak): position and seconds since the break started. */
+  readonly bridgeBreaks: { x: number; y: number; t: number }[] = [];
   /** Mario's x, for enemies that fly away from him when they die. */
   playerX = 0;
   /** Mario's feet y and half hit width (Piranha: rises only when he is not on top of / next to its pipe). */

@@ -526,12 +526,14 @@ export class PlayScene extends Phaser.Scene {
     // Como en el original, la camara solo avanza hacia la derecha.
     const mapW = this.area.cols * TILE;
     const bowser = this.world.actors.find((a): a is Bowser => a instanceof Bowser && !a.removed && !a.dying);
-    const axe = this.world.byKind('axe')[0] ?? this.play.axeGrabbedAt;
+    const axe = this.world.byKind('axe')[0]; // Level.screenMaxRightScroll: the camera never goes past the axe while it exists
     const arena = !!bowser && this.play.stage === 'play' && bowser.isOnScreen(this.cameraX);
     const after = this.play.axeGrabbedAt !== null;
+    if (!after) this.bossCam.reset();
     if (arena || after) {
-      this.cameraX = this.bossCam.step(this.cameraX, delta / 1000, { marioX: m.x, marioHalfW: m.hitW / 2, bowserOnScreen: arena, axeLimit: axe ? axe.x + TILE / 2 + 8 - VIEW_W : null, keepOnRight: after, mapW });
-    } else this.cameraX = Math.max(this.cameraX, Math.min(m.x - VIEW_W / 2, mapW - VIEW_W));
+      this.cameraX = this.bossCam.step(this.cameraX, delta / 1000, { marioX: m.x, marioHalfW: m.hitW / 2, bowserOnScreen: arena, axeLimit: axe ? axe.x + TILE / 2 + 8 - VIEW_W : null, keepOnRight: after, atExit: this.play.stage === 'exit' || this.play.stage === 'thanks', mapW });
+      this.play.exitCameraDone = this.bossCam.exitDone;
+    } else this.cameraX = Math.max(this.cameraX, Math.min(m.x - VIEW_W / 2, axe ? Math.max(0, axe.x + TILE / 2 + 8 - VIEW_W) : mapW - VIEW_W));
     this.cameras.main.scrollX = Math.round(Math.max(0, this.cameraX)); // entero: ver marioSprite (frames vecinos en el atlas)
     const b = this.debug && this.showBounds ? this.marioSprite.image?.getBounds() : undefined;
     if (b) {
