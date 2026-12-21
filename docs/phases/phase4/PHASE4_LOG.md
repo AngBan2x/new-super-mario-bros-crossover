@@ -91,3 +91,7 @@ Formato: sintoma, diagnostico, causa, solucion, verificacion, archivos. Se numer
 
 ## L14. Empujon de la camara al frenar Mario en la salida (2026-12-21)
 - Causa: el port activaba el deslizamiento de salida (`rightScrollPos -= 150*dt`) en cuanto empezaba la etapa `exit`, aunque Mario aun se desacelerara; la camara sumaba su velocidad a la de Mario y daba un empujon momentaneo. El original solo desliza con `player.touchedExit && player.vx == 0` y, mientras Mario aun se mueve, la camara solo lo sigue a su misma velocidad. Corregido en `PlayScene` (`atExit` exige `vx === 0`): el movimiento es continuo (Mario a su velocidad, luego 150 px/s).
+
+## L15. Camara de salida continua y retroceso suave tras Bowser (2026-12-21)
+- **Salida:** decision del usuario (prevalece sobre el original, que desliza a 150 px/s solo tras detenerse Mario): la camara conserva la velocidad con que seguia a Mario (su velocidad de caminata) hasta dejarlo centrado, frene o no Mario. `BossCamera` recuerda `walkSpeed` y, en la etapa de salida, avanza a esa velocidad constante; `exitDone` al centrarlo (o al llegar al limite del mapa). Prueba en `tests/camera.ts`.
+- **Retroceso brusco al volver sin Bowser:** `PlayScene` llamaba `bossCam.reset()` en cada fotograma fuera de la secuencia del hacha, borrando el estado `playerUncentered`/`leftScrollPos` que da el retroceso suave (150 px/s). El reset ahora solo ocurre al crear/reiniciar/teletransportar.

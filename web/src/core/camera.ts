@@ -24,6 +24,7 @@ export interface CamInput {
   keepOnRight: boolean;
   /** Mario touched the level exit and stopped (Level: player.touchedExit && player.vx == 0). */
   atExit?: boolean;
+  marioVx?: number;
   /** The camera also scrolls left (invisible wall off). */
   scrollsLeft: boolean;
   mapW: number;
@@ -33,10 +34,11 @@ export class BossCamera {
   mode: 'normal' | 'arena' | 'afterAxe' = 'normal';
   private left = CENTER; private right = CENTER;
   private uncentered = false;
-  private exitRight: number | null = null;
+  /** Mario's auto-walk speed before the exit: the camera keeps exactly this speed until it is done, whether or not he slows down. */
+  private walkSpeed = SCROLL_SPEED;
   /** True once the right limit slid past the centre at the exit (the thank-you text appears). */
   exitDone = false;
-  reset(): void { this.left = CENTER; this.right = CENTER; this.uncentered = false; this.exitRight = null; this.exitDone = false; }
+  reset(): void { this.left = CENTER; this.right = CENTER; this.uncentered = false; this.exitDone = false; this.walkSpeed = SCROLL_SPEED; }
 
   step(cam: number, dt: number, i: CamInput): number {
     const maxScroll = Math.max(0, i.axeLimit !== null ? i.axeLimit : i.mapW - VIEW_W);
@@ -58,10 +60,20 @@ export class BossCamera {
     } else {
       this.mode = 'afterAxe';
       this.left = CENTER;
+      this.right = VIEW_W - i.marioHalfW - 8;
       if (i.atExit) {
-        this.exitRight = (this.exitRight ?? (VIEW_W - i.marioHalfW - 8)) - SCROLL_SPEED * dt;
-        if (this.exitRight < this.left) { this.exitDone = true; this.right = CENTER; } else this.right = this.exitRight;
-      } else this.right = VIEW_W - i.marioHalfW - 8;
+        // Port decision (user): the camera keeps the speed it had while following Mario until Mario is centred, even if he brakes.
+        // (The original slides at 150 px/s once Mario stops; it only differs while he is still slowing down.)
+        if (!this.exitDone) {
+          const follow = i.marioX - cam > this.right ? i.marioX - cam - this.right : 0;
+          const target = i.marioX - (i.scrollsLeft ? CENTER : NO_LEFT_RIGHT);
+          cam = Math.min(Math.max(cam + this.walkSpeed * dt, cam + follow), Math.max(cam, target), maxScroll);
+          if (cam >= target || cam >= maxScroll) this.exitDone = true;
+        }
+        this.right = this.exitDone ? CENTER : VIEW_W;
+        this.left = -VIEW_W;
+      } else if (i.marioVx !== undefined && i.marioVx > 0) this.walkSpeed = i.marioVx;
+      sx = i.marioX - cam;
     }
     if (!i.scrollsLeft) this.right = NO_LEFT_RIGHT;
     if (sx > this.right) cam += sx - this.right;

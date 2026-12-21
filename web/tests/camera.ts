@@ -37,4 +37,14 @@ chk(cam < 1100 && cam > 900, `re-centring after the arena (${cam})`);
 // The camera never passes the axe, also without Bowser.
 cam = c.step(900, 1 / 60, { ...base, bowserOnScreen: false, axeLimit: 905, marioX: 900 + 500 });
 chk(cam === 905, 'axe limit applies without Bowser');
+// Exit: Mario walks at 175 at the right edge, then brakes; the camera keeps 175 px/s all the way until he is centred.
+{
+  const c3 = new BossCamera(); let cm = 1000, mx = 1000 + 496, vx = 175; const speeds: number[] = [];
+  const ex = { ...base, bowserOnScreen: false, keepOnRight: true, axeLimit: null };
+  for (let k = 0; k < 30; k++) { mx += vx / 60; const before = cm; cm = c3.step(cm, 1 / 60, { ...ex, marioX: mx, marioVx: vx }); speeds.push((cm - before) * 60); }
+  for (let k = 0; k < 400 && !c3.exitDone; k++) { vx = Math.max(0, vx - 3); mx += vx / 60; const before = cm; cm = c3.step(cm, 1 / 60, { ...ex, atExit: true, marioX: mx, marioVx: vx }); speeds.push((cm - before) * 60); }
+  const moving = speeds.slice(1, -2);
+  chk(moving.every((v) => Math.abs(v - 175) < 2), `constant camera speed through the braking (${Math.min(...moving).toFixed(1)}..${Math.max(...moving).toFixed(1)})`);
+  chk(c3.exitDone && Math.abs(mx - cm - 256) < 1e-6, `ends with Mario centred (${(mx - cm).toFixed(1)})`);
+}
 console.log(ok ? 'camera OK' : 'camera FALLO'); if (!ok) process.exit(1);

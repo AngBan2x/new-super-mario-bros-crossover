@@ -120,7 +120,7 @@ export class PlayScene extends Phaser.Scene {
     this.world = this.play.world;
     this.mario = this.play.mario;
     this.play.onAreaChange = () => this.syncArea();
-    this.play.onTeleport = () => { this.cameraX = Math.max(0, Math.min(this.mario.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W)); };
+    this.play.onTeleport = () => { this.bossCam.reset(); this.cameraX = Math.max(0, Math.min(this.mario.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W)); };
     this.view = new LevelView(this, this.atlas, this.area, this.world);
     this.actorsView = new ActorsView(this, this.atlas);
     this.start = { ...this.play.start };
@@ -426,6 +426,7 @@ export class PlayScene extends Phaser.Scene {
     const g = this.groupsOfSkin.length ? themeFor(this.skin, this.levelFullId, this.area.type) : undefined;
     if (g && g.name !== this.group?.name) { this.groupIdx = Math.max(0, this.groupsOfSkin.findIndex((x) => x.name === g.name)); this.applyGroup(g); } // recolors and rebuilds the view
     else if (this.view) { this.applyBackgrounds(); this.rebuildView(); }
+    this.bossCam.reset();
     this.cameraX = Math.max(0, Math.min(this.mario.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W));
     // The left wall follows the camera: refresh it now or the steps left in this frame clamp Mario to the old area's camera x (he would be shoved to x ~3100 of a 512 px room and fall).
     this.mario.wallX = this.settings.leftWall ? this.cameraX : null;
@@ -433,6 +434,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private respawn(): void {
+    this.bossCam.reset();
     this.cameraX = Math.max(0, Math.min(this.mario.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W));
     this.mario.wallX = this.settings.leftWall ? this.cameraX : null;
     this.world.viewLeft = this.cameraX;
@@ -529,10 +531,9 @@ export class PlayScene extends Phaser.Scene {
     const axe = this.world.byKind('axe')[0]; // Level.screenMaxRightScroll: the camera never goes past the axe while it exists
     const arena = !!bowser && this.play.stage === 'play' && bowser.isOnScreen(this.cameraX);
     const after = this.play.axeGrabbedAt !== null;
-    if (!after) this.bossCam.reset();
     const scrollsLeft = !this.settings.leftWall;
     const prev = this.cameraX;
-    let cam = this.bossCam.step(prev, delta / 1000, { marioX: m.x, marioHalfW: m.hitW / 2, bowserOnScreen: arena, axeLimit: axe ? axe.x + TILE / 2 + 16 + 8 - VIEW_W : null, keepOnRight: after, atExit: (this.play.stage === 'exit' || this.play.stage === 'thanks') && m.vx === 0, scrollsLeft, mapW }); // atExit = player.touchedExit && player.vx == 0: while he decelerates the camera only follows him
+    let cam = this.bossCam.step(prev, delta / 1000, { marioX: m.x, marioHalfW: m.hitW / 2, bowserOnScreen: arena, axeLimit: axe ? axe.x + TILE / 2 + 16 + 8 - VIEW_W : null, keepOnRight: after, atExit: this.play.stage === 'exit' || this.play.stage === 'thanks', marioVx: m.vx, scrollsLeft, mapW });
     // The port keeps the camera from jumping when the limit lies behind it (e.g. the axe is already past the view).
     this.cameraX = scrollsLeft ? cam : Math.max(prev, cam);
     if (after) this.play.exitCameraDone = this.bossCam.exitDone;

@@ -91,3 +91,7 @@ Format: symptom, diagnosis, cause, fix, verification, files. Numbered L1, L2, ..
 
 ## L14. Camera jolt when Mario brakes at the exit (2026-12-21)
 - Cause: the port enabled the exit slide (`rightScrollPos -= 150*dt`) as soon as the `exit` stage began, even while Mario was still decelerating; the camera added its speed to Mario's and jolted for a moment. The original only slides with `player.touchedExit && player.vx == 0` and, while Mario still moves, the camera just follows him at his speed. Fixed in `PlayScene` (`atExit` requires `vx === 0`): the motion is continuous (Mario's speed, then 150 px/s).
+
+## L15. Continuous exit camera and smooth return after Bowser (2026-12-21)
+- **Exit:** user decision (takes precedence over the original, which slides at 150 px/s only after Mario stops): the camera keeps the speed it had while following Mario (his walking speed) until he is centred, whether or not Mario brakes. `BossCamera` remembers `walkSpeed` and, in the exit stage, advances at that constant speed; `exitDone` when he is centred (or at the map limit). Test in `tests/camera.ts`.
+- **Abrupt return without Bowser:** `PlayScene` called `bossCam.reset()` every frame outside the axe sequence, wiping the `playerUncentered`/`leftScrollPos` state that gives the smooth return (150 px/s). The reset now only happens on create/restart/teleport.
