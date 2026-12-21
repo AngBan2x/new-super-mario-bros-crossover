@@ -69,7 +69,7 @@ export function castleSlide(vx: number): number { return vx > 40 ? (vx - 40) / M
 /** Character.AXE_FALL_TMR_DEL: after this, a Mario still left of the axe is moved to its right side. */
 const AXE_FALL_DELAY = 0.3;
 /** BowserAxe.killBridgeDur (CustomTimer ms): one bridge piece breaks per tick. */
-const KILL_BRIDGE_PERIOD = timerPeriod(75) / 1000;
+const KILL_BRIDGE_PERIOD = 0.075;
 /** BowserBridge break clip: frames 1..9 at ANIM_MIN_FAST_TMR (50 ms). */
 export const BRIDGE_BREAK_FRAME = timerPeriod(50) / 1000;
 export const BRIDGE_BREAK_FRAMES = 9;

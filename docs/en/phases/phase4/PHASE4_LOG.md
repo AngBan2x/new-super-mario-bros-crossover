@@ -82,3 +82,9 @@ Format: symptom, diagnosis, cause, fix, verification, files. Numbered L1, L2, ..
 - **Boss music:** moved to the sounds phase (user decision, 2026-12-21); not part of 4F.
 - **Enemy death (1-2 video):** the flipped Goomba matches the original formula (`ny -= height`, 48 px cell); no measurable error found, left open until another concrete case.
 - Tests: `tests/bridge.ts`, `tests/camera.ts`.
+
+## L13. Camera fixes after the L12 test (2026-12-21)
+- **Axe cut off when Bowser enters:** `screenMaxRightScroll` uses `bowserAxe.x + width/2 + 8 - 512` where `x` is the axe's centre; the port used the cell's left edge (16 px short). Fixed: `axe.x + 16 + 16 + 8 - 512`.
+- **General camera (`core/camera.ts`):** `BossCamera` now ports all of `Level.scrollScreen`. With the invisible wall ON (`screenScrollsLeft` false) the camera only advances and Mario pushes it at x=240 (`DEFAULT_RIGHT_SCROLL_POS_NO_LEFT_SCROLL`, was 256) and the arena has no automatic scroll; with the wall OFF the camera centres Mario at 256 in both directions (clamped to [0, end]) and the arena advances by itself at 150 px/s. When Bowser leaves, the camera re-centres Mario smoothly (`playerUncentered`). The axe limit always applies. While falling, Bowser still counts as present.
+- **Bridge:** one piece every 75 ms exactly (no 30 fps rounding), as the user asked.
+- **Pending:** camera speed at the end (the user asks it to match Mario's; the original uses 150 px/s for the exit slide and Mario walks at 175 px/s): not measured yet.

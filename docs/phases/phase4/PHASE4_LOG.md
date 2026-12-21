@@ -82,3 +82,9 @@ Formato: sintoma, diagnostico, causa, solucion, verificacion, archivos. Se numer
 - **Musica de jefe:** movida a la fase de sonidos (decision del usuario, 2026-12-21); no se hace en 4F.
 - **Muerte de enemigos (video 1-2):** el Goomba volteado coincide con la formula del original (`ny -= height`, celda de 48 px); sin evidencia de error medible, queda abierto hasta tener otro caso concreto.
 - Pruebas: `tests/bridge.ts`, `tests/camera.ts`.
+
+## L13. Correcciones de camara tras la prueba de L12 (2026-12-21)
+- **Hacha cortada al entrar Bowser:** `screenMaxRightScroll` usa `bowserAxe.x + width/2 + 8 - 512` con `x` en el centro del hacha; el port usaba el borde izquierdo de la celda (faltaban 16 px). Corregido: `axe.x + 16 + 16 + 8 - 512`.
+- **Camara general (`core/camera.ts`):** `BossCamera` pasa a portar todo `Level.scrollScreen`. Con la pared invisible activada (`screenScrollsLeft` falso) la camara solo avanza y Mario la empuja en x=240 (`DEFAULT_RIGHT_SCROLL_POS_NO_LEFT_SCROLL`, antes 256) y no hay desplazamiento automatico en la arena; con la pared desactivada la camara centra a Mario en 256 en ambos sentidos (acotada a [0, final]) y la arena avanza sola a 150 px/s. Al irse Bowser la camara re-centra a Mario suavemente (`playerUncentered`). El limite del hacha aplica siempre. Mientras cae, Bowser sigue contando como presente.
+- **Puente:** una pieza cada 75 ms exactos (sin redondeo a 30 fps), por peticion del usuario.
+- **Pendiente:** la velocidad de la camara al final (el usuario pide que coincida con la de Mario; el original usa 150 px/s en el deslizamiento de salida y Mario camina a 175 px/s): sin medir aun.

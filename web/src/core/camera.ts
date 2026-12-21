@@ -1,56 +1,71 @@
 /**
- * Camera scroll rules of Level.scrollScreen that differ from "centre on Mario" (positions are screen x, 512 px wide view):
- *  - Bowser on screen (boss arena): the camera advances by itself at 150 px/s while Mario is right of x=51.2, up to the
- *    arena end (axe.x + 16 + 8 - 512); Mario may walk anywhere between 51.2 and 504.
- *  - After the axe (keepPlayerOnRight): Mario is kept near the right edge (512 - hWidth/2 - 8) up to the map end.
- *  - Otherwise: normal centring at 256 (the port's camera never goes backwards).
+ * Port of Level.scrollScreen (positions are screen x in a 512 px wide view; `cam` is the world x of the left edge).
+ *  - Default: Mario is centred at 256 (`DEFAULT_*_SCROLL_POS`). With the invisible left wall ON (`scrollsLeft` false) the camera never goes back
+ *    and Mario pushes it at 240 (`DEFAULT_RIGHT_SCROLL_POS_NO_LEFT_SCROLL`); with it OFF the camera follows him both ways.
+ *  - Bowser on screen (arena, only when it scrolls left): the camera advances by itself at 150 px/s while Mario is right of x=51.2 (Mario can
+ *    move between 51.2 and 504); once Bowser is gone Mario is re-centred smoothly (`playerUncentered`).
+ *  - The camera never goes past the axe while it exists (`screenMaxRightScroll`).
+ *  - After the axe (keepPlayerOnRight): Mario is kept near the right edge; at the exit the right limit slides back to 256 at 150 px/s.
  */
 export const VIEW_W = 512;
 export const SCROLL_SPEED = 150;
 const CENTER = 256;
-const ARENA_LEFT = 51.2;
+const NO_LEFT_RIGHT = 240;
+const ARENA_LEFT = VIEW_W * 0.1;
 const ARENA_RIGHT = VIEW_W - 8;
 
 export interface CamInput {
   marioX: number; marioHalfW: number;
-  /** A live Bowser is (partly) visible and the game is in play. */
+  /** A Bowser (alive or falling) is (partly) visible and the game is in play. */
   bowserOnScreen: boolean;
-  /** Axe present: arena scroll limit = axe.x + 16 + 8 - 512 (world x of the camera). */
+  /** Axe present: arena scroll limit = axe.x + width/2 + 8 - 512 (world x of the camera). */
   axeLimit: number | null;
   /** After the axe was touched. */
   keepOnRight: boolean;
   /** Mario touched the level exit and stopped (Level: player.touchedExit && player.vx == 0). */
   atExit?: boolean;
+  /** The camera also scrolls left (invisible wall off). */
+  scrollsLeft: boolean;
   mapW: number;
 }
 
 export class BossCamera {
-  /** Last logic used, for tests. */
   mode: 'normal' | 'arena' | 'afterAxe' = 'normal';
-  /** rightScrollPos while it slides back to the centre at the exit; `exitDone` once it passed it (the thank-you text appears). */
+  private left = CENTER; private right = CENTER;
+  private uncentered = false;
   private exitRight: number | null = null;
+  /** True once the right limit slid past the centre at the exit (the thank-you text appears). */
   exitDone = false;
-  reset(): void { this.exitRight = null; this.exitDone = false; }
+  reset(): void { this.left = CENTER; this.right = CENTER; this.uncentered = false; this.exitRight = null; this.exitDone = false; }
 
   step(cam: number, dt: number, i: CamInput): number {
-    const maxScroll = i.axeLimit !== null ? Math.min(i.axeLimit, i.mapW - VIEW_W) : i.mapW - VIEW_W;
-    let left = CENTER, right = CENTER;
+    const maxScroll = Math.max(0, i.axeLimit !== null ? i.axeLimit : i.mapW - VIEW_W);
+    let sx = i.marioX - cam;
     this.mode = 'normal';
-    if (i.keepOnRight) {
-      this.mode = 'afterAxe';
-      right = VIEW_W - i.marioHalfW - 8;
-      if (i.atExit) {
-        this.exitRight = (this.exitRight ?? right) - SCROLL_SPEED * dt;
-        if (this.exitRight < CENTER) this.exitDone = true; else right = this.exitRight;
-        if (this.exitDone) right = CENTER;
+    if (!i.keepOnRight) {
+      if (!i.bowserOnScreen) {
+        if (!this.uncentered) { this.left = CENTER; this.right = CENTER; }
+        else if (sx < CENTER) this.left += SCROLL_SPEED * dt;
+        else { this.left = CENTER; this.right = CENTER; this.uncentered = false; }
+      } else {
+        this.mode = 'arena';
+        if (i.scrollsLeft) {
+          this.right = ARENA_RIGHT; this.left = ARENA_LEFT;
+          if (sx > this.left) { cam = Math.min(cam + SCROLL_SPEED * dt, Math.max(cam, maxScroll)); sx = i.marioX - cam; }
+          this.uncentered = true;
+        }
       }
-    } else if (i.bowserOnScreen) {
-      this.mode = 'arena';
-      right = ARENA_RIGHT; left = ARENA_LEFT;
-      if (i.marioX - cam > left) cam = Math.min(cam + SCROLL_SPEED * dt, Math.max(cam, maxScroll));
+    } else {
+      this.mode = 'afterAxe';
+      this.left = CENTER;
+      if (i.atExit) {
+        this.exitRight = (this.exitRight ?? (VIEW_W - i.marioHalfW - 8)) - SCROLL_SPEED * dt;
+        if (this.exitRight < this.left) { this.exitDone = true; this.right = CENTER; } else this.right = this.exitRight;
+      } else this.right = VIEW_W - i.marioHalfW - 8;
     }
-    const sx = i.marioX - cam;
-    if (sx > right) cam += sx - right;
-    return Math.max(0, Math.min(cam, Math.max(0, i.mapW - VIEW_W)));
+    if (!i.scrollsLeft) this.right = NO_LEFT_RIGHT;
+    if (sx > this.right) cam += sx - this.right;
+    else if (sx < this.left && i.scrollsLeft) cam += sx - this.left;
+    return Math.max(0, Math.min(cam, maxScroll));
   }
 }

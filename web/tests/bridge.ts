@@ -23,7 +23,7 @@ ok(bowser.isBreakingBridge, 'Bowser stops fighting');
 let t = 0; const xs: number[] = [];
 while (g.stage === 'bridge' && t < 10) { const n = pieces.filter((p) => p.removed).length; g.step(SIM_DT, idle); t += SIM_DT; if (pieces.filter((p) => p.removed).length > n) xs.push(pieces.find((p) => p.removed && !xs.includes(p.x))!.x); }
 ok(pieces.every((p) => p.removed), 'every piece broke');
-ok(Math.abs(t - pieces.length * 0.1) < 0.15, `one piece per timer tick (75 ms rounded to 30 fps frames = 100 ms) (${t.toFixed(2)} s for ${pieces.length})`);
+ok(Math.abs(t - pieces.length * 0.075) < 0.1, `one piece every 75 ms (${t.toFixed(2)} s for ${pieces.length})`);
 ok(xs.every((x, i) => i === 0 || x <= xs[i - 1]!), 'pieces break from the right (axe) side to the left');
 ok(g.stage === 'axe', `then Mario gets the axe (${g.stage})`);
 ok(axe.removed, 'axe consumed');
