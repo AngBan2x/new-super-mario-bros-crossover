@@ -37,7 +37,7 @@ Orden acordado el 2026-12-09 (cada una deja el juego jugable, con pruebas y entr
 - [x] **4C. Piranha, Beetle, barras de fuego y podoboo (hecho y confirmado 2026-12-19).** Ver seccion 7. Requiere regenerar `atlas.json` (extractor actualizado).
 - [x] **4D. Acuaticos y voladores (hecho y confirmado 2026-12-19; ver seccion 8):** Cheep (lento, rapido, saltarin con su spawner), Blooper, Lakitu + Spiney.
 - [x] **4E. Hammer Bro, Bullet Bill y canones (hecho y probado 2026-12-20, ver seccion 9)** (3H.2).
-- [ ] **4F. Bowser, sus bolas de fuego, puente y hacha** (3E.4). **4F.1 Bowser y fuego/martillos: hecho 2026-12-20, pendiente de prueba en Brave** (seccion 10). 4F.2 puente que cae, cadena, hacha con Bowser y camara de la arena: hecho 2026-12-21, pendiente de prueba (L12); la musica de jefe pasa a la fase de sonidos.
+- [x] **4F. Bowser, sus bolas de fuego, puente y hacha (hecho y confirmado 2026-12-21)** (3E.4). 4F.1 Bowser, Bowser falso, fuego y martillos (seccion 10); 4F.2 puente, cadena, hacha con Bowser y camara completa (L12-L15). Diferidos: musica de jefe (fase de sonidos); martillos, bolas de fuego y caida de enemigos al morir sin medir (L11).
 - [ ] **4G. Pickups restantes** (3D.3): estrella (primero), hongo venenoso, reloj, martillo, atomo, abeja de Hudson, ala, Exploding Rabbit.
 - [ ] **4H. Enredaderas** (3F.3): `Vine`, estado `ST_VINE` de Mario con sus sprites y cambio de area.
 - [ ] **4I. Paletas de enemigos por tema/skin** (si no se resuelve antes con cada enemigo) y limpieza de enemigos cercanos al reaparecer en el punto medio (`HW_ENEMY_REMOVAL_DIST`).

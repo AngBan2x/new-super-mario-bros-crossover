@@ -95,3 +95,6 @@ Format: symptom, diagnosis, cause, fix, verification, files. Numbered L1, L2, ..
 ## L15. Continuous exit camera and smooth return after Bowser (2026-12-21)
 - **Exit:** user decision (takes precedence over the original, which slides at 150 px/s only after Mario stops): the camera keeps the speed it had while following Mario (his walking speed) until he is centred, whether or not Mario brakes. `BossCamera` remembers `walkSpeed` and, in the exit stage, advances at that constant speed; `exitDone` when he is centred (or at the map limit). Test in `tests/camera.ts`.
 - **Abrupt return without Bowser:** `PlayScene` called `bossCam.reset()` every frame outside the axe sequence, wiping the `playerUncentered`/`leftScrollPos` state that gives the smooth return (150 px/s). The reset now only happens on create/restart/teleport.
+
+## L16. Abrupt camera after the axe with the wall on (2026-12-21)
+- With the wall (`screenScrollsLeft` false) `scrollScreen` forces `rightScrollPos = 240` also after the axe, so the camera jumped at once (Mario was around x=450 on screen). User decision: after the axe the same right-edge following as without the wall is used; 240 only applies outside that sequence. The final target of the exit camera with the wall is still Mario at x=240. Test in `tests/camera.ts`.

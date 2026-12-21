@@ -75,7 +75,9 @@ export class BossCamera {
       } else if (i.marioVx !== undefined && i.marioVx > 0) this.walkSpeed = i.marioVx;
       sx = i.marioX - cam;
     }
-    if (!i.scrollsLeft) this.right = NO_LEFT_RIGHT;
+    // With the invisible wall the camera is pushed at 240, but not after the axe: there the original's jump to 240 is replaced by the same
+    // edge-following as without the wall (port decision, the jump looked abrupt).
+    if (!i.scrollsLeft && !i.keepOnRight) this.right = NO_LEFT_RIGHT;
     if (sx > this.right) cam += sx - this.right;
     else if (sx < this.left && i.scrollsLeft) cam += sx - this.left;
     return Math.max(0, Math.min(cam, maxScroll));

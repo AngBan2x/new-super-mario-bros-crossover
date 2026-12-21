@@ -47,4 +47,10 @@ chk(cam === 905, 'axe limit applies without Bowser');
   chk(moving.every((v) => Math.abs(v - 175) < 2), `constant camera speed through the braking (${Math.min(...moving).toFixed(1)}..${Math.max(...moving).toFixed(1)})`);
   chk(c3.exitDone && Math.abs(mx - cm - 256) < 1e-6, `ends with Mario centred (${(mx - cm).toFixed(1)})`);
 }
+// Wall ON after the axe: no jump to 240 (Mario at 450 on screen stays there).
+{
+  const c4 = new BossCamera(); const ex = { ...base, bowserOnScreen: false, keepOnRight: true, axeLimit: null, scrollsLeft: false };
+  const cm = c4.step(1000, 1 / 60, { ...ex, marioX: 1450, marioVx: 175 });
+  chk(cm === 1000, `wall + axe: no abrupt jump (${cm})`);
+}
 console.log(ok ? 'camera OK' : 'camera FALLO'); if (!ok) process.exit(1);
