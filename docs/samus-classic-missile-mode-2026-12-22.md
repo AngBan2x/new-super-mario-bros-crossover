@@ -9,7 +9,7 @@
 - Added transient `samusMissileMode` state to the hero.
 - In Classic Mode, Special toggles missile mode only when missiles are unlocked; Select toggles it as the source does.
 - Select no longer cycles the modern subweapon list for Samus in Classic Mode.
-- Primary attack launches the existing Samus missile projectile while missile mode is active; otherwise the existing beam path remains unchanged.
+- Primary attack launches the existing Samus missile projectile while missile mode is active and Samus is not in Morph Ball; otherwise the existing beam/bomb path remains unchanged.
 - Missile ammo is charged through the existing shared subweapon firing path.
 
 ## Verification

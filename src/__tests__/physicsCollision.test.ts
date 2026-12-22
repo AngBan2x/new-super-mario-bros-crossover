@@ -579,6 +579,21 @@ describe('original pickup behavior', () => {
     expect(state.projectiles.at(-1)?.kind).toBe('samus_beam');
   });
 
+  it('keeps Classic Samus from firing missiles while in Morph Ball', () => {
+    const state = createTestState('samus');
+    state.settingsSnapshot = { ...DEFAULT_SETTINGS, powerupMode: 'classic' };
+    applyPickupToHero(state, 'UPG_missile');
+    applyPickupToHero(state, 'UPG_bomb');
+    state.player.samusMissileAmmo = 1;
+    state.player.samusMissileMode = true;
+    state.player.morphBall = true;
+
+    handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+
+    expect(state.projectiles.at(-1)?.kind).toBe('morph_bomb');
+    expect(state.player.samusMissileAmmo).toBe(1);
+  });
+
   it('wires Samus Screw Attack pickup to the airborne spin hitbox and excludes Bowser', () => {
     const state = createTestState('samus');
     applyPickupToHero(state, 'UPG_screwAttack');

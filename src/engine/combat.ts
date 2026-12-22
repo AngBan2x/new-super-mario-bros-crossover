@@ -1391,7 +1391,7 @@ export function handlePlayerCombat(
     }
 
     case 'samus': {
-      if (classicMode && p.samusMissileMode && p.upgrades.includes('missile')) {
+      if (classicMode && p.samusMissileMode && p.upgrades.includes('missile') && !p.morphBall) {
         p.attackCooldown = 0.16;
         fireSubWeapon(state, input, 'missile');
       } else if (p.morphBall && p.upgrades.includes('bomb')) {
