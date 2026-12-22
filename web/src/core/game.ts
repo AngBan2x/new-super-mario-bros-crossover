@@ -8,6 +8,7 @@ import { GameState, INITIAL_LIVES } from './gameState.ts';
 import { Mario, type Input } from '../entities/mario.ts';
 import { processHeadHits } from './blocks.ts';
 import { Piranha } from './piranha.ts';
+import { HammerWeapon } from './hammer.ts';
 import { Vine, VINE_CLIMB_SPEED, VINE_WATCH_Y } from './vine.ts';
 import { Pickup, pickupKindFor, CLOCK_TIME } from './pickups.ts';
 import { touchTeleporters } from './teleporters.ts';
@@ -66,6 +67,7 @@ interface Transfer { dest: string; exit: number; delay: number; frozen: boolean;
 export type Stage = 'play' | 'bridge' | 'flag' | 'walk' | 'timeScore' | 'castle' | 'complete' | 'axe' | 'exit' | 'thanks';
 /** If Mario never reaches the castle door (blocked), the level is completed after this many seconds of walking. */
 const WALK_TIMEOUT = 20;
+const WING_TIME = 10; // Character.WING_TIMER_DURATION
 const idleInput: Input = { left: false, right: false, run: false, jump: false };
 /** Distance Mario still travels after the buttons are released at speed `vx` (Character: vx *= 0.075^dt until MIN_WALK_SPEED 40). */
 export function castleSlide(vx: number): number { return vx > 40 ? (vx - 40) / Math.log(1 / 0.075) : 0; }
@@ -235,7 +237,9 @@ export class Game {
         if (a.kind === 'poison') m.hit();
         else if (a.kind === 'clock') this.state.time += CLOCK_TIME;
         else if (a.kind === 'atom') this.killAllEnemiesOnScreen();
-        else if (a.kind === 'mushroom' || a.kind === 'fireFlower' || a.kind === 'star') m.collect(a.kind);
+        else if (a.kind === 'hammer') { if (this.hammer) this.hammer.removed = true; this.hammer = new HammerWeapon(m); this.world.add(this.hammer); }
+        else if (a.kind === 'wing') this.wingTime = WING_TIME; // Character.hitPickup WING: forceWaterLevel for WING_TIMER_DURATION
+        else if (a.kind === 'mushroom' || a.kind === 'fireFlower' || a.kind === 'star' || a.kind === 'rabbit') m.collect(a.kind);
       }
     }
   }
@@ -573,12 +577,19 @@ export class Game {
     else m.relocate(ps ? ps.x + TILE / 2 : 48, ps ? ps.y + TILE : 0);
     // Level.changePlayerLoc ends with destroyNearbyEnemies(true): coming out of a pipe / pit exit removes every enemy within 6 tiles except piranha plants.
     if (end) for (const a of world.actors) if (a instanceof Enemy && !(a instanceof Piranha) && Math.abs(a.x - m.x) < HW_ENEMY_REMOVAL_DIST) a.removed = true;
+    if (this.hammer && !this.hammer.removed) world.add(this.hammer); // the weapon follows Mario between areas
     this.vineMode = null;
     if (this.pendingVineArrival) { this.pendingVineArrival = false; this.startVineArrival(); }
     this.onAreaChange?.();
   }
 
+  /** Active HammerWeapon (10 s) and the wing's forced-water timer (WING_TIMER_DURATION). Swim physics are not ported yet: only the timer exists. */
+  hammer: HammerWeapon | null = null;
+  wingTime = 0;
+
   private tickClock(dt: number): void {
+    if (this.wingTime > 0) this.wingTime = Math.max(0, this.wingTime - dt);
+    if (this.hammer && (this.hammer.removed || !this.mario.alive)) { this.hammer.removed = true; this.hammer = null; }
     if (!this.clockRunning || !this.mario.alive || this.inTransit) return;
     this.timeAcc += dt * 1000;
     while (this.timeAcc >= TIME_UNIT_MS) {

@@ -7,6 +7,7 @@ import { Hammer, CanonSmoke } from '../core/hammerBro.ts';
 import { BowserFireBall, BowserSpark } from '../core/bowser.ts';
 import { Pickup } from '../core/pickups.ts';
 import { Vine } from '../core/vine.ts';
+import { HammerWeapon } from '../core/hammer.ts';
 import { MovingPlatform, Spring } from '../core/platforms.ts';
 import type { World } from '../core/world.ts';
 import { Atlas } from './atlas.ts';
@@ -51,7 +52,8 @@ export class ActorsView {
     if (a instanceof BowserSpark) return this.bowserSpark(a);
     if (a instanceof CanonSmoke) return this.canonSmoke();
     if (a instanceof Pickup && a.kind === 'star') return this.frames(a, 'StarMc', 0, 4, DEL.FAST); // Star.as: ANIM_FAST_TMR, checkFrame loops on totalFrames (frame 5 is the loop end)
-    if (a instanceof Pickup && (a.kind === 'clock' || a.kind === 'atom' || a.kind === 'bee')) return this.frames(a, a.kind === 'clock' ? 'ClockMc' : a.kind === 'atom' ? 'AtomMc' : 'HudsonBeeMc', 0, 4, DEL.MODERATE); // ANIM_MODERATE_TMR
+    if (a instanceof HammerWeapon) return this.hammerView();
+    if (a instanceof Pickup && (a.kind === 'clock' || a.kind === 'atom' || a.kind === 'bee' || a.kind === 'rabbit' || a.kind === 'hammer' || a.kind === 'wing')) return this.frames(a, { clock: 'ClockMc', atom: 'AtomMc', bee: 'HudsonBeeMc', rabbit: 'ExplodingRabbitPowerupMc', hammer: 'HammerPickupMc', wing: 'WingMc' }[a.kind], 0, 4, DEL.MODERATE); // ANIM_MODERATE_TMR
     if (a instanceof Pickup) return a.kind === 'fireFlower' ? this.frames(a, 'FireFlowerMc', 0, 5, DEL.FAST) : this.frames(a, 'MushroomMc', a.kind === 'oneUp' ? 10 : a.kind === 'poison' ? 5 : 0, 5, DEL.SLOW);
     if (a instanceof MovingPlatform) return this.platform(a);
     if (a instanceof Spring) return this.spring(a);
@@ -143,6 +145,22 @@ export class ActorsView {
         shown = f;
       },
       destroy: () => { for (const row of imgs) for (const i of row) i?.destroy(); },
+    };
+  }
+
+  /** HammerWeapon: `above` / `side` frames of HammerWeaponMc, mirrored with Mario's facing. */
+  private hammerView(): View {
+    const sps = [0, 1].map((i) => this.atlas.sprite('HammerWeaponMc', i));
+    const ims = sps.map((sp) => (sp ? this.scene.add.image(0, 0, sp.tex, sp.frame).setOrigin(0).setVisible(false).setDepth(DEPTH.enemy) : null));
+    return {
+      show: (act) => {
+        const h = act as HammerWeapon, i = h.above ? 0 : 1, sp = sps[i], im = ims[i];
+        ims[1 - i]?.setVisible(false);
+        if (!sp || !im) return;
+        const flip = h.owner.facing < 0;
+        im.setVisible(true).setFlip(flip, false).setPosition(Math.round(h.x + (flip ? -(sp.offX + sp.w) : sp.offX)), Math.round(h.y + sp.offY));
+      },
+      destroy: () => { for (const i of ims) i?.destroy(); },
     };
   }
 

@@ -14,7 +14,7 @@ import type { World } from './world.ts';
 import type { MovingPlatform } from './platforms.ts';
 import { TILE } from './tiles.ts';
 
-export type PickupKind = 'mushroom' | 'oneUp' | 'fireFlower' | 'star' | 'poison' | 'clock' | 'atom' | 'bee';
+export type PickupKind = 'mushroom' | 'oneUp' | 'fireFlower' | 'star' | 'poison' | 'clock' | 'atom' | 'bee' | 'rabbit' | 'hammer' | 'wing';
 
 /** Static pickups (Clock/Atom/HudsonBee extend Pickup without moving): 31x31 hit box, MODERATE animation. */
 export const STATIC_W = 31;
@@ -52,7 +52,7 @@ export class Pickup extends ActorBase {
   constructor(kind: PickupKind, block: LevelEntity) {
     super();
     this.kind = kind;
-    const stat = kind === 'clock' || kind === 'atom' || kind === 'bee';
+    const stat = kind === 'clock' || kind === 'atom' || kind === 'bee' || kind === 'rabbit' || kind === 'hammer' || kind === 'wing';
     this.w = kind === 'star' ? STAR_W : stat ? STATIC_W : PICKUP_W; this.h = kind === 'star' ? STAR_H : stat ? STATIC_H : PICKUP_H;
     if (kind === 'star') this.gravity = STAR_GRAVITY;
     this.x = block.x + TILE / 2;
@@ -61,7 +61,7 @@ export class Pickup extends ActorBase {
     this.vy = -PICKUP_RISE_SPEED;
   }
 
-  get walks(): boolean { return this.kind !== 'fireFlower' && this.kind !== 'clock' && this.kind !== 'atom' && this.kind !== 'bee'; }
+  get walks(): boolean { return this.kind !== 'fireFlower' && this.kind !== 'clock' && this.kind !== 'atom' && this.kind !== 'bee' && this.kind !== 'rabbit' && this.kind !== 'hammer' && this.kind !== 'wing'; }
 
   /** AnimatedObject.onGround / lastOnGround and Mushroom.gravity: gravity stays at BOUNCE_GRAVITY for a whole hop (also while falling) until the landing. */
   private onGround = false;
@@ -150,6 +150,9 @@ export class Pickup extends ActorBase {
       const p = new ScorePop(0, this.x, this.y - TILE / 2, true); p.kind = '1up'; world.add(p);
     } else if (this.kind === 'poison') {
       // Character.hitPickup POISON_MUSHOOM: no score, Mario just takes damage (unless star power; the caller handles that).
+    } else if (this.kind === 'hammer' || this.kind === 'wing') {
+      world.state.addPoints(1000); // HammerPickup.SCORE_VALUE / Wing.SCORE_VALUE
+      world.add(new ScorePop(1000, this.x, this.y - TILE / 2, true));
     } else if (this.kind === 'clock' || this.kind === 'atom' || this.kind === 'bee') {
       const pts = this.kind === 'clock' ? CLOCK_SCORE : this.kind === 'atom' ? ATOM_SCORE : BEE_SCORE;
       world.state.addPoints(pts);
@@ -170,5 +173,8 @@ export function pickupKindFor(item: string, big: boolean): PickupKind | null {
   if (item === 'Clock') return 'clock';
   if (item === 'Atom') return 'atom';
   if (item === 'HudsonBee') return 'bee';
+  if (item === 'ExplodingRabbit') return 'rabbit';
+  if (item === 'Hammer') return 'hammer';
+  if (item === 'Wing') return 'wing';
   return null;
 }

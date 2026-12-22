@@ -172,8 +172,10 @@ export class Mario {
   }
 
   /** Hongo o flor de fuego recogidos (3D): el hongo agranda; la flor agranda y da el poder de fuego. */
-  collect(kind: 'mushroom' | 'fireFlower' | 'star'): void {
+  collect(kind: 'mushroom' | 'fireFlower' | 'star' | 'rabbit'): void {
     if (this.phase !== 'normal') return;
+    // Character.fullyPowerup (classic mode): mushroom and fire flower together.
+    if (kind === 'rabbit') { if (this.power === 'small') { this.grow(); this.fireAfterGrow = true; } else if (!this.fire) this.collect('fireFlower'); return; }
     if (kind === 'star') { this.activateStar(); return; }
     // MarioBase.hitPickup: a flower picked up by small Mario only works as a mushroom.
     if (this.power === 'small') { this.fireAfterGrow = false; this.grow(); }
