@@ -55,4 +55,15 @@ const DOWN = { ...idle, down: true }, RIGHT = { ...idle, right: true };
   const g = mk(); g.changeArea('b', 0); g.mario.die(); until(g, () => g.mario.needsRespawn, idle, 2000); g.onMarioDied();
   ok(g.areaId === 'a' && g.mario.x === g.start.x, 'dying in area b restarts at the main area');
 }
+// Level.changePlayerLoc -> destroyNearbyEnemies(true): leaving through a pipe end removes enemies within 6 tiles, but not piranha plants.
+{
+  const aa = () => { const ar = a(); const put = (c: number, r: number, n: string) => ar.cells[r]![c]!.push({ name: n, props: {} }); put(3, 6, 'enemyGoomba'); put(4, 5, 'enemyPiranhaGreen'); return ar; };
+  const g = new Game(aa(), { areas: new Map([['a', aa()], ['b', b()], ['c', c()]]), mainArea: 'a' });
+  g.mario.reset(PIPE_CX, 6 * TILE); steps(g, 3);
+  g.step(SIM_DT, DOWN); until(g, () => g.areaId === 'b');
+  g.mario.reset(9 * TILE - 8, 7 * TILE); steps(g, 3);
+  g.step(SIM_DT, RIGHT); until(g, () => g.areaId === 'a');
+  const alive = (n: string) => g.world.actors.filter((x) => (x as { clip?: string }).clip?.includes(n) && !x.removed).length;
+  ok(g.areaId === 'a' && alive('Goomba') === 0 && alive('Piranha') === 1, `exit pipe: the Goomba near the exit is removed, the piranha stays (${alive('Goomba')}, ${alive('Piranha')})`);
+}
 done();

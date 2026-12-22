@@ -571,6 +571,8 @@ export class Game {
       m.startPipe('exitV', top);
     } else if (end) m.relocate(end.x + TILE / 2, end.y + TILE);
     else m.relocate(ps ? ps.x + TILE / 2 : 48, ps ? ps.y + TILE : 0);
+    // Level.changePlayerLoc ends with destroyNearbyEnemies(true): coming out of a pipe / pit exit removes every enemy within 6 tiles except piranha plants.
+    if (end) for (const a of world.actors) if (a instanceof Enemy && !(a instanceof Piranha) && Math.abs(a.x - m.x) < HW_ENEMY_REMOVAL_DIST) a.removed = true;
     this.vineMode = null;
     if (this.pendingVineArrival) { this.pendingVineArrival = false; this.startVineArrival(); }
     this.onAreaChange?.();
