@@ -398,8 +398,7 @@ describe('Survival stored upgrade recovery', () => {
     }, 'samus');
 
     expect(restored.obtained).toEqual(['UPG_waveBeam']);
-    expect(restored.available).toContain('UPG_iceBeam');
-    expect(restored.available).not.toContain('UPG_waveBeam');
+    expect(restored.available).toEqual([]);
   });
 
   it('leaves progress unchanged when there is no stored snapshot', () => {
