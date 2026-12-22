@@ -584,6 +584,7 @@ describe('original pickup behavior', () => {
     state.settingsSnapshot = { ...DEFAULT_SETTINGS, powerupMode: 'classic' };
     applyPickupToHero(state, 'UPG_missile');
     applyPickupToHero(state, 'UPG_bomb');
+    expect(state.player.upgrades).toContain('bomb');
     state.player.samusMissileAmmo = 1;
     state.player.samusMissileMode = true;
     state.player.morphBall = true;

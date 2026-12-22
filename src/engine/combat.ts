@@ -2667,6 +2667,8 @@ export function applyPickupToHero(state: GameState, kind: string): void {
           addUpgrade(p, 'quiver');
           p.linkArrowAmmoMax = 40;
         }
+      } else if (p.type === 'samus' && kind === 'UPG_bomb') {
+        addUpgrade(p, 'bomb');
       } else if (p.type === 'samus' && kind === 'UPG_missileExpansion') {
         addUpgrade(p, 'missileExpansion');
         p.samusMissileAmmoMax = 99;
