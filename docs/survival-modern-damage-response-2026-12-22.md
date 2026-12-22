@@ -14,7 +14,9 @@ The reference is `Character.takeDamage`, `Character.beforeLoseSomeUpgradesCalled
 
 `applySurvivalModernDamageLoss` models the obtained/available/viewed/tier progression transition and returns the recoverable snapshot separately. It accepts an injected random source for deterministic tests and explicit flags for MarioBase, Very Easy difficulty, and the Mega Man/Bass hook.
 
-The function does not apply gameplay-side effects such as ammo changes, active weapon changes, HUD updates, damage animation, or stored-upgrade restoration on later pickups. It is not wired into the runtime damage pipeline. The UI remains disabled until those effects and the full pickup lifecycle are integrated.
+`restoreSurvivalStoredUpgrades` models the later Mushroom recovery path (`Character.fakeMushroomUpgrades` / `StatManager.addStoredUpgrades`): it restores the saved viewed list and replays stored upgrades in order, including single-upgrade replacement. The saved tier is deliberately not restored because the original `setTier` call is commented out.
+
+These functions do not apply gameplay-side effects such as ammo changes, active weapon changes, HUD updates, damage animation, or pickup callbacks. They are not wired into the runtime damage pipeline. The UI remains disabled until those effects and the full pickup lifecycle are integrated.
 
 ## Verification
 
