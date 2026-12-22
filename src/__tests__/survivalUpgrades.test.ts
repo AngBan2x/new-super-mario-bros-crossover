@@ -71,6 +71,26 @@ describe('Survival upgrade progression primitives', () => {
     expect(chooseSurvivalUpgrade(progress).upgrade).toBeNull();
   });
 
+  it('uses Mushroom and Fire Flower ownership for Classic Mode completion', () => {
+    const incomplete = createSurvivalUpgradeProgress([['alpha']], ['mushroom']);
+    expect(isSurvivalCharacterFullyUpgraded(incomplete, true)).toBe(false);
+
+    const complete = createSurvivalUpgradeProgress(
+      [['alpha']],
+      ['mushroom', 'fireFlower']
+    );
+    expect(isSurvivalCharacterFullyUpgraded(complete, true)).toBe(true);
+  });
+
+  it('keeps non-Classic completion based on the available-upgrade list', () => {
+    const progress = createSurvivalUpgradeProgress(
+      [['alpha']],
+      ['mushroom', 'fireFlower']
+    );
+    expect(isSurvivalCharacterFullyUpgraded(progress)).toBe(false);
+    expect(isSurvivalCharacterFullyUpgraded({ ...progress, available: [] })).toBe(true);
+  });
+
   it('does not mutate the caller progress when choosing a candidate', () => {
     const progress = createSurvivalUpgradeProgress([['alpha', 'beta']]);
     chooseSurvivalUpgrade(progress, () => 0.99);

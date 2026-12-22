@@ -187,3 +187,5 @@ At minimum:
 - [Survival max-tier fallback catalog (2026-12-21)](survival-max-tier-fallback-catalog-2026-12-21.md) — records the original per-character max-tier reward table and adds a deterministic source-ordered fallback selector; runtime wiring remains pending.
 
 - [Survival direct upgrade effect allowlist (2026-12-22)](survival-direct-upgrade-effect-allowlist-2026-12-22.md) — conservatively identifies character-specific upgrade pickups with explicit TypeScript runtime effects; bundle-only and missing effects remain excluded from strengthening.
+
+- [Survival Classic Mode full-upgrade detection (2026-12-22)](survival-classic-mode-full-upgrade-detection-2026-12-22.md) — preserves the original distinction between Classic Mode's Mushroom/Fire Flower requirement and non-Classic available-upgrade exhaustion.

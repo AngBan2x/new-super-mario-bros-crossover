@@ -123,7 +123,13 @@ export function recordSurvivalUpgradeObtained(
   return { ...progress, obtained, available };
 }
 
-/** Mirrors the non-Classic charIsFullyUpgraded check (available list is empty). */
-export function isSurvivalCharacterFullyUpgraded(progress: SurvivalUpgradeProgress): boolean {
+/** Mirrors StatManager.charIsFullyUpgraded, including its Classic Mode rule. */
+export function isSurvivalCharacterFullyUpgraded(
+  progress: SurvivalUpgradeProgress,
+  classicMode = false
+): boolean {
+  if (classicMode) {
+    return progress.obtained.includes('mushroom') && progress.obtained.includes('fireFlower');
+  }
   return progress.available.length === 0;
 }
