@@ -855,8 +855,21 @@ export function resolveBlockPickupKind(
         const selected = candidates[Math.min(candidates.length - 1, Math.floor(random() * candidates.length))];
         // StatManager.prepareNextUpgrade() consumes the candidate on reveal,
         // before the player collects the pickup.
-        player.sophiaAvailableUpgrades = available.filter((upgrade) => upgrade !== selected);
+        const remaining = available.filter((upgrade) => upgrade !== selected);
+        player.sophiaAvailableUpgrades = remaining;
         if (!viewed.includes(selected)) viewed.push(selected);
+        if (remaining.length === 0) {
+          const obtained = player.survivalObtainedUpgrades ?? [];
+          const catalog = getSurvivalCharacterUpgradeCatalog('sophia');
+          const tier = catalog?.tiers[0] ?? [];
+          const nextTier = tier
+            .map((upgrade) => obtained.includes(upgrade) ? catalog?.replaceableUpgrades[upgrade] : upgrade)
+            .filter((upgrade): upgrade is string => Boolean(upgrade) && !obtained.includes(upgrade!));
+          if (nextTier.length > 0) {
+            player.sophiaViewedUpgrades = [];
+            player.sophiaAvailableUpgrades = [...new Set(nextTier)];
+          }
+        }
         return selected;
       }
       return random() < 0.5 ? 'REG_homingMissileAmmo' : 'REG_missileAmmo';
