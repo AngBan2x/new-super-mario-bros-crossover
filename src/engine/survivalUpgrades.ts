@@ -130,7 +130,7 @@ export function recordSurvivalUpgradeObtained(
  * obtained before the next selection, so replacements can become eligible
  * between picks. This models progression only; it does not apply pickup effects.
  */
-export function chooseSurvivalStrengtheningUpgrades(
+export function chooseSurvivalTierStrengtheningUpgrades(
   progress: SurvivalUpgradeProgress,
   random: () => number = Math.random
 ): { progress: SurvivalUpgradeProgress; upgrades: string[] } {

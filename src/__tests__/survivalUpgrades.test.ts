@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  chooseSurvivalStrengtheningUpgrades,
+  chooseSurvivalTierStrengtheningUpgrades,
   chooseSurvivalUpgrade,
   createSurvivalUpgradeProgress,
   getNextSurvivalUpgradeTier,
@@ -95,7 +95,7 @@ describe('Survival upgrade progression primitives', () => {
   it('projects two distinct strengthening pickups across available tiers', () => {
     const initial = createSurvivalUpgradeProgress([['alpha', 'beta'], ['gamma']]);
 
-    const result = chooseSurvivalStrengtheningUpgrades(initial, () => 0);
+    const result = chooseSurvivalTierStrengtheningUpgrades(initial, () => 0);
 
     expect(result.upgrades).toEqual(['alpha', 'beta']);
     expect(result.progress.obtained).toEqual(['alpha', 'beta']);
@@ -112,7 +112,7 @@ describe('Survival upgrade progression primitives', () => {
       { wallClimb: 'ceilingClimb' }
     );
 
-    const result = chooseSurvivalStrengtheningUpgrades(initial, () => 0);
+    const result = chooseSurvivalTierStrengtheningUpgrades(initial, () => 0);
 
     expect(result.upgrades).toEqual(['wallClimb', 'ceilingClimb']);
     expect(result.progress.obtained).toEqual(['wallClimb', 'ceilingClimb']);
@@ -122,7 +122,7 @@ describe('Survival upgrade progression primitives', () => {
   it('returns fewer than two picks when no second candidate exists', () => {
     const initial = createSurvivalUpgradeProgress([['onlyUpgrade']]);
 
-    const result = chooseSurvivalStrengtheningUpgrades(initial, () => 0);
+    const result = chooseSurvivalTierStrengtheningUpgrades(initial, () => 0);
 
     expect(result.upgrades).toEqual(['onlyUpgrade']);
     expect(result.progress.obtained).toEqual(['onlyUpgrade']);
