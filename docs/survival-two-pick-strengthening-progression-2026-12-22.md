@@ -43,3 +43,6 @@ The original Pickup constructor calls StatManager.prepareNextUpgrade for ordinar
 ## CI dispatch note
 
 The implementation commit was assembled through Git's data-object/ref API and therefore does not emit a GitHub Actions `push` event. This documentation follow-up is written through the repository contents API to dispatch CI for the updated branch head.
+
+
+The latest progression correction also verifies that max-tier ammo/energy pickups do not enter the permanent obtained/viewed upgrade state.
