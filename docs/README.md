@@ -46,6 +46,8 @@ This folder tracks the design, ActionScript 3 parity audits, bug root causes, an
 34. **[Mega Man / Bass Charge Kick Slide Endpoint Semantics — 2026-12-19](./megaman-bass-charge-kick-slide-endpoint-semantics-2026-12-19.md)** — Matches the original strict endpoint crossing (`nx > slideEndX` / `nx < slideEndX`) and preserves source frame-step overshoot instead of clamping to 125px.
 35. **[Mega Man / Bass Charge Kick Slide-Jump Lifecycle — 2026-12-20](./megaman-bass-charge-kick-slide-jump-lifecycle-2026-12-20.md)** — Clears the transient Charge Kick graphic and hit state immediately when the source permits jumping out of `ST_SLIDE`.
 
+36. **[Survival Modern Damage Response — 2026-12-22](./survival-modern-damage-response-2026-12-22.md)** — Source-backed KeepUpgrades, LoseSomeUpgrades and LoseAllUpgrades progression transitions, including Mega Man/Bass's special one-third loss hook and current runtime integration limits.
+
 ## Mandatory engineering rules
 
 The complete and authoritative rules for this branch are in **[development-rules.md](./development-rules.md)**. They take precedence over informal workflow suggestions in older notes.
