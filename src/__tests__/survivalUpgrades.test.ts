@@ -275,7 +275,7 @@ describe('Survival upgrade progression primitives', () => {
       classicFireFlowerLossBonusUpgrades: ['UPG_samusClassicWeapon'],
     });
     expect(afterSamusHit.obtained).toEqual([
-      'mushroom', 'UPG_missile', 'UPG_missileExpansion', 'UPG_variaSuit',
+      'mushroom', 'UPG_longBeam', 'UPG_missile', 'UPG_missileExpansion', 'UPG_variaSuit',
     ]);
 
     const sophia = createSurvivalUpgradeProgress(
