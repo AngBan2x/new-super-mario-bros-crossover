@@ -332,10 +332,12 @@ export function applySurvivalModernDamageLoss(
     next = removeSurvivalUpgradeObtained(next, upgrade);
   };
 
-  // Character.takeDamage always removes Mushroom before applying the selected policy.
-  remove('mushroom');
-  if (!context.difficultyVeryEasy) {
-    for (const upgrade of catalog?.mushroomUpgrades ?? []) remove(upgrade);
+  // removeCharUpgrade returns before cascading when Mushroom is protected.
+  if (!neverLose.has('mushroom')) {
+    remove('mushroom');
+    if (!context.difficultyVeryEasy) {
+      for (const upgrade of catalog?.mushroomUpgrades ?? []) remove(upgrade);
+    }
   }
 
   if (context.response === 'keepUpgrades') {
