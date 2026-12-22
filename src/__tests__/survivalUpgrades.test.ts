@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   applySurvivalClassicDamageLoss,
   applySurvivalModernDamageLoss,
+  restoreSurvivalStoredUpgrades,
   chooseSurvivalRandomUpgrade,
   chooseSurvivalTierStrengtheningUpgrades,
   chooseSurvivalUpgrade,
@@ -364,6 +365,48 @@ describe('Survival upgrade progression primitives', () => {
   });
 });
 
+
+describe('Survival stored upgrade recovery', () => {
+  it('restores saved upgrades and viewed state without restoring the saved tier', () => {
+    const initial = createSurvivalUpgradeProgress(
+      [['UPG_iceBeam', 'UPG_waveBeam'], ['UPG_variaSuit', 'UPG_screwAttack']],
+      ['UPG_missile'],
+    );
+    const progress = { ...initial, currentTier: 0, viewed: ['UPG_iceBeam'] };
+    const restored = restoreSurvivalStoredUpgrades(progress, {
+      upgrades: ['UPG_variaSuit', 'UPG_screwAttack'],
+      viewed: ['UPG_waveBeam'],
+      tier: 1,
+    }, 'samus');
+
+    expect(restored.obtained).toEqual(['UPG_missile', 'UPG_variaSuit', 'UPG_screwAttack']);
+    expect(restored.viewed).toEqual(['UPG_waveBeam']);
+    expect(restored.currentTier).toBe(0);
+    expect(restored.available).not.toContain('UPG_variaSuit');
+    expect(restored.available).not.toContain('UPG_screwAttack');
+  });
+
+  it('applies single-upgrade replacement order while restoring saved upgrades', () => {
+    const initial = createSurvivalUpgradeProgress(
+      [['UPG_iceBeam', 'UPG_waveBeam']],
+      ['UPG_iceBeam'],
+    );
+    const restored = restoreSurvivalStoredUpgrades(initial, {
+      upgrades: ['UPG_waveBeam'],
+      viewed: [],
+      tier: 0,
+    }, 'samus');
+
+    expect(restored.obtained).toEqual(['UPG_waveBeam']);
+    expect(restored.available).toContain('UPG_iceBeam');
+    expect(restored.available).not.toContain('UPG_waveBeam');
+  });
+
+  it('leaves progress unchanged when there is no stored snapshot', () => {
+    const initial = createSurvivalUpgradeProgress([['UPG_whipLevel3']], ['UPG_dagger']);
+    expect(restoreSurvivalStoredUpgrades(initial, null, 'simon')).toBe(initial);
+  });
+});
 
 describe('Survival Modern damage loss', () => {
   it('keeps tier upgrades for KeepUpgrades while removing Mushroom and its bonuses', () => {
