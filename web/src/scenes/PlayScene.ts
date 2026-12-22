@@ -538,6 +538,7 @@ export class PlayScene extends Phaser.Scene {
     // The port keeps the camera from jumping when the limit lies behind it (e.g. the axe is already past the view).
     this.cameraX = scrollsLeft ? cam : Math.max(prev, cam);
     if (after) this.play.exitCameraDone = this.bossCam.exitDone;
+    this.play.viewLeft = Math.max(0, this.cameraX);
     this.cameras.main.scrollX = Math.round(Math.max(0, this.cameraX)); // entero: ver marioSprite (frames vecinos en el atlas)
     const b = this.debug && this.showBounds ? this.marioSprite.image?.getBounds() : undefined;
     if (b) {

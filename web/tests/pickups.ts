@@ -96,7 +96,7 @@ function hit(g: Game, x: number, big = false, secs = 1.0): void {
 }
 // 8. Unsupported items are ignored without errors
 {
-  const g = new Game(mkArea([[5, 4, 'itemBlock&&ContainedItem=Clock']]));
+  const g = new Game(mkArea([[5, 4, 'itemBlock&&ContainedItem=Wing']]));
   hit(g, 5 * TILE + 16, false, 1.5);
   ok(pickups(g).length === 0 && g.world.blockAt(5, 4)!.block!.spent, 'Items not ported yet spend the block but spawn nothing');
   const g2 = new Game(mkArea([[5, 4, 'itemBlock&&ContainedItem=Star']]));

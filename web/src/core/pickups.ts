@@ -14,7 +14,14 @@ import type { World } from './world.ts';
 import type { MovingPlatform } from './platforms.ts';
 import { TILE } from './tiles.ts';
 
-export type PickupKind = 'mushroom' | 'oneUp' | 'fireFlower' | 'star';
+export type PickupKind = 'mushroom' | 'oneUp' | 'fireFlower' | 'star' | 'poison' | 'clock' | 'atom' | 'bee';
+
+/** Static pickups (Clock/Atom/HudsonBee extend Pickup without moving): 31x31 hit box, MODERATE animation. */
+export const STATIC_W = 31;
+export const STATIC_H = 31;
+export const CLOCK_SCORE = 1000, ATOM_SCORE = 1000, BEE_SCORE = 8000;
+/** Clock.TIME_TO_ADD */
+export const CLOCK_TIME = 100;
 
 export const PICKUP_RISE_SPEED = 40;
 export const PICKUP_WALK_SPEED = 120;
@@ -45,7 +52,8 @@ export class Pickup extends ActorBase {
   constructor(kind: PickupKind, block: LevelEntity) {
     super();
     this.kind = kind;
-    this.w = kind === 'star' ? STAR_W : PICKUP_W; this.h = kind === 'star' ? STAR_H : PICKUP_H;
+    const stat = kind === 'clock' || kind === 'atom' || kind === 'bee';
+    this.w = kind === 'star' ? STAR_W : stat ? STATIC_W : PICKUP_W; this.h = kind === 'star' ? STAR_H : stat ? STATIC_H : PICKUP_H;
     if (kind === 'star') this.gravity = STAR_GRAVITY;
     this.x = block.x + TILE / 2;
     this.y = block.y + TILE;
@@ -53,7 +61,7 @@ export class Pickup extends ActorBase {
     this.vy = -PICKUP_RISE_SPEED;
   }
 
-  get walks(): boolean { return this.kind !== 'fireFlower'; }
+  get walks(): boolean { return this.kind !== 'fireFlower' && this.kind !== 'clock' && this.kind !== 'atom' && this.kind !== 'bee'; }
 
   /** AnimatedObject.onGround / lastOnGround and Mushroom.gravity: gravity stays at BOUNCE_GRAVITY for a whole hop (also while falling) until the landing. */
   private onGround = false;
@@ -140,6 +148,12 @@ export class Pickup extends ActorBase {
     if (this.kind === 'oneUp') {
       world.state.addLife();
       const p = new ScorePop(0, this.x, this.y - TILE / 2, true); p.kind = '1up'; world.add(p);
+    } else if (this.kind === 'poison') {
+      // Character.hitPickup POISON_MUSHOOM: no score, Mario just takes damage (unless star power; the caller handles that).
+    } else if (this.kind === 'clock' || this.kind === 'atom' || this.kind === 'bee') {
+      const pts = this.kind === 'clock' ? CLOCK_SCORE : this.kind === 'atom' ? ATOM_SCORE : BEE_SCORE;
+      world.state.addPoints(pts);
+      world.add(new ScorePop(pts, this.x, this.y - TILE / 2, true));
     } else { // mushroom, flower and star: P_UP_SCORE_VAL
       world.state.addPoints(POWER_UP_SCORE);
       world.add(new ScorePop(POWER_UP_SCORE, this.x, this.y - TILE / 2, true));
@@ -152,5 +166,9 @@ export function pickupKindFor(item: string, big: boolean): PickupKind | null {
   if (item === 'Mushroom') return big ? 'fireFlower' : 'mushroom'; // Pickup.generateNextUpgrade for Mario
   if (item === 'OneUpMushroom') return 'oneUp';
   if (item === 'Star') return 'star';
+  if (item === 'PoisonMushroom') return 'poison';
+  if (item === 'Clock') return 'clock';
+  if (item === 'Atom') return 'atom';
+  if (item === 'HudsonBee') return 'bee';
   return null;
 }

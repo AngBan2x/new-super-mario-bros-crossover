@@ -7,10 +7,10 @@ import { World } from './world.ts';
 import { GameState, INITIAL_LIVES } from './gameState.ts';
 import { Mario, type Input } from '../entities/mario.ts';
 import { processHeadHits } from './blocks.ts';
-import { Pickup, pickupKindFor } from './pickups.ts';
+import { Pickup, pickupKindFor, CLOCK_TIME } from './pickups.ts';
 import { touchTeleporters } from './teleporters.ts';
 import { ScorePop, Fireball, MAX_FIREBALLS } from './actors.ts';
-import { Enemy, stepContacts, type Box, type StompState } from './enemies.ts';
+import { Enemy, awardScore, SCORE_POP_OFFSET_Y, stepContacts, type Box, type StompState } from './enemies.ts';
 import { makeEnemy } from './enemyFactory.ts';
 import { makeHazard, stepHazards } from './hazards.ts';
 import { makeSpawners } from './spawners.ts';
@@ -203,6 +203,18 @@ export class Game {
     if (h && this.mario.x >= h.x) this.passedHw = true;
   }
 
+  /** Left edge of the visible area, set by the scene (Level.AO_STG_DCT = objects on stage). */
+  viewLeft = 0;
+
+  /** Level.killAllEnemiesOnScreen (Atom): each living enemy on screen gives its star score and dies (no star burst). */
+  killAllEnemiesOnScreen(): void {
+    for (const a of [...this.world.actors]) {
+      if (!(a instanceof Enemy) || !a.live || a.x < this.viewLeft - 16 || a.x > this.viewLeft + 512 + 16) continue;
+      awardScore(this.world, a.scoreStar, a.x, a.y - a.h - SCORE_POP_OFFSET_Y);
+      a.die(this.world);
+    }
+  }
+
   /** 3C.4: loose coins touched by Mario. */
   private collect(): void {
     const m = this.mario;
@@ -214,7 +226,10 @@ export class Game {
       if (!(a instanceof Pickup) || a.removed || a.inBox) continue;
       if (Math.abs(a.x - m.x) < (a.w + m.hitW) / 2 && a.y > m.y - m.hitH && a.y - a.h < m.y) {
         a.collect(this.world);
-        if (a.kind !== 'oneUp') m.collect(a.kind);
+        if (a.kind === 'poison') m.hit();
+        else if (a.kind === 'clock') this.state.time += CLOCK_TIME;
+        else if (a.kind === 'atom') this.killAllEnemiesOnScreen();
+        else if (a.kind === 'mushroom' || a.kind === 'fireFlower' || a.kind === 'star') m.collect(a.kind);
       }
     }
   }

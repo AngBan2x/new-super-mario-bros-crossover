@@ -49,7 +49,8 @@ export class ActorsView {
     if (a instanceof BowserSpark) return this.bowserSpark(a);
     if (a instanceof CanonSmoke) return this.canonSmoke();
     if (a instanceof Pickup && a.kind === 'star') return this.frames(a, 'StarMc', 0, 4, DEL.FAST); // Star.as: ANIM_FAST_TMR, checkFrame loops on totalFrames (frame 5 is the loop end)
-    if (a instanceof Pickup) return a.kind === 'fireFlower' ? this.frames(a, 'FireFlowerMc', 0, 5, DEL.FAST) : this.frames(a, 'MushroomMc', a.kind === 'oneUp' ? 10 : 0, 5, DEL.SLOW);
+    if (a instanceof Pickup && (a.kind === 'clock' || a.kind === 'atom' || a.kind === 'bee')) return this.frames(a, a.kind === 'clock' ? 'ClockMc' : a.kind === 'atom' ? 'AtomMc' : 'HudsonBeeMc', 0, 4, DEL.MODERATE); // ANIM_MODERATE_TMR
+    if (a instanceof Pickup) return a.kind === 'fireFlower' ? this.frames(a, 'FireFlowerMc', 0, 5, DEL.FAST) : this.frames(a, 'MushroomMc', a.kind === 'oneUp' ? 10 : a.kind === 'poison' ? 5 : 0, 5, DEL.SLOW);
     if (a instanceof MovingPlatform) return this.platform(a);
     if (a instanceof Spring) return this.spring(a);
     if (a instanceof Fireball) return this.fireball();
