@@ -841,7 +841,8 @@ export function resolveBlockPickupKind(
       const available = player.sophiaAvailableUpgrades ?? (
         player.sophiaAvailableUpgrades = [...(getSurvivalCharacterUpgradeCatalog('sophia')?.tiers[0] ?? [])]
       );
-      const candidates = available.filter((upgrade) => {
+      const viewed = player.sophiaViewedUpgrades ?? (player.sophiaViewedUpgrades = []);
+      const candidates = available.filter((upgrade) => !viewed.includes(upgrade)).filter((upgrade) => {
         if (upgrade === 'UPG_hover') return !player.upgrades.includes('UPG_hover');
         if (upgrade === 'UPG_crusher') return !player.upgrades.includes('crusher');
         if (upgrade === 'UPG_wallClimb') {
@@ -855,7 +856,6 @@ export function resolveBlockPickupKind(
         // StatManager.prepareNextUpgrade() consumes the candidate on reveal,
         // before the player collects the pickup.
         player.sophiaAvailableUpgrades = available.filter((upgrade) => upgrade !== selected);
-        const viewed = player.sophiaViewedUpgrades ?? (player.sophiaViewedUpgrades = []);
         if (!viewed.includes(selected)) viewed.push(selected);
         return selected;
       }
