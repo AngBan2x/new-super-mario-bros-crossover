@@ -8,7 +8,7 @@ import {
 describe('Survival character upgrade catalog', () => {
   it('contains all ten playable character source catalogs', () => {
     expect(Object.keys(SURVIVAL_CHARACTER_UPGRADE_CATALOGS).sort()).toEqual([
-      'bass', 'bill', 'link', 'luigi', 'mario', 'megaMan', 'ryu', 'samus', 'simon', 'sophia',
+      'bass', 'bill', 'link', 'luigi', 'mario', 'megaman', 'ryu', 'samus', 'simon', 'sophia',
     ]);
   });
 
@@ -24,11 +24,11 @@ describe('Survival character upgrade catalog', () => {
   });
 
   it('keeps initial and mushroom upgrades separate from obtainable tiers', () => {
-    const megaMan = getSurvivalCharacterUpgradeCatalog('megaMan');
-    expect(megaMan?.startWithUpgrades).toEqual(['UPG_rushCoil']);
-    expect(megaMan?.mushroomUpgrades).toEqual(['UPG_chargeShot']);
-    expect(megaMan?.tiers[0]).not.toContain('UPG_rushCoil');
-    expect(megaMan?.tiers[0]).not.toContain('UPG_chargeShot');
+    const megaman = getSurvivalCharacterUpgradeCatalog('megaman');
+    expect(megaman?.startWithUpgrades).toEqual(['UPG_rushCoil']);
+    expect(megaman?.mushroomUpgrades).toEqual(['UPG_chargeShot']);
+    expect(megaman?.tiers[0]).not.toContain('UPG_rushCoil');
+    expect(megaman?.tiers[0]).not.toContain('UPG_chargeShot');
     expect(getSurvivalCharacterUpgradeCatalog('bass')?.startWithUpgrades).toEqual([]);
   });
 
@@ -46,8 +46,8 @@ describe('Survival character upgrade catalog', () => {
       UPG_spread: 'UPG_rapid1',
       UPG_rapid1: 'UPG_rapid2',
     });
-    expect(getSurvivalCharacterUpgradeCatalog('megaMan')?.replaceableUpgrades).not.toHaveProperty('UPG_rushCoil');
-    expect(getSurvivalCharacterUpgradeCatalog('megaMan')?.replaceableUpgrades).toEqual(
+    expect(getSurvivalCharacterUpgradeCatalog('megaman')?.replaceableUpgrades).not.toHaveProperty('UPG_rushCoil');
+    expect(getSurvivalCharacterUpgradeCatalog('megaman')?.replaceableUpgrades).toEqual(
       getSurvivalCharacterUpgradeCatalog('bass')?.replaceableUpgrades
     );
   });
@@ -55,7 +55,7 @@ describe('Survival character upgrade catalog', () => {
   it('preserves the original max-tier reward for every supported character', () => {
     const expected: Record<string, string[]> = {
       link: ['REG_arrowAmmo', 'REG_bombAmmo'],
-      megaMan: ['REG_weaponEnergyBig'],
+      megaman: ['REG_weaponEnergyBig'],
       bass: ['REG_weaponEnergyBig'],
       samus: ['REG_missileAmmo'],
       sophia: ['REG_homingMissileAmmo', 'REG_missileAmmo'],
@@ -74,7 +74,7 @@ describe('Survival character upgrade catalog', () => {
     expect(chooseSurvivalMaxTierFallback('link', () => 0.5)).toBe('REG_bombAmmo');
     expect(chooseSurvivalMaxTierFallback('sophia', () => 0)).toBe('REG_homingMissileAmmo');
     expect(chooseSurvivalMaxTierFallback('sophia', () => 0.5)).toBe('REG_missileAmmo');
-    expect(chooseSurvivalMaxTierFallback('megaMan', () => 0.99)).toBe('REG_weaponEnergyBig');
+    expect(chooseSurvivalMaxTierFallback('megaman', () => 0.99)).toBe('REG_weaponEnergyBig');
     expect(chooseSurvivalMaxTierFallback('unknown', () => 0)).toBeNull();
   });
 

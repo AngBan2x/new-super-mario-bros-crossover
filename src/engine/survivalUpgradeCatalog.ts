@@ -59,7 +59,7 @@ export const SURVIVAL_CHARACTER_UPGRADE_CATALOGS: Readonly<
       maxTierFallbacks: ['REG_arrowAmmo', 'REG_bombAmmo'],
     }
   ),
-  megaMan: catalog(
+  megaman: catalog(
     [[
       'UPG_superArm',
       'UPG_metalBlade',
