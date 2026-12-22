@@ -7,7 +7,7 @@
 The TypeScript catalog now records the statically declared portions:
 
 | Character | Modern Mushroom | Classic Mushroom | Classic Fire Flower | Classic damage loss exceptions |
-|---|---|---|---|
+|---|---|---|---|---|
 | Link | Blue Ring | Blue Ring | Red Ring, Magic Boomerang, Magic Sword, Bomb Bag, Quiver | Fire Flower loss excludes Bomb Bag and Quiver; Mushroom loss removes Blue Ring only |
 | Mega Man | Charge Shot | Charge Shot | runtime weapon | Fire Flower loss removes its runtime weapon (base-class default) |
 | Bass | none | Charge Shot (inherited from Mega Man base) | runtime weapon | Fire Flower loss removes its runtime weapon (base-class default) |
