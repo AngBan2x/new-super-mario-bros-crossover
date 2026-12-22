@@ -514,7 +514,8 @@ describe('original pickup behavior', () => {
   });
 
   it('uses the original modern Sophia upgrade pool for ordinary red Mushroom ItemBlocks', () => {
-    const player = createTestState('sophia').player;
+    const state = createTestState('sophia');
+    const player = state.player;
     player.powerTier = 1;
     player.upgrades.push('hyper');
 
@@ -528,9 +529,11 @@ describe('original pickup behavior', () => {
     expect(player.sophiaViewedUpgrades).toEqual(['UPG_hover', 'UPG_crusher']);
     player.upgrades.push('UPG_hover', 'crusher');
     expect(resolveBlockPickupKind('Mushroom', player, false, () => 0)).toBe('UPG_wallClimb');
-    player.upgrades.push('UPG_wallClimb');
+    applyPickupToHero(state, 'UPG_wallClimb');
+    expect(player.survivalObtainedUpgrades).toContain('UPG_wallClimb');
+    expect(player.sophiaAvailableUpgrades).toEqual(['UPG_ceilingClimb']);
     expect(resolveBlockPickupKind('Mushroom', player, false, () => 0)).toBe('UPG_ceilingClimb');
-    player.upgrades.push('UPG_ceilingClimb');
+    applyPickupToHero(state, 'UPG_ceilingClimb');
     expect(resolveBlockPickupKind('Mushroom', player, false, () => 0)).toBe('REG_homingMissileAmmo');
     expect(resolveBlockPickupKind('Mushroom', player, false, () => 0.99)).toBe('REG_missileAmmo');
   });
