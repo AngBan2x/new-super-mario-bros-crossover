@@ -196,6 +196,34 @@ describe('Survival upgrade progression primitives', () => {
       .toBeNull();
   });
 
+  it('records source-defined modern Mushroom bonuses with the Mushroom pickup', () => {
+    const initial = createSurvivalUpgradeProgress([['tierUpgrade']]);
+    const result = chooseSurvivalTierStrengtheningUpgrades(initial, () => 0, {
+      canGetMushroom: true,
+      isMarioBase: false,
+      classicPowerupMode: false,
+      characterId: 'megaman',
+    });
+    expect(result.upgrades).toEqual(['mushroom', 'tierUpgrade']);
+    expect(result.progress.obtained).toEqual(['mushroom', 'UPG_chargeShot', 'tierUpgrade']);
+  });
+
+  it('records Classic Mushroom and Fire Flower bundles, including resolved runtime weapons', () => {
+    const initial = createSurvivalUpgradeProgress([['tierUpgrade']]);
+    const result = chooseSurvivalTierStrengtheningUpgrades(initial, () => 0, {
+      canGetMushroom: true,
+      isMarioBase: false,
+      classicPowerupMode: true,
+      characterId: 'sophia',
+      classicFireFlowerBonusUpgrades: ['UPG_sophiaClassicWeapon'],
+    });
+    expect(result.upgrades).toEqual(['mushroom', 'fireFlower']);
+    expect(result.progress.obtained).toEqual([
+      'mushroom', 'UPG_hyper', 'UPG_hover', 'fireFlower',
+      'UPG_crusher', 'UPG_wallClimb', 'UPG_ceilingClimb', 'UPG_sophiaClassicWeapon',
+    ]);
+  });
+
   it('does not record max-tier ammo and energy rewards as permanent upgrades', () => {
     const initial = createSurvivalUpgradeProgress([['tierUpgrade']], ['tierUpgrade']);
     const result = chooseSurvivalTierStrengtheningUpgrades(initial, () => 0, {

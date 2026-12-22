@@ -16,6 +16,9 @@ export interface SurvivalUpgradeSelectionContext {
   /** GameSettings.powerupMode === PowerupMode.Classic. */
   classicPowerupMode: boolean;
   characterId: string;
+  /** Runtime-resolved character-specific weapon grants omitted from static catalogs. */
+  classicMushroomBonusUpgrades?: readonly string[];
+  classicFireFlowerBonusUpgrades?: readonly string[];
 }
 
 export interface SurvivalUpgradeProgress {
@@ -165,6 +168,17 @@ export function chooseSurvivalRandomUpgrade(
   };
 }
 
+/** Mirrors addCharUpgrade's recursive Mushroom/Fire Flower bonus grants. */
+function recordSurvivalUpgradeWithBonuses(
+  progress: SurvivalUpgradeProgress,
+  upgrade: string,
+  bonuses: readonly string[]
+): SurvivalUpgradeProgress {
+  let next = recordSurvivalUpgradeObtained(progress, upgrade);
+  for (const bonus of bonuses) next = recordSurvivalUpgradeObtained(next, bonus);
+  return next;
+}
+
 /**
  * Projects the two sequential Survival strengthening selections.
  *
@@ -194,7 +208,17 @@ export function chooseSurvivalTierStrengtheningUpgrades(
         .includes(selection.upgrade) ?? false);
     if (!isMaxTierFallback) {
       next = prepareSurvivalUpgrade(selection.progress, selection.upgrade);
-      next = recordSurvivalUpgradeObtained(next, selection.upgrade);
+      const catalog = context
+        ? SURVIVAL_CHARACTER_UPGRADE_CATALOGS[context.characterId]
+        : undefined;
+      const bonuses = selection.upgrade === 'mushroom'
+        ? context?.classicPowerupMode
+          ? [...(catalog?.classicMushroomUpgrades ?? []), ...(context.classicMushroomBonusUpgrades ?? [])]
+          : catalog?.mushroomUpgrades ?? []
+        : selection.upgrade === 'fireFlower' && context?.classicPowerupMode
+          ? [...(catalog?.classicFireFlowerUpgrades ?? []), ...(context.classicFireFlowerBonusUpgrades ?? [])]
+          : [];
+      next = recordSurvivalUpgradeWithBonuses(next, selection.upgrade, bonuses);
     } else {
       next = selection.progress;
     }

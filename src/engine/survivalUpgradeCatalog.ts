@@ -6,6 +6,8 @@
 export interface SurvivalCharacterUpgradeCatalog {
   tiers: readonly (readonly string[])[];
   mushroomUpgrades: readonly string[];
+  classicMushroomUpgrades: readonly string[];
+  classicFireFlowerUpgrades: readonly string[];
   neverLoseUpgrades: readonly string[];
   restorableUpgrades: readonly string[];
   startWithUpgrades: readonly string[];
@@ -17,6 +19,8 @@ export interface SurvivalCharacterUpgradeCatalog {
 const empty = (): SurvivalCharacterUpgradeCatalog => ({
   tiers: [],
   mushroomUpgrades: [],
+  classicMushroomUpgrades: [],
+  classicFireFlowerUpgrades: [],
   neverLoseUpgrades: [],
   restorableUpgrades: [],
   startWithUpgrades: [],
@@ -33,6 +37,8 @@ const catalog = (
   ...options,
   tiers: tiers.map((tier) => [...tier]),
   mushroomUpgrades: [...(options.mushroomUpgrades ?? [])],
+  classicMushroomUpgrades: [...(options.classicMushroomUpgrades ?? [])],
+  classicFireFlowerUpgrades: [...(options.classicFireFlowerUpgrades ?? [])],
   neverLoseUpgrades: [...(options.neverLoseUpgrades ?? [])],
   restorableUpgrades: [...(options.restorableUpgrades ?? [])],
   startWithUpgrades: [...(options.startWithUpgrades ?? [])],
@@ -54,6 +60,8 @@ export const SURVIVAL_CHARACTER_UPGRADE_CATALOGS: Readonly<
     ],
     {
       mushroomUpgrades: ['UPG_blueRing'],
+      classicMushroomUpgrades: ['UPG_blueRing'],
+      classicFireFlowerUpgrades: ['UPG_redRing', 'UPG_magicBoomerang', 'UPG_magicSword', 'UPG_bombBag', 'UPG_quiver'],
       neverLoseUpgrades: ['UPG_bow', 'UPG_bomb', 'UPG_quiver', 'UPG_bombBag', 'UPG_magicSword'],
       restorableUpgrades: ['UPG_magicBoomerang'],
       maxTierFallbacks: ['REG_arrowAmmo', 'REG_bombAmmo'],
@@ -73,6 +81,7 @@ export const SURVIVAL_CHARACTER_UPGRADE_CATALOGS: Readonly<
     ]],
     {
       mushroomUpgrades: ['UPG_chargeShot'],
+      classicMushroomUpgrades: ['UPG_chargeShot'],
       neverLoseUpgrades: [
         'UPG_rushCoil', 'UPG_superArm', 'UPG_metalBlade', 'UPG_hardKnuckle',
         'UPG_pharaohShot', 'UPG_chargeKick', 'UPG_flameBlast', 'UPG_magmaBazooka',
@@ -105,6 +114,7 @@ export const SURVIVAL_CHARACTER_UPGRADE_CATALOGS: Readonly<
       'UPG_screwCrusher',
     ]],
     {
+      classicMushroomUpgrades: ['UPG_chargeShot'],
       neverLoseUpgrades: [
         'UPG_energyBalancer', 'UPG_superArm', 'UPG_metalBlade', 'UPG_hardKnuckle',
         'UPG_pharaohShot', 'UPG_chargeKick', 'UPG_flameBlast', 'UPG_magmaBazooka',
@@ -130,6 +140,8 @@ export const SURVIVAL_CHARACTER_UPGRADE_CATALOGS: Readonly<
     ],
     {
       mushroomUpgrades: ['UPG_longBeam'],
+      classicMushroomUpgrades: ['UPG_longBeam', 'UPG_missile'],
+      classicFireFlowerUpgrades: ['UPG_screwAttack', 'UPG_missileExpansion'],
       neverLoseUpgrades: ['UPG_missile', 'UPG_morphBall', 'UPG_missileExpansion'],
       restorableUpgrades: ['UPG_screwAttack', 'UPG_highJump', 'UPG_variaSuit'],
       startWithUpgrades: ['UPG_morphBall'],
@@ -144,6 +156,8 @@ export const SURVIVAL_CHARACTER_UPGRADE_CATALOGS: Readonly<
     ],
     {
       mushroomUpgrades: ['UPG_whipLevel2'],
+      classicMushroomUpgrades: ['UPG_whipLevel2', 'UPG_double'],
+      classicFireFlowerUpgrades: ['UPG_whipLevel3', 'UPG_triple'],
       neverLoseUpgrades: [
         'UPG_dagger', 'UPG_holyWater', 'UPG_stopWatch', 'UPG_cross',
         'UPG_axe', 'UPG_double', 'UPG_triple',
@@ -176,6 +190,8 @@ export const SURVIVAL_CHARACTER_UPGRADE_CATALOGS: Readonly<
       ],
     ],
     {
+      classicMushroomUpgrades: ['UPG_swordExtension'],
+      classicFireFlowerUpgrades: ['UPG_scroll'],
       neverLoseUpgrades: [
         'UPG_shuriken', 'UPG_artOfFireWheel', 'UPG_windmillShuriken',
         'UPG_fireDragonBall', 'UPG_jumpSlash', 'UPG_scroll',
@@ -191,6 +207,8 @@ export const SURVIVAL_CHARACTER_UPGRADE_CATALOGS: Readonly<
     [['UPG_hover', 'UPG_crusher', 'UPG_wallClimb']],
     {
       mushroomUpgrades: ['UPG_hyper'],
+      classicMushroomUpgrades: ['UPG_hyper', 'UPG_hover'],
+      classicFireFlowerUpgrades: ['UPG_crusher', 'UPG_wallClimb', 'UPG_ceilingClimb'],
       neverLoseUpgrades: ['UPG_missile', 'UPG_homingMissile'],
       restorableUpgrades: ['UPG_wallClimb', 'UPG_ceilingClimb', 'UPG_hover'],
       replaceableUpgrades: { UPG_wallClimb: 'UPG_ceilingClimb' },
@@ -208,6 +226,8 @@ export function getSurvivalCharacterUpgradeCatalog(
     ...source,
     tiers: source.tiers.map((tier) => [...tier]),
     mushroomUpgrades: [...source.mushroomUpgrades],
+    classicMushroomUpgrades: [...source.classicMushroomUpgrades],
+    classicFireFlowerUpgrades: [...source.classicFireFlowerUpgrades],
     neverLoseUpgrades: [...source.neverLoseUpgrades],
     restorableUpgrades: [...source.restorableUpgrades],
     startWithUpgrades: [...source.startWithUpgrades],

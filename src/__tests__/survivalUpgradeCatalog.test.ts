@@ -27,6 +27,10 @@ describe('Survival character upgrade catalog', () => {
     const megaman = getSurvivalCharacterUpgradeCatalog('megaman');
     expect(megaman?.startWithUpgrades).toEqual(['UPG_rushCoil']);
     expect(megaman?.mushroomUpgrades).toEqual(['UPG_chargeShot']);
+    expect(megaman?.classicMushroomUpgrades).toEqual(['UPG_chargeShot']);
+    expect(getSurvivalCharacterUpgradeCatalog('link')?.classicFireFlowerUpgrades).toEqual([
+      'UPG_redRing', 'UPG_magicBoomerang', 'UPG_magicSword', 'UPG_bombBag', 'UPG_quiver',
+    ]);
     expect(megaman?.tiers[0]).not.toContain('UPG_rushCoil');
     expect(megaman?.tiers[0]).not.toContain('UPG_chargeShot');
     expect(getSurvivalCharacterUpgradeCatalog('bass')?.startWithUpgrades).toEqual([]);
