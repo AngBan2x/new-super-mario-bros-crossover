@@ -141,7 +141,7 @@ describe('levelData XML parser & auto-tiler', () => {
       areaId: 'a',
       charId: 'sophia',
       settings: DEFAULT_SETTINGS,
-      carryPlayer: { sophiaViewedUpgrades: ['UPG_hover', 'UPG_crusher'] },
+      carryPlayer: { type: 'sophia', sophiaViewedUpgrades: ['UPG_hover', 'UPG_crusher'] },
     });
 
     expect(state.player.sophiaViewedUpgrades).toEqual(['UPG_hover', 'UPG_crusher']);
