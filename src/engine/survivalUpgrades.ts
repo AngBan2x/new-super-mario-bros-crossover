@@ -401,3 +401,31 @@ export function applySurvivalModernDamageLoss(
     stored,
   };
 }
+
+
+/**
+ * Mirrors Character.fakeMushroomUpgrades / StatManager.addStoredUpgrades.
+ * Stored tier is intentionally not restored: the original call is commented out.
+ */
+export function restoreSurvivalStoredUpgrades(
+  progress: SurvivalUpgradeProgress,
+  stored: SurvivalStoredUpgradeProgress | null,
+  characterId: string
+): SurvivalUpgradeProgress {
+  if (!stored) return progress;
+  const catalog = SURVIVAL_CHARACTER_UPGRADE_CATALOGS[characterId];
+  const single = new Set(catalog?.singleUpgrades ?? []);
+  let next = { ...progress, viewed: [...stored.viewed] };
+
+  for (const upgrade of stored.upgrades) {
+    if (single.has(upgrade)) {
+      next = {
+        ...next,
+        obtained: next.obtained.filter((candidate) => !single.has(candidate) || candidate === upgrade),
+      };
+    }
+    next = recordSurvivalUpgradeObtained(next, upgrade);
+  }
+
+  return next;
+}
