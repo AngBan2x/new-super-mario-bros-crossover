@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   applySurvivalClassicDamageLoss,
+  applySurvivalModernDamageLoss,
   chooseSurvivalRandomUpgrade,
   chooseSurvivalTierStrengtheningUpgrades,
   chooseSurvivalUpgrade,
@@ -360,5 +361,92 @@ describe('Survival upgrade progression primitives', () => {
     chooseSurvivalUpgrade(progress, () => 0.99);
     expect(progress.available).toEqual(['alpha', 'beta']);
     expect(progress.viewed).toEqual([]);
+  });
+});
+
+
+describe('Survival Modern damage loss', () => {
+  it('keeps tier upgrades for KeepUpgrades while removing Mushroom and its bonuses', () => {
+    const initial = createSurvivalUpgradeProgress(
+      [['tierUpgrade']], ['mushroom', 'UPG_chargeShot', 'fireFlower', 'tierUpgrade']
+    );
+    const result = applySurvivalModernDamageLoss(initial, {
+      characterId: 'megaman', response: 'keepUpgrades',
+      isMarioBase: false, difficultyVeryEasy: false,
+    });
+    expect(result.progress.obtained).toEqual(['fireFlower', 'tierUpgrade']);
+    expect(result.progress.available).toEqual(['tierUpgrade']);
+    expect(result.stored).toBeNull();
+  });
+
+  it('also removes Fire Flower for MarioBase characters under KeepUpgrades', () => {
+    const initial = createSurvivalUpgradeProgress([['tierUpgrade']], ['mushroom', 'fireFlower']);
+    const result = applySurvivalModernDamageLoss(initial, {
+      characterId: 'mario', response: 'keepUpgrades',
+      isMarioBase: true, difficultyVeryEasy: false,
+    });
+    expect(result.progress.obtained).toEqual([]);
+  });
+
+  it('preserves never-lose upgrades and stores remaining restorable upgrades on LoseSome', () => {
+    const initial = createSurvivalUpgradeProgress(
+      [['UPG_iceBeam', 'UPG_waveBeam', 'UPG_variaSuit', 'UPG_screwAttack']],
+      ['mushroom', 'UPG_longBeam', 'UPG_missile', 'UPG_morphBall',
+        'UPG_missileExpansion', 'UPG_variaSuit', 'UPG_screwAttack']
+    );
+    const result = applySurvivalModernDamageLoss(initial, {
+      characterId: 'samus', response: 'loseSomeUpgrades',
+      isMarioBase: false, difficultyVeryEasy: false,
+    });
+    expect(result.progress.obtained).toEqual(['UPG_missile', 'UPG_morphBall', 'UPG_missileExpansion']);
+    expect(result.stored?.upgrades).toEqual(['UPG_variaSuit', 'UPG_screwAttack']);
+    expect(result.stored?.tier).toBe(0);
+    expect(result.progress.currentTier).toBe(0);
+    expect(result.progress.viewed).toEqual([]);
+  });
+
+  it('applies the Mega Man/Bass pre-loss one-third restorable reduction deterministically', () => {
+    const candidates = ['UPG_superArm', 'UPG_metalBlade', 'UPG_hardKnuckle',
+      'UPG_pharaohShot', 'UPG_chargeKick', 'UPG_flameBlast'];
+    const initial = createSurvivalUpgradeProgress([candidates], candidates);
+    const result = applySurvivalModernDamageLoss(initial, {
+      characterId: 'megaman', response: 'loseSomeUpgrades',
+      isMarioBase: false, difficultyVeryEasy: false,
+      removeOneThirdOfRestorableUpgrades: true,
+      random: () => 0.99,
+    });
+    // Original AS3 indexes the first count entries, even when random is near 1.
+    expect(result.progress.obtained).toEqual([
+      'UPG_metalBlade', 'UPG_hardKnuckle', 'UPG_pharaohShot',
+      'UPG_chargeKick', 'UPG_flameBlast',
+    ]);
+    expect(result.stored?.upgrades).toEqual([
+      'UPG_metalBlade', 'UPG_hardKnuckle', 'UPG_pharaohShot',
+      'UPG_chargeKick', 'UPG_flameBlast',
+    ]);
+  });
+
+  it('resets all upgrades to the character start set on LoseAll', () => {
+    const initial = createSurvivalUpgradeProgress(
+      [['UPG_whipLevel3'], ['UPG_dagger', 'UPG_holyWater']],
+      ['mushroom', 'UPG_whipLevel2', 'UPG_whipLevel3', 'UPG_dagger']
+    );
+    const result = applySurvivalModernDamageLoss(initial, {
+      characterId: 'simon', response: 'loseAllUpgrades',
+      isMarioBase: false, difficultyVeryEasy: false,
+    });
+    expect(result.progress.obtained).toEqual(['UPG_dagger']);
+    expect(result.progress.available).toEqual(['UPG_whipLevel3']);
+    expect(result.progress.currentTier).toBe(0);
+    expect(result.stored).toBeNull();
+  });
+
+  it('does not cascade Mushroom bonuses at Very Easy difficulty', () => {
+    const initial = createSurvivalUpgradeProgress([['tierUpgrade']], ['mushroom', 'UPG_chargeShot']);
+    const result = applySurvivalModernDamageLoss(initial, {
+      characterId: 'megaman', response: 'keepUpgrades',
+      isMarioBase: false, difficultyVeryEasy: true,
+    });
+    expect(result.progress.obtained).toEqual(['UPG_chargeShot']);
   });
 });
