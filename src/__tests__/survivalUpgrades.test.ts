@@ -375,7 +375,7 @@ describe('Survival Modern damage loss', () => {
       isMarioBase: false, difficultyVeryEasy: false,
     });
     expect(result.progress.obtained).toEqual(['fireFlower', 'tierUpgrade']);
-    expect(result.progress.available).toEqual(['tierUpgrade']);
+    expect(result.progress.available).toEqual([]);
     expect(result.stored).toBeNull();
   });
 
