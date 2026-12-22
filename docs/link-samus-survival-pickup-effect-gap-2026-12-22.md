@@ -2,40 +2,44 @@
 
 ## Scope
 
-Follow-up source audit for the next safe expansion of the Survival direct-pickup allowlist. This change is documentation-only; it does not enable incomplete upgrade effects.
+Source-backed follow-up for the Survival direct-pickup allowlist. This record distinguishes implemented Link pickup wiring from the remaining gameplay-parity work, and defines the Samus implementation gates. It does not enable incomplete effects.
 
-## Verified Link source behavior
+## Link — current implementation
 
-The original `Link.as` declares these tier-zero upgrades: `UPG_magicBoomerang`, `UPG_bow`, `UPG_redRing`, and `UPG_magicSword`.
+The original `Link.as` declares tier-zero `UPG_magicBoomerang`, `UPG_bow`, `UPG_redRing`, and `UPG_magicSword`.
 
-- `UPG_magicBoomerang` changes the boomerang presentation/selection to the magic variant when active. The source checks `upgradeIsActive(LINK_MAGIC_BOOMERANG)` in `updSubWeapons()`.
-- `UPG_redRing` changes tunic color, raises sword type/damage through `setSwordType()`, and permits the shooting-sword projectile in `checkAddShootingSword()`.
-- `UPG_magicSword` changes sword type/damage through `setSwordType()`.
-- `UPG_bow` is already represented by an explicit pickup effect that adds the runtime bow upgrade and unlocks the bow weapon.
-- Tier one contains `UPG_bombBag` and `UPG_quiver`; their current effects update the respective ammo capacities.
+- `UPG_magicBoomerang` selects the magic boomerang path when active.
+- `UPG_magicSword` changes the sword type/damage path.
+- Both `UPG_magicBoomerang` and `UPG_magicSword` now have explicit pickup dispatcher cases that add their runtime aliases, and are included in the direct Survival allowlist.
+- `UPG_bow`, `UPG_bombBag`, and `UPG_quiver` retain their explicit pickup effects and allowlist entries.
+- `UPG_redRing` remains excluded. The source changes tunic color, sword type/damage, and shooting-sword projectile eligibility; a simple inventory alias would not reproduce those effects.
 
-The current TypeScript dispatcher has no direct cases for `UPG_magicBoomerang`, `UPG_redRing`, or `UPG_magicSword`. Existing `magicSword` inventory writes from Fire Flower are not evidence that standalone source pickups are fully implemented: the Link sword damage, tunic, and shooting-sword behavior must also be source-equivalent.
+Implementation: `src/engine/combat.ts`, `src/engine/survivalUpgradeEffects.ts`, and `src/__tests__/survivalUpgradeEffects.test.ts`.
 
-## Verified Samus source behavior
+## Samus — verified source behavior and remaining work
 
 The original `Samus.as` declares tier-zero `UPG_iceBeam`, `UPG_waveBeam`, `UPG_variaSuit`, and `UPG_screwAttack`; tier one contains `UPG_missileExpansion`.
 
-- `UPG_variaSuit` changes suit palette/appearance through `changeSuitColor()`.
-- `UPG_screwAttack` activates the flip/screw-attack state, its attack behavior, and its source damage value.
-- `UPG_iceBeam` and `UPG_waveBeam` are selectable classic weapons; the source's `classicWeapon` getter resolves the configured beam.
-- `UPG_highJump` is a separate source upgrade that changes jump power, but it is not in the active obtainable tier declaration.
-- `UPG_missileExpansion` is already represented by an explicit pickup effect that raises missile capacity.
+- Ice Beam and Wave Beam are mutually exclusive single upgrades (`SINGLE_UPGRADES_ARR`). The original classic pickup bundle uses `classicWeapon`, which resolves the configured beam. Porting them requires the actual beam-selection and projectile behavior, not merely adding strings to inventory.
+- Varia Suit is restorable and changes the character's appearance/palette. `currentSkinAppearanceNum` and `changeSuitColor()` choose Power Suit versus Varia Suit palettes, including separate missile-mode palette rows.
+- Screw Attack is restorable. `flipStart()` activates the attack only when the upgrade is active; `hitEnemy()` routes eligible hits through `landAttack()`, excluding Bowser, and `flipEnd()` terminates the attack/color replacement. Its state is tied to the flip lifecycle, not a permanent passive damage flag.
+- `UPG_missileExpansion` already has an explicit runtime pickup effect that raises missile capacity.
+- `UPG_highJump` changes jump power in `setJumpPwr()`, but is not in the active obtainable tier declaration shown in this source.
 
-The current TypeScript dispatcher has no direct cases for the four tier-zero Samus entries. Fire Flower's bundled aliases do not establish standalone pickup parity for their source IDs.
+The TypeScript pickup dispatcher currently has no individual cases for the four tier-zero Samus IDs. They remain excluded from `DIRECT_SURVIVAL_UPGRADE_EFFECTS`.
 
-## Implementation gate
+## Implementation gates
 
-Do not add these IDs to `DIRECT_SURVIVAL_UPGRADE_EFFECTS` until the matching runtime behavior is implemented and tested. In particular, merely appending an alias to `HeroEntity.upgrades` would not implement Link's sword/boomerang behavior or Samus's beam, suit, and screw-attack behavior.
+1. Implement Ice/Wave Beam as mutually exclusive source upgrades, including the configured classic beam choice and the matching weapon behavior.
+2. Implement Varia Suit appearance/palette state across normal and missile modes and character reconstruction.
+3. Implement Screw Attack as a flip-scoped attack lifecycle with source hit eligibility and teardown.
+4. Add deterministic tests for each behavior before adding the corresponding canonical source ID to the Survival allowlist.
 
-## Verification and scope
+Do not promote an upgrade merely because a pickup can append an alias to `HeroEntity.upgrades`.
 
-- Read-only source evidence: `src/com/smbc/characters/Link.as`, `src/com/smbc/characters/Samus.as`, and `src/com/smbc/data/PickupInfo.as`.
-- Runtime evidence: `src/engine/combat.ts` and `src/engine/survivalUpgradeEffects.ts`.
-- No gameplay behavior changed in this audit.
-- CI 1077 completed successfully for commit `7d4c573dba18885044977004a1062f6f1e231040`.
-- Manual parity acceptance remains pending; no release or deployment is authorized.
+## Verification
+
+- Read-only source inspected: `src/com/smbc/characters/Link.as`, `src/com/smbc/characters/Samus.as`, and `src/com/smbc/data/PickupInfo.as`.
+- Runtime inspected: `src/engine/combat.ts` and `src/engine/survivalUpgradeEffects.ts`.
+- CI 1079 passed for Link's magic pickup wiring; CI 1080 passed for the follow-up test cleanup. Both runs include Vitest, type-check, build, and Playwright browser smoke tests.
+- Manual in-browser parity acceptance remains pending. No release or deployment is authorized.
