@@ -59,6 +59,17 @@ describe('Survival character progression carry', () => {
     expect(switched.survivalObtainedUpgrades).toEqual([]);
   });
 
+  it("does not carry Sophia's viewed upgrades across a character switch", () => {
+    const player = createHeroEntity('sophia', 0, 100, 100);
+    player.sophiaViewedUpgrades = ['UPG_hover', 'UPG_crusher'];
+
+    const switched = createHeroEntity('link', 0, 100, 100, getHeroDeathCarry(player));
+    expect(switched.sophiaViewedUpgrades).toEqual([]);
+
+    const returned = createHeroEntity('sophia', 0, 100, 100, getHeroDeathCarry(switched));
+    expect(returned.sophiaViewedUpgrades).toEqual([]);
+  });
+
   it('copies upgrade arrays into the death snapshot', () => {
     const player = createHeroEntity('megaman', 0, 100, 100);
     player.upgrades = ['UPG_superArm', 'UPG_chargeKick'];

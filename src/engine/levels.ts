@@ -109,7 +109,7 @@ export function createHeroEntity(
     sophiaHoverEngaged: false,
     sophiaHoverTransitionTimer: 0,
     sophiaHoverExitTimer: 0,
-    sophiaViewedUpgrades: prev?.sophiaViewedUpgrades ? [...prev.sophiaViewedUpgrades] : [],
+    sophiaViewedUpgrades: prev?.type === charId && prev.sophiaViewedUpgrades ? [...prev.sophiaViewedUpgrades] : [],
     sophiaJumpReleased: true,
     sophiaWheelTimer: 0,
     sophiaBaseBounceTimer: 0,
