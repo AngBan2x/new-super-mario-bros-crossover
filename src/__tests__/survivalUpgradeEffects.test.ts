@@ -49,6 +49,7 @@ describe('direct Survival upgrade effect allowlist', () => {
   it('does not claim full coverage of any character catalog', () => {
     for (const character of CHAR_ORDER) {
       const catalog = getSurvivalCharacterUpgradeCatalog(character);
+      expect(catalog, `missing catalog for ${character}`).not.toBeNull();
       if (!catalog) continue;
       const direct = getDirectSurvivalUpgradeEffects(character);
       expect(direct.every((upgrade) =>
