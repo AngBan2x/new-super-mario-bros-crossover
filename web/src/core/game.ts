@@ -10,7 +10,7 @@ import { processHeadHits } from './blocks.ts';
 import { Piranha } from './piranha.ts';
 import { HammerWeapon } from './hammer.ts';
 import { Vine, VINE_CLIMB_SPEED, VINE_WATCH_Y } from './vine.ts';
-import { Pickup, pickupKindFor, CLOCK_TIME } from './pickups.ts';
+import { Pickup, pickupKindFor, CLOCK_TIME, type PickupKind } from './pickups.ts';
 import { touchTeleporters } from './teleporters.ts';
 import { ScorePop, Fireball, MAX_FIREBALLS } from './actors.ts';
 import { Enemy, awardScore, SCORE_POP_OFFSET_Y, stepContacts, type Box, type StompState } from './enemies.ts';
@@ -581,6 +581,13 @@ export class Game {
     this.vineMode = null;
     if (this.pendingVineArrival) { this.pendingVineArrival = false; this.startVineArrival(); }
     this.onAreaChange?.();
+  }
+
+  /** Debug (key P): drops a pickup of `kind` just in front of Mario, as if it had come out of a block (it walks away if it is a walking kind). */
+  debugDrop(kind: PickupKind): void {
+    const m = this.mario, p = new Pickup(kind, { x: 0, y: 0 } as never);
+    p.inBox = false; p.x = m.x + m.facing * 56; p.y = m.y; p.vx = p.walks ? 60 * m.facing : 0; p.vy = 0;
+    this.world.add(p);
   }
 
   /** Active HammerWeapon (10 s) and the wing's forced-water timer (WING_TIMER_DURATION). Swim physics are not ported yet: only the timer exists. */

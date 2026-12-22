@@ -17,6 +17,7 @@ Indice. La regla principal (mantener estos documentos al dia en el mismo commit 
 | 3. Objetos de nivel | Cerrada (con diferidos: enredaderas 3F.3 -> Fase 4, fondos con parallax 3I.2 -> Fase 7, canones 3H.2 -> Fase 4) | [`phase3/PHASE3.md`](phases/phase3/PHASE3.md), [`phase3/PHASE3_LOG.md`](phases/phase3/PHASE3_LOG.md) |
 | 4. Enemigos, proyectiles y pickups restantes | En curso (4A a 4G hechas; en curso 4H enredaderas) | [`phase4/PHASE4.md`](phases/phase4/PHASE4.md), [`phase4/PHASE4_LOG.md`](phases/phase4/PHASE4_LOG.md) |
 | 5-8 | Sin planificar en detalle | Lista en [`ARCHITECTURE.md`](architecture/ARCHITECTURE.md) |
+| 9. Colecciones de niveles (Lost Levels, Special) | Planificada | [`phase9/PHASE9.md`](phases/phase9/PHASE9.md) |
 
 ## Idiomas
 Espejo en ingles de estos documentos en [`en/`](en/README.md) (generado al cerrar la Fase 3; si difieren, manda la version en espanol).

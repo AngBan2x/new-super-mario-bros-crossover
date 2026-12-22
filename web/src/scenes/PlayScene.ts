@@ -4,6 +4,7 @@ import { Bowser } from '../core/bowser.ts';
 import { backgroundLayers } from '../graphics/backgrounds.ts';
 import { BackgroundView, textureKey } from '../graphics/backgroundView.ts';
 import Phaser from 'phaser';
+import type { PickupKind } from '../core/pickups.ts';
 import { parseLevel, levelIds, type Area } from '../core/levelParser.ts';
 import { Game, THANKS_LINE_DELAY } from '../core/game.ts';
 import type { GameState } from '../core/gameState.ts';
@@ -27,6 +28,9 @@ import { gameOfSkin, themeFor, themeGroupsOfSkin, NUM_SKINS, type ThemeGroup } f
 export const VIEW_W = 512, VIEW_H = 480;
 
 /** Fase 1: nivel 1-1 con rectangulos de color como placeholder (los sprites llegan en la Fase 2). */
+/** Debug key P: pickups dropped next to Mario, in this order. */
+const DEBUG_PICKUPS: PickupKind[] = ['mushroom', 'fireFlower', 'star', 'oneUp', 'poison', 'clock', 'atom', 'bee', 'hammer', 'wing', 'rabbit'];
+
 export class PlayScene extends Phaser.Scene {
   private area!: Area;
   private play!: Game;
@@ -72,6 +76,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private loadingSkin = false;
+  private debugPickup = -1;
 
   constructor() { super('play'); }
 
@@ -86,7 +91,9 @@ export class PlayScene extends Phaser.Scene {
   }
 
   preload(): void {
-    this.load.text('lvl', 'assets/level/Smb.xml');
+    // Debug only: `?pack=LostLevels|Special` loads another level collection (Phase 9 will add a real selector).
+    const pack = this.debug ? new URLSearchParams(location.search).get('pack') : null;
+    this.load.text('lvl', `assets/level/${pack === 'LostLevels' || pack === 'Special' ? pack : 'Smb'}.xml`);
     this.load.json('atlas', 'assets/atlas.json');
     this.load.image('src:enemy', 'assets/images/BmdInfo_Enemy000.png');
     this.load.binary('bin:src:enemy', 'assets/images/BmdInfo_Enemy000.png'); // decoded for the per-theme enemy recolor
@@ -138,7 +145,7 @@ export class PlayScene extends Phaser.Scene {
       .setScrollFactor(0).setDepth(20);
 
     const kb = this.input.keyboard!;
-    this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,SHIFT,Z,F,W,DOWN,G,H,K,N,T,OPEN_BRACKET,CLOSED_BRACKET,V,I,U,D') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,SHIFT,Z,F,W,DOWN,G,H,K,N,T,OPEN_BRACKET,CLOSED_BRACKET,V,I,U,D,O') as Record<string, Phaser.Input.Keyboard.Key>;
     this.pauseMenu = new PauseMenu(this, VIEW_W, VIEW_H, levelIds(this.cache.text.get('lvl') as string), {
       resume: () => { this.lastNow = performance.now(); },
       restart: () => this.scene.restart({ level: this.levelId }),
@@ -483,12 +490,13 @@ export class PlayScene extends Phaser.Scene {
       left: k.LEFT!.isDown, right: k.RIGHT!.isDown,
       run: k.SHIFT!.isDown || k.Z!.isDown, jump: k.SPACE!.isDown || k.UP!.isDown, down: k.DOWN!.isDown, up: k.UP!.isDown,
     };
-    // Teclas de depuracion (solo en desarrollo o con ?debug): G crecer, H recibir golpe, K morir
+    // Teclas de depuracion (solo en desarrollo o con ?debug): G crecer, H recibir golpe, K morir, O soltar el siguiente pickup
     if (this.debug) {
       const JD = Phaser.Input.Keyboard.JustDown;
       if (JD(k.G!)) this.mario.grow();
       if (JD(k.H!)) this.mario.hit();
       if (JD(k.K!)) this.mario.die();
+      if (JD(k.O!)) { this.debugPickup = (this.debugPickup + 1) % DEBUG_PICKUPS.length; this.play.debugDrop(DEBUG_PICKUPS[this.debugPickup]!); }
       if (JD(k.N!)) this.useSkin((this.skin + 1) % Math.min(NUM_SKINS, 16));
       if (JD(k.T!)) this.cycleGroup();
       if (JD(k.I!)) { this.showInput = !this.showInput; if (!this.showInput) { this.inputGfx?.clear(); this.inputLabels.forEach((t) => t.setVisible(false)); } }
@@ -552,7 +560,7 @@ export class PlayScene extends Phaser.Scene {
       `${t('hud.difficulty')} ${t(`diff.${this.settings.difficulty}`)} (D) · fps max ${this.settings.fps} ([ ]) · frameskip ${this.settings.frameskip ? 'ON' : 'OFF'} (F) · pared izq. ${this.settings.leftWall ? 'ON' : 'OFF'} (W)\n` +
       '← → mover · ↓ agacharse · Shift/Z correr · Espacio/↑ saltar' +
       (this.debug
-        ? `\nDEBUG: G crecer · H golpe · K morir · N skin · T tema · V marco · U HUD\n${m.power} ${m.phase} · vx ${m.vx.toFixed(0)} · vy ${m.vy.toFixed(0)}\n` +
+        ? `\nDEBUG: G crecer · H golpe · K morir · O pickup · N skin · T tema · V marco · U HUD\n${m.power} ${m.phase} · vx ${m.vx.toFixed(0)} · vy ${m.vy.toFixed(0)}\n` +
           `x ${m.x.toFixed(0)} · y ${m.y.toFixed(0)} · camara ${this.cameraX.toFixed(0)} · muertes ${this.deaths}${this.lastDeath ? ' (' + this.lastDeath + ')' : ''}\n` +
           `skin ${this.skin + 1}/${Math.min(NUM_SKINS, 16)} [${this.skin}] (${gameOfSkin(this.skin).replace('Game', '')})\ntema ${this.groupIdx + 1}/${this.groupsOfSkin.length} ${this.group.name} (${this.group.theme},${this.group.set})`
         : ''),

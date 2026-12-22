@@ -27,12 +27,14 @@ Without `atlas.json` the game does not start. The theme tables (`web/src/data/th
 | Key / parameter | Action |
 |---|---|
 | G / H / K | grow / take a hit / die |
+| O | drops the next pickup next to Mario (mushroom, flower, star, 1UP, poison, clock, atom, bee, hammer, wing, rabbit) to test them without hunting for blocks |
 | N | next skin (0..15); picks the theme its game assigns to the level |
 | T | next theme group of the skin's game (HUD: name and (theme,set)) |
 | I | shows/hides the input screen (arrows, JUMP, RUN) at the bottom left; turns on when a key is pressed |
 | U | toggles between the simple HUD and the debug HUD (with `?debug`); the simple HUD (points, coins, lives, world, time) is always visible |
 | D | cycles the difficulty (easy/normal/hard) and reloads the level; saved between sessions. Affects time (+100 on easy), `HideOnDifficulties` objects, and whether the halfway point counts in levels with `LOCKED_CP` |
 | V | draws Mario's sprite frame (magenta) and the camera's left edge (cyan); useful for reporting the vertical bar |
+| `?debug&pack=LostLevels` or `?debug&pack=Special` | loads another level collection (debug only; the real selector is Phase 9). Combinable with `level=` and `col=` |
 | `?debug&col=N` (starting column) and `?debug&level=2-1` (level) | places Mario at column N (e.g. `col=192` next to the flag) |
 
 The debug HUD shows Mario's x, camera, death count and the cause of the last one (also in the console as `[smbc] muerte #N`). In the console, `window.__smbc` exposes `{x, y, vx, world, sim, cam, power, phase, atlas, state, game}`.

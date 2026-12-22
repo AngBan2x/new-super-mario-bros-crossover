@@ -19,6 +19,7 @@ Index. The main rule (keep these documents up to date in the same commit as each
 | 3. Level objects | Closed (with deferred items: vines 3F.3 -> Phase 4, parallax backgrounds 3I.2 -> Phase 7, cannons 3H.2 -> Phase 4) | [`phase3/PHASE3.md`](phases/phase3/PHASE3.md), [`phase3/PHASE3_LOG.md`](phases/phase3/PHASE3_LOG.md) |
 | 4. Enemies, projectiles and remaining pickups | In progress (4A to 4G done; 4H vines in progress) | [`phase4/PHASE4.md`](phases/phase4/PHASE4.md), [`phase4/PHASE4_LOG.md`](phases/phase4/PHASE4_LOG.md) |
 | 5-8 | Not planned in detail | List in [`ARCHITECTURE.md`](architecture/ARCHITECTURE.md) |
+| 9. Level collections (Lost Levels, Special) | Planned | [`phase9/PHASE9.md`](phases/phase9/PHASE9.md) |
 
 ## Conventions
 - Structure of each phase: `phases/phase<N>/PHASE<N>.md` (plan, findings with their AS3 source, status) and `PHASE<N>_LOG.md` (problems: symptom, diagnosis, cause, solution, verification, files).
