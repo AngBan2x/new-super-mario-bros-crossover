@@ -197,3 +197,5 @@ At minimum:
 - [Survival complete strengthening selection rules (2026-12-22)](survival-two-pick-strengthening-progression-2026-12-22.md) — includes Mushroom/Fire Flower priority, sequential selection and character-specific max-tier fallback rules; runtime effects and UI integration remain gated.
 - [Survival Modern damage runtime integration audit (2026-12-22)](./survival-modern-damage-runtime-integration-audit-2026-12-22.md)
 - [Survival progression pickup integration audit (2026-12-22)](./survival-progression-pickup-integration-audit-2026-12-22.md) — identifies the shared pickup effect boundary and the source-ID/runtime-alias mismatch that must be resolved before live damage integration. — traces the remaining gap between the tested damage-loss model and the live hero/pickup state; records the source default, supported response values, and the minimum safe integration boundary.
+
+- [Survival direct pickup progression recording (2026-12-22)](survival-pickup-direct-progression-recording-2026-12-22.md) — records verified direct upgrade pickup IDs separately from runtime aliases and carries the obtained snapshot across same-character reconstruction.

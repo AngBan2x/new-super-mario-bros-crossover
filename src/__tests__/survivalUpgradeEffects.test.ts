@@ -4,6 +4,7 @@ import { getSurvivalCharacterUpgradeCatalog } from '../engine/survivalUpgradeCat
 import {
   getDirectSurvivalUpgradeEffects,
   hasDirectSurvivalUpgradeEffect,
+  recordDirectSurvivalUpgradePickup,
 } from '../engine/survivalUpgradeEffects';
 
 describe('direct Survival upgrade effect allowlist', () => {
@@ -44,6 +45,13 @@ describe('direct Survival upgrade effect allowlist', () => {
     const effects = getDirectSurvivalUpgradeEffects('link');
     effects.push('UPG_redRing');
     expect(getDirectSurvivalUpgradeEffects('link')).not.toContain('UPG_redRing');
+  });
+
+  it('records canonical source IDs only for implemented character-matched pickups', () => {
+    expect(recordDirectSurvivalUpgradePickup('link', 'UPG_bow', [])).toEqual(['UPG_bow']);
+    expect(recordDirectSurvivalUpgradePickup('link', 'UPG_bow', ['UPG_bow'])).toEqual(['UPG_bow']);
+    expect(recordDirectSurvivalUpgradePickup('link', 'UPG_magicBoomerang', [])).toEqual([]);
+    expect(recordDirectSurvivalUpgradePickup('samus', 'UPG_bow', [])).toEqual([]);
   });
 
   it('does not claim full coverage of any character catalog', () => {

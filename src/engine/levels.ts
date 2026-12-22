@@ -185,6 +185,7 @@ export function createHeroEntity(
     subWeapon,
     unlockedWeapons: prev?.unlockedWeapons ?? (charId === 'megaman' ? ['rush_coil'] : [subWeapon]),
     upgrades: prev?.upgrades ?? [],
+    survivalObtainedUpgrades: prev?.type === charId ? [...(prev.survivalObtainedUpgrades ?? [])] : [],
     animTimer: 0,
     walkFrame: 0,
     jumpSpinTimer: 0,

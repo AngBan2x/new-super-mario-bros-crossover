@@ -591,6 +591,8 @@ export interface HeroEntity {
   unlockedWeapons: SubWeaponId[];
   /** Character upgrade flags synced with PickupInfo strings. */
   upgrades: string[];
+  /** Canonical source pickup IDs whose direct Survival effects were actually applied. */
+  survivalObtainedUpgrades?: string[];
   animTimer: number;
   walkFrame: number;
   jumpSpinTimer: number;

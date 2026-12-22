@@ -28,6 +28,7 @@ import { getMegaManEnergyKey, queueMegaManEnergyPickup, spendMegaManWeaponEnergy
 import { cycleMegaManPrimaryWeapon, getMegaManClassicSecondaryWeapon } from './megaManWeapons';
 import { aabbOverlap, getHeroCollisionBounds, damagePlayer, hitBlockFromBelow, hitBlockWithProjectile, isSolidAt } from './physics';
 import { getSophiaBulletRotation, getSophiaCannonAim, getSophiaTripleMissileRotation } from './sophia';
+import { recordDirectSurvivalUpgradePickup } from './survivalUpgradeEffects';
 
 const MEGAMAN_NON_DEFAULT_PROJECTILE_KINDS = new Set([
   'super_arm_brick', 'metal_blade', 'hard_knuckle', 'pharaoh_shot', 'pharaoh_balloon',
@@ -2784,6 +2785,9 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       break;
     }
   }
+  p.survivalObtainedUpgrades = recordDirectSurvivalUpgradePickup(
+    p.type, kind, p.survivalObtainedUpgrades ?? [],
+  );
 }
 
 function addUpgrade(p: GameState['player'], key: string): void {

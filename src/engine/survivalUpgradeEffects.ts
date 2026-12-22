@@ -25,3 +25,15 @@ export function getDirectSurvivalUpgradeEffects(character: CharacterId): string[
 export function hasDirectSurvivalUpgradeEffect(character: CharacterId, upgrade: string): boolean {
   return DIRECT_SURVIVAL_UPGRADE_EFFECTS[character]?.includes(upgrade) ?? false;
 }
+
+/** Records only direct, character-matched Survival pickups after their effect dispatcher runs. */
+export function recordDirectSurvivalUpgradePickup(
+  character: CharacterId,
+  pickup: string,
+  obtained: readonly string[],
+): string[] {
+  if (!hasDirectSurvivalUpgradeEffect(character, pickup) || obtained.includes(pickup)) {
+    return [...obtained];
+  }
+  return [...obtained, pickup];
+}
