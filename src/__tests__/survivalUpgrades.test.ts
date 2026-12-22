@@ -424,6 +424,20 @@ describe('Survival Modern damage loss', () => {
     ]);
   });
 
+  it('does not offer replacements merely because LoseSome retained a permanent upgrade', () => {
+    const initial = createSurvivalUpgradeProgress(
+      [['UPG_superArm', 'UPG_metalBlade']],
+      ['UPG_superArm']
+    );
+    const result = applySurvivalModernDamageLoss(initial, {
+      characterId: 'megaman', response: 'loseSomeUpgrades',
+      isMarioBase: false, difficultyVeryEasy: false,
+    });
+    expect(result.progress.obtained).toEqual(['UPG_superArm']);
+    expect(result.progress.available).toEqual(['UPG_metalBlade']);
+    expect(result.progress.available).not.toContain('UPG_energyBalancer');
+  });
+
   it('resets all upgrades to the character start set on LoseAll', () => {
     const initial = createSurvivalUpgradeProgress(
       [['UPG_whipLevel3'], ['UPG_dagger', 'UPG_holyWater']],
