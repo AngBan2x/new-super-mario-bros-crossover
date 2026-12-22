@@ -47,6 +47,21 @@ describe('Survival upgrade progression primitives', () => {
     expect(isSurvivalCharacterFullyUpgraded(progress)).toBe(false);
   });
 
+  it('does not resolve replacement IDs during the original wraparound tier scan', () => {
+    const progress = {
+      ...createSurvivalUpgradeProgress(
+        [['wallClimb'], ['alpha'], ['beta']],
+        ['wallClimb', 'alpha', 'beta'],
+        { wallClimb: 'ceilingClimb' }
+      ),
+      currentTier: 1,
+    };
+
+    // The forward scan and AS3's fallback scan both find no remaining tier.
+    // The replacement is not considered by the fallback scan in StatManager.
+    expect(getNextSurvivalUpgradeTier(progress)).toBe(-1);
+  });
+
   it('returns no next tier after all master candidates have been obtained', () => {
     const progress = createSurvivalUpgradeProgress(
       [['alpha'], ['beta']],

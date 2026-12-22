@@ -35,7 +35,7 @@ function resolveUnobtainedUpgrade(progress: SurvivalUpgradeProgress, upgrade: st
   return candidate && !progress.obtained.includes(candidate) ? candidate : null;
 }
 
-/** Mirrors StatManager.getNextAvailableTier, including its wraparound scan. */
+/** Mirrors StatManager.getNextAvailableTier, including its asymmetric wraparound scan. */
 export function getNextSurvivalUpgradeTier(progress: SurvivalUpgradeProgress): number {
   const maxTier = progress.masterTiers.length - 1;
   if (maxTier < 0) return -1;
@@ -49,8 +49,10 @@ export function getNextSurvivalUpgradeTier(progress: SurvivalUpgradeProgress): n
   }
   if (tierStart === 0) return -1;
 
+  // The original AS3 wraparound pass checks only the declared upgrade IDs.
+  // Unlike the forward pass above, it does not resolve replacement IDs.
   for (let tier = 0; tier <= tierStart; tier += 1) {
-    if (progress.masterTiers[tier].some((upgrade) => resolveUnobtainedUpgrade(progress, upgrade))) {
+    if (progress.masterTiers[tier].some((upgrade) => !progress.obtained.includes(upgrade))) {
       return tier;
     }
   }
