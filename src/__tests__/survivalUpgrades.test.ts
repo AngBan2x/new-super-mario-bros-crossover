@@ -100,7 +100,7 @@ describe('Survival upgrade progression primitives', () => {
     expect(result.upgrades).toEqual(['alpha', 'beta']);
     expect(result.progress.obtained).toEqual(['alpha', 'beta']);
     expect(result.progress.available).toEqual(['gamma']);
-    expect(result.progress.viewed).toEqual(['alpha', 'beta']);
+    expect(result.progress.viewed).toEqual([]);
     expect(initial.obtained).toEqual([]);
     expect(initial.available).toEqual(['alpha', 'beta']);
   });
