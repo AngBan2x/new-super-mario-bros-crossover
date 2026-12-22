@@ -3,7 +3,10 @@
  * Character-specific source catalogs and pickup-effect mappings are intentionally
  * supplied by callers; unsupported effects must not be inferred here.
  */
-import { chooseSurvivalMaxTierFallback } from './survivalUpgradeCatalog';
+import {
+  chooseSurvivalMaxTierFallback,
+  SURVIVAL_CHARACTER_UPGRADE_CATALOGS,
+} from './survivalUpgradeCatalog';
 
 export interface SurvivalUpgradeSelectionContext {
   /** The original Character.canGetMushroom getter, including Classic power-up mode. */
@@ -186,8 +189,15 @@ export function chooseSurvivalTierStrengtheningUpgrades(
       break;
     }
 
-    next = prepareSurvivalUpgrade(selection.progress, selection.upgrade);
-    next = recordSurvivalUpgradeObtained(next, selection.upgrade);
+    const isMaxTierFallback = context
+      && (SURVIVAL_CHARACTER_UPGRADE_CATALOGS[context.characterId]?.maxTierFallbacks
+        .includes(selection.upgrade) ?? false);
+    if (!isMaxTierFallback) {
+      next = prepareSurvivalUpgrade(selection.progress, selection.upgrade);
+      next = recordSurvivalUpgradeObtained(next, selection.upgrade);
+    } else {
+      next = selection.progress;
+    }
     upgrades.push(selection.upgrade);
   }
 

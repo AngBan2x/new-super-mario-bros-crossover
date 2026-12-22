@@ -14,7 +14,7 @@ For each of up to two tier-based selections, the helper:
 
 That ordering matters: an explicit replacement such as Sophia's Wall Climb → Ceiling Climb can become eligible for the second pick. The helper returns fewer than two picks if no tier candidate remains; it does not invent a max-tier reward.
 
-The selection now accepts the original context inputs (`canGetMushroom`, MarioBase identity, Classic power-up mode and character ID). It applies Mushroom first when not already obtained, then Fire Flower for MarioBase characters or Classic power-up mode, before tier selection. When no tier remains it uses the existing character fallback catalog: Link randomly receives arrow/bomb ammo; Mega Man/Bass receive weapon energy; Samus receives missile ammo; Sophia randomly receives homing-missile/missile ammo; characters without a source fallback return no pickup. These are selection rules only; caller state must still supply the actual character context.
+The selection now accepts the original context inputs (`canGetMushroom`, MarioBase identity, Classic power-up mode and character ID). It applies Mushroom first when not already obtained, then Fire Flower for MarioBase characters or Classic power-up mode, before tier selection. When no tier remains it uses the existing character fallback catalog: Link randomly receives arrow/bomb ammo; Mega Man/Bass receive weapon energy; Samus receives missile ammo; Sophia randomly receives homing-missile/missile ammo; characters without a source fallback return no pickup. Fallback ammo/energy pickups are returned as rewards but are not recorded as permanent upgrades or added to the viewed-upgrade set. These are selection rules only; caller state must still supply the actual character context.
 
 ## Tests
 
@@ -24,6 +24,7 @@ The selection now accepts the original context inputs (`canGetMushroom`, MarioBa
 - Mushroom and Fire Flower priority across consecutive selections.
 - MarioBase/Classic power-up-mode Fire Flower conditions.
 - Character-specific max-tier fallback selection and characters with no fallback.
+- Max-tier ammo/energy rewards do not mutate permanent upgrade progression.
 - Input progress remains immutable.
 
 ## Safety boundary

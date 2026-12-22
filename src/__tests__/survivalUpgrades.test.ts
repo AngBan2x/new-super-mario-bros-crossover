@@ -196,6 +196,21 @@ describe('Survival upgrade progression primitives', () => {
       .toBeNull();
   });
 
+  it('does not record max-tier ammo and energy rewards as permanent upgrades', () => {
+    const initial = createSurvivalUpgradeProgress([['tierUpgrade']], ['tierUpgrade']);
+    const result = chooseSurvivalTierStrengtheningUpgrades(initial, () => 0, {
+      canGetMushroom: false,
+      isMarioBase: false,
+      classicPowerupMode: false,
+      characterId: 'link',
+    });
+
+    expect(result.upgrades).toEqual(['REG_arrowAmmo', 'REG_arrowAmmo']);
+    expect(result.progress.obtained).toEqual(['tierUpgrade']);
+    expect(result.progress.available).toEqual([]);
+    expect(result.progress.viewed).toEqual([]);
+  });
+
   it('applies priority pickups sequentially across the two strengthening picks', () => {
     const initial = createSurvivalUpgradeProgress([['tierUpgrade']]);
     const result = chooseSurvivalTierStrengtheningUpgrades(initial, () => 0, {
