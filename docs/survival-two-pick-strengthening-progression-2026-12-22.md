@@ -24,3 +24,7 @@ That ordering matters: an explicit replacement such as Sophia's Wall Climb → C
 ## Safety boundary
 
 The result models progression state only. It does not invoke applyPickupToHero, grant an effect that is absent from the runtime, persist state, or enable revival strengthening in the UI. Original-game comparison and exact-commit CI remain required.
+
+## CI dispatch note
+
+The implementation commit was created through Git's data-object/ref API, which does not emit the GitHub Actions `push` event. The follow-up documentation commit uses the repository contents API so the branch receives a normal push event and the configured CI workflow can validate the complete branch head.
