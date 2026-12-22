@@ -291,3 +291,109 @@ export function isSurvivalCharacterFullyUpgraded(
   }
   return progress.available.length === 0;
 }
+
+
+export type SurvivalModernDamageResponse = 'keepUpgrades' | 'loseSomeUpgrades' | 'loseAllUpgrades';
+
+export interface SurvivalModernDamageContext {
+  characterId: string;
+  response: SurvivalModernDamageResponse;
+  isMarioBase: boolean;
+  difficultyVeryEasy: boolean;
+  /** MegaManBase's beforeLoseSomeUpgradesCalled hook. */
+  removeOneThirdOfRestorableUpgrades?: boolean;
+  /** Injected to make the original random pre-removal deterministic in tests. */
+  random?: () => number;
+}
+
+export interface SurvivalStoredUpgradeProgress {
+  upgrades: string[];
+  viewed: string[];
+  tier: number;
+}
+
+/**
+ * Mirrors the non-Classic Character.takeDamage / StatManager.removeAllUpgradesForChar
+ * progression changes. Pickup side effects (ammo, weapon runtime state and HUD)
+ * remain the responsibility of the gameplay integration layer.
+ */
+export function applySurvivalModernDamageLoss(
+  progress: SurvivalUpgradeProgress,
+  context: SurvivalModernDamageContext
+): { progress: SurvivalUpgradeProgress; stored: SurvivalStoredUpgradeProgress | null } {
+  const catalog = SURVIVAL_CHARACTER_UPGRADE_CATALOGS[context.characterId];
+  const neverLose = new Set(catalog?.neverLoseUpgrades ?? []);
+  const restorable = new Set(catalog?.restorableUpgrades ?? []);
+  const random = context.random ?? Math.random;
+  let next = progress;
+
+  const remove = (upgrade: string, ignoreNeverLose = false) => {
+    if (!ignoreNeverLose && neverLose.has(upgrade)) return;
+    next = removeSurvivalUpgradeObtained(next, upgrade);
+  };
+
+  // Character.takeDamage always removes Mushroom before applying the selected policy.
+  remove('mushroom');
+  if (!context.difficultyVeryEasy) {
+    for (const upgrade of catalog?.mushroomUpgrades ?? []) remove(upgrade);
+  }
+
+  if (context.response === 'keepUpgrades') {
+    if (context.isMarioBase) remove('fireFlower');
+    return { progress: next, stored: null };
+  }
+
+  // MegaManBase removes a random one-third of its restorable upgrades before
+  // StatManager stores the remaining restorable subset.
+  if (context.response === 'loseSomeUpgrades' && context.removeOneThirdOfRestorableUpgrades) {
+    const candidates = next.obtained.filter((upgrade) => restorable.has(upgrade));
+    const count = Math.max(1, Math.floor(candidates.length / 3));
+    if (candidates.length > 0) {
+      const selected = new Set<string>();
+      // The AS3 loop indexes with count, not candidates.length. Preserve that
+      // observable selection bias rather than silently correcting the original.
+      while (selected.size < count) {
+        const index = Math.min(count - 1, Math.max(0, Math.floor(random() * count)));
+        const upgrade = candidates[index];
+        if (upgrade) selected.add(upgrade);
+      }
+      for (const upgrade of selected) remove(upgrade, true);
+    }
+  }
+
+  const currentUpgrades = [...next.obtained];
+  const retained = context.response === 'loseSomeUpgrades'
+    ? currentUpgrades.filter((upgrade) => neverLose.has(upgrade))
+    : [];
+  const storedUpgrades = context.response === 'loseSomeUpgrades' && !context.isMarioBase
+    ? currentUpgrades.filter((upgrade) => restorable.has(upgrade))
+    : [];
+  const stored = context.response === 'loseSomeUpgrades' && !context.isMarioBase && currentUpgrades.length > 0
+    ? { upgrades: storedUpgrades, viewed: [...next.viewed], tier: next.currentTier }
+    : null;
+
+  const obtained = context.response === 'loseSomeUpgrades'
+    ? retained
+    : [...(catalog?.startWithUpgrades ?? [])];
+  const available = (next.masterTiers[0] ?? []).flatMap((upgrade) => {
+    if (obtained.includes(upgrade)) return [];
+    return [upgrade];
+  });
+  for (const upgrade of obtained) {
+    const replacement = next.replaceableUpgrades[upgrade];
+    if (replacement && !obtained.includes(replacement) && !available.includes(replacement)) {
+      available.push(replacement);
+    }
+  }
+
+  return {
+    progress: {
+      ...next,
+      obtained,
+      available,
+      viewed: [],
+      currentTier: next.masterTiers.length > 0 ? 0 : -1,
+    },
+    stored,
+  };
+}
