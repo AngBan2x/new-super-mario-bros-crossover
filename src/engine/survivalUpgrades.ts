@@ -19,6 +19,10 @@ export interface SurvivalUpgradeSelectionContext {
   /** Runtime-resolved character-specific weapon grants omitted from static catalogs. */
   classicMushroomBonusUpgrades?: readonly string[];
   classicFireFlowerBonusUpgrades?: readonly string[];
+  /** Runtime weapon IDs removed by the original Classic Mushroom damage rule. */
+  classicMushroomLossBonusUpgrades?: readonly string[];
+  /** Runtime weapon IDs removed by the original Classic Fire Flower damage rule. */
+  classicFireFlowerLossBonusUpgrades?: readonly string[];
 }
 
 export interface SurvivalUpgradeProgress {
@@ -166,6 +170,55 @@ export function chooseSurvivalRandomUpgrade(
     progress: selection.progress,
     upgrade: chooseSurvivalMaxTierFallback(context.characterId, random),
   };
+}
+
+/** Mirrors removeCharUpgrade: removal does not restore tier availability. */
+function removeSurvivalUpgradeObtained(
+  progress: SurvivalUpgradeProgress,
+  upgrade: string
+): SurvivalUpgradeProgress {
+  return {
+    ...progress,
+    obtained: progress.obtained.filter((candidate) => candidate !== upgrade),
+  };
+}
+
+/**
+ * Mirrors Character.takeDamage in Classic Mode. The original uses
+ * removeWithoutMushroom=true, so neverLoseUpgrades does not protect these IDs.
+ */
+export function applySurvivalClassicDamageLoss(
+  progress: SurvivalUpgradeProgress,
+  hadFireFlower: boolean,
+  loseEverything: boolean,
+  context: SurvivalUpgradeSelectionContext
+): SurvivalUpgradeProgress {
+  const catalog = SURVIVAL_CHARACTER_UPGRADE_CATALOGS[context.characterId];
+  let next = progress;
+
+  const remove = (upgrade: string) => {
+    next = removeSurvivalUpgradeObtained(next, upgrade);
+  };
+
+  if (hadFireFlower) {
+    remove('fireFlower');
+    const fireFlowerLosses = [
+      ...(catalog?.classicFireFlowerLossUpgrades ?? catalog?.classicFireFlowerUpgrades ?? []),
+      ...(context.classicFireFlowerLossBonusUpgrades ?? []),
+    ];
+    for (const upgrade of fireFlowerLosses) remove(upgrade);
+  }
+
+  if (loseEverything || !hadFireFlower) {
+    remove('mushroom');
+    const mushroomLosses = [
+      ...(catalog?.classicMushroomLossUpgrades ?? catalog?.classicMushroomUpgrades ?? []),
+      ...(context.classicMushroomLossBonusUpgrades ?? []),
+    ];
+    for (const upgrade of mushroomLosses) remove(upgrade);
+  }
+
+  return next;
 }
 
 /** Mirrors addCharUpgrade's recursive Mushroom/Fire Flower bonus grants. */

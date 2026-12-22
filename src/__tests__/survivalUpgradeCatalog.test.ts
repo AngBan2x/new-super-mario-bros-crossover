@@ -31,6 +31,16 @@ describe('Survival character upgrade catalog', () => {
     expect(getSurvivalCharacterUpgradeCatalog('link')?.classicFireFlowerUpgrades).toEqual([
       'UPG_redRing', 'UPG_magicBoomerang', 'UPG_magicSword', 'UPG_bombBag', 'UPG_quiver',
     ]);
+    expect(getSurvivalCharacterUpgradeCatalog('link')?.classicFireFlowerLossUpgrades).toEqual([
+      'UPG_redRing', 'UPG_magicBoomerang', 'UPG_magicSword',
+    ]);
+    expect(getSurvivalCharacterUpgradeCatalog('samus')?.classicFireFlowerLossUpgrades).toEqual([
+      'UPG_screwAttack',
+    ]);
+    expect(getSurvivalCharacterUpgradeCatalog('sophia')?.classicFireFlowerLossUpgrades).toEqual([
+      'UPG_crusher', 'UPG_wallClimb', 'UPG_ceilingClimb',
+    ]);
+    expect(getSurvivalCharacterUpgradeCatalog('ryu')?.classicFireFlowerLossUpgrades).toEqual([]);
     expect(megaman?.tiers[0]).not.toContain('UPG_rushCoil');
     expect(megaman?.tiers[0]).not.toContain('UPG_chargeShot');
     expect(getSurvivalCharacterUpgradeCatalog('bass')?.startWithUpgrades).toEqual([]);

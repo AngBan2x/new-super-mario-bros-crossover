@@ -6,15 +6,15 @@
 
 The TypeScript catalog now records the statically declared portions:
 
-| Character | Modern Mushroom | Classic Mushroom | Classic Fire Flower |
+| Character | Modern Mushroom | Classic Mushroom | Classic Fire Flower | Classic damage loss exceptions |
 |---|---|---|---|
-| Link | Blue Ring | Blue Ring | Red Ring, Magic Boomerang, Magic Sword, Bomb Bag, Quiver |
+| Link | Blue Ring | Blue Ring | Red Ring, Magic Boomerang, Magic Sword, Bomb Bag, Quiver | Fire Flower loss excludes Bomb Bag and Quiver; Mushroom loss removes Blue Ring only |
 | Mega Man | Charge Shot | Charge Shot | runtime weapon |
 | Bass | none | Charge Shot (inherited from Mega Man base) | runtime weapon |
-| Samus | Long Beam | Long Beam, Missile | Screw Attack, Missile Expansion |
+| Samus | Long Beam | Long Beam, Missile | Screw Attack, Missile Expansion | Mushroom loss removes Long Beam only; Fire Flower loss removes Screw Attack only |
 | Simon | Whip Level 2 | Whip Level 2, Double | Whip Level 3, Triple |
-| Sophia | Hyper | Hyper, Hover | Crusher, Wall Climb, Ceiling Climb |
-| Ryu | none | Sword Extension | Scroll |
+| Sophia | Hyper | Hyper, Hover | Crusher, Wall Climb, Ceiling Climb | Fire Flower loss removes those three, not its runtime weapon |
+| Ryu | none | Sword Extension | Scroll | Fire Flower loss removes no bonus |
 | Mario / Luigi | none | none | none declared |
 | Bill | none | runtime weapon | runtime weapon |
 
@@ -22,7 +22,9 @@ The TypeScript catalog now records the statically declared portions:
 
 The original classes resolve additional weapon IDs from current settings/state: Link's Classic weapon, Mega Man/Bass's Classic weapon, Samus's Classic weapon, Bill's first/second weapon, and Sophia's Classic weapon. The selection context accepts these as `classicMushroomBonusUpgrades` and `classicFireFlowerBonusUpgrades` rather than guessing values.
 
-The strengthening projection now records static and explicitly supplied bonuses as obtained upgrades, including replacement handling. It does not implement the original loss-bundle behavior (`classicLoseMushroomUpgrades` / `classicLoseFireFlowerUpgrades`), pickup effects, or runtime state wiring. Those remain blockers; the UI stays disabled.
+The progression model now records both static gains and source-specific Classic damage losses. Loss behavior follows `Character.takeDamage`: Fire Flower and its loss bundle are removed first; Mushroom and its loss bundle are removed only for `LoseEverything` or when no Fire Flower was active. Removal deliberately does not restore tier availability, matching `StatManager.removeCharUpgrade`. Runtime weapon loss IDs remain explicit context inputs because Link, Samus and Sophia have different getter overrides, while Mega Man/Bass and Bill inherit the base get/loss relationship.
+
+The model still does not implement non-Classic damage responses (`KeepUpgrades`, `LoseSomeUpgrades`, `LoseAllUpgrades`), pickup effects, or runtime state wiring. Those remain blockers; the UI stays disabled.
 
 ## Verification boundary
 

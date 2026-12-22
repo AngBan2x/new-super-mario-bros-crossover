@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applySurvivalClassicDamageLoss,
   chooseSurvivalRandomUpgrade,
   chooseSurvivalTierStrengtheningUpgrades,
   chooseSurvivalUpgrade,
@@ -222,6 +223,108 @@ describe('Survival upgrade progression primitives', () => {
       'mushroom', 'UPG_hyper', 'UPG_hover', 'fireFlower',
       'UPG_crusher', 'UPG_wallClimb', 'UPG_ceilingClimb', 'UPG_sophiaClassicWeapon',
     ]);
+  });
+
+  it('applies Link Classic damage losses without removing retained Fire Flower bonuses', () => {
+    const progress = createSurvivalUpgradeProgress(
+      [['tierUpgrade']],
+      [
+        'mushroom', 'fireFlower', 'UPG_blueRing', 'UPG_redRing',
+        'UPG_magicBoomerang', 'UPG_magicSword', 'UPG_bombBag', 'UPG_quiver',
+      ]
+    );
+    const result = applySurvivalClassicDamageLoss(progress, true, false, {
+      canGetMushroom: true,
+      isMarioBase: false,
+      classicPowerupMode: true,
+      characterId: 'link',
+    });
+
+    expect(result.obtained).toEqual([
+      'mushroom', 'UPG_blueRing', 'UPG_bombBag', 'UPG_quiver',
+    ]);
+    expect(result.available).toEqual(progress.available);
+    expect(result.viewed).toEqual(progress.viewed);
+  });
+
+  it('removes both Classic power-up bundles for LoseEverything, including never-lose IDs', () => {
+    const progress = createSurvivalUpgradeProgress(
+      [['tierUpgrade']],
+      ['mushroom', 'fireFlower', 'UPG_blueRing', 'UPG_redRing', 'UPG_magicSword']
+    );
+    const result = applySurvivalClassicDamageLoss(progress, true, true, {
+      canGetMushroom: true,
+      isMarioBase: false,
+      classicPowerupMode: true,
+      characterId: 'link',
+    });
+
+    expect(result.obtained).toEqual([]);
+  });
+
+  it('uses per-character loss bundles instead of assuming every granted bonus is lost', () => {
+    const samus = createSurvivalUpgradeProgress(
+      [[]],
+      ['mushroom', 'fireFlower', 'UPG_longBeam', 'UPG_missile', 'UPG_screwAttack', 'UPG_missileExpansion', 'UPG_samusClassicWeapon', 'UPG_variaSuit']
+    );
+    const afterSamusHit = applySurvivalClassicDamageLoss(samus, true, false, {
+      canGetMushroom: true,
+      isMarioBase: false,
+      classicPowerupMode: true,
+      characterId: 'samus',
+      classicFireFlowerLossBonusUpgrades: ['UPG_samusClassicWeapon'],
+    });
+    expect(afterSamusHit.obtained).toEqual([
+      'mushroom', 'UPG_missile', 'UPG_missileExpansion', 'UPG_variaSuit',
+    ]);
+
+    const sophia = createSurvivalUpgradeProgress(
+      [[]],
+      ['mushroom', 'fireFlower', 'UPG_hyper', 'UPG_hover', 'UPG_crusher', 'UPG_wallClimb', 'UPG_ceilingClimb', 'UPG_sophiaClassicWeapon']
+    );
+    const afterSophiaHit = applySurvivalClassicDamageLoss(sophia, true, false, {
+      canGetMushroom: true,
+      isMarioBase: false,
+      classicPowerupMode: true,
+      characterId: 'sophia',
+    });
+    expect(afterSophiaHit.obtained).toEqual([
+      'mushroom', 'UPG_hyper', 'UPG_hover', 'UPG_sophiaClassicWeapon',
+    ]);
+  });
+
+  it('uses inherited loss bundles and supports an empty override', () => {
+    const megaMan = createSurvivalUpgradeProgress([[]], [
+      'mushroom', 'fireFlower', 'UPG_chargeShot', 'UPG_classicWeapon',
+    ]);
+    const afterMegaManHit = applySurvivalClassicDamageLoss(megaMan, true, false, {
+      canGetMushroom: true,
+      isMarioBase: false,
+      classicPowerupMode: true,
+      characterId: 'megaman',
+      classicFireFlowerLossBonusUpgrades: ['UPG_classicWeapon'],
+    });
+    expect(afterMegaManHit.obtained).toEqual(['mushroom', 'UPG_chargeShot']);
+
+    const ryu = createSurvivalUpgradeProgress([[]], ['mushroom', 'fireFlower', 'UPG_scroll']);
+    const afterRyuHit = applySurvivalClassicDamageLoss(ryu, true, false, {
+      canGetMushroom: true,
+      isMarioBase: false,
+      classicPowerupMode: true,
+      characterId: 'ryu',
+    });
+    expect(afterRyuHit.obtained).toEqual(['mushroom', 'UPG_scroll']);
+  });
+
+  it('removes Mushroom and its default bundle when no Fire Flower was active', () => {
+    const progress = createSurvivalUpgradeProgress([[]], ['mushroom', 'UPG_chargeShot']);
+    const result = applySurvivalClassicDamageLoss(progress, false, false, {
+      canGetMushroom: true,
+      isMarioBase: false,
+      classicPowerupMode: true,
+      characterId: 'megaman',
+    });
+    expect(result.obtained).toEqual([]);
   });
 
   it('does not record max-tier ammo and energy rewards as permanent upgrades', () => {
