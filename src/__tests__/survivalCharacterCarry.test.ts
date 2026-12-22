@@ -34,6 +34,29 @@ describe('Survival character progression carry', () => {
     expect(rebuilt.sophiaViewedUpgrades).toEqual(['UPG_ceilingClimb']);
   });
 
+  it('preserves canonical Survival pickup IDs across death and stage reconstruction', () => {
+    const player = createHeroEntity('link', 0, 100, 100);
+    player.survivalObtainedUpgrades = ['UPG_bow', 'UPG_quiver'];
+
+    const deathCarry = getHeroDeathCarry(player);
+    const reconstructionCarry = getHeroReconstructionCarry(player);
+    player.survivalObtainedUpgrades.push('UPG_bombBag');
+
+    expect(deathCarry.survivalObtainedUpgrades).toEqual(['UPG_bow', 'UPG_quiver']);
+    expect(reconstructionCarry.survivalObtainedUpgrades).toEqual(['UPG_bow', 'UPG_quiver']);
+
+    const resumed = createHeroEntity('link', 0, 100, 100, deathCarry);
+    expect(resumed.survivalObtainedUpgrades).toEqual(['UPG_bow', 'UPG_quiver']);
+  });
+
+  it('does not carry Survival pickup IDs when switching characters', () => {
+    const player = createHeroEntity('link', 0, 100, 100);
+    player.survivalObtainedUpgrades = ['UPG_bow'];
+
+    const switched = createHeroEntity('samus', 0, 100, 100, getHeroDeathCarry(player));
+    expect(switched.survivalObtainedUpgrades).toEqual([]);
+  });
+
   it('copies upgrade arrays into the death snapshot', () => {
     const player = createHeroEntity('megaman', 0, 100, 100);
     player.upgrades = ['UPG_superArm', 'UPG_chargeKick'];
