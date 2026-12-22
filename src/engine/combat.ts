@@ -2789,6 +2789,8 @@ export function applyPickupToHero(state: GameState, kind: string): void {
   const obtainedBefore = p.survivalObtainedUpgrades ?? [];
   p.survivalObtainedUpgrades = recordDirectSurvivalUpgradePickup(p.type, kind, obtainedBefore);
   if (p.type === 'sophia' && p.survivalObtainedUpgrades.length > obtainedBefore.length) {
+    // StatManager.addCharUpgrade() removes a newly obtained pickup from availability.
+    p.sophiaAvailableUpgrades = (p.sophiaAvailableUpgrades ?? []).filter(upgrade => upgrade !== kind);
     const replacement = getSurvivalCharacterUpgradeCatalog('sophia')?.replaceableUpgrades[kind];
     if (replacement && !p.sophiaAvailableUpgrades?.includes(replacement)) {
       p.sophiaAvailableUpgrades = [...(p.sophiaAvailableUpgrades ?? []), replacement];

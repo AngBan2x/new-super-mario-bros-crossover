@@ -545,7 +545,7 @@ describe('original pickup behavior', () => {
     expect(resolveBlockPickupKind('Mushroom', player, false, () => 0)).toBe('UPG_wallClimb');
     applyPickupToHero(state, 'UPG_wallClimb');
     expect(player.survivalObtainedUpgrades).toContain('UPG_wallClimb');
-    expect(player.sophiaAvailableUpgrades).toEqual(['UPG_ceilingClimb']);
+    expect(player.sophiaAvailableUpgrades).toEqual(['UPG_hover', 'UPG_crusher', 'UPG_ceilingClimb']);
     expect(resolveBlockPickupKind('Mushroom', player, false, () => 0)).toBe('UPG_ceilingClimb');
     applyPickupToHero(state, 'UPG_ceilingClimb');
     expect(resolveBlockPickupKind('Mushroom', player, false, () => 0)).toBe('REG_homingMissileAmmo');

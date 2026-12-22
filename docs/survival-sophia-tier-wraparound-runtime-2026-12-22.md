@@ -8,7 +8,7 @@ For Sophia, the currently transcribed modern catalog contains one tier: `UPG_hov
 
 ## Runtime correction
 
-`resolveBlockPickupKind()` now mirrors the immediate one-tier reset after revealing the last currently available Sophia candidate. It rebuilds the tier from canonical obtained IDs and resolves replacements before selection. Character-specific active-upgrade checks remain in place; max-tier ammunition remains the fallback when no eligible upgrade remains.
+`resolveBlockPickupKind()` now mirrors the immediate one-tier reset after revealing the last currently available Sophia candidate. It rebuilds the tier from canonical obtained IDs and resolves replacements before selection. When the pickup is collected, the shared pickup boundary removes that canonical ID from the rebuilt available pool and then adds its replacement, matching `StatManager.addCharUpgrade()`. Character-specific active-upgrade checks remain in place; max-tier ammunition remains the fallback when no eligible upgrade remains.
 
 This is deliberately Sophia-only. Other characters' available/viewed tier state and pickup effects are not inferred from this integration.
 
