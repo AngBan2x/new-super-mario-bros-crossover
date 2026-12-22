@@ -111,3 +111,6 @@ Formato: sintoma, diagnostico, causa, solucion, verificacion, archivos. Se numer
 
 ## L19. Pickups aplazados de 4G (2026-12-22)
 - **Ala:** `forceWaterLevel` + temporizador de ala; depende de la fisica de nado de Mario (fase aparte). **Martillo:** `HammerWeapon` no define `mainAnimTmr`, por lo que el ritmo con que alterna los fotogramas `above`/`side` no esta claro en el codigo; ademas depende de reglas de dano por propiedades (`PR_PIERCE_AGG` 11). Hay que verificarlo contra el juego original antes de portarlo. **Exploding Rabbit:** 1 solo uso en los niveles (`fullyPowerup`). Se aplazan para no inventar comportamiento; los bloques siguen gastandose sin soltar nada.
+
+## L20. Piranhas se reinician al volver a un area (2026-12-22)
+- Al salir de una tuberia y volver a un area ya visitada, la planta piraña seguia en su ciclo (podia estar fuera del tubo y danar a Mario al salir). En el original `Level.rebuildLevel` llama `rearm()` a cada objeto, y `PiranhaGreen.rearm` la deja en estado `below`, dentro del tubo (`y = inY`), `readyToRise = true`, `vy = 0` y el temporizador de espera reiniciado. `Piranha.rearm()` lo reproduce y `Game.changeArea` lo aplica a las pirañas de un area que se vuelve a entrar.

@@ -18,6 +18,14 @@ const first = <T>(g: Game, c: new (...a: never[]) => T): T => g.world.actors.fin
   run(g, 1.1); ok(p.box.bot > 7 * TILE, 'goes back down after 1 s');
   ok(p.clip === 'PiranhaGreenMc', 'green clip');
 }
+// 1b. rearm (re-entering an area that was left): the cycle restarts hidden in the pipe
+{
+  const g = new Game(mkArea([[8, 6, 'enemyPiranhaGreen']]));
+  const p = first(g, Piranha); g.mario.reset(1 * TILE, 7 * TILE);
+  run(g, 0.45); ok(p.box.bot < 7 * TILE + 46 - 5, 'plant is rising');
+  p.rearm(); ok(p.box.bot === 7 * TILE + 46, 'rearm: hidden again');
+  run(g, 0.02); ok(p.box.bot < 7 * TILE + 46, 'and ready to rise right away');
+}
 // 2. Piranha does not rise while Mario is next to the pipe
 {
   const g = new Game(mkArea([[8, 6, 'enemyPiranhaGreen']]));

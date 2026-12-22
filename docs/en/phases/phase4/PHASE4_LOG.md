@@ -111,3 +111,6 @@ Format: symptom, diagnosis, cause, fix, verification, files. Numbered L1, L2, ..
 
 ## L19. Pickups deferred from 4G (2026-12-22)
 - **Wing:** `forceWaterLevel` + wing timer; depends on Mario's swim physics (separate phase). **Hammer:** `HammerWeapon` sets no `mainAnimTmr`, so the pace at which it alternates the `above`/`side` frames is unclear from the code; it also depends on property-based damage rules (`PR_PIERCE_AGG` 11). It must be checked against the original game before porting. **Exploding Rabbit:** used once in the levels (`fullyPowerup`). Deferred to avoid inventing behaviour; the blocks are still spent without releasing anything.
+
+## L20. Piranha plants restart when re-entering an area (2026-12-22)
+- When leaving through a pipe and coming back to an already visited area, the piranha plant kept its cycle (it could be out of the pipe and hurt Mario as he exited). In the original `Level.rebuildLevel` calls `rearm()` on every object, and `PiranhaGreen.rearm` puts it back in state `below`, inside the pipe (`y = inY`), `readyToRise = true`, `vy = 0` with the wait timer reset. `Piranha.rearm()` reproduces it and `Game.changeArea` applies it to the piranhas of an area being re-entered.

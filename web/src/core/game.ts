@@ -7,6 +7,7 @@ import { World } from './world.ts';
 import { GameState, INITIAL_LIVES } from './gameState.ts';
 import { Mario, type Input } from '../entities/mario.ts';
 import { processHeadHits } from './blocks.ts';
+import { Piranha } from './piranha.ts';
 import { Pickup, pickupKindFor, CLOCK_TIME } from './pickups.ts';
 import { touchTeleporters } from './teleporters.ts';
 import { ScorePop, Fireball, MAX_FIREBALLS } from './actors.ts';
@@ -460,7 +461,10 @@ export class Game {
     const area = this.areas.get(id)!;
     let world = this.worlds.get(id);
     if (!world) { world = new World(area, this.state); this.hookWorld(world); this.worlds.set(id, world); }
-    else if (world.castle && this.leftAreas.has(id)) {
+    else if (this.leftAreas.has(id)) {
+      for (const a of world.actors) if (a instanceof Piranha) a.rearm(); // AnimatedObject.rearm in Level.rebuildLevel
+    }
+    if (world.castle && this.leftAreas.has(id)) {
       // Level.rebuildLevel: an area that was left before is rebuilt, which places the castle flag differently.
       const ex = world.byKind('levelExit')[0];
       if (ex) world.castle = new CastleFlag(ex.x, ex.y, area.rows);

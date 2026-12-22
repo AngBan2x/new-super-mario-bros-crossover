@@ -126,6 +126,10 @@ export class Piranha extends Enemy {
     }
     fb.hitEnemy();
   }
+  /** PiranhaGreen.rearm: re-entering an area that was left restarts the cycle (hidden inside the pipe, ready to rise, timer reset). */
+  rearm(): void {
+    this.phase = 'below'; this.y = this.inY; this.vy = 0; this.readyToRise = true; this.wait = -1;
+  }
   override die(_world: World): void { this.state = 'die'; this.removed = true; }
   override stomp(): void { /* nothing */ }
 }
