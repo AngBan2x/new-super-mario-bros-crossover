@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { CHAR_ORDER } from '../data/catalog';
+import { getSurvivalCharacterUpgradeCatalog } from '../engine/survivalUpgradeCatalog';
+import {
+  getDirectSurvivalUpgradeEffects,
+  hasDirectSurvivalUpgradeEffect,
+} from '../engine/survivalUpgradeEffects';
+
+describe('direct Survival upgrade effect allowlist', () => {
+  it('contains only explicit character-specific pickup effects', () => {
+    expect(getDirectSurvivalUpgradeEffects('link')).toEqual([
+      'UPG_bow', 'UPG_bombBag', 'UPG_quiver',
+    ]);
+    expect(getDirectSurvivalUpgradeEffects('megaman')).toEqual([
+      'UPG_superArm', 'UPG_chargeKick',
+    ]);
+    expect(getDirectSurvivalUpgradeEffects('bass')).toEqual([
+      'UPG_superArm', 'UPG_chargeKick',
+    ]);
+    expect(getDirectSurvivalUpgradeEffects('samus')).toEqual(['UPG_missileExpansion']);
+    expect(getDirectSurvivalUpgradeEffects('ryu')).toEqual(['UPG_scroll']);
+    expect(getDirectSurvivalUpgradeEffects('sophia')).toEqual([
+      'UPG_hover', 'UPG_crusher', 'UPG_wallClimb', 'UPG_ceilingClimb',
+    ]);
+  });
+
+  it('does not promote bundle-only or missing effects into direct candidates', () => {
+    expect(hasDirectSurvivalUpgradeEffect('link', 'UPG_magicBoomerang')).toBe(false);
+    expect(hasDirectSurvivalUpgradeEffect('link', 'UPG_redRing')).toBe(false);
+    expect(hasDirectSurvivalUpgradeEffect('megaman', 'UPG_metalBlade')).toBe(false);
+    expect(hasDirectSurvivalUpgradeEffect('samus', 'UPG_variaSuit')).toBe(false);
+    expect(hasDirectSurvivalUpgradeEffect('simon', 'UPG_dagger')).toBe(false);
+    expect(hasDirectSurvivalUpgradeEffect('bill', 'UPG_flare')).toBe(false);
+    expect(hasDirectSurvivalUpgradeEffect('ryu', 'UPG_swordExtension')).toBe(false);
+  });
+
+  it('requires both a matching character and a matching pickup identifier', () => {
+    expect(hasDirectSurvivalUpgradeEffect('link', 'UPG_bow')).toBe(true);
+    expect(hasDirectSurvivalUpgradeEffect('sophia', 'UPG_bow')).toBe(false);
+    expect(hasDirectSurvivalUpgradeEffect('unknown' as never, 'UPG_bow')).toBe(false);
+  });
+
+  it('returns copies rather than exposing the internal allowlist', () => {
+    const effects = getDirectSurvivalUpgradeEffects('link');
+    effects.push('UPG_redRing');
+    expect(getDirectSurvivalUpgradeEffects('link')).not.toContain('UPG_redRing');
+  });
+
+  it('does not claim full coverage of any character catalog', () => {
+    for (const character of CHAR_ORDER) {
+      const catalog = getSurvivalCharacterUpgradeCatalog(character);
+      if (!catalog) continue;
+      const direct = getDirectSurvivalUpgradeEffects(character);
+      expect(direct.every((upgrade) =>
+        catalog.tiers.some((tier) => tier.includes(upgrade)) ||
+        Object.values(catalog.replaceableUpgrades).includes(upgrade)
+      )).toBe(true);
+    }
+  });
+});

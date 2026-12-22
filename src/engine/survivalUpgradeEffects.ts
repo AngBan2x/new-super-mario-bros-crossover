@@ -1,0 +1,27 @@
+import { CharacterId } from '../types';
+
+/**
+ * Only upgrade pickups with an explicit character-specific applyPickupToHero
+ * effect are eligible for the Survival strengthening pipeline.
+ *
+ * Bundle-only unlocks and catalog entries without an implemented individual
+ * pickup effect are deliberately excluded.
+ */
+const DIRECT_SURVIVAL_UPGRADE_EFFECTS: Readonly<Partial<Record<CharacterId, readonly string[]>>> = {
+  link: ['UPG_bow', 'UPG_bombBag', 'UPG_quiver'],
+  megaman: ['UPG_superArm', 'UPG_chargeKick'],
+  bass: ['UPG_superArm', 'UPG_chargeKick'],
+  samus: ['UPG_missileExpansion'],
+  ryu: ['UPG_scroll'],
+  sophia: ['UPG_hover', 'UPG_crusher', 'UPG_wallClimb', 'UPG_ceilingClimb'],
+};
+
+/** Returns a defensive copy of source-catalog entries with verified direct effects. */
+export function getDirectSurvivalUpgradeEffects(character: CharacterId): string[] {
+  return [...(DIRECT_SURVIVAL_UPGRADE_EFFECTS[character] ?? [])];
+}
+
+/** True only for a character/pickup pair with an explicit runtime effect. */
+export function hasDirectSurvivalUpgradeEffect(character: CharacterId, upgrade: string): boolean {
+  return DIRECT_SURVIVAL_UPGRADE_EFFECTS[character]?.includes(upgrade) ?? false;
+}
