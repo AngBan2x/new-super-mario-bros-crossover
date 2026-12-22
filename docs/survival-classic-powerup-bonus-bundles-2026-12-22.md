@@ -9,7 +9,8 @@ The TypeScript catalog now records the statically declared portions:
 | Character | Modern Mushroom | Classic Mushroom | Classic Fire Flower |
 |---|---|---|---|
 | Link | Blue Ring | Blue Ring | Red Ring, Magic Boomerang, Magic Sword, Bomb Bag, Quiver |
-| Mega Man / Bass | Charge Shot (Mega Man base) | Charge Shot | none statically declared |
+| Mega Man | Charge Shot | Charge Shot | runtime weapon |
+| Bass | none | Charge Shot (inherited from Mega Man base) | runtime weapon |
 | Samus | Long Beam | Long Beam, Missile | Screw Attack, Missile Expansion |
 | Simon | Whip Level 2 | Whip Level 2, Double | Whip Level 3, Triple |
 | Sophia | Hyper | Hyper, Hover | Crusher, Wall Climb, Ceiling Climb |

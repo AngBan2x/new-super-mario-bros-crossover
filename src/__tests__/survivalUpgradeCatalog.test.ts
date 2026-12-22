@@ -34,6 +34,8 @@ describe('Survival character upgrade catalog', () => {
     expect(megaman?.tiers[0]).not.toContain('UPG_rushCoil');
     expect(megaman?.tiers[0]).not.toContain('UPG_chargeShot');
     expect(getSurvivalCharacterUpgradeCatalog('bass')?.startWithUpgrades).toEqual([]);
+    expect(getSurvivalCharacterUpgradeCatalog('bass')?.mushroomUpgrades).toEqual([]);
+    expect(getSurvivalCharacterUpgradeCatalog('bass')?.classicMushroomUpgrades).toEqual(['UPG_chargeShot']);
   });
 
   it('preserves source replacement relationships exactly', () => {
