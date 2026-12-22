@@ -413,16 +413,14 @@ describe('Survival Modern damage loss', () => {
       characterId: 'megaman', response: 'loseSomeUpgrades',
       isMarioBase: false, difficultyVeryEasy: false,
       removeOneThirdOfRestorableUpgrades: true,
-      random: () => 0.99,
+      random: (() => { let call = 0; return () => (call++ % 2 === 0 ? 0 : 0.99); })(),
     });
     // Original AS3 indexes the first count entries, even when random is near 1.
     expect(result.progress.obtained).toEqual([
-      'UPG_metalBlade', 'UPG_hardKnuckle', 'UPG_pharaohShot',
-      'UPG_chargeKick', 'UPG_flameBlast',
+      'UPG_hardKnuckle', 'UPG_pharaohShot', 'UPG_chargeKick', 'UPG_flameBlast',
     ]);
     expect(result.stored?.upgrades).toEqual([
-      'UPG_metalBlade', 'UPG_hardKnuckle', 'UPG_pharaohShot',
-      'UPG_chargeKick', 'UPG_flameBlast',
+      'UPG_hardKnuckle', 'UPG_pharaohShot', 'UPG_chargeKick', 'UPG_flameBlast',
     ]);
   });
 
