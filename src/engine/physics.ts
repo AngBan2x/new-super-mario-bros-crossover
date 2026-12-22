@@ -22,6 +22,7 @@ import { cancelSophiaWallTransition, detachSophiaFromCeiling, detachSophiaFromSu
 import { getEnemyDimensions, nextUid } from './levels';
 import { spawnSophiaAmmoDrop } from './sophiaDrops';
 import { tryPickUpSuperArmBrick } from './superArm';
+import { getSurvivalCharacterUpgradeCatalog } from './survivalUpgradeCatalog';
 
 export interface PhysicsCallbacks {
   onChangeArea: (destAreaId: string, pipeNum: number) => void;
@@ -837,28 +838,25 @@ export function resolveBlockPickupKind(
     if (player.type === 'sophia') {
       // Brick.addObj(IT_MUSHROOM_RED) calls Pickup.generateNextUpgrade(),
       // which delegates to StatManager.getRandomUpgrade() in modern mode.
-      const viewed = player.sophiaViewedUpgrades ?? (player.sophiaViewedUpgrades = []);
-      const candidates: string[] = [];
-      if (!player.upgrades.includes('UPG_hover') && !viewed.includes('UPG_hover')) candidates.push('UPG_hover');
-      if (!player.upgrades.includes('crusher') && !viewed.includes('UPG_crusher')) candidates.push('UPG_crusher');
-      if (
-        !player.upgrades.includes('UPG_wallClimb') &&
-        !player.upgrades.includes('UPG_ceilingClimb') &&
-        !viewed.includes('UPG_wallClimb')
-      ) {
-        candidates.push('UPG_wallClimb');
-      } else if (
-        player.upgrades.includes('UPG_wallClimb') &&
-        !player.upgrades.includes('UPG_ceilingClimb') &&
-        !viewed.includes('UPG_ceilingClimb')
-      ) {
-        candidates.push('UPG_ceilingClimb');
-      }
+      const available = player.sophiaAvailableUpgrades ?? (
+        player.sophiaAvailableUpgrades = [...(getSurvivalCharacterUpgradeCatalog('sophia')?.tiers[0] ?? [])]
+      );
+      const candidates = available.filter((upgrade) => {
+        if (upgrade === 'UPG_hover') return !player.upgrades.includes('UPG_hover');
+        if (upgrade === 'UPG_crusher') return !player.upgrades.includes('crusher');
+        if (upgrade === 'UPG_wallClimb') {
+          return !player.upgrades.includes('UPG_wallClimb') && !player.upgrades.includes('UPG_ceilingClimb');
+        }
+        if (upgrade === 'UPG_ceilingClimb') return !player.upgrades.includes('UPG_ceilingClimb');
+        return false;
+      });
       if (candidates.length > 0) {
         const selected = candidates[Math.min(candidates.length - 1, Math.floor(random() * candidates.length))];
-        // Pickup's constructor calls StatManager.prepareNextUpgrade() as soon
-        // as the block reveals it, before the player has collected the item.
-        viewed.push(selected);
+        // StatManager.prepareNextUpgrade() consumes the candidate on reveal,
+        // before the player collects the pickup.
+        player.sophiaAvailableUpgrades = available.filter((upgrade) => upgrade !== selected);
+        const viewed = player.sophiaViewedUpgrades ?? (player.sophiaViewedUpgrades = []);
+        if (!viewed.includes(selected)) viewed.push(selected);
         return selected;
       }
       return random() < 0.5 ? 'REG_homingMissileAmmo' : 'REG_missileAmmo';

@@ -4,6 +4,7 @@
  */
 
 import { createSceneryAnimationClock } from './sceneryAnimation';
+import { getSurvivalCharacterUpgradeCatalog } from './survivalUpgradeCatalog';
 import { resolveRuntimeEnemyVitals } from './enemyhealth';
 import { CHAR_META, SCREEN_HEIGHT, TILE_SIZE, resolveAreaTheme } from '../data/catalog';
 import {
@@ -186,6 +187,11 @@ export function createHeroEntity(
     unlockedWeapons: prev?.unlockedWeapons ?? (charId === 'megaman' ? ['rush_coil'] : [subWeapon]),
     upgrades: prev?.upgrades ?? [],
     survivalObtainedUpgrades: prev?.type === charId ? [...(prev.survivalObtainedUpgrades ?? [])] : [],
+    sophiaAvailableUpgrades: charId === 'sophia'
+      ? prev?.type === charId && prev.sophiaAvailableUpgrades
+        ? [...prev.sophiaAvailableUpgrades]
+        : [...(getSurvivalCharacterUpgradeCatalog('sophia')?.tiers[0] ?? [])]
+      : [],
     animTimer: 0,
     walkFrame: 0,
     jumpSpinTimer: 0,
@@ -891,7 +897,8 @@ export function getHeroReconstructionCarry(player: HeroEntity): Partial<HeroEnti
     megaManEnergyPickupQueue: player.megaManEnergyPickupQueue,
     upgrades: player.upgrades,
     survivalObtainedUpgrades: [...(player.survivalObtainedUpgrades ?? [])],
-    sophiaViewedUpgrades: player.sophiaViewedUpgrades,
+    sophiaAvailableUpgrades: [...(player.sophiaAvailableUpgrades ?? [])],
+    sophiaViewedUpgrades: [...(player.sophiaViewedUpgrades ?? [])],
     ammo: player.ammo,
     sophiaMissileAmmo: player.sophiaMissileAmmo,
     sophiaHomingMissileAmmo: player.sophiaHomingMissileAmmo,
@@ -924,6 +931,7 @@ export function getHeroDeathCarry(player: HeroEntity): Partial<HeroEntity> {
     megaManPrimaryEnergyWeapon: player.megaManPrimaryEnergyWeapon,
     upgrades: [...player.upgrades],
     survivalObtainedUpgrades: [...(player.survivalObtainedUpgrades ?? [])],
+    sophiaAvailableUpgrades: [...(player.sophiaAvailableUpgrades ?? [])],
     sophiaViewedUpgrades: [...player.sophiaViewedUpgrades],
     ammo: player.ammo,
     maxAmmo: player.maxAmmo,

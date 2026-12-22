@@ -29,6 +29,7 @@ import { cycleMegaManPrimaryWeapon, getMegaManClassicSecondaryWeapon } from './m
 import { aabbOverlap, getHeroCollisionBounds, damagePlayer, hitBlockFromBelow, hitBlockWithProjectile, isSolidAt } from './physics';
 import { getSophiaBulletRotation, getSophiaCannonAim, getSophiaTripleMissileRotation } from './sophia';
 import { recordDirectSurvivalUpgradePickup } from './survivalUpgradeEffects';
+import { getSurvivalCharacterUpgradeCatalog } from './survivalUpgradeCatalog';
 
 const MEGAMAN_NON_DEFAULT_PROJECTILE_KINDS = new Set([
   'super_arm_brick', 'metal_blade', 'hard_knuckle', 'pharaoh_shot', 'pharaoh_balloon',
@@ -2785,9 +2786,14 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       break;
     }
   }
-  p.survivalObtainedUpgrades = recordDirectSurvivalUpgradePickup(
-    p.type, kind, p.survivalObtainedUpgrades ?? [],
-  );
+  const obtainedBefore = p.survivalObtainedUpgrades ?? [];
+  p.survivalObtainedUpgrades = recordDirectSurvivalUpgradePickup(p.type, kind, obtainedBefore);
+  if (p.type === 'sophia' && p.survivalObtainedUpgrades.length > obtainedBefore.length) {
+    const replacement = getSurvivalCharacterUpgradeCatalog('sophia')?.replaceableUpgrades[kind];
+    if (replacement && !p.sophiaAvailableUpgrades?.includes(replacement)) {
+      p.sophiaAvailableUpgrades = [...(p.sophiaAvailableUpgrades ?? []), replacement];
+    }
+  }
 }
 
 function addUpgrade(p: GameState['player'], key: string): void {

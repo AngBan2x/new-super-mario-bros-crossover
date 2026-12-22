@@ -593,6 +593,8 @@ export interface HeroEntity {
   upgrades: string[];
   /** Canonical source pickup IDs whose direct Survival effects were actually applied. */
   survivalObtainedUpgrades?: string[];
+  /** Sophia's source StatManager available-upgrade pool, consumed when a block reveals a pickup. */
+  sophiaAvailableUpgrades?: string[];
   animTimer: number;
   walkFrame: number;
   jumpSpinTimer: number;

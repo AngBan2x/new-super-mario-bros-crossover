@@ -26,12 +26,14 @@ describe('Survival character progression carry', () => {
     const player = createHeroEntity('sophia', 0, 100, 100);
     player.upgrades = ['UPG_hover', 'crusher', 'UPG_wallClimb'];
     player.sophiaViewedUpgrades = ['UPG_ceilingClimb'];
+    player.sophiaAvailableUpgrades = ['UPG_crusher'];
 
     const carry = getHeroReconstructionCarry(player);
     const rebuilt = createHeroEntity('sophia', 0, 100, 100, carry);
 
     expect(rebuilt.upgrades).toEqual(['UPG_hover', 'crusher', 'UPG_wallClimb']);
     expect(rebuilt.sophiaViewedUpgrades).toEqual(['UPG_ceilingClimb']);
+    expect(rebuilt.sophiaAvailableUpgrades).toEqual(['UPG_crusher']);
   });
 
   it('preserves canonical Survival pickup IDs across death and stage reconstruction', () => {

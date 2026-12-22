@@ -202,3 +202,4 @@ At minimum:
 
 - [Survival pickup progression carry (2026-12-22)](survival-pickup-progression-carry-2026-12-22.md) — preserves canonical obtained pickup IDs through death and same-character reconstruction without leaking state across characters.
 - [Survival progression initial state source audit (2026-12-22)](survival-progression-initial-state-source-audit-2026-12-22.md) — verifies the original tier-zero/available/viewed initialization and the exact source boundaries for future runtime integration.
+- [Survival Sophia reveal availability integration (2026-12-22)](survival-sophia-reveal-availability-integration-2026-12-22.md) — consumes Sophia's source-catalog upgrade candidates when blocks reveal pickups, restores replacement availability after the corresponding pickup is obtained, and carries the state across reloads.
