@@ -14,7 +14,7 @@ For each of up to two tier-based selections, the helper:
 
 That ordering matters: an explicit replacement such as Sophia's Wall Climb → Ceiling Climb can become eligible for the second pick. The helper returns fewer than two picks if no tier candidate remains; it does not invent a max-tier reward.
 
-The selection now accepts the original context inputs (`canGetMushroom`, MarioBase identity, Classic power-up mode and character ID). It applies Mushroom first when not already obtained, then Fire Flower for MarioBase characters or Classic power-up mode, before tier selection. When no tier remains it uses the existing character fallback catalog: Link randomly receives arrow/bomb ammo; Mega Man/Bass receive weapon energy; Samus receives missile ammo; Sophia randomly receives homing-missile/missile ammo; characters without a source fallback return no pickup. Fallback ammo/energy pickups are returned as rewards but are not recorded as permanent upgrades or added to the viewed-upgrade set. These are selection rules only; caller state must still supply the actual character context.
+The selection now accepts the original context inputs (`canGetMushroom`, MarioBase identity, Classic power-up mode and character ID). It applies Mushroom first when not already obtained, then Fire Flower for MarioBase characters or Classic power-up mode, before tier selection. When no tier remains it uses the existing character fallback catalog: Link randomly receives arrow/bomb ammo; Mega Man/Bass receive weapon energy; Samus receives missile ammo; Sophia randomly receives homing-missile/missile ammo; characters without a source fallback return no pickup. Fallback ammo/energy pickups are returned as rewards but are not recorded as permanent upgrades or added to the viewed-upgrade set. These are selection rules only; caller state must still supply the actual character context. When a selected Mushroom or Classic Fire Flower is recorded, the projection also records its statically declared character bonus bundle; runtime-selected weapon IDs must be supplied explicitly in the context.
 
 ## Tests
 
@@ -25,11 +25,12 @@ The selection now accepts the original context inputs (`canGetMushroom`, MarioBa
 - MarioBase/Classic power-up-mode Fire Flower conditions.
 - Character-specific max-tier fallback selection and characters with no fallback.
 - Max-tier ammo/energy rewards do not mutate permanent upgrade progression.
+- Modern Mushroom and Classic Mushroom/Fire Flower bonus bundles are recorded, including caller-resolved runtime weapon IDs.
 - Input progress remains immutable.
 
 ## Safety boundary
 
-The result now models the source selection order when the caller supplies character context. It still does not invoke applyPickupToHero, grant an effect that is absent from the runtime, persist state, or enable revival strengthening in the UI. Classic character-specific Mushroom/Fire Flower bonus-upgrade bundles remain outside this selection helper. Original-game comparison and exact-commit CI remain required.
+The result now models the source selection order when the caller supplies character context. It still does not invoke applyPickupToHero, grant an effect that is absent from the runtime, persist state, or enable revival strengthening in the UI. Classic character-specific Mushroom/Fire Flower bonus-upgrade bundles are now represented in the progression projection. Loss bundles, effects, persistence and runtime context wiring remain open. Original-game comparison and exact-commit CI remain required.
 
 ## CI dispatch note
 
