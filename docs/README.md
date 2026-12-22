@@ -191,3 +191,4 @@ At minimum:
 - [Survival Classic Mode full-upgrade detection (2026-12-22)](survival-classic-mode-full-upgrade-detection-2026-12-22.md) — preserves the original distinction between Classic Mode's Mushroom/Fire Flower requirement and non-Classic available-upgrade exhaustion.
 
 - [Survival two-pick strengthening progression (2026-12-22)](survival-two-pick-strengthening-progression-2026-12-22.md) — models both sequential upgrade selections, including replacement eligibility between picks, without applying pickup effects or enabling the UI.
+- [Survival complete strengthening selection rules (2026-12-22)](survival-two-pick-strengthening-progression-2026-12-22.md) — includes Mushroom/Fire Flower priority, sequential selection and character-specific max-tier fallback rules; runtime effects and UI integration remain gated.

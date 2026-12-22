@@ -10,22 +10,25 @@ For each of up to two tier-based selections, the helper:
 
 1. Selects an unviewed available upgrade using the existing tier selector.
 2. Runs the same progression bookkeeping as pickup spawn (prepareSurvivalUpgrade).
-3. Records the selected upgrade as obtained (recordSurvivalUpgradeObtained) before making the next selection.
+3. Records the selected upgrade as obtained (recordSurvivalUpgradeObtained) before making the next selection. With selection context supplied, the same sequence also observes Mushroom/Fire Flower priority and max-tier fallback rules.
 
 That ordering matters: an explicit replacement such as Sophia's Wall Climb → Ceiling Climb can become eligible for the second pick. The helper returns fewer than two picks if no tier candidate remains; it does not invent a max-tier reward.
 
-The original StatManager.getRandomUpgrade has additional priority branches that this helper does not yet model: it can choose Mushroom and Fire Flower based on the active power-up state, character type and Classic Mode. It also returns character-specific max-tier fallback pickups when no tier remains. Both branches remain pending integration and must be resolved before this helper can represent the complete original selection algorithm.
+The selection now accepts the original context inputs (`canGetMushroom`, MarioBase identity, Classic power-up mode and character ID). It applies Mushroom first when not already obtained, then Fire Flower for MarioBase characters or Classic power-up mode, before tier selection. When no tier remains it uses the existing character fallback catalog: Link randomly receives arrow/bomb ammo; Mega Man/Bass receive weapon energy; Samus receives missile ammo; Sophia randomly receives homing-missile/missile ammo; characters without a source fallback return no pickup. These are selection rules only; caller state must still supply the actual character context.
 
 ## Tests
 
 - Two distinct candidates from one tier.
 - Replacement eligibility between the first and second selection.
 - Exhaustion before a second selection.
+- Mushroom and Fire Flower priority across consecutive selections.
+- MarioBase/Classic power-up-mode Fire Flower conditions.
+- Character-specific max-tier fallback selection and characters with no fallback.
 - Input progress remains immutable.
 
 ## Safety boundary
 
-The result models tier progression only. It does not implement the Mushroom/Fire Flower priority branch, max-tier fallback selection, invoke applyPickupToHero, grant an effect that is absent from the runtime, persist state, or enable revival strengthening in the UI. Original-game comparison and exact-commit CI remain required.
+The result now models the source selection order when the caller supplies character context. It still does not invoke applyPickupToHero, grant an effect that is absent from the runtime, persist state, or enable revival strengthening in the UI. Classic character-specific Mushroom/Fire Flower bonus-upgrade bundles remain outside this selection helper. Original-game comparison and exact-commit CI remain required.
 
 ## CI dispatch note
 

@@ -3,6 +3,18 @@
  * Character-specific source catalogs and pickup-effect mappings are intentionally
  * supplied by callers; unsupported effects must not be inferred here.
  */
+import { chooseSurvivalMaxTierFallback } from './survivalUpgradeCatalog';
+
+export interface SurvivalUpgradeSelectionContext {
+  /** The original Character.canGetMushroom getter, including Classic power-up mode. */
+  canGetMushroom: boolean;
+  /** True for MarioBase instances (Mario and Luigi). */
+  isMarioBase: boolean;
+  /** GameSettings.powerupMode === PowerupMode.Classic. */
+  classicPowerupMode: boolean;
+  characterId: string;
+}
+
 export interface SurvivalUpgradeProgress {
   masterTiers: readonly (readonly string[])[];
   available: string[];
@@ -124,6 +136,33 @@ export function recordSurvivalUpgradeObtained(
 }
 
 /**
+ * Mirrors StatManager.getRandomUpgrade's complete selection order.
+ * Mushroom/Fire Flower are priority pickups; max-tier rewards are selected
+ * only after the tier selector reports exhaustion.
+ */
+export function chooseSurvivalRandomUpgrade(
+  progress: SurvivalUpgradeProgress,
+  context: SurvivalUpgradeSelectionContext,
+  random: () => number = Math.random
+): { progress: SurvivalUpgradeProgress; upgrade: string | null } {
+  if (context.canGetMushroom) {
+    if (!progress.obtained.includes('mushroom')) {
+      return { progress, upgrade: 'mushroom' };
+    }
+    if (context.isMarioBase || context.classicPowerupMode) {
+      return { progress, upgrade: 'fireFlower' };
+    }
+  }
+
+  const selection = chooseSurvivalUpgrade(progress, random);
+  if (selection.upgrade !== null) return selection;
+  return {
+    progress: selection.progress,
+    upgrade: chooseSurvivalMaxTierFallback(context.characterId, random),
+  };
+}
+
+/**
  * Projects the two sequential Survival strengthening selections.
  *
  * Each selected pickup is removed from the candidate pool and recorded as
@@ -132,13 +171,16 @@ export function recordSurvivalUpgradeObtained(
  */
 export function chooseSurvivalTierStrengtheningUpgrades(
   progress: SurvivalUpgradeProgress,
-  random: () => number = Math.random
+  random: () => number = Math.random,
+  context?: SurvivalUpgradeSelectionContext
 ): { progress: SurvivalUpgradeProgress; upgrades: string[] } {
   let next = progress;
   const upgrades: string[] = [];
 
   for (let pick = 0; pick < 2; pick += 1) {
-    const selection = chooseSurvivalUpgrade(next, random);
+    const selection = context
+      ? chooseSurvivalRandomUpgrade(next, context, random)
+      : chooseSurvivalUpgrade(next, random);
     if (selection.upgrade === null) {
       next = selection.progress;
       break;

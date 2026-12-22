@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  chooseSurvivalRandomUpgrade,
   chooseSurvivalTierStrengtheningUpgrades,
   chooseSurvivalUpgrade,
   createSurvivalUpgradeProgress,
@@ -127,6 +128,85 @@ describe('Survival upgrade progression primitives', () => {
     expect(result.upgrades).toEqual(['onlyUpgrade']);
     expect(result.progress.obtained).toEqual(['onlyUpgrade']);
     expect(result.progress.available).toEqual([]);
+  });
+
+  it('prioritizes Mushroom before tier upgrades when the character can receive it', () => {
+    const progress = createSurvivalUpgradeProgress([['tierUpgrade']]);
+    const result = chooseSurvivalRandomUpgrade(progress, {
+      canGetMushroom: true,
+      isMarioBase: false,
+      classicPowerupMode: false,
+      characterId: 'link',
+    }, () => 0);
+
+    expect(result.upgrade).toBe('mushroom');
+    expect(result.progress).toBe(progress);
+  });
+
+  it('prioritizes Fire Flower after Mushroom for MarioBase characters', () => {
+    const progress = createSurvivalUpgradeProgress([['tierUpgrade']], ['mushroom']);
+    const result = chooseSurvivalRandomUpgrade(progress, {
+      canGetMushroom: true,
+      isMarioBase: true,
+      classicPowerupMode: false,
+      characterId: 'mario',
+    });
+
+    expect(result.upgrade).toBe('fireFlower');
+  });
+
+  it('prioritizes Fire Flower after Mushroom in Classic power-up mode', () => {
+    const progress = createSurvivalUpgradeProgress([['tierUpgrade']], ['mushroom']);
+    const result = chooseSurvivalRandomUpgrade(progress, {
+      canGetMushroom: true,
+      isMarioBase: false,
+      classicPowerupMode: true,
+      characterId: 'link',
+    });
+
+    expect(result.upgrade).toBe('fireFlower');
+  });
+
+  it('does not prioritize Fire Flower for other characters in modern power-up mode', () => {
+    const progress = createSurvivalUpgradeProgress([['tierUpgrade']], ['mushroom']);
+    const result = chooseSurvivalRandomUpgrade(progress, {
+      canGetMushroom: true,
+      isMarioBase: false,
+      classicPowerupMode: false,
+      characterId: 'link',
+    }, () => 0);
+
+    expect(result.upgrade).toBe('tierUpgrade');
+  });
+
+  it('uses character max-tier fallbacks only after tier exhaustion', () => {
+    const progress = createSurvivalUpgradeProgress([['tierUpgrade']], ['tierUpgrade']);
+    const context = {
+      canGetMushroom: false,
+      isMarioBase: false,
+      classicPowerupMode: false,
+      characterId: 'link',
+    };
+
+    expect(chooseSurvivalRandomUpgrade(progress, context, () => 0).upgrade).toBe('REG_arrowAmmo');
+    expect(chooseSurvivalRandomUpgrade(progress, context, () => 0.99).upgrade).toBe('REG_bombAmmo');
+    expect(chooseSurvivalRandomUpgrade(progress, { ...context, characterId: 'megaman' }).upgrade)
+      .toBe('REG_weaponEnergyBig');
+    expect(chooseSurvivalRandomUpgrade(progress, { ...context, characterId: 'mario' }).upgrade)
+      .toBeNull();
+  });
+
+  it('applies priority pickups sequentially across the two strengthening picks', () => {
+    const initial = createSurvivalUpgradeProgress([['tierUpgrade']]);
+    const result = chooseSurvivalTierStrengtheningUpgrades(initial, () => 0, {
+      canGetMushroom: true,
+      isMarioBase: true,
+      classicPowerupMode: false,
+      characterId: 'mario',
+    });
+
+    expect(result.upgrades).toEqual(['mushroom', 'fireFlower']);
+    expect(result.progress.obtained).toEqual(['mushroom', 'fireFlower']);
   });
 
   it('does not mutate the caller progress when choosing a candidate', () => {
