@@ -571,6 +571,8 @@ export interface HeroEntity {
   linkBombAmmoMax: number;
   linkArrowAmmo: number;
   linkArrowAmmoMax: number;
+  /** Classic Samus toggles her primary attack between beam and missiles. */
+  samusMissileMode?: boolean;
   /** Samus's independent missile reserve. */
   samusMissileAmmo: number;
   samusMissileAmmoMax: number;

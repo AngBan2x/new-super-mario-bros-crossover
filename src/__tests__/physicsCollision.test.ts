@@ -552,6 +552,33 @@ describe('original pickup behavior', () => {
     expect(resolveBlockPickupKind('Mushroom', player, false, () => 0.99)).toBe('REG_missileAmmo');
   });
 
+  it('matches Classic Samus missile-mode toggles and primary fire', () => {
+    const state = createTestState('samus');
+    state.settingsSnapshot = { ...DEFAULT_SETTINGS, powerupMode: 'classic' };
+    applyPickupToHero(state, 'UPG_missile');
+    state.player.samusMissileAmmo = 2;
+
+    handlePlayerCombat(state, emptyInput({ special: true }), emptyInput(), 1 / 60);
+    expect(state.player.samusMissileMode).toBe(true);
+
+    handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+    expect(state.projectiles.at(-1)).toMatchObject({
+      kind: 'missile',
+      attackId: 'samus_missile',
+      owner: 'player',
+    });
+    expect(state.player.samusMissileAmmo).toBe(1);
+
+    handlePlayerCombat(state, emptyInput({ select: true }), emptyInput(), 1 / 60);
+    expect(state.player.samusMissileMode).toBe(false);
+
+    state.player.attackCooldown = 0;
+    const before = state.projectiles.length;
+    handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+    expect(state.projectiles).toHaveLength(before + 1);
+    expect(state.projectiles.at(-1)?.kind).toBe('samus_beam');
+  });
+
   it('wires Samus Screw Attack pickup to the airborne spin hitbox and excludes Bowser', () => {
     const state = createTestState('samus');
     applyPickupToHero(state, 'UPG_screwAttack');

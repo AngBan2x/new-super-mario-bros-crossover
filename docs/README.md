@@ -208,3 +208,5 @@ At minimum:
 - [Sophia carry fixture discriminator (2026-12-22)](sophia-carry-fixture-discriminator-2026-12-22.md) — aligns the level reconstruction test fixture with the same-character carry contract after the character-isolation guard.
 - [Link and Samus Survival pickup-effect gap (2026-12-22)](link-samus-survival-pickup-effect-gap-2026-12-22.md) — records Link's implemented magic pickups, Samus's mutually exclusive Ice/Wave Beam effects and Screw Attack pickup/hitbox wiring, with Varia Suit and presentation parity still gated.
 - [Link Magic Boomerang and Magic Sword Survival pickup effects (2026-12-22)](link-magic-upgrades-survival-pickup-2026-12-22.md) — wires the existing magic boomerang and sword runtime paths to direct Survival pickups; red-ring effects remain gated.
+
+- [Samus Classic Missile Mode (2026-12-22)](samus-classic-missile-mode-2026-12-22.md) — ports Classic Mode's Special/Select missile-mode toggles and primary missile firing, preserving beam fire when missile mode is off; palette-row presentation remains pending.

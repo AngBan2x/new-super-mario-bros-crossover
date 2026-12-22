@@ -1,0 +1,17 @@
+# Samus Classic Missile Mode — 2026-12-22
+
+## Source contract
+
+`Samus.as` toggles `missileMode` from both `pressSpcBtn()` and `pressSelBtn()` while Classic Mode is active. Primary attack fires a missile instead of `SamusShot` while missile mode is selected and the missile upgrade is active. The source also changes suit palette on each toggle; that presentation behavior is not included in this change.
+
+## Web runtime
+
+- Added transient `samusMissileMode` state to the hero.
+- In Classic Mode, Special toggles missile mode only when missiles are unlocked; Select toggles it as the source does.
+- Select no longer cycles the modern subweapon list for Samus in Classic Mode.
+- Primary attack launches the existing Samus missile projectile while missile mode is active; otherwise the existing beam path remains unchanged.
+- Missile ammo is charged through the existing shared subweapon firing path.
+
+## Verification
+
+Regression coverage checks both toggle inputs, missile projectile identity/ammo use, and return to beam fire. Palette-row recoloring, non-Classic missile input parity, and manual gameplay acceptance remain separate work.

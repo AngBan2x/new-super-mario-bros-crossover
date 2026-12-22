@@ -933,6 +933,12 @@ export function handlePlayerCombat(
   const releasedSpecial = !input.special && prevInput.special;
   const pressedSelect = isJustPressed(input, prevInput, 'select');
   const releasedSelect = !input.select && prevInput.select;
+  if (p.type === 'samus' && classicMode && pressedSelect) {
+    p.samusMissileMode = !p.samusMissileMode;
+  }
+  if (p.type === 'samus' && classicMode && pressedSpecial && p.upgrades.includes('missile')) {
+    p.samusMissileMode = !p.samusMissileMode;
+  }
   const pressedPrimary = attackButtonsSwapped ? pressedSpecial : pressedAttack;
   const pressedSecondary = attackButtonsSwapped ? pressedAttack : pressedSpecial;
   const primaryHeld = attackButtonsSwapped ? input.special : input.attack;
@@ -1078,7 +1084,7 @@ export function handlePlayerCombat(
   }
 
   // MegaManBase.pressSelBtn() cycles primary weapons backward in WEAPON_VEC_DEF order.
-  if (pressedSelect && !(isMegaMan && classicMode)) {
+  if (pressedSelect && !(isMegaMan && classicMode) && !(p.type === 'samus' && classicMode)) {
     if (p.type === 'megaman' || p.type === 'bass') {
       const previousWeapon = p.subWeapon;
       const selectedWeapon = cycleMegaManPrimaryWeapon(p);
@@ -1385,7 +1391,10 @@ export function handlePlayerCombat(
     }
 
     case 'samus': {
-      if (p.morphBall && p.upgrades.includes('bomb')) {
+      if (classicMode && p.samusMissileMode && p.upgrades.includes('missile')) {
+        p.attackCooldown = 0.16;
+        fireSubWeapon(state, input, 'missile');
+      } else if (p.morphBall && p.upgrades.includes('bomb')) {
         p.attackCooldown = 0.28;
         soundManager.playSound('bomb');
         state.projectiles.push({
