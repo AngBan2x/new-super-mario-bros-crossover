@@ -201,3 +201,4 @@ At minimum:
 - [Survival direct pickup progression recording (2026-12-22)](survival-pickup-direct-progression-recording-2026-12-22.md) — records verified direct upgrade pickup IDs separately from runtime aliases and carries the obtained snapshot across same-character reconstruction.
 
 - [Survival pickup progression carry (2026-12-22)](survival-pickup-progression-carry-2026-12-22.md) — preserves canonical obtained pickup IDs through death and same-character reconstruction without leaking state across characters.
+- [Survival progression initial state source audit (2026-12-22)](survival-progression-initial-state-source-audit-2026-12-22.md) — verifies the original tier-zero/available/viewed initialization and the exact source boundaries for future runtime integration.
