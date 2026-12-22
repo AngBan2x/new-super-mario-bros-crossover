@@ -2388,8 +2388,7 @@ function fullyPowerupPlayer(state: GameState): void {
     case 'samus':
       addUpgrade(p, 'morphBall');
       addUpgrade(p, 'bomb');
-      addUpgrade(p, 'iceBeam');
-      addUpgrade(p, 'waveBeam');
+      addSamusBeamUpgrade(p, 'waveBeam'); // Samus.classicWeapon defaults to Wave Beam.
       addUpgrade(p, 'screwAttack');
       unlockWeapon(p, 'missile');
       p.subWeapon = 'missile';
@@ -2537,8 +2536,7 @@ export function applyPickupToHero(state: GameState, kind: string): void {
         unlockWeapon(p, 'spread_gun');
         unlockWeapon(p, 'laser_gun');
       } else if (p.type === 'samus') {
-        addUpgrade(p, 'iceBeam');
-        addUpgrade(p, 'waveBeam');
+        addSamusBeamUpgrade(p, 'waveBeam');
         addUpgrade(p, 'screwAttack');
         p.subWeapon = 'missile';
         unlockWeapon(p, 'missile');
@@ -2588,6 +2586,15 @@ export function applyPickupToHero(state: GameState, kind: string): void {
           unlockWeapon(p, 'homing_missile');
           addUpgrade(p, 'hyper');
         }
+      }
+      soundManager.playSound('powerup');
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+      break;
+    }
+    case 'UPG_iceBeam':
+    case 'UPG_waveBeam': {
+      if (p.type === 'samus') {
+        addSamusBeamUpgrade(p, kind === 'UPG_iceBeam' ? 'iceBeam' : 'waveBeam');
       }
       soundManager.playSound('powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
@@ -2807,6 +2814,13 @@ export function applyPickupToHero(state: GameState, kind: string): void {
 
 function addUpgrade(p: GameState['player'], key: string): void {
   if (!p.upgrades.includes(key)) p.upgrades.push(key);
+}
+
+/** Samus.as declares Ice/Wave Beam in SINGLE_UPGRADES_ARR. */
+function addSamusBeamUpgrade(p: GameState['player'], beam: 'iceBeam' | 'waveBeam'): void {
+  const otherBeam = beam === 'iceBeam' ? 'waveBeam' : 'iceBeam';
+  p.upgrades = p.upgrades.filter(upgrade => upgrade !== otherBeam);
+  addUpgrade(p, beam);
 }
 
 function unlockWeapon(p: GameState['player'], w: SubWeaponId): void {

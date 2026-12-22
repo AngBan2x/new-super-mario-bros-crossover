@@ -551,6 +551,20 @@ describe('original pickup behavior', () => {
     expect(resolveBlockPickupKind('Mushroom', player, false, () => 0)).toBe('REG_homingMissileAmmo');
     expect(resolveBlockPickupKind('Mushroom', player, false, () => 0.99)).toBe('REG_missileAmmo');
   });
+
+  it('applies mutually exclusive Samus Ice/Wave Beam pickups and records canonical Survival IDs', () => {
+    const state = createTestState('samus');
+
+    applyPickupToHero(state, 'UPG_iceBeam');
+    expect(state.player.upgrades).toContain('iceBeam');
+    expect(state.player.upgrades).not.toContain('waveBeam');
+    expect(state.player.survivalObtainedUpgrades).toEqual(['UPG_iceBeam']);
+
+    applyPickupToHero(state, 'UPG_waveBeam');
+    expect(state.player.upgrades).toContain('waveBeam');
+    expect(state.player.upgrades).not.toContain('iceBeam');
+    expect(state.player.survivalObtainedUpgrades).toEqual(['UPG_iceBeam', 'UPG_waveBeam']);
+  });
 });
 
 describe('SWF hRect hitboxes & collision physics', () => {

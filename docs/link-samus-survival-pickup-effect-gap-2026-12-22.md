@@ -20,17 +20,17 @@ Implementation: `src/engine/combat.ts`, `src/engine/survivalUpgradeEffects.ts`, 
 
 The original `Samus.as` declares tier-zero `UPG_iceBeam`, `UPG_waveBeam`, `UPG_variaSuit`, and `UPG_screwAttack`; tier one contains `UPG_missileExpansion`.
 
-- Ice Beam and Wave Beam are mutually exclusive single upgrades (`SINGLE_UPGRADES_ARR`). The original classic pickup bundle uses `classicWeapon`, which resolves the configured beam. Porting them requires the actual beam-selection and projectile behavior, not merely adding strings to inventory.
+- Ice Beam and Wave Beam are mutually exclusive single upgrades (`SINGLE_UPGRADES_ARR`). The existing primary-fire runtime already selects the Ice/Wave projectile behaviors; direct pickup dispatch now replaces the other beam alias and records the canonical source ID. The default full-power/Fire Flower path selects Wave Beam, matching `Samus.classicWeapon`'s source default. A user-selectable `GameSettings.samusWeapon` preference is still absent from the web settings model.
 - Varia Suit is restorable and changes the character's appearance/palette. `currentSkinAppearanceNum` and `changeSuitColor()` choose Power Suit versus Varia Suit palettes, including separate missile-mode palette rows.
 - Screw Attack is restorable. `flipStart()` activates the attack only when the upgrade is active; `hitEnemy()` routes eligible hits through `landAttack()`, excluding Bowser, and `flipEnd()` terminates the attack/color replacement. Its state is tied to the flip lifecycle, not a permanent passive damage flag.
 - `UPG_missileExpansion` already has an explicit runtime pickup effect that raises missile capacity.
 - `UPG_highJump` changes jump power in `setJumpPwr()`, but is not in the active obtainable tier declaration shown in this source.
 
-The TypeScript pickup dispatcher currently has no individual cases for the four tier-zero Samus IDs. They remain excluded from `DIRECT_SURVIVAL_UPGRADE_EFFECTS`.
+The TypeScript pickup dispatcher now handles `UPG_iceBeam` and `UPG_waveBeam`, including source single-upgrade replacement; both are enabled in `DIRECT_SURVIVAL_UPGRADE_EFFECTS`. `UPG_variaSuit` and `UPG_screwAttack` remain excluded until their visual and flip-lifecycle effects are implemented.
 
 ## Implementation gates
 
-1. Implement Ice/Wave Beam as mutually exclusive source upgrades, including the configured classic beam choice and the matching weapon behavior.
+1. Add the missing selectable `GameSettings.samusWeapon` preference and wire it through settings persistence/UI; keep Wave Beam as the source default.
 2. Implement Varia Suit appearance/palette state across normal and missile modes and character reconstruction.
 3. Implement Screw Attack as a flip-scoped attack lifecycle with source hit eligibility and teardown.
 4. Add deterministic tests for each behavior before adding the corresponding canonical source ID to the Survival allowlist.
@@ -40,6 +40,6 @@ Do not promote an upgrade merely because a pickup can append an alias to `HeroEn
 ## Verification
 
 - Read-only source inspected: `src/com/smbc/characters/Link.as`, `src/com/smbc/characters/Samus.as`, and `src/com/smbc/data/PickupInfo.as`.
-- Runtime inspected: `src/engine/combat.ts` and `src/engine/survivalUpgradeEffects.ts`.
-- CI 1079 passed for Link's magic pickup wiring; CI 1080 passed for the follow-up test cleanup. Both runs include Vitest, type-check, build, and Playwright browser smoke tests.
+- Runtime changed: `src/engine/combat.ts` and `src/engine/survivalUpgradeEffects.ts`; regression coverage added in `src/__tests__/physicsCollision.test.ts` and `src/__tests__/survivalUpgradeEffects.test.ts`.
+- The Samus beam pickup path is now covered by a direct runtime test for both replacement directions and canonical Survival recording. CI for this commit is pending.
 - Manual in-browser parity acceptance remains pending. No release or deployment is authorized.

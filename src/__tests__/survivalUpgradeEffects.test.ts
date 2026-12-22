@@ -18,7 +18,9 @@ describe('direct Survival upgrade effect allowlist', () => {
     expect(getDirectSurvivalUpgradeEffects('bass')).toEqual([
       'UPG_superArm', 'UPG_chargeKick',
     ]);
-    expect(getDirectSurvivalUpgradeEffects('samus')).toEqual(['UPG_missileExpansion']);
+    expect(getDirectSurvivalUpgradeEffects('samus')).toEqual([
+      'UPG_iceBeam', 'UPG_waveBeam', 'UPG_missileExpansion',
+    ]);
     expect(getDirectSurvivalUpgradeEffects('ryu')).toEqual(['UPG_scroll']);
     expect(getDirectSurvivalUpgradeEffects('sophia')).toEqual([
       'UPG_hover', 'UPG_crusher', 'UPG_wallClimb', 'UPG_ceilingClimb',
@@ -29,6 +31,7 @@ describe('direct Survival upgrade effect allowlist', () => {
     expect(hasDirectSurvivalUpgradeEffect('link', 'UPG_redRing')).toBe(false);
     expect(hasDirectSurvivalUpgradeEffect('megaman', 'UPG_metalBlade')).toBe(false);
     expect(hasDirectSurvivalUpgradeEffect('samus', 'UPG_variaSuit')).toBe(false);
+    expect(hasDirectSurvivalUpgradeEffect('samus', 'UPG_screwAttack')).toBe(false);
     expect(hasDirectSurvivalUpgradeEffect('simon', 'UPG_dagger')).toBe(false);
     expect(hasDirectSurvivalUpgradeEffect('bill', 'UPG_flare')).toBe(false);
     expect(hasDirectSurvivalUpgradeEffect('ryu', 'UPG_swordExtension')).toBe(false);
@@ -51,6 +54,8 @@ describe('direct Survival upgrade effect allowlist', () => {
     expect(recordDirectSurvivalUpgradePickup('link', 'UPG_bow', ['UPG_bow'])).toEqual(['UPG_bow']);
     expect(recordDirectSurvivalUpgradePickup('link', 'UPG_magicBoomerang', [])).toEqual(['UPG_magicBoomerang']);
     expect(recordDirectSurvivalUpgradePickup('link', 'UPG_magicSword', [])).toEqual(['UPG_magicSword']);
+    expect(recordDirectSurvivalUpgradePickup('samus', 'UPG_iceBeam', [])).toEqual(['UPG_iceBeam']);
+    expect(recordDirectSurvivalUpgradePickup('samus', 'UPG_waveBeam', [])).toEqual(['UPG_waveBeam']);
     expect(recordDirectSurvivalUpgradePickup('samus', 'UPG_bow', [])).toEqual([]);
   });
 

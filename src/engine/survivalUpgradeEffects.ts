@@ -11,7 +11,7 @@ const DIRECT_SURVIVAL_UPGRADE_EFFECTS: Readonly<Partial<Record<CharacterId, read
   link: ['UPG_magicBoomerang', 'UPG_magicSword', 'UPG_bow', 'UPG_bombBag', 'UPG_quiver'],
   megaman: ['UPG_superArm', 'UPG_chargeKick'],
   bass: ['UPG_superArm', 'UPG_chargeKick'],
-  samus: ['UPG_missileExpansion'],
+  samus: ['UPG_iceBeam', 'UPG_waveBeam', 'UPG_missileExpansion'],
   ryu: ['UPG_scroll'],
   sophia: ['UPG_hover', 'UPG_crusher', 'UPG_wallClimb', 'UPG_ceilingClimb'],
 };
