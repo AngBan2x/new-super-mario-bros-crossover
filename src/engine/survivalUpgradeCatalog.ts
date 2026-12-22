@@ -1,7 +1,7 @@
 /**
  * Source-backed character upgrade declarations for Survival progression.
  *
- * IDs use canonical UPG_* pickup strings declared by PickupInfo.as so progression state can share identifiers with the TypeScript pickup runtime.
+ * IDs use canonical pickup strings declared by PickupInfo.as so progression state can share identifiers with the TypeScript pickup runtime.
  */
 export interface SurvivalCharacterUpgradeCatalog {
   tiers: readonly (readonly string[])[];
@@ -11,6 +11,7 @@ export interface SurvivalCharacterUpgradeCatalog {
   startWithUpgrades: readonly string[];
   singleUpgrades: readonly string[];
   replaceableUpgrades: Readonly<Record<string, string>>;
+  maxTierFallbacks: readonly string[];
 }
 
 const empty = (): SurvivalCharacterUpgradeCatalog => ({
@@ -21,6 +22,7 @@ const empty = (): SurvivalCharacterUpgradeCatalog => ({
   startWithUpgrades: [],
   singleUpgrades: [],
   replaceableUpgrades: {},
+  maxTierFallbacks: [],
 });
 
 const catalog = (
@@ -36,6 +38,7 @@ const catalog = (
   startWithUpgrades: [...(options.startWithUpgrades ?? [])],
   singleUpgrades: [...(options.singleUpgrades ?? [])],
   replaceableUpgrades: { ...(options.replaceableUpgrades ?? {}) },
+  maxTierFallbacks: [...(options.maxTierFallbacks ?? [])],
 });
 
 /** Active declarations only; commented-out historical tier layouts are excluded. */
@@ -53,6 +56,7 @@ export const SURVIVAL_CHARACTER_UPGRADE_CATALOGS: Readonly<
       mushroomUpgrades: ['UPG_blueRing'],
       neverLoseUpgrades: ['UPG_bow', 'UPG_bomb', 'UPG_quiver', 'UPG_bombBag', 'UPG_magicSword'],
       restorableUpgrades: ['UPG_magicBoomerang'],
+      maxTierFallbacks: ['REG_arrowAmmo', 'REG_bombAmmo'],
     }
   ),
   megaMan: catalog(
@@ -85,6 +89,7 @@ export const SURVIVAL_CHARACTER_UPGRADE_CATALOGS: Readonly<
         'UPG_chargeKick', 'UPG_flameBlast', 'UPG_magmaBazooka', 'UPG_waterShield',
         'UPG_screwCrusher',
       ].map((upgrade) => [upgrade, 'UPG_energyBalancer'])),
+      maxTierFallbacks: ['REG_weaponEnergyBig'],
     }
   ),
   bass: catalog(
@@ -115,6 +120,7 @@ export const SURVIVAL_CHARACTER_UPGRADE_CATALOGS: Readonly<
         'UPG_chargeKick', 'UPG_flameBlast', 'UPG_magmaBazooka', 'UPG_waterShield',
         'UPG_screwCrusher',
       ].map((upgrade) => [upgrade, 'UPG_energyBalancer'])),
+      maxTierFallbacks: ['REG_weaponEnergyBig'],
     }
   ),
   samus: catalog(
@@ -128,6 +134,7 @@ export const SURVIVAL_CHARACTER_UPGRADE_CATALOGS: Readonly<
       restorableUpgrades: ['UPG_screwAttack', 'UPG_highJump', 'UPG_variaSuit'],
       startWithUpgrades: ['UPG_morphBall'],
       singleUpgrades: ['UPG_iceBeam', 'UPG_waveBeam'],
+      maxTierFallbacks: ['REG_missileAmmo'],
     }
   ),
   simon: catalog(
@@ -187,6 +194,7 @@ export const SURVIVAL_CHARACTER_UPGRADE_CATALOGS: Readonly<
       neverLoseUpgrades: ['UPG_missile', 'UPG_homingMissile'],
       restorableUpgrades: ['UPG_wallClimb', 'UPG_ceilingClimb', 'UPG_hover'],
       replaceableUpgrades: { UPG_wallClimb: 'UPG_ceilingClimb' },
+      maxTierFallbacks: ['REG_homingMissileAmmo', 'REG_missileAmmo'],
     }
   ),
 };
@@ -205,5 +213,17 @@ export function getSurvivalCharacterUpgradeCatalog(
     startWithUpgrades: [...source.startWithUpgrades],
     singleUpgrades: [...source.singleUpgrades],
     replaceableUpgrades: { ...source.replaceableUpgrades },
+    maxTierFallbacks: [...source.maxTierFallbacks],
   };
+}
+
+/** Selects the source-defined max-tier reward; null means the original returns no fallback. */
+export function chooseSurvivalMaxTierFallback(
+  characterId: string,
+  random: () => number = Math.random
+): string | null {
+  const fallbacks = SURVIVAL_CHARACTER_UPGRADE_CATALOGS[characterId]?.maxTierFallbacks ?? [];
+  if (fallbacks.length === 0) return null;
+  if (fallbacks.length === 1) return fallbacks[0];
+  return fallbacks[random() < 0.5 ? 0 : 1] ?? null;
 }

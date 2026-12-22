@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  chooseSurvivalMaxTierFallback,
   getSurvivalCharacterUpgradeCatalog,
   SURVIVAL_CHARACTER_UPGRADE_CATALOGS,
 } from '../engine/survivalUpgradeCatalog';
@@ -51,6 +52,32 @@ describe('Survival character upgrade catalog', () => {
     );
   });
 
+  it('preserves the original max-tier reward for every supported character', () => {
+    const expected: Record<string, string[]> = {
+      link: ['REG_arrowAmmo', 'REG_bombAmmo'],
+      megaMan: ['REG_weaponEnergyBig'],
+      bass: ['REG_weaponEnergyBig'],
+      samus: ['REG_missileAmmo'],
+      sophia: ['REG_homingMissileAmmo', 'REG_missileAmmo'],
+    };
+    for (const [character, rewards] of Object.entries(expected)) {
+      expect(getSurvivalCharacterUpgradeCatalog(character)?.maxTierFallbacks).toEqual(rewards);
+    }
+    for (const character of ['mario', 'luigi', 'simon', 'bill', 'ryu']) {
+      expect(getSurvivalCharacterUpgradeCatalog(character)?.maxTierFallbacks).toEqual([]);
+      expect(chooseSurvivalMaxTierFallback(character, () => 0)).toBeNull();
+    }
+  });
+
+  it('chooses the source-defined random reward and keeps single rewards deterministic', () => {
+    expect(chooseSurvivalMaxTierFallback('link', () => 0)).toBe('REG_arrowAmmo');
+    expect(chooseSurvivalMaxTierFallback('link', () => 0.5)).toBe('REG_bombAmmo');
+    expect(chooseSurvivalMaxTierFallback('sophia', () => 0)).toBe('REG_homingMissileAmmo');
+    expect(chooseSurvivalMaxTierFallback('sophia', () => 0.5)).toBe('REG_missileAmmo');
+    expect(chooseSurvivalMaxTierFallback('megaMan', () => 0.99)).toBe('REG_weaponEnergyBig');
+    expect(chooseSurvivalMaxTierFallback('unknown', () => 0)).toBeNull();
+  });
+
   it('returns null for unsupported character identifiers', () => {
     expect(getSurvivalCharacterUpgradeCatalog('unknown')).toBeNull();
   });
@@ -59,5 +86,6 @@ describe('Survival character upgrade catalog', () => {
     const catalog = getSurvivalCharacterUpgradeCatalog('sophia')!;
     expect(catalog.tiers).not.toBe(SURVIVAL_CHARACTER_UPGRADE_CATALOGS.sophia.tiers);
     expect(catalog.replaceableUpgrades).not.toBe(SURVIVAL_CHARACTER_UPGRADE_CATALOGS.sophia.replaceableUpgrades);
+    expect(catalog.maxTierFallbacks).not.toBe(SURVIVAL_CHARACTER_UPGRADE_CATALOGS.sophia.maxTierFallbacks);
   });
 });

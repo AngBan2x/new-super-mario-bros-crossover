@@ -183,3 +183,5 @@ At minimum:
 - [Survival character upgrade carry verification (2026-12-20)](survival-character-upgrade-carry-verification-2026-12-20.md) — verifies that each character's existing HeroEntity carry preserves upgrades, unlocked weapons, ammunition and viewed-upgrade state through death, reselection, stage reconstruction and saved-run character snapshots.
 
 - [Survival upgrade tier wraparound parity (2026-12-21)](survival-upgrade-tier-wraparound-parity-2026-12-21.md) — documents the source-specific difference between forward and wraparound tier scans and the regression test preserving the original ActionScript behavior.
+
+- [Survival max-tier fallback catalog (2026-12-21)](survival-max-tier-fallback-catalog-2026-12-21.md) — records the original per-character max-tier reward table and adds a deterministic source-ordered fallback selector; runtime wiring remains pending.
