@@ -37,3 +37,8 @@ The implementation commit was created through Git's data-object/ref API, which d
 ## Source-order verification
 
 The original Pickup constructor calls StatManager.prepareNextUpgrade for ordinary upgrade pickups before the pickup is applied. StatManager.addCharUpgrade then records the obtained upgrade and adds its declared replacement when eligible. The projection follows that ordering between its two tier selections. Mushroom and Fire Flower use their own pickup classes and are handled by the separate getRandomUpgrade priority branch noted above.
+
+
+## CI dispatch note
+
+The implementation commit was assembled through Git's data-object/ref API and therefore does not emit a GitHub Actions `push` event. This documentation follow-up is written through the repository contents API to dispatch CI for the updated branch head.
