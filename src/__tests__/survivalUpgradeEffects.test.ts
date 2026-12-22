@@ -27,7 +27,6 @@ describe('direct Survival upgrade effect allowlist', () => {
 
   it('does not promote bundle-only or missing effects into direct candidates', () => {
     expect(hasDirectSurvivalUpgradeEffect('link', 'UPG_redRing')).toBe(false);
-    expect(hasDirectSurvivalUpgradeEffect('link', 'UPG_redRing')).toBe(false);
     expect(hasDirectSurvivalUpgradeEffect('megaman', 'UPG_metalBlade')).toBe(false);
     expect(hasDirectSurvivalUpgradeEffect('samus', 'UPG_variaSuit')).toBe(false);
     expect(hasDirectSurvivalUpgradeEffect('simon', 'UPG_dagger')).toBe(false);
