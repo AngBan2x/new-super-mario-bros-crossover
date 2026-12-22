@@ -8,7 +8,7 @@ import { CharacterId } from '../types';
  * pickup effect are deliberately excluded.
  */
 const DIRECT_SURVIVAL_UPGRADE_EFFECTS: Readonly<Partial<Record<CharacterId, readonly string[]>>> = {
-  link: ['UPG_bow', 'UPG_bombBag', 'UPG_quiver'],
+  link: ['UPG_magicBoomerang', 'UPG_magicSword', 'UPG_bow', 'UPG_bombBag', 'UPG_quiver'],
   megaman: ['UPG_superArm', 'UPG_chargeKick'],
   bass: ['UPG_superArm', 'UPG_chargeKick'],
   samus: ['UPG_missileExpansion'],

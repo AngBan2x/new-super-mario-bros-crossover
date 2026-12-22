@@ -393,7 +393,8 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
   switch (weapon) {
     case 'boomerang':
     case 'magic_boomerang': {
-      const isMagic = weapon === 'magic_boomerang';
+      const isMagic = weapon === 'magic_boomerang' ||
+        (p.type === 'link' && weapon === 'boomerang' && p.upgrades.includes('magicBoomerang'));
       soundManager.playSound('boomerang');
       state.projectiles.push({
         id: nextUid('prj'),
@@ -2618,6 +2619,8 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       // Ryu uses SFX_RYU_GET_PICKUP in the original; leave audio silent until its buffer is mapped.
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
+    case 'UPG_magicBoomerang':
+    case 'UPG_magicSword':
     case 'UPG_bomb':
     case 'UPG_bow':
     case 'UPG_bombBag':
@@ -2625,7 +2628,11 @@ export function applyPickupToHero(state: GameState, kind: string): void {
     case 'UPG_missileExpansion':
     case 'UPG_scroll': {
       if (p.type === 'link') {
-        if (kind === 'UPG_bomb') {
+        if (kind === 'UPG_magicBoomerang') {
+          addUpgrade(p, 'magicBoomerang');
+        } else if (kind === 'UPG_magicSword') {
+          addUpgrade(p, 'magicSword');
+        } else if (kind === 'UPG_bomb') {
           addUpgrade(p, 'bomb');
           unlockWeapon(p, 'bomb');
         } else if (kind === 'UPG_bow') {
