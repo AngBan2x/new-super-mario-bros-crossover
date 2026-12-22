@@ -6,6 +6,7 @@ import { FireBar, Podoboo } from '../core/hazards.ts';
 import { Hammer, CanonSmoke } from '../core/hammerBro.ts';
 import { BowserFireBall, BowserSpark } from '../core/bowser.ts';
 import { Pickup } from '../core/pickups.ts';
+import { Vine } from '../core/vine.ts';
 import { MovingPlatform, Spring } from '../core/platforms.ts';
 import type { World } from '../core/world.ts';
 import { Atlas } from './atlas.ts';
@@ -38,6 +39,7 @@ export class ActorsView {
   destroy(): void { for (const v of this.views.values()) v.destroy(); this.views.clear(); }
 
   private create(a: Actor): View | null {
+    if (a instanceof Vine) return this.vine();
     if (a instanceof FlyingCoin) return this.frames(a, 'FlyingCoinMc', 0, 5, DEL.FAST);
     if (a instanceof CoinExplosion) return this.frames(a, 'CoinExplosionMc', 0, 8, 0);
     if (a instanceof StarBurst) return this.frames(a, 'StarBurstMc', 0, 6, 0);
@@ -141,6 +143,28 @@ export class ActorsView {
         shown = f;
       },
       destroy: () => { for (const row of imgs) for (const i of row) i?.destroy(); },
+    };
+  }
+
+  /** Vine: head (VineMc) above `y` and one VineSegmentMc per 32 px below it; 4 frames at ANIM_SLOWEST_TMR, always behind the ground. */
+  private vine(): View {
+    const head = Array.from({ length: 4 }, (_, i) => this.atlas.sprite('VineMc', i));
+    const seg = Array.from({ length: 4 }, (_, i) => this.atlas.sprite('VineSegmentMc', i));
+    const mk = (sp: typeof head[number]) => (sp ? this.scene.add.image(0, 0, sp.tex, sp.frame).setOrigin(0).setVisible(false).setDepth(DEPTH.behindGround) : null);
+    const heads = head.map(mk);
+    const segs: (Phaser.GameObjects.Image | null)[][] = []; // segs[k][frame]
+    let shown = -1;
+    return {
+      show: (act) => {
+        const v = act as Vine;
+        const f = Math.floor(v.age / (timerPeriod(DEL.SLOWEST) / 1000)) % 4;
+        while (segs.length < v.segments) segs.push(seg.map(mk));
+        const x = Math.round(v.x), y = Math.round(v.y);
+        if (f !== shown) { heads[shown]?.setVisible(false); for (const row of segs) row[shown]?.setVisible(false); shown = f; }
+        const h = heads[f], hs = head[f]; if (h && hs) h.setVisible(true).setPosition(x + hs.offX, y + hs.offY);
+        for (let k = 0; k < segs.length; k++) { const im = segs[k]![f], ss = seg[f]; if (im && ss) im.setVisible(k < v.segments).setPosition(x + ss.offX, y + k * 32 + ss.offY); }
+      },
+      destroy: () => { for (const i of heads) i?.destroy(); for (const r of segs) for (const i of r) i?.destroy(); },
     };
   }
 

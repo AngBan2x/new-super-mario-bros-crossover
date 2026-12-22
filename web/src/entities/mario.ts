@@ -10,7 +10,7 @@ import { Spring, type MovingPlatform } from '../core/platforms.ts';
  * Fase 1: caminar/correr, derrape, salto variable y colision con tiles. Sin agua, vides ni power-ups.
  * x = centro horizontal, y = pies. Eje Y hacia abajo.
  */
-export interface Input { left: boolean; right: boolean; run: boolean; jump: boolean; down?: boolean }
+export interface Input { left: boolean; right: boolean; run: boolean; jump: boolean; down?: boolean; up?: boolean }
 
 // Constantes (Mario.as / MarioBase.as)
 const GRAVITY = 1500;
@@ -57,7 +57,7 @@ export const STAR_SLOW_FLASH_TIME = timerPeriod(DEL.SLOW) / 1000; // STAR_PWR_SL
 export const GROW_FRAME_TIME = 0.05;  // ANIM_MIN_FAST_TMR (50 ms) por frame de growStart..growEnd
 export const HURT_FRAME_TIME = 0.075; // ANIM_MODERATE_TMR (75 ms) por frame de takeDamageStart..End
 export type Power = 'small' | 'big';
-export type Phase = 'normal' | 'powering' | 'growing' | 'shrinking' | 'dying' | 'flagSlide' | 'pipe';
+export type Phase = 'normal' | 'powering' | 'growing' | 'shrinking' | 'dying' | 'flagSlide' | 'pipe' | 'vine';
 export type PipeMode = 'enterV' | 'enterH' | 'exitV';
 /** Character.vertPipeSpeed / horzPipeSpeed (px/s). */
 const PIPE_SPEED = 50;
@@ -189,6 +189,12 @@ export class Mario {
     this.phase = 'flagSlide'; this.phaseTime = 0; this.x = x; this.vx = 0; this.vy = speed; this.facing = 1;
     this.crouching = false; this.skidding = false; this.jumpRise = false; this.invuln = 0;
   }
+  /** Character.getOnVine: Mario hangs on a vine at (x, y = feet); Game moves him with vy. */
+  startVine(x: number, y: number): void {
+    this.phase = 'vine'; this.phaseTime = 0; this.x = x; this.y = y; this.vx = 0; this.vy = 0;
+    this.crouching = false; this.skidding = false; this.jumpRise = false; this.frictionY = false; this.onGround = false;
+  }
+  endVine(): void { if (this.phase === 'vine') { this.phase = 'normal'; this.vy = 0; this.vx = 0; } }
   /** Releases Mario from the pole: gravity applies again. */
   endFlagSlide(): void { if (this.phase === 'flagSlide') { this.phase = 'normal'; this.vy = 0; } }
   /** Stops the slide in place (the pole's flag reached the bottom before Mario did). */
@@ -254,6 +260,7 @@ export class Mario {
       else this.y = ny;
       return true;
     }
+    if (this.phase === 'vine') { this.y += this.vy * dt; return true; } // climbing: Game sets vy, nothing collides
     if (this.phase === 'dying') {
       if (!this.pitDeath && this.phaseTime < DIE_FREEZE) return true;
       if (!this.dieLaunched) { this.dieLaunched = true; if (!this.pitDeath) this.vy = -DIE_BOOST; }

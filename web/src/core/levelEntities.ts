@@ -8,7 +8,7 @@ import type { BlockState } from './blocks.ts';
 
 export type EntityKind =
   | 'ground' | 'brick' | 'itemBlock' | 'coin' | 'flagPole' | 'halfwayPoint' | 'levelExit'
-  | 'pipe' | 'teleporter' | 'platform' | 'spring' | 'playerStart' | 'axe' | 'other';
+  | 'pipe' | 'teleporter' | 'platform' | 'spring' | 'playerStart' | 'axe' | 'vineStart' | 'other';
 
 export interface LevelEntity {
   readonly id: number;
@@ -54,6 +54,7 @@ export function classify(name: string): EntityKind {
   if (name === 'movingPlatform') return 'platform';
   if (name.startsWith('spring')) return 'spring';
   if (name === 'playerStart') return 'playerStart';
+  if (name === 'vineStart') return 'vineStart';
   return 'other';
 }
 

@@ -104,6 +104,8 @@ export class MarioSprite {
     if (m.phase === 'dying') return by('die_1');
     // Sliding: climbStart/climbEnd alternate every FLAG_POLE_SLIDE_ANIM_TMR (ANIM_MIN_FAST) while moving; stopped, the frame is locked on climbStart.
     if (m.phase === 'flagSlide') return by(m.vy !== 0 && Math.floor(this.climbPhase) % 2 === 1 ? `climbEnd${suf}` : `climbStart${suf}`);
+    // Character.vineAnimTmr (ANIM_SLOW_TMR): climbStart/climbEnd alternate while he moves; stopped, the animation stops on the current frame.
+    if (m.phase === 'vine') return by(Math.floor(this.climbPhase) % 2 === 1 ? `climbEnd${suf}` : `climbStart${suf}`);
     if (m.phase === 'pipe') return m.pipeMode === 'enterH' ? by(`walk-${(Math.floor(this.walkPhase) % this.walkLen) + 1}${suf}`) : this.pipePose(suf);
     if (m.phase === 'growing') {
       const [s, e] = this.growRange;
@@ -134,7 +136,8 @@ export class MarioSprite {
 
   update(dt: number): void {
     const m = this.mario;
-    if (m.phase === 'flagSlide') { if (m.vy !== 0) this.climbPhase += dt * 1000 / timerPeriod(DEL.MIN_FAST); } else this.climbPhase = 0;
+    if (m.phase === 'flagSlide') { if (m.vy !== 0) this.climbPhase += dt * 1000 / timerPeriod(DEL.MIN_FAST); }
+    else if (m.phase === 'vine') { if (m.vy !== 0) this.climbPhase += dt * 1000 / timerPeriod(DEL.SLOW); } else this.climbPhase = 0;
     if (m.phase === 'normal' && m.onGround && Math.abs(m.vx) >= 1) this.walkPhase += dt / walkFrameTime(Math.abs(m.vx), this.skin);
     else if (m.phase === 'pipe' && m.pipeMode === 'enterH') this.walkPhase += dt / walkFrameTime(PIPE_WALK_VX, this.skin); // walks into a horizontal pipe
     else if (!m.onGround || Math.abs(m.vx) < 1) this.walkPhase = 0;

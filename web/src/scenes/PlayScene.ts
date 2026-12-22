@@ -481,7 +481,7 @@ export class PlayScene extends Phaser.Scene {
     const k = this.keys;
     const inp: Input = {
       left: k.LEFT!.isDown, right: k.RIGHT!.isDown,
-      run: k.SHIFT!.isDown || k.Z!.isDown, jump: k.SPACE!.isDown || k.UP!.isDown, down: k.DOWN!.isDown,
+      run: k.SHIFT!.isDown || k.Z!.isDown, jump: k.SPACE!.isDown || k.UP!.isDown, down: k.DOWN!.isDown, up: k.UP!.isDown,
     };
     // Teclas de depuracion (solo en desarrollo o con ?debug): G crecer, H recibir golpe, K morir
     if (this.debug) {

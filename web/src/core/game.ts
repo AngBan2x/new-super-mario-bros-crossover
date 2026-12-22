@@ -8,6 +8,7 @@ import { GameState, INITIAL_LIVES } from './gameState.ts';
 import { Mario, type Input } from '../entities/mario.ts';
 import { processHeadHits } from './blocks.ts';
 import { Piranha } from './piranha.ts';
+import { Vine, VINE_CLIMB_SPEED, VINE_WATCH_Y } from './vine.ts';
 import { Pickup, pickupKindFor, CLOCK_TIME } from './pickups.ts';
 import { touchTeleporters } from './teleporters.ts';
 import { ScorePop, Fireball, MAX_FIREBALLS } from './actors.ts';
@@ -58,13 +59,14 @@ const TRANSFER_DELAY = 0.5;
 /** Seconds per time unit converted to points after the flag (a 10 ms timer in the original; see PHASE3.md). */
 const TIME_SCORE_PERIOD = SIM_DT;
 
-interface Transfer { dest: string; exit: number; delay: number; frozen: boolean; pit: boolean }
+interface Transfer { dest: string; exit: number; delay: number; frozen: boolean; pit: boolean; vine?: boolean }
 
 /** End-of-level sequence: play -> flag (slide) -> walk (to the castle) -> timeScore -> castle (flag up) -> complete. */
 /** Castle levels (no Bowser yet): 'axe' = Mario walks right on his own after the axe, 'exit' = he stopped at the exit, 'thanks' = Toad's message. */
 export type Stage = 'play' | 'bridge' | 'flag' | 'walk' | 'timeScore' | 'castle' | 'complete' | 'axe' | 'exit' | 'thanks';
 /** If Mario never reaches the castle door (blocked), the level is completed after this many seconds of walking. */
 const WALK_TIMEOUT = 20;
+const idleInput: Input = { left: false, right: false, run: false, jump: false };
 /** Distance Mario still travels after the buttons are released at speed `vx` (Character: vx *= 0.075^dt until MIN_WALK_SPEED 40). */
 export function castleSlide(vx: number): number { return vx > 40 ? (vx - 40) / Math.log(1 / 0.075) : 0; }
 /** Character.AXE_FALL_TMR_DEL: after this, a Mario still left of the axe is moved to its right side. */
@@ -156,7 +158,10 @@ export class Game {
     if (!this.transfer?.frozen && !this.mario.freezesWorld) this.world.advancePlatforms(dt);
     const m0 = this.mario, last: Box = { top: m0.y - m0.hitH, bot: m0.y, lft: m0.x - m0.hitW / 2, rht: m0.x + m0.hitW / 2 };
     this.stomps.thisCycle = false;
+    if (this.vineMode) input = this.vineInput(input);
     if (!this.transfer?.frozen && this.stage !== 'bridge') this.mario.step(dt, input); // freezePlayer: stopUpdate
+    this.checkVinePosition();
+    this.stepVines();
     for (const b of this.world.bridgeBreaks) b.t += dt;
     while (this.world.bridgeBreaks.length && this.world.bridgeBreaks[0]!.t >= BRIDGE_BREAK_FRAMES * BRIDGE_BREAK_FRAME) this.world.bridgeBreaks.shift();
     if (m0.onGround && !m0.onSpring) this.stomps.streak = 0; // Character.groundBelow
@@ -242,10 +247,12 @@ export class Game {
     for (const e of world.entities) if (e.name === 'enemyBowser' || e.name === 'enemyBowserFake') world.add(makeBowser(e, world.entities, this.worldNum));
     for (const sp of makeSpawners(world.entities, this.difficulty)) world.add(sp);
     for (const e of world.entities) if (e.name === 'groundBillBlasterTop') world.add(new Canon(e.col, e.row));
+    for (const e of world.entities) if (e.kind === 'vineStart') world.add(new Vine(e.x + TILE / 2, world.area.rows * TILE, '', false));
     const bills = makeBillSpawner(world.entities); if (bills) world.add(bills);
     world.itemSpawner = (item, block) => {
       const kind = pickupKindFor(item, this.mario.power === 'big');
       if (kind) world.add(new Pickup(kind, block));
+      else if (item === 'Vine') world.add(new Vine(block.x, block.y, block.pTransDest ?? '', true));
       // Star, clock, poison mushroom, Hudson bee, atom, vine, wing: Phase 4 (the block still counts as hit).
     };
   }
@@ -403,7 +410,89 @@ export class Game {
   }
 
   /** True while Mario is in a pipe or waiting to change area (StatManager.stopTimeLeft). */
-  get inTransit(): boolean { return this.transfer !== null || this.mario.phase === 'pipe'; }
+  get inTransit(): boolean { return this.transfer !== null || this.mario.phase === 'pipe' || this.vineMode?.watch === true; }
+
+  // ---- Vines (Character.getOnVine / checkVinePosition / checkVineBtns, Level watch mode) ----
+  /** Mario is on `vine`; `watch` = GS_WATCH (input ignored, he climbs by himself); `exit` = left/right was released so he may let go; `waiting` = arriving, the vine is still growing. */
+  private vineMode: { vine: Vine; watch: boolean; exit: boolean; waiting: boolean; prevL: boolean; prevR: boolean } | null = null;
+  get onVine(): boolean { return this.vineMode !== null; }
+  private pendingVineArrival = false;
+
+  private getOnVine(v: Vine, waiting = false): void {
+    const m = this.mario;
+    m.startVine(v.x, m.y);
+    if (m.y - m.hitH <= v.top) m.y = v.top + m.hitH;
+    this.vineMode = { vine: v, watch: waiting, exit: false, waiting, prevL: false, prevR: false };
+  }
+
+  /** Vine contact (Character.hitPickup VINE): only when his feet are at or above the vine's start. */
+  private stepVines(): void {
+    const m = this.mario;
+    if (this.vineMode || m.phase !== 'normal' || !m.alive || this.transfer || this.stage !== 'play') return;
+    for (const a of this.world.actors) {
+      if (!(a instanceof Vine) || !a.fromBlock) continue;
+      const hw = m.hitW / 2;
+      if (m.x + hw > a.left && m.x - hw < a.right && m.y - m.hitH < a.bottom && m.y > a.top && m.y <= a.yStart) { this.getOnVine(a); return; }
+    }
+  }
+
+  /** Character.checkVineBtns + movePlayer (leave with left/right once released) before Mario moves. Returns the input Mario sees. */
+  private vineInput(input: Input): Input {
+    const vm = this.vineMode!, m = this.mario;
+    if (m.phase !== 'vine') { this.vineMode = null; return input; }
+    if (vm.waiting) { m.vy = 0; return idleInput; }
+    if (vm.watch) { m.vy = -VINE_CLIMB_SPEED; return idleInput; }
+    if ((vm.prevL && !input.left) || (vm.prevR && !input.right)) vm.exit = true;
+    vm.prevL = input.left; vm.prevR = input.right;
+    if ((input.right && !input.left) || (input.left && !input.right)) {
+      if (vm.exit) { this.getOffVine(input.left ? -1 : 1); return input; }
+      // not yet released since he grabbed it: left/right do nothing
+    }
+    m.vy = input.up ? -VINE_CLIMB_SPEED : input.down ? VINE_CLIMB_SPEED : 0;
+    return idleInput;
+  }
+
+  private getOffVine(dir: -1 | 1): void {
+    const vm = this.vineMode!, m = this.mario, v = vm.vine;
+    m.x = dir < 0 ? v.left - m.hitW / 2 : v.right + m.hitW / 2;
+    m.facing = dir;
+    m.endVine();
+    this.vineMode = null;
+  }
+
+  /** Character.checkVinePosition, run after Mario moved. */
+  private checkVinePosition(): void {
+    const vm = this.vineMode; if (!vm || this.transfer) return;
+    const m = this.mario, v = vm.vine, stgBot = this.area.rows * TILE;
+    if (m.phase !== 'vine') { this.vineMode = null; return; }
+    if (vm.waiting) {
+      if (!v.growing) { vm.waiting = false; m.visible = true; } // Vine.exitBrickEnd -> climbVineStarter
+      return;
+    }
+    const top = m.y - m.hitH;
+    if (top < VINE_WATCH_Y && !vm.watch) { vm.watch = true; }
+    else if (!vm.watch && m.y >= stgBot - TILE * 2) { m.y = stgBot - TILE * 2; if (m.vy > 0) m.vy = 0; }
+    else if (m.y < 0) {
+      if (v.dest.length) this.transfer = { dest: v.dest, exit: 0, delay: 0, frozen: true, pit: false, vine: true };
+    } else if (top <= v.top) {
+      if (top > 0) { m.y = v.top + m.hitH; if (m.vy < 0) m.vy = 0; }
+      if (vm.watch && top > VINE_WATCH_Y) { // arrived at the top of the destination vine: step off to the right and give control back
+        m.x = v.right + m.hitW / 2 + 5; m.facing = 1; m.endVine(); this.vineMode = null;
+      }
+    }
+  }
+
+  /** The destination area has a vine that grows from the bottom: Mario waits (hidden) below the stage and then climbs it automatically. */
+  private startVineArrival(): void {
+    const v = this.world.actors.find((a): a is Vine => a instanceof Vine && !a.fromBlock);
+    if (!v) return;
+    const m = this.mario;
+    m.relocate(v.x, this.area.rows * TILE + m.hitH);
+    m.visible = !v.growing;
+    this.getOnVine(v, v.growing);
+    this.vineMode!.watch = true;
+    m.y = this.area.rows * TILE + m.hitH; // Character.climbVineStarter: feet at GLOB_STG_BOT + height (just below the screen)
+  }
 
   /** Pipe zone of a PipeTransporter entity: it sits on the tile cell, centred on the cell (+ shiftRight). */
   private zone(e: LevelEntity, halfW: number): { left: number; right: number; top: number; bottom: number } {
@@ -448,6 +537,7 @@ export class Game {
     if (t.dest.length > 1) { this.warpTo = t.dest; this.transfer = { ...t, delay: -1e9 }; return; } // another level: the scene takes over
     const id = t.dest === '0' ? this.areaId : t.dest;
     if (!this.areas.has(id)) { this.mario.relocate(this.mario.x, this.mario.y); return; }
+    this.pendingVineArrival = t.vine === true;
     this.changeArea(id, t.exit);
   }
 
@@ -481,6 +571,8 @@ export class Game {
       m.startPipe('exitV', top);
     } else if (end) m.relocate(end.x + TILE / 2, end.y + TILE);
     else m.relocate(ps ? ps.x + TILE / 2 : 48, ps ? ps.y + TILE : 0);
+    this.vineMode = null;
+    if (this.pendingVineArrival) { this.pendingVineArrival = false; this.startVineArrival(); }
     this.onAreaChange?.();
   }
 
@@ -514,7 +606,7 @@ export class Game {
   /** Rebuilds the world and puts Mario at the start position with a fresh clock. */
   restart(): void {
     // Level.reloadLevel: the halfway area if the checkpoint counts, else the main area; all areas are rebuilt.
-    this.worlds.clear(); this.leftAreas.clear(); this.transfer = null; this.warpTo = null;
+    this.worlds.clear(); this.leftAreas.clear(); this.vineMode = null; this.pendingVineArrival = false; this.transfer = null; this.warpTo = null;
     const useHw = this.shouldStartAtCheckpoint && this.areas.has(this.hwArea);
     this.areaId = useHw ? this.hwArea : this.mainArea;
     this.area = this.areas.get(this.areaId) ?? this.area;

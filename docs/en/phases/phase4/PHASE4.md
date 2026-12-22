@@ -39,7 +39,7 @@ Order agreed on 2026-12-09 (each leaves the game playable, with tests and a log 
 - [x] **4E. Hammer Bro, Bullet Bill and cannons (done and tested 2026-12-20, see section 9)** (3H.2).
 - [x] **4F. Bowser, his fireballs, bridge and axe (done and confirmed 2026-12-21)** (3E.4). 4F.1 Bowser, fake Bowser, fire and hammers (section 10); 4F.2 bridge, chain, axe with Bowser and full camera (L12-L15). Deferred: boss music (sounds phase); hammer rate, fire ball animation and enemy death fall not measured (L11).
 - [ ] **4G. Remaining pickups** (3D.3). **4G.1 star and star power: done 2026-12-21, pending test (L17).** **4G.2 poison mushroom, clock, atom and Hudson bee: done and confirmed 2026-12-22 (L18).** Deferred (L19): hammer, wing, Exploding Rabbit.
-- [ ] **4H. Vines** (3F.3): `Vine`, Mario's `ST_VINE` state with its sprites and area change.
+- [ ] **4H. Vines** (3F.3): `Vine`, Mario's `ST_VINE` state with its sprites and area change. **Done 2026-12-22, pending test (L21).**
 - [ ] **4I. Enemy palettes per theme/skin** (if not solved earlier with each enemy) and clearing nearby enemies when respawning at the halfway point (`HW_ENEMY_REMOVAL_DIST`).
 
 ## 4. Open questions / assumptions
