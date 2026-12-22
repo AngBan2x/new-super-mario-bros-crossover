@@ -379,10 +379,12 @@ export function applySurvivalModernDamageLoss(
     if (obtained.includes(upgrade)) return [];
     return [upgrade];
   });
-  for (const upgrade of obtained) {
-    const replacement = next.replaceableUpgrades[upgrade];
-    if (replacement && !obtained.includes(replacement) && !available.includes(replacement)) {
-      available.push(replacement);
+  if (context.response === 'loseAllUpgrades') {
+    for (const upgrade of obtained) {
+      const replacement = next.replaceableUpgrades[upgrade];
+      if (replacement && !obtained.includes(replacement) && !available.includes(replacement)) {
+        available.push(replacement);
+      }
     }
   }
 
