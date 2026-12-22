@@ -14,7 +14,7 @@
 - [ ] **9B. New objects**: `enemySpiney` (and its Lakitu egg version), `lakituEndMiddle`, `springGreen`, decorations and platforms with unchecked appearance (see above), reviewing the AS3 source in each case and comparing with the original game.
 - [ ] **9C. Rules of each collection**: per-level times, halfway points, `HideOnDifficulties`, the usual items and enemies of Lost Levels (poison mushrooms, hammers, clocks), bosses and endings of each collection; check any rule that `MapInfo`/`LevelID` distinguish by collection.
 - [ ] **9D. Verification pass**: play or simulate every level of the collections (at least to the end) and log errors in `PHASE9_LOG.md`; extend `tests/packs.ts` to reach the end of each level where possible.
-- [ ] **9E. Music and sounds per collection** (with the audio phase).
+- [ ] **9E. Music of the collections**: music does not depend on the collection but on the chosen music set (`MusicSets`: by character, by map/level or random) and on the level; here we only have to make sure the tracks of the Lost Levels and Special levels exist and are assigned correctly (with the audio phase).
 
 ## Dependencies
 Phase 4 (enemies and pickups, done except swimming), Phase 6 (UI and flow: title and final selector), audio phase (music per level). Any pending physics work (swimming for the wing and water levels) affects the levels of these collections.

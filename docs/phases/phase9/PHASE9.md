@@ -14,7 +14,7 @@
 - [ ] **9B. Objetos nuevos**: `enemySpiney` (y su version del huevo de Lakitu), `lakituEndMiddle`, `springGreen`, decoraciones y plataformas sin aspecto verificado (ver arriba), revisando en cada caso la fuente AS3 y comparando con el juego original.
 - [ ] **9C. Reglas propias de cada coleccion**: tiempos por nivel, puntos medios, `HideOnDifficulties`, items y enemigos habituales de Lost Levels (hongos venenosos, martillos, relojes), jefes y finales de cada coleccion; comprobar cualquier regla que `MapInfo`/`LevelID` distingan por coleccion.
 - [ ] **9D. Recorrido de verificacion**: jugar o simular cada nivel de las colecciones (al menos hasta el final) y registrar errores en `PHASE9_LOG.md`; ampliar `tests/packs.ts` para llegar al final de cada nivel donde sea posible.
-- [ ] **9E. Musica y sonidos por coleccion** (con la fase de audio).
+- [ ] **9E. Musica de las colecciones**: la musica no depende de la coleccion sino del conjunto de musica elegido (`MusicSets`: por personaje, por mapa/nivel o aleatoria) y del nivel; aqui solo hay que asegurar que las pistas de los niveles de Lost Levels y Special existen y se asignan bien (con la fase de audio).
 
 ## Dependencias
 Fase 4 (enemigos y pickups, hecha salvo nado), Fase 6 (UI y flujo: titulo y selector final), fase de audio (musica por nivel). Cualquier mejora de fisica pendiente (nado del ala y de los niveles de agua) afecta a los niveles de estas colecciones.

@@ -77,6 +77,7 @@ export class PlayScene extends Phaser.Scene {
 
   private loadingSkin = false;
   private debugPickup = -1;
+  private skinCursor = 0;
 
   constructor() { super('play'); }
 
@@ -155,7 +156,7 @@ export class PlayScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, this.area.cols * TILE, VIEW_H);
     this.useSkin(this.skin);
     // Depuracion/pruebas automaticas: estado legible desde la consola o Playwright.
-    if (this.debug) Object.defineProperty(window, '__smbc', { configurable: true, get: () => ({ x: this.mario.x, y: this.mario.y, vx: this.mario.vx, world: this.worldTime, sim: this.simTime, atlas: this.atlas, group: this.group?.name, cam: this.cameraX, power: this.mario.power, phase: this.mario.phase, w: this.world, state: this.play.state, game: this.play, missing: [...this.view.missing] }) });
+    if (this.debug) Object.defineProperty(window, '__smbc', { configurable: true, get: () => ({ x: this.mario.x, y: this.mario.y, vx: this.mario.vx, world: this.worldTime, sim: this.simTime, atlas: this.atlas, group: this.group?.name, skin: this.skin, loadingSkin: this.loadingSkin, cam: this.cameraX, power: this.mario.power, phase: this.mario.phase, w: this.world, state: this.play.state, game: this.play, missing: [...this.view.missing] }) });
   }
 
   /** Color de cielo provisional segun el grupo de tema (los fondos reales `bg_*` llegan en 2C.4). */
@@ -169,6 +170,9 @@ export class PlayScene extends Phaser.Scene {
   private useSkin(n: number): void {
     if (this.loadingSkin) return;
     const go = async (): Promise<void> => {
+      try { await go0(); } catch (e) { this.loadingSkin = false; console.warn(`[smbc] skin ${n} could not be loaded (missing sheets?)`, e); } // never leave the selector locked
+    };
+    const go0 = async (): Promise<void> => {
       // Se decodifican las hojas del skin antes de usarlas (todo el recoloreado trabaja sobre estos pixeles exactos).
       await Promise.all(['theme', 'map', 'mario', 'pal'].map((k) => this.raw(`src:${k}${n}`)));
       await this.raw('src:mpal'); await this.raw('src:enemy'); await this.raw('src:pal0');
@@ -183,7 +187,7 @@ export class PlayScene extends Phaser.Scene {
     if (this.loadSkinFiles(n)) {
       this.loadingSkin = true;
       this.load.once('complete', () => { void go(); });
-      this.load.once('loaderror', () => { this.loadingSkin = false; });
+      this.load.once('loaderror', (f: { key: string }) => { console.warn(`[smbc] skin ${n}: missing file ${f.key}`); });
       this.load.start();
     } else void go();
   }
@@ -497,7 +501,7 @@ export class PlayScene extends Phaser.Scene {
       if (JD(k.H!)) this.mario.hit();
       if (JD(k.K!)) this.mario.die();
       if (JD(k.O!)) { this.debugPickup = (this.debugPickup + 1) % DEBUG_PICKUPS.length; this.play.debugDrop(DEBUG_PICKUPS[this.debugPickup]!); }
-      if (JD(k.N!)) this.useSkin((this.skin + 1) % Math.min(NUM_SKINS, 16));
+      if (JD(k.N!)) { this.skinCursor = (this.skinCursor + 1) % Math.min(NUM_SKINS, 16); this.useSkin(this.skinCursor); } // the cursor moves on even if a skin fails to load
       if (JD(k.T!)) this.cycleGroup();
       if (JD(k.I!)) { this.showInput = !this.showInput; if (!this.showInput) { this.inputGfx?.clear(); this.inputLabels.forEach((t) => t.setVisible(false)); } }
       if (JD(k.U!)) this.showDebugHud = !this.showDebugHud;
