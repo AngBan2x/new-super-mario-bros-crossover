@@ -552,6 +552,28 @@ describe('original pickup behavior', () => {
     expect(resolveBlockPickupKind('Mushroom', player, false, () => 0.99)).toBe('REG_missileAmmo');
   });
 
+  it('wires Samus Screw Attack pickup to the airborne spin hitbox and excludes Bowser', () => {
+    const state = createTestState('samus');
+    applyPickupToHero(state, 'UPG_screwAttack');
+    expect(state.player.upgrades).toContain('screwAttack');
+    expect(state.player.survivalObtainedUpgrades ?? []).not.toContain('UPG_screwAttack');
+
+    state.player.x = 200;
+    state.player.y = 200;
+    state.player.onGround = false;
+    state.player.jumpSpinTimer = 0.3;
+    const goomba = makeEnemy('goomba', 200, 180);
+    const bowser = makeEnemy('bowser', 200, 180);
+    const bowserHp = bowser.hp;
+    state.enemies.push(goomba, bowser);
+
+    handlePlayerCombat(state, emptyInput(), emptyInput(), 1 / 60);
+
+    expect(goomba.state).toBe('dead');
+    expect(bowser.hp).toBe(bowserHp);
+    expect(bowser.state).toBe('active');
+  });
+
   it('applies mutually exclusive Samus Ice/Wave Beam pickups and records canonical Survival IDs', () => {
     const state = createTestState('samus');
 

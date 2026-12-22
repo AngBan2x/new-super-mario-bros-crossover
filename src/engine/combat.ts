@@ -1164,7 +1164,7 @@ export function handlePlayerCombat(
   // Samus Screw Attack active hitbox while spinning in air
   if (p.type === 'samus' && p.upgrades.includes('screwAttack') && p.jumpSpinTimer > 0 && !p.onGround) {
     for (const en of state.enemies) {
-      if (en.state === 'dead' || en.state === 'squished') continue;
+      if (en.state === 'dead' || en.state === 'squished' || en.kind === 'bowser') continue;
       if (
         aabbOverlap(
           p.x - p.width * 0.7,
@@ -2587,6 +2587,12 @@ export function applyPickupToHero(state: GameState, kind: string): void {
           addUpgrade(p, 'hyper');
         }
       }
+      soundManager.playSound('powerup');
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+      break;
+    }
+    case 'UPG_screwAttack': {
+      if (p.type === 'samus') addUpgrade(p, 'screwAttack');
       soundManager.playSound('powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;

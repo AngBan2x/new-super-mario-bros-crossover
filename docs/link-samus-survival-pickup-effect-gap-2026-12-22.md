@@ -22,17 +22,17 @@ The original `Samus.as` declares tier-zero `UPG_iceBeam`, `UPG_waveBeam`, `UPG_v
 
 - Ice Beam and Wave Beam are mutually exclusive single upgrades (`SINGLE_UPGRADES_ARR`). The existing primary-fire runtime already selects the Ice/Wave projectile behaviors; direct pickup dispatch now replaces the other beam alias and records the canonical source ID. The default full-power/Fire Flower path selects Wave Beam, matching `Samus.classicWeapon`'s source default. A user-selectable `GameSettings.samusWeapon` preference is still absent from the web settings model.
 - Varia Suit is restorable and changes the character's appearance/palette. `currentSkinAppearanceNum` and `changeSuitColor()` choose Power Suit versus Varia Suit palettes, including separate missile-mode palette rows.
-- Screw Attack is restorable. `flipStart()` activates the attack only when the upgrade is active; `hitEnemy()` routes eligible hits through `landAttack()`, excluding Bowser, and `flipEnd()` terminates the attack/color replacement. Its state is tied to the flip lifecycle, not a permanent passive damage flag.
+- Screw Attack is restorable. The web runtime already has an airborne spin hitbox; the pickup dispatcher now activates its `screwAttack` alias, and the hitbox excludes Bowser as the source does. The source's `flipStart()`/`flipEnd()` lifecycle also starts the screw-attack sound and palette replacement, so those presentation effects remain a parity gap.
 - `UPG_missileExpansion` already has an explicit runtime pickup effect that raises missile capacity.
 - `UPG_highJump` changes jump power in `setJumpPwr()`, but is not in the active obtainable tier declaration shown in this source.
 
-The TypeScript pickup dispatcher now handles `UPG_iceBeam` and `UPG_waveBeam`, including source single-upgrade replacement; both are enabled in `DIRECT_SURVIVAL_UPGRADE_EFFECTS`. `UPG_variaSuit` and `UPG_screwAttack` remain excluded until their visual and flip-lifecycle effects are implemented.
+The TypeScript pickup dispatcher now handles `UPG_iceBeam` and `UPG_waveBeam`, including source single-upgrade replacement; both are enabled in `DIRECT_SURVIVAL_UPGRADE_EFFECTS`. `UPG_screwAttack` now activates the existing airborne spin hitbox, with Bowser immunity, but remains excluded from Survival until source flip-lifecycle audio/palette behavior is reproduced. `UPG_variaSuit` remains excluded pending suit and missile-mode palette parity.
 
 ## Implementation gates
 
 1. Add the missing selectable `GameSettings.samusWeapon` preference and wire it through settings persistence/UI; keep Wave Beam as the source default.
 2. Implement Varia Suit appearance/palette state across normal and missile modes and character reconstruction.
-3. Implement Screw Attack as a flip-scoped attack lifecycle with source hit eligibility and teardown.
+3. Complete Screw Attack's flip-scoped sound/palette lifecycle and confirm hitbox timing against source animation events.
 4. Add deterministic tests for each behavior before adding the corresponding canonical source ID to the Survival allowlist.
 
 Do not promote an upgrade merely because a pickup can append an alias to `HeroEntity.upgrades`.
@@ -40,6 +40,5 @@ Do not promote an upgrade merely because a pickup can append an alias to `HeroEn
 ## Verification
 
 - Read-only source inspected: `src/com/smbc/characters/Link.as`, `src/com/smbc/characters/Samus.as`, and `src/com/smbc/data/PickupInfo.as`.
-- Runtime changed: `src/engine/combat.ts` and `src/engine/survivalUpgradeEffects.ts`; regression coverage added in `src/__tests__/physicsCollision.test.ts` and `src/__tests__/survivalUpgradeEffects.test.ts`.
-- The Samus beam pickup path is now covered by a direct runtime test for both replacement directions and canonical Survival recording. CI for this commit is pending.
+- Runtime changed: `src/engine/combat.ts`; regression coverage added in `src/__tests__/physicsCollision.test.ts`. The test verifies Screw Attack pickup activation, its airborne hitbox, and Bowser immunity. The effect remains deliberately outside the Survival allowlist pending source presentation parity. CI for this commit is pending.
 - Manual in-browser parity acceptance remains pending. No release or deployment is authorized.
