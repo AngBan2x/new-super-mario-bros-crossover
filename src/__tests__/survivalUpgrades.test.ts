@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  chooseSurvivalStrengtheningUpgrades,
   chooseSurvivalUpgrade,
   createSurvivalUpgradeProgress,
   getNextSurvivalUpgradeTier,
@@ -89,6 +90,43 @@ describe('Survival upgrade progression primitives', () => {
     );
     expect(isSurvivalCharacterFullyUpgraded(progress)).toBe(false);
     expect(isSurvivalCharacterFullyUpgraded({ ...progress, available: [] })).toBe(true);
+  });
+
+  it('projects two distinct strengthening pickups across available tiers', () => {
+    const initial = createSurvivalUpgradeProgress([['alpha', 'beta'], ['gamma']]);
+
+    const result = chooseSurvivalStrengtheningUpgrades(initial, () => 0);
+
+    expect(result.upgrades).toEqual(['alpha', 'beta']);
+    expect(result.progress.obtained).toEqual(['alpha', 'beta']);
+    expect(result.progress.available).toEqual(['gamma']);
+    expect(result.progress.viewed).toEqual(['alpha', 'beta']);
+    expect(initial.obtained).toEqual([]);
+    expect(initial.available).toEqual(['alpha', 'beta']);
+  });
+
+  it('makes a replacement eligible between the two strengthening picks', () => {
+    const initial = createSurvivalUpgradeProgress(
+      [['wallClimb']],
+      [],
+      { wallClimb: 'ceilingClimb' }
+    );
+
+    const result = chooseSurvivalStrengtheningUpgrades(initial, () => 0);
+
+    expect(result.upgrades).toEqual(['wallClimb', 'ceilingClimb']);
+    expect(result.progress.obtained).toEqual(['wallClimb', 'ceilingClimb']);
+    expect(result.progress.available).toEqual([]);
+  });
+
+  it('returns fewer than two picks when no second candidate exists', () => {
+    const initial = createSurvivalUpgradeProgress([['onlyUpgrade']]);
+
+    const result = chooseSurvivalStrengtheningUpgrades(initial, () => 0);
+
+    expect(result.upgrades).toEqual(['onlyUpgrade']);
+    expect(result.progress.obtained).toEqual(['onlyUpgrade']);
+    expect(result.progress.available).toEqual([]);
   });
 
   it('does not mutate the caller progress when choosing a candidate', () => {

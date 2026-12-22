@@ -123,6 +123,35 @@ export function recordSurvivalUpgradeObtained(
   return { ...progress, obtained, available };
 }
 
+/**
+ * Projects the two sequential Survival strengthening selections.
+ *
+ * Each selected pickup is removed from the candidate pool and recorded as
+ * obtained before the next selection, so replacements can become eligible
+ * between picks. This models progression only; it does not apply pickup effects.
+ */
+export function chooseSurvivalStrengtheningUpgrades(
+  progress: SurvivalUpgradeProgress,
+  random: () => number = Math.random
+): { progress: SurvivalUpgradeProgress; upgrades: string[] } {
+  let next = progress;
+  const upgrades: string[] = [];
+
+  for (let pick = 0; pick < 2; pick += 1) {
+    const selection = chooseSurvivalUpgrade(next, random);
+    if (selection.upgrade === null) {
+      next = selection.progress;
+      break;
+    }
+
+    next = prepareSurvivalUpgrade(selection.progress, selection.upgrade);
+    next = recordSurvivalUpgradeObtained(next, selection.upgrade);
+    upgrades.push(selection.upgrade);
+  }
+
+  return { progress: next, upgrades };
+}
+
 /** Mirrors StatManager.charIsFullyUpgraded, including its Classic Mode rule. */
 export function isSurvivalCharacterFullyUpgraded(
   progress: SurvivalUpgradeProgress,
