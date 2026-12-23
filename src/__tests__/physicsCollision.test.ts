@@ -631,13 +631,15 @@ describe('original pickup behavior', () => {
     state.player.onGround = false;
     state.player.samusFlipActive = true;
     const goomba = makeEnemy('goomba', 200, 180);
+    const koopa = makeEnemy('koopa_green', 200, 180);
     const bowser = makeEnemy('bowser', 200, 180);
     const bowserHp = bowser.hp;
-    state.enemies.push(goomba, bowser);
+    state.enemies.push(goomba, koopa, bowser);
 
     handlePlayerCombat(state, emptyInput(), emptyInput(), 1 / 60);
 
     expect(goomba.state).toBe('dead');
+    expect(koopa.state).toBe('dead');
     expect(bowser.hp).toBe(bowserHp);
     expect(bowser.state).toBe('active');
 

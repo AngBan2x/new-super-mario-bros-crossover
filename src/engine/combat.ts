@@ -1183,7 +1183,8 @@ export function handlePlayerCombat(
           en.height
         )
       ) {
-        damageEnemy(state, en, 3, [], p.x, 'other', 10, 'samus_screw_attack');
+        // Source DamageValue.SAMUS_SCREW_ATTACK = int.MAX_VALUE / 4.
+        damageEnemy(state, en, 536_870_911, [], p.x, 'other', 10, 'samus_screw_attack');
       }
     }
   }

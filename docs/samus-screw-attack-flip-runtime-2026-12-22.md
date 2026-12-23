@@ -8,7 +8,7 @@
 
 - Replaced the generic 600ms jump timer with explicit `samusFlipStartY` and `samusFlipActive` state.
 - The flip threshold is 60px above takeoff; the active window ends on the descending threshold crossing or source interruption (Up, attack/shooting, landing, Morph Ball, vine, pipe, goal or damage).
-- Combat now requires the active flip and yields to Star Power. The renderer uses the active flip state for the `flipStart` pose.
+- Combat now requires the active flip and yields to Star Power. It applies the source `DamageValue.SAMUS_SCREW_ATTACK` (`int.MAX_VALUE / 4`) to non-Bowser enemies. The renderer uses the active flip state for the `flipStart` pose.
 - During an active Screw Attack flip, the renderer maps `Character.defColors` (palette-main item 1, column 1) to palette-sheet item 4 (`IND_PALETTE_SCREW_ATTACK`) and cycles its four output columns (2 → 3 → 4 → 1) at the source 30fps flash cadence; Star Power retains visual precedence.
 - Regression tests cover rise activation, descent termination, Up/fire interruptions, Star Power precedence, Goomba defeat and Bowser exclusion.
 
