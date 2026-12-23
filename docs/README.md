@@ -212,3 +212,5 @@ At minimum:
 - [Samus Classic Missile Mode (2026-12-22)](samus-classic-missile-mode-2026-12-22.md) — ports Classic Mode's Special/Select missile-mode toggles and primary missile firing, preserving beam fire when missile mode is off; palette-row presentation remains pending.
 
 - [Samus Varia Suit palette and FireBar (2026-12-22)](samus-varia-suit-palette-firebar-2026-12-22.md) — wires Varia Suit pickup, original Power/Varia missile palette columns, and FireBar rotation/contact with Varia-specific immunity.
+
+- [Samus Screw Attack lifecycle audit (2026-12-22)](samus-screw-attack-lifecycle-audit-2026-12-22.md) — records the source flip threshold, activation/interruption lifecycle, one-hit damage contract, Bowser exclusion and remaining animation/palette parity.
