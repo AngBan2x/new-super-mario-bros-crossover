@@ -206,14 +206,14 @@ At minimum:
 - [Survival Sophia tier wraparound runtime (2026-12-22)](survival-sophia-tier-wraparound-runtime-2026-12-22.md) — mirrors StatManager's immediate tier reset when Sophia's available upgrade pool has been fully revealed.
 - [Survival Sophia viewed-upgrade character isolation (2026-12-22)](survival-sophia-viewed-upgrade-character-isolation-2026-12-22.md) — prevents Sophia's viewed upgrade IDs from leaking across character switches while preserving same-character reconstruction.
 - [Sophia carry fixture discriminator (2026-12-22)](sophia-carry-fixture-discriminator-2026-12-22.md) — aligns the level reconstruction test fixture with the same-character carry contract after the character-isolation guard.
-- [Link and Samus Survival pickup-effect gap (2026-12-22)](link-samus-survival-pickup-effect-gap-2026-12-22.md) — records Link's implemented magic pickups, Samus's mutually exclusive Ice/Wave Beam effects and Screw Attack pickup/hitbox wiring, with Varia Suit and presentation parity still gated.
+- [Link and Samus Survival pickup-effect gap (2026-12-22)](link-samus-survival-pickup-effect-gap-2026-12-22.md) — records Link's magic pickups and Samus's mutually exclusive Ice/Wave Beam effects; subsequent commits add Varia Suit/FireBar and Screw Attack palette/damage parity, with the original Screw Attack SFX still unavailable.
 - [Link Magic Boomerang and Magic Sword Survival pickup effects (2026-12-22)](link-magic-upgrades-survival-pickup-2026-12-22.md) — wires the existing magic boomerang and sword runtime paths to direct Survival pickups; red-ring effects remain gated.
 
-- [Samus Classic Missile Mode (2026-12-22)](samus-classic-missile-mode-2026-12-22.md) — ports Classic Mode's Special/Select missile-mode toggles and primary missile firing, preserving beam fire when missile mode is off; palette-row presentation remains pending.
+- [Samus Classic Missile Mode (2026-12-22)](samus-classic-missile-mode-2026-12-22.md) — ports Classic Mode's Special/Select missile-mode toggles and primary missile firing, preserving beam fire when missile mode is off; Screw Attack palette-row presentation is now implemented, with shared flash-phase parity still pending.
 - [Samus Classic Mode weapon preference (2026-12-23)](samus-classic-weapon-preference-2026-12-23.md) — adds the source-default Wave Beam preference, Ice/Wave selection, Classic Fire Flower integration and persistence tests.
 
 - [Samus Varia Suit palette and FireBar (2026-12-22)](samus-varia-suit-palette-firebar-2026-12-22.md) — wires Varia Suit pickup, original Power/Varia missile palette columns, and FireBar rotation/contact with Varia-specific immunity.
 
-- [Samus Screw Attack lifecycle audit (2026-12-22)](samus-screw-attack-lifecycle-audit-2026-12-22.md) — records the source flip threshold, activation/interruption lifecycle, one-hit damage contract, Bowser exclusion and remaining animation/palette parity.
+- [Samus Screw Attack lifecycle audit (2026-12-22)](samus-screw-attack-lifecycle-audit-2026-12-22.md) — records the source flip threshold, activation/interruption lifecycle, one-hit damage contract, Bowser exclusion and remaining sound/flash-phase gaps.
 
-- [Samus Screw Attack flip runtime (2026-12-22)](samus-screw-attack-flip-runtime-2026-12-22.md) — replaces the generic jump timer with the source 60px flip lifecycle, interruptions, Star Power precedence and regression coverage; records missing original SFX/palette support.
+- [Samus Screw Attack flip runtime (2026-12-22)](samus-screw-attack-flip-runtime-2026-12-22.md) — ports the source 60px flip lifecycle, row-4 Screw Attack flash palette, source damage, Star Power precedence and regression coverage; the original SFX is unavailable and exact shared flash-counter phase remains pending.
