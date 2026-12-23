@@ -2,6 +2,8 @@
  * Game = one play session of an area: world + Mario + state, advanced one fixed step at a time.
  * The scene only feeds input and draws; tests drive this class directly (no Phaser).
  */
+import { rng } from './enemies.ts';
+import { Bubble, BUBBLE_DELAY_MIN, BUBBLE_DELAY_MAX } from './water.ts';
 import type { Area, Difficulty } from './levelParser.ts';
 import { World } from './world.ts';
 import { GameState, INITIAL_LIVES } from './gameState.ts';
@@ -238,7 +240,7 @@ export class Game {
         else if (a.kind === 'clock') this.state.time += CLOCK_TIME;
         else if (a.kind === 'atom') this.killAllEnemiesOnScreen();
         else if (a.kind === 'hammer') { if (this.hammer) this.hammer.removed = true; this.hammer = new HammerWeapon(m); this.world.add(this.hammer); }
-        else if (a.kind === 'wing') this.wingTime = WING_TIME; // Character.hitPickup WING: forceWaterLevel for WING_TIMER_DURATION
+        else if (a.kind === 'wing') { this.wingTime = WING_TIME; this.mario.forceWater(); } // Character.hitPickup WING: forceWaterLevel for WING_TIMER_DURATION
         else if (a.kind === 'mushroom' || a.kind === 'fireFlower' || a.kind === 'star' || a.kind === 'rabbit') m.collect(a.kind);
       }
     }
@@ -564,6 +566,7 @@ export class Game {
       if (ex) world.castle = new CastleFlag(ex.x, ex.y, area.rows);
     }
     this.area = area; this.areaId = id; this.world = world;
+    this.wingTime = 0; // a new area rebuilds the character (and its Wing timer)
     this.mario.attach(world, area);
     this.mario.wallX = null; // the camera-following wall belongs to the old area; the scene sets the new one from onAreaChange
     const m = this.mario;
@@ -590,12 +593,25 @@ export class Game {
     this.world.add(p);
   }
 
-  /** Active HammerWeapon (10 s) and the wing's forced-water timer (WING_TIMER_DURATION). Swim physics are not ported yet: only the timer exists. */
+  /** Active HammerWeapon (10 s) and the wing's forced-water timer (WING_TIMER_DURATION). */
   hammer: HammerWeapon | null = null;
   wingTime = 0;
 
+  /** Character.bubbleTmr: a bubble 0.5 s after entering the water, then every 0.5-1.5 s (none while the Wing lasts). */
+  private bubbleT = BUBBLE_DELAY_MIN;
+  private stepBubbles(dt: number): void {
+    const m = this.mario;
+    if (!m.waterLevel) { this.bubbleT = BUBBLE_DELAY_MIN; return; }
+    if (!m.alive || this.wingTime > 0) return;
+    this.bubbleT -= dt;
+    if (this.bubbleT > 0) return;
+    this.world.add(new Bubble(m.x, m.y - m.hitH * 0.75));
+    this.bubbleT = BUBBLE_DELAY_MIN + rng.next() * (BUBBLE_DELAY_MAX - BUBBLE_DELAY_MIN);
+  }
+
   private tickClock(dt: number): void {
-    if (this.wingTime > 0) this.wingTime = Math.max(0, this.wingTime - dt);
+    if (this.wingTime > 0) { this.wingTime = Math.max(0, this.wingTime - dt); if (this.wingTime === 0) this.mario.forceNonwater(); }
+    this.stepBubbles(dt);
     if (this.hammer && (this.hammer.removed || !this.mario.alive)) { this.hammer.removed = true; this.hammer = null; }
     if (!this.clockRunning || !this.mario.alive || this.inTransit) return;
     this.timeAcc += dt * 1000;
@@ -626,7 +642,7 @@ export class Game {
   /** Rebuilds the world and puts Mario at the start position with a fresh clock. */
   restart(): void {
     // Level.reloadLevel: the halfway area if the checkpoint counts, else the main area; all areas are rebuilt.
-    this.worlds.clear(); this.leftAreas.clear(); this.vineMode = null; this.pendingVineArrival = false; this.transfer = null; this.warpTo = null;
+    this.worlds.clear(); this.leftAreas.clear(); this.vineMode = null; this.pendingVineArrival = false; this.transfer = null; this.warpTo = null; this.wingTime = 0;
     const useHw = this.shouldStartAtCheckpoint && this.areas.has(this.hwArea);
     this.areaId = useHw ? this.hwArea : this.mainArea;
     this.area = this.areas.get(this.areaId) ?? this.area;

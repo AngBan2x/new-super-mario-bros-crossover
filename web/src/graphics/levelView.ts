@@ -298,6 +298,11 @@ export class LevelView {
         const bl = this.bushLabel(r, c);
         s = this.sprite('SceneryThemeMc', bl);
         if (s) { const img = this.put(s, x, y, DEPTH.scenery); this.animate(img, 'SceneryThemeMc', bl, DEL.SUPER_SLOWEST, 0, x, y, 0, bl + 'End'); }
+      } else if (n === 'wavesDay' || n === 'wavesNight' || n === 'wavesLava') {
+        // Scenery.as: water surface; 'wavesDay' alternates the Even / Odd art tile by tile. Animated at ANIM_SLOWEST_TMR.
+        const bl = n === 'wavesDay' ? (c % 2 === 0 ? 'wavesDayEven' : 'wavesDayOdd') : n;
+        s = this.sprite('SceneryMc', bl);
+        if (s) { const img = this.put(s, x, y, DEPTH.scenery); this.animate(img, 'SceneryMc', bl, DEL.SLOWEST, 0, x, y, 0, bl + 'End'); }
       } else if (n === 'bowserBridge') {
         // BowserBridge extends Ground: drawn like ground (it is solid).
         s = this.atlas.spriteByLabel('GroundThemeMc', 'bowserBridge');

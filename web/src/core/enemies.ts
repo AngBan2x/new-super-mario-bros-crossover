@@ -322,6 +322,8 @@ export interface MarioBody {
   hit(): void; bounce(enemyTop: number): void;
   /** Character.starPwr. */
   star?: boolean;
+  /** Character._canStomp = false (underwater). */
+  noStomp?: boolean;
 }
 
 /** Mario against one enemy (HitTester + Character.hitEnemy): stomp and bounce, or damage. `last` = Mario's box at the start of the step. */
@@ -338,7 +340,7 @@ export function marioVsEnemy(world: World, m: MarioBody, last: Box, e: Enemy, st
   else stomp = false; // already inside last time
   e.onMarioContact(world, m, st); // a resting shell is kicked first, so the check below already sees it as harmless
   if (e.harmless) return;
-  if (stomp && e.stompable) { m.bounce(e.box.top); e.stomp(world, st); } else m.hit();
+  if (stomp && e.stompable && !m.noStomp) { m.bounce(e.box.top); e.stomp(world, st); } else m.hit();
 }
 
 /** Every contact of one step: fireballs hit enemies, Mario hits (or is hit by) them, enemies bump into each other. */

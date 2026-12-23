@@ -149,3 +149,13 @@ Format: symptom, diagnosis, cause, fix, verification, files. Numbered L1, L2, ..
 - **Cause:** `HammerWeapon` was assumed to have no timer. It does: it inherits `CustomMovieClip`'s `mainAnimTmr = ANIM_SLOW_TMR` (100 ms), and its `animate` flags a swap on each tick.
 - **Fix:** `DEL.SLOW` (effective period 133 ms). Test in `tests/pickups3.ts`.
 - **Levels with the hammer:** LostLevels 2-1 (area c), 2-2, 4-2, 6-1, 11-1 and 13-1 (hard only); Special 3-4 and 5-1 (all), 4-2 (area c) and 7-4 (area c) (hard only). Smb has none.
+
+## L27. 4J Swimming (2026-12-23)
+Sources: `Character.as`, `MarioBase.as`, `PitVacuum.as`, `Level.setUpPitVacs`, `Bubble.as`, `Scenery.as`.
+- **Physics:** under water gravity is 350 and top fall speed 250; each jump press is one stroke (vy -200), with no variable height; walking on the floor tops at 90; swimming tops at walk speed (175) and Mario can turn in mid-water.
+- **Surface:** with his head less than 2 tiles from the top edge Mario is out of the water: gravity 700, top fall speed 400, no strokes.
+- **Pits:** every empty tile of the bottom row of a water area sucks at any height (600 px/s2 down and 400 towards the middle of the pit).
+- **No stomping:** touching an enemy under water hurts.
+- **Wing:** 10 s of forced water. **Original quirk kept:** afterwards gravity stays at 1400 (not 1500) until the area changes or a life is lost (`MarioBase.forceNonwaterStats`).
+- **Graphics:** `swimStill` and `paddleSlow`/`paddleFast` (75 ms), bubbles (`BubbleMc`) and surface waves (`wavesDay` alternates even/odd art; they were not drawn before). The atlas does not need regenerating.
+- **Pending:** paddle sound (sounds phase).

@@ -149,3 +149,13 @@ Formato: sintoma, diagnostico, causa, solucion, verificacion, archivos. Se numer
 - **Causa:** se habia supuesto que `HammerWeapon` no tenia temporizador. Si lo tiene: hereda el `mainAnimTmr = ANIM_SLOW_TMR` (100 ms) de `CustomMovieClip`, y su `animate` marca el cambio en cada tick.
 - **Solucion:** `DEL.SLOW` (periodo efectivo 133 ms). Prueba en `tests/pickups3.ts`.
 - **Niveles con martillo:** LostLevels 2-1 (area c), 2-2, 4-2, 6-1, 11-1 y 13-1 (solo dificil); Special 3-4 y 5-1 (todas), 4-2 (area c) y 7-4 (area c) (solo dificil). Smb no tiene.
+
+## L27. 4J Nado (2026-12-23)
+Fuentes: `Character.as`, `MarioBase.as`, `PitVacuum.as`, `Level.setUpPitVacs`, `Bubble.as`, `Scenery.as`.
+- **Fisica:** bajo el agua gravedad 350 y caida maxima 250; cada pulsacion de salto da una brazada (vy -200), sin altura variable; en el fondo se camina a 90 como maximo; nadando el maximo es la velocidad de caminar (175) y se puede girar en el aire.
+- **Superficie:** con la cabeza a menos de 2 tiles del borde superior Mario sale del agua: gravedad 700, caida maxima 400 y no hay brazada.
+- **Pozos:** cada casilla vacia de la fila inferior de un area de agua succiona a cualquier altura (600 px/s2 hacia abajo y 400 hacia el centro del pozo).
+- **Sin pisoton:** bajo el agua tocar un enemigo hace dano.
+- **Ala:** 10 s de agua forzada. **Rareza del original que se replica:** al terminar, la gravedad queda en 1400 (no 1500) hasta cambiar de area o perder una vida (`MarioBase.forceNonwaterStats`).
+- **Graficos:** `swimStill` y `paddleSlow`/`paddleFast` (75 ms), burbujas (`BubbleMc`) y olas de superficie (`wavesDay` alterna el arte par/impar; antes no se dibujaban). No hace falta regenerar el atlas.
+- **Pendiente:** sonido de la brazada (fase de sonidos).

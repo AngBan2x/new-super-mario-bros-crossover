@@ -6,6 +6,7 @@ import { FireBar, Podoboo } from '../core/hazards.ts';
 import { Hammer, CanonSmoke } from '../core/hammerBro.ts';
 import { BowserFireBall, BowserSpark } from '../core/bowser.ts';
 import { Pickup } from '../core/pickups.ts';
+import { Bubble } from '../core/water.ts';
 import { Vine } from '../core/vine.ts';
 import { HammerWeapon } from '../core/hammer.ts';
 import { MovingPlatform, Spring } from '../core/platforms.ts';
@@ -41,6 +42,7 @@ export class ActorsView {
 
   private create(a: Actor): View | null {
     if (a instanceof Vine) return this.vine();
+    if (a instanceof Bubble) return this.frames(a, 'BubbleMc', 0, 1, 0);
     if (a instanceof FlyingCoin) return this.frames(a, 'FlyingCoinMc', 0, 5, DEL.FAST);
     if (a instanceof CoinExplosion) return this.frames(a, 'CoinExplosionMc', 0, 8, 0);
     if (a instanceof StarBurst) return this.frames(a, 'StarBurstMc', 0, 6, 0);

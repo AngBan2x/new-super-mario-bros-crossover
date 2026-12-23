@@ -41,6 +41,7 @@ Order agreed on 2026-12-09 (each leaves the game playable, with tests and a log 
 - [ ] **4G. Remaining pickups** (3D.3). **4G.1 star and star power: done 2026-12-21, pending test (L17).** **4G.2 poison mushroom, clock, atom and Hudson bee: done and confirmed 2026-12-22 (L18).** Hammer, wing (timer only) and Exploding Rabbit done afterwards (L23, pending test).
 - [ ] **4H. Vines** (3F.3): `Vine`, Mario's `ST_VINE` state with its sprites and area change. **Done and confirmed 2026-12-22 (L21).**
 - [x] **4I. (done 2026-12-22, L22; pending test) Enemy palettes per theme/skin** (if not solved earlier with each enemy) and clearing nearby enemies when respawning at the halfway point (`HW_ENEMY_REMOVAL_DIST`).
+- [ ] **4J. Swimming** (`core/water.ts`): water areas and the Wing. Paddle strokes, underwater gravity, surface, pit suction, no stomping, bubbles and waves. **Done 2026-12-23 (L27), pending test.** Paddle sound: sounds phase.
 
 ## 4. Open questions / assumptions
 - While Mario dies, enemies freeze (as in SMB); not verified in the AS3.

@@ -2,6 +2,7 @@ import { featherVisible } from './featherFrames.ts';
 import { DEL, timerPeriod, timerPeriodIdeal } from '../core/animTiming.ts';
 import Phaser from 'phaser';
 import type { Atlas } from './atlas.ts';
+import { swimLabel } from '../core/water.ts';
 import { GROW_FRAME_TIME, HURT_FRAME_TIME, type HitSize, type Mario } from '../entities/mario.ts';
 
 const CLIP = 'MarioMc';
@@ -64,6 +65,7 @@ export class MarioSprite {
 
   /** Reglas por skin del original (MarioBase.setCurrentBmdSkin): se llama al crear y al cambiar de skin. */
   private climbPhase = 0;
+  private swimClock = 0;
   refresh(): void {
     const a = this.atlas, empty = (l: string) => {
       const i = a.indexOf(CLIP, l); return i < 0 || a.frameIsEmpty(CLIP, i, MarioSprite.FEATHER_LAYER);
@@ -118,6 +120,7 @@ export class MarioSprite {
     if (m.crouching || (m.power === 'big' && m.hitH === m.hitboxes.crouch.h && m.hitboxes.crouch.h < m.hitboxes.big.h)) return by(`crouch${suf}`);
     if (!m.onGround) {
       if (m.fire && m.shootTime > 0) return by('shoot_2');
+      if (m.waterLevel) return by(swimLabel(m.stroke, m.strokeFast, this.swimClock) + suf);
       if (this.hasFall) return by(m.vy < 0 ? `jumpStart${suf}` : `fallStart${suf}`);
       // Sin frame de caida: tras saltar se queda jumpStart; al caer de un borde se mantiene el frame que tenia.
       // MarioBase.checkState: leaving the ground from the stand pose switches to the jump frame.
@@ -141,6 +144,7 @@ export class MarioSprite {
     if (m.phase === 'normal' && m.onGround && Math.abs(m.vx) >= 1) this.walkPhase += dt / walkFrameTime(Math.abs(m.vx), this.skin);
     else if (m.phase === 'pipe' && m.pipeMode === 'enterH') this.walkPhase += dt / walkFrameTime(PIPE_WALK_VX, this.skin); // walks into a horizontal pipe
     else if (!m.onGround || Math.abs(m.vx) < 1) this.walkPhase = 0;
+    this.swimClock += dt;
     this.flicker = m.invuln > 0 ? (this.flicker + dt) % (FLICKER * 2) : 0;
 
     if (this.wasOnGround && !m.onGround) this.leftByJump = m.vy < 0;

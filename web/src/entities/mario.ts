@@ -4,10 +4,11 @@ import { World } from '../core/world.ts';
 import type { BrickState } from '../core/blocks.ts';
 import type { Area } from '../core/levelParser.ts';
 import { Spring, type MovingPlatform } from '../core/platforms.ts';
+import * as W from '../core/water.ts';
 
 /**
  * Fisica de Mario portada de MarioBase.as / Mario.as (unidades originales: px y px/s, tile = 32 px).
- * Fase 1: caminar/correr, derrape, salto variable y colision con tiles. Sin agua, vides ni power-ups.
+ * Caminar/correr, derrape, salto variable, colision con tiles y nado (4J).
  * x = centro horizontal, y = pies. Eje Y hacia abajo.
  */
 export interface Input { left: boolean; right: boolean; run: boolean; jump: boolean; down?: boolean; up?: boolean }
@@ -121,6 +122,57 @@ export class Mario {
   /** False once Mario has entered the castle (end of level). */
   visible = true;
 
+  // ---- Water (4J) ----
+  /** The Wing forces the level to behave as water (Level.forceWaterLevel). */
+  private wingWater = false;
+  /** Head below the surface (only meaningful while `waterLevel`). */
+  underWater = false;
+  /** Character._canStomp = false: set under water, cleared only when the Wing ends or the character is rebuilt. */
+  noStomp = false;
+  /** Seconds since the last paddle stroke (-1 = floating) and which of the two animations it uses. */
+  stroke = -1;
+  strokeFast = false;
+  /** Gravity on land: 1500, or 1400 after the Wing (Character.forceNonwaterStats). */
+  landGravity = GRAVITY;
+  private pulledX = 0;
+  private pulledDown = false;
+  private vacArea: Area | null = null;
+  private vacs: W.PitVacuum[] = [];
+  get waterLevel(): boolean { return this.wingWater || this.area.type === 'water'; }
+  private get swimming(): boolean { return this.waterLevel && this.underWater; }
+  /** Wing pickup: Level.forceWaterLevel + Character.forceWaterStats. */
+  forceWater(): void { this.wingWater = true; this.underWater = true; this.noStomp = true; this.jumpRise = false; this.frictionY = false; this.stroke = -1; }
+  /** The Wing ran out (a water area stays water). */
+  forceNonwater(): void {
+    if (!this.wingWater) return;
+    this.wingWater = false;
+    if (this.area.type === 'water') return;
+    this.underWater = false; this.noStomp = false; this.stroke = -1; this.landGravity = W.AFTER_WING_GRAVITY;
+  }
+  /** Forgets every water state (new area or new life: the original builds a new character). */
+  private dry(): void { this.wingWater = false; this.underWater = false; this.noStomp = false; this.stroke = -1; this.landGravity = GRAVITY; }
+
+  private updateSurface(): void {
+    if (!this.waterLevel) return;
+    this.underWater = this.y - this.hitH > W.SURFACE_Y;
+    if (this.underWater) this.noStomp = true;
+  }
+
+  /** PitVacuum.pull: every column over a pit drags Mario down and towards the middle of it, at any height. */
+  private pull(dt: number): void {
+    this.pulledX = 0; this.pulledDown = false;
+    if (this.vacArea !== this.area) { this.vacArea = this.area; this.vacs = W.pitVacuums(this.area); }
+    const l = this.x - this.hitW / 2, r = this.x + this.hitW / 2;
+    let left = false, right = false;
+    for (const v of this.vacs) {
+      if (r < v.col * TILE || l > (v.col + 1) * TILE) continue;
+      if (v.dir < 0 && !left) { left = true; this.vx -= W.VAC_PULL_X * dt; }
+      else if (v.dir > 0 && !right) { right = true; this.vx += W.VAC_PULL_X * dt; }
+      this.pulledDown = true;
+    }
+    this.pulledX = left || right ? 1 : 0;
+  }
+
   private area: Area;
   private world: World;
   constructor(area: Area, world: World = new World(area)) { this.area = area; this.world = world; }
@@ -142,6 +194,7 @@ export class Mario {
   /** Teleports Mario (new area) keeping power, state and facing. */
   relocate(x: number, y: number): void {
     Object.assign(this, { x, y, vx: 0, vy: 0, onGround: false, standingOn: null, visible: true, phase: 'normal', pipeMode: null, pipeDone: false, phaseTime: 0 });
+    this.dry();
   }
 
   get hitW(): number { return this.currentHit().w; }
@@ -231,6 +284,7 @@ export class Mario {
     Object.assign(this, { x, y, vx: 0, vy: 0, power: 'small', fire: false, visible: true, fireAfterGrow: false, shootTime: 0, phase: 'normal', phaseTime: 0, pipeMode: null, pipeDone: false, invuln: 0, starT: -1, starTick: 0, starAcc: 0, crouching: false,
       skidding: false, needsRespawn: false, onGround: false });
     this.jumpRise = false; this.frictionY = false; this.releasedJump = true; this.jumpHeld = false; this.vxMax = MAX_WALK;
+    this.dry();
   }
 
   private stepPhase(dt: number): boolean {
@@ -284,6 +338,11 @@ export class Mario {
     if (this.stepPhase(dt)) return;
     if (this.invuln > 0) this.invuln = Math.max(0, this.invuln - dt);
     if (this.shootTime > 0) this.shootTime = Math.max(0, this.shootTime - dt);
+    this.updateSurface();
+    if (this.stroke >= 0) {
+      this.stroke += dt;
+      if (this.stroke >= (this.strokeFast ? W.STROKE_FRAMES.fast : W.STROKE_FRAMES.slow) * W.SWIM_FRAME_TIME) this.stroke = -1;
+    }
     this.updateCrouch(inp);
     // Original stuckInWall (Character.as): a big Mario inside solid tiles (stood up / grew in a one-tile gap) has movePlayer skipped,
     // vx = vy = 0 and is shifted STUCK_IN_WALL_SHIFT = 3 px per frame against the direction he faces until he is free.
@@ -302,9 +361,12 @@ export class Mario {
     if (this.crouching && this.onGround) inp = { ...inp, left: false, right: false };
     this.horizontal(dt, inp);
     this.vertical(dt, inp);
+    this.pull(dt);
+    if (this.swimming && this.onGround) this.vx = Math.max(-W.WATER_GROUND_VX_MAX, Math.min(W.WATER_GROUND_VX_MAX, this.vx));
     this.carry();
     this.moveX(dt);
     this.moveY(dt);
+    if (this.onGround) this.stroke = -1;
   }
 
   /** A platform moves its rider with it (Platform.as moves whoever stands on it). */
@@ -361,18 +423,24 @@ export class Mario {
   private horizontal(dt: number, i: Input): void {
     const dirPressed = i.left !== i.right;
     this.skidding = this.onGround && ((i.right && !i.left && this.vx < -MIN_WALK_SPEED) || (i.left && !i.right && this.vx > MIN_WALK_SPEED));
+    const water = this.waterLevel;
+    // MarioBase.checkState: air acceleration while a pit vacuum drags him sideways.
+    const ax = water && !this.onGround && this.pulledX ? (Math.abs(this.vx) > 0 && Math.abs(this.vx) < 60 ? W.AX_PIT_VACUUM_SLOW : W.AX_PIT_VACUUM) : AX;
     if (i.right && !i.left) {
-      this.vx += AX * dt;
+      this.vx += ax * dt;
+      if (water) this.facing = 1; // swimming, he turns in mid-water too
       if (this.onGround) { this.facing = 1; if (this.vx < 0) this.vx *= Math.pow(FX_SKID, dt); }
     } else if (i.left && !i.right) {
-      this.vx -= AX * dt;
+      this.vx -= ax * dt;
+      if (water) this.facing = -1;
       if (this.onGround) { this.facing = -1; if (this.vx > 0) this.vx *= Math.pow(FX_SKID, dt); }
     } else if ((i.left && i.right) || (!i.left && !i.right && this.onGround)) {
       this.vx *= Math.pow(FX_WALK, dt);
       if (Math.abs(this.vx) < MIN_WALK_SPEED) this.vx = 0;
     }
-    if (i.run) this.vxMax = MAX_RUN;
+    if (i.run && !water) this.vxMax = MAX_RUN;
     this.vx = Math.max(-this.vxMax, Math.min(this.vxMax, this.vx));
+    if (water) this.vxMax = Math.min(this.vxMax, MAX_WALK);
     if (!i.run) {
       if (Math.abs(this.vx) > MAX_WALK) { if (dirPressed) this.vx *= Math.pow(FX_RUN_TO_WALK, dt); }
       else this.vxMax = MAX_WALK;
@@ -387,7 +455,12 @@ export class Mario {
 
   private vertical(dt: number, i: Input): void {
     // Flanco de subida / bajada del boton de salto
-    if (i.jump && !this.jumpHeld && this.onGround) {
+    const water = this.waterLevel;
+    if (i.jump && !this.jumpHeld && water && (this.onGround || this.underWater)) {
+      // MarioBase.jump in water: one stroke per press, no variable height.
+      this.vy = -W.WATER_STROKE; this.onGround = false; this.jumpRise = false; this.frictionY = false; this.releasedJump = true;
+      this.crouching = false; this.stroke = 0; this.strokeFast = Math.abs(this.vx) > W.PADDLE_FAST_VX;
+    } else if (i.jump && !this.jumpHeld && this.onGround) {
       const j = Math.abs(this.vx) >= JUMP_RUN_VX ? JUMP.run : JUMP.normal;
       this.jumpEnd = this.y - j.height;
       this.jumpEndMin = this.y - JUMP_HEIGHT_MIN;
@@ -409,7 +482,12 @@ export class Mario {
       else if (this.releasedJump && this.y <= this.jumpEndMin) { this.y = this.jumpEndMin; this.endRise(); }
     }
     if (this.frictionY) { if (this.vy < 0) this.vy *= Math.pow(FY, dt); else this.frictionY = false; }
-    if (!this.jumpRise) this.vy = Math.min(this.vy + GRAVITY * dt, VY_MAX_FALL);
+    if (water) {
+      // gravityPull + vyMaxPsv, then the vacuum, then the underwater cap (skipped while a vacuum pulls down).
+      this.vy = Math.min(this.vy + (this.underWater ? W.WATER_GRAVITY : W.SURFACE_GRAVITY) * dt, W.SURFACE_VY_MAX);
+      if (this.pulledDown) this.vy += W.VAC_PULL_Y * dt;
+      else if (this.underWater) this.vy = Math.min(this.vy, W.WATER_VY_MAX);
+    } else if (!this.jumpRise) this.vy = Math.min(this.vy + this.landGravity * dt, VY_MAX_FALL);
   }
 
   private solidAt(col: number, row: number): boolean {

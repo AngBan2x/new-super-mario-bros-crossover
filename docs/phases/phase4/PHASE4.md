@@ -41,6 +41,7 @@ Orden acordado el 2026-12-09 (cada una deja el juego jugable, con pruebas y entr
 - [ ] **4G. Pickups restantes** (3D.3). **4G.1 estrella y poder de estrella: hecho 2026-12-21, pendiente de prueba (L17).** **4G.2 hongo venenoso, reloj, atomo y abeja de Hudson: hecho y confirmado 2026-12-22 (L18).** Martillo, ala (solo temporizador) y Exploding Rabbit hechos despues (L23, pendiente de prueba).
 - [ ] **4H. Enredaderas** (3F.3): `Vine`, estado `ST_VINE` de Mario con sus sprites y cambio de area. **Hecho y confirmado 2026-12-22 (L21).**
 - [x] **4I. (hecho 2026-12-22, L22; pendiente de prueba) Paletas de enemigos por tema/skin** (si no se resuelve antes con cada enemigo) y limpieza de enemigos cercanos al reaparecer en el punto medio (`HW_ENEMY_REMOVAL_DIST`).
+- [ ] **4J. Nado** (`core/water.ts`): areas de agua y ala. Brazada, gravedad bajo el agua, superficie, succion de los pozos, sin pisoton, burbujas y olas. **Hecho 2026-12-23 (L27), pendiente de prueba.** Sonido de brazada: fase de sonidos.
 
 ## 4. Preguntas abiertas / supuestos
 - Mientras Mario muere, los enemigos se congelan (como en SMB); no verificado en el AS3.
