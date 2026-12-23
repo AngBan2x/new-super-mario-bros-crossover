@@ -861,6 +861,7 @@ class AssetRegistry {
       charId: CharacterId;
       charSkin: number;
       charVariantCol?: number;
+      charFlashPaletteItem?: number;
       mapSkin: number;
       enemySkin: number;
       interfaceSkin: number;
