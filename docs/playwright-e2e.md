@@ -15,7 +15,7 @@ La configuración `playwright.config.ts` levanta Vite en `127.0.0.1:3000` y reut
 - `e2e/survival.spec.ts`: inicio de Survival, selección inicial de héroe, persistencia del roster y coste de una vida; también verifica que Infinite Lives conserva las vidas durante la selección de reanimación.
 - `e2e/settings.spec.ts`: preferencias de armas Classic y Attack Strength, incluidos sus valores persistidos tras recargar.
 
-Estas pruebas validan flujos de interfaz y persistencia concretos; no sustituyen la comparación de juego completa contra Flash ni cubren todavía la muerte/reselección y agotamiento del roster de Survival.
+Estas pruebas validan flujos de interfaz y persistencia concretos; no sustituyen la comparación de juego completa contra Flash. La suite unitaria cubre muerte/reselección y agotamiento del roster de Survival, pero el recorrido real de muerte y cambio de personaje todavía no está automatizado en navegador.
 
 ## Próxima cobertura
 
