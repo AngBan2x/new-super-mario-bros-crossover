@@ -758,6 +758,7 @@ class AssetRegistry {
     if (needsCharRecolor) {
       colorMap = params.charFlashPaletteItem === undefined
         ? this.buildCharColorMap(params.charId, params.charSkin, variantCol)
+        // Character.defColors row 1 comes from paletteMain item 1, column 1.
         : this.buildCharColorMap(params.charId, params.charSkin, variantCol, params.charFlashPaletteItem, 1, 1);
     } else if (needsMainRecolor) {
       const effectiveSkin =
