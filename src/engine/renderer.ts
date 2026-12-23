@@ -103,6 +103,9 @@ export function renderGame(
   let charVariantCol = 0;
   if (p.starTimer > 0) {
     charVariantCol = 2 + (Math.floor(state.elapsedTime * 18) % 3);
+  } else if (p.type === 'samus') {
+    const variaSuit = p.upgrades.includes('variaSuit') || (settings.powerupMode === 'classic' && p.powerTier >= 2);
+    charVariantCol = variaSuit ? (p.samusMissileMode ? 4 : 3) : (p.samusMissileMode ? 2 : 1);
   } else if (p.powerTier >= 2 && p.type !== 'sophia') {
     // Sophia's Fire Flower grants weapon/climb upgrades; it does not recolor
     // the vehicle or its HUD clips. SophiaBullet owns its separate flash palette.

@@ -132,6 +132,24 @@ export function aabbOverlap(
   return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
 }
 
+/** Advances FireBarChild rotation and resolves its 12px hitboxes against the hero. */
+export function updateFireBars(state: GameState, dt: number): void {
+  const player = state.player;
+  const bounds = getHeroCollisionBounds(player);
+  for (const fireBar of state.fireBars) {
+    fireBar.angle += fireBar.speed * dt;
+    if (player.type === 'samus' && player.upgrades.includes('variaSuit')) continue;
+    for (let i = 0; i < fireBar.length; i++) {
+      const x = fireBar.x + Math.cos(fireBar.angle) * i * 14;
+      const y = fireBar.y + Math.sin(fireBar.angle) * i * 14;
+      if (aabbOverlap(bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top, x - 6, y - 6, 12, 12)) {
+        damagePlayer(state, x);
+        break;
+      }
+    }
+  }
+}
+
 /** Port Sophia.checkDropFromWall(true): refuse detachment if the floor pose overlaps visible ground. */
 function canSophiaDropFromWall(state: GameState, player: HeroEntity): boolean {
   const geometry = getSophiaGeometry(player);
@@ -3575,6 +3593,7 @@ export function updatePlayerPhysics(
       p.ryuSpringFlipElapsed = undefined;
     }
   }
+  updateFireBars(state, dt);
   hitChargeKickGroundBlocks(state, p);
   tryPickUpSuperArmBrick(state, p, input.attack, input.special);
 }

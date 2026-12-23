@@ -210,3 +210,5 @@ At minimum:
 - [Link Magic Boomerang and Magic Sword Survival pickup effects (2026-12-22)](link-magic-upgrades-survival-pickup-2026-12-22.md) — wires the existing magic boomerang and sword runtime paths to direct Survival pickups; red-ring effects remain gated.
 
 - [Samus Classic Missile Mode (2026-12-22)](samus-classic-missile-mode-2026-12-22.md) — ports Classic Mode's Special/Select missile-mode toggles and primary missile firing, preserving beam fire when missile mode is off; palette-row presentation remains pending.
+
+- [Samus Varia Suit palette and FireBar (2026-12-22)](samus-varia-suit-palette-firebar-2026-12-22.md) — wires Varia Suit pickup, original Power/Varia missile palette columns, and FireBar rotation/contact with Varia-specific immunity.

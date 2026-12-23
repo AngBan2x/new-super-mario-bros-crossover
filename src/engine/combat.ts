@@ -2600,6 +2600,12 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
     }
+    case 'UPG_variaSuit': {
+      if (p.type === 'samus') addUpgrade(p, 'variaSuit');
+      soundManager.playSound('powerup');
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+      break;
+    }
     case 'UPG_screwAttack': {
       if (p.type === 'samus') addUpgrade(p, 'screwAttack');
       soundManager.playSound('powerup');

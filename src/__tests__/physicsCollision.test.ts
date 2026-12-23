@@ -8,7 +8,7 @@ import { updateGameState, updateLevelClearPresentation } from '../engine/state';
 import { InputSnapshot } from '../engine/input';
 import { buildGameStateFromParsedLevel, createHeroEntity, getEnemyDimensions, makeEnemy } from '../engine/levels';
 import { parseLevelDataXml, serializeAreaToXml } from '../engine/levelData';
-import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, getMegaManSmallGapSupportY, hasMegaManSlideCeiling, spawnDebugPickup, spawnPickupFromBlock, canBreakBricksOnHeadHit, canInteractWithBlocksOnHeadHit, getSophiaVisibleGridGround, isSolidAt, hitBlockFromBelow, hitBlockWithProjectile, hitChargeKickGroundBlocks, resolveBlockPickupKind, updatePlayerPhysics } from '../engine/physics';
+import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, getMegaManSmallGapSupportY, hasMegaManSlideCeiling, spawnDebugPickup, spawnPickupFromBlock, canBreakBricksOnHeadHit, canInteractWithBlocksOnHeadHit, getSophiaVisibleGridGround, isSolidAt, hitBlockFromBelow, hitBlockWithProjectile, hitChargeKickGroundBlocks, resolveBlockPickupKind, updateFireBars, updatePlayerPhysics } from '../engine/physics';
 import { attachSophiaToSurfaceImmediately, getSophiaGeometry, getSophiaRenderPose, getSophiaRenderTransform, setSophiaGeometry, startSophiaWallTransition } from '../engine/sophia';
 import { assets } from '../engine/assets';
 import { CharacterId, GameState, PickupEntity, ProjectileEntity, SpringEntity, TileData, TileKind } from '../types';
@@ -550,6 +550,31 @@ describe('original pickup behavior', () => {
     applyPickupToHero(state, 'UPG_ceilingClimb');
     expect(resolveBlockPickupKind('Mushroom', player, false, () => 0)).toBe('REG_homingMissileAmmo');
     expect(resolveBlockPickupKind('Mushroom', player, false, () => 0.99)).toBe('REG_missileAmmo');
+  });
+
+  it('applies Varia Suit palette upgrade and protects Samus from rotating FireBars', () => {
+    const state = createTestState('samus');
+    state.player.hp = 2;
+    applyPickupToHero(state, 'UPG_variaSuit');
+    expect(state.player.upgrades).toContain('variaSuit');
+
+    state.fireBars.push({ id: 'firebar', x: state.player.x, y: state.player.y - 20, angle: 0, speed: 1.65, length: 6 });
+    updateFireBars(state, 0.1);
+
+    expect(state.player.hp).toBe(2);
+    expect(state.player.invulnTimer).toBe(0);
+    expect(state.fireBars[0].angle).toBeCloseTo(0.165);
+  });
+
+  it('damages Samus on FireBar contact without Varia Suit', () => {
+    const state = createTestState('samus');
+    state.player.hp = 2;
+    state.fireBars.push({ id: 'firebar', x: state.player.x, y: state.player.y - 20, angle: 0, speed: 1.65, length: 6 });
+
+    updateFireBars(state, 0.1);
+
+    expect(state.player.hp).toBe(1);
+    expect(state.player.invulnTimer).toBeGreaterThan(0);
   });
 
   it('matches Classic Samus missile-mode toggles and primary fire', () => {
