@@ -114,4 +114,9 @@ Samus Screw Attack's active-flip combat path now applies `536,870,911` damage, m
 
 ## Follow-up implementation — Link sword damage (2026-12-23)
 
-The Link melee dispatch now uses the source damage levels under the documented 100:1 normalization: base sword 2, Mushroom sword 2.75, and Magic Sword 4. Regression tests exercise each state through the actual Link combat path. The special Zelda-skin values (150/225/350 source damage) remain unimplemented because those source skin identities are not currently exposed by the web roster's default Link skin catalog.
+The existing `resolveSourceAttackDamage('link_sword')` mapping already resolves all three source levels and the Zelda-skin overrides; regression coverage now exercises them through the actual Link combat path:
+
+- Standard skins: 200 / 275 / 400 source damage (2 / 2.75 / 4 normalized).
+- Zelda NES/SNES/GB skins: 150 / 225 / 350 source damage (1.5 / 2.25 / 3.5 normalized).
+
+The melee call no longer carries a redundant fallback damage literal; the typed attack identity is the single source of truth.

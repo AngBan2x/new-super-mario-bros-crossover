@@ -760,14 +760,18 @@ describe('Samus Screw Attack flip lifecycle', () => {
 
 describe('Link sword source damage levels', () => {
   it.each([
-    { name: 'base sword', powerTier: 0, upgrades: [], expectedDamage: 2 },
-    { name: 'Mushroom sword', powerTier: 1, upgrades: [], expectedDamage: 2.75 },
-    { name: 'Magic Sword', powerTier: 2, upgrades: ['magicSword'], expectedDamage: 4 },
-  ])('applies $name damage using the source 100:1 normalization', ({ powerTier, upgrades, expectedDamage }) => {
+    { name: 'base sword', skinNum: 0, powerTier: 0, upgrades: [], expectedDamage: 2 },
+    { name: 'Mushroom sword', skinNum: 0, powerTier: 1, upgrades: [], expectedDamage: 2.75 },
+    { name: 'Magic Sword', skinNum: 0, powerTier: 2, upgrades: ['magicSword'], expectedDamage: 4 },
+    { name: 'Zelda NES base sword', skinNum: 4, powerTier: 0, upgrades: [], expectedDamage: 1.5 },
+    { name: 'Zelda SNES Mushroom sword', skinNum: 1, powerTier: 1, upgrades: [], expectedDamage: 2.25 },
+    { name: 'Zelda GB Magic Sword', skinNum: 5, powerTier: 2, upgrades: ['magicSword'], expectedDamage: 3.5 },
+  ])('applies $name damage using the source 100:1 normalization', ({ skinNum, powerTier, upgrades, expectedDamage }) => {
     const state = createTestState('link');
     state.player.x = 200;
     state.player.y = 200;
     state.player.facing = 1;
+    state.player.skinNum = skinNum;
     state.player.powerTier = powerTier;
     state.player.upgrades = upgrades;
     const target = makeEnemy('goomba', 230, 190);

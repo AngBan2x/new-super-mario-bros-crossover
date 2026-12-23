@@ -1263,8 +1263,6 @@ export function handlePlayerCombat(
       soundManager.playSound('swordSlash');
       const isUpThrust = !p.onGround && input.up;
       const isDownThrust = !p.onGround && input.down;
-      // Link.as setStats(): 200 / 275 / 400 source damage, normalized by 100.
-      const swordDmg = p.upgrades.includes('magicSword') ? 4 : p.powerTier > 0 ? 2.75 : 2;
       const sx = isUpThrust || isDownThrust ? p.x - 12 : dir > 0 ? p.x + 8 : p.x - 42;
       const sy = isUpThrust ? p.y - p.height - 26 : isDownThrust ? p.y - 4 : p.y - p.height * 0.72;
       const sw = isUpThrust || isDownThrust ? 24 : 34;
@@ -1296,7 +1294,7 @@ export function handlePlayerCombat(
           en.x - en.width / 2, en.y - en.height, en.width, en.height,
         );
         if (sourceRectHit || fallbackHit) {
-          damageEnemy(state, en, swordDmg, [], p.x, 'other', 0, 'link_sword');
+          damageEnemy(state, en, 0, [], p.x, 'other', 0, 'link_sword');
           if (isDownThrust) {
             p.vy = -440; // Down-thrust pogo bounce
           }
