@@ -1550,7 +1550,7 @@ export function updatePlayerPhysics(
       p.samusFlipActive = true;
       p.samusScrewAttackFlashActive = p.upgrades.includes('screwAttack') && p.starTimer <= 0;
       p.samusScrewAttackFlashElapsed = 0;
-    } else if (p.samusScrewAttackFlashActive && p.starTimer <= 0) {
+    } else if (p.samusScrewAttackFlashActive) {
       p.samusScrewAttackFlashElapsed = (p.samusScrewAttackFlashElapsed ?? 0) + dt;
     }
   }
