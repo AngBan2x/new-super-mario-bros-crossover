@@ -643,6 +643,8 @@ describe('original pickup behavior', () => {
 
     const starState = createTestState('samus');
     applyPickupToHero(starState, 'UPG_screwAttack');
+    starState.player.x = 200;
+    starState.player.y = 200;
     starState.player.onGround = false;
     starState.player.samusFlipActive = true;
     starState.player.starTimer = 1;
