@@ -585,7 +585,9 @@ class AssetRegistry {
     charId: CharacterId,
     skinNum: number,
     variantCol: number, // 0 = base, 1 = power/fire/varia, 2+ = charge/star
-    paletteItemNum?: number
+    paletteItemNum?: number,
+    sourcePaletteItemNum?: number,
+    sourceVariantCol = 0
   ): Map<number, [number, number, number]> {
     const out = new Map<number, [number, number, number]>();
     if (!this.assetsManifest || variantCol <= 0) return out;
@@ -607,17 +609,20 @@ class AssetRegistry {
     const sourceSkinNum = resolveSourceSkinNum(charId, skinNum);
     const safeRow = Math.max(0, Math.min(numRows - 1, sourceSkinNum));
     const safeCol = Math.max(0, Math.min(numCols - 1, variantCol));
+    const safeSourceCol = Math.max(0, Math.min(numCols - 1, sourceVariantCol));
 
     const getX = (col: number) => (col === 0 ? 1 : col * themeBlockWidth + 1) + 1;
-    const srcX = getX(0);
+    const srcX = getX(safeSourceCol);
     const dstX = getX(safeCol);
 
     const firstItem = paletteItemNum ?? 1;
     const lastItem = paletteItemNum ?? 15;
     for (let itemNum = firstItem; itemNum <= lastItem; itemNum++) {
-      const y = itemNum + 100 * safeRow;
-      const srcMarker = this.readArgb(table, srcX, y);
-      const dstMarker = this.readArgb(table, dstX, y);
+      const sourceItem = sourcePaletteItemNum ?? itemNum;
+      const srcY = sourceItem + 100 * safeRow;
+      const dstY = itemNum + 100 * safeRow;
+      const srcMarker = this.readArgb(table, srcX, srcY);
+      const dstMarker = this.readArgb(table, dstX, dstY);
       if (srcMarker === 0 || dstMarker === 0) continue;
       if (
         dstMarker !== COL_NEW_ROW &&
@@ -628,8 +633,8 @@ class AssetRegistry {
         continue;
       }
       for (let i = 1; i < TYPE_WIDTH; i++) {
-        const inCol = this.readArgb(table, srcX + i, y);
-        const outCol = this.readArgb(table, dstX + i, y);
+        const inCol = this.readArgb(table, srcX + i, srcY);
+        const outCol = this.readArgb(table, dstX + i, dstY);
         if (inCol === 0 || outCol === 0) break;
         if (inCol !== outCol) {
           out.set(inCol & 0xffffff, [(outCol >> 16) & 255, (outCol >> 8) & 255, outCol & 255]);
@@ -751,7 +756,9 @@ class AssetRegistry {
 
     let colorMap = new Map<number, [number, number, number]>();
     if (needsCharRecolor) {
-      colorMap = this.buildCharColorMap(params.charId, params.charSkin, variantCol, params.charFlashPaletteItem);
+      colorMap = params.charFlashPaletteItem === undefined
+        ? this.buildCharColorMap(params.charId, params.charSkin, variantCol)
+        : this.buildCharColorMap(params.charId, params.charSkin, variantCol, params.charFlashPaletteItem, 1, 1);
     } else if (needsMainRecolor) {
       const effectiveSkin =
         category === 'enemy' && params.enemySkin >= 0
