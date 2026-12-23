@@ -13,5 +13,5 @@
 
 ## Remaining source parity
 
-- The original plays `SFX_SAMUS_SCREW_ATTACK` once per jump. The checked-in extracted SFX manifest does not contain `SamusScrewAttackSnd`, so this change does not substitute an invented sound.
+- The original plays `SFX_SAMUS_SCREW_ATTACK` once per jump. The checked-in extracted SFX manifest does not contain `SamusScrewAttackSnd`. Inspection of the uploaded offline SWF also found no `SamusScrewAttackSnd` entry in its exported assets/SymbolClass table and no corresponding `DefineSound` resource (the SWF has 13 `DefineSound` tags). The ActionScript constant exists, but the supplied build does not include the sound resource; this port does not substitute an invented sound.
 - The original flashes `paletteScrewAttack` loaded from palette row 4. The current renderer does not yet expose that source flash-palette cycle; Varia/Power suit color columns are not a substitute. Visual palette parity remains pending.
