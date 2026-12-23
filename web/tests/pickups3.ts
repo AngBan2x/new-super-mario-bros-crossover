@@ -28,12 +28,21 @@ ok(pickupKindFor('ExplodingRabbit', false) === 'rabbit' && pickupKindFor('Hammer
   g.mario.reset(3 * TILE, 7 * TILE); g.mario.power = 'big'; const s0 = g.state.score;
   put(g, 'hammer', 3 * TILE, 7 * TILE); run(g, 0.05);
   ok(!!g.hammer && g.state.score - s0 === 1000, 'hammer: 1000 pts and the weapon appears');
-  const h = g.hammer!; const seen = new Set<boolean>(); for (let i = 0; i < 60; i++) { run(g, 1 / 60); seen.add(h.above); }
+  const h = g.hammer!;
+  const seen = new Set<boolean>(); for (let i = 0; i < 60; i++) { run(g, 1 / 60); seen.add(h.above); }
   ok(seen.size === 2, 'it alternates between the above and side frames');
   ok(Math.abs(h.x - g.mario.x) < 40, 'it stays with Mario');
   const gm = g.world.actors.filter((a): a is Enemy => a instanceof Enemy);
   gm[0]!.x = g.mario.x + 24; gm[0]!.y = g.mario.y; for (let i = 0; i < 30; i++) run(g, 1 / 60);
   ok(!gm[0]!.live, 'an enemy next to Mario dies');
   run(g, 10); ok(g.hammer === null && !g.world.actors.some((a) => a instanceof HammerWeapon), 'after 10 s the hammer disappears');
+}
+{ // HammerWeapon keeps CustomMovieClip's default mainAnimTmr = ANIM_SLOW_TMR: one swap per 133 ms (4 frames of 30 fps), not every frame.
+  const g = new Game(mkArea([])); g.mario.reset(3 * TILE, 7 * TILE);
+  put(g, 'hammer', 3 * TILE, 7 * TILE); run(g, 0.05);
+  const h = g.hammer!, swaps: number[] = []; let last = h.above;
+  for (let i = 0; i < 120; i++) { run(g, 1 / 60); if (h.above !== last) { swaps.push(i); last = h.above; } }
+  const gaps = swaps.slice(1).map((v, i) => v - swaps[i]!);
+  ok(gaps.length > 8 && gaps.every((n) => n >= 7 && n <= 9), `hammer swaps every 8 steps (${gaps.join(',')})`);
 }
 done();

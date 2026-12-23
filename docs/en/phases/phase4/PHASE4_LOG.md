@@ -143,3 +143,9 @@ Format: symptom, diagnosis, cause, fix, verification, files. Numbered L1, L2, ..
 - **Kicked shell:** `KoopaGreen.kickShell` adds `HT_CHARACTER` to its types, and `Level` pairs two objects only if each tests against the other; so a kicked shell also reaches the enemies that ignore other enemies (piranha, Blooper, Cheep, Bullet Bill, Lakitu, Hammer Bro, Bowser) and `enemy.die()` kills them with no resistance. A resting shell does not touch them. `tests/shell.ts`.
 - **Para-Koopa pushing a shell (unchanged):** by the code the original does the same: a resting shell is still `HT_ENEMY` and `Enemy.shiftHit` moves both by half the penetration. Flyers on a fixed path keep advancing and drag it. To be compared with the original game.
 - **Wing:** no visible effect on purpose: only the timer exists (L23); the effect needs swim physics.
+
+## L26. Hammer animation pace (2026-12-23)
+- **Problem:** in the port the weapon swapped `above`/`side` every 33 ms (30 swaps per second), which looked like flicker.
+- **Cause:** `HammerWeapon` was assumed to have no timer. It does: it inherits `CustomMovieClip`'s `mainAnimTmr = ANIM_SLOW_TMR` (100 ms), and its `animate` flags a swap on each tick.
+- **Fix:** `DEL.SLOW` (effective period 133 ms). Test in `tests/pickups3.ts`.
+- **Levels with the hammer:** LostLevels 2-1 (area c), 2-2, 4-2, 6-1, 11-1 and 13-1 (hard only); Special 3-4 and 5-1 (all), 4-2 (area c) and 7-4 (area c) (hard only). Smb has none.

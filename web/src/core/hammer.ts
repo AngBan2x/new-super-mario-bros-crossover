@@ -1,7 +1,7 @@
 /**
  * HammerWeapon (Phase 4G.3, AS3 projectiles/HammerWeapon.as): after the Hammer pickup it follows Mario for 10 s, alternating between
  * the `above` frame (over his head) and the `side` frame (in front of him), and kills every enemy it touches (damage int.MAX/4).
- * ASSUMPTION: the original defines no animation timer for it; the frame swap runs at the FAST pace like most weapons (to be checked against the game).
+ * The clip sets no timer of its own, so it keeps CustomMovieClip's default mainAnimTmr = ANIM_SLOW_TMR (100 ms, effective 133 ms).
  */
 import { ActorBase, StarBurst, STAR_BURST_OFFSET } from './actors.ts';
 import { Enemy, awardScore, SCORE_POP_OFFSET_Y } from './enemies.ts';
@@ -38,7 +38,7 @@ export class HammerWeapon extends ActorBase {
   protected step(dt: number, world: World): void {
     if (!this.owner.alive || this.age >= HAMMER_TIME) { this.removed = true; return; }
     this.acc += dt * 1000;
-    const p = timerPeriod(DEL.FAST);
+    const p = timerPeriod(DEL.SLOW);
     while (this.acc >= p) { this.acc -= p; this.above = !this.above; }
     this.place();
     const b = this.box;

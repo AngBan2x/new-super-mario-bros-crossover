@@ -143,3 +143,9 @@ Formato: sintoma, diagnostico, causa, solucion, verificacion, archivos. Se numer
 - **Caparazon pateado:** `KoopaGreen.kickShell` anade `HT_CHARACTER` a sus tipos, y `Level` empareja dos objetos solo si ambos se prueban entre si; por eso un caparazon pateado alcanza tambien a los enemigos que ignoran a los demas (pirana, Blooper, Cheep, Bullet Bill, Lakitu, Hammer Bro y Bowser) y `enemy.die()` los mata sin resistencia. En reposo no los toca. `tests/shell.ts`.
 - **Parakoopa que empuja un caparazon (sin cambios):** segun el codigo, el original hace lo mismo: el caparazon en reposo sigue siendo `HT_ENEMY` y `Enemy.shiftHit` mueve a ambos la mitad de la penetracion. Los voladores con trayectoria fija siguen avanzando y lo arrastran. Pendiente de comparar con el juego original.
 - **Ala:** es intencional que no haga nada visible: solo hay temporizador (L23); el efecto requiere la fisica de nado.
+
+## L26. Ritmo del martillo (2026-12-23)
+- **Problema:** en el port el arma alternaba `above`/`side` cada 33 ms (30 cambios por segundo); se veia como un parpadeo.
+- **Causa:** se habia supuesto que `HammerWeapon` no tenia temporizador. Si lo tiene: hereda el `mainAnimTmr = ANIM_SLOW_TMR` (100 ms) de `CustomMovieClip`, y su `animate` marca el cambio en cada tick.
+- **Solucion:** `DEL.SLOW` (periodo efectivo 133 ms). Prueba en `tests/pickups3.ts`.
+- **Niveles con martillo:** LostLevels 2-1 (area c), 2-2, 4-2, 6-1, 11-1 y 13-1 (solo dificil); Special 3-4 y 5-1 (todas), 4-2 (area c) y 7-4 (area c) (solo dificil). Smb no tiene.
