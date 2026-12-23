@@ -35,7 +35,7 @@ export function getMegaManChargeKickGraphicFrame(elapsed: number): number {
   return 10 + (Math.floor(Math.max(0, elapsed) / 0.08) % 3);
 }
 
-/** Character.flash() advances the four Samus power-up palette rows at 30fps. */
+/** Samus.flash() advances the four paletteScrewAttack rows at the source 30fps cadence. */
 export function getSamusScrewAttackPaletteColumn(elapsed: number): number {
   return 1 + ((Math.floor((Math.max(0, elapsed) + 1e-6) * 30) + 1) % 4);
 }
@@ -44,6 +44,7 @@ interface DrawEnv {
   charId: HeroEntity['type'];
   charSkin: number;
   charVariantCol: number;
+  charFlashPaletteItem?: number;
   mapSkin: number;
   enemySkin: number;
   interfaceSkin: number;
@@ -106,11 +107,13 @@ export function renderGame(
   const resolvedTheme = resolveAreaTheme(state.levelId, state.areaId, state.areaType);
 
   let charVariantCol = 0;
+  let charFlashPaletteItem: number | undefined;
   if (p.starTimer > 0) {
     charVariantCol = 2 + (Math.floor(state.elapsedTime * 18) % 3);
   } else if (p.type === 'samus') {
     if (p.samusScrewAttackFlashActive) {
       charVariantCol = getSamusScrewAttackPaletteColumn(p.samusScrewAttackFlashElapsed ?? 0);
+      charFlashPaletteItem = 4;
     } else {
       const variaSuit = p.upgrades.includes('variaSuit') || (settings.powerupMode === 'classic' && p.powerTier >= 2);
       charVariantCol = variaSuit ? (p.samusMissileMode ? 4 : 3) : (p.samusMissileMode ? 2 : 1);
@@ -125,6 +128,7 @@ export function renderGame(
     charId: p.type,
     charSkin: p.skinNum,
     charVariantCol,
+    charFlashPaletteItem,
     mapSkin: settings.mapSkin,
     enemySkin: settings.enemySkin,
     interfaceSkin: settings.interfaceSkin,

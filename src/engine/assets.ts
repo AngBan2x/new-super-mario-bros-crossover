@@ -584,7 +584,8 @@ class AssetRegistry {
   private buildCharColorMap(
     charId: CharacterId,
     skinNum: number,
-    variantCol: number // 0 = base, 1 = power/fire/varia, 2+ = charge/star
+    variantCol: number, // 0 = base, 1 = power/fire/varia, 2+ = charge/star
+    paletteItemNum?: number
   ): Map<number, [number, number, number]> {
     const out = new Map<number, [number, number, number]>();
     if (!this.assetsManifest || variantCol <= 0) return out;
@@ -611,7 +612,9 @@ class AssetRegistry {
     const srcX = getX(0);
     const dstX = getX(safeCol);
 
-    for (let itemNum = 1; itemNum <= 15; itemNum++) {
+    const firstItem = paletteItemNum ?? 1;
+    const lastItem = paletteItemNum ?? 15;
+    for (let itemNum = firstItem; itemNum <= lastItem; itemNum++) {
       const y = itemNum + 100 * safeRow;
       const srcMarker = this.readArgb(table, srcX, y);
       const dstMarker = this.readArgb(table, dstX, y);
@@ -697,6 +700,7 @@ class AssetRegistry {
     charId: CharacterId;
     charSkin: number;
     charVariantCol?: number;
+    charFlashPaletteItem?: number;
     mapSkin: number;
     enemySkin: number;
     interfaceSkin: number;
@@ -741,13 +745,13 @@ class AssetRegistry {
       return img;
     }
 
-    const cacheKey = `${baseUrl}|t${params.themeNum}|s${params.setNum}|v${variantCol}|gb${needsGb ? 1 : 0}`;
+    const cacheKey = `${baseUrl}|t${params.themeNum}|s${params.setNum}|v${variantCol}|fp${params.charFlashPaletteItem ?? 0}|gb${needsGb ? 1 : 0}`;
     const existing = this.recolorCache.get(cacheKey);
     if (existing) return existing;
 
     let colorMap = new Map<number, [number, number, number]>();
     if (needsCharRecolor) {
-      colorMap = this.buildCharColorMap(params.charId, params.charSkin, variantCol);
+      colorMap = this.buildCharColorMap(params.charId, params.charSkin, variantCol, params.charFlashPaletteItem);
     } else if (needsMainRecolor) {
       const effectiveSkin =
         category === 'enemy' && params.enemySkin >= 0
@@ -915,6 +919,7 @@ class AssetRegistry {
         charId: opts.charId,
         charSkin: opts.charSkin,
         charVariantCol: opts.charVariantCol,
+        charFlashPaletteItem: opts.charFlashPaletteItem,
         mapSkin: opts.mapSkin,
         enemySkin: opts.enemySkin,
         interfaceSkin: opts.interfaceSkin,
