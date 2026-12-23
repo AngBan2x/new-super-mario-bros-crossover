@@ -131,6 +131,7 @@ export class PlayScene extends Phaser.Scene {
     this.play.onTeleport = () => { this.bossCam.reset(); this.cameraX = Math.max(0, Math.min(this.mario.x - VIEW_W / 2, this.area.cols * TILE - VIEW_W)); };
     this.view = new LevelView(this, this.atlas, this.area, this.world);
     this.actorsView = new ActorsView(this, this.atlas);
+    this.fxSkin = -1;
     this.start = { ...this.play.start };
     // Depuracion: ?debug&col=190 coloca a Mario (y la camara) en esa columna para probar zonas lejanas del nivel.
     const col = this.debug ? Number(new URLSearchParams(location.search).get('col')) : 0;
@@ -219,6 +220,17 @@ export class PlayScene extends Phaser.Scene {
     return this.mario.fire && step < 0 ? 'fire' : 'normal';
   }
 
+  private fxSkin = -1;
+  /** Mario's projectiles use the fire column of the character palette, whatever Mario himself is flashing. */
+  private applyProjectilePalette(raw: RawImage, pal: PaletteSheet | undefined): void {
+    if (this.fxSkin === this.skin) return;
+    const img = new ImageData(new Uint8ClampedArray(raw.data), raw.width, raw.height);
+    if (pal) recolorMario(img, pal, this.skin, MARIO_PAL_COL.fire);
+    const c = document.createElement('canvas'); c.width = raw.width; c.height = raw.height;
+    c.getContext('2d')!.putImageData(img, 0, 0);
+    this.atlas.setFxSheet(c); this.fxSkin = this.skin;
+  }
+
   /** Recolors Mario's sheet to match his power. */
   private applyMarioPalette(): void {
     const key = this.wantedMarioPalKey();
@@ -226,6 +238,7 @@ export class PlayScene extends Phaser.Scene {
     const raw = this.raws.get(`src:mario${this.skin}`), pr = this.raws.get('src:mpal');
     if (!raw || !pr) return;
     const pal = this.characterPalette();
+    this.applyProjectilePalette(raw, pal);
     // Normal power is the sheet recoloured to the 'normal' column too (MarioBase.setPowerState); it differs from the raw sheet in skins 12 and 15.
     if (!pal) { if (key === 'normal') { this.atlas.swapSheet('mario', `src:mario${this.skin}`, raw); this.marioSprite?.refresh(); } return; }
     const cacheKey = `${this.skin}|${key}`;

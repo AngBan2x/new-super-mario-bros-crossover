@@ -137,3 +137,9 @@ Format: symptom, diagnosis, cause, fix, verification, files. Numbered L1, L2, ..
 - **Diagnosis:** the N key (next skin) is debug only (`npm run dev` or `?debug`); with all sheets present it switches fine from 0 to 15 and back to 0, and the skin is kept after dying and after changing difficulty (checked with Playwright). If a skin's sheet file was missing, `useSkin` failed silently leaving `loadingSkin = true` forever (selector locked) and N kept retrying the same skin.
 - **Fix:** `useSkin` catches the error, unlocks and warns in the console (`[smbc] skin N ...`); N moves its own cursor, so a skin that fails to load is skipped. `window.__smbc` exposes `skin` and `loadingSkin`. There is still no player-facing skin selector (Phase 6).
 - **Verification:** tested by removing `BmdInfo_Mario002.png`: 0 -> 1 -> (2 fails, stays on 1) -> 3 -> 4.
+
+## L25. Star, shell and Para-Koopa (2026-12-22)
+- **Fireball under star power:** fireballs use the `mario` sheet, which the star flash recolors. They now have their own copy (`sheet2x:mariofx`, `Atlas.fxSprite`) with the fire column of the character palette, unaffected by flashes.
+- **Kicked shell:** `KoopaGreen.kickShell` adds `HT_CHARACTER` to its types, and `Level` pairs two objects only if each tests against the other; so a kicked shell also reaches the enemies that ignore other enemies (piranha, Blooper, Cheep, Bullet Bill, Lakitu, Hammer Bro, Bowser) and `enemy.die()` kills them with no resistance. A resting shell does not touch them. `tests/shell.ts`.
+- **Para-Koopa pushing a shell (unchanged):** by the code the original does the same: a resting shell is still `HT_ENEMY` and `Enemy.shiftHit` moves both by half the penetration. Flyers on a fixed path keep advancing and drag it. To be compared with the original game.
+- **Wing:** no visible effect on purpose: only the timer exists (L23); the effect needs swim physics.

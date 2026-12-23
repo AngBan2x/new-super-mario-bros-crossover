@@ -51,7 +51,7 @@ export class Atlas {
   }
 
   /** Dibuja una hoja a 1x (imagen o canvas) escalada x2 en la textura `sheet2x:<name>`; la recrea si cambia el tamano. */
-  private scaleSource(name: SheetName, src: HTMLImageElement | HTMLCanvasElement): void {
+  private scaleSource(name: SheetName | 'mariofx', src: HTMLImageElement | HTMLCanvasElement): void {
     const id = `sheet2x:${name}`, w = src.width * 2, h = src.height * 2;
     let tex = this.scene.textures.exists(id) ? this.scene.textures.get(id) as Phaser.Textures.CanvasTexture : null;
     if (tex && (tex.width !== w || tex.height !== h)) { this.scene.textures.remove(id); tex = null; }
@@ -77,6 +77,24 @@ export class Atlas {
 
   /** Cambia la imagen de una hoja (skin distinto o version recoloreada). Los datos del atlas se mantienen. */
   swapSheet(name: SheetName, key: string, raw?: RawImage): void { this.raws[name] = raw; this.scaleSheet(name, key); this.invalidate(name); }
+
+  /**
+   * Second copy of the Mario sheet for his projectiles: the power-up / star flashes recolor the `mario` sheet, and the fireballs
+   * must keep the fire colors meanwhile.
+   */
+  setFxSheet(src: HTMLImageElement | HTMLCanvasElement): void { this.scaleSource('mariofx', src); }
+
+  /** Like `sprite`, but Mario-sheet layers come from the projectile copy (falls back to `sprite` until it exists). */
+  fxSprite(clip: string, index: number): Sprite | null {
+    if (!this.scene.textures.exists('sheet2x:mariofx')) return this.sprite(clip, index);
+    const key = `fx:${clip}:${index}`;
+    if (this.cache.has(key)) return this.cache.get(key)!;
+    const layers = this.frameData(clip, index)?.layers ?? [];
+    let out: Sprite | null = null;
+    if (layers.length > 0) out = layers.length === 1 && !layers[0]!.flipX && !layers[0]!.flipY ? this.single(key, layers[0]!, true) : this.composite(key, layers, true);
+    this.cache.set(key, out);
+    return out;
+  }
 
   /** Igual que swapSheet pero con un canvas ya preparado (hoja recoloreada). */
   swapSheetSource(name: SheetName, src: HTMLCanvasElement, raw?: RawImage): void { this.raws[name] = raw; this.scaleSource(name, src); this.invalidate(name); }
@@ -151,23 +169,23 @@ export class Atlas {
     return i < 0 ? null : this.sprite(clip, i);
   }
 
-  private region(l: AtlasLayer): { tex: string; x: number; y: number; w: number; h: number } {
+  private region(l: AtlasLayer, fx = false): { tex: string; x: number; y: number; w: number; h: number } {
     const name = SHEET_BY_ID.get(l.sheet);
     if (!name) throw new Error(`Hoja desconocida ${l.sheet}`);
     const s = this.shift[name] ?? { dx: 0, dy: 0 };
-    return { tex: `sheet2x:${name}`, x: Math.round(l.srcX) + s.dx, y: Math.round(l.srcY) + s.dy, w: Math.round(l.w), h: Math.round(l.h) };
+    return { tex: `sheet2x:${fx && name === 'mario' ? 'mariofx' : name}`, x: Math.round(l.srcX) + s.dx, y: Math.round(l.srcY) + s.dy, w: Math.round(l.w), h: Math.round(l.h) };
   }
 
-  private single(key: string, l: AtlasLayer): Sprite | null {
+  private single(key: string, l: AtlasLayer, fx = false): Sprite | null {
     if (!SHEET_BY_ID.has(l.sheet)) return null;
-    const r = this.region(l); const t = this.scene.textures.get(r.tex);
+    const r = this.region(l, fx); const t = this.scene.textures.get(r.tex);
     const fk = `${key}@${r.x},${r.y}`;
     if (!t.has(fk)) t.add(fk, 0, r.x, r.y, r.w, r.h);
     this.regions.set(fk, { tex: r.tex, x: r.x, y: r.y });
     return { tex: r.tex, frame: fk, offX: l.offX, offY: l.offY, w: r.w, h: r.h };
   }
 
-  private composite(key: string, layers: AtlasLayer[]): Sprite | null {
+  private composite(key: string, layers: AtlasLayer[], fx = false): Sprite | null {
     const ls = layers.filter((l) => SHEET_BY_ID.has(l.sheet));
     if (ls.length === 0) return null;
     const x0 = Math.min(...ls.map((l) => l.offX)), y0 = Math.min(...ls.map((l) => l.offY));
@@ -177,7 +195,7 @@ export class Atlas {
     if (this.scene.textures.exists(cid)) this.scene.textures.remove(cid);
     const tex = this.scene.textures.createCanvas(cid, w, h)!; const ctx = tex.getContext();
     for (const l of ls) {
-      const r = this.region(l); const img = this.scene.textures.get(r.tex).getSourceImage() as HTMLCanvasElement;
+      const r = this.region(l, fx); const img = this.scene.textures.get(r.tex).getSourceImage() as HTMLCanvasElement;
       const dx = Math.round(l.offX - x0), dy = Math.round(l.offY - y0);
       if (l.flipX || l.flipY) {
         ctx.save();

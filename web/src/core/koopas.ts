@@ -252,6 +252,9 @@ export class Koopa extends Enemy {
     }
   }
 
+  override get kickedShell(): boolean { return this.state === 'kicked'; }
+  override shellSmash(world: World, o: Enemy): void { this.hitEnemy(world, o, o.x >= this.x ? 'right' : 'left'); }
+
   /** KoopaGreen.hitEnemy: a kicked shell kills whatever it touches; a resting one ignores everybody. */
   protected override hitEnemy(world: World, o: Enemy, side: 'left' | 'right'): void {
     if (!o.live || !this.live || this.state === 'shell') return;

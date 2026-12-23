@@ -304,7 +304,7 @@ export class ActorsView {
     const imgs: (Phaser.GameObjects.Image | null)[] = [];
     const offs: number[][] = [];
     for (let i = 0; i < 10; i++) {
-      const s = this.atlas.sprite('MarioFireBallMc', i);
+      const s = this.atlas.fxSprite('MarioFireBallMc', i); // keeps the fire colors while Mario flashes (star)
       offs.push([s?.offX ?? 0, s?.offY ?? 0, s?.w ?? 0]);
       imgs.push(s ? this.scene.add.image(0, 0, s.tex, s.frame).setOrigin(0).setVisible(false).setDepth(DEPTH.effect) : null);
     }
