@@ -22,3 +22,10 @@ Source: `src/com/smbc/characters/Samus.as`, with shared attack handling in `Char
 Implement the flip lifecycle as explicit Samus jump state, including takeoff eligibility, threshold crossing, interruption by Up/shooting, landing/morph-ball/vine exits, once-per-jump sound, and restoration of the Screw Attack palette without overriding Star Power. Keep the existing instant-defeat policy and Bowser exclusion.
 
 No gameplay change is made by this audit. The lifecycle and palette are intentionally not marked complete until their state transitions can be tested against the source contract.
+
+
+## Follow-up implementation — 2026-12-23
+
+The web port now implements the source 60px takeoff threshold, rising activation and descending/interruption exits; starts the row-4 `paletteScrewAttack` flash only when Screw Attack begins without Star Power; advances the four palette output columns at 30fps (Star Power retains visual precedence); and applies source `DamageValue.SAMUS_SCREW_ATTACK` damage to non-Bowser enemies. Tests cover the flip lifecycle, flash timing/start conditions, palette-column sequence, Goomba/Koopa defeat, Star Power and Bowser exclusion.
+
+Remaining: the supplied offline SWF and Trilogy SWFs do not provide a verified Screw Attack SFX asset. The original `flashCtr` is shared with other character flashes and is not reset by `startReplaceColor()`, so the first palette phase can differ if another flash immediately preceded the attack. Manual visual/audio acceptance remains pending, and Screw Attack remains outside the direct Survival allowlist until the missing source SFX question is resolved.

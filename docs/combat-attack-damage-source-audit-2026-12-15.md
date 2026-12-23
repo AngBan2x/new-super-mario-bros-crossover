@@ -105,3 +105,8 @@ Before runtime migration, each projectile kind still needs a complete mapping of
 ## Verification and boundaries
 
 Documentation-only audit. No gameplay code changed. Evidence is from checked-in AS3 source and current port code; no claim of complete combat parity is made. No original source files or proprietary assets were modified.
+
+
+## Follow-up implementation — 2026-12-23
+
+Samus Screw Attack's active-flip combat path now applies `536,870,911` damage, matching the AS3 `DamageValue.SAMUS_SCREW_ATTACK = int.MAX_VALUE / 4` value after integer conversion. Regression coverage verifies both Goomba and Koopa defeat while Bowser remains excluded. The other Link/Simon/Ryu damage mappings in this historical audit remain separate work.

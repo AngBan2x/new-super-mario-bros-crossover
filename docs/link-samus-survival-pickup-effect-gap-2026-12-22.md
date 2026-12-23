@@ -42,3 +42,11 @@ Do not promote an upgrade merely because a pickup can append an alias to `HeroEn
 - Read-only source inspected: `src/com/smbc/characters/Link.as`, `src/com/smbc/characters/Samus.as`, and `src/com/smbc/data/PickupInfo.as`.
 - Runtime changed: `src/engine/combat.ts`; regression coverage added in `src/__tests__/physicsCollision.test.ts`. The test verifies Screw Attack pickup activation, its airborne hitbox, and Bowser immunity. The effect remains deliberately outside the Survival allowlist pending source presentation parity. CI for this commit is pending.
 - Manual in-browser parity acceptance remains pending. No release or deployment is authorized.
+
+
+## Follow-up implementation — 2026-12-23
+
+- Added the persisted `GameSettings.samusWeapon` equivalent to web settings, defaulting to Wave Beam; General Options can select Ice/Wave Beam, and Classic Mode Fire Flower uses the selected preference.
+- Added the source 60px Samus flip lifecycle, interruption handling, Star Power precedence, row-4 `paletteScrewAttack` flash mapping/cycle, and source `int.MAX_VALUE / 4` damage with Bowser exclusion.
+- Varia Suit/FireBar runtime and its direct Survival allowlist entry are now implemented.
+- Screw Attack remains excluded from direct Survival rewards because the supplied archives contain no verified `SamusScrewAttackSnd` resource. The original shared flash-counter phase can also differ at the start of a flip; manual in-browser comparison remains pending.
