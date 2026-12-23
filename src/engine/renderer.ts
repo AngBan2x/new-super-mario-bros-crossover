@@ -37,7 +37,7 @@ export function getMegaManChargeKickGraphicFrame(elapsed: number): number {
 
 /** Character.flash() advances the four Samus power-up palette rows at 30fps. */
 export function getSamusScrewAttackPaletteColumn(elapsed: number): number {
-  return 2 + (Math.floor((Math.max(0, elapsed) + 1e-6) * 30) % 4);
+  return 1 + ((Math.floor((Math.max(0, elapsed) + 1e-6) * 30) + 1) % 4);
 }
 
 interface DrawEnv {
