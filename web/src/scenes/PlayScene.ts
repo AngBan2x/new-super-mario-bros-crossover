@@ -1,7 +1,7 @@
 import { COIN_KEY_BY_SKIN, SKY_COLOR_BY_SKIN, blockSkyColor, clearExteriorSky, coinRects, skyRects } from '../graphics/skySheet.ts';
 import { BossCamera } from '../core/camera.ts';
 import { Bowser } from '../core/bowser.ts';
-import { backgroundLayers } from '../graphics/backgrounds.ts';
+import { backgroundLayers, FG_DEPTH } from '../graphics/backgrounds.ts';
 import { BackgroundView, textureKey } from '../graphics/backgroundView.ts';
 import Phaser from 'phaser';
 import type { PickupKind } from '../core/pickups.ts';
@@ -23,6 +23,7 @@ import { themeShift } from '../graphics/themes.ts';
 import { PaletteSheet, frameDelay } from '../core/paletteSheet.ts';
 import { decodePng, type RawImage } from '../core/png.ts';
 import { recolorSheet, recolorEnemySheet, recolorMario, recolorMarioFlash, marioFlashRows, MARIO_PAL_COL, MARIO_STAR_ITEM, MARIO_FLASH_ITEM } from '../graphics/recolor.ts';
+import { skinFiles } from '../graphics/skinSheets.ts';
 import { gameOfSkin, themeFor, themeGroupsOfSkin, NUM_SKINS, type ThemeGroup } from '../core/themes.ts';
 
 export const VIEW_W = 512, VIEW_H = 480;
@@ -96,24 +97,12 @@ export class PlayScene extends Phaser.Scene {
     const pack = this.debug ? new URLSearchParams(location.search).get('pack') : null;
     this.load.text('lvl', `assets/level/${pack === 'LostLevels' || pack === 'Special' ? pack : 'Smb'}.xml`);
     this.load.json('atlas', 'assets/atlas.json');
-    this.load.image('src:enemy', 'assets/images/BmdInfo_Enemy000.png');
-    this.load.binary('bin:src:enemy', 'assets/images/BmdInfo_Enemy000.png'); // decoded for the per-theme enemy recolor
     this.load.binary('bin:src:mpal', 'assets/images/BmdInfo_mario_palette.png'); // Mario's power-up palettes (one row per skin)
     this.loadSkinFiles(0);
   }
 
-  private static skinFiles(n: number): [string, string][] {
-    const pad = String(n).padStart(3, '0');
-    return [
-      [`src:theme${n}`, `assets/images/BmdInfo_theme_${pad}.png`],
-      [`src:map${n}`, `assets/images/BmdInfo_Map${pad}.png`],
-      [`src:mario${n}`, `assets/images/BmdInfo_Mario${pad}.png`],
-      [`src:pal${n}`, `assets/images/BmdInfo_palette_${pad}.png`],
-    ];
-  }
-
   private loadSkinFiles(n: number): boolean {
-    const todo = PlayScene.skinFiles(n).filter(([k]) => !this.textures.exists(k));
+    const todo = skinFiles(n).filter(([k]) => !this.textures.exists(k));
     for (const [k, f] of todo) { this.load.image(k, f); this.load.binary(`bin:${k}`, f); }
     return todo.length > 0;
   }
@@ -123,7 +112,7 @@ export class PlayScene extends Phaser.Scene {
     this.area = level.areas.get(level.mainArea)!;
     this.levelFullId = `${this.levelId}${this.area.id}`;
     this.atlas = new Atlas(this, this.cache.json.get('atlas') as AtlasData,
-      { theme: 'src:theme0', map: 'src:map0', mario: 'src:mario0', enemy: 'src:enemy' });
+      { theme: 'src:theme0', map: 'src:map0', mario: 'src:mario0', enemy: 'src:enemy0' });
     this.play = new Game(this.area, { time: level.time, state: this.carry?.state, difficulty: this.settings.difficulty, levelId: level.id, lockedCp: level.lockedCp, areas: level.areas, mainArea: level.mainArea, hwArea: level.hwArea });
     this.world = this.play.world;
     this.mario = this.play.mario;
@@ -175,8 +164,8 @@ export class PlayScene extends Phaser.Scene {
     };
     const go0 = async (): Promise<void> => {
       // Se decodifican las hojas del skin antes de usarlas (todo el recoloreado trabaja sobre estos pixeles exactos).
-      await Promise.all(['theme', 'map', 'mario', 'pal'].map((k) => this.raw(`src:${k}${n}`)));
-      await this.raw('src:mpal'); await this.raw('src:enemy'); await this.raw('src:pal0');
+      await Promise.all(skinFiles(n).map(([k]) => this.raw(k)));
+      await this.raw('src:mpal');
       this.skin = n; this.loadingSkin = false;
       this.atlas.swapSheet('mario', `src:mario${n}`, this.raws.get(`src:mario${n}`));
       this.marioPalKey = 'normal'; this.marioFlashCache.clear(); this.applyMarioPalette();
@@ -302,12 +291,11 @@ export class PlayScene extends Phaser.Scene {
     this.rebuildView();
   }
 
-  /** Recolors the enemy sheet (skin 0, the only one) with the enemy column of the palette sheet for this level's theme (Themes.getEnemyTheme). */
+  /** Draws the skin's own enemy sheet, recolored with its palette for this level's theme (GraphicsManager.recolorItems, TYPE_ENEMY). */
   private applyEnemyPalette(g: ThemeGroup): void {
-    const raw = this.raws.get('src:enemy'); if (!raw) return;
-    const eg = this.skin === 0 ? g : themeFor(0, this.levelFullId, this.area.type) ?? g;
+    const raw = this.raws.get(`src:enemy${this.skin}`); if (!raw) return;
     const img = new ImageData(new Uint8ClampedArray(raw.data), raw.width, raw.height);
-    recolorEnemySheet(img, this.paletteOf(0), eg.set, eg.theme);
+    recolorEnemySheet(img, this.paletteOf(this.skin), g.set, g.theme);
     const c = document.createElement('canvas'); c.width = raw.width; c.height = raw.height;
     c.getContext('2d')!.putImageData(img, 0, 0);
     this.atlas.swapSheetSource('enemy', c, { width: img.width, height: img.height, data: img.data });
@@ -325,7 +313,7 @@ export class PlayScene extends Phaser.Scene {
       this.bgView?.destroy();
       this.bgView = new BackgroundView(this, layers.filter((l) => l.kind === 'bg'), this.area.cols * TILE);
       this.fgView?.destroy();
-      this.fgView = new BackgroundView(this, layers.filter((l) => l.kind === 'fg'), this.area.cols * TILE, 5);
+      this.fgView = new BackgroundView(this, layers.filter((l) => l.kind === 'fg'), this.area.cols * TILE, FG_DEPTH);
     };
     if (!missing.length) { build(); return; }
     for (const l of new Set(missing.map((m) => m.file))) this.load.image(textureKey(l), `assets/images/${l}.png`);

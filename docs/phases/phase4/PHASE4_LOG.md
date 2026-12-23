@@ -159,3 +159,14 @@ Fuentes: `Character.as`, `MarioBase.as`, `PitVacuum.as`, `Level.setUpPitVacs`, `
 - **Ala:** 10 s de agua forzada. **Rareza del original que se replica:** al terminar, la gravedad queda en 1400 (no 1500) hasta cambiar de area o perder una vida (`MarioBase.forceNonwaterStats`).
 - **Graficos:** `swimStill` y `paddleSlow`/`paddleFast` (75 ms), burbujas (`BubbleMc`) y olas de superficie (`wavesDay` alterna el arte par/impar; antes no se dibujaban). No hace falta regenerar el atlas.
 - **Pendiente:** sonido de la brazada (fase de sonidos).
+
+## L28. 4I: hoja de enemigos de cada skin (2026-12-23)
+- **Sintoma:** en SMB SNES los Goomba y Cheep eran los de NES y no salian las estrellas al golpear un enemigo.
+- **Causa:** el puerto cargaba solo `BmdInfo_Enemy000.png` y lo recoloreaba con la paleta de la skin 0. El `StarBurst` esta programado, pero su dibujo en la hoja NES esta vacio.
+- **Solucion:** `graphics/skinSheets.ts` anade `BmdInfo_EnemyNNN.png` a las hojas de cada skin (la 11 comparte bitmap con la 0) y se recolorea con la paleta y el tema de esa skin, como `GraphicsManager.recolorItems`. Prueba `tests/skinSheets.ts`; capturas con las skins 0, 1, 3, 10 y 11.
+- **Nota:** el Blooper rosa de SMB SNES es el color del original (la paleta de agua no lo cambia). La skin 7 (`Invisible`) trae los enemigos vacios a proposito.
+
+## L29. 4J: velo de agua por encima de los personajes (2026-12-23)
+- **Sintoma:** en el original Mario y los enemigos se ven tenidos de azul bajo el agua (SMB SNES, SMB2 SNES); en el puerto no.
+- **Causa:** las capas `fg` (`LevelForeground`) se dibujaban a profundidad 5, debajo de enemigos (6) y Mario (10).
+- **Solucion:** `FG_DEPTH = 13` (`graphics/backgrounds.ts`): sobre enemigos, Mario y efectos, debajo del HUD.

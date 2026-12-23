@@ -10,4 +10,4 @@ Lista de diferencias menores, aproximaciones y dudas conocidas que **no** se cor
 | 4 | Velocidad de entrada/salida de tuberias (50 px/s) y conversion tiempo -> puntos | Aproximaciones | Medir contra el original. |
 | 5 | Pluma en `pipe_2` (skins 2, 12, 14) | Se reposiciona sobre la cabeza (L19); el dato exportado la trae en la posicion de agachado | Confirmar contra el original corriendo |
 | 6 | Transparencia del cielo en skins 6 y 15 | Cielo negro: no se distingue del contorno, sin transparentar | Buscar el mecanismo exacto del original |
-| 7 | Fondos | Solo capas fijas y que se mueven con el nivel; faltan parallax (fase 7), capas animadas y recoloreado Game Boy | Fase 7 |
+| 7 | Fondos | Solo capas fijas y que se mueven con el nivel; faltan parallax (fase 10), capas animadas y recoloreado Game Boy | Fase 10 |

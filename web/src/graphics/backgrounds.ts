@@ -15,6 +15,9 @@ const UNSUPPORTED_CLASSES = new Set(['RisingWater', 'WaterShiftingBg']);
 /** WaterHaze.MASK_RECT: the haze only shows in this 1x band of the screen (the original also bobs it up and down 2 px; not implemented). */
 export const HAZE_MASK = { x: 0, y: 40, w: 256, h: 200 } as const;
 
+/** LevelForeground sits above the level: over enemies, Mario and effects (depth 12), under the HUD (20+). */
+export const FG_DEPTH = 13;
+
 /** Background.initiateGraphic: the bitmap is drawn at 2x and shifted up by this many pixels (Y_OFS). */
 export const BG_Y_OFS = -14;
 export const BG_SCALE = 2;

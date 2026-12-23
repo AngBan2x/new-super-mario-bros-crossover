@@ -10,4 +10,4 @@ List of minor differences, approximations and known doubts that are **not** fixe
 | 4 | Pipe enter/exit speed (50 px/s) and time -> score conversion | Approximations | Measure against the original. |
 | 5 | Feather in `pipe_2` (skins 2, 12, 14) | Repositioned over the head (L19); the exported data has it at the crouch position | Confirm against the running original |
 | 6 | Sky transparency in skins 6 and 15 | Black sky: indistinguishable from outlines, not made transparent | Find the original's exact mechanism |
-| 7 | Backgrounds | Only fixed and level-scrolling layers; parallax (Phase 7), animated layers and Game Boy recolor are missing | Phase 7 |
+| 7 | Backgrounds | Only fixed and level-scrolling layers; parallax (Phase 10), animated layers and Game Boy recolor are missing | Phase 10 |

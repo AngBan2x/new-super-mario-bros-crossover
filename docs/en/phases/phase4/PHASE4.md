@@ -40,8 +40,9 @@ Order agreed on 2026-12-09 (each leaves the game playable, with tests and a log 
 - [x] **4F. Bowser, his fireballs, bridge and axe (done and confirmed 2026-12-21)** (3E.4). 4F.1 Bowser, fake Bowser, fire and hammers (section 10); 4F.2 bridge, chain, axe with Bowser and full camera (L12-L15). Deferred: boss music (sounds phase); hammer rate, fire ball animation and enemy death fall not measured (L11).
 - [ ] **4G. Remaining pickups** (3D.3). **4G.1 star and star power: done 2026-12-21, pending test (L17).** **4G.2 poison mushroom, clock, atom and Hudson bee: done and confirmed 2026-12-22 (L18).** Hammer, wing (timer only) and Exploding Rabbit done afterwards (L23, pending test).
 - [ ] **4H. Vines** (3F.3): `Vine`, Mario's `ST_VINE` state with its sprites and area change. **Done and confirmed 2026-12-22 (L21).**
-- [x] **4I. (done 2026-12-22, L22; pending test) Enemy palettes per theme/skin** (if not solved earlier with each enemy) and clearing nearby enemies when respawning at the halfway point (`HW_ENEMY_REMOVAL_DIST`).
-- [ ] **4J. Swimming** (`core/water.ts`): water areas and the Wing. Paddle strokes, underwater gravity, surface, pit suction, no stomping, bubbles and waves. **Done 2026-12-23 (L27), pending test.** Paddle sound: sounds phase.
+- [x] **4I. (done 2026-12-22, L22; pending test) Enemy palettes per theme/skin** (if not solved earlier with each enemy) and clearing nearby enemies when respawning at the halfway point (`HW_ENEMY_REMOVAL_DIST`). **Reopened 2026-12-23: each skin's own enemy sheet was missing. Done (L28), pending test.**
+- [ ] **4J. Swimming** (`core/water.ts`): water areas and the Wing. Paddle strokes, underwater gravity, surface, pit suction, no stomping, bubbles and waves. **Done 2026-12-23 (L27), pending test.** Paddle sound: sounds phase. Water haze drawn over the characters (L29), pending test.
+- [ ] **4K. Missing enemies**: `enemyBarrel` and `barrelSpawner`, `enemyCrab`, `enemyFly`, `enemyFireEnemy`, `enemyIcicle`, `enemySpikeTop`. (`enemySpiney` placed in a level stays in 9B.)
 
 ## 4. Open questions / assumptions
 - While Mario dies, enemies freeze (as in SMB); not verified in the AS3.
