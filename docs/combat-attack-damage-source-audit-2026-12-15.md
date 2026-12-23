@@ -110,3 +110,8 @@ Documentation-only audit. No gameplay code changed. Evidence is from checked-in 
 ## Follow-up implementation — 2026-12-23
 
 Samus Screw Attack's active-flip combat path now applies `536,870,911` damage, matching the AS3 `DamageValue.SAMUS_SCREW_ATTACK = int.MAX_VALUE / 4` value after integer conversion. Regression coverage verifies both Goomba and Koopa defeat while Bowser remains excluded. The other Link/Simon/Ryu damage mappings in this historical audit remain separate work.
+
+
+## Follow-up implementation — Link sword damage (2026-12-23)
+
+The Link melee dispatch now uses the source damage levels under the documented 100:1 normalization: base sword 2, Mushroom sword 2.75, and Magic Sword 4. Regression tests exercise each state through the actual Link combat path. The special Zelda-skin values (150/225/350 source damage) remain unimplemented because those source skin identities are not currently exposed by the web roster's default Link skin catalog.
