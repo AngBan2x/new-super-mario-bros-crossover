@@ -49,3 +49,14 @@ No Survival gameplay change is made in this audit. Implementing only fallen-stat
 ## Follow-up correction — Infinite Lives revival cost (2026-12-23)
 
 The revival selection now preserves the current life count when the Infinite Lives cheat is enabled. This matches `StatManager.loseLife()`, which returns immediately under `Cheats.infiniteLives`; the same source method is used by `CharacterSelectBox.reviveCharacter()`. The App selection path passes the active cheat setting into the shared Survival selection transition. Regression coverage verifies that ordinary revival still costs one life and Infinite Lives revival costs none.
+
+## Follow-up source verification — continue and Infinite Lives (2026-12-23)
+
+A direct re-read of the checked-in AS3 source confirms two lifecycle details:
+
+- `StatManager.playerDie()` sends Survival deaths with Infinite Lives through the ordinary branch: it restores the current character to `PS_NORMAL` and calls `loseLife()`; `loseLife()` itself returns without decrementing while the cheat is active. The web runtime likewise bypasses its Survival fallen-roster callback when Infinite Lives is enabled and uses the ordinary respawn path.
+- `StatManager.continueAfterDyingHandler()` calls `resetAllStats(false)`, resets the current level to the first level of its world, and re-enables character revival. `resetAllStats` recreates the default Survival roster and resets character upgrade/progression vectors. The web continue action starts a fresh Survival state and opens the initial revival selection, rather than carrying the exhausted roster forward.
+
+The current unit suite covers the roster transitions and the Infinite Lives state helper. The browser suite covers initial revival selection and its life cost (including Infinite Lives), but does **not** yet drive a real in-level death through the browser and verify the resulting selection/respawn route. That remains an explicit E2E gap; the unit tests are not evidence that the full death animation and route transition match Flash.
+
+No gameplay code changed in this follow-up. The source-level behavior above was verified against `src/com/smbc/managers/StatManager.as` (`playerDie`, `loseLife`, `continueAfterDyingHandler`, `resetAllStats`) and `src/com/smbc/managers/EventManager.as` (`checkGameOver`, `continueAfterDying`).
