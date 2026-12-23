@@ -29,6 +29,15 @@ describe('Survival roster lifecycle', () => {
     expect(result?.state.revivalAvailable).toBe(false);
   });
 
+  it('does not spend a life to revive when Infinite Lives is enabled', () => {
+    const state = createSurvivalState(['mario', 'luigi']);
+    const result = consumeSurvivalSelection(state, 'mario', 5, true, [], false, true);
+    expect(result?.lives).toBe(5);
+    expect(result?.revived).toBe(true);
+    expect(result?.state.roster.mario).toBe('alive');
+    expect(result?.state.revivalAvailable).toBe(false);
+  });
+
   it('does not spend a life when normal selection picks a living character', () => {
     const base = createSurvivalState(['mario', 'luigi']);
     const state = { ...base, roster: { ...base.roster, mario: 'alive' as const }, revivalAvailable: false };

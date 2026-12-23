@@ -303,7 +303,7 @@ export default function App() {
         const baseState = campaignContinuationPending && survivalState ? survivalState : createSurvivalState();
         const currentLives = carryForStart?.lives ?? 5;
         const revivalMode = baseState.revivalAvailable && currentLives >= 1;
-        const selection = consumeSurvivalSelection(baseState, charId, currentLives, revivalMode, [], false);
+        const selection = consumeSurvivalSelection(baseState, charId, currentLives, revivalMode, [], false, settings.cheats.infiniteLives);
         if (!selection) return;
         nextSurvivalState = selection.state;
         nextCarry = { score: carryForStart?.score ?? 0, coins: carryForStart?.coins ?? 0, lives: selection.lives };
@@ -317,7 +317,7 @@ export default function App() {
       persistSaveSnapshot(lvId, charId, nextCarry?.score ?? 0, nextCarry?.coins ?? 0, nextCarry?.lives ?? 5, characterStatesForStart, nextSurvivalState);
       setRoute('pre_level');
     },
-    [campaignCharacterStates, campaignContinuationPending, initialCarry, persistSaveSnapshot, selectedLevelId, settings.gameMode, settings.randomMapSkin, survivalState]
+    [campaignCharacterStates, campaignContinuationPending, initialCarry, persistSaveSnapshot, selectedLevelId, settings.cheats.infiniteLives, settings.gameMode, settings.randomMapSkin, survivalState]
   );
 
   const handleLoadSavedGame = useCallback(() => {

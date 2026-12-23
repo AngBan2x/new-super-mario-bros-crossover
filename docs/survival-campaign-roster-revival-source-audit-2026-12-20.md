@@ -44,3 +44,8 @@ No Survival gameplay change is made in this audit. Implementing only fallen-stat
 - Add deterministic tests for all-fallen game over, death without life loss, normal selection filtering, revival costs, upgrade strengthening and each revival gate.
 - Add Playwright journeys for initial Survival revival, switching to another living character after death, reviving a fallen character at a permitted gate and roster exhaustion.
 - Manual original-versus-port comparison remains required. No release or deployment is authorized.
+
+
+## Follow-up correction — Infinite Lives revival cost (2026-12-23)
+
+The revival selection now preserves the current life count when the Infinite Lives cheat is enabled. This matches `StatManager.loseLife()`, which returns immediately under `Cheats.infiniteLives`; the same source method is used by `CharacterSelectBox.reviveCharacter()`. The App selection path passes the active cheat setting into the shared Survival selection transition. Regression coverage verifies that ordinary revival still costs one life and Infinite Lives revival costs none.

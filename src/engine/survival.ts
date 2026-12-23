@@ -80,7 +80,8 @@ export function consumeSurvivalSelection(
   lives: number,
   revivalMode: boolean,
   fullyUpgraded: readonly CharacterId[] = [],
-  allowStrengthen = true
+  allowStrengthen = true,
+  infiniteLives = false
 ): SurvivalSelectionResult | null {
   if (!state.enabledCharacters.includes(character)) return null;
 
@@ -94,7 +95,7 @@ export function consumeSurvivalSelection(
         roster: { ...state.roster, [character]: 'alive' },
         revivalAvailable: false,
       },
-      lives: lives - 1,
+      lives: infiniteLives ? lives : lives - 1,
       revived: wasFallen,
       strengthen: !wasFallen,
     };
