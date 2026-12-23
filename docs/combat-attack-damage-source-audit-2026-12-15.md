@@ -114,9 +114,12 @@ Samus Screw Attack's active-flip combat path now applies `536,870,911` damage, m
 
 ## Follow-up implementation — Link sword damage (2026-12-23)
 
-The existing `resolveSourceAttackDamage('link_sword')` mapping already resolves all three source levels and the Zelda-skin overrides; regression coverage now exercises them through the actual Link combat path:
+The existing `resolveSourceAttackDamage` catalog is now covered for the source Link, Simon, Ryu and Samus melee values:
 
-- Standard skins: 200 / 275 / 400 source damage (2 / 2.75 / 4 normalized).
-- Zelda NES/SNES/GB skins: 150 / 225 / 350 source damage (1.5 / 2.25 / 3.5 normalized).
+- Link standard skins: 200 / 275 / 400 source damage (2 / 2.75 / 4 normalized).
+- Link Zelda NES/SNES/GB skins: 150 / 225 / 350 (1.5 / 2.25 / 3.5 normalized).
+- Simon whip tiers: 200 / 275 / 400.
+- Ryu slash / jump slash: 400 / 800.
+- Samus Screw Attack: `int.MAX_VALUE / 4`, represented by the instant-defeat policy.
 
-The melee call no longer carries a redundant fallback damage literal; the typed attack identity is the single source of truth.
+The Link tests exercise the actual combat path; resolver tests cover the remaining typed damage variants. The melee dispatch no longer carries redundant fallback damage literals where the typed attack identity already supplies the source value.

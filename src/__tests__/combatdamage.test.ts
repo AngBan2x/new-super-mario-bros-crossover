@@ -51,6 +51,41 @@ describe('source combat damage normalization', () => {
     expect(applyAttackStrengthToSourceDamage(125, 'veryStrong')).toBe(375);
   });
 
+
+
+  it('resolves Link sword levels and Zelda-skin overrides from source identities', () => {
+    const cases = [
+      { skinNum: 0, powerTier: 0 as const, upgrades: [], expected: 200 },
+      { skinNum: 0, powerTier: 1 as const, upgrades: [], expected: 275 },
+      { skinNum: 0, powerTier: 2 as const, upgrades: ['magicSword'], expected: 400 },
+      { skinNum: 4, powerTier: 0 as const, upgrades: [], expected: 150 },
+      { skinNum: 1, powerTier: 1 as const, upgrades: [], expected: 225 },
+      { skinNum: 5, powerTier: 2 as const, upgrades: ['magicSword'], expected: 350 },
+    ];
+    for (const { skinNum, powerTier, upgrades, expected } of cases) {
+      expect(resolveSourceAttackDamage('link_sword', { skinNum, powerTier, upgrades }).sourceDamage).toBe(expected);
+    }
+  });
+
+  it('resolves Simon whip tiers and Ryu jump slash from typed attack identities', () => {
+    const simon = (powerTier: 0 | 1 | 2) => ({ skinNum: 0, powerTier, upgrades: [] });
+    expect(resolveSourceAttackDamage('simon_whip', simon(0)).sourceDamage).toBe(200);
+    expect(resolveSourceAttackDamage('simon_whip', simon(1)).sourceDamage).toBe(275);
+    expect(resolveSourceAttackDamage('simon_whip', simon(2)).sourceDamage).toBe(400);
+
+    const ryu = { skinNum: 0, powerTier: 0 as const, upgrades: [] };
+    expect(resolveSourceAttackDamage('ryu_slash', ryu).sourceDamage).toBe(400);
+    expect(resolveSourceAttackDamage('ryu_jump_slash', ryu).sourceDamage).toBe(800);
+  });
+
+  it('keeps Samus Screw Attack on the source instant-defeat policy', () => {
+    const samus = { skinNum: 0, powerTier: 0 as const, upgrades: [] };
+    expect(resolveSourceAttackDamage('samus_screw_attack', samus)).toMatchObject({
+      policy: 'instantDefeat',
+      sourceDamage: Math.trunc(0x7fffffff / 4),
+    });
+  });
+
   it('does not round fractional port damage to whole points', () => {
     expect(normalizeSourceDamage(275)).toBe(2.75);
     expect(normalizeSourceDamage(125)).toBe(1.25);

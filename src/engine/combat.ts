@@ -1183,8 +1183,7 @@ export function handlePlayerCombat(
           en.height
         )
       ) {
-        // Source DamageValue.SAMUS_SCREW_ATTACK = int.MAX_VALUE / 4.
-        damageEnemy(state, en, 536_870_911, [], p.x, 'other', 10, 'samus_screw_attack');
+        damageEnemy(state, en, 0, [], p.x, 'other', 10, 'samus_screw_attack');
       }
     }
   }
@@ -1462,7 +1461,7 @@ export function handlePlayerCombat(
       for (const en of state.enemies) {
         if (en.state === 'dead' || en.state === 'squished') continue;
         if (aabbOverlap(wx, wy, whipRange, 20, en.x - en.width / 2, en.y - en.height, en.width, en.height)) {
-          damageEnemy(state, en, p.upgrades.includes('whipLevel3') ? 3 : 2, [], p.x, 'other', 0, 'simon_whip');
+          damageEnemy(state, en, 0, [], p.x, 'other', 0, 'simon_whip');
         }
       }
       hitTilesInMeleeBox(state, wx, wy, whipRange, 20, true);
@@ -1655,7 +1654,7 @@ export function handlePlayerCombat(
       for (const en of state.enemies) {
         if (en.state === 'dead' || en.state === 'squished') continue;
         if (aabbOverlap(sx, sy, sw, sh, en.x - en.width / 2, en.y - en.height, en.width, en.height)) {
-          damageEnemy(state, en, 3, [], p.x, 'other', 0, isJumpSlash ? 'ryu_jump_slash' : 'ryu_slash');
+          damageEnemy(state, en, 0, [], p.x, 'other', 0, isJumpSlash ? 'ryu_jump_slash' : 'ryu_slash');
         }
       }
       hitTilesInMeleeBox(state, sx, sy, sw, sh, true);
