@@ -35,6 +35,11 @@ export function getMegaManChargeKickGraphicFrame(elapsed: number): number {
   return 10 + (Math.floor(Math.max(0, elapsed) / 0.08) % 3);
 }
 
+/** Character.flash() advances the four Samus power-up palette rows at 30fps. */
+export function getSamusScrewAttackPaletteColumn(elapsed: number): number {
+  return 2 + (Math.floor((Math.max(0, elapsed) + 1e-6) * 30) % 4);
+}
+
 interface DrawEnv {
   charId: HeroEntity['type'];
   charSkin: number;
@@ -104,8 +109,12 @@ export function renderGame(
   if (p.starTimer > 0) {
     charVariantCol = 2 + (Math.floor(state.elapsedTime * 18) % 3);
   } else if (p.type === 'samus') {
-    const variaSuit = p.upgrades.includes('variaSuit') || (settings.powerupMode === 'classic' && p.powerTier >= 2);
-    charVariantCol = variaSuit ? (p.samusMissileMode ? 4 : 3) : (p.samusMissileMode ? 2 : 1);
+    if (p.samusFlipActive && p.upgrades.includes('screwAttack')) {
+      charVariantCol = getSamusScrewAttackPaletteColumn(p.samusScrewAttackFlashElapsed ?? 0);
+    } else {
+      const variaSuit = p.upgrades.includes('variaSuit') || (settings.powerupMode === 'classic' && p.powerTier >= 2);
+      charVariantCol = variaSuit ? (p.samusMissileMode ? 4 : 3) : (p.samusMissileMode ? 2 : 1);
+    }
   } else if (p.powerTier >= 2 && p.type !== 'sophia') {
     // Sophia's Fire Flower grants weapon/climb upgrades; it does not recolor
     // the vehicle or its HUD clips. SophiaBullet owns its separate flash palette.

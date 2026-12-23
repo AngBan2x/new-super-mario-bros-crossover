@@ -605,6 +605,8 @@ export interface HeroEntity {
   samusFlipStartY?: number;
   /** Samus's flip has crossed the rise threshold and remains active until its exit condition. */
   samusFlipActive?: boolean;
+  /** Elapsed Screw Attack flash time; source Character.flash() advances at 30fps. */
+  samusScrewAttackFlashElapsed?: number;
   /** Bill's source `jumped` flag remains true for the full airborne jump, including descent. */
   billJumped?: boolean;
   /** Original Mario-family fixed apex target and variable-jump state. */

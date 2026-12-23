@@ -692,6 +692,22 @@ describe('Samus Screw Attack flip lifecycle', () => {
     expect(falling.player.samusFlipStartY).toBeUndefined();
   });
 
+  it('advances the Screw Attack palette clock only during an active, non-Star flip', () => {
+    const state = createTestState('samus');
+    state.player.onGround = false;
+    state.player.y = 200;
+    state.player.vy = -100;
+    state.player.samusFlipStartY = 240;
+    state.player.samusFlipActive = true;
+    state.player.upgrades = ['screwAttack'];
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 30, NOOP_CALLBACKS);
+    expect(state.player.samusScrewAttackFlashElapsed).toBeCloseTo(1 / 30);
+    state.player.starTimer = 1;
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 30, NOOP_CALLBACKS);
+    expect(state.player.samusScrewAttackFlashElapsed).toBeCloseTo(1 / 30);
+  });
+
   it.each([
     { name: 'Up input', input: { up: true } },
     { name: 'primary fire', input: { attack: true } },

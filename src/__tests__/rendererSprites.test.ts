@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { drawSpriteLayer, resolveEffectiveFrameLabel, resolveVisibleLayersForClip, SpriteClipDef } from '../engine/assets';
-import { getAnimatedSceneryFrame, getFlagpoleFlagFrame, getMegaManChargeKickGraphicFrame, getMegaManChargeKickGraphicPosition, getSophiaUpgradeIconFrames } from '../engine/renderer';
+import { getAnimatedSceneryFrame, getFlagpoleFlagFrame, getMegaManChargeKickGraphicFrame, getMegaManChargeKickGraphicPosition, getSamusScrewAttackPaletteColumn, getSophiaUpgradeIconFrames } from '../engine/renderer';
 
 
 describe('Mega Man Charge Kick attachment geometry', () => {
@@ -18,6 +18,16 @@ describe('Mega Man Charge Kick attachment geometry', () => {
     expect(getMegaManChargeKickGraphicFrame(0.08)).toBe(11);
     expect(getMegaManChargeKickGraphicFrame(0.16)).toBe(12);
     expect(getMegaManChargeKickGraphicFrame(0.24)).toBe(10);
+  });
+});
+
+describe('Samus Screw Attack palette flash', () => {
+  it('cycles the original four power-up palette columns at 30fps', () => {
+    expect(getSamusScrewAttackPaletteColumn(0)).toBe(2);
+    expect(getSamusScrewAttackPaletteColumn(1 / 30)).toBe(3);
+    expect(getSamusScrewAttackPaletteColumn(2 / 30)).toBe(4);
+    expect(getSamusScrewAttackPaletteColumn(3 / 30)).toBe(1);
+    expect(getSamusScrewAttackPaletteColumn(4 / 30)).toBe(2);
   });
 });
 

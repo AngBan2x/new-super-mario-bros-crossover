@@ -196,6 +196,7 @@ export function createHeroEntity(
     walkFrame: 0,
     samusFlipStartY: undefined,
     samusFlipActive: false,
+    samusScrewAttackFlashElapsed: 0,
     dead: false,
     deathTimer: 0,
     doubleShotLevel: 1,
