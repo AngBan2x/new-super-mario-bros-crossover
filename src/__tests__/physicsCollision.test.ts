@@ -629,7 +629,7 @@ describe('original pickup behavior', () => {
     state.player.x = 200;
     state.player.y = 200;
     state.player.onGround = false;
-    state.player.jumpSpinTimer = 0.3;
+    state.player.samusFlipActive = true;
     const goomba = makeEnemy('goomba', 200, 180);
     const bowser = makeEnemy('bowser', 200, 180);
     const bowserHp = bowser.hp;
@@ -640,6 +640,18 @@ describe('original pickup behavior', () => {
     expect(goomba.state).toBe('dead');
     expect(bowser.hp).toBe(bowserHp);
     expect(bowser.state).toBe('active');
+
+    const starState = createTestState('samus');
+    applyPickupToHero(starState, 'UPG_screwAttack');
+    starState.player.onGround = false;
+    starState.player.samusFlipActive = true;
+    starState.player.starTimer = 1;
+    const starTarget = makeEnemy('goomba', 200, 180);
+    const starTargetHp = starTarget.hp;
+    starState.enemies.push(starTarget);
+    handlePlayerCombat(starState, emptyInput(), emptyInput(), 1 / 60);
+    expect(starTarget.hp).toBe(starTargetHp);
+    expect(starTarget.state).toBe('active');
   });
 
   it('applies mutually exclusive Samus Ice/Wave Beam pickups and records canonical Survival IDs', () => {
@@ -654,6 +666,56 @@ describe('original pickup behavior', () => {
     expect(state.player.upgrades).toContain('waveBeam');
     expect(state.player.upgrades).not.toContain('iceBeam');
     expect(state.player.survivalObtainedUpgrades).toEqual(['UPG_iceBeam', 'UPG_waveBeam']);
+  });
+});
+
+describe('Samus Screw Attack flip lifecycle', () => {
+  it('activates after rising 60px and ends when descending through that threshold', () => {
+    const rising = createTestState('samus');
+    rising.player.onGround = false;
+    rising.player.y = 239;
+    rising.player.vy = -100;
+    rising.player.samusFlipStartY = 240;
+    updatePlayerPhysics(rising, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(rising.player.samusFlipActive).toBe(true);
+
+    const falling = createTestState('samus');
+    falling.player.onGround = false;
+    falling.player.y = 241;
+    falling.player.vy = 100;
+    falling.player.samusFlipStartY = 240;
+    falling.player.samusFlipActive = true;
+    updatePlayerPhysics(falling, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(falling.player.samusFlipActive).toBe(false);
+    expect(falling.player.samusFlipStartY).toBeUndefined();
+  });
+
+  it.each([
+    { name: 'Up input', input: { up: true } },
+    { name: 'primary fire', input: { attack: true } },
+  ])('ends the flip on $name', ({ input }) => {
+    const state = createTestState('samus');
+    state.player.onGround = false;
+    state.player.y = 200;
+    state.player.vy = -100;
+    state.player.samusFlipStartY = 240;
+    state.player.samusFlipActive = true;
+    updatePlayerPhysics(state, emptyInput(input), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(state.player.samusFlipActive).toBe(false);
+    expect(state.player.samusFlipStartY).toBeUndefined();
+  });
+
+  it('ends the flip when the shooting pose is active', () => {
+    const state = createTestState('samus');
+    state.player.onGround = false;
+    state.player.y = 200;
+    state.player.vy = -100;
+    state.player.samusFlipStartY = 240;
+    state.player.samusFlipActive = true;
+    state.player.shootAnimTimer = 0.1;
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(state.player.samusFlipActive).toBe(false);
+    expect(state.player.samusFlipStartY).toBeUndefined();
   });
 });
 

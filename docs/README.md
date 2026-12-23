@@ -214,3 +214,5 @@ At minimum:
 - [Samus Varia Suit palette and FireBar (2026-12-22)](samus-varia-suit-palette-firebar-2026-12-22.md) — wires Varia Suit pickup, original Power/Varia missile palette columns, and FireBar rotation/contact with Varia-specific immunity.
 
 - [Samus Screw Attack lifecycle audit (2026-12-22)](samus-screw-attack-lifecycle-audit-2026-12-22.md) — records the source flip threshold, activation/interruption lifecycle, one-hit damage contract, Bowser exclusion and remaining animation/palette parity.
+
+- [Samus Screw Attack flip runtime (2026-12-22)](samus-screw-attack-flip-runtime-2026-12-22.md) — replaces the generic jump timer with the source 60px flip lifecycle, interruptions, Star Power precedence and regression coverage; records missing original SFX/palette support.

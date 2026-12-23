@@ -1167,8 +1167,8 @@ export function handlePlayerCombat(
     p.chargeTimer = 0;
   }
 
-  // Samus Screw Attack active hitbox while spinning in air
-  if (p.type === 'samus' && p.upgrades.includes('screwAttack') && p.jumpSpinTimer > 0 && !p.onGround) {
+  // Samus Screw Attack is active only during the source flip lifecycle, not the entire jump.
+  if (p.type === 'samus' && p.upgrades.includes('screwAttack') && p.samusFlipActive && !p.starTimer && !p.onGround) {
     for (const en of state.enemies) {
       if (en.state === 'dead' || en.state === 'squished' || en.kind === 'bowser') continue;
       if (

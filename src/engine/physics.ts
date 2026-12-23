@@ -1248,6 +1248,10 @@ export function damagePlayer(state: GameState, sourceX?: number, forceKill = fal
   if (p.dead || p.goalState || p.pipeState) return;
   if (!forceKill && (p.invulnTimer > 0 || p.starTimer > 0 || state.activeCheats?.invincible)) return;
   p.sophiaJumpStartTimer = 0;
+  if (p.type === 'samus') {
+    p.samusFlipStartY = undefined;
+    p.samusFlipActive = false;
+  }
   if (p.type === 'megaman' || p.type === 'bass') endMegaManSlide(p);
   if (p.type === 'sophia') {
     // Sophia.takeDamageStart() calls landOnGround(): stop the fixed jump
@@ -1532,6 +1536,16 @@ export function updatePlayerPhysics(
   const p = state.player;
   const meta = CHAR_META[p.type];
   const wasGrounded = p.onGround || p.onPlatform;
+  if (p.type === 'samus' && p.samusFlipStartY !== undefined) {
+    const interrupted = p.onGround || p.onPlatform || p.morphBall || p.climbingVine || p.dead ||
+      Boolean(p.goalState || p.pipeState) || input.up || input.attack || p.shootAnimTimer > 0;
+    if (interrupted || (p.samusFlipActive && p.y > p.samusFlipStartY)) {
+      p.samusFlipStartY = undefined;
+      p.samusFlipActive = false;
+    } else if (!p.samusFlipActive && p.vy < 0 && p.y < p.samusFlipStartY) {
+      p.samusFlipActive = true;
+    }
+  }
   if ((p.ryuSpringFlipTimer ?? 0) > 0) {
     p.ryuSpringFlipTimer = Math.max(0, (p.ryuSpringFlipTimer ?? 0) - dt);
   }
@@ -1889,7 +1903,6 @@ export function updatePlayerPhysics(
     p.slideTimer = Math.max(0, p.slideTimer - dt);
   }
   if (p.dashTimer > 0) p.dashTimer = Math.max(0, p.dashTimer - dt);
-  if (p.jumpSpinTimer > 0) p.jumpSpinTimer = Math.max(0, p.jumpSpinTimer - dt);
 
   if ((p.wingTimer ?? 0) > 0) p.wingTimer = Math.max(0, (p.wingTimer ?? 0) - dt);
   p.inWater = state.areaType === 'water' || (p.wingTimer ?? 0) > 0 || Boolean(state.activeCheats?.waterMode);
@@ -2377,8 +2390,9 @@ export function updatePlayerPhysics(
           p.jumpTargetY = undefined;
           p.jumpMinY = undefined;
         }
-        if (p.type === 'samus' && moveDir !== 0 && !p.morphBall) {
-          p.jumpSpinTimer = 0.6;
+        if (p.type === 'samus') {
+          p.samusFlipStartY = moveDir !== 0 && !p.morphBall ? p.y - 60 : undefined;
+          p.samusFlipActive = false;
         }
         soundManager.playSound(p.type === 'link' ? 'linkJump' : p.powerTier > 0 ? 'bigJump' : 'jump');
       }

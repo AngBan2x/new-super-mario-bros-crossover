@@ -599,7 +599,10 @@ export interface HeroEntity {
   sophiaAvailableUpgrades?: string[];
   animTimer: number;
   walkFrame: number;
-  jumpSpinTimer: number;
+  /** Samus.flipStartPos: 60px above takeoff; undefined outside an eligible jump. */
+  samusFlipStartY?: number;
+  /** Samus's flip has crossed the rise threshold and remains active until its exit condition. */
+  samusFlipActive?: boolean;
   /** Bill's source `jumped` flag remains true for the full airborne jump, including descent. */
   billJumped?: boolean;
   /** Original Mario-family fixed apex target and variable-jump state. */

@@ -1044,7 +1044,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
     const upAim = p.aimY < 0;
     if (p.morphBall) {
       label = ['ballStart', 'ball-2', 'ball-3', 'ballEnd'][Math.floor(elapsed * 12) % 4];
-    } else if (p.jumpSpinTimer > 0 && !p.onGround) {
+    } else if (p.samusFlipActive && !p.onGround) {
       label = 'flipStart';
     } else if (p.crouching) {
       label = shooting ? 'crouchShoot' : 'crouch';
