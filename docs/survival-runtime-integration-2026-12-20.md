@@ -33,6 +33,6 @@ Accordingly, during a revival window the current UI exposes fallen characters on
 
 ## Verification
 
-- Survival state tests cover initial roster, one-life revival, normal living-only selection, death, roster exhaustion, Infinite Lives, revival-gate eligibility and the strengthening safety guard.
+- Survival state tests cover initial roster, one-life revival, normal living-only selection, death/reselection across multiple living characters, final-survivor roster exhaustion, Infinite Lives, revival-gate eligibility and the strengthening safety guard.
 - Playwright `e2e/survival.spec.ts` verifies the initial Survival selection, one-life deduction, living roster state and consumed initial gate through the saved-run payload.
 - Manual original-Flash comparison remains pending by user request. No release or deployment is authorized.

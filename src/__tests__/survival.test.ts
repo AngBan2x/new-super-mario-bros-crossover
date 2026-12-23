@@ -63,6 +63,29 @@ describe('Survival roster lifecycle', () => {
     expect(canContinueSurvival(afterDeath)).toBe(false);
   });
 
+  it('switches to another living character after death and ends only when the last survivor falls', () => {
+    const base = createSurvivalState(['mario', 'luigi', 'link']);
+    const state = {
+      ...base,
+      roster: { ...base.roster, mario: 'alive' as const, luigi: 'alive' as const },
+      revivalAvailable: false,
+    };
+
+    const afterMarioDies = markSurvivalCharacterDead(state, 'mario');
+    expect(afterMarioDies.roster.mario).toBe('fallen');
+    expect(afterMarioDies.roster.luigi).toBe('alive');
+    expect(canContinueSurvival(afterMarioDies)).toBe(true);
+    expect(getSurvivalSelectableCharacters(afterMarioDies, false)).toEqual(['luigi']);
+
+    const selection = consumeSurvivalSelection(afterMarioDies, 'luigi', 4, false);
+    expect(selection?.lives).toBe(4);
+    expect(selection?.state.roster.luigi).toBe('alive');
+
+    const afterLuigiDies = markSurvivalCharacterDead(selection!.state, 'luigi');
+    expect(canContinueSurvival(afterLuigiDies)).toBe(false);
+    expect(getSurvivalSelectableCharacters(afterLuigiDies, false)).toEqual([]);
+  });
+
   it('keeps the active character alive with Infinite Lives', () => {
     const base = createSurvivalState(['mario']);
     const alive = consumeSurvivalSelection(base, 'mario', 5, true)!.state;
