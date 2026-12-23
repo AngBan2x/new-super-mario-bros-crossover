@@ -2397,7 +2397,7 @@ function fullyPowerupPlayer(state: GameState): void {
     case 'samus':
       addUpgrade(p, 'morphBall');
       addUpgrade(p, 'bomb');
-      addSamusBeamUpgrade(p, 'waveBeam'); // Samus.classicWeapon defaults to Wave Beam.
+      addSamusBeamUpgrade(p, state.settingsSnapshot?.powerupMode === 'classic' && state.settingsSnapshot.samusWeapon === 'ice_beam' ? 'iceBeam' : 'waveBeam');
       addUpgrade(p, 'screwAttack');
       unlockWeapon(p, 'missile');
       p.subWeapon = 'missile';
@@ -2545,7 +2545,8 @@ export function applyPickupToHero(state: GameState, kind: string): void {
         unlockWeapon(p, 'spread_gun');
         unlockWeapon(p, 'laser_gun');
       } else if (p.type === 'samus') {
-        addSamusBeamUpgrade(p, 'waveBeam');
+        const beam = state.settingsSnapshot?.powerupMode === 'classic' && state.settingsSnapshot.samusWeapon === 'ice_beam' ? 'iceBeam' : 'waveBeam';
+        addSamusBeamUpgrade(p, beam);
         addUpgrade(p, 'screwAttack');
         p.subWeapon = 'missile';
         unlockWeapon(p, 'missile');

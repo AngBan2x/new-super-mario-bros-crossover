@@ -42,6 +42,27 @@ test('Mega Man and Bass Classic Mode weapon preferences cycle and persist across
   await expect(page.getByText('Screw Crusher', { exact: true })).toBeVisible();
 });
 
+test('Samus Classic Mode beam preference cycles and persists across reloads', async ({ page }) => {
+  page.setDefaultTimeout(15_000);
+  page.setDefaultNavigationTimeout(30_000);
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await openGameUi(page);
+  await page.getByRole('button', { name: 'Options' }).click();
+  await page.getByRole('button', { name: /General/ }).click();
+
+  await expect(page.getByText('Wave Beam', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Next Samus Classic Weapon' }).click();
+  await expect(page.getByText('Ice Beam', { exact: true })).toBeVisible();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('smbc_settings_v3') || '{}'));
+  expect(saved.samusWeapon).toBe('ice_beam');
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await openGameUi(page);
+  await page.getByRole('button', { name: 'Options' }).click();
+  await page.getByRole('button', { name: /General/ }).click();
+  await expect(page.getByText('Ice Beam', { exact: true })).toBeVisible();
+});
+
 test('Attack Strength cycles through the source options and persists across reloads', async ({ page }) => {
   page.setDefaultTimeout(15_000);
   page.setDefaultNavigationTimeout(30_000);

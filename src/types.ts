@@ -41,6 +41,8 @@ export type MegaManClassicWeaponId =
   | 'water_shield'
   | 'screw_crusher';
 
+export type SamusClassicWeaponId = 'ice_beam' | 'wave_beam';
+
 export type ScreenTheme = 'nes' | 'midnight' | 'forest' | 'gameboy';
 
 export type StatusPropertyTag =
@@ -976,6 +978,8 @@ export interface GameSettingsState {
   megaManWeapon: MegaManClassicWeaponId;
   /** Original GameSettings.bassWeapon preference; defaults to Water Shield. */
   bassWeapon: MegaManClassicWeaponId;
+  /** Original GameSettings.samusWeapon preference; defaults to Wave Beam. */
+  samusWeapon: SamusClassicWeaponId;
   /** Original GameSettings.sophiaWeapon preference for classic Fire Flower upgrades. */
   sophiaWeapon: 'triple_missile' | 'homing_missile';
   classicSpecialInput: boolean;

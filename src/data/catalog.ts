@@ -542,6 +542,7 @@ export const DEFAULT_SETTINGS: GameSettingsState = {
   classicUpgrades: true,
   megaManWeapon: 'metal_blade',
   bassWeapon: 'water_shield',
+  samusWeapon: 'wave_beam',
   sophiaWeapon: 'triple_missile',
   classicSpecialInput: false,
   tutorials: true,

@@ -58,6 +58,18 @@ describe('Boot flow, CharacterSelect 2x6 grid, and Options routing', () => {
     expect(DEFAULT_SETTINGS.bassWeapon).toBe('water_shield');
   });
 
+  it('defaults Samus Classic Mode weapon preference to Wave Beam', () => {
+    expect(DEFAULT_SETTINGS.samusWeapon).toBe('wave_beam');
+  });
+
+  it('uses the selected Samus Classic Mode beam when collecting a Fire Flower', () => {
+    const state = makeCheatedState({}, 'samus');
+    state.settingsSnapshot = { ...DEFAULT_SETTINGS, powerupMode: 'classic', samusWeapon: 'ice_beam' };
+    applyPickupToHero(state, 'fireFlower');
+    expect(state.player.upgrades).toContain('iceBeam');
+    expect(state.player.upgrades).not.toContain('waveBeam');
+  });
+
   it('defaults the source Attack Strength option to Normal', () => {
     expect(DEFAULT_SETTINGS.attackStrength).toBe('normal');
   });

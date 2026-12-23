@@ -43,6 +43,7 @@ import {
   GamepadMappings,
   GameSettingsState,
   MegaManClassicWeaponId,
+  SamusClassicWeaponId,
   PowerupModeOption,
   SubWeaponId,
 } from '../types';
@@ -1103,6 +1104,18 @@ export default function InGameMenus({
       water_shield: 'Water Shield',
       screw_crusher: 'Screw Crusher',
     };
+    const samusWeaponOptions: SamusClassicWeaponId[] = ['ice_beam', 'wave_beam'];
+    const samusWeaponLabels: Record<SamusClassicWeaponId, string> = {
+      ice_beam: 'Ice Beam',
+      wave_beam: 'Wave Beam',
+    };
+    const cycleSamusClassicWeapon = (direction: -1 | 1) => {
+      soundManager.playSound('cursor');
+      onUpdateSettings((prev) => ({
+        ...prev,
+        samusWeapon: samusWeaponOptions[stepCursor(samusWeaponOptions.indexOf(prev.samusWeapon), direction, samusWeaponOptions.length)],
+      }));
+    };
     const cycleClassicWeaponPreference = (key: 'megaManWeapon' | 'bassWeapon', direction: -1 | 1) => {
       soundManager.playSound('cursor');
       onUpdateSettings((prev) => ({
@@ -1170,6 +1183,12 @@ export default function InGameMenus({
                   sophiaWeapon: p.sophiaWeapon === 'homing_missile' ? 'triple_missile' : 'homing_missile',
                 }))
               }
+            />
+            <OptionRow
+              label="Samus Classic Weapon"
+              value={samusWeaponLabels[settings.samusWeapon]}
+              onPrev={() => cycleSamusClassicWeapon(-1)}
+              onNext={() => cycleSamusClassicWeapon(1)}
             />
             <OptionRow
               label="Mega Man Classic Weapon"
