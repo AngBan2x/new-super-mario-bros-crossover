@@ -1251,6 +1251,7 @@ export function damagePlayer(state: GameState, sourceX?: number, forceKill = fal
   if (p.type === 'samus') {
     p.samusFlipStartY = undefined;
     p.samusFlipActive = false;
+    p.samusScrewAttackFlashActive = false;
     p.samusScrewAttackFlashElapsed = 0;
   }
   if (p.type === 'megaman' || p.type === 'bass') endMegaManSlide(p);
@@ -1543,11 +1544,13 @@ export function updatePlayerPhysics(
     if (interrupted || (p.samusFlipActive && p.y > p.samusFlipStartY)) {
       p.samusFlipStartY = undefined;
       p.samusFlipActive = false;
+      p.samusScrewAttackFlashActive = false;
       p.samusScrewAttackFlashElapsed = 0;
     } else if (!p.samusFlipActive && p.vy < 0 && p.y < p.samusFlipStartY) {
       p.samusFlipActive = true;
+      p.samusScrewAttackFlashActive = p.upgrades.includes('screwAttack') && p.starTimer <= 0;
       p.samusScrewAttackFlashElapsed = 0;
-    } else if (p.samusFlipActive && p.upgrades.includes('screwAttack') && p.starTimer <= 0) {
+    } else if (p.samusScrewAttackFlashActive && p.starTimer <= 0) {
       p.samusScrewAttackFlashElapsed = (p.samusScrewAttackFlashElapsed ?? 0) + dt;
     }
   }
@@ -2398,6 +2401,7 @@ export function updatePlayerPhysics(
         if (p.type === 'samus') {
           p.samusFlipStartY = moveDir !== 0 && !p.morphBall ? p.y - 60 : undefined;
           p.samusFlipActive = false;
+          p.samusScrewAttackFlashActive = false;
           p.samusScrewAttackFlashElapsed = 0;
         }
         soundManager.playSound(p.type === 'link' ? 'linkJump' : p.powerTier > 0 ? 'bigJump' : 'jump');

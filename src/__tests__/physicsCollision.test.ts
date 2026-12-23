@@ -699,6 +699,7 @@ describe('Samus Screw Attack flip lifecycle', () => {
     state.player.vy = -100;
     state.player.samusFlipStartY = 240;
     state.player.samusFlipActive = true;
+    state.player.samusScrewAttackFlashActive = true;
     state.player.upgrades = ['screwAttack'];
 
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 30, NOOP_CALLBACKS);
@@ -706,6 +707,24 @@ describe('Samus Screw Attack flip lifecycle', () => {
     state.player.starTimer = 1;
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 30, NOOP_CALLBACKS);
     expect(state.player.samusScrewAttackFlashElapsed).toBeCloseTo(1 / 30);
+  });
+
+  it('does not start the Screw Attack flash when flipStart begins under Star Power', () => {
+    const state = createTestState('samus');
+    state.player.onGround = false;
+    state.player.y = 239;
+    state.player.vy = -100;
+    state.player.samusFlipStartY = 240;
+    state.player.upgrades = ['screwAttack'];
+    state.player.starTimer = 1;
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(state.player.samusFlipActive).toBe(true);
+    expect(state.player.samusScrewAttackFlashActive).toBe(false);
+    state.player.starTimer = 0;
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    expect(state.player.samusScrewAttackFlashActive).toBe(false);
+    expect(state.player.samusScrewAttackFlashElapsed).toBe(0);
   });
 
   it.each([

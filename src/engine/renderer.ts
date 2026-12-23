@@ -109,7 +109,7 @@ export function renderGame(
   if (p.starTimer > 0) {
     charVariantCol = 2 + (Math.floor(state.elapsedTime * 18) % 3);
   } else if (p.type === 'samus') {
-    if (p.samusFlipActive && p.upgrades.includes('screwAttack')) {
+    if (p.samusScrewAttackFlashActive) {
       charVariantCol = getSamusScrewAttackPaletteColumn(p.samusScrewAttackFlashElapsed ?? 0);
     } else {
       const variaSuit = p.upgrades.includes('variaSuit') || (settings.powerupMode === 'classic' && p.powerTier >= 2);
