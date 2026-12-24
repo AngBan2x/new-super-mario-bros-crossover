@@ -87,7 +87,10 @@ test('Survival death returns to living-character selection without spending a li
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByText(/Click screen or press any key to begin/i).click();
   await page.getByRole('button', { name: /Load Game \(1-1\)/ }).click();
-  await page.waitForTimeout(2_000);
+  const preLevel = page.getByText(/^WORLD\\s+\\S+$/);
+  await expect(preLevel).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(preLevel).toBeHidden();
 
   await page.keyboard.down('ArrowRight');
   try {

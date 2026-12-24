@@ -70,3 +70,8 @@ The original `StatManager.continueAfterDyingHandler()` calls `changeToFirstWorld
 ## Browser regression — Survival death handoff (2026-12-24)
 
 Added a Playwright journey that loads a source-shaped Survival save with two living characters, enters SMB 1-1, and uses ordinary gameplay input to trigger the active character's death. The expected handoff is ordinary character selection with the other living hero still selectable, no life decrement, and the fallen status persisted. This exercises the real canvas death callback rather than a test-only death hook. CI is the acceptance check for timing stability; the manual original-versus-port comparison remains outstanding.
+
+
+### E2E correction — enter the loaded level before driving gameplay (2026-12-24)
+
+The first browser run exposed a setup error in the new test: loading a save opens the pre-level screen, and the test sent movement input before confirming that screen. The runtime intentionally ignores gameplay movement until Enter/Jump/Start advances into the level. The test now asserts the pre-level screen, confirms it with Enter, waits for it to disappear, and only then drives the character toward the in-level death path. This corrects the test setup; it does not change production gameplay code.
