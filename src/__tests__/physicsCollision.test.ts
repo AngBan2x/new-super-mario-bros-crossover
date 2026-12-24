@@ -8277,3 +8277,44 @@ describe('Simon source upgrade pickups', () => {
     expect(state.player.survivalObtainedUpgrades).not.toContain('UPG_axe');
   });
 });
+
+
+describe('Simon source projectile launch physics', () => {
+  it.each([
+    { weapon: 'dagger', kind: 'dagger', vx: 500, vy: 0, gravityScale: 0 },
+    { weapon: 'axe', kind: 'simon_axe', vx: 250, vy: -560, gravityScale: 1.25 },
+    { weapon: 'cross', kind: 'simon_cross', vx: 200, vy: 0, gravityScale: 0 },
+    { weapon: 'holy_water', kind: 'holy_water', vx: 250, vy: -100, gravityScale: 1 },
+  ] as const)('uses source launch constants for $weapon', ({ weapon, kind, vx, vy, gravityScale }) => {
+    const state = createTestState('simon');
+    state.player.subWeapon = weapon;
+    state.player.simonHearts = 99;
+    handlePlayerCombat(state, emptyInput({ run: true }), emptyInput(), 1 / 60);
+    expect(state.projectiles).toHaveLength(1);
+    expect(state.projectiles[0]).toMatchObject({
+      kind, x: state.player.x + 22, y: state.player.y - 50,
+      vx, vy, gravityScale,
+    });
+  });
+
+  it('uses the crouching Simon throw origin', () => {
+    const state = createTestState('simon');
+    state.player.subWeapon = 'dagger';
+    state.player.crouching = true;
+    state.player.simonHearts = 99;
+    handlePlayerCombat(state, emptyInput({ run: true }), emptyInput(), 1 / 60);
+    expect(state.projectiles[0]).toMatchObject({ x: state.player.x + 22, y: state.player.y - 30 });
+  });
+
+  it('caps Simon Axe downward speed at the source 900 px/s limit', () => {
+    const state = createTestState('simon');
+    state.projectiles.push({
+      id: 'axe-cap', owner: 'player', kind: 'simon_axe', attackId: 'simon_axe',
+      x: 200, y: 200, vx: 250, vy: 890, width: 24, height: 24, damage: 3,
+      facing: 1, age: 0, maxAge: 1.8, bounces: 0, gravityScale: 1.25,
+      properties: ['pierce_always'], pierceStrength: 0,
+    });
+    updateProjectiles(state, 1 / 60);
+    expect(state.projectiles[0]?.vy).toBe(900);
+  });
+});

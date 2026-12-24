@@ -306,6 +306,8 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
   };
   const cx = p.x + dir * 14;
   const cy = p.y - p.height * 0.58;
+  const simonX = p.x + dir * 22;
+  const simonY = p.y - (p.crouching ? 30 : 50);
 
   if (p.type === 'simon') {
     const maxProjectiles = p.upgrades.includes('UPG_triple') ? 3 : p.upgrades.includes('UPG_double') ? 2 : 1;
@@ -666,9 +668,9 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
         owner: 'player',
         kind: 'dagger',
         attackId: 'simon_dagger',
-        x: cx,
-        y: cy,
-        vx: dir * 460,
+        x: simonX,
+        y: simonY,
+        vx: dir * 500,
         vy: 0,
         width: 24,
         height: 10,
@@ -691,10 +693,10 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
         owner: 'player',
         kind: 'simon_axe',
         attackId: 'simon_axe',
-        x: cx,
-        y: cy - 8,
-        vx: dir * 195,
-        vy: -470,
+        x: simonX,
+        y: simonY,
+        vx: dir * 250,
+        vy: -560,
         width: 24,
         height: 24,
         damage: 3,
@@ -702,7 +704,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
         age: 0,
         maxAge: 1.8,
         bounces: 0,
-        gravityScale: 0.95,
+        gravityScale: 1.25,
         properties: ['pierce_always'],
         pierceStrength: 0,
       });
@@ -716,9 +718,9 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
         owner: 'player',
         kind: 'simon_cross',
         attackId: 'simon_cross',
-        x: cx,
-        y: cy,
-        vx: dir * 320,
+        x: simonX,
+        y: simonY,
+        vx: dir * 200,
         vy: 0,
         width: 24,
         height: 24,
@@ -742,10 +744,10 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
         owner: 'player',
         kind: 'holy_water',
         attackId: 'simon_holy_water',
-        x: cx,
-        y: cy,
-        vx: dir * 185,
-        vy: -160,
+        x: simonX,
+        y: simonY,
+        vx: dir * 250,
+        vy: -100,
         width: 20,
         height: 20,
         damage: 2,
@@ -753,7 +755,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
         age: 0,
         maxAge: 1.8,
         bounces: 0,
-        gravityScale: 0.9,
+        gravityScale: 1,
         properties: ['fire'],
         pierceStrength: 6,
       });
@@ -1996,6 +1998,7 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       if (pr.gravityScale > 0) {
         pr.vy += 1200 * pr.gravityScale * dt;
       }
+      if (pr.kind === 'simon_axe') pr.vy = Math.min(900, pr.vy);
       pr.x += pr.vx * movementDt;
       pr.y += pr.vy * movementDt;
     }
