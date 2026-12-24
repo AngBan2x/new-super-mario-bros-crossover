@@ -88,4 +88,4 @@ The table above was stale relative to the current applyPickupToHero switch and t
 - Samus: Ice Beam, Wave Beam, Varia Suit and Screw Attack have explicit character-matched cases; Missile Expansion is also supported.
 - Mega Man/Bass, Ryu and Sophia remain limited to the direct entries in survivalUpgradeEffects.ts.
 
-The direct-effect allowlist omitted Samus's already-implemented UPG_screwAttack. It is now included, and regression tests assert that it is accepted and recorded only for Samus. This corrects eligibility metadata only; it does not enable revival strengthening or claim coverage for the remaining catalog entries.
+The direct-effect allowlist omitted Samus's already-implemented UPG_screwAttack. It is now included, and regression tests assert that it is accepted and recorded only for Samus. This corrects eligibility metadata only; it does not enable revival strengthening or claim coverage for the remaining catalog entries. The targeted regression is in survivalUpgradeEffects.test.ts and verifies both the Samus allowlist entry and canonical obtained-state recording.
