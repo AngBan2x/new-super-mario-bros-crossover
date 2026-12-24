@@ -15,10 +15,10 @@ A pickup is marked **direct** only when `applyPickupToHero` has an explicit case
 |---|---|---|---|
 | Mario | Fire Flower | Bundle | Generic Fire Flower branch equips fire flower. |
 | Luigi | Fire Flower | Bundle | Generic Fire Flower branch equips fire flower. |
-| Link | Magic Boomerang | Bundle | Fire Flower unlocks magic boomerang; no independent upgrade case. |
+| Link | Magic Boomerang | Direct | UPG_magicBoomerang has an explicit Link pickup case; Fire Flower also grants the weapon. |
 | Link | Bow | Direct + bundle | `UPG_bow` unlocks bow; Fire Flower also unlocks it. |
 | Link | Red Ring | Missing | No corresponding effect in the current pickup switch. |
-| Link | Magic Sword | Bundle | Fire Flower adds magic sword; no independent case. |
+| Link | Magic Sword | Direct | UPG_magicSword has an explicit Link pickup case; Fire Flower also grants the weapon. |
 | Link | Bomb Bag | Direct | `UPG_bombBag` raises bomb capacity. |
 | Link | Quiver | Direct | `UPG_quiver` raises arrow capacity. |
 | Mega Man / Bass | Super Arm | Direct | `UPG_superArm` adds upgrade and unlocks Super Arm. |
@@ -30,10 +30,10 @@ A pickup is marked **direct** only when `applyPickupToHero` has an explicit case
 | Mega Man / Bass | Magma Bazooka | Missing | No individual case or verified bundle. |
 | Mega Man / Bass | Water Shield | Bundle | Fire Flower unlocks Water Shield; no individual case. |
 | Mega Man / Bass | Screw Crusher | Bundle | Fire Flower unlocks Screw Crusher; no individual case. |
-| Samus | Ice Beam | Bundle | Fire Flower adds Ice Beam. |
-| Samus | Wave Beam | Bundle | Fire Flower adds Wave Beam. |
-| Samus | Varia Suit | Missing | No corresponding pickup effect in current switch. |
-| Samus | Screw Attack | Bundle | Fire Flower adds Screw Attack. |
+| Samus | Ice Beam | Direct + bundle | UPG_iceBeam applies the beam preference-aware effect; Fire Flower also grants a beam. |
+| Samus | Wave Beam | Direct + bundle | UPG_waveBeam applies the beam preference-aware effect; Fire Flower also grants a beam. |
+| Samus | Varia Suit | Direct | UPG_variaSuit records the Varia Suit upgrade for Samus. |
+| Samus | Screw Attack | Direct + bundle | UPG_screwAttack records the upgrade; Fire Flower also grants Screw Attack. |
 | Samus | Missile Capacity | Direct | `UPG_missileExpansion` raises missile capacity. |
 | Simon | Whip Level 3 | Bundle | Mushroom and Fire Flower add whip level 3. |
 | Simon | Dagger | Missing | Fire Flower unlocks Cross, Axe, Holy Water and Stopwatch, but not Dagger. |
@@ -78,3 +78,14 @@ A pickup is marked **direct** only when `applyPickupToHero` has an explicit case
 - TypeScript lint (`bun run lint`): passed.
 - Playwright Survival E2E: passed (1/1). Two initial attempts timed out while navigating to the app before the Vite page had loaded; after starting Vite separately and confirming an HTTP 200 response, the same E2E test passed. The temporary dev server was stopped afterward.
 - `git diff --check`: run before commit.
+
+
+## Runtime effect reconciliation — 2026-12-24
+
+The table above was stale relative to the current applyPickupToHero switch and the direct-effect allowlist. Rechecking the actual dispatcher confirms these individual effects:
+
+- Link: Magic Boomerang and Magic Sword have explicit character-matched pickup cases (in addition to Bow, Bomb Bag and Quiver).
+- Samus: Ice Beam, Wave Beam, Varia Suit and Screw Attack have explicit character-matched cases; Missile Expansion is also supported.
+- Mega Man/Bass, Ryu and Sophia remain limited to the direct entries in survivalUpgradeEffects.ts.
+
+The direct-effect allowlist omitted Samus's already-implemented UPG_screwAttack. It is now included, and regression tests assert that it is accepted and recorded only for Samus. This corrects eligibility metadata only; it does not enable revival strengthening or claim coverage for the remaining catalog entries.
