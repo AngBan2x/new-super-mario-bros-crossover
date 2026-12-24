@@ -15,7 +15,7 @@ La configuración `playwright.config.ts` levanta Vite en `127.0.0.1:3000` y reut
 - `e2e/survival.spec.ts`: inicio de Survival, selección inicial de héroe, persistencia del roster y coste de una vida; también verifica que Infinite Lives conserva las vidas durante la selección de reanimación.
 - `e2e/settings.spec.ts`: preferencias de armas Classic y Attack Strength, incluidos sus valores persistidos tras recargar.
 
-Estas pruebas validan flujos de interfaz y persistencia concretos; no sustituyen la comparación de juego completa contra Flash. La suite unitaria cubre muerte/reselección y agotamiento del roster de Survival, pero el recorrido real de muerte y cambio de personaje todavía no está automatizado en navegador.
+Cuando E2E falla, CI publica `playwright-test-results` (trazas, capturas y contexto de Playwright) durante siete días. Estas pruebas validan flujos de interfaz y persistencia concretos; no sustituyen la comparación de juego completa contra Flash. La suite unitaria cubre muerte/reselección y agotamiento del roster de Survival. El navegador también intenta verificar el relevo tras una muerte real; mientras ese recorrido no sea estable, sus trazas y capturas se conservan como artefacto de CI para diagnosticar el punto exacto de fallo.
 
 ## Próxima cobertura
 
