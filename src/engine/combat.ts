@@ -307,6 +307,11 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
   const cx = p.x + dir * 14;
   const cy = p.y - p.height * 0.58;
 
+  if (p.type === 'simon') {
+    const maxProjectiles = p.upgrades.includes('UPG_triple') ? 3 : p.upgrades.includes('UPG_double') ? 2 : 1;
+    if (state.projectiles.filter(projectile => projectile.owner === 'player').length >= maxProjectiles) return;
+  }
+
   // Check if hero uses ammo for secondary weapon
   const spendAmmo = (cost: number, megaManWeapon?: SubWeaponId) => {
     if (state.activeCheats?.infiniteAmmo) return true;
@@ -2600,6 +2605,19 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
     }
+    case 'UPG_dagger':
+    case 'UPG_holyWater':
+    case 'UPG_stopWatch':
+    case 'UPG_cross':
+    case 'UPG_axe':
+    case 'UPG_whipLevel3':
+    case 'UPG_double':
+    case 'UPG_triple': {
+      if (p.type === 'simon') applySimonUpgradePickup(p, kind);
+      soundManager.playSound('powerup');
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+      break;
+    }
     case 'UPG_variaSuit': {
       if (p.type === 'samus') addUpgrade(p, 'variaSuit');
       soundManager.playSound('powerup');
@@ -2848,6 +2866,31 @@ function addSamusBeamUpgrade(p: GameState['player'], beam: 'iceBeam' | 'waveBeam
 
 function unlockWeapon(p: GameState['player'], w: SubWeaponId): void {
   if (!p.unlockedWeapons.includes(w)) p.unlockedWeapons.push(w);
+}
+
+const SIMON_WEAPON_PICKUPS: Readonly<Record<string, SubWeaponId>> = {
+  UPG_dagger: 'dagger', UPG_holyWater: 'holy_water', UPG_stopWatch: 'stopwatch',
+  UPG_cross: 'cross', UPG_axe: 'axe',
+};
+const SIMON_WEAPON_PRIORITY = [
+  ['UPG_axe', 'axe'], ['UPG_cross', 'cross'], ['UPG_dagger', 'dagger'],
+  ['UPG_holyWater', 'holy_water'], ['UPG_stopWatch', 'stopwatch'],
+] as const;
+function applySimonUpgradePickup(p: GameState['player'], pickup: string): void {
+  if (pickup === 'UPG_whipLevel3') {
+    addUpgrade(p, pickup);
+    addUpgrade(p, 'whipLevel3');
+  } else if (pickup === 'UPG_double') {
+    if (!p.upgrades.includes('UPG_triple')) addUpgrade(p, pickup);
+  } else if (pickup === 'UPG_triple') {
+    p.upgrades = p.upgrades.filter(upgrade => upgrade !== 'UPG_double');
+    addUpgrade(p, pickup);
+  } else {
+    addUpgrade(p, pickup);
+    const weapon = SIMON_WEAPON_PICKUPS[pickup];
+    if (weapon) unlockWeapon(p, weapon);
+  }
+  p.subWeapon = SIMON_WEAPON_PRIORITY.find(([upgrade]) => p.upgrades.includes(upgrade))?.[1] ?? 'none';
 }
 
 /** Sophia.updSubWeapon(): preserve the selected missile when both are unlocked. */

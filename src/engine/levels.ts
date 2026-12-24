@@ -46,9 +46,8 @@ export function nextUid(prefix = 'ent'): string {
 }
 
 export function getHeroDefaultSubWeapon(charId: CharacterId): SubWeaponId {
-  // Link's original starting subweapon is the boomerang. Other heroes begin
-  // with their native primary attack and acquire subweapons through pickups.
-  return charId === 'link' ? 'boomerang' : 'none';
+  // Link starts with the boomerang; Simon starts with the dagger in the source catalog.
+  return charId === 'link' ? 'boomerang' : charId === 'simon' ? 'dagger' : 'none';
 }
 
 export function createHeroEntity(
@@ -185,7 +184,7 @@ export function createHeroEntity(
     sophiaHomingMissileAmmo: charId === 'sophia' ? 3 : 0,
     subWeapon,
     unlockedWeapons: prev?.unlockedWeapons ?? (charId === 'megaman' ? ['rush_coil'] : [subWeapon]),
-    upgrades: prev?.upgrades ?? [],
+    upgrades: prev?.upgrades ?? (charId === 'simon' ? ['UPG_dagger'] : []),
     survivalObtainedUpgrades: prev?.type === charId ? [...(prev.survivalObtainedUpgrades ?? [])] : [],
     sophiaAvailableUpgrades: charId === 'sophia'
       ? prev?.type === charId && prev.sophiaAvailableUpgrades

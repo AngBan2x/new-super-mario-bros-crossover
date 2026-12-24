@@ -35,13 +35,13 @@ A pickup is marked **direct** only when `applyPickupToHero` has an explicit case
 | Samus | Varia Suit | Direct | UPG_variaSuit records the Varia Suit upgrade for Samus. |
 | Samus | Screw Attack | Direct + bundle | UPG_screwAttack records the upgrade; Fire Flower also grants Screw Attack. |
 | Samus | Missile Capacity | Direct | `UPG_missileExpansion` raises missile capacity. |
-| Simon | Whip Level 3 | Bundle | Mushroom and Fire Flower add whip level 3. |
-| Simon | Dagger | Missing | Fire Flower unlocks Cross, Axe, Holy Water and Stopwatch, but not Dagger. |
-| Simon | Holy Water | Bundle | Fire Flower unlocks Holy Water. |
-| Simon | Stopwatch | Bundle | Fire Flower unlocks Stopwatch. |
-| Simon | Cross | Bundle | Fire Flower unlocks Cross. |
-| Simon | Axe | Bundle | Fire Flower unlocks Axe. |
-| Simon | Double | Missing | No corresponding effect in current switch. |
+| Simon | Whip Level 3 | Direct + bundle | `UPG_whipLevel3` applies the whip-level flag; Mushroom/Fire Flower bundles also grant it. |
+| Simon | Dagger | Direct + starting upgrade | `UPG_dagger` unlocks Dagger; Simon also starts with it per `START_WITH_UPGRADES`. |
+| Simon | Holy Water | Direct + bundle | `UPG_holyWater` unlocks holy_water; Fire Flower also grants it. |
+| Simon | Stopwatch | Direct + bundle | `UPG_stopWatch` unlocks stopwatch; Fire Flower also grants it. |
+| Simon | Cross | Direct + bundle | `UPG_cross` unlocks cross; Fire Flower also grants it. |
+| Simon | Axe | Direct + bundle | `UPG_axe` unlocks axe; Fire Flower also grants it. |
+| Simon | Double | Direct | `UPG_double` enables two concurrent subweapon projectiles. |
 | Bill | Laser | Bundle | Fire Flower unlocks Laser Gun. |
 | Bill | Flare | Missing | No corresponding effect in current switch. |
 | Bill | Machine | Bundle | Mushroom equips Machine Gun. |
@@ -88,4 +88,14 @@ The table above was stale relative to the current applyPickupToHero switch and t
 - Samus: Ice Beam, Wave Beam, Varia Suit and Screw Attack have explicit character-matched cases; Missile Expansion is also supported.
 - Mega Man/Bass, Ryu and Sophia remain limited to the direct entries in survivalUpgradeEffects.ts.
 
-The direct-effect allowlist omitted Samus's already-implemented UPG_screwAttack. It is now included, and regression tests assert that it is accepted and recorded only for Samus. This corrects eligibility metadata only; it does not enable revival strengthening or claim coverage for the remaining catalog entries. The targeted regression is in survivalUpgradeEffects.test.ts and verifies both the Samus allowlist entry and canonical obtained-state recording.
+The direct-effect allowlist omitted Samus's already-implemented UPG_screwAttack. It is now included, and regression tests assert that it is accepted and recorded only for Samus. Simon's five weapon pickups, Whip Level 3, Double and Triple now have character-matched dispatcher effects; the source Dagger starting upgrade and Axe > Cross > Dagger > Holy Water > Stopwatch selection priority are preserved. Double/Triple now limit concurrent player projectiles to two/three, and Triple replaces Double. These effects are covered by pickup and combat regressions; revival strengthening remains gated.
+
+
+## Simon direct pickup integration — 2026-12-24
+
+- Implemented all five canonical Simon weapon pickup IDs (`UPG_dagger`, `UPG_holyWater`, `UPG_stopWatch`, `UPG_cross`, `UPG_axe`) as individual upgrades, unlocking their corresponding runtime subweapons.
+- Restored the source `START_WITH_UPGRADES` Dagger default in hero initialization.
+- Implemented Whip Level 3 and Double/Triple pickups. Triple replaces Double; concurrent player projectile limits are one, two or three according to the active upgrade.
+- Preserved `Simon.setCurSubWeapon()` selection priority: Axe, Cross, Dagger, Holy Water, Stopwatch.
+- Added canonical Survival obtained-ID recording only after the matching Simon effect dispatcher runs. The allowlist is not an enablement switch for the unfinished two-pick UI.
+- Regression coverage: initial Dagger, each individual weapon pickup, selection priority, whip/double/triple effects, projectile caps and cross-character rejection.

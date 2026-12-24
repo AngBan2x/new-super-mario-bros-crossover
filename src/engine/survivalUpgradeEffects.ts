@@ -12,6 +12,7 @@ const DIRECT_SURVIVAL_UPGRADE_EFFECTS: Readonly<Partial<Record<CharacterId, read
   megaman: ['UPG_superArm', 'UPG_chargeKick'],
   bass: ['UPG_superArm', 'UPG_chargeKick'],
   samus: ['UPG_iceBeam', 'UPG_waveBeam', 'UPG_variaSuit', 'UPG_screwAttack', 'UPG_missileExpansion'],
+  simon: ['UPG_whipLevel3', 'UPG_dagger', 'UPG_holyWater', 'UPG_stopWatch', 'UPG_cross', 'UPG_axe', 'UPG_double', 'UPG_triple'],
   ryu: ['UPG_scroll'],
   sophia: ['UPG_hover', 'UPG_crusher', 'UPG_wallClimb', 'UPG_ceilingClimb'],
 };

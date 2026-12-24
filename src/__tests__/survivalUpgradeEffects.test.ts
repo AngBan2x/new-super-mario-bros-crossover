@@ -21,6 +21,9 @@ describe('direct Survival upgrade effect allowlist', () => {
     expect(getDirectSurvivalUpgradeEffects('samus')).toEqual([
       'UPG_iceBeam', 'UPG_waveBeam', 'UPG_variaSuit', 'UPG_screwAttack', 'UPG_missileExpansion',
     ]);
+    expect(getDirectSurvivalUpgradeEffects('simon')).toEqual([
+      'UPG_whipLevel3', 'UPG_dagger', 'UPG_holyWater', 'UPG_stopWatch', 'UPG_cross', 'UPG_axe', 'UPG_double', 'UPG_triple',
+    ]);
     expect(getDirectSurvivalUpgradeEffects('ryu')).toEqual(['UPG_scroll']);
     expect(getDirectSurvivalUpgradeEffects('sophia')).toEqual([
       'UPG_hover', 'UPG_crusher', 'UPG_wallClimb', 'UPG_ceilingClimb',
@@ -32,7 +35,9 @@ describe('direct Survival upgrade effect allowlist', () => {
     expect(hasDirectSurvivalUpgradeEffect('megaman', 'UPG_metalBlade')).toBe(false);
     expect(hasDirectSurvivalUpgradeEffect('samus', 'UPG_variaSuit')).toBe(true);
     expect(hasDirectSurvivalUpgradeEffect('samus', 'UPG_screwAttack')).toBe(true);
-    expect(hasDirectSurvivalUpgradeEffect('simon', 'UPG_dagger')).toBe(false);
+    expect(hasDirectSurvivalUpgradeEffect('simon', 'UPG_dagger')).toBe(true);
+    expect(hasDirectSurvivalUpgradeEffect('simon', 'UPG_whipLevel3')).toBe(true);
+    expect(hasDirectSurvivalUpgradeEffect('simon', 'UPG_triple')).toBe(true);
     expect(hasDirectSurvivalUpgradeEffect('bill', 'UPG_flare')).toBe(false);
     expect(hasDirectSurvivalUpgradeEffect('ryu', 'UPG_swordExtension')).toBe(false);
   });
@@ -58,6 +63,8 @@ describe('direct Survival upgrade effect allowlist', () => {
     expect(recordDirectSurvivalUpgradePickup('samus', 'UPG_waveBeam', [])).toEqual(['UPG_waveBeam']);
     expect(recordDirectSurvivalUpgradePickup('samus', 'UPG_variaSuit', [])).toEqual(['UPG_variaSuit']);
     expect(recordDirectSurvivalUpgradePickup('samus', 'UPG_screwAttack', [])).toEqual(['UPG_screwAttack']);
+    expect(recordDirectSurvivalUpgradePickup('simon', 'UPG_axe', [])).toEqual(['UPG_axe']);
+    expect(recordDirectSurvivalUpgradePickup('simon', 'UPG_double', [])).toEqual(['UPG_double']);
     expect(recordDirectSurvivalUpgradePickup('samus', 'UPG_bow', [])).toEqual([]);
   });
 

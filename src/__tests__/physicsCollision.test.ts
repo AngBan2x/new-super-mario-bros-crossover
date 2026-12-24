@@ -8210,3 +8210,68 @@ describe('FireEnemy source zero-health special policy', () => {
     expect(fireEnemy.state).toBe('dead');
   });
 });
+
+
+describe('Simon source upgrade pickups', () => {
+  it('starts with the source-defined Dagger subweapon', () => {
+    const player = createHeroEntity('simon', 0, 0, 0);
+    expect(player.subWeapon).toBe('dagger');
+    expect(player.unlockedWeapons).toContain('dagger');
+    expect(player.upgrades).toContain('UPG_dagger');
+  });
+
+  it.each([
+    ['UPG_dagger', 'dagger'], ['UPG_holyWater', 'holy_water'], ['UPG_stopWatch', 'stopwatch'],
+    ['UPG_cross', 'cross'], ['UPG_axe', 'axe'],
+  ] as const)('applies %s as an independently obtainable weapon', (pickup, weapon) => {
+    const state = createTestState('simon');
+    state.player.upgrades = [];
+    state.player.unlockedWeapons = [];
+    state.player.subWeapon = 'none';
+    applyPickupToHero(state, pickup);
+    expect(state.player.upgrades).toContain(pickup);
+    expect(state.player.unlockedWeapons).toContain(weapon);
+    expect(state.player.subWeapon).toBe(weapon);
+    expect(state.player.survivalObtainedUpgrades).toContain(pickup);
+  });
+
+  it('keeps Simon source weapon priority when multiple subweapons are owned', () => {
+    const state = createTestState('simon');
+    applyPickupToHero(state, 'UPG_axe');
+    applyPickupToHero(state, 'UPG_cross');
+    expect(state.player.subWeapon).toBe('axe');
+  });
+
+  it('applies Whip Level 3 and replaces Double with Triple', () => {
+    const state = createTestState('simon');
+    applyPickupToHero(state, 'UPG_whipLevel3');
+    expect(state.player.upgrades).toContain('whipLevel3');
+    expect(state.player.survivalObtainedUpgrades).toContain('UPG_whipLevel3');
+    applyPickupToHero(state, 'UPG_double');
+    expect(state.player.upgrades).toContain('UPG_double');
+    applyPickupToHero(state, 'UPG_triple');
+    expect(state.player.upgrades).toContain('UPG_triple');
+    expect(state.player.upgrades).not.toContain('UPG_double');
+    expect(state.player.survivalObtainedUpgrades).toEqual(['UPG_whipLevel3', 'UPG_double', 'UPG_triple']);
+  });
+
+  it.each([
+    { pickup: 'UPG_double', expected: 2 }, { pickup: 'UPG_triple', expected: 3 },
+  ])('limits active Simon projectiles to $expected with $pickup', ({ pickup, expected }) => {
+    const state = createTestState('simon');
+    applyPickupToHero(state, pickup);
+    state.player.simonHearts = 99;
+    for (let shot = 0; shot < 3; shot++) {
+      state.player.attackCooldown = 0;
+      handlePlayerCombat(state, emptyInput({ run: true }), emptyInput(), 1 / 60);
+    }
+    expect(state.projectiles.filter(projectile => projectile.owner === 'player')).toHaveLength(expected);
+  });
+
+  it('does not apply Simon pickups to another character', () => {
+    const state = createTestState('mario');
+    applyPickupToHero(state, 'UPG_axe');
+    expect(state.player.unlockedWeapons).not.toContain('axe');
+    expect(state.player.survivalObtainedUpgrades).not.toContain('UPG_axe');
+  });
+});
