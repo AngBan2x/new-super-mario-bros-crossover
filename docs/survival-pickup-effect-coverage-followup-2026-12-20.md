@@ -99,3 +99,5 @@ The direct-effect allowlist omitted Samus's already-implemented UPG_screwAttack.
 - Preserved `Simon.setCurSubWeapon()` selection priority: Axe, Cross, Dagger, Holy Water, Stopwatch.
 - Added canonical Survival obtained-ID recording only after the matching Simon effect dispatcher runs. The allowlist is not an enablement switch for the unfinished two-pick UI.
 - Regression coverage: initial Dagger, each individual weapon pickup, selection priority, whip/double/triple effects, projectile caps and cross-character rejection.
+
+- Implementation commit: `1f87c12ff5df124aa782eadf90fba160baf2feb8` (`feat: wire Simon direct Survival pickup effects`). CI verification is pending; no green result is claimed for this change yet.
