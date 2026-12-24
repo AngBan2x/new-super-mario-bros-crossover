@@ -38,3 +38,5 @@ Run lint, unit tests, production build, and Playwright E2E before committing. Th
 ## Simon projectile launch constants — 2026-12-24
 
 `SimonProjectile.as` defines a shared launch origin of 22 px horizontally and 50 px above Simon while standing / 30 px while crouching. The TypeScript dispatcher now uses that origin and the source launch values: Dagger 500 px/s; Axe 250 px/s with -560 px/s initial vertical speed and 1500 px/s² gravity (900 px/s downward cap); Cross 200 px/s; Holy Water 250 px/s with -100 px/s initial vertical speed and 1200 px/s² gravity. The existing TypeScript Cross turn/return lifecycle still differs from the source distance-triggered acceleration and remains an explicit follow-up; this change does not claim complete projectile parity.
+
+- Projectile launch implementation commit: `dd281cc8b9a28f2941ac519a9dc26a9821e86266` (`fix: align Simon projectile launch physics with source`). CI verification pending.
