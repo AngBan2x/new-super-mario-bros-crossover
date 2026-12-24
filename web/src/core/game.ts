@@ -364,6 +364,7 @@ export class Game {
       const inDoor = exit ? m.x + m.hitW / 2 >= exit.x : false;
       if (inDoor || this.stageTime > WALK_TIMEOUT) {
         // Character.touchLevelExit (flag pole levels): hidden and stopped dead (vx = vy = 0, stopUpdate), no sliding.
+        if (this.hammer) this.hammer.removed = true; // nothing of Mario's stays by the door
         m.visible = false; m.vx = 0; m.vy = 0; this.stage = 'timeScore'; this.stageTime = 0; this.scoreTimer = 0; }
     } else if (this.stage === 'axe') {
       this.axeTime += dt;

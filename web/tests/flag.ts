@@ -1,3 +1,4 @@
+import { HammerWeapon } from '../src/core/hammer.ts';
 import { readFileSync } from 'node:fs';
 import { parseLevel } from '../src/core/levelParser.ts';
 import { Game } from '../src/core/game.ts';
@@ -58,6 +59,15 @@ function runUntil(g: Game, cond: () => boolean, maxSecs: number, inp = idle): nu
   runUntil(g, () => g.stage === 'timeScore', 5);
   const x0 = g.mario.x; for (let i = 0; i < 30; i++) g.step(SIM_DT, idle);
   ok(g.mario.vx === 0 && g.mario.x === x0 && !g.mario.visible, 'Mario stops dead at the exit');
+}
+// The hammer goes away when Mario does, instead of staying by the door
+{
+  const g = new Game(area, { time: lv.time }); const ex = g.world.byKind('levelExit')[0]!;
+  g.mario.reset(ex.x - 160, ex.y + TILE); g.stage = 'walk';
+  g.hammer = new HammerWeapon(g.mario); g.world.add(g.hammer);
+  g.step(SIM_DT, idle); ok(g.hammer !== null, 'the hammer is kept while Mario walks to the castle');
+  runUntil(g, () => g.stage === 'timeScore', 5); g.step(SIM_DT, idle);
+  ok(g.hammer === null && !g.world.actors.some((a) => a instanceof HammerWeapon), 'and disappears when he enters it');
 }
 // Castle flag position: first visit (exit row) vs area entered again (Level.rebuildLevel, from the stage bottom)
 {

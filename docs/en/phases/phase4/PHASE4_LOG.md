@@ -181,3 +181,8 @@ Sources: `Barrel.as`, `Crab.as`, `Fly.as`, `FireEnemy.as`, `Icicle.as`, `SpikeTo
 - **Icicle:** hangs until Mario is within 3 tiles (or its brick is bumped), then falls through everything; ignores enemies and shells.
 - **Where:** in SMB and Lost Levels only on hard difficulty; in Special also on easy and normal.
 - `barrelSpawner` exists in the original code but no level uses it: not ported.
+
+## L31. Observations after 4K (2026-12-24)
+- **Hammer at the end of a level:** it stayed visible by the door. It now disappears when Mario enters the castle. In the AS3, `touchLevelExit` hides Mario and does not destroy the `HammerWeapon`, so this is a deliberate change in the port.
+- **Flies falling when killed:** they fall with their jump gravity (560). Same as the original (`Enemy.die` does not restore gravity): unchanged.
+- **`?debug&col=N`:** could leave Mario inside the ground, on an enemy or over a pit. `core/debugStart.ts` picks the lowest floor with two free cells in the nearest usable column (no enemies or fire bars within 6 columns). Tests `tests/debug_start.ts`.

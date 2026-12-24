@@ -35,7 +35,7 @@ Sin `atlas.json` el juego no arranca. Las tablas de tema (`web/src/data/themeTab
 | D | cicla la dificultad (facil/normal/dificil) y recarga el nivel; se guarda entre sesiones. Afecta al tiempo (+100 en facil), a los objetos `HideOnDifficulties` y a si el punto medio cuenta en niveles con `LOCKED_CP` |
 | V | dibuja el marco del sprite de Mario (magenta) y el borde izquierdo de la camara (cian); util para reportar la barra vertical |
 | `?debug&pack=LostLevels` o `?debug&pack=Special` | carga otra coleccion de niveles (solo depuracion; el selector real es la Fase 9). Combinable con `level=` y `col=` |
-| `?debug&col=N` (columna inicial) y `?debug&level=2-1` (nivel) | coloca a Mario en la columna N (p. ej. `col=192` junto a la bandera) |
+| `?debug&col=N` (columna inicial) y `?debug&level=2-1` (nivel) | coloca a Mario en el suelo en la columna N, o en la mas cercana sin pozos, paredes ni enemigos (p. ej. `col=192` junto a la bandera) |
 
 El HUD de depuracion muestra x de Mario, camara, numero de muertes y la causa de la ultima (tambien en la consola como `[smbc] muerte #N`). En consola, `window.__smbc` expone `{x, y, vx, world, sim, cam, power, phase, atlas, state, game}`.
 

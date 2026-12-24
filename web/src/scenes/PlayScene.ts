@@ -23,6 +23,7 @@ import { themeShift } from '../graphics/themes.ts';
 import { PaletteSheet, frameDelay } from '../core/paletteSheet.ts';
 import { decodePng, type RawImage } from '../core/png.ts';
 import { recolorSheet, recolorEnemySheet, recolorMario, recolorMarioFlash, marioFlashRows, MARIO_PAL_COL, MARIO_STAR_ITEM, MARIO_FLASH_ITEM } from '../graphics/recolor.ts';
+import { debugStart } from '../core/debugStart.ts';
 import { skinFiles } from '../graphics/skinSheets.ts';
 import { gameOfSkin, themeFor, themeGroupsOfSkin, NUM_SKINS, type ThemeGroup } from '../core/themes.ts';
 
@@ -124,7 +125,7 @@ export class PlayScene extends Phaser.Scene {
     this.start = { ...this.play.start };
     // Depuracion: ?debug&col=190 coloca a Mario (y la camara) en esa columna para probar zonas lejanas del nivel.
     const col = this.debug ? Number(new URLSearchParams(location.search).get('col')) : 0;
-    if (col > 0) this.start.x = col * TILE + TILE / 2;
+    if (col > 0) this.start = debugStart(this.play.world, col) ?? { ...this.start, x: col * TILE + TILE / 2 };
     this.play.start = { ...this.start };
     this.mario.reset(this.start.x, this.start.y);
     if (this.carry) { this.mario.power = this.carry.power; this.mario.fire = this.carry.fire; }
