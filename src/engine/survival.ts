@@ -109,3 +109,9 @@ export function consumeSurvivalSelection(
     strengthen: false,
   };
 }
+
+/** Mirrors StatManager.changeToFirstWorldLevel() for Survival continues. */
+export function getSurvivalContinueLevelId(levelId: string): string {
+  const match = /^(\d+)-\d+$/.exec(levelId);
+  return match ? `${match[1]}-1` : levelId;
+}

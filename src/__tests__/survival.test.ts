@@ -7,6 +7,7 @@ import {
   markSurvivalCharacterDead,
   openSurvivalRevivalGate,
   isSurvivalRevivalGateLevel,
+  getSurvivalContinueLevelId,
   restoreLegacySurvivalState,
 } from '../engine/survival';
 
@@ -156,5 +157,18 @@ describe('Survival legacy save migration', () => {
     expect(state.roster.mario).toBe('fallen');
     expect(state.revivalAvailable).toBe(false);
     expect(getSurvivalSelectableCharacters(state, false)).toEqual(['luigi']);
+  });
+});
+
+describe('Survival continue level', () => {
+  it('restarts at level 1 of the current world, matching changeToFirstWorldLevel', () => {
+    expect(getSurvivalContinueLevelId('1-4')).toBe('1-1');
+    expect(getSurvivalContinueLevelId('8-3')).toBe('8-1');
+    expect(getSurvivalContinueLevelId('12-2')).toBe('12-1');
+  });
+
+  it('preserves non-standard level identifiers', () => {
+    expect(getSurvivalContinueLevelId('custom-level')).toBe('custom-level');
+    expect(getSurvivalContinueLevelId('1-2-area-b')).toBe('1-2-area-b');
   });
 });

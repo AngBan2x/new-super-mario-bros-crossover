@@ -39,7 +39,7 @@ import {
   HeroEntity,
   ParsedLevel,
 } from './types';
-import { createSurvivalState, consumeSurvivalSelection, markSurvivalCharacterDead, canContinueSurvival, openSurvivalRevivalGate, isSurvivalRevivalGateLevel, restoreLegacySurvivalState } from './engine/survival';
+import { createSurvivalState, consumeSurvivalSelection, markSurvivalCharacterDead, canContinueSurvival, openSurvivalRevivalGate, isSurvivalRevivalGateLevel, restoreLegacySurvivalState, getSurvivalContinueLevelId } from './engine/survival';
 import type { SurvivalState } from './engine/survival';
 import { soundManager } from './utils/audio';
 import { getConnectedGamepads } from './utils/gamepad';
@@ -637,7 +637,7 @@ export default function App() {
                 setRoute('pre_level');
               }}
               onContinueNextLevel={handleContinueNext}
-              onContinueAfterGameOver={() => launchNewRun(selectedChar, selectedLevelId, { score: 0, coins: 0, lives: 5 })}
+              onContinueAfterGameOver={() => launchNewRun(selectedChar, settings.gameMode === 'survival' ? getSurvivalContinueLevelId(selectedLevelId) : selectedLevelId, { score: 0, coins: 0, lives: 5 })}
               onQuitToTitle={() => {
                 if (!playtestLevel) {
                   persistSaveSnapshot(selectedLevelId, selectedChar, hud.score, hud.coins, hud.lives);

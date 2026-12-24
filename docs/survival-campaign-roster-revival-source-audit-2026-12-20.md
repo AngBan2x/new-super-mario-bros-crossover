@@ -60,3 +60,8 @@ A direct re-read of the checked-in AS3 source confirms two lifecycle details:
 The current unit suite covers the roster transitions and the Infinite Lives state helper. The browser suite covers initial revival selection and its life cost (including Infinite Lives), but does **not** yet drive a real in-level death through the browser and verify the resulting selection/respawn route. That remains an explicit E2E gap; the unit tests are not evidence that the full death animation and route transition match Flash.
 
 No gameplay code changed in this follow-up. The source-level behavior above was verified against `src/com/smbc/managers/StatManager.as` (`playerDie`, `loseLife`, `continueAfterDyingHandler`, `resetAllStats`) and `src/com/smbc/managers/EventManager.as` (`checkGameOver`, `continueAfterDying`).
+
+
+## Follow-up parity fix — Survival continue level (2026-12-24)
+
+The original `StatManager.continueAfterDyingHandler()` calls `changeToFirstWorldLevel()`, which changes the current level to level 1 of the same world. The web port previously restarted the exact level where Game Over occurred. The continue action now applies the source rule only in Survival mode; other game modes retain their existing continue destination. Canonical world-level identifiers are converted to `world-1`; custom/noncanonical identifiers are preserved. Regression tests cover ordinary worlds, the final world, multi-digit world numbers, and custom identifiers.
