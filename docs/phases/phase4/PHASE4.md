@@ -42,7 +42,7 @@ Orden acordado el 2026-12-09 (cada una deja el juego jugable, con pruebas y entr
 - [ ] **4H. Enredaderas** (3F.3): `Vine`, estado `ST_VINE` de Mario con sus sprites y cambio de area. **Hecho y confirmado 2026-12-22 (L21).**
 - [x] **4I. (hecho 2026-12-22, L22; pendiente de prueba) Paletas de enemigos por tema/skin** (si no se resuelve antes con cada enemigo) y limpieza de enemigos cercanos al reaparecer en el punto medio (`HW_ENEMY_REMOVAL_DIST`). **Reabierta 2026-12-23: faltaba la hoja de enemigos propia de cada skin. Hecho (L28), pendiente de prueba.**
 - [ ] **4J. Nado** (`core/water.ts`): areas de agua y ala. Brazada, gravedad bajo el agua, superficie, succion de los pozos, sin pisoton, burbujas y olas. **Hecho 2026-12-23 (L27), pendiente de prueba.** Sonido de brazada: fase de sonidos. Velo de agua por encima de los personajes (L29), pendiente de prueba.
-- [ ] **4K. Enemigos que faltan**: `enemyBarrel` y `barrelSpawner`, `enemyCrab`, `enemyFly`, `enemyFireEnemy`, `enemyIcicle`, `enemySpikeTop`. (`enemySpiney` colocado en el nivel queda en 9B.)
+- [x] **4K. Enemigos que faltan** (hecho 2026-12-24, L30; pendiente de prueba): `enemyBarrel`, `enemyCrab`, `enemyFly`, `enemyFireEnemy`, `enemyIcicle`, `enemySpikeTop` (`core/specialEnemies.ts`). `barrelSpawner` no aparece en ningun nivel y no se porto; `enemySpiney` colocado en el nivel queda en 9B.
 
 ## 4. Preguntas abiertas / supuestos
 - Mientras Mario muere, los enemigos se congelan (como en SMB); no verificado en el AS3.

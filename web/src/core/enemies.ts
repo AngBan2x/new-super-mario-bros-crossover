@@ -113,6 +113,8 @@ export abstract class Enemy extends ActorBase {
   /** A kicked shell (KoopaGreen.kickShell adds HT_CHARACTER to its types) reaches even the enemies that ignore other enemies. */
   get kickedShell(): boolean { return false; }
   shellSmash(_world: World, _o: Enemy): void { /* only a kicked shell */ }
+  /** Out of reach even for a kicked shell (Icicle). */
+  get shellProof(): boolean { return false; }
   /** Drawn upside down (scaleY = -1) without being dead (upside-down Piranha). */
   get upsideDown(): boolean { return false; }
   /** Drawn behind the ground tiles (Piranha: it hides inside its pipe). */
@@ -358,6 +360,6 @@ export function stepContacts(world: World, m: MarioBody, last: Box, st: StompSta
   // Piranhas, Bloopers, Cheeps, Bullet Bills, Lakitu, Hammer Bros and Bowser only pair with a kicked shell.
   for (const s of live) {
     if (!s.kickedShell) continue;
-    for (const e of enemies) if (!e.collidesEnemies && s.live && e.live && e.active && !e.untouchable && overlaps(s.box, e.box)) s.shellSmash(world, e);
+    for (const e of enemies) if (!e.collidesEnemies && !e.shellProof && s.live && e.live && e.active && !e.untouchable && overlaps(s.box, e.box)) s.shellSmash(world, e);
   }
 }

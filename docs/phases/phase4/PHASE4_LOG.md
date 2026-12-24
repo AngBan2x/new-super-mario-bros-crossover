@@ -170,3 +170,14 @@ Fuentes: `Character.as`, `MarioBase.as`, `PitVacuum.as`, `Level.setUpPitVacs`, `
 - **Sintoma:** en el original Mario y los enemigos se ven tenidos de azul bajo el agua (SMB SNES, SMB2 SNES); en el puerto no.
 - **Causa:** las capas `fg` (`LevelForeground`) se dibujaban a profundidad 5, debajo de enemigos (6) y Mario (10).
 - **Solucion:** `FG_DEPTH = 13` (`graphics/backgrounds.ts`): sobre enemigos, Mario y efectos, debajo del HUD.
+
+## L30. 4K: enemigos que faltaban (2026-12-24)
+Fuentes: `Barrel.as`, `Crab.as`, `Fly.as`, `FireEnemy.as`, `Icicle.as`, `SpikeTop.as`, `HealthValue`, `ScoreValue`, `BarrelSpawner.as`.
+- **Barrel:** camina como un Goomba (4 fotogramas); sin pisoton, inmune al fuego; un golpe de bloque desde abajo lo hace rebotar.
+- **SpikeTop:** camina hacia Mario al aterrizar; sin pisoton, inmune al fuego, rebota con el bloque.
+- **Crab:** la primera bola de fuego o un golpe de bloque lo enfada (1.66 veces mas rapido, hacia Mario); la segunda bola lo mata.
+- **Fly:** espera 150 ms en el suelo y salta hacia Mario (vy -240, gravedad 560); sin pisoton.
+- **FireEnemy:** cada 250 ms elige izquierda, derecha o quieto; ninguna bola de fuego lo mata (la estrella si).
+- **Icicle:** cuelga hasta que Mario esta a 3 tiles (o se golpea el ladrillo del que cuelga) y cae a traves de todo; no interactua con enemigos ni caparazones.
+- **Donde:** en SMB y Lost Levels solo aparecen en dificultad dificil; en Special tambien en facil y normal.
+- `barrelSpawner` esta en el codigo original pero ningun nivel lo usa: no se porto.
