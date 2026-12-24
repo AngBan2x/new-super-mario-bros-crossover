@@ -36,3 +36,10 @@ Accordingly, during a revival window the current UI exposes fallen characters on
 - Survival state tests cover initial roster, one-life revival, normal living-only selection, death/reselection across multiple living characters, final-survivor roster exhaustion, Infinite Lives, revival-gate eligibility and the strengthening safety guard.
 - Playwright `e2e/survival.spec.ts` verifies the initial Survival selection, one-life deduction, living roster state and consumed initial gate through the saved-run payload.
 - Manual original-Flash comparison remains pending by user request. No release or deployment is authorized.
+
+
+## Browser acceptance follow-up — final roster exhaustion
+
+Playwright now also loads a Survival save with exactly one living character, runs that character into the same deterministic level-death path, and verifies the Game Over screen after the final roster member falls. The saved run must remain in Survival, preserve its five lives, and record every roster member as fallen. This complements the existing living-character handoff test: one validates continuation when a survivor exists; the other validates exhaustion when none exists.
+
+The check is automated browser-flow coverage, not a substitute for original-Flash manual acceptance.
