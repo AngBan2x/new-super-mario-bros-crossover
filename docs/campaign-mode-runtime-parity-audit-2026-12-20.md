@@ -2,7 +2,7 @@
 
 ## Finding
 
-The web menu exposes four campaign modes (`standard`, `single_char`, `random_char`, `survival`). Standard's normal stage-clear transition and in-session per-character carry are implemented. Random Character now reselects on both normal next-level transitions and ordinary death/reload. Survival's fallen-character roster remains the major open campaign lifecycle gap.
+The web menu exposes four campaign modes (`standard`, `single_char`, `random_char`, `survival`). Standard's normal stage-clear transition and per-character progression carry are implemented. Random Character reselects on normal next-level transitions and ordinary death/reload. Survival now implements the fallen-character roster, no-life-loss death transition, living-character handoff, revival gates, one-life revival selection, save/load persistence, and roster-exhaustion Game Over. The remaining major Survival gap is the source-equivalent two-upgrade strengthening flow for living characters.
 
 ## Original ActionScript contract
 
@@ -23,15 +23,15 @@ The web menu exposes four campaign modes (`standard`, `single_char`, `random_cha
 - Random Character already calls `pickRandomCharacter(selectedChar)` on normal next-level transitions.
 - Per-character snapshots are serialized into the optional `SavedRunData.characterStates` field at stage-clear and Random Character death save points, and restored when loading a run. Legacy saves without the field remain compatible. A fresh run starts with an empty snapshot map.
 - Single Character continues with the selected character on normal stage transitions.
-- Survival still has no fallen-character roster or revival flow. The original initializes every character as fallen, lets the initial revival selection spend one life to revive a character, marks a character fallen on death without consuming a life, and ends the run only when all roster entries are fallen. At designated gates, revival mode can also spend a life to strengthen a living character with two random upgrades. See [Survival roster/revival source audit](./survival-campaign-roster-revival-source-audit-2026-12-20.md).
+- Survival's fallen roster and core revival lifecycle are now integrated: the initial roster is fallen, the first selection costs one life, death marks only the active character fallen without consuming a life, a living character can be selected after another falls, designated world/warp gates reopen revival, and the run ends when every enabled roster entry is fallen. State is persisted with the saved run, including zero lives. Living-character strengthening remains deliberately disabled until two source-equivalent random pickup effects can be applied. See [Survival roster/revival source audit](./survival-campaign-roster-revival-source-audit-2026-12-20.md) and [Survival runtime integration](./survival-runtime-integration-2026-12-20.md).
 
 ## Required implementation boundary
 
-Survival remains a campaign-lifecycle feature, not a safe one-line conditional. Correct implementation needs campaign-scoped per-character state (fallen state, upgrades/resources and selected-character persistence), roster-aware character selection, and Survival game-over evaluation across the eligible roster. The current per-character carry map is a useful in-session progression foundation but does not yet model fallen status or saved-run serialization.
+Survival's core roster lifecycle is implemented. The remaining strengthening feature still requires source-equivalent per-character available/viewed upgrade progression, tier and replacement rules, verified pickup-effect mappings, two real pickup applications, and persistence of the progression state. Do not expose living-character strengthening until that chain is complete.
 
 ## Priority and verification
 
 - Standard's normal stage-clear character selection and Random Character's ordinary death/next-level reselection are implemented.
-- Dedicated E2E journeys for Standard stage-clear/character-switch and Random Character death/reselection remain pending, as does manual Flash comparison.
-- Treat Survival campaign-mode runtime parity as a Phase 2/3 blocker before claiming full-game acceptance.
+- Survival's initial revival, one-life cost, living-character handoff, final-roster Game Over, and Infinite Lives behavior have browser coverage. World-boundary revival and dedicated Standard/Random Character browser journeys remain pending.
+- Source-equivalent two-upgrade strengthening remains a Survival parity gap. Original-Flash manual comparison remains pending; do not claim full-game acceptance.
 - Full Flash comparison remains pending. No release or deployment is authorized.
