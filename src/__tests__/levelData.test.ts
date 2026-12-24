@@ -17,7 +17,7 @@ import { SceneryItem, TileData } from '../types';
 describe('levelData XML parser & auto-tiler', () => {
   it('loads campaign XML from tracked source assets instead of generated public files', async () => {
     const xml = '<LEVELDATA><LEVEL ID="1-1"><AREA ID="a"><MAP>playerStart,groundNormal]</MAP></AREA></LEVEL></LEVELDATA>';
-    const fetchMock = vi.fn().mockResolvedValue(new Response(xml, { status: 200 }));
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(xml, { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
     try {
       for (const [campaignId, filename] of [
