@@ -31,3 +31,5 @@ Run lint, unit tests, production build, and Playwright E2E before committing. Th
 ## Stopwatch duration parity — 2026-12-24
 
 `Simon.as` defines `STOP_WATCH_DURATION = 3000` milliseconds and constructs the one-shot timer with that duration. The TypeScript simulation measures `stopwatchTimer` in seconds, so `fireSubWeapon()` now sets it to `3` seconds rather than `5.5`. The Simon ammo/combat regression asserts the source-equivalent duration.
+
+- Implementation commit: `4de7fc85b4996450aed0b0589df1b4f5bc36d5d7` (`fix: match Simon Stopwatch duration to source`). CI verification pending.
