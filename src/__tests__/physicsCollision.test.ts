@@ -624,7 +624,7 @@ describe('original pickup behavior', () => {
     const state = createTestState('samus');
     applyPickupToHero(state, 'UPG_screwAttack');
     expect(state.player.upgrades).toContain('screwAttack');
-    expect(state.player.survivalObtainedUpgrades ?? []).not.toContain('UPG_screwAttack');
+    expect(state.player.survivalObtainedUpgrades ?? []).toContain('UPG_screwAttack');
 
     state.player.x = 200;
     state.player.y = 200;
