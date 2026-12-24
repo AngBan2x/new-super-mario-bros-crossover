@@ -101,3 +101,7 @@ The direct-effect allowlist omitted Samus's already-implemented UPG_screwAttack.
 - Regression coverage: initial Dagger, each individual weapon pickup, selection priority, whip/double/triple effects, projectile caps and cross-character rejection.
 
 - Implementation commit: `1f87c12ff5df124aa782eadf90fba160baf2feb8` (`feat: wire Simon direct Survival pickup effects`). CI verification is pending; no green result is claimed for this change yet.
+
+## Verification follow-up — 2026-12-24
+
+The first CI pass for the Simon integration ran 39 test files: 981 passed and 2 failed. Both failures were stale test assumptions exposed by restoring Simon's source Dagger default and one-projectile cap: the generic default-loadout assertion still expected Simon to have no subweapon, and the shared-ammo test attempted to fire Stopwatch while its prior Cross projectile was still active. Updated those assertions to match the source behavior. A fresh CI run is required before treating the implementation as verified.
