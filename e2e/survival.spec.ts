@@ -60,3 +60,48 @@ test('Survival revival preserves lives when Infinite Lives is enabled', async ({
   expect(savedRun?.survivalState?.roster?.mario).toBe('alive');
   expect(savedRun?.survivalState?.revivalAvailable).toBe(false);
 });
+
+
+test('Survival death returns to living-character selection without spending a life', async ({ page }) => {
+  test.setTimeout(60_000);
+  page.setDefaultTimeout(45_000);
+  await page.addInitScript(() => {
+    const characters = ['mario', 'luigi', 'link', 'megaman', 'bass', 'samus', 'simon', 'bill', 'ryu', 'sophia'];
+    const roster = Object.fromEntries(characters.map((id) => [id, id === 'mario' || id === 'luigi' ? 'alive' : 'fallen']));
+    localStorage.setItem('smbc_saved_run_v3', JSON.stringify({
+      campaignId: 'smb',
+      levelId: '1-1',
+      character: 'mario',
+      score: 0,
+      coins: 0,
+      lives: 5,
+      difficulty: 'normal',
+      gameMode: 'survival',
+      powerupMode: 'modern',
+      mapSkin: 0,
+      survivalState: { roster, enabledCharacters: characters, revivalAvailable: false },
+      savedAt: new Date().toISOString(),
+    }));
+  });
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByText(/Click screen or press any key to begin/i).click();
+  await page.getByRole('button', { name: /Load Game \(1-1\)/ }).click();
+  await page.waitForTimeout(2_000);
+
+  await page.keyboard.down('ArrowRight');
+  try {
+    await expect(page.getByRole('button', { name: 'Luigi' })).toBeVisible({ timeout: 30_000 });
+  } finally {
+    await page.keyboard.up('ArrowRight');
+  }
+
+  const savedRun = await page.evaluate(() => {
+    const raw = localStorage.getItem('smbc_saved_run_v3');
+    return raw ? JSON.parse(raw) : null;
+  });
+  expect(savedRun?.gameMode).toBe('survival');
+  expect(savedRun?.lives).toBe(5);
+  expect(savedRun?.survivalState?.roster?.mario).toBe('fallen');
+  expect(savedRun?.survivalState?.roster?.luigi).toBe('alive');
+});

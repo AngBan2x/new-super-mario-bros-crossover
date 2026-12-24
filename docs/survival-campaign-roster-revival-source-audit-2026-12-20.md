@@ -65,3 +65,8 @@ No gameplay code changed in this follow-up. The source-level behavior above was 
 ## Follow-up parity fix — Survival continue level (2026-12-24)
 
 The original `StatManager.continueAfterDyingHandler()` calls `changeToFirstWorldLevel()`, which changes the current level to level 1 of the same world. The web port previously restarted the exact level where Game Over occurred. The continue action now applies the source rule only in Survival mode; other game modes retain their existing continue destination. Canonical world-level identifiers are converted to `world-1`; custom/noncanonical identifiers are preserved. Regression tests cover ordinary worlds, the final world, multi-digit world numbers, and custom identifiers.
+
+
+## Browser regression — Survival death handoff (2026-12-24)
+
+Added a Playwright journey that loads a source-shaped Survival save with two living characters, enters SMB 1-1, and uses ordinary gameplay input to trigger the active character's death. The expected handoff is ordinary character selection with the other living hero still selectable, no life decrement, and the fallen status persisted. This exercises the real canvas death callback rather than a test-only death hook. CI is the acceptance check for timing stability; the manual original-versus-port comparison remains outstanding.
