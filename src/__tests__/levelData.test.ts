@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '../data/catalog';
 import { buildGameStateFromParsedLevel, classifyBushScenery } from '../engine/levels';
 import {
   createBlankCustomLevelXml,
   getStoredCellColumn,
+  loadCampaignLevels,
   parseLevelDataXml,
   resolveGroundAutoTile,
   sanitizeSmbcXml,
@@ -14,6 +15,25 @@ import {
 import { SceneryItem, TileData } from '../types';
 
 describe('levelData XML parser & auto-tiler', () => {
+  it('loads campaign XML from tracked source assets instead of generated public files', async () => {
+    const xml = '<LEVELDATA><LEVEL ID="1-1"><AREA ID="a"><MAP>playerStart,groundNormal]</MAP></AREA></LEVEL></LEVELDATA>';
+    const fetchMock = vi.fn().mockResolvedValue(new Response(xml, { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      for (const [campaignId, filename] of [
+        ['smb', 'levelDataSmb.xml'],
+        ['lostLevels', 'levelDataLostLevels.xml'],
+        ['special', 'levelDataSpecial.xml'],
+      ] as const) {
+        const levels = await loadCampaignLevels(campaignId);
+        expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining(filename));
+        expect(levels.get('1-1')?.areas[0].width).toBe(2);
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('sanitizes bare && modifiers while keeping valid XML entities intact', () => {
     const raw =
       '<MAP>brick&&ContainedItem=Mushroom&amp;&amp;HideOnDifficulties=Hard</MAP>';

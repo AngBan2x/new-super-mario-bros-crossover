@@ -17,6 +17,8 @@ La configuración `playwright.config.ts` levanta Vite en `127.0.0.1:3000` y reut
 
 Cuando E2E falla, CI publica `playwright-test-results` (trazas, capturas y contexto de Playwright) durante siete días. Estas pruebas validan flujos de interfaz y persistencia concretos; no sustituyen la comparación de juego completa contra Flash. La suite unitaria cubre muerte/reselección y agotamiento del roster de Survival. El navegador también intenta verificar el relevo tras una muerte real; mientras ese recorrido no sea estable, sus trazas y capturas se conservan como artefacto de CI para diagnosticar el punto exacto de fallo.
 
+La carga de campañas usa los XML versionados en assets/documents/ mediante URLs de assets de Vite. El E2E de muerte espera la respuesta correcta de levelDataSmb.xml; ver [auditoría de carga XML](./campaign-xml-runtime-loading-2026-12-24.md).
+
 ## Próxima cobertura
 
 Añadir journeys para muerte y cambio a otro superviviente, reanimación en una puerta permitida y agotamiento del roster. Cada escenario debe establecer estado y resultado observable, evitando depender de temporizadores arbitrarios.

@@ -3,6 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import smbCampaignUrl from '../../assets/documents/levelDataSmb.xml?url';
+import lostLevelsCampaignUrl from '../../assets/documents/levelDataLostLevels.xml?url';
+import specialCampaignUrl from '../../assets/documents/levelDataSpecial.xml?url';
 import {
   AreaType,
   CampaignId,
@@ -187,9 +190,9 @@ export async function loadCampaignLevels(campaignId: CampaignId): Promise<Map<st
   if (existing) return existing;
 
   const urlMap: Record<Exclude<CampaignId, 'custom'>, string> = {
-    smb: '/assets/extracted/campaigns/levelDataSmb.xml',
-    lostLevels: '/assets/extracted/campaigns/levelDataLostLevels.xml',
-    special: '/assets/extracted/campaigns/levelDataSpecial.xml',
+    smb: smbCampaignUrl,
+    lostLevels: lostLevelsCampaignUrl,
+    special: specialCampaignUrl,
   };
 
   const res = await fetch(urlMap[campaignId]);

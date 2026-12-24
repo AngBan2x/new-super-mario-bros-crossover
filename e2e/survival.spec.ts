@@ -84,7 +84,9 @@ test('Survival death returns to living-character selection without spending a li
     }));
   });
 
+  const campaignResponse = page.waitForResponse(response => response.url().includes('levelDataSmb') && response.ok());
   await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await campaignResponse;
   await page.getByText(/Click screen or press any key to begin/i).click();
   await page.getByRole('button', { name: /Load Game \(1-1\)/ }).click();
   const preLevel = page.getByText(/^WORLD\s+\S+$/);

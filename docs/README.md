@@ -48,6 +48,8 @@ This folder tracks the design, ActionScript 3 parity audits, bug root causes, an
 
 36. **[Survival Modern Damage Response — 2026-12-22](./survival-modern-damage-response-2026-12-22.md)** — Source-backed KeepUpgrades, LoseSomeUpgrades and LoseAllUpgrades progression transitions, including Mega Man/Bass's special one-third loss hook and current runtime integration limits.
 
+37. **[Campaign XML Runtime Loading — 2026-12-24](./campaign-xml-runtime-loading-2026-12-24.md)** — Diagnoses the missing generated-public XML response in CI and loads the tracked campaign XML files through Vite asset URLs.
+
 ## Mandatory engineering rules
 
 The complete and authoritative rules for this branch are in **[development-rules.md](./development-rules.md)**. They take precedence over informal workflow suggestions in older notes.
