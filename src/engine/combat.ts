@@ -761,7 +761,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
     }
     case 'stopwatch': {
       if (!spendAmmo(5)) return;
-      state.stopwatchTimer = 5.5;
+      state.stopwatchTimer = 3;
       soundManager.playSound('stopwatch');
       spawnStarBurst(state, p.x, p.y - p.height / 2, '#60A5FA');
       break;

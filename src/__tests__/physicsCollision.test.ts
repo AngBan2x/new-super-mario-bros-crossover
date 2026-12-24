@@ -1402,7 +1402,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     simon.player.subWeapon = 'stopwatch';
     handlePlayerCombat(simon, emptyInput({ run: true }), emptyInput(), 1 / 60);
     expect(simon.player.simonHearts).toBe(8);
-    expect(simon.stopwatchTimer).toBe(5.5);
+    expect(simon.stopwatchTimer).toBe(3);
 
     const ryu = createTestState('ryu');
     ryu.player.subWeapon = 'shuriken';
