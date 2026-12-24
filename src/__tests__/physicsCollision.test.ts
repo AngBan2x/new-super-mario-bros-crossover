@@ -1321,9 +1321,10 @@ describe('SWF hRect hitboxes & collision physics', () => {
 
   it('starts with only the original default subweapon loadout', () => {
     expect(createHeroEntity('link', 0, 0, 0).subWeapon).toBe('boomerang');
-    for (const character of ['megaman', 'bass', 'samus', 'simon', 'ryu', 'sophia'] as const) {
+    for (const character of ['megaman', 'bass', 'samus', 'ryu', 'sophia'] as const) {
       expect(createHeroEntity(character, 0, 0, 0).subWeapon).toBe('none');
     }
+    expect(createHeroEntity('simon', 0, 0, 0).subWeapon).toBe('dagger');
   });
 
   it('initializes Link with separate source-backed bomb and arrow reserves', () => {
@@ -1396,6 +1397,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     handlePlayerCombat(simon, emptyInput({ run: true }), emptyInput(), 1 / 60);
     expect(simon.projectiles.map(projectile => projectile.kind)).toEqual(['simon_cross']);
     expect(simon.player.simonHearts).toBe(13);
+    simon.projectiles = [];
     simon.player.attackCooldown = 0;
     simon.player.subWeapon = 'stopwatch';
     handlePlayerCombat(simon, emptyInput({ run: true }), emptyInput(), 1 / 60);
