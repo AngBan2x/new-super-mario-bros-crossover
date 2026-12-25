@@ -16,7 +16,7 @@ The TypeScript catalog now records the statically declared portions:
 | Sophia | Hyper | Hyper, Hover | Crusher, Wall Climb, Ceiling Climb | Fire Flower loss removes those three, not its runtime weapon |
 | Ryu | none | Sword Extension | Scroll | Fire Flower loss removes no bonus |
 | Mario / Luigi | none | none | none declared | No character-specific bonus loss bundle |
-| Bill | none | runtime weapon | runtime weapon | Both runtime weapons are lost with their respective power-ups (base-class default) |
+| Bill | none | configured first weapon (normally unreachable) | configured second weapon | `Bill.canGetMushroom = false`; Classic damage is fatal before the ordinary loss path can run |
 
 ## Runtime-dependent values
 
@@ -40,11 +40,11 @@ Commits `2a11713305e0cd5d7a2fdcf38bcf533be2818cad` and `180942f4a4cc191e1f80dd3e
 | Sophia | Hyper; Classic also Hover | Crusher, Wall Climb, Ceiling Climb + configured missile |
 | Mario / Luigi | no character-specific bonus | no character-specific bonus |
 
-The source defaults used where this port does not yet expose a preference are Link Bomb and Bill Machine Gun / Spread. The original settings are `GameSettings.linkWeapon`, `billFirstWeapon`, and `billSecondWeapon`; their preference controls are not yet represented in `GameSettingsState`. Mega Man/Bass, Samus and Sophia use their existing port settings. Bill's Mushroom path is normally unavailable in the original (`canGetMushroom = false`); the port keeps its pre-existing machine-gun fallback if a generic Mushroom is injected, while the Classic bundle records the canonical Machine pickup.
+The Link and Bill preferences are now represented in `GameSettingsState` and the General Options menu. Defaults match `GameSettings.resetClassicSettings()`: Link Bomb, Bill Machine Gun first, and Bill Spread second. Bill's Mushroom path is normally unavailable (`Bill.as` sets `canGetMushroom = false`); the first-weapon preference remains available and is honored if a generic Mushroom is injected, but ordinary Bill gameplay uses the second preference on Fire Flower.
 
 The implementation also gates Mega Man's charge shot on the Charge Shot upgrade, raises Bass Buster concurrency from three to four after Mushroom, and keeps Samus's Ice/Wave Beam source IDs mutually exclusive. Simon's Whip Level 2/3 updates the runtime tier; Double/Triple use the source replacement rule.
 
-The source-specific Classic damage-loss lists remain a separate runtime integration task. The existing progression model documents those lists, but this change does not claim full damage-response parity.
+Classic damage loss is now integrated in `physics.ts`: `Previous State` removes the Fire Flower bundle when one is active, otherwise the Mushroom bundle; `Lose Everything` removes both; `Instant Death` bypasses the loss path. The source default after `resetClassicSettings()` is `Lose Everything` (the static field initializer is overwritten during default initialization). See [Classic weapon preferences and damage-loss runtime](classic-weapon-preferences-and-damage-loss-2026-12-25.md) for per-character loss details.
 
 ## Verification boundary
 
