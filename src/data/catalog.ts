@@ -541,7 +541,7 @@ export const DEFAULT_SETTINGS: GameSettingsState = {
   sfxVolume: 0.75,
   bgmVolume: 0.45,
   classicUpgrades: true,
-  classicDamageResponse: 'lose_current',
+  classicDamageResponse: 'lose_everything',
   linkWeapon: 'bomb',
   billFirstWeapon: 'machine_gun',
   billSecondWeapon: 'spread_gun',

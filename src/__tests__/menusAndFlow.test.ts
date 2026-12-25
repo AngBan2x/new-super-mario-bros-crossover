@@ -62,7 +62,7 @@ describe('Boot flow, CharacterSelect 2x6 grid, and Options routing', () => {
     expect(DEFAULT_SETTINGS.linkWeapon).toBe('bomb');
     expect(DEFAULT_SETTINGS.billFirstWeapon).toBe('machine_gun');
     expect(DEFAULT_SETTINGS.billSecondWeapon).toBe('spread_gun');
-    expect(DEFAULT_SETTINGS.classicDamageResponse).toBe('lose_current');
+    expect(DEFAULT_SETTINGS.classicDamageResponse).toBe('lose_everything');
   });
 
   it('uses the selected Link Classic Mushroom weapon', () => {
