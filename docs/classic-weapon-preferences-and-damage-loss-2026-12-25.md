@@ -6,7 +6,7 @@ The read-only ActionScript sources establish the following:
 
 - `GameSettings.resetClassicSettings()` initializes `classicDamageResponse` to `LoseEverything`, `linkWeapon` to `Bomb`, `billFirstWeapon` to `MachineGun`, and `billSecondWeapon` to `Spread`. Although the static field declaration initializes `classicDamageResponse` to `LoseCurrent`, the default-settings initialization calls `resetClassicSettings()` and overwrites it.
 - `LinkWeapon.as` offers Bomb and Bow and Arrow. `Link.as` uses the selected preference for the Classic Mushroom weapon; its loss override removes Blue Ring only from the Mushroom group and Red Ring, Magic Boomerang and Magic Sword from the Fire Flower group.
-- `BillWeapon.as` offers Flare, Laser, Machine Gun and Spread. `Bill.as` uses the first and second preferences for Mushroom and Fire Flower respectively, but sets `canGetMushroom = false`; normal damage is fatal before the nonfatal upgrade-loss branch.
+- `BillWeapon.as` offers Flare, Laser, Machine Gun and Spread. `Bill.as` uses the configured second weapon as primary and the first as secondary while Fire Flower is active. Although `canGetMushroom = false` prevents normal Mushroom acquisition, the first preference remains usable as Bill's secondary attack. Classic Select toggles which configured weapon is primary/secondary; it does not swap the physical buttons. Normal damage is fatal before the nonfatal upgrade-loss branch.
 - `GameSettings.resetClassicSettings()` defaults Ryu to Shuriken / Windmill Shuriken and Simon to Axe / Cross. `RyuSpecialWeapon.as` and `SimonSpecialWeapon.as` define the corresponding five choices each.
 - `Ryu.startAndDamageFcts(true)` grants the configured start weapon, then selects by source priority: Art of Fire Wheel, Fire Dragon Ball, Jump Slash, Shuriken, Windmill Shuriken. `Ryu.pressSelBtn()` uses the configured extra weapon only with Fire Flower; Jump Slash is an airborne action, and the ammo table charges 3 for Shuriken and 5 for each other Ryu special.
 - `Simon.startAndDamageFcts(true)` grants the configured start weapon and selects by priority: Axe, Cross, Dagger, Holy Water, Stopwatch. `Simon.pressSelBtn()` uses the configured extra weapon only with Fire Flower; Stopwatch is a direct activation, while thrown weapons consume 1 heart except Cross, which consumes 2. Double/Triple controls the active projectile limit.
@@ -37,7 +37,7 @@ Settings are part of `GameSettingsState` and use the existing settings persisten
 
 At runtime, loss removes both canonical pickup IDs and their runtime aliases. It also synchronizes dependent state: Mario/Luigi's Fire Flower weapon is unequipped when lost; Mega Man/Bass lose the configured Classic weapon from the unlocked set and return to the base weapon selection; Simon's projectile count returns from Triple to Double or Single according to the remaining upgrade. Link's selected Bomb/Bow remains because the source loss override does not include it.
 
-Modern damage behavior remains on its existing path. Classic-only handling applies the three source responses; Bill remains fatal in Classic because its source class cannot obtain Mushroom. The Bill first-weapon preference is preserved and mapped for the otherwise unreachable generic Mushroom pickup path.
+Modern damage behavior remains on its existing path. Classic-only handling applies the three source responses; Bill remains fatal in Classic because its source class cannot obtain Mushroom. Bill's first preference is wired as the secondary attack while Fire Flower is active, despite Bill's source restriction against Mushroom pickups; the second preference is the primary attack. Classic Select swaps those weapon roles, not the Attack/Special buttons, and the first Fire Flower pickup resets the swap state.
 
 Ryu and Simon preferences are merged into the existing settings persistence path. Classic level construction grants each configured start upgrade and reconstructs the active subweapon using the original character priority lists; it does not silently replace source-owned starting upgrades. Select triggers the configured extra weapon only while Fire Flower is active, and generic Select cycling is disabled for these two characters in Classic. Ryu's extra Jump Slash uses the existing Ryu slash hitbox while airborne and consumes five Ninjitsu ammo unless Infinite Jump Slash is active. Simon's extra Stopwatch consumes five hearts and does not enter the throw animation; other extra weapons use the source heart costs and Double/Triple projectile cap.
 
@@ -46,6 +46,8 @@ The source Jump Slash's frame-by-frame flip/pose animation is not yet a complete
 The `classicSpecialInput` option now gates Up+Attack for Ryu and Simon exactly as the source does. When disabled, Simon performs the whip and Ryu performs the sword attack; when enabled, the same input activates their currently selected special weapon. The dedicated Special/Run button continues to work independently of this option.
 
 Link's Classic Select action now reads the configured `linkWeapon` rather than cycling the unlocked list. It launches the selected Bomb or Bow even when another subweapon (for example, Magic Boomerang) is currently selected, provided the configured upgrade is owned and its reserve is available. Bombs are capped at three active projectiles. The first Classic Mushroom acquisition sets the source reserve to three bombs or five arrows; subsequent pickups do not reset an existing reserve.
+
+Bill's Classic controls use the configured Fire Flower weapon on Attack and the configured Mushroom weapon on Special. Select toggles the primary/secondary weapon roles; it does not swap the buttons. Both attack buttons are blocked while climbing a vine, matching the source state guard.
 
 ## Regression coverage
 
@@ -56,6 +58,7 @@ Link's Classic Select action now reads the configured `linkWeapon` rather than c
 - `classicRyuSimonWeapons.test.ts` covers all four defaults, configured start-up grants, source weapon priority, Ryu Windmill ammo cost, airborne Jump Slash cost, Simon Cross and Stopwatch extra attacks, and no Select cycling before Fire Flower.
 - The same suite covers Ryu and Simon Up+Attack with Classic Special Input both enabled and disabled.
 - The suite also covers Link Bomb/Bow Select dispatch independent of current subweapon, first-acquisition ammo values, no-fire before the upgrade, and the three-active-bomb limit.
+- `classicBillControls.test.ts` covers first/second weapon dispatch, Select role toggling, first Fire Flower reset, and vine attack blocking.
 
 ## Verification
 
