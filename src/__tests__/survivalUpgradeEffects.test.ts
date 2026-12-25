@@ -8,6 +8,17 @@ import {
 } from '../engine/survivalUpgradeEffects';
 
 describe('direct Survival upgrade effect allowlist', () => {
+  it('covers every active Survival tier with a direct character pickup effect', () => {
+    for (const character of CHAR_ORDER) {
+      const catalog = getSurvivalCharacterUpgradeCatalog(character);
+      if (!catalog) continue;
+      const missing = catalog.tiers.flat().filter(upgrade =>
+        !hasDirectSurvivalUpgradeEffect(character, upgrade)
+      );
+      expect(missing, `missing direct effects for ${character}`).toEqual([]);
+    }
+  });
+
   it('contains only explicit character-specific pickup effects', () => {
     expect(getDirectSurvivalUpgradeEffects('mario')).toEqual(['UPG_fireFlower']);
     expect(getDirectSurvivalUpgradeEffects('luigi')).toEqual(['UPG_fireFlower']);
