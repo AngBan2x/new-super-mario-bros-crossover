@@ -205,8 +205,41 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     expect(projectile.maxAge).toBe(Number.MAX_SAFE_INTEGER);
     expect(state.player.ryuNinjitsuAmmo).toBe(20);
     updateProjectiles(state, 0.01);
-    expect(projectile.vx).toBeLessThanOrEqual(800);
+    expect(projectile.vx).toBe(800);
     expect(projectile.ryuWindmillOnRightSide).toBe(true);
+    projectile.x = state.player.x + 60;
+    projectile.vx = 0;
+    updateProjectiles(state, 0.01);
+    expect(projectile.ryuWindmillReverse).toBe(true);
+    expect(projectile.vx).toBe(-23);
+  });
+
+  it('removes Windmill Shuriken on Ryu contact only after the 300ms grace period', () => {
+    const state = makeState('ryu');
+    const windmill = {
+      id: 'ryu-windmill-owner-contact',
+      owner: 'player' as const,
+      kind: 'windmill_shuriken',
+      x: state.player.x,
+      y: state.player.y - state.player.height / 2,
+      vx: 0,
+      vy: 0,
+      width: 30,
+      height: 30,
+      damage: 3,
+      facing: 1 as const,
+      age: 0.28,
+      maxAge: Number.MAX_SAFE_INTEGER,
+      bounces: 0,
+      gravityScale: 0,
+      properties: ['pierce_always'] as const,
+      pierceStrength: 6,
+    };
+    state.projectiles.push(windmill);
+    updateProjectiles(state, 0.01);
+    expect(state.projectiles).toContain(windmill);
+    updateProjectiles(state, 0.02);
+    expect(state.projectiles).not.toContain(windmill);
   });
 
   it('launches one source Art of Fire Wheel with its 600px/s throw scaled to 75%', () => {
