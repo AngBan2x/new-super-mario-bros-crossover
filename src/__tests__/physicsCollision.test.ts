@@ -8518,7 +8518,7 @@ describe('Simon source upgrade pickups', () => {
 describe('Ryu Classic power-up bundles', () => {
   it('grants Sword Extension from Classic Mushroom, not the separate Jump Slash tier', () => {
     const state = createTestState('ryu');
-    state.settingsSnapshot = { ...DEFAULT_SETTINGS, powerupMode: 'classic' };
+    state.settingsSnapshot = { ...DEFAULT_SETTINGS, classicUpgrades: false, powerupMode: 'classic' };
     applyPickupToHero(state, 'mushroom', false);
     expect(state.player.upgrades).toContain('UPG_swordExtension');
     expect(state.player.upgrades).toContain('swordExtension');
@@ -8528,7 +8528,7 @@ describe('Ryu Classic power-up bundles', () => {
 
   it('grants Scroll from Classic Fire Flower without changing Ryu weapon selection', () => {
     const state = createTestState('ryu');
-    state.settingsSnapshot = { ...DEFAULT_SETTINGS, powerupMode: 'classic' };
+    state.settingsSnapshot = { ...DEFAULT_SETTINGS, classicUpgrades: false, powerupMode: 'classic' };
     state.player.subWeapon = 'shuriken';
     applyPickupToHero(state, 'fireFlower', false);
     expect(state.player.upgrades).toContain('UPG_scroll');

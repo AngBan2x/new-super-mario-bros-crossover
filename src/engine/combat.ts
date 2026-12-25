@@ -2580,7 +2580,7 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
         addUpgrade(p, 'bomb');
       } else if (p.type === 'simon') {
         addUpgrade(p, 'whipLevel3');
-      } else if (p.type === 'ryu' && classicSophiaUpgrades) {
+      } else if (p.type === 'ryu' && state.settingsSnapshot?.powerupMode === 'classic') {
         // Ryu.classicGetMushroomUpgrades(): Sword Extension only.
         addUpgrade(p, 'UPG_swordExtension');
         addUpgrade(p, 'swordExtension');
@@ -2636,7 +2636,7 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
         p.subWeapon = 'pharaoh_shot';
         p.megaManPrimaryEnergyWeapon = getMegaManEnergyKey(p.subWeapon);
       } else if (p.type === 'ryu') {
-        if (classicSophiaUpgrades) {
+        if (state.settingsSnapshot?.powerupMode === 'classic') {
           // Ryu.classicGetFireFlowerUpgrades(): Scroll, not another weapon.
           addUpgrade(p, 'UPG_scroll');
           addUpgrade(p, 'scroll');
