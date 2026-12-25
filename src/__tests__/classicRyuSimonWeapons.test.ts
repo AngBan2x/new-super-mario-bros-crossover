@@ -195,7 +195,8 @@ describe('Classic Ryu and Simon weapon preferences', () => {
   it('launches Windmill Shuriken with source speed and its spring/owner contact lifecycle', () => {
     const state = makeState('ryu', { powerupMode: 'classic', classicSpecialInput: true, ryuStartWeapon: 'windmill_shuriken' });
     state.player.ryuNinjitsuAmmo = 25;
-    handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true, up: true }, EMPTY_INPUT, 0.05);
+    handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true, up: true }, EMPTY_INPUT, 0);
+    handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 0.05);
     const projectile = state.projectiles[0];
     expect(projectile.kind).toBe('windmill_shuriken');
     expect(projectile.vx).toBe(800);
@@ -209,7 +210,8 @@ describe('Classic Ryu and Simon weapon preferences', () => {
   it('launches one source Art of Fire Wheel with its 600px/s throw scaled to 75%', () => {
     const state = makeState('ryu', { powerupMode: 'classic', classicSpecialInput: true, ryuStartWeapon: 'fire_wheel' });
     state.player.ryuNinjitsuAmmo = 25;
-    handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true, up: true }, EMPTY_INPUT, 0.05);
+    handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true, up: true }, EMPTY_INPUT, 0);
+    handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 0.05);
     expect(state.projectiles).toHaveLength(1);
     expect(state.projectiles[0].kind).toBe('fire_wheel');
     expect(state.projectiles[0].vx).toBe(450);
