@@ -2574,17 +2574,28 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
       if (p.type !== 'sophia') p.ammo = Math.min(p.maxAmmo, p.ammo + 10);
       p.height = CHAR_META[p.type].tallHeight;
       if (p.type === 'bill') {
-        if (classicPowerupMode) addUpgrade(p, 'UPG_machine');
-        unlockWeapon(p, 'machine_gun');
-        p.subWeapon = 'machine_gun';
+        if (classicPowerupMode) {
+          const billWeaponPickups = {
+            flare_gun: ['UPG_flare', 'flare_gun'], laser_gun: ['UPG_laser', 'laser_gun'],
+            machine_gun: ['UPG_machine', 'machine_gun'], spread_gun: ['UPG_spread', 'spread_gun'],
+          } as const;
+          const [pickup, weapon] = billWeaponPickups[state.settingsSnapshot.billFirstWeapon];
+          addUpgrade(p, pickup);
+          unlockWeapon(p, weapon);
+          p.subWeapon = weapon;
+        } else {
+          unlockWeapon(p, 'machine_gun');
+          p.subWeapon = 'machine_gun';
+        }
       } else if (p.type === 'link') {
         addUpgrade(p, 'UPG_blueRing');
         addUpgrade(p, 'blueRing');
         if (classicPowerupMode) {
-          addUpgrade(p, 'UPG_bomb');
-          addUpgrade(p, 'bomb');
-          unlockWeapon(p, 'bomb');
-          p.subWeapon = 'bomb';
+          const weapon = state.settingsSnapshot.linkWeapon === 'bow_and_arrow' ? 'bow' : 'bomb';
+          addUpgrade(p, weapon === 'bow' ? 'UPG_bow' : 'UPG_bomb');
+          addUpgrade(p, weapon);
+          unlockWeapon(p, weapon);
+          p.subWeapon = weapon;
         }
       } else if (p.type === 'samus') {
         addUpgrade(p, 'UPG_longBeam');
@@ -2628,10 +2639,20 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
         p.subWeapon = 'fire_flower';
         unlockWeapon(p, 'fire_flower');
       } else if (p.type === 'bill') {
-        unlockWeapon(p, 'spread_gun');
-        p.subWeapon = 'spread_gun';
-        if (classicPowerupMode) addUpgrade(p, 'UPG_spread');
-        else unlockWeapon(p, 'laser_gun');
+        if (classicPowerupMode) {
+          const billWeaponPickups = {
+            flare_gun: ['UPG_flare', 'flare_gun'], laser_gun: ['UPG_laser', 'laser_gun'],
+            machine_gun: ['UPG_machine', 'machine_gun'], spread_gun: ['UPG_spread', 'spread_gun'],
+          } as const;
+          const [pickup, weapon] = billWeaponPickups[state.settingsSnapshot.billSecondWeapon];
+          addUpgrade(p, pickup);
+          unlockWeapon(p, weapon);
+          p.subWeapon = weapon;
+        } else {
+          unlockWeapon(p, 'spread_gun');
+          unlockWeapon(p, 'laser_gun');
+          p.subWeapon = 'spread_gun';
+        }
       } else if (p.type === 'samus') {
         const beam = classicPowerupMode && state.settingsSnapshot.samusWeapon === 'ice_beam' ? 'iceBeam' : 'waveBeam';
         addSamusBeamUpgrade(p, beam);

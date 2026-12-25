@@ -58,6 +58,31 @@ describe('Boot flow, CharacterSelect 2x6 grid, and Options routing', () => {
     expect(DEFAULT_SETTINGS.bassWeapon).toBe('water_shield');
   });
 
+  it('defaults Link and Bill Classic weapon preferences and damage response to source settings', () => {
+    expect(DEFAULT_SETTINGS.linkWeapon).toBe('bomb');
+    expect(DEFAULT_SETTINGS.billFirstWeapon).toBe('machine_gun');
+    expect(DEFAULT_SETTINGS.billSecondWeapon).toBe('spread_gun');
+    expect(DEFAULT_SETTINGS.classicDamageResponse).toBe('lose_current');
+  });
+
+  it('uses the selected Link Classic Mushroom weapon', () => {
+    const state = makeCheatedState({}, 'link');
+    state.settingsSnapshot = { ...DEFAULT_SETTINGS, powerupMode: 'classic', linkWeapon: 'bow_and_arrow' };
+    applyPickupToHero(state, 'mushroom');
+    expect(state.player.upgrades).toContain('UPG_bow');
+    expect(state.player.subWeapon).toBe('bow');
+    expect(state.player.upgrades).not.toContain('UPG_bomb');
+  });
+
+  it('uses Bill second-weapon preference for Classic Fire Flower', () => {
+    const state = makeCheatedState({}, 'bill');
+    state.settingsSnapshot = { ...DEFAULT_SETTINGS, powerupMode: 'classic', billSecondWeapon: 'flare_gun' };
+    applyPickupToHero(state, 'fireFlower');
+    expect(state.player.upgrades).toContain('UPG_flare');
+    expect(state.player.subWeapon).toBe('flare_gun');
+    expect(state.player.upgrades).not.toContain('UPG_spread');
+  });
+
   it('defaults Samus Classic Mode weapon preference to Wave Beam', () => {
     expect(DEFAULT_SETTINGS.samusWeapon).toBe('wave_beam');
   });

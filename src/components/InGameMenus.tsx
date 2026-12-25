@@ -37,6 +37,9 @@ import {
   AttackStrength,
   CampaignId,
   CharacterId,
+  BillClassicWeaponId,
+  ClassicDamageResponse,
+  LinkClassicWeaponId,
   CheatSettings,
   Difficulty,
   GameModeOption,
@@ -1116,6 +1119,37 @@ export default function InGameMenus({
       water_shield: 'Water Shield',
       screw_crusher: 'Screw Crusher',
     };
+    const linkWeaponOptions: LinkClassicWeaponId[] = ['bomb', 'bow_and_arrow'];
+    const linkWeaponLabels: Record<LinkClassicWeaponId, string> = { bomb: 'Bomb', bow_and_arrow: 'Bow and Arrow' };
+    const billWeaponOptions: BillClassicWeaponId[] = ['flare_gun', 'laser_gun', 'machine_gun', 'spread_gun'];
+    const billWeaponLabels: Record<BillClassicWeaponId, string> = {
+      flare_gun: 'Flare', laser_gun: 'Laser', machine_gun: 'Machine Gun', spread_gun: 'Spread',
+    };
+    const classicDamageResponses: ClassicDamageResponse[] = ['instant_death', 'lose_everything', 'lose_current'];
+    const classicDamageResponseLabels: Record<ClassicDamageResponse, string> = {
+      instant_death: 'Instant Death', lose_everything: 'Lose Everything', lose_current: 'Previous State',
+    };
+    const cycleLinkWeapon = (direction: -1 | 1) => {
+      soundManager.playSound('cursor');
+      onUpdateSettings(prev => ({
+        ...prev,
+        linkWeapon: linkWeaponOptions[stepCursor(linkWeaponOptions.indexOf(prev.linkWeapon), direction, linkWeaponOptions.length)],
+      }));
+    };
+    const cycleBillWeapon = (key: 'billFirstWeapon' | 'billSecondWeapon', direction: -1 | 1) => {
+      soundManager.playSound('cursor');
+      onUpdateSettings(prev => ({
+        ...prev,
+        [key]: billWeaponOptions[stepCursor(billWeaponOptions.indexOf(prev[key]), direction, billWeaponOptions.length)],
+      }));
+    };
+    const cycleClassicDamageResponse = (direction: -1 | 1) => {
+      soundManager.playSound('cursor');
+      onUpdateSettings(prev => ({
+        ...prev,
+        classicDamageResponse: classicDamageResponses[stepCursor(classicDamageResponses.indexOf(prev.classicDamageResponse), direction, classicDamageResponses.length)],
+      }));
+    };
     const samusWeaponOptions: SamusClassicWeaponId[] = ['ice_beam', 'wave_beam'];
     const samusWeaponLabels: Record<SamusClassicWeaponId, string> = {
       ice_beam: 'Ice Beam',
@@ -1145,12 +1179,12 @@ export default function InGameMenus({
     };
     return (
       <div className="absolute inset-0 bg-black/80 flex items-center justify-center p-4 z-20 select-none">
-        <div className={`${PANEL_CLASS} w-[92%] max-w-[420px] p-4 space-y-3`}>
+        <div className={`${PANEL_CLASS} w-[92%] max-w-[420px] max-h-[90vh] p-4 space-y-3 flex flex-col`}>
           <div className="border-b border-[#272C3A] pb-2 flex items-center justify-between">
             <h2 className="font-arcade text-xs text-[#F5C451]">GENERAL OPTIONS</h2>
           </div>
 
-          <div className="space-y-1.5 text-xs">
+          <div className="space-y-1.5 text-xs max-h-[70vh] overflow-y-auto pr-1">
             <ToggleRow
               label="Full Screen Mode"
               value={isFullscreen ? 'On' : 'Off'}
@@ -1195,6 +1229,30 @@ export default function InGameMenus({
                   sophiaWeapon: p.sophiaWeapon === 'homing_missile' ? 'triple_missile' : 'homing_missile',
                 }))
               }
+            />
+            <OptionRow
+              label="Classic Damage Response"
+              value={classicDamageResponseLabels[settings.classicDamageResponse]}
+              onPrev={() => cycleClassicDamageResponse(-1)}
+              onNext={() => cycleClassicDamageResponse(1)}
+            />
+            <OptionRow
+              label="Link Classic Weapon"
+              value={linkWeaponLabels[settings.linkWeapon]}
+              onPrev={() => cycleLinkWeapon(-1)}
+              onNext={() => cycleLinkWeapon(1)}
+            />
+            <OptionRow
+              label="Bill First Weapon"
+              value={billWeaponLabels[settings.billFirstWeapon]}
+              onPrev={() => cycleBillWeapon('billFirstWeapon', -1)}
+              onNext={() => cycleBillWeapon('billFirstWeapon', 1)}
+            />
+            <OptionRow
+              label="Bill Second Weapon"
+              value={billWeaponLabels[settings.billSecondWeapon]}
+              onPrev={() => cycleBillWeapon('billSecondWeapon', -1)}
+              onNext={() => cycleBillWeapon('billSecondWeapon', 1)}
             />
             <OptionRow
               label="Samus Classic Weapon"

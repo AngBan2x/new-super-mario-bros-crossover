@@ -42,6 +42,9 @@ export type MegaManClassicWeaponId =
   | 'screw_crusher';
 
 export type SamusClassicWeaponId = 'ice_beam' | 'wave_beam';
+export type LinkClassicWeaponId = 'bomb' | 'bow_and_arrow';
+export type BillClassicWeaponId = 'flare_gun' | 'laser_gun' | 'machine_gun' | 'spread_gun';
+export type ClassicDamageResponse = 'instant_death' | 'lose_everything' | 'lose_current';
 
 export type ScreenTheme = 'nes' | 'midnight' | 'forest' | 'gameboy';
 
@@ -983,6 +986,14 @@ export interface GameSettingsState {
   sfxVolume: number;
   bgmVolume: number;
   classicUpgrades: boolean;
+  /** Original GameSettings.classicDamageResponse; source default is Previous State. */
+  classicDamageResponse: ClassicDamageResponse;
+  /** Original GameSettings.linkWeapon; source default is Bomb. */
+  linkWeapon: LinkClassicWeaponId;
+  /** Original GameSettings.billFirstWeapon; source default is Machine Gun. */
+  billFirstWeapon: BillClassicWeaponId;
+  /** Original GameSettings.billSecondWeapon; source default is Spread. */
+  billSecondWeapon: BillClassicWeaponId;
   /** Original GameSettings.megaManWeapon preference; defaults to Metal Blade. */
   megaManWeapon: MegaManClassicWeaponId;
   /** Original GameSettings.bassWeapon preference; defaults to Water Shield. */
