@@ -168,7 +168,7 @@ At minimum:
 
 - **[Survival Campaign Roster and Revival Source Audit — 2026-12-20](./survival-campaign-roster-revival-source-audit-2026-12-20.md)** — Documents the original Survival fallen roster, death/life rules, revival mode, one-life cost, strengthening choice and revival gates.
 
-- **[Survival Roster State Foundation — 2026-12-20](./survival-roster-state-foundation-2026-12-20.md)** — The fallen roster, death routing, revival gates, life costs and save/load state are now wired into the campaign UI/runtime; source-equivalent two-upgrade strengthening remains intentionally disabled pending complete pickup-progression parity.
+- **[Survival Roster State Foundation — 2026-12-20](./survival-roster-state-foundation-2026-12-20.md)** — Historical foundation for the fallen roster, death/life rules, revival gates and save/load state; two-upgrade strengthening was completed later (see the 2026-12-25 runtime integration).
 
 - **[Survival Upgrade Strengthening Source Audit — 2026-12-20](./survival-upgrade-strengthening-source-audit-2026-12-20.md)** — Records the exact AS3 two-pickup strengthening algorithm, all ten character upgrade tiers, full-upgrade detection, and the TypeScript state/effect gaps blocking faithful revival UI.
 
@@ -179,7 +179,7 @@ At minimum:
 
 - **[Survival Upgrade Pickup Effect Coverage — 2026-12-20](./survival-upgrade-pickup-effect-coverage-2026-12-20.md)** — Compares all ten characters' active original upgrade tiers against the TypeScript pickup dispatcher and records supported, partial and missing effect paths.
 
-- **[Survival Upgrade Progression Primitives — 2026-12-20](./survival-upgrade-progression-primitives-2026-12-20.md)** — Adds tested pure TypeScript primitives for original tier selection, viewed filtering, replacement insertion and full-upgrade detection; explicitly records that per-character catalog and runtime integration remain pending.
+- **[Survival Upgrade Progression Primitives — 2026-12-20](./survival-upgrade-progression-primitives-2026-12-20.md)** — Historical pure TypeScript foundation for source tier selection, viewed filtering, replacement insertion and full-upgrade detection; per-character runtime integration is now documented separately.
 
 - [Survival character upgrade catalog (2026-12-20)](survival-character-upgrade-catalog-2026-12-20.md) — active per-character upgrade tiers and special upgrade declarations transcribed from the original ActionScript classes; no runtime effect parity is implied.
 
@@ -189,15 +189,15 @@ At minimum:
 
 - [Survival upgrade tier wraparound parity (2026-12-21)](survival-upgrade-tier-wraparound-parity-2026-12-21.md) — documents the source-specific difference between forward and wraparound tier scans and the regression test preserving the original ActionScript behavior.
 
-- [Survival max-tier fallback catalog (2026-12-21)](survival-max-tier-fallback-catalog-2026-12-21.md) — records the original per-character max-tier reward table and adds a deterministic source-ordered fallback selector; runtime wiring remains pending.
+- [Survival max-tier fallback catalog (2026-12-21)](survival-max-tier-fallback-catalog-2026-12-21.md) — records the original per-character max-tier reward table and deterministic source-ordered fallback selector, now used by Survival strengthening.
 
 - [Survival direct upgrade effect allowlist (2026-12-22)](survival-direct-upgrade-effect-allowlist-2026-12-22.md) — conservatively identifies character-specific upgrade pickups with explicit TypeScript runtime effects; bundle-only and missing effects remain excluded from strengthening.
 
 - [Survival Classic Mode full-upgrade detection (2026-12-22)](survival-classic-mode-full-upgrade-detection-2026-12-22.md) — preserves the original distinction between Classic Mode's Mushroom/Fire Flower requirement and non-Classic available-upgrade exhaustion.
 
-- [Survival two-pick strengthening progression (2026-12-22)](survival-two-pick-strengthening-progression-2026-12-22.md) — models both sequential upgrade selections, including replacement eligibility between picks, without applying pickup effects or enabling the UI.
+- [Survival two-pick strengthening progression (2026-12-22)](survival-two-pick-strengthening-progression-2026-12-22.md) — models the two sequential source selections and replacement eligibility; gameplay pickup dispatch and UI were connected in the 2026-12-25 runtime integration.
 - [Survival Classic power-up bonus bundles (2026-12-22)](survival-classic-powerup-bonus-bundles-2026-12-22.md) — models source-declared Mushroom/Fire Flower grants, per-character Classic damage-loss exceptions, and caller-resolved runtime weapon IDs.
-- [Survival complete strengthening selection rules (2026-12-22)](survival-two-pick-strengthening-progression-2026-12-22.md) — includes Mushroom/Fire Flower priority, sequential selection and character-specific max-tier fallback rules; runtime effects and UI integration remain gated.
+- [Survival complete strengthening selection rules (2026-12-22)](survival-two-pick-strengthening-progression-2026-12-22.md) — includes Mushroom/Fire Flower priority, sequential selection and character-specific max-tier fallback rules; runtime effects and UI integration were completed in the 2026-12-25 runtime integration.
 - [Survival Modern damage runtime integration audit (2026-12-22)](./survival-modern-damage-runtime-integration-audit-2026-12-22.md)
 - [Survival progression pickup integration audit (2026-12-22)](./survival-progression-pickup-integration-audit-2026-12-22.md) — identifies the shared pickup effect boundary and the source-ID/runtime-alias mismatch that must be resolved before live damage integration. — traces the remaining gap between the tested damage-loss model and the live hero/pickup state; records the source default, supported response values, and the minimum safe integration boundary.
 
