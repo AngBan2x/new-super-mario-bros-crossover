@@ -8095,6 +8095,8 @@ describe('Ryu Sword Extension', () => {
     expect(state.player.upgrades).toContain('UPG_swordExtension');
     expect(state.player.upgrades).toContain('swordExtension');
     expect(state.player.subWeapon).toBe('shuriken');
+    expect(state.player.unlockedWeapons).toContain('shuriken');
+    expect(state.player.upgrades).toContain('UPG_shuriken');
     expect(state.player.ryuNinjitsuAmmoMax).toBe(99);
   });
 

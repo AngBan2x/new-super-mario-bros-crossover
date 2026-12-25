@@ -126,8 +126,10 @@ The source `Bill.as` declares four obtainable weapon upgrades: Laser, Flare, Mac
 
 ## Ryu Sword Extension direct pickup — 2026-12-25
 
-The source `Ryu.as` places Sword Extension in the first obtainable tier and handles its pickup by refreshing sword visibility. While the upgrade is active, the attack rectangles change from 48×13 (standing) / 48×15 (crouching) to 75×32 / 79×32, with source offsets of (16, −50) and (16, −38). The port now records `UPG_swordExtension`, adds the runtime `swordExtension` alias and applies those attack rectangles to Ryu's melee hit test. It does not alter subweapon selection or Ninjitsu capacity.
+The source `Ryu.as` places Sword Extension in the first obtainable tier and handles its pickup by refreshing sword visibility. While the upgrade is active, the attack rectangles change from 48×13 (standing) / 48×15 (crouching) to 75×32 / 79×32, with source offsets of (16, −50) and (16, −38). The port now records `UPG_swordExtension`, adds the runtime `swordExtension` alias and applies those attack rectangles to Ryu's melee hit test. It does not alter subweapon selection or Ninjitsu capacity. The same source audit also corrected Ryu's starting loadout: `START_WITH_UPGRADES` contains Shuriken and `setCurSubWeapon()` selects it, so the port now starts with `UPG_shuriken` unlocked and selected.
 
 - Regression coverage: canonical ID and alias, unchanged Shuriken selection/ammo maximum, baseline-versus-extended reach and crouching sword-wave dimensions.
-- Visual sword-wave child-clip visibility and source `hitDistOver` handling still need a separate rendering/collision audit; no claim of complete visual parity is made here.
+- The existing renderer/assets visibility resolver already displays `swordWaveStg` and the extended sword frames when the `swordExtension` alias is active. Source `hitDistOver` handling still needs a separate collision audit; no claim of complete parity is made here.
 - Implementation commit: pending.
+
+- Ryu starting-loadout correction commit: pending.
