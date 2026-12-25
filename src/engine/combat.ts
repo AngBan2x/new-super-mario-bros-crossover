@@ -1133,7 +1133,7 @@ export function handlePlayerCombat(
   }
 
   // Mega Man Charge Shot hold logic applies only while the Mega Buster is selected.
-  if (p.type === 'megaman' && p.subWeapon === 'none') {
+  if (p.type === 'megaman' && p.subWeapon === 'none' && p.upgrades.includes('chargeShot')) {
     if (primaryHeld) {
       p.chargeTimer += dt;
       if (p.chargeTimer > 0.32) {
@@ -1370,6 +1370,9 @@ export function handlePlayerCombat(
     }
 
     case 'bass': {
+      const activeBusterShots = state.projectiles.filter(pr => pr.owner === 'player' && pr.kind === 'bass_buster').length;
+      const maxBusterShots = p.powerTier >= 1 ? 4 : 3;
+      if (activeBusterShots >= maxBusterShots) break;
       p.attackCooldown = 0.11;
       p.shootAnimTimer = 0.18;
       soundManager.playSound('megaBuster');
@@ -2520,7 +2523,7 @@ function fullyPowerupPlayer(state: GameState): void {
 
 export function applyPickupToHero(state: GameState, kind: string, showAnimation = true): void {
   const p = state.player;
-  const classicSophiaUpgrades = Boolean(state.settingsSnapshot?.classicUpgrades || state.settingsSnapshot?.powerupMode === 'classic');
+  const classicSophiaUpgrades = state.settingsSnapshot?.powerupMode === 'classic';
 
   switch (kind) {
     case 'coin': {
@@ -2569,22 +2572,40 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
       p.hp = Math.min(p.maxHp, Math.max(p.hp, 2));
       if (p.type !== 'sophia') p.ammo = Math.min(p.maxAmmo, p.ammo + 10);
       p.height = CHAR_META[p.type].tallHeight;
-      if (p.type === 'bill') {
-        p.subWeapon = 'machine_gun';
+      if (p.type === 'bill' && classicSophiaUpgrades) {
+        addUpgrade(p, 'UPG_machine');
         unlockWeapon(p, 'machine_gun');
+        p.subWeapon = 'machine_gun';
       } else if (p.type === 'link') {
         addUpgrade(p, 'UPG_blueRing');
         addUpgrade(p, 'blueRing');
+        if (classicSophiaUpgrades) {
+          addUpgrade(p, 'UPG_bomb');
+          addUpgrade(p, 'bomb');
+          unlockWeapon(p, 'bomb');
+          p.subWeapon = 'bomb';
+        }
       } else if (p.type === 'samus') {
-        addUpgrade(p, 'morphBall');
-        addUpgrade(p, 'bomb');
+        addUpgrade(p, 'UPG_longBeam');
+        addUpgrade(p, 'longBeam');
+        if (classicSophiaUpgrades) {
+          addUpgrade(p, 'UPG_missile');
+          addUpgrade(p, 'missile');
+          unlockWeapon(p, 'missile');
+          if (p.subWeapon === 'none') p.subWeapon = 'missile';
+        }
       } else if (p.type === 'simon') {
-        addUpgrade(p, 'whipLevel3');
+        applySimonUpgradePickup(p, 'UPG_whipLevel2');
+        if (classicSophiaUpgrades) applySimonUpgradePickup(p, 'UPG_double');
+      } else if (p.type === 'megaman' || (p.type === 'bass' && classicSophiaUpgrades)) {
+        addUpgrade(p, 'UPG_chargeShot');
+        addUpgrade(p, 'chargeShot');
       } else if (p.type === 'ryu' && state.settingsSnapshot?.powerupMode === 'classic') {
         // Ryu.classicGetMushroomUpgrades(): Sword Extension only.
         addUpgrade(p, 'UPG_swordExtension');
         addUpgrade(p, 'swordExtension');
       } else if (p.type === 'sophia') {
+        addUpgrade(p, 'UPG_hyper');
         addUpgrade(p, 'hyper');
         if (classicSophiaUpgrades) addUpgrade(p, 'UPG_hover');
       }
@@ -2606,35 +2627,84 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
         p.subWeapon = 'fire_flower';
         unlockWeapon(p, 'fire_flower');
       } else if (p.type === 'bill') {
-        p.subWeapon = 'spread_gun';
         unlockWeapon(p, 'spread_gun');
-        unlockWeapon(p, 'laser_gun');
+        p.subWeapon = 'spread_gun';
+        if (classicSophiaUpgrades) addUpgrade(p, 'UPG_spread');
+        else unlockWeapon(p, 'laser_gun');
       } else if (p.type === 'samus') {
-        const beam = state.settingsSnapshot?.powerupMode === 'classic' && state.settingsSnapshot.samusWeapon === 'ice_beam' ? 'iceBeam' : 'waveBeam';
+        const beam = classicSophiaUpgrades && state.settingsSnapshot.samusWeapon === 'ice_beam' ? 'iceBeam' : 'waveBeam';
         addSamusBeamUpgrade(p, beam);
+        addUpgrade(p, 'UPG_screwAttack');
         addUpgrade(p, 'screwAttack');
+        if (classicSophiaUpgrades) {
+          addUpgrade(p, 'UPG_missileExpansion');
+          addUpgrade(p, 'missileExpansion');
+          p.samusMissileAmmoMax = 99;
+        }
         p.subWeapon = 'missile';
         unlockWeapon(p, 'missile');
       } else if (p.type === 'link') {
-        addUpgrade(p, 'magicSword');
-        p.subWeapon = 'magic_boomerang';
-        unlockWeapon(p, 'magic_boomerang');
-        unlockWeapon(p, 'bow');
-        unlockWeapon(p, 'bomb');
+        if (classicSophiaUpgrades) {
+          addUpgrade(p, 'UPG_redRing');
+          addUpgrade(p, 'redRing');
+          addUpgrade(p, 'UPG_magicBoomerang');
+          addUpgrade(p, 'magicBoomerang');
+          addUpgrade(p, 'UPG_magicSword');
+          addUpgrade(p, 'magicSword');
+          addUpgrade(p, 'UPG_bombBag');
+          addUpgrade(p, 'bombBag');
+          p.linkBombAmmoMax = 40;
+          addUpgrade(p, 'UPG_quiver');
+          addUpgrade(p, 'quiver');
+          p.linkArrowAmmoMax = 40;
+        } else {
+          addUpgrade(p, 'magicSword');
+          p.subWeapon = 'magic_boomerang';
+          unlockWeapon(p, 'magic_boomerang');
+          unlockWeapon(p, 'bow');
+          unlockWeapon(p, 'bomb');
+        }
       } else if (p.type === 'simon') {
-        addUpgrade(p, 'whipLevel3');
-        p.subWeapon = 'cross';
-        unlockWeapon(p, 'cross');
-        unlockWeapon(p, 'axe');
-        unlockWeapon(p, 'holy_water');
-        unlockWeapon(p, 'stopwatch');
+        if (classicSophiaUpgrades) {
+          applySimonUpgradePickup(p, 'UPG_whipLevel3');
+          applySimonUpgradePickup(p, 'UPG_triple');
+        } else {
+          addUpgrade(p, 'whipLevel3');
+          p.subWeapon = 'cross';
+          unlockWeapon(p, 'cross');
+          unlockWeapon(p, 'axe');
+          unlockWeapon(p, 'holy_water');
+          unlockWeapon(p, 'stopwatch');
+        }
       } else if (p.type === 'megaman' || p.type === 'bass') {
-        unlockWeapon(p, 'pharaoh_shot');
-        unlockWeapon(p, 'water_shield');
-        unlockWeapon(p, 'screw_crusher');
-        if (p.type === 'megaman') unlockWeapon(p, 'rush_coil');
-        p.subWeapon = 'pharaoh_shot';
-        p.megaManPrimaryEnergyWeapon = getMegaManEnergyKey(p.subWeapon);
+        if (classicSophiaUpgrades) {
+          const choice = p.type === 'megaman'
+            ? state.settingsSnapshot.megaManWeapon
+            : state.settingsSnapshot.bassWeapon;
+          const pickupByChoice = {
+            super_arm: ['UPG_superArm', 'super_arm'],
+            metal_blade: ['UPG_metalBlade', 'metal_blade'],
+            hard_knuckle: ['UPG_hardKnuckle', 'hard_knuckle'],
+            pharaoh_shot: ['UPG_pharaohShot', 'pharaoh_shot'],
+            charge_kick: ['UPG_chargeKick', 'charge_kick'],
+            flame_blast: ['UPG_flameBlast', 'flame_blast'],
+            magma_bazooka: ['UPG_magmaBazooka', 'magma_bazooka'],
+            water_shield: ['UPG_waterShield', 'water_shield'],
+            screw_crusher: ['UPG_screwCrusher', 'screw_crusher'],
+          } as const;
+          const [pickup, weapon] = pickupByChoice[choice];
+          addUpgrade(p, pickup);
+          unlockWeapon(p, weapon);
+          p.subWeapon = weapon;
+          p.megaManPrimaryEnergyWeapon = getMegaManEnergyKey(weapon);
+        } else {
+          unlockWeapon(p, 'pharaoh_shot');
+          unlockWeapon(p, 'water_shield');
+          unlockWeapon(p, 'screw_crusher');
+          if (p.type === 'megaman') unlockWeapon(p, 'rush_coil');
+          p.subWeapon = 'pharaoh_shot';
+          p.megaManPrimaryEnergyWeapon = getMegaManEnergyKey(p.subWeapon);
+        }
       } else if (p.type === 'ryu') {
         if (state.settingsSnapshot?.powerupMode === 'classic') {
           // Ryu.classicGetFireFlowerUpgrades(): Scroll, not another weapon.
@@ -2648,6 +2718,7 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
         }
       } else if (p.type === 'sophia') {
         if (classicSophiaUpgrades) {
+          addUpgrade(p, 'UPG_crusher');
           addUpgrade(p, 'crusher');
           addUpgrade(p, 'UPG_wallClimb');
           addUpgrade(p, 'UPG_ceilingClimb');
@@ -2673,6 +2744,7 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
     }
+    case 'UPG_whipLevel2':
     case 'UPG_dagger':
     case 'UPG_holyWater':
     case 'UPG_stopWatch':
@@ -2682,6 +2754,15 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
     case 'UPG_double':
     case 'UPG_triple': {
       if (p.type === 'simon') applySimonUpgradePickup(p, kind);
+      soundManager.playSound('powerup');
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+      break;
+    }
+    case 'UPG_longBeam': {
+      if (p.type === 'samus') {
+        addUpgrade(p, 'UPG_longBeam');
+        addUpgrade(p, 'longBeam');
+      }
       soundManager.playSound('powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
@@ -2711,6 +2792,13 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
       if (p.type === 'megaman' || p.type === 'bass') {
         addUpgrade(p, 'UPG_energyBalancer');
         addUpgrade(p, 'energyBalancer');
+      }
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+      break;
+    case 'UPG_chargeShot':
+      if (p.type === 'megaman' || p.type === 'bass') {
+        addUpgrade(p, 'UPG_chargeShot');
+        addUpgrade(p, 'chargeShot');
       }
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
@@ -2801,6 +2889,7 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
     }
+    case 'UPG_blueRing':
     case 'UPG_redRing':
     case 'UPG_magicBoomerang':
     case 'UPG_magicSword':
@@ -2811,7 +2900,10 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
     case 'UPG_missileExpansion':
     case 'UPG_scroll': {
       if (p.type === 'link') {
-        if (kind === 'UPG_redRing') {
+        if (kind === 'UPG_blueRing') {
+          addUpgrade(p, 'UPG_blueRing');
+          addUpgrade(p, 'blueRing');
+        } else if (kind === 'UPG_redRing') {
           addUpgrade(p, 'UPG_redRing');
           addUpgrade(p, 'redRing');
         } else if (kind === 'UPG_magicBoomerang') {
@@ -2834,6 +2926,7 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
       } else if (p.type === 'samus' && kind === 'UPG_bomb') {
         addUpgrade(p, 'bomb');
       } else if (p.type === 'samus' && kind === 'UPG_missileExpansion') {
+        addUpgrade(p, 'UPG_missileExpansion');
         addUpgrade(p, 'missileExpansion');
         p.samusMissileAmmoMax = 99;
       } else if (p.type === 'ryu' && kind === 'UPG_scroll') {
@@ -2854,7 +2947,10 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
     }
     case 'UPG_crusher':
     case 'UPG_hyper': {
-      if (p.type === 'sophia') addUpgrade(p, kind === 'UPG_crusher' ? 'crusher' : 'hyper');
+      if (p.type === 'sophia') {
+        addUpgrade(p, kind);
+        addUpgrade(p, kind === 'UPG_crusher' ? 'crusher' : 'hyper');
+      }
       soundManager.playSound(p.type === 'sophia' ? 'sophiaGetPickup' : 'powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
@@ -3000,7 +3096,9 @@ function addUpgrade(p: GameState['player'], key: string): void {
 /** Samus.as declares Ice/Wave Beam in SINGLE_UPGRADES_ARR. */
 function addSamusBeamUpgrade(p: GameState['player'], beam: 'iceBeam' | 'waveBeam'): void {
   const otherBeam = beam === 'iceBeam' ? 'waveBeam' : 'iceBeam';
-  p.upgrades = p.upgrades.filter(upgrade => upgrade !== otherBeam);
+  const otherPickup = beam === 'iceBeam' ? 'UPG_waveBeam' : 'UPG_iceBeam';
+  p.upgrades = p.upgrades.filter(upgrade => upgrade !== otherBeam && upgrade !== otherPickup);
+  addUpgrade(p, beam === 'iceBeam' ? 'UPG_iceBeam' : 'UPG_waveBeam');
   addUpgrade(p, beam);
 }
 
@@ -3017,9 +3115,13 @@ const SIMON_WEAPON_PRIORITY = [
   ['UPG_holyWater', 'holy_water'], ['UPG_stopWatch', 'stopwatch'],
 ] as const;
 function applySimonUpgradePickup(p: GameState['player'], pickup: string): void {
-  if (pickup === 'UPG_whipLevel3') {
+  if (pickup === 'UPG_whipLevel2') {
+    addUpgrade(p, pickup);
+    p.powerTier = Math.max(1, p.powerTier) as 0 | 1 | 2;
+  } else if (pickup === 'UPG_whipLevel3') {
     addUpgrade(p, pickup);
     addUpgrade(p, 'whipLevel3');
+    p.powerTier = 2;
   } else if (pickup === 'UPG_double') {
     if (!p.upgrades.includes('UPG_triple')) addUpgrade(p, pickup);
   } else if (pickup === 'UPG_triple') {

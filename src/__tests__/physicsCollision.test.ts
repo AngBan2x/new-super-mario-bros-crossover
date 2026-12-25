@@ -8515,6 +8515,178 @@ describe('Simon source upgrade pickups', () => {
 });
 
 
+describe('source Classic power-up bundles', () => {
+  const classic = { ...DEFAULT_SETTINGS, classicUpgrades: false, powerupMode: 'classic' as const };
+
+  it('grants Link the default Bomb and Blue Ring from Mushroom', () => {
+    const state = createTestState('link');
+    state.settingsSnapshot = classic;
+    applyPickupToHero(state, 'mushroom', false);
+    expect(state.player.upgrades).toEqual(expect.arrayContaining(['UPG_blueRing', 'blueRing', 'UPG_bomb', 'bomb']));
+    expect(state.player.unlockedWeapons).toContain('bomb');
+    expect(state.player.subWeapon).toBe('bomb');
+  });
+
+  it('grants Link Red Ring, Magic Boomerang, Magic Sword, Bomb Bag and Quiver from Fire Flower', () => {
+    const state = createTestState('link');
+    state.settingsSnapshot = classic;
+    state.player.subWeapon = 'bomb';
+    applyPickupToHero(state, 'fireFlower', false);
+    expect(state.player.upgrades).toEqual(expect.arrayContaining([
+      'UPG_redRing', 'redRing', 'UPG_magicBoomerang', 'magicBoomerang',
+      'UPG_magicSword', 'magicSword', 'UPG_bombBag', 'bombBag', 'UPG_quiver', 'quiver',
+    ]));
+    expect(state.player.linkBombAmmoMax).toBe(40);
+    expect(state.player.linkArrowAmmoMax).toBe(40);
+    expect(state.player.subWeapon).toBe('bomb');
+  });
+
+  it('grants Samus Long Beam and Missile from Mushroom, then configured Beam, Screw Attack and Missile Expansion from Fire Flower', () => {
+    const state = createTestState('samus');
+    state.settingsSnapshot = classic;
+    applyPickupToHero(state, 'mushroom', false);
+    expect(state.player.upgrades).toEqual(expect.arrayContaining(['UPG_longBeam', 'longBeam', 'UPG_missile', 'missile']));
+    expect(state.player.unlockedWeapons).toContain('missile');
+
+    applyPickupToHero(state, 'fireFlower', false);
+    expect(state.player.upgrades).toEqual(expect.arrayContaining([
+      'waveBeam', 'UPG_screwAttack', 'screwAttack', 'UPG_missileExpansion', 'missileExpansion',
+    ]));
+    expect(state.player.upgrades).not.toContain('iceBeam');
+    expect(state.player.samusMissileAmmoMax).toBe(99);
+    expect(state.player.subWeapon).toBe('missile');
+  });
+
+  it('resolves Samus Classic Fire Flower to the configured Ice Beam and replaces Wave Beam', () => {
+    const state = createTestState('samus');
+    state.settingsSnapshot = { ...classic, samusWeapon: 'ice_beam' };
+    applyPickupToHero(state, 'fireFlower', false);
+    expect(state.player.upgrades).toContain('UPG_iceBeam');
+    expect(state.player.upgrades).toContain('iceBeam');
+    expect(state.player.upgrades).not.toContain('UPG_waveBeam');
+    expect(state.player.upgrades).not.toContain('waveBeam');
+  });
+
+  it('grants Simon Whip Level 2 and Double from Mushroom, then Whip Level 3 and Triple from Fire Flower', () => {
+    const state = createTestState('simon');
+    state.settingsSnapshot = classic;
+    const initialWeapon = state.player.subWeapon;
+    applyPickupToHero(state, 'mushroom', false);
+    expect(state.player.upgrades).toContain('UPG_whipLevel2');
+    expect(state.player.upgrades).toContain('UPG_double');
+    expect(state.player.upgrades).not.toContain('UPG_whipLevel3');
+    expect(state.player.subWeapon).toBe(initialWeapon);
+
+    applyPickupToHero(state, 'fireFlower', false);
+    expect(state.player.upgrades).toContain('UPG_whipLevel3');
+    expect(state.player.upgrades).toContain('UPG_triple');
+    expect(state.player.upgrades).not.toContain('UPG_double');
+    expect(state.player.subWeapon).toBe(initialWeapon);
+  });
+
+  it.each([["super_arm","super_arm","UPG_superArm"],["metal_blade","metal_blade","UPG_metalBlade"],["hard_knuckle","hard_knuckle","UPG_hardKnuckle"],["pharaoh_shot","pharaoh_shot","UPG_pharaohShot"],["charge_kick","charge_kick","UPG_chargeKick"],["flame_blast","flame_blast","UPG_flameBlast"],["magma_bazooka","magma_bazooka","UPG_magmaBazooka"],["water_shield","water_shield","UPG_waterShield"],["screw_crusher","screw_crusher","UPG_screwCrusher"]] as const)('megaman Classic Fire Flower selects %s', (choice, weapon, pickup) => {
+    const state = createTestState('megaman');
+    state.settingsSnapshot = { ...classic, megaManWeapon: choice };
+    applyPickupToHero(state, 'fireFlower', false);
+    expect(state.player.upgrades).toContain(pickup);
+    expect(state.player.unlockedWeapons).toContain(weapon);
+    expect(state.player.subWeapon).toBe(weapon);
+  });
+
+  it.each([["super_arm","super_arm","UPG_superArm"],["metal_blade","metal_blade","UPG_metalBlade"],["hard_knuckle","hard_knuckle","UPG_hardKnuckle"],["pharaoh_shot","pharaoh_shot","UPG_pharaohShot"],["charge_kick","charge_kick","UPG_chargeKick"],["flame_blast","flame_blast","UPG_flameBlast"],["magma_bazooka","magma_bazooka","UPG_magmaBazooka"],["water_shield","water_shield","UPG_waterShield"],["screw_crusher","screw_crusher","UPG_screwCrusher"]] as const)('bass Classic Fire Flower selects %s', (choice, weapon, pickup) => {
+    const state = createTestState('bass');
+    state.settingsSnapshot = { ...classic, bassWeapon: choice };
+    applyPickupToHero(state, 'fireFlower', false);
+    expect(state.player.upgrades).toContain(pickup);
+    expect(state.player.unlockedWeapons).toContain(weapon);
+    expect(state.player.subWeapon).toBe(weapon);
+  });
+
+  it('grants Charge Shot to Mega Man and Bass from Classic Mushroom', () => {
+    for (const character of ['megaman', 'bass'] as const) {
+      const state = createTestState(character);
+      state.settingsSnapshot = classic;
+      applyPickupToHero(state, 'mushroom', false);
+      expect(state.player.upgrades).toEqual(expect.arrayContaining(['UPG_chargeShot', 'chargeShot']));
+    }
+  });
+
+  it('grants Bill the source default Machine Gun and Spread weapons in Classic', () => {
+    const state = createTestState('bill');
+    state.settingsSnapshot = classic;
+    applyPickupToHero(state, 'mushroom', false);
+    expect(state.player.upgrades).toContain('UPG_machine');
+    expect(state.player.subWeapon).toBe('machine_gun');
+    applyPickupToHero(state, 'fireFlower', false);
+    expect(state.player.upgrades).toContain('UPG_spread');
+    expect(state.player.subWeapon).toBe('spread_gun');
+    expect(state.player.upgrades).not.toContain('UPG_laser');
+  });
+
+  it('grants Sophia the exact Classic Mushroom and Fire Flower bundles', () => {
+    const state = createTestState('sophia');
+    state.settingsSnapshot = classic;
+    applyPickupToHero(state, 'mushroom', false);
+    expect(state.player.upgrades).toEqual(expect.arrayContaining(['UPG_hyper', 'UPG_hover']));
+    expect(state.player.upgrades).not.toContain('UPG_crusher');
+
+    applyPickupToHero(state, 'fireFlower', false);
+    expect(state.player.upgrades).toEqual(expect.arrayContaining([
+      'UPG_crusher', 'UPG_wallClimb', 'UPG_ceilingClimb',
+    ]));
+    expect(state.player.unlockedWeapons).toContain('sophia_missile');
+    expect(state.player.subWeapon).toBe('sophia_missile');
+  });
+
+  it('grants only each source Modern Mushroom tier, not Classic-only additions', () => {
+    const link = createTestState('link');
+    applyPickupToHero(link, 'mushroom', false);
+    expect(link.player.upgrades).toContain('UPG_blueRing');
+    expect(link.player.upgrades).not.toContain('UPG_bomb');
+
+    const samus = createTestState('samus');
+    applyPickupToHero(samus, 'mushroom', false);
+    expect(samus.player.upgrades).toContain('UPG_longBeam');
+    expect(samus.player.upgrades).not.toContain('UPG_missile');
+
+    const simon = createTestState('simon');
+    applyPickupToHero(simon, 'mushroom', false);
+    expect(simon.player.upgrades).toContain('UPG_whipLevel2');
+    expect(simon.player.upgrades).not.toContain('UPG_double');
+
+    const bass = createTestState('bass');
+    applyPickupToHero(bass, 'mushroom', false);
+    expect(bass.player.upgrades).not.toContain('UPG_chargeShot');
+  });
+
+  it('raises Bass Buster concurrency from three to four after Mushroom', () => {
+    const state = createTestState('bass');
+    const fire = () => {
+      state.player.attackCooldown = 0;
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+    };
+    fire();
+    fire();
+    fire();
+    expect(state.projectiles.filter(projectile => projectile.kind === 'bass_buster')).toHaveLength(3);
+    fire();
+    expect(state.projectiles.filter(projectile => projectile.kind === 'bass_buster')).toHaveLength(3);
+
+    applyPickupToHero(state, 'mushroom', false);
+    fire();
+    expect(state.projectiles.filter(projectile => projectile.kind === 'bass_buster')).toHaveLength(4);
+  });
+
+  it('does not leak Classic-only bonus tiers into Modern bundles', () => {
+    const state = createTestState('sophia');
+    state.settingsSnapshot = { ...DEFAULT_SETTINGS, classicUpgrades: false, powerupMode: 'modern' };
+    applyPickupToHero(state, 'mushroom', false);
+    expect(state.player.upgrades).toContain('hyper');
+    expect(state.player.upgrades).toContain('UPG_hyper');
+    expect(state.player.upgrades).not.toContain('UPG_hover');
+  });
+});
+
 describe('Ryu Classic power-up bundles', () => {
   it('grants Sword Extension from Classic Mushroom, not the separate Jump Slash tier', () => {
     const state = createTestState('ryu');
