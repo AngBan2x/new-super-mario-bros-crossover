@@ -31,6 +31,7 @@ describe('direct Survival upgrade effect allowlist', () => {
     const megaManWeapons = [
       'UPG_superArm', 'UPG_metalBlade', 'UPG_hardKnuckle', 'UPG_pharaohShot',
       'UPG_chargeKick', 'UPG_flameBlast', 'UPG_magmaBazooka', 'UPG_waterShield', 'UPG_screwCrusher',
+      'UPG_energyBalancer',
     ];
     expect(getDirectSurvivalUpgradeEffects('megaman')).toEqual(megaManWeapons);
     expect(getDirectSurvivalUpgradeEffects('bass')).toEqual(megaManWeapons);
@@ -53,7 +54,8 @@ describe('direct Survival upgrade effect allowlist', () => {
     expect(hasDirectSurvivalUpgradeEffect('bill', 'UPG_rapid1')).toBe(false);
     expect(hasDirectSurvivalUpgradeEffect('bill', 'UPG_rapid2')).toBe(false);
     expect(hasDirectSurvivalUpgradeEffect('link', 'UPG_redRing')).toBe(true);
-    expect(hasDirectSurvivalUpgradeEffect('megaman', 'UPG_energyBalancer')).toBe(false);
+    expect(hasDirectSurvivalUpgradeEffect('megaman', 'UPG_energyBalancer')).toBe(true);
+    expect(hasDirectSurvivalUpgradeEffect('bass', 'UPG_energyBalancer')).toBe(true);
     expect(hasDirectSurvivalUpgradeEffect('samus', 'UPG_variaSuit')).toBe(true);
     expect(hasDirectSurvivalUpgradeEffect('samus', 'UPG_screwAttack')).toBe(true);
     expect(hasDirectSurvivalUpgradeEffect('simon', 'UPG_dagger')).toBe(true);
@@ -85,6 +87,8 @@ describe('direct Survival upgrade effect allowlist', () => {
   it('records canonical source IDs only for implemented character-matched pickups', () => {
     expect(recordDirectSurvivalUpgradePickup('mario', 'UPG_fireFlower', [])).toEqual(['UPG_fireFlower']);
     expect(recordDirectSurvivalUpgradePickup('luigi', 'UPG_fireFlower', [])).toEqual(['UPG_fireFlower']);
+    expect(recordDirectSurvivalUpgradePickup('megaman', 'UPG_energyBalancer', [])).toEqual(['UPG_energyBalancer']);
+    expect(recordDirectSurvivalUpgradePickup('bass', 'UPG_energyBalancer', [])).toEqual(['UPG_energyBalancer']);
     expect(recordDirectSurvivalUpgradePickup('bill', 'UPG_flare', [])).toEqual(['UPG_flare']);
     expect(recordDirectSurvivalUpgradePickup('bill', 'UPG_rapid1', [])).toEqual([]);
     expect(recordDirectSurvivalUpgradePickup('link', 'UPG_redRing', [])).toEqual(['UPG_redRing']);

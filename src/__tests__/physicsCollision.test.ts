@@ -2577,6 +2577,15 @@ describe('SWF hRect hitboxes & collision physics', () => {
     });
   });
 
+  it.each(['megaman', 'bass'] as const)('%s applies Energy Balancer without changing weapon selection', character => {
+    const state = createTestState(character);
+    const selectedWeapon = state.player.subWeapon;
+    applyPickupToHero(state, 'UPG_energyBalancer');
+    expect(state.player.upgrades).toContain('UPG_energyBalancer');
+    expect(state.player.upgrades).toContain('energyBalancer');
+    expect(state.player.subWeapon).toBe(selectedWeapon);
+  });
+
   describe('Mega Man/Bass direct weapon pickups', () => {
   it.each(['megaman', 'bass'] as const)('%s applies each remaining source weapon pickup without changing the selected weapon', character => {
     const pickups = [

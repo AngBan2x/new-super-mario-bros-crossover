@@ -30,6 +30,7 @@ A pickup is marked **direct** only when `applyPickupToHero` has an explicit case
 | Mega Man / Bass | Magma Bazooka | Direct | `UPG_magmaBazooka` adds the canonical upgrade and unlocks Magma Bazooka. |
 | Mega Man / Bass | Water Shield | Direct + bundle | `UPG_waterShield` unlocks Water Shield; Fire Flower also grants it. |
 | Mega Man / Bass | Screw Crusher | Direct + bundle | `UPG_screwCrusher` unlocks Screw Crusher; Fire Flower also grants it. |
+| Mega Man / Bass | Energy Balancer | Direct replacement | `UPG_energyBalancer` enables least-filled unlocked weapon energy refill for both characters. |
 | Samus | Ice Beam | Direct + bundle | UPG_iceBeam applies the beam preference-aware effect; Fire Flower also grants a beam. |
 | Samus | Wave Beam | Direct + bundle | UPG_waveBeam applies the beam preference-aware effect; Fire Flower also grants a beam. |
 | Samus | Varia Suit | Direct | UPG_variaSuit records the Varia Suit upgrade for Samus. |

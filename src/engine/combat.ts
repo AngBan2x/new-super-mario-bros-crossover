@@ -2697,6 +2697,13 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
     }
+    case 'UPG_energyBalancer':
+      if (p.type === 'megaman' || p.type === 'bass') {
+        addUpgrade(p, 'UPG_energyBalancer');
+        addUpgrade(p, 'energyBalancer');
+      }
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+      break;
     case 'UPG_superArm':
       if (p.type === 'megaman' || p.type === 'bass') {
         addUpgrade(p, 'UPG_superArm');
