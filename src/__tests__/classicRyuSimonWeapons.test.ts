@@ -1,0 +1,140 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_SETTINGS } from '../data/catalog';
+import { handlePlayerCombat } from '../engine/combat';
+import { EMPTY_INPUT } from '../engine/input';
+import { buildGameStateFromParsedLevel } from '../engine/levels';
+import { parseLevelDataXml, serializeAreaToXml } from '../engine/levelData';
+import { GameSettingsState, CharacterId } from '../types';
+
+function makeState(charId: CharacterId, overrides: Partial<GameSettingsState> = {}) {
+  const rows = Array.from({ length: 15 }, () => Array(20).fill('0'));
+  rows[14] = Array(20).fill('groundNormal');
+  const xml = serializeAreaToXml('1-1', 300, [{ id: 'a', type: 'normal', tokens: rows }]);
+  const level = parseLevelDataXml(xml).get('1-1')!;
+  return buildGameStateFromParsedLevel({
+    campaignId: 'smb',
+    level,
+    areaId: 'a',
+    charId,
+    settings: { ...DEFAULT_SETTINGS, ...overrides },
+  });
+}
+
+describe('Classic Ryu and Simon weapon preferences', () => {
+  it('grants Ryu the configured start weapon and uses source subweapon priority', () => {
+    const state = makeState('ryu', {
+      powerupMode: 'classic',
+      ryuStartWeapon: 'fire_dragon_ball',
+    });
+    expect(state.player.upgrades).toContain('UPG_fireDragonBall');
+    expect(state.player.unlockedWeapons).toContain('fire_dragon_ball');
+    expect(state.player.subWeapon).toBe('fire_dragon_ball');
+  });
+
+  it('preserves Ryu source priority when the configured start weapon is Windmill Shuriken', () => {
+    const state = makeState('ryu', {
+      powerupMode: 'classic',
+      ryuStartWeapon: 'windmill_shuriken',
+    });
+    expect(state.player.upgrades).toContain('UPG_windmillShuriken');
+    expect(state.player.upgrades).toContain('UPG_shuriken');
+    expect(state.player.subWeapon).toBe('shuriken');
+  });
+
+  it('grants Simon the configured start weapon and selects it by source priority', () => {
+    const state = makeState('simon', {
+      powerupMode: 'classic',
+      simonStartWeapon: 'cross',
+    });
+    expect(state.player.upgrades).toContain('UPG_cross');
+    expect(state.player.upgrades).toContain('UPG_dagger');
+    expect(state.player.unlockedWeapons).toContain('cross');
+    expect(state.player.subWeapon).toBe('cross');
+  });
+
+  it('keeps Simon Dagger selected when the configured start weapon is lower in source priority', () => {
+    const state = makeState('simon', {
+      powerupMode: 'classic',
+      simonStartWeapon: 'holy_water',
+    });
+    expect(state.player.upgrades).toContain('UPG_holyWater');
+    expect(state.player.subWeapon).toBe('dagger');
+  });
+
+  it('fires Ryu extra Windmill Shuriken with its own ammo cost, not the selected primary cost', () => {
+    const state = makeState('ryu', {
+      powerupMode: 'classic',
+      ryuExtraWeapon: 'windmill_shuriken',
+    });
+    state.player.powerTier = 2;
+    state.player.ryuNinjitsuAmmo = 25;
+    handlePlayerCombat(state, { ...EMPTY_INPUT, select: true }, EMPTY_INPUT, 1 / 60);
+    expect(state.projectiles).toHaveLength(1);
+    expect(state.projectiles[0].kind).toBe('windmill_shuriken');
+    expect(state.projectiles[0].damage).toBe(3);
+    expect(state.player.ryuNinjitsuAmmo).toBe(20);
+  });
+
+  it('uses Ryu extra Jump Slash in the air and charges the source five-point cost', () => {
+    const state = makeState('ryu', {
+      powerupMode: 'classic',
+      ryuExtraWeapon: 'jump_slash',
+    });
+    state.player.powerTier = 2;
+    state.player.onGround = false;
+    state.player.ryuNinjitsuAmmo = 25;
+    handlePlayerCombat(state, { ...EMPTY_INPUT, select: true }, EMPTY_INPUT, 1 / 60);
+    expect(state.player.attackTimer).toBeGreaterThan(0);
+    expect(state.player.attackCooldown).toBeGreaterThan(0);
+    expect(state.player.ryuNinjitsuAmmo).toBe(20);
+  });
+
+  it('fires Simon extra Cross from Select, spending its own heart cost', () => {
+    const state = makeState('simon', {
+      powerupMode: 'classic',
+      simonExtraWeapon: 'cross',
+    });
+    state.player.powerTier = 2;
+    state.player.simonHearts = 10;
+    handlePlayerCombat(state, { ...EMPTY_INPUT, select: true }, EMPTY_INPUT, 1 / 60);
+    expect(state.projectiles).toHaveLength(1);
+    expect(state.projectiles[0].kind).toBe('simon_cross');
+    expect(state.player.simonHearts).toBe(8);
+    expect(state.player.attackTimer).toBeGreaterThan(0);
+  });
+
+  it('activates Simon extra Stopwatch from Select without entering the throw animation', () => {
+    const state = makeState('simon', {
+      powerupMode: 'classic',
+      simonExtraWeapon: 'stopwatch',
+    });
+    state.player.powerTier = 2;
+    state.player.simonHearts = 10;
+    handlePlayerCombat(state, { ...EMPTY_INPUT, select: true }, EMPTY_INPUT, 1 / 60);
+    expect(state.stopwatchTimer).toBe(3);
+    expect(state.player.simonHearts).toBe(5);
+    expect(state.player.attackTimer).toBe(0);
+  });
+
+  it('does not cycle Ryu or Simon weapons on Select in Classic before Fire Flower', () => {
+    const ryu = makeState('ryu', {
+      powerupMode: 'classic',
+      ryuExtraWeapon: 'fire_wheel',
+    });
+    ryu.player.unlockedWeapons.push('fire_wheel');
+    const ryuWeapon = ryu.player.subWeapon;
+    handlePlayerCombat(ryu, { ...EMPTY_INPUT, select: true }, EMPTY_INPUT, 1 / 60);
+    expect(ryu.player.subWeapon).toBe(ryuWeapon);
+    expect(ryu.projectiles).toHaveLength(0);
+
+    const simon = makeState('simon', {
+      powerupMode: 'classic',
+      simonExtraWeapon: 'axe',
+    });
+    simon.player.unlockedWeapons.push('axe');
+    const simonWeapon = simon.player.subWeapon;
+    handlePlayerCombat(simon, { ...EMPTY_INPUT, select: true }, EMPTY_INPUT, 1 / 60);
+    expect(simon.player.subWeapon).toBe(simonWeapon);
+    expect(simon.projectiles).toHaveLength(0);
+  });
+});
