@@ -1640,7 +1640,7 @@ export function handlePlayerCombat(
       const weap = classicMode
         ? useSecondary ? billSecondaryWeapon : billPrimaryWeapon
         : p.subWeapon;
-      if (weap === 'none') break;
+      if (classicMode && weap === 'none') break;
       const billWeaponHeld = useSecondary ? secondaryHeld : primaryHeld;
       const billWeaponWasHeld = useSecondary
         ? (attackButtonsSwapped ? prevInput.attack : prevInput.special)
