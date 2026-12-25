@@ -903,6 +903,14 @@ export function handlePlayerCombat(
   dt: number
 ): void {
   const p = state.player;
+  if (p.type === 'bill' && state.settingsSnapshot?.powerupMode === 'classic' &&
+      input.select && !prevInput.select) {
+    p.attackButtonsSwapped = !p.attackButtonsSwapped;
+    p.billMachinePauseTimer = 0;
+    p.billMachineBurstShots = 0;
+    p.attackCooldown = 0;
+    return;
+  }
   if ((p.hardKnuckleStopUpdateTimer ?? 0) > 0) return;
   if (p.dead || p.goalState || p.pipeState) return;
 
@@ -994,13 +1002,6 @@ export function handlePlayerCombat(
   }
   if (p.type === 'samus' && classicMode && pressedSpecial && p.upgrades.includes('missile')) {
     p.samusMissileMode = !p.samusMissileMode;
-  }
-  if (pressedSelect && classicMode && p.type === 'bill') {
-    p.attackButtonsSwapped = !p.attackButtonsSwapped;
-    p.billMachinePauseTimer = 0;
-    p.billMachineBurstShots = 0;
-    p.attackCooldown = 0;
-    return;
   }
   const pressedPrimary = attackButtonsSwapped ? pressedSpecial : pressedAttack;
   const pressedSecondary = attackButtonsSwapped ? pressedAttack : pressedSpecial;
