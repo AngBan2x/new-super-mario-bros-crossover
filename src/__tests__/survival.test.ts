@@ -9,6 +9,9 @@ import {
   isSurvivalRevivalGateLevel,
   getSurvivalContinueLevelId,
   restoreLegacySurvivalState,
+  restoreSurvivalState,
+  getSurvivalFullyUpgradedCharacters,
+  clearPendingSurvivalUpgradePickups,
 } from '../engine/survival';
 
 describe('Survival roster lifecycle', () => {
@@ -123,6 +126,62 @@ describe('Survival revival eligibility', () => {
     };
     expect(getSurvivalSelectableCharacters(state, true, ['mario'])).toEqual(['luigi']);
     expect(consumeSurvivalSelection(state, 'mario', 5, true, ['mario'])).toBeNull();
+  });
+});
+
+describe('Survival upgrade progress persistence', () => {
+  it('initializes source start-with upgrades and only supported replacement effects', () => {
+    const state = createSurvivalState();
+    expect(state.upgradeProgress.ryu?.obtained).toContain('UPG_shuriken');
+    expect(state.upgradeProgress.simon?.obtained).toContain('UPG_dagger');
+    expect(state.upgradeProgress.samus?.obtained).toContain('UPG_morphBall');
+    expect(state.upgradeProgress.megaman?.replaceableUpgrades.UPG_superArm).toBe('UPG_energyBalancer');
+    expect(state.upgradeProgress.bill?.replaceableUpgrades).toEqual({});
+    expect(getSurvivalFullyUpgradedCharacters(state)).toEqual([]);
+  });
+
+  it('restores missing progress from saved character upgrades and keeps active character alive', () => {
+    const state = restoreSurvivalState(
+      { enabledCharacters: ['mario', 'luigi'], revivalAvailable: true },
+      'mario',
+      { mario: { upgrades: ['UPG_fireFlower'] } },
+    );
+    expect(state.roster.mario).toBe('alive');
+    expect(state.upgradeProgress.mario?.obtained).toContain('UPG_fireFlower');
+    expect(state.upgradeProgress.luigi?.obtained).not.toContain('UPG_fireFlower');
+  });
+
+  it('preserves saved progress and filters unsupported replacement targets during restore', () => {
+    const initial = createSurvivalState();
+    const billProgress = initial.upgradeProgress.bill!;
+    const restored = restoreSurvivalState({
+      ...initial,
+      upgradeProgress: {
+        ...initial.upgradeProgress,
+        bill: { ...billProgress, replaceableUpgrades: { UPG_laser: 'UPG_rapid1' } },
+      },
+    }, 'mario');
+    expect(restored.upgradeProgress.bill?.replaceableUpgrades).toEqual({});
+    expect(restored.upgradeProgress.mario).toEqual(initial.upgradeProgress.mario);
+  });
+
+  it('clears only the applied character pending pickups', () => {
+    const state = createSurvivalState();
+    state.pendingUpgradePickups = {
+      mario: ['UPG_fireFlower'],
+      luigi: ['UPG_fireFlower'],
+    };
+    const cleared = clearPendingSurvivalUpgradePickups(state, 'mario');
+    expect(cleared.pendingUpgradePickups.mario).toBeUndefined();
+    expect(cleared.pendingUpgradePickups.luigi).toEqual(['UPG_fireFlower']);
+  });
+
+  it('uses classic Mushroom and Fire Flower completion rather than modern tier exhaustion', () => {
+    const state = createSurvivalState(['mario', 'luigi']);
+    const marioProgress = state.upgradeProgress.mario!;
+    state.upgradeProgress.mario = { ...marioProgress, obtained: ['mushroom', 'fireFlower'] };
+    expect(getSurvivalFullyUpgradedCharacters(state, true)).toContain('mario');
+    expect(getSurvivalFullyUpgradedCharacters(state, false)).not.toContain('mario');
   });
 });
 

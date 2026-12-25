@@ -1,5 +1,12 @@
 import { CHAR_ORDER } from '../data/catalog';
-import { CharacterId } from '../types';
+import type { CharacterId } from '../types';
+import { getSurvivalCharacterUpgradeCatalog } from './survivalUpgradeCatalog';
+import { hasDirectSurvivalUpgradeEffect } from './survivalUpgradeEffects';
+import {
+  createSurvivalUpgradeProgress,
+  isSurvivalCharacterFullyUpgraded,
+  type SurvivalUpgradeProgress,
+} from './survivalUpgrades';
 
 export type SurvivalCharacterStatus = 'alive' | 'fallen';
 export type SurvivalRoster = Record<CharacterId, SurvivalCharacterStatus>;
@@ -8,6 +15,52 @@ export interface SurvivalState {
   roster: SurvivalRoster;
   enabledCharacters: readonly CharacterId[];
   revivalAvailable: boolean;
+  upgradeProgress: Partial<Record<CharacterId, SurvivalUpgradeProgress>>;
+  pendingUpgradePickups: Partial<Record<CharacterId, string[]>>;
+}
+
+type CharacterUpgradeCarry = Partial<Record<CharacterId, { upgrades?: string[] }>>;
+
+function getSupportedReplaceableUpgrades(
+  characterId: CharacterId,
+  replaceableUpgrades: Readonly<Record<string, string>> = {},
+): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(replaceableUpgrades).filter(([, replacement]) =>
+      hasDirectSurvivalUpgradeEffect(characterId, replacement)
+    )
+  );
+}
+
+function createCharacterUpgradeProgress(
+  characterId: CharacterId,
+  existingUpgrades: readonly string[] = [],
+): SurvivalUpgradeProgress {
+  const catalog = getSurvivalCharacterUpgradeCatalog(characterId);
+  return createSurvivalUpgradeProgress(
+    catalog.tiers,
+    [...catalog.startWithUpgrades, ...existingUpgrades],
+    getSupportedReplaceableUpgrades(characterId, catalog.replaceableUpgrades),
+  );
+}
+
+export function getSurvivalFullyUpgradedCharacters(
+  state: SurvivalState,
+  classicPowerupMode = false,
+): CharacterId[] {
+  return state.enabledCharacters.filter((characterId) => {
+    const progress = state.upgradeProgress[characterId];
+    return progress ? isSurvivalCharacterFullyUpgraded(progress, classicPowerupMode) : false;
+  });
+}
+
+export function clearPendingSurvivalUpgradePickups(
+  state: SurvivalState,
+  characterId: CharacterId,
+): SurvivalState {
+  const pendingUpgradePickups = { ...state.pendingUpgradePickups };
+  delete pendingUpgradePickups[characterId];
+  return { ...state, pendingUpgradePickups };
 }
 
 export interface SurvivalSelectionResult {
@@ -18,21 +71,58 @@ export interface SurvivalSelectionResult {
 }
 
 export function createSurvivalState(enabledCharacters: readonly CharacterId[] = CHAR_ORDER): SurvivalState {
+  const upgradeProgress = Object.fromEntries(
+    CHAR_ORDER.map((characterId) => [characterId, createCharacterUpgradeProgress(characterId)])
+  ) as Partial<Record<CharacterId, SurvivalUpgradeProgress>>;
   return {
     roster: Object.fromEntries(CHAR_ORDER.map((id) => [id, 'fallen'])) as SurvivalRoster,
     enabledCharacters: CHAR_ORDER.filter((id) => enabledCharacters.includes(id)),
     revivalAvailable: true,
+    upgradeProgress,
+    pendingUpgradePickups: {},
+  };
+}
+
+export function restoreSurvivalState(
+  savedState: Partial<SurvivalState> | null | undefined,
+  activeCharacter: CharacterId,
+  characterStates?: CharacterUpgradeCarry,
+): SurvivalState {
+  const base = createSurvivalState(savedState?.enabledCharacters ?? CHAR_ORDER);
+  const upgradeProgress = { ...base.upgradeProgress };
+  for (const characterId of CHAR_ORDER) {
+    const savedProgress = savedState?.upgradeProgress?.[characterId];
+    if (savedProgress) {
+      upgradeProgress[characterId] = {
+        ...savedProgress,
+        replaceableUpgrades: getSupportedReplaceableUpgrades(characterId, savedProgress.replaceableUpgrades),
+      };
+    } else {
+      upgradeProgress[characterId] = createCharacterUpgradeProgress(
+        characterId,
+        characterStates?.[characterId]?.upgrades ?? [],
+      );
+    }
+  }
+  const roster = { ...base.roster, ...savedState?.roster };
+  if (!roster[activeCharacter]) roster[activeCharacter] = 'alive';
+  return {
+    ...base,
+    ...savedState,
+    roster,
+    enabledCharacters: base.enabledCharacters,
+    upgradeProgress,
+    pendingUpgradePickups: savedState?.pendingUpgradePickups ?? {},
   };
 }
 
 /** Reconstructs a legacy Survival save that predates persisted rosters. */
-export function restoreLegacySurvivalState(activeCharacter: CharacterId): SurvivalState {
-  const initial = createSurvivalState();
-  return {
-    ...initial,
-    roster: { ...initial.roster, [activeCharacter]: 'alive' },
-    revivalAvailable: false,
-  };
+export function restoreLegacySurvivalState(
+  activeCharacter: CharacterId,
+  characterStates?: CharacterUpgradeCarry,
+): SurvivalState {
+  const initial = restoreSurvivalState(undefined, activeCharacter, characterStates);
+  return { ...initial, revivalAvailable: false };
 }
 
 export function markSurvivalCharacterDead(
