@@ -145,7 +145,8 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     state.player.onGround = false;
     state.player.ryuNinjitsuAmmo = 25;
     handlePlayerCombat(state, { ...EMPTY_INPUT, select: true }, EMPTY_INPUT, 1 / 60);
-    expect(state.player.attackTimer).toBeGreaterThan(0);
+    expect(state.player.ryuJumpSlashActive).toBe(true);
+    expect(state.player.attackTimer).toBe(0);
     expect(state.player.attackCooldown).toBeGreaterThan(0);
     expect(state.player.ryuNinjitsuAmmo).toBe(20);
   });
