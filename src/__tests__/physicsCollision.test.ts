@@ -1321,9 +1321,13 @@ describe('SWF hRect hitboxes & collision physics', () => {
 
   it('starts with only the original default subweapon loadout', () => {
     expect(createHeroEntity('link', 0, 0, 0).subWeapon).toBe('boomerang');
-    for (const character of ['megaman', 'bass', 'samus', 'ryu', 'sophia'] as const) {
+    for (const character of ['megaman', 'bass', 'samus', 'sophia'] as const) {
       expect(createHeroEntity(character, 0, 0, 0).subWeapon).toBe('none');
     }
+    const ryu = createHeroEntity('ryu', 0, 0, 0);
+    expect(ryu.subWeapon).toBe('shuriken');
+    expect(ryu.unlockedWeapons).toContain('shuriken');
+    expect(ryu.upgrades).toContain('UPG_shuriken');
     expect(createHeroEntity('simon', 0, 0, 0).subWeapon).toBe('dagger');
   });
 
