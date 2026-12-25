@@ -61,6 +61,7 @@ describe('Classic Bill attack preferences and swapping', () => {
     handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true }, EMPTY_INPUT, 1 / 60);
     expect(state.projectiles[0]?.attackId).toBe('bill_laser');
 
+    state.projectiles = [];
     state.player.attackCooldown = 0;
     state.player.attackTimer = 0;
     handlePlayerCombat(state, { ...EMPTY_INPUT, special: true }, EMPTY_INPUT, 1 / 60);
