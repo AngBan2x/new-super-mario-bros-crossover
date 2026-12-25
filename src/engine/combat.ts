@@ -1655,10 +1655,21 @@ export function handlePlayerCombat(
       p.attackCooldown = 0.22;
       soundManager.playSound('ryuSlash');
       const isJumpSlash = !p.onGround && p.upgrades.includes('jumpSlash');
-      const sx = isJumpSlash ? p.x - 24 : dir > 0 ? p.x + 8 : p.x - 48;
-      const sy = isJumpSlash ? p.y - p.height : p.y - p.height * 0.78;
-      const sw = isJumpSlash ? 48 : 40;
-      const sh = isJumpSlash ? 44 : 26;
+      const hasSwordExtension = p.upgrades.includes('UPG_swordExtension') ||
+        p.upgrades.includes('swordExtension');
+      const isCrouching = p.crouching && !isJumpSlash;
+      const swordWidth = hasSwordExtension
+        ? (isCrouching ? 79 : 75)
+        : 48;
+      const swordHeight = hasSwordExtension
+        ? 32
+        : (isCrouching ? 15 : 13);
+      const sx = isJumpSlash ? p.x - 24
+        : dir > 0 ? p.x + 16 : p.x - 16 - swordWidth;
+      const sy = isJumpSlash ? p.y - p.height
+        : p.y - (isCrouching ? 38 : 50);
+      const sw = isJumpSlash ? 48 : swordWidth;
+      const sh = isJumpSlash ? 44 : swordHeight;
       spawnSlashArc(state, sx + sw / 2, sy + sh / 2, dir, '#60A5FA');
       for (const en of state.enemies) {
         if (en.state === 'dead' || en.state === 'squished') continue;
@@ -2738,6 +2749,13 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
     }
+    case 'UPG_swordExtension':
+      if (p.type === 'ryu') {
+        addUpgrade(p, 'UPG_swordExtension');
+        addUpgrade(p, 'swordExtension');
+      }
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+      break;
     case 'UPG_fireDragonBall':
       if (p.type === 'ryu') {
         addUpgrade(p, 'UPG_fireDragonBall');

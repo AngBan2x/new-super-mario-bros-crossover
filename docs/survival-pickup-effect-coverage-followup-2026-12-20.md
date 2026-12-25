@@ -46,7 +46,7 @@ A pickup is marked **direct** only when `applyPickupToHero` has an explicit case
 | Bill | Flare | Direct | `UPG_flare` adds the canonical upgrade and unlocks Flare Gun. |
 | Bill | Machine | Direct + bundle | `UPG_machine` unlocks Machine Gun; Mushroom also equips it. |
 | Bill | Spread | Direct + bundle | `UPG_spread` unlocks Spread Gun; Fire Flower also equips it. |
-| Ryu | Sword Extension | Missing | No corresponding effect in current switch. |
+| Ryu | Sword Extension | Direct | `UPG_swordExtension` enables the source sword-wave attack rectangles and extended visual state alias. |
 | Ryu | Shuriken | Missing | Starting weapon state is not an obtained-upgrade pickup effect. |
 | Ryu | Art of Fire Wheel | Bundle | Fire Flower unlocks Fire Wheel. |
 | Ryu | Windmill Shuriken | Bundle | Fire Flower unlocks Windmill Shuriken. |
@@ -121,4 +121,13 @@ The original `MegaMan.as` and `Bass.as` declare the same nine obtainable weapon 
 The source `Bill.as` declares four obtainable weapon upgrades: Laser, Flare, Machine and Spread. Its non-Classic `getBulletTypeFromUpgrades()` priority is Machine > Spread > Laser > Flare. The port now dispatches all four canonical pickup IDs for Bill, records each upgrade, unlocks the corresponding runtime weapon, and applies that same priority while preserving Machine Gun or Spread Gun when those are already active through the Mushroom/Fire Flower bundle. The replacement IDs Rapid 1 and Rapid 2 remain excluded: the source lists them as never-lose/replacement entries, but they are not in `OBTAINABLE_UPGRADES_ARR` and no independent weapon-selection effect has been verified.
 
 - Regression coverage: each direct pickup, source priority, bundle weapon precedence, and exclusion of Rapid 1/2 from the direct allowlist.
+- Implementation commit: pending.
+
+
+## Ryu Sword Extension direct pickup — 2026-12-25
+
+The source `Ryu.as` places Sword Extension in the first obtainable tier and handles its pickup by refreshing sword visibility. While the upgrade is active, the attack rectangles change from 48×13 (standing) / 48×15 (crouching) to 75×32 / 79×32, with source offsets of (16, −50) and (16, −38). The port now records `UPG_swordExtension`, adds the runtime `swordExtension` alias and applies those attack rectangles to Ryu's melee hit test. It does not alter subweapon selection or Ninjitsu capacity.
+
+- Regression coverage: canonical ID and alias, unchanged Shuriken selection/ammo maximum, baseline-versus-extended reach and crouching sword-wave dimensions.
+- Visual sword-wave child-clip visibility and source `hitDistOver` handling still need a separate rendering/collision audit; no claim of complete visual parity is made here.
 - Implementation commit: pending.

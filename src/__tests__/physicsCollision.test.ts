@@ -8088,6 +8088,52 @@ describe('Bill projectile speed, Rapid upgrades, and firing limits', () => {
   });
 });
 
+describe('Ryu Sword Extension', () => {
+  it('records the canonical pickup and enables the source sword-wave alias', () => {
+    const state = createTestState('ryu');
+    applyPickupToHero(state, 'UPG_swordExtension');
+    expect(state.player.upgrades).toContain('UPG_swordExtension');
+    expect(state.player.upgrades).toContain('swordExtension');
+    expect(state.player.subWeapon).toBe('shuriken');
+    expect(state.player.ryuNinjitsuAmmoMax).toBe(99);
+  });
+
+  it('extends the grounded attack rectangle to the source 75px sword-wave hitbox', () => {
+    const state = createTestState('ryu');
+    state.player.x = 200;
+    state.player.y = 200;
+    state.player.onGround = true;
+    const enemy = makeEnemy('goomba', 280, 180);
+    enemy.hp = 10;
+    enemy.maxHp = 10;
+    state.enemies.push(enemy);
+
+    handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+    expect(enemy.hp).toBe(10);
+
+    applyPickupToHero(state, 'UPG_swordExtension');
+    state.player.attackCooldown = 0;
+    handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+    expect(enemy.hp).toBeLessThan(10);
+  });
+
+  it('uses the source 79x32 crouching sword-wave rectangle', () => {
+    const state = createTestState('ryu');
+    applyPickupToHero(state, 'UPG_swordExtension');
+    state.player.x = 200;
+    state.player.y = 200;
+    state.player.onGround = true;
+    state.player.crouching = true;
+    const enemy = makeEnemy('goomba', 285, 192);
+    enemy.hp = 10;
+    enemy.maxHp = 10;
+    state.enemies.push(enemy);
+
+    handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+    expect(enemy.hp).toBeLessThan(10);
+  });
+});
+
 describe('Ryu windmill-shuriken secondary-hitbox cooldown', () => {
   it('re-hits a secondary-hitbox enemy only after leaving contact and the 250ms delay expires', () => {
     const state = createTestState('ryu', 20, 15);

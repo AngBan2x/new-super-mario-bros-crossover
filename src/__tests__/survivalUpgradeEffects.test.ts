@@ -27,7 +27,7 @@ describe('direct Survival upgrade effect allowlist', () => {
     expect(getDirectSurvivalUpgradeEffects('simon')).toEqual([
       'UPG_whipLevel3', 'UPG_dagger', 'UPG_holyWater', 'UPG_stopWatch', 'UPG_cross', 'UPG_axe', 'UPG_double', 'UPG_triple',
     ]);
-    expect(getDirectSurvivalUpgradeEffects('ryu')).toEqual(['UPG_scroll']);
+    expect(getDirectSurvivalUpgradeEffects('ryu')).toEqual(['UPG_scroll', 'UPG_swordExtension']);
     expect(getDirectSurvivalUpgradeEffects('sophia')).toEqual([
       'UPG_hover', 'UPG_crusher', 'UPG_wallClimb', 'UPG_ceilingClimb',
     ]);
@@ -44,7 +44,7 @@ describe('direct Survival upgrade effect allowlist', () => {
     expect(hasDirectSurvivalUpgradeEffect('simon', 'UPG_whipLevel3')).toBe(true);
     expect(hasDirectSurvivalUpgradeEffect('simon', 'UPG_triple')).toBe(true);
     expect(hasDirectSurvivalUpgradeEffect('bill', 'UPG_flare')).toBe(true);
-    expect(hasDirectSurvivalUpgradeEffect('ryu', 'UPG_swordExtension')).toBe(false);
+    expect(hasDirectSurvivalUpgradeEffect('ryu', 'UPG_swordExtension')).toBe(true);
   });
 
   it('requires both a matching character and a matching pickup identifier', () => {
@@ -66,6 +66,7 @@ describe('direct Survival upgrade effect allowlist', () => {
     expect(recordDirectSurvivalUpgradePickup('link', 'UPG_bow', ['UPG_bow'])).toEqual(['UPG_bow']);
     expect(recordDirectSurvivalUpgradePickup('link', 'UPG_magicBoomerang', [])).toEqual(['UPG_magicBoomerang']);
     expect(recordDirectSurvivalUpgradePickup('link', 'UPG_magicSword', [])).toEqual(['UPG_magicSword']);
+    expect(recordDirectSurvivalUpgradePickup('ryu', 'UPG_swordExtension', [])).toEqual(['UPG_swordExtension']);
     expect(recordDirectSurvivalUpgradePickup('samus', 'UPG_iceBeam', [])).toEqual(['UPG_iceBeam']);
     expect(recordDirectSurvivalUpgradePickup('samus', 'UPG_waveBeam', [])).toEqual(['UPG_waveBeam']);
     expect(recordDirectSurvivalUpgradePickup('samus', 'UPG_variaSuit', [])).toEqual(['UPG_variaSuit']);
