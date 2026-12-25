@@ -42,10 +42,10 @@ A pickup is marked **direct** only when `applyPickupToHero` has an explicit case
 | Simon | Cross | Direct + bundle | `UPG_cross` unlocks cross; Fire Flower also grants it. |
 | Simon | Axe | Direct + bundle | `UPG_axe` unlocks axe; Fire Flower also grants it. |
 | Simon | Double | Direct | `UPG_double` enables two concurrent subweapon projectiles. |
-| Bill | Laser | Bundle | Fire Flower unlocks Laser Gun. |
-| Bill | Flare | Missing | No corresponding effect in current switch. |
-| Bill | Machine | Bundle | Mushroom equips Machine Gun. |
-| Bill | Spread | Bundle | Fire Flower equips Spread Gun. |
+| Bill | Laser | Direct | `UPG_laser` adds the canonical upgrade and unlocks Laser Gun. |
+| Bill | Flare | Direct | `UPG_flare` adds the canonical upgrade and unlocks Flare Gun. |
+| Bill | Machine | Direct + bundle | `UPG_machine` unlocks Machine Gun; Mushroom also equips it. |
+| Bill | Spread | Direct + bundle | `UPG_spread` unlocks Spread Gun; Fire Flower also equips it. |
 | Ryu | Sword Extension | Missing | No corresponding effect in current switch. |
 | Ryu | Shuriken | Missing | Starting weapon state is not an obtained-upgrade pickup effect. |
 | Ryu | Art of Fire Wheel | Bundle | Fire Flower unlocks Fire Wheel. |
@@ -113,4 +113,12 @@ The original `MegaMan.as` and `Bass.as` declare the same nine obtainable weapon 
 
 - `UPG_energyBalancer` is not in either character's `OBTAINABLE_UPGRADES_ARR`; it is a replacement upgrade in `REPLACEABLE_UPGRADES_ARR` and remains excluded until its own effect is integrated.
 - Regression coverage checks every newly wired pickup for both characters, the exact nine-entry direct-effect allowlist and unchanged weapon selection.
+- Implementation commit: pending.
+
+
+## Bill individual weapon pickup integration — 2026-12-25
+
+The source `Bill.as` declares four obtainable weapon upgrades: Laser, Flare, Machine and Spread. Its non-Classic `getBulletTypeFromUpgrades()` priority is Machine > Spread > Laser > Flare. The port now dispatches all four canonical pickup IDs for Bill, records each upgrade, unlocks the corresponding runtime weapon, and applies that same priority while preserving Machine Gun or Spread Gun when those are already active through the Mushroom/Fire Flower bundle. The replacement IDs Rapid 1 and Rapid 2 remain excluded: the source lists them as never-lose/replacement entries, but they are not in `OBTAINABLE_UPGRADES_ARR` and no independent weapon-selection effect has been verified.
+
+- Regression coverage: each direct pickup, source priority, bundle weapon precedence, and exclusion of Rapid 1/2 from the direct allowlist.
 - Implementation commit: pending.

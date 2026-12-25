@@ -2719,6 +2719,25 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
     }
+    case 'UPG_laser':
+    case 'UPG_flare':
+    case 'UPG_machine':
+    case 'UPG_spread': {
+      if (p.type === 'bill') {
+        addUpgrade(p, kind);
+        const weapon: SubWeaponId = kind === 'UPG_laser' ? 'laser_gun'
+          : kind === 'UPG_flare' ? 'flare_gun'
+            : kind === 'UPG_machine' ? 'machine_gun' : 'spread_gun';
+        unlockWeapon(p, weapon);
+        // Bill.getBulletTypeFromUpgrades(): Machine > Spread > Laser > Flare.
+        p.subWeapon = p.upgrades.includes('UPG_machine') || p.subWeapon === 'machine_gun' ? 'machine_gun'
+          : p.upgrades.includes('UPG_spread') || p.subWeapon === 'spread_gun' ? 'spread_gun'
+            : p.upgrades.includes('UPG_laser') || p.subWeapon === 'laser_gun' ? 'laser_gun'
+              : 'flare_gun';
+      }
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+      break;
+    }
     case 'UPG_fireDragonBall':
       if (p.type === 'ryu') {
         addUpgrade(p, 'UPG_fireDragonBall');

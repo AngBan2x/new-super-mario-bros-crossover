@@ -2547,6 +2547,32 @@ describe('SWF hRect hitboxes & collision physics', () => {
     });
   });
 
+  describe('Bill individual weapon pickups', () => {
+    it('unlocks each canonical weapon and applies source weapon priority', () => {
+      const state = createTestState('bill');
+      const pickups = [
+        ['UPG_flare', 'flare_gun', 'flare_gun'],
+        ['UPG_laser', 'laser_gun', 'laser_gun'],
+        ['UPG_spread', 'spread_gun', 'spread_gun'],
+        ['UPG_machine', 'machine_gun', 'machine_gun'],
+      ] as const;
+      for (const [pickup, weapon, selected] of pickups) {
+        applyPickupToHero(state, pickup);
+        expect(state.player.upgrades).toContain(pickup);
+        expect(state.player.unlockedWeapons).toContain(weapon);
+        expect(state.player.subWeapon).toBe(selected);
+      }
+    });
+
+    it('does not let a lower-priority direct pickup replace the active bundle weapon', () => {
+      const state = createTestState('bill');
+      applyPickupToHero(state, 'mushroom');
+      expect(state.player.subWeapon).toBe('machine_gun');
+      applyPickupToHero(state, 'UPG_flare');
+      expect(state.player.subWeapon).toBe('machine_gun');
+    });
+  });
+
   describe('Mega Man/Bass direct weapon pickups', () => {
   it.each(['megaman', 'bass'] as const)('%s applies each remaining source weapon pickup without changing the selected weapon', character => {
     const pickups = [
