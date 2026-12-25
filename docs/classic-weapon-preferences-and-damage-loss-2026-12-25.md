@@ -47,6 +47,6 @@ The source Jump Slash's frame-by-frame flip/pose animation is not yet a complete
 
 ## Verification
 
-GitHub Actions run `51815500073` passed the Vitest suite, TypeScript check and production build. Playwright browser smoke tests were still running when this record was prepared; update after completion.
+GitHub Actions run `51815500073` passed: 40 Vitest files, 1,077 tests passed and 5 skipped; TypeScript check and production build passed; all 11 Playwright browser smoke tests passed.
 
 Original ActionScript files remain read-only. No original game assets were added or modified.
