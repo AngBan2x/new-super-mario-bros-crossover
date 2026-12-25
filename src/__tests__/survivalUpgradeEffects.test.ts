@@ -43,7 +43,7 @@ describe('direct Survival upgrade effect allowlist', () => {
     expect(hasDirectSurvivalUpgradeEffect('simon', 'UPG_dagger')).toBe(true);
     expect(hasDirectSurvivalUpgradeEffect('simon', 'UPG_whipLevel3')).toBe(true);
     expect(hasDirectSurvivalUpgradeEffect('simon', 'UPG_triple')).toBe(true);
-    expect(hasDirectSurvivalUpgradeEffect('bill', 'UPG_flare')).toBe(false);
+    expect(hasDirectSurvivalUpgradeEffect('bill', 'UPG_flare')).toBe(true);
     expect(hasDirectSurvivalUpgradeEffect('ryu', 'UPG_swordExtension')).toBe(false);
   });
 
