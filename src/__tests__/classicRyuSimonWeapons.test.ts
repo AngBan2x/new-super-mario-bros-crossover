@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../data/catalog';
-import { applyPickupToHero, handlePlayerCombat } from '../engine/combat';
+import { applyPickupToHero, handlePlayerCombat, updateProjectiles } from '../engine/combat';
 import { EMPTY_INPUT } from '../engine/input';
 import { buildGameStateFromParsedLevel } from '../engine/levels';
 import { parseLevelDataXml, serializeAreaToXml } from '../engine/levelData';
@@ -174,6 +174,47 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 1 / 60);
     expect(state.player.ryuJumpSlashActive).toBe(false);
     expect(state.player.ryuJumpSlashHitIds).toEqual([]);
+  });
+
+  it('launches Ryu Shuriken on the second 45ms throw frame and charges Ninjitsu at launch', () => {
+    const state = makeState('ryu', { powerupMode: 'classic', classicSpecialInput: true, ryuStartWeapon: 'shuriken' });
+    state.player.ryuNinjitsuAmmo = 25;
+    handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true, up: true }, EMPTY_INPUT, 0);
+    expect(state.projectiles).toHaveLength(0);
+    expect(state.player.ryuNinjitsuAmmo).toBe(25);
+    handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 0.044);
+    expect(state.projectiles).toHaveLength(0);
+    expect(state.player.ryuNinjitsuAmmo).toBe(25);
+    handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 0.002);
+    expect(state.projectiles).toHaveLength(1);
+    expect(state.projectiles[0].kind).toBe('shuriken');
+    expect(state.projectiles[0].vx).toBe(600);
+    expect(state.player.ryuNinjitsuAmmo).toBe(22);
+  });
+
+  it('launches Windmill Shuriken with source speed and its spring/owner contact lifecycle', () => {
+    const state = makeState('ryu', { powerupMode: 'classic', classicSpecialInput: true, ryuStartWeapon: 'windmill_shuriken' });
+    state.player.ryuNinjitsuAmmo = 25;
+    handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true, up: true }, EMPTY_INPUT, 0.05);
+    const projectile = state.projectiles[0];
+    expect(projectile.kind).toBe('windmill_shuriken');
+    expect(projectile.vx).toBe(800);
+    expect(projectile.maxAge).toBe(Number.MAX_SAFE_INTEGER);
+    expect(state.player.ryuNinjitsuAmmo).toBe(20);
+    updateProjectiles(state, 0.01);
+    expect(projectile.vx).toBeLessThanOrEqual(800);
+    expect(projectile.ryuWindmillOnRightSide).toBe(true);
+  });
+
+  it('launches one source Art of Fire Wheel with its 600px/s throw scaled to 75%', () => {
+    const state = makeState('ryu', { powerupMode: 'classic', classicSpecialInput: true, ryuStartWeapon: 'fire_wheel' });
+    state.player.ryuNinjitsuAmmo = 25;
+    handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true, up: true }, EMPTY_INPUT, 0.05);
+    expect(state.projectiles).toHaveLength(1);
+    expect(state.projectiles[0].kind).toBe('fire_wheel');
+    expect(state.projectiles[0].vx).toBe(450);
+    expect(state.projectiles[0].vy).toBe(-450);
+    expect(state.player.ryuNinjitsuAmmo).toBe(20);
   });
 
   it('fires Simon extra Cross from Select, spending its own heart cost', () => {

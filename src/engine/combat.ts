@@ -775,73 +775,21 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
       spawnStarBurst(state, p.x, p.y - p.height / 2, '#60A5FA');
       break;
     }
-    case 'fire_dragon_ball': {
-      // Source canThrowCurWeapon() checks ammo before starting the throw; the
-      // selected weapon is debited when Ryu.checkFrame() reaches throw-2.
-      if (!state.activeCheats?.infiniteAmmo && p.ryuNinjitsuAmmo < 5) return;
+    case 'fire_dragon_ball':
+    case 'shuriken':
+    case 'windmill_shuriken':
+    case 'fire_wheel': {
+      const cost = weapon === 'shuriken' ? 3 : 5;
+      if (!state.activeCheats?.infiniteAmmo && p.ryuNinjitsuAmmo < cost) return;
+      if (p.ryuThrowTimer !== undefined) return;
       const climbing = p.wallClinging;
       const backwards = climbing && ((dir === 1 && input.left) || (dir === -1 && input.right));
-      p.ryuFireDragonBallPose = climbing ? (backwards ? 'climbBackwards' : 'climb')
+      p.ryuThrowWeapon = weapon;
+      p.ryuThrowPose = climbing ? (backwards ? 'climbBackwards' : 'climb')
         : !p.onGround ? 'fall' : p.crouching ? 'crouch' : 'stand';
-      p.ryuFireDragonBallFacing = dir;
-      p.ryuFireDragonBallTimer = 0.27; // six source frames at ATTACK_ANIM_TMR=45ms.
-      p.ryuFireDragonBallShotPending = true;
+      p.ryuThrowFacing = dir;
+      p.ryuThrowTimer = 0.27;
       p.attackTimer = Math.max(p.attackTimer, 0.27);
-      break;
-    }
-    case 'shuriken':
-    case 'windmill_shuriken': {
-      if (!spendAmmo(weapon === 'shuriken' ? 3 : 5)) return;
-      soundManager.playSound('shuriken');
-      state.projectiles.push({
-        id: nextUid('prj'),
-        owner: 'player',
-        kind: weapon,
-
-        x: cx,
-        y: cy,
-        vx: dir * 420,
-        vy: 0,
-        width: 22,
-        height: 22,
-        attackId: weapon === 'windmill_shuriken' ? 'ryu_windmill_shuriken' : 'ryu_shuriken',
-        damage: weapon === 'windmill_shuriken' ? 3 : 2,
-        facing: dir,
-        age: 0,
-        maxAge: 2.0,
-        bounces: 0,
-        gravityScale: 0,
-        properties: ['pierce_always'],
-        pierceStrength: weapon === 'windmill_shuriken' ? 6 : 0,
-        returning: false,
-      });
-      break;
-    }
-    case 'fire_wheel': {
-      if (!spendAmmo(5)) return;
-      soundManager.playSound('fireWheel');
-      for (let i = -1; i <= 1; i++) {
-        state.projectiles.push({
-          id: nextUid('prj'),
-          owner: 'player',
-          kind: 'fire_wheel',
-          attackId: 'ryu_fire_wheel',
-          x: p.x + dir * 16,
-          y: p.y - p.height / 2 + i * 24,
-          vx: dir * 320,
-          vy: i * 160,
-          width: 26,
-          height: 26,
-          damage: 3,
-          facing: dir,
-          age: 0,
-          maxAge: 1.5,
-          bounces: 0,
-          gravityScale: 0,
-          properties: ['fire', 'pierce_always'],
-          pierceStrength: 0,
-        });
-      }
       break;
     }
     default:
@@ -849,25 +797,64 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
   }
 }
 
-function spawnRyuFireDragonBall(
+function spawnRyuProjectile(
   state: GameState,
-  pose: NonNullable<GameState['player']['ryuFireDragonBallPose']>,
-  facing: -1 | 1
+  weapon: 'shuriken' | 'windmill_shuriken' | 'fire_wheel' | 'fire_dragon_ball',
+  pose: NonNullable<GameState['player']['ryuThrowPose']>,
+  facing: -1 | 1,
 ): void {
   const p = state.player;
+  const cost = weapon === 'shuriken' ? 3 : 5;
+  if (!state.activeCheats?.infiniteAmmo && p.ryuNinjitsuAmmo < cost) return;
+  if (!state.activeCheats?.infiniteAmmo) p.ryuNinjitsuAmmo -= cost;
+
   const backwards = pose === 'climbBackwards';
   const climbing = pose === 'climb' || backwards;
   const projectileFacing = backwards ? (facing === 1 ? -1 : 1) : facing;
-  const offsetX = backwards ? 40 : climbing ? 20 : pose === 'crouch' || pose === 'fall' ? 26 : 30;
+  const offsetX = backwards ? 40 : climbing ? 20 : pose === 'crouch' ? 26 : 30;
   const offsetY = climbing ? 45 : pose === 'crouch' ? 32 : 42;
+  const x = p.x + projectileFacing * offsetX;
+  const y = p.y - offsetY;
+
+  if (weapon === 'fire_wheel') {
+    soundManager.playSound('fireWheel');
+    state.projectiles.push({
+      id: nextUid('prj'), owner: 'player', kind: 'fire_wheel',
+      attackId: 'ryu_fire_wheel', x, y,
+      vx: projectileFacing * 450, vy: -450,
+      width: 26, height: 26, damage: 3, facing: projectileFacing,
+      age: 0, maxAge: 1.5, bounces: 0, gravityScale: 0,
+      properties: ['fire'], pierceStrength: 0,
+    });
+    return;
+  }
+
+  if (weapon === 'fire_dragon_ball') {
+    soundManager.playSound('fireDragonBall');
+    state.projectiles.push({
+      id: nextUid('prj'), owner: 'player', kind: 'fire_dragon_ball',
+      attackId: 'ryu_fire_dragon_ball', x, y,
+      vx: projectileFacing * 450, vy: 450,
+      width: 24, height: 24, damage: 4, facing: projectileFacing,
+      age: 0, maxAge: 2, bounces: 0, gravityScale: 0,
+      properties: [], pierceStrength: 6,
+    });
+    return;
+  }
+
+  const windmill = weapon === 'windmill_shuriken';
+  soundManager.playSound('shuriken');
   state.projectiles.push({
-    id: nextUid('prj'), owner: 'player', kind: 'fire_dragon_ball',
-    attackId: 'ryu_fire_dragon_ball',
-    x: p.x + projectileFacing * offsetX, y: p.y - offsetY,
-    vx: projectileFacing * 450, vy: 450,
-    width: 24, height: 24, damage: 4, facing: projectileFacing,
-    age: 0, maxAge: 2, bounces: 0, gravityScale: 0,
-    properties: [], pierceStrength: 6,
+    id: nextUid('prj'), owner: 'player', kind: weapon,
+    attackId: windmill ? 'ryu_windmill_shuriken' : 'ryu_shuriken',
+    x, y, vx: projectileFacing * (windmill ? 800 : 600), vy: 0,
+    width: windmill ? 30 : 22, height: windmill ? 30 : 22,
+    damage: windmill ? 3 : 2, facing: projectileFacing,
+    age: 0, maxAge: windmill ? Number.MAX_SAFE_INTEGER : 2,
+    bounces: 0, gravityScale: 0,
+    properties: windmill ? ['pierce_always'] : [],
+    pierceStrength: windmill ? 6 : 0,
+    ...(windmill ? { ryuWindmillOnRightSide: false, ryuWindmillReverse: false } : {}),
   });
 }
 
@@ -986,20 +973,19 @@ export function handlePlayerCombat(
     }
   }
 
-  if (p.type === 'ryu' && p.ryuFireDragonBallTimer !== undefined) {
-    p.ryuFireDragonBallTimer = Math.max(0, p.ryuFireDragonBallTimer - dt);
-    if (p.ryuFireDragonBallShotPending && p.ryuFireDragonBallTimer <= 0.225) {
-      if (!state.activeCheats?.infiniteAmmo) p.ryuNinjitsuAmmo = Math.max(0, p.ryuNinjitsuAmmo - 5);
-      if (p.ryuFireDragonBallPose && p.ryuFireDragonBallFacing) {
-        spawnRyuFireDragonBall(state, p.ryuFireDragonBallPose, p.ryuFireDragonBallFacing);
+  if (p.type === 'ryu' && p.ryuThrowTimer !== undefined) {
+    p.ryuThrowTimer = Math.max(0, p.ryuThrowTimer - dt);
+    if (p.ryuThrowWeapon && p.ryuThrowTimer <= 0.225) {
+      if (p.ryuThrowPose && p.ryuThrowFacing) {
+        spawnRyuProjectile(state, p.ryuThrowWeapon, p.ryuThrowPose, p.ryuThrowFacing);
       }
-      p.ryuFireDragonBallShotPending = false;
+      p.ryuThrowWeapon = undefined;
     }
-    if (p.ryuFireDragonBallTimer === 0) {
-      p.ryuFireDragonBallTimer = undefined;
-      p.ryuFireDragonBallShotPending = undefined;
-      p.ryuFireDragonBallPose = undefined;
-      p.ryuFireDragonBallFacing = undefined;
+    if (p.ryuThrowTimer === 0) {
+      p.ryuThrowTimer = undefined;
+      p.ryuThrowWeapon = undefined;
+      p.ryuThrowPose = undefined;
+      p.ryuThrowFacing = undefined;
     }
     return;
   }
@@ -2142,22 +2128,33 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
         }
       }
     } else if (pr.kind === 'windmill_shuriken') {
-      if (!pr.returning && pr.age > 0.36) {
-        pr.vx -= pr.facing * 980 * dt;
-        if (Math.sign(pr.vx) !== pr.facing) pr.returning = true;
-      } else if (pr.returning) {
-        const dx = p.x - pr.x;
-        const dy = p.y - p.height / 2 - pr.y;
-        const dist = Math.hypot(dx, dy) || 1;
-        pr.vx = (dx / dist) * 340;
-        pr.vy = (dy / dist) * 340;
-        if (dist < 22) {
+      const dx = p.x - pr.x;
+      const distance = Math.abs(dx);
+      const onRightSide = dx < 0;
+      if (onRightSide !== (pr.ryuWindmillOnRightSide ?? false)) {
+        pr.ryuWindmillOnRightSide = onRightSide;
+        pr.ryuWindmillReverse = false;
+      }
+      let acceleration = onRightSide ? 2300 : -2300;
+      if (distance >= 50) pr.ryuWindmillReverse = true;
+      if (pr.ryuWindmillReverse) acceleration = -acceleration;
+      pr.vx = Math.max(-800, Math.min(800, pr.vx + acceleration * dt));
+      const ryuMidY = p.y - p.height / 2;
+      pr.vy = ryuMidY > pr.y ? 85 : ryuMidY < pr.y ? -85 : 0;
+      pr.x += pr.vx * dt;
+      pr.y += pr.vy * dt;
+
+      // RyuProjectile enables character contact after its 300ms grace timer.
+      if (pr.age >= 0.3) {
+        const hero = getHeroCollisionBounds(p);
+        if (aabbOverlap(
+          pr.x - pr.width / 2, pr.y - pr.height / 2, pr.width, pr.height,
+          hero.left, hero.top, hero.right - hero.left, hero.bottom - hero.top,
+        )) {
           state.projectiles.splice(i, 1);
           continue;
         }
       }
-      pr.x += pr.vx * dt;
-      pr.y += pr.vy * dt;
     } else if (pr.kind === 'sophia_missile') {
       const direction = pr.missileDirection ?? pr.facing;
       if (pr.missileAxis === 'x') {
@@ -2237,6 +2234,7 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
     );
     if (billOffScreen || superArmOffScreen || (!isBillProjectile && !trackingHomingMissile &&
       pr.kind !== 'super_arm_brick' && pr.kind !== 'super_arm_debris' &&
+      pr.kind !== 'windmill_shuriken' &&
       (pr.x < state.cameraX - 80 || pr.x > state.cameraX + 620 || pr.y > state.worldHeight + 60))) {
       state.projectiles.splice(i, 1);
       continue;
@@ -2496,8 +2494,8 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
           spawnSuperArmDebris(state, pr);
           break;
         }
-        if (pr.kind === 'fire_dragon_ball') {
-          // PR_PASSTHROUGH_DEFEAT: continue only when this hit defeated its target.
+        if (pr.kind === 'fire_dragon_ball' || pr.kind === 'fire_wheel') {
+          // Both Ryu fire projectiles carry PR_PASSTHROUGH_DEFEAT.
           if (en.hp <= 0) continue;
           spawnFireballPop(state, pr.x, pr.y);
           consumed = true;

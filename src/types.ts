@@ -594,11 +594,11 @@ export interface HeroEntity {
   /** Ryu's shared ninjitsu reserve for all subweapons. */
   ryuNinjitsuAmmo: number;
   ryuNinjitsuAmmoMax: number;
-  /** Ryu throw animation state; source fires on the second 45ms frame. */
-  ryuFireDragonBallTimer?: number;
-  ryuFireDragonBallShotPending?: boolean;
-  ryuFireDragonBallPose?: 'stand' | 'crouch' | 'fall' | 'climb' | 'climbBackwards';
-  ryuFireDragonBallFacing?: -1 | 1;
+  /** Ryu subweapon throw animation; source projectile is created on frame label "-2". */
+  ryuThrowTimer?: number;
+  ryuThrowWeapon?: 'shuriken' | 'windmill_shuriken' | 'fire_wheel' | 'fire_dragon_ball';
+  ryuThrowPose?: 'stand' | 'crouch' | 'fall' | 'climb' | 'climbBackwards';
+  ryuThrowFacing?: -1 | 1;
   sophiaMissileAmmo?: number;
   sophiaHomingMissileAmmo?: number;
   subWeapon: SubWeaponId;
@@ -848,6 +848,9 @@ export interface ProjectileEntity {
   properties: StatusPropertyTag[];
   /** Original PR_PIERCE_AGG numeric strength; absent values use the source default 0. */
   pierceStrength?: number;
+  /** Ryu Windmill Shuriken's spring side and reversal state around its owner. */
+  ryuWindmillOnRightSide?: boolean;
+  ryuWindmillReverse?: boolean;
   /** Extra fields for boomerang return, spread scale, flare orbit, sword attach, water shield */
   orbitAngle?: number;
   orbitRadius?: number;
