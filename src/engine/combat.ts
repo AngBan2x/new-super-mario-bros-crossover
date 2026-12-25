@@ -991,8 +991,12 @@ export function handlePlayerCombat(
         performRyuSlash(state, true);
       }
     } else if (extraWeapon) {
-      p.attackCooldown = 0.22;
-      fireSubWeapon(state, input, extraWeapon);
+      const ammoCost = extraWeapon === 'shuriken' ? 3 : 5;
+      if (state.activeCheats?.infiniteAmmo || p.ryuNinjitsuAmmo >= ammoCost) {
+        p.attackTimer = 0.24;
+        p.attackCooldown = 0.22;
+        fireSubWeapon(state, input, extraWeapon);
+      }
     }
     return;
   }
