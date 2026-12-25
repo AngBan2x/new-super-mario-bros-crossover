@@ -74,6 +74,14 @@ describe('Boot flow, CharacterSelect 2x6 grid, and Options routing', () => {
     expect(state.player.upgrades).not.toContain('UPG_bomb');
   });
 
+  it('uses Bill first-weapon preference if the source-inaccessible Mushroom path is invoked', () => {
+    const state = makeCheatedState({}, 'bill');
+    state.settingsSnapshot = { ...DEFAULT_SETTINGS, powerupMode: 'classic', billFirstWeapon: 'laser_gun' };
+    applyPickupToHero(state, 'mushroom');
+    expect(state.player.upgrades).toContain('UPG_laser');
+    expect(state.player.subWeapon).toBe('laser_gun');
+  });
+
   it('uses Bill second-weapon preference for Classic Fire Flower', () => {
     const state = makeCheatedState({}, 'bill');
     state.settingsSnapshot = { ...DEFAULT_SETTINGS, powerupMode: 'classic', billSecondWeapon: 'flare_gun' };

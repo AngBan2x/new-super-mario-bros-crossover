@@ -8849,6 +8849,56 @@ describe('Classic damage upgrade loss', () => {
     expect(state.player.megaManPrimaryEnergyWeapon).toBeUndefined();
   });
 
+  it('removes Ryu Sword Extension on Mushroom loss but retains the source-protected Scroll', () => {
+    const state = classicState('ryu');
+    state.player.powerTier = 1;
+    state.player.upgrades = ['UPG_swordExtension', 'swordExtension', 'UPG_scroll', 'scroll'];
+    damagePlayer(state);
+    expect(state.player.powerTier).toBe(0);
+    expect(state.player.upgrades).not.toContain('UPG_swordExtension');
+    expect(state.player.upgrades).toContain('UPG_scroll');
+  });
+
+  it('removes Sophia Fire Flower movement upgrades while retaining its configured missile', () => {
+    const state = classicState('sophia');
+    state.player.upgrades = [
+      'UPG_hyper', 'UPG_hover', 'UPG_crusher', 'crusher', 'UPG_wallClimb', 'UPG_ceilingClimb',
+    ];
+    state.player.subWeapon = 'homing_missile';
+    state.player.unlockedWeapons.push('homing_missile');
+    damagePlayer(state);
+    expect(state.player.powerTier).toBe(1);
+    expect(state.player.upgrades).toContain('UPG_hyper');
+    expect(state.player.upgrades).toContain('UPG_hover');
+    expect(state.player.upgrades).not.toContain('UPG_crusher');
+    expect(state.player.upgrades).not.toContain('UPG_wallClimb');
+    expect(state.player.upgrades).not.toContain('UPG_ceilingClimb');
+    expect(state.player.subWeapon).toBe('homing_missile');
+  });
+
+  it('removes Mega Man Charge Shot when Classic damage loses the Mushroom tier', () => {
+    const state = classicState('megaman');
+    state.player.powerTier = 1;
+    state.player.upgrades = ['UPG_chargeShot', 'chargeShot'];
+    damagePlayer(state);
+    expect(state.player.powerTier).toBe(0);
+    expect(state.player.upgrades).not.toContain('UPG_chargeShot');
+    expect(state.player.upgrades).not.toContain('chargeShot');
+  });
+
+  it('removes Bass configured Classic Fire Flower weapon', () => {
+    const state = classicState('bass');
+    state.settingsSnapshot = { ...state.settingsSnapshot!, bassWeapon: 'water_shield' };
+    state.player.subWeapon = 'water_shield';
+    state.player.unlockedWeapons.push('water_shield');
+    state.player.upgrades = ['UPG_waterShield', 'waterShield'];
+    damagePlayer(state);
+    expect(state.player.powerTier).toBe(1);
+    expect(state.player.upgrades).not.toContain('UPG_waterShield');
+    expect(state.player.unlockedWeapons).not.toContain('water_shield');
+    expect(state.player.subWeapon).toBe('none');
+  });
+
   it('requires the source Mushroom power state before Link can survive Classic damage', () => {
     const state = classicState('link');
     state.player.powerTier = 0;
