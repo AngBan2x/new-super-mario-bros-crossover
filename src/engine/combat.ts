@@ -824,7 +824,7 @@ function spawnRyuProjectile(
       vx: projectileFacing * 450, vy: -450,
       width: 26, height: 26, damage: 3, facing: projectileFacing,
       age: 0, maxAge: 1.5, bounces: 0, gravityScale: 0,
-      properties: ['fire'], pierceStrength: 0,
+      properties: [], pierceStrength: 0,
     });
     return;
   }
