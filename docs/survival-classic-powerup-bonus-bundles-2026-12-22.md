@@ -26,7 +26,7 @@ The progression model now records both static gains and source-specific Classic 
 
 ## Port runtime implementation — 2026-12-25
 
-Commits `2a11713305e0cd5d7a2fdcf38bcf533be2818cad` and `180942f4a4cc191e1f80dd3eb91b912c1240cb73` connect the declared bundles to `applyPickupToHero` and keeps Classic-only additions behind `powerupMode === 'classic'`.
+Commits `2a11713305e0cd5d7a2fdcf38bcf533be2818cad` and `180942f4a4cc191e1f80dd3eb91b912c1240cb73` connect the declared bundles to `applyPickupToHero`. Link, Samus, Simon, Mega Man/Bass, Bill and Ryu gate Classic-only additions on `powerupMode === 'classic'`; Sophia retains its existing `classicUpgrades` compatibility gate.
 
 | Character | Mushroom effect | Classic Fire Flower effect |
 |---|---|---|
@@ -40,7 +40,7 @@ Commits `2a11713305e0cd5d7a2fdcf38bcf533be2818cad` and `180942f4a4cc191e1f80dd3e
 | Sophia | Hyper; Classic also Hover | Crusher, Wall Climb, Ceiling Climb + configured missile |
 | Mario / Luigi | no character-specific bonus | no character-specific bonus |
 
-The source defaults used where this port does not yet expose a preference are Link Bomb and Bill Machine Gun / Spread. The original settings are `GameSettings.linkWeapon`, `billFirstWeapon`, and `billSecondWeapon`; their preference controls are not yet represented in `GameSettingsState`. Mega Man/Bass, Samus and Sophia use their existing port settings.
+The source defaults used where this port does not yet expose a preference are Link Bomb and Bill Machine Gun / Spread. The original settings are `GameSettings.linkWeapon`, `billFirstWeapon`, and `billSecondWeapon`; their preference controls are not yet represented in `GameSettingsState`. Mega Man/Bass, Samus and Sophia use their existing port settings. Bill's Mushroom path is normally unavailable in the original (`canGetMushroom = false`); the port keeps its pre-existing machine-gun fallback if a generic Mushroom is injected, while the Classic bundle records the canonical Machine pickup.
 
 The implementation also gates Mega Man's charge shot on the Charge Shot upgrade, raises Bass Buster concurrency from three to four after Mushroom, and keeps Samus's Ice/Wave Beam source IDs mutually exclusive. Simon's Whip Level 2/3 updates the runtime tier; Double/Triple use the source replacement rule.
 
