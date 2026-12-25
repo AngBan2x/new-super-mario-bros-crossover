@@ -2146,10 +2146,17 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       // RyuProjectile enables character contact after its 300ms grace timer.
       if (pr.age >= 0.3) {
         const hero = getHeroCollisionBounds(p);
-        if (aabbOverlap(
-          pr.x - pr.width / 2, pr.y - pr.height / 2, pr.width, pr.height,
-          hero.left, hero.top, hero.right - hero.left, hero.bottom - hero.top,
-        )) {
+        const windmillHitRect = getRyuWindmillWorldHitRect(pr);
+        const heroHitRect = {
+          left: hero.left, top: hero.top, right: hero.right, bottom: hero.bottom,
+        };
+        const hitsRyu = windmillHitRect
+          ? worldHitRectsOverlap(windmillHitRect, heroHitRect)
+          : aabbOverlap(
+              pr.x - pr.width / 2, pr.y - pr.height / 2, pr.width, pr.height,
+              hero.left, hero.top, hero.right - hero.left, hero.bottom - hero.top,
+            );
+        if (hitsRyu) {
           state.projectiles.splice(i, 1);
           continue;
         }
