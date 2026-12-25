@@ -3,9 +3,11 @@ import type { CharacterId } from '../types';
 import { getSurvivalCharacterUpgradeCatalog } from './survivalUpgradeCatalog';
 import { hasDirectSurvivalUpgradeEffect } from './survivalUpgradeEffects';
 import {
+  chooseSurvivalTierStrengtheningUpgrades,
   createSurvivalUpgradeProgress,
   isSurvivalCharacterFullyUpgraded,
   type SurvivalUpgradeProgress,
+  type SurvivalUpgradeSelectionContext,
 } from './survivalUpgrades';
 
 export type SurvivalCharacterStatus = 'alive' | 'fallen';
@@ -61,6 +63,30 @@ export function clearPendingSurvivalUpgradePickups(
   const pendingUpgradePickups = { ...state.pendingUpgradePickups };
   delete pendingUpgradePickups[characterId];
   return { ...state, pendingUpgradePickups };
+}
+
+export function strengthenSurvivalCharacter(
+  state: SurvivalState,
+  characterId: CharacterId,
+  context: SurvivalUpgradeSelectionContext,
+  random: () => number = Math.random,
+): { state: SurvivalState; upgrades: string[] } {
+  const progress = state.upgradeProgress[characterId] ?? createCharacterUpgradeProgress(characterId);
+  const selection = chooseSurvivalTierStrengtheningUpgrades(progress, random, context);
+  return {
+    state: {
+      ...state,
+      upgradeProgress: {
+        ...state.upgradeProgress,
+        [characterId]: selection.progress,
+      },
+      pendingUpgradePickups: {
+        ...state.pendingUpgradePickups,
+        [characterId]: selection.upgrades,
+      },
+    },
+    upgrades: selection.upgrades,
+  };
 }
 
 export interface SurvivalSelectionResult {

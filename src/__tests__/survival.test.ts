@@ -12,6 +12,7 @@ import {
   restoreSurvivalState,
   getSurvivalFullyUpgradedCharacters,
   clearPendingSurvivalUpgradePickups,
+  strengthenSurvivalCharacter,
 } from '../engine/survival';
 
 describe('Survival roster lifecycle', () => {
@@ -182,6 +183,46 @@ describe('Survival upgrade progress persistence', () => {
     state.upgradeProgress.mario = { ...marioProgress, obtained: ['mushroom', 'fireFlower'] };
     expect(getSurvivalFullyUpgradedCharacters(state, true)).toContain('mario');
     expect(getSurvivalFullyUpgradedCharacters(state, false)).not.toContain('mario');
+  });
+});
+
+describe('Survival two-upgrade strengthening', () => {
+  it('selects and persists two source-priority upgrades for a living Mario', () => {
+    const state = createSurvivalState(['mario']);
+    const result = strengthenSurvivalCharacter(state, 'mario', {
+      characterId: 'mario',
+      canGetMushroom: true,
+      isMarioBase: true,
+      classicPowerupMode: false,
+    }, () => 0);
+    expect(result.upgrades).toEqual(['mushroom', 'fireFlower']);
+    expect(result.state.pendingUpgradePickups.mario).toEqual(result.upgrades);
+    expect(result.state.upgradeProgress.mario?.obtained).toEqual(expect.arrayContaining(['mushroom', 'fireFlower']));
+  });
+
+  it('selects a regular tier upgrade after Mushroom priority for modern Link', () => {
+    const state = createSurvivalState(['link']);
+    const result = strengthenSurvivalCharacter(state, 'link', {
+      characterId: 'link',
+      canGetMushroom: true,
+      isMarioBase: false,
+      classicPowerupMode: false,
+    }, () => 0);
+    expect(result.upgrades[0]).toBe('mushroom');
+    expect(result.upgrades[1]).toMatch(/^UPG_/);
+    expect(result.state.upgradeProgress.link?.obtained).toContain('UPG_blueRing');
+  });
+
+  it('uses Fire Flower priority for Bill in Classic mode, who cannot receive Mushroom', () => {
+    const state = createSurvivalState(['bill']);
+    const result = strengthenSurvivalCharacter(state, 'bill', {
+      characterId: 'bill',
+      canGetMushroom: false,
+      isMarioBase: false,
+      classicPowerupMode: true,
+    }, () => 0);
+    expect(result.upgrades[0]).toBe('fireFlower');
+    expect(result.upgrades[1]).toMatch(/^UPG_/);
   });
 });
 
