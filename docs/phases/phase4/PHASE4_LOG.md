@@ -189,3 +189,6 @@ Fuentes: `Barrel.as`, `Crab.as`, `Fly.as`, `FireEnemy.as`, `Icicle.as`, `SpikeTo
 
 ## L32. Tocar el mastil limpia la pantalla (2026-12-25)
 - `EventManager.touchedFlagPole` llama a `destroyAllEnemiesAndProjectilesOnScreen`: al tocar el mastil desaparecen, sin puntos, los enemigos y proyectiles en pantalla. El `HammerWeapon` es un proyectil, asi que desaparece en ese momento. **Corrige L31**, que decia que el original no lo eliminaba y lo quitaba en la puerta del castillo.
+
+## L33. Mario herido no parpadea (2026-12-25)
+- El puerto lo hacia parpadear cada 80 ms. En el AS3, Mario solo queda translucido (`TD_ALPHA` = .65) desde el golpe hasta que termina la invulnerabilidad; `flickerStart` solo lo llaman Samus y Mega Man (tenerlo presente al portarlos). Ahora tampoco parpadea y la transparencia incluye la animacion de encogerse. Prueba `tests/damage_alpha.ts`.

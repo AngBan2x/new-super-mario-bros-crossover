@@ -189,3 +189,6 @@ Sources: `Barrel.as`, `Crab.as`, `Fly.as`, `FireEnemy.as`, `Icicle.as`, `SpikeTo
 
 ## L32. Touching the pole clears the screen (2026-12-25)
 - `EventManager.touchedFlagPole` calls `destroyAllEnemiesAndProjectilesOnScreen`: on touching the pole, the enemies and projectiles on screen vanish without points. `HammerWeapon` is a projectile, so it goes at that moment. **Corrects L31**, which said the original did not remove it and dropped it at the castle door.
+
+## L33. Hurt Mario does not flicker (2026-12-25)
+- The port made him flicker every 80 ms. In the AS3, Mario is only translucent (`TD_ALPHA` = .65) from the hit until invulnerability ends; only Samus and Mega Man call `flickerStart` (keep in mind when porting them). He no longer flickers and the transparency includes the shrink animation. Test `tests/damage_alpha.ts`.

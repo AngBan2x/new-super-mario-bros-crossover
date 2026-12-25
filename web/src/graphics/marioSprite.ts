@@ -6,7 +6,6 @@ import { swimLabel } from '../core/water.ts';
 import { GROW_FRAME_TIME, HURT_FRAME_TIME, type HitSize, type Mario } from '../entities/mario.ts';
 
 const CLIP = 'MarioMc';
-const FLICKER = 0.08; // flickerTmrDel (80 ms)
 
 /**
  * Intervalo (s) entre frames de caminar/correr segun |vx| (MarioBase.as: WALK_TMR_*, RUN_TMR_*, AnimationTimers.as),
@@ -37,7 +36,6 @@ export class MarioSprite {
   private readonly scene: Phaser.Scene;
   get image(): Phaser.GameObjects.Image { return this.cur!; }
   private walkPhase = 0;
-  private flicker = 0;
   /** recorrido de las secuencias de crecer y recibir dano, en frames del atlas */
   /** Capa de pluma (featherStg): segunda capa de los frames con apariencia grande; solo visible con flor de fuego. */
   private static readonly FEATHER_LAYER = [1] as const;
@@ -145,7 +143,6 @@ export class MarioSprite {
     else if (m.phase === 'pipe' && m.pipeMode === 'enterH') this.walkPhase += dt / walkFrameTime(PIPE_WALK_VX, this.skin); // walks into a horizontal pipe
     else if (!m.onGround || Math.abs(m.vx) < 1) this.walkPhase = 0;
     this.swimClock += dt;
-    this.flicker = m.invuln > 0 ? (this.flicker + dt) % (FLICKER * 2) : 0;
 
     if (this.wasOnGround && !m.onGround) this.leftByJump = m.vy < 0;
     this.wasOnGround = m.onGround;
@@ -163,7 +160,7 @@ export class MarioSprite {
     this.cur = img;
     const left = flip ? m.x - (s.offX + s.w) : m.x + s.offX;
     img.setPosition(Math.round(left), Math.round(m.y + s.offY)); // posicion entera: con coordenadas fraccionarias el muestreo se sale del frame y aparecen columnas del frame vecino
-    // Tras recibir dano el personaje parpadea (80 ms) con alpha .65 durante la invulnerabilidad.
-    img.setVisible(m.visible && (m.invuln <= 0 || this.flicker < FLICKER)).setAlpha(m.invuln > 0 ? 0.65 : 1);
+    // Hurt Mario is only translucent (TD_ALPHA): no flicker, which the original keeps for Samus and Mega Man.
+    img.setVisible(m.visible).setAlpha(m.translucent ? 0.65 : 1);
   }
 }

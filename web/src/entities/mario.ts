@@ -263,6 +263,11 @@ export class Mario {
     this.onGround = false; this.jumpRise = false; this.frictionY = false; this.standingOn = null;
   }
 
+  /** Character.TD_ALPHA applies from the hit (MarioBase.takeDamageStart) until the no-damage timer ends. */
+  get translucent(): boolean {
+    return this.phase === 'shrinking' || this.invuln > 0;
+  }
+
   /** Recibe un golpe: grande -> chico (con animacion e invulnerabilidad); chico -> muere. */
   hit(): void {
     if (this.phase !== 'normal' || this.invuln > 0 || this.star) return; // starPwr: damage does nothing
