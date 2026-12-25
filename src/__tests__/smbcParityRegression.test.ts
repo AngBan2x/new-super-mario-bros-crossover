@@ -289,4 +289,227 @@ describe('SMBC v3.1.21 1:1 parity regressions', () => {
     expect(upsideDown.y).toBeGreaterThan(128 - 46);
     expect(upsideDown.y).toBeLessThanOrEqual(128);
   });
+
+  it('matches AS3 default controls, mix volumes, and song persistence key rules', async () => {
+    const { DEFAULT_KEY_MAPPINGS } = await import('../engine/menuState');
+    expect(DEFAULT_KEY_MAPPINGS.jump).toBe('KeyZ');
+    expect(DEFAULT_KEY_MAPPINGS.attack).toBe('KeyX');
+    expect(DEFAULT_KEY_MAPPINGS.run).toBe('KeyC');
+    expect(DEFAULT_KEY_MAPPINGS.select).toBe('KeyA');
+    expect(DEFAULT_KEY_MAPPINGS.start).toBe('Enter');
+    expect(DEFAULT_SETTINGS.sfxVolume).toBeCloseTo(0.55, 2);
+    expect(DEFAULT_SETTINGS.bgmVolume).toBeCloseTo(0.75, 2);
+  });
+
+  it('handles Character Select survival MODE_REVIVE, full skin names, and highlight/celebration states', async () => {
+    const {
+      createInitialAs3MenuRuntime,
+      getHighlightedCharSelectPreview,
+      handleAs3MenuKeyDown,
+      isSurvivalReviveMode,
+      onAs3RouteChanged,
+    } = await import('../engine/as3Menus');
+    const rt = createInitialAs3MenuRuntime(0);
+    const onReviveSurvivalHero = vi.fn();
+    const onSelectCharacter = vi.fn();
+    const onLaunchGame = vi.fn();
+    const ctx: any = {
+      campaignId: 'smb',
+      levelIds: ['1-1', '1-2'],
+      selectedLevelId: '1-1',
+      selectedChar: 'luigi',
+      settings: {
+        ...DEFAULT_SETTINGS,
+        gameMode: 'survival',
+        disableSkins: false,
+        perCharSkin: { ...DEFAULT_SETTINGS.perCharSkin, mario: 1, link: 0 },
+        enabledCharacters: Object.fromEntries(
+          ['mario', 'luigi', 'link', 'megaman', 'bass', 'samus', 'simon', 'bill', 'ryu', 'sophia'].map((c) => [c, true])
+        ),
+        enabledSkins: {},
+      },
+      keyMappings: {
+        left: 'ArrowLeft',
+        right: 'ArrowRight',
+        up: 'ArrowUp',
+        down: 'ArrowDown',
+        jump: 'KeyZ',
+        attack: 'KeyX',
+        run: 'KeyC',
+        start: 'Enter',
+        select: 'KeyA',
+      },
+      statProgress: {},
+      savedRun: null,
+      optionsReturnTo: 'start_menu',
+      isPlaytestingEditor: false,
+      isFullscreen: false,
+      inActiveGameplayLevel: false,
+      playerLives: 3,
+      playerScore: 0,
+      playerCoins: 0,
+      playerPowerTier: 0,
+      rescueCharId: 'mario',
+      rescueCharSkin: 0,
+      isFinalCastleRescue: false,
+      fallenChars: ['mario'],
+      onNavigate: vi.fn(),
+      onUpdateSettings: vi.fn(),
+      onUpdateKeys: vi.fn(),
+      onSelectCampaign: vi.fn(),
+      onSelectLevel: vi.fn(),
+      onSelectCharacter,
+      onLaunchGame,
+      onReviveSurvivalHero,
+      onGoToLevelSelectTarget: vi.fn(),
+      onResumeGame: vi.fn(),
+      onSaveRunFile: vi.fn(),
+      onRequestLoadRunFile: vi.fn(),
+      onLoadQuickSave: vi.fn(),
+      onContinueAfterGameOver: vi.fn(),
+      onTimeUpExpired: vi.fn(),
+      onQuitToTitle: vi.fn(),
+      onReturnToEditor: vi.fn(),
+      onToggleFullscreen: vi.fn(),
+      onCreditsFinished: vi.fn(),
+    };
+    expect(isSurvivalReviveMode(rt, ctx)).toBe(true);
+    onAs3RouteChanged(rt, 'char_select', ctx, 0);
+    rt.charSelIndex = 0; // Mario is fallen
+    const fallenPreview = getHighlightedCharSelectPreview(rt, 'char_select', ctx);
+    expect(fallenPreview.highlightFallen).toBe(true);
+    expect(fallenPreview.celebrating).toBe(false);
+
+    // Pressing jump on fallen hero in MODE_REVIVE calls onReviveSurvivalHero & starts celebration
+    handleAs3MenuKeyDown(rt, 'char_select', 'KeyZ', ctx, 150);
+    expect(onReviveSurvivalHero).toHaveBeenCalledWith('mario');
+  });
+
+  it('triggers 1s transition timers for powerups/damage, ticks during hitFreeze, and tracks Link pickup lift', async () => {
+    const { damagePlayer, updatePlayerPhysics: stepPhys } = await import('../engine/physics');
+    const { updateGameState } = await import('../engine/state');
+    const level11 = smbLevels.get('1-1')!;
+    const state = buildGameStateFromParsedLevel({
+      campaignId: 'smb',
+      level: level11,
+      areaId: 'a',
+      charId: 'mario',
+      settings: DEFAULT_SETTINGS,
+    });
+
+    // Mushroom triggers 1.0s grow transition and ticks down during hitFreeze
+    applyPickupToHero(state, 'mushroom');
+    expect(state.hitFreezeTimer).toBeCloseTo(1.0, 2);
+    expect(state.player.transitionKind).toBe('grow');
+    expect(state.player.transitionTimer).toBeCloseTo(1.0, 2);
+
+    for (let i = 0; i < 10; i++) {
+      updateGameState(state, emptyInput(), emptyInput(), 0.05, makeDummyCallbacks());
+    }
+    expect(state.hitFreezeTimer).toBeCloseTo(0.5, 2);
+    expect(state.player.transitionTimer).toBeCloseTo(0.5, 2);
+
+    // Damage from tier 1 -> 0 sets 1.0s shrink transition
+    state.hitFreezeTimer = 0;
+    state.player.transitionTimer = 0;
+    state.player.invulnTimer = 0;
+    damagePlayer(state, state.player.x + 20, false, false);
+    expect(state.hitFreezeTimer).toBeCloseTo(1.0, 2);
+    expect(state.player.transitionKind).toBe('shrink');
+
+    // Link pickup sets liftingPickupKind = 'fireFlower' for 1s
+    const linkState = buildGameStateFromParsedLevel({
+      campaignId: 'smb',
+      level: level11,
+      areaId: 'a',
+      charId: 'link',
+      settings: DEFAULT_SETTINGS,
+    });
+    applyPickupToHero(linkState, 'fireFlower');
+    expect(linkState.player.transitionKind).toBe('upgrade');
+    expect(linkState.player.liftingPickupKind).toBe('UPG_fireFlower');
+    expect(linkState.hitFreezeTimer).toBeCloseTo(1.0, 2);
+
+    // Pipe entry sets full hitbox-height slide timer and snaps y on exit completion
+    const areaA = buildGameStateFromParsedLevel({
+      campaignId: 'smb',
+      level: level11,
+      areaId: 'a',
+      charId: 'mario',
+      settings: DEFAULT_SETTINGS,
+      spawnAtPipeNumber: 1,
+    });
+    const exitTargetY = areaA.player.pipeState?.targetY;
+    expect(exitTargetY).toBeDefined();
+    stepPhys(areaA, emptyInput(), emptyInput(), 2.0, makeDummyCallbacks());
+    expect(areaA.player.pipeState).toBeUndefined();
+    expect(areaA.player.y).toBe(exitTargetY);
+  });
+
+  it('aligns CastleFlag, Flagpole mirrored scoreY, goalHidden castle entry, and Bowser bridge/fireball parity', () => {
+    const level11 = smbLevels.get('1-1')!;
+    const st11 = buildGameStateFromParsedLevel({
+      campaignId: 'smb',
+      level: level11,
+      areaId: 'a',
+      charId: 'mario',
+      settings: DEFAULT_SETTINGS,
+    });
+    expect(st11.flagpole).not.toBeNull();
+    expect(st11.castleFlag).not.toBeNull();
+    if (st11.castleDoor && st11.castleFlag) {
+      expect(st11.castleFlag.x).toBe(st11.castleDoor.x - TILE_SIZE);
+    }
+
+    // Grab flagpole -> sets bonus & mirrored scoreY -> slide advances scoreY upward -> entering castle hides hero
+    if (st11.checkpoint) st11.checkpoint.reached = true;
+    const fp = st11.flagpole!;
+    st11.player.x = fp.x;
+    st11.player.y = fp.topY + 40;
+    st11.player.onGround = false;
+    updatePlayerPhysics(st11, emptyInput(), emptyInput(), 0.016, makeDummyCallbacks());
+    expect(fp.triggered).toBe(true);
+    expect(fp.bonus).toBe(5000);
+    expect(fp.scoreY).toBe(fp.bottomY - TILE_SIZE * 1.25);
+    expect(st11.score).toBe(5000);
+
+    // Walk past castleDoor in walking phase -> goalHidden becomes true
+    st11.player.goalState = {
+      phase: 'walking',
+      timer: 0,
+      flagY: fp.bottomY,
+    };
+    st11.player.x = st11.castleDoor!.x + 1;
+    updatePlayerPhysics(st11, emptyInput(), emptyInput(), 0.016, makeDummyCallbacks());
+    expect(st11.player.goalHidden).toBe(true);
+
+    // Bowser fire speed 160 px/s & 1-4 axe bridge collapse removes bridgeChain and triggers bowserFallingBridge
+    const level14 = smbLevels.get('1-4')!;
+    const st14 = buildGameStateFromParsedLevel({
+      campaignId: 'smb',
+      level: level14,
+      areaId: 'a',
+      charId: 'mario',
+      settings: DEFAULT_SETTINGS,
+    });
+    const bowser = st14.enemies.find((e) => e.kind === 'bowser')!;
+    expect(bowser).toBeDefined();
+    bowser.shootTimer = 0.01;
+    st14.cameraX = bowser.x - 200;
+    st14.player.x = bowser.x - 80;
+    updateEnemiesAndHazards(st14, 0.02);
+    const fire = st14.projectiles.find((pr) => pr.kind === 'bowser_fire');
+    if (fire) {
+      expect(Math.abs(fire.vx)).toBe(160);
+    }
+
+    expect(st14.axe).not.toBeNull();
+    st14.player.x = st14.axe!.x;
+    st14.player.y = st14.axe!.y - 8;
+    updatePlayerPhysics(st14, emptyInput(), emptyInput(), 0.016, makeDummyCallbacks());
+    expect(st14.axe!.triggered).toBe(true);
+    expect(st14.bridgeCollapse).toBeDefined();
+    expect(st14.scenery.some((sc) => sc.token === 'bridgeChain')).toBe(false);
+    expect(bowser.bowserFallingBridge).toBe(true);
+  });
 });

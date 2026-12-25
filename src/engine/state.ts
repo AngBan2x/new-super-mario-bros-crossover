@@ -54,7 +54,21 @@ export function updateGameState(
 
   if (state.hitFreezeTimer > 0) {
     state.hitFreezeTimer = Math.max(0, state.hitFreezeTimer - stepDt);
+    if ((state.player.transitionTimer ?? 0) > 0) {
+      state.player.transitionTimer = Math.max(0, (state.player.transitionTimer ?? 0) - stepDt);
+      if (state.player.transitionTimer <= 0) {
+        state.player.transitionKind = undefined;
+        state.player.liftingPickupKind = undefined;
+      }
+    }
     return;
+  }
+  if ((state.player.transitionTimer ?? 0) > 0) {
+    state.player.transitionTimer = Math.max(0, (state.player.transitionTimer ?? 0) - stepDt);
+    if (state.player.transitionTimer <= 0) {
+      state.player.transitionKind = undefined;
+      state.player.liftingPickupKind = undefined;
+    }
   }
 
   // Level Countdown Timer (StatManager.as: TIME_LEFT_INT = 397ms, SECONDS_LEFT_START_TIME = 99)

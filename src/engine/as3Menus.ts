@@ -191,6 +191,7 @@ export interface As3MenuAppContext {
   onSelectLevel: (lvId: string) => void;
   onSelectCharacter: (cid: CharacterId) => void;
   onLaunchGame: (cid: CharacterId, skipPreLevel?: boolean) => void;
+  onReviveSurvivalHero?: (cid: CharacterId) => void;
   onGoToLevelSelectTarget: (camp: CampaignId, lvId: string) => void;
   onResumeGame: () => void;
   onSaveRunFile: () => void;
@@ -202,6 +203,15 @@ export interface As3MenuAppContext {
   onReturnToEditor: () => void;
   onToggleFullscreen: () => void;
   onCreditsFinished: () => void;
+}
+
+export function isSurvivalReviveMode(rt: As3MenuRuntime, ctx: As3MenuAppContext): boolean {
+  return (
+    rt.charSelBoxTarget === 'normal' &&
+    ctx.settings.gameMode === 'survival' &&
+    (ctx.fallenChars?.length ?? 0) > 0 &&
+    ctx.playerLives >= 2
+  );
 }
 
 const SCALE_INC = 7;
@@ -1033,6 +1043,7 @@ function getCharSelectCells(rt: As3MenuRuntime, ctx: As3MenuAppContext): CharSel
     rt.charSelBoxTarget === 'normal' && getEnabledMapSkins(s).length > 1;
   const showRandomTile = rt.charSelBoxTarget === 'normal';
 
+  const reviveMode = isSurvivalReviveMode(rt, ctx);
   const heroCells: CharSelectCellSpec[] = [];
   for (const cell of CHAR_SELECT_GRID_ORDER) {
     if (cell === 'map_skin' || cell === 'random') continue;
@@ -1052,7 +1063,7 @@ function getCharSelectCells(rt: As3MenuRuntime, ctx: As3MenuAppContext): CharSel
       skinNum: displaySkin,
       pState: fallen ? 0 : 1,
       fallen,
-      selectable: rt.charSelBoxTarget !== 'normal' || !fallen,
+      selectable: rt.charSelBoxTarget !== 'normal' || (reviveMode ? fallen : !fallen),
     });
   }
 
@@ -1105,16 +1116,19 @@ function getCharSkinGridItems(rt: As3MenuRuntime, ctx: As3MenuAppContext): GridI
   const disabledSet = new Set(ctx.settings.disabledCharSkins?.[rt.skinEditChar] ?? []);
   return meta.defaultSkins
     .filter((sk) => rt.skinIsDisableMode || !disabledSet.has(sk.skinNum))
-    .map((sk) => ({
-      id: `char_skin:${sk.skinNum}`,
-      skinNum: sk.skinNum,
-      topLabel: sk.name,
-      bottomLabel: `${sk.sourceGame} (${sk.consoleTag})`,
-      disabled: rt.skinIsDisableMode && disabledSet.has(sk.skinNum),
-      kind: 'character_skin' as const,
-      charId: rt.skinEditChar,
-      charSkin: sk.skinNum,
-    }));
+    .map((sk) => {
+      const hasConsoleSuffix = /\([^)]+\)\s*$/.test(sk.sourceGame);
+      return {
+        id: `char_skin:${sk.skinNum}`,
+        skinNum: sk.skinNum,
+        topLabel: sk.name,
+        bottomLabel: hasConsoleSuffix ? sk.sourceGame : `${sk.sourceGame} (${sk.consoleTag})`,
+        disabled: rt.skinIsDisableMode && disabledSet.has(sk.skinNum),
+        kind: 'character_skin' as const,
+        charId: rt.skinEditChar,
+        charSkin: sk.skinNum,
+      };
+    });
 }
 
 function getMapSkinGridItems(rt: As3MenuRuntime, ctx: As3MenuAppContext): GridItemSpec[] {
@@ -1562,7 +1576,7 @@ function executeMenuItemAction(
     if (link) {
       soundManager.playSound('coin');
       try {
-        void navigator.clipboard?.writeText(link.url);
+        void navigator.clipboard?.writeText(link.url).catch(() => {});
       } catch {}
       rt.modal = {
         kind: 'link_copied',
@@ -1924,6 +1938,13 @@ function handleCharSelectActivation(
   if (rt.charSelBoxTarget === 'disable_chars_for_skins') {
     soundManager.playSound('coin');
     openCharSkinMenu(rt, ctx, targetChar, true, 'disable_chars_for_skins', nowMs);
+    return;
+  }
+
+  const reviveMode = isSurvivalReviveMode(rt, ctx);
+  if (reviveMode && cell.kind === 'hero' && cell.charId && cell.fallen) {
+    soundManager.playSound('powerup');
+    ctx.onReviveSurvivalHero?.(cell.charId);
     return;
   }
 
@@ -2631,6 +2652,7 @@ export function renderAs3ScreenOrMenu(
     const cells = getCharSelectCells(rt, app);
     const idx = Math.min(rt.charSelIndex, Math.max(0, cells.length - 1));
     const sel = cells[idx];
+    const reviveMode = isSurvivalReviveMode(rt, app);
     let topName = 'Random';
     let skinName: string | null = null;
     let bottomText = '';
@@ -2642,10 +2664,13 @@ export function renderAs3ScreenOrMenu(
       topName = meta.name;
       bottomText = meta.defaultSkins[0]?.sourceGame || '';
       const sk = meta.defaultSkins.find((x) => x.skinNum === sel.skinNum);
-      if (sk && sk.skinNum > 0 && !sk.name.startsWith(meta.shortName)) {
+      if (sk && sk.skinNum > 0) {
         skinName = sk.name.replace(/\s*\(.*?\)\s*$/, '');
       }
-      if (rt.charSelBoxTarget === 'disable_chars') {
+      if (reviveMode) {
+        skinName = sel.fallen ? 'Revive' : 'Alive';
+        bottomText = `${app.playerLives} lives remaining`;
+      } else if (rt.charSelBoxTarget === 'disable_chars') {
         bottomText = getNormalizedEnabledCharacters(s)[sel.charId] ? 'Enabled' : 'Disabled';
       } else if (rt.charSelBoxTarget === 'disable_chars_for_skins') {
         bottomText = 'Select hero skins to toggle';
@@ -2654,7 +2679,7 @@ export function renderAs3ScreenOrMenu(
     const res = drawCharacterSelectOverlay(ctx2d, {
       cells,
       selectedIndex: idx,
-      mode: 'characterSelect',
+      mode: reviveMode ? 'revive' : 'characterSelect',
       topName,
       skinName,
       bottomText,
@@ -2770,20 +2795,52 @@ export function getHighlightedCharSelectPreview(
   rt: As3MenuRuntime,
   route: ScreenRoute,
   ctx: As3MenuAppContext
-): { visible: boolean; charId: CharacterId; celebrating: boolean } {
+): {
+  visible: boolean;
+  charId: CharacterId;
+  celebrating: boolean;
+  highlightFallen: boolean;
+  celebrateElapsedMs: number;
+} {
   if (rt.charSelChoosingChar) {
-    return { visible: true, charId: rt.charSelChoosingChar, celebrating: true };
+    const totalDur =
+      ctx.optionsReturnTo === 'pause_menu' ? 500 : CHAR_META[rt.charSelChoosingChar].charSelEndDur;
+    return {
+      visible: true,
+      charId: rt.charSelChoosingChar,
+      celebrating: true,
+      highlightFallen: false,
+      celebrateElapsedMs: Math.max(0, totalDur - rt.charSelChooseTimerMs),
+    };
   }
   if (route === 'options_char_skin') {
-    return { visible: true, charId: rt.skinEditChar, celebrating: false };
+    return {
+      visible: true,
+      charId: rt.skinEditChar,
+      celebrating: false,
+      highlightFallen: false,
+      celebrateElapsedMs: 0,
+    };
   }
   const cells = getCharSelectCells(rt, ctx);
   const idx = Math.min(rt.charSelIndex, Math.max(0, cells.length - 1));
   const sel = cells[idx];
   if (sel?.kind === 'hero' && sel.charId) {
-    return { visible: true, charId: sel.charId, celebrating: false };
+    return {
+      visible: true,
+      charId: sel.charId,
+      celebrating: false,
+      highlightFallen: Boolean(sel.fallen),
+      celebrateElapsedMs: 0,
+    };
   }
-  return { visible: false, charId: ctx.selectedChar, celebrating: false };
+  return {
+    visible: false,
+    charId: ctx.selectedChar,
+    celebrating: false,
+    highlightFallen: false,
+    celebrateElapsedMs: 0,
+  };
 }
 
 function getNormalizedEnabledCharactersArrayCount(s: GameSettingsState): number {

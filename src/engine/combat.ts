@@ -1664,6 +1664,12 @@ export function updateProjectiles(state: GameState, dt: number): void {
       }
       pr.x += pr.vx * dt;
       pr.y += pr.vy * dt;
+      if (pr.kind === 'bowser_fire' && pr.baseY !== undefined && pr.y !== pr.baseY) {
+        const dy = pr.baseY - pr.y;
+        const step = 180 * dt;
+        if (Math.abs(dy) <= 5 || Math.abs(dy) <= step) pr.y = pr.baseY;
+        else pr.y += Math.sign(dy) * step;
+      }
       if (
         pr.kind === 'bowser_fire' &&
         Math.floor(pr.age / 0.13) !== Math.floor(Math.max(0, pr.age - dt) / 0.13)
@@ -2171,7 +2177,7 @@ export function applyPickupToHero(
       break;
     }
     case 'star': {
-      p.starTimer = 10.5;
+      p.starTimer = 12.0;
       pushPendingTutorial(state, 'star');
       soundManager.playSound('powerup');
       soundManager.setBgm('star', state.hurryUp);
@@ -2290,6 +2296,7 @@ export function applyPickupToHero(
       break;
     }
     case 'mushroom': {
+      const prevTier = p.powerTier;
       p.powerTier = Math.max(1, p.powerTier) as 0 | 1 | 2;
       addUpgrade(p, 'UPG_mushroom');
       p.hp = Math.min(p.maxHp, p.hp + 1);
@@ -2345,6 +2352,15 @@ export function applyPickupToHero(
           applyPickupToHero(state, upg);
         }
       }
+      if ((prevTier === 0 || (p.type !== 'mario' && p.type !== 'luigi')) && p.type !== 'sophia') {
+        if (state.mode !== 'title') state.hitFreezeTimer = 1.0;
+        p.transitionTimer = 1.0;
+        p.transitionDuration = 1.0;
+        p.transitionKind = (p.type === 'mario' || p.type === 'luigi') ? 'grow' : 'upgrade';
+        p.transitionFromTier = prevTier;
+        p.transitionToTier = p.powerTier;
+        if (p.type === 'link') p.liftingPickupKind = 'UPG_mushroom';
+      }
       pushPendingTutorial(state, 'mushroom');
       if (p.type === 'megaman') {
         pushPendingTutorial(state, 'megamanPowerUp');
@@ -2355,12 +2371,20 @@ export function applyPickupToHero(
     }
     case 'UPG_fireFlower':
     case 'fireFlower': {
+      const prevTier = p.powerTier;
       const hadFireFlower = p.powerTier === 2;
       p.powerTier = 2;
       addUpgrade(p, 'UPG_fireFlower');
       p.hp = p.maxHp;
       refillAllWeaponEnergy(p);
       p.height = CHAR_META[p.type].tallHeight;
+      if (state.mode !== 'title') state.hitFreezeTimer = 1.0;
+      p.transitionTimer = 1.0;
+      p.transitionDuration = 1.0;
+      p.transitionKind = 'upgrade';
+      p.transitionFromTier = prevTier;
+      p.transitionToTier = 2;
+      if (p.type === 'link') p.liftingPickupKind = 'UPG_fireFlower';
       if (p.type === 'mario' || p.type === 'luigi') {
         p.subWeapon = 'fire_flower';
         unlockWeapon(p, 'fire_flower');
@@ -2553,6 +2577,13 @@ export function applyPickupToHero(
         } else if (kind === 'UPG_scroll') {
           p.maxAmmo = 200;
           p.ammo = Math.min(200, p.ammo + 20);
+        }
+        if (p.type !== 'sophia') {
+          if (state.mode !== 'title') state.hitFreezeTimer = 1.0;
+          p.transitionTimer = 1.0;
+          p.transitionDuration = 1.0;
+          p.transitionKind = 'upgrade';
+          if (p.type === 'link') p.liftingPickupKind = kind;
         }
         soundManager.playSound('powerup');
         spawnScoreEffect(state, p.x, p.y - p.height, 1000);

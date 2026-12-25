@@ -565,24 +565,25 @@ class AssetRegistry {
     return this.getParsedPalette(url, true);
   }
 
-  public preloadInterfaceSkin(interfaceSkin: number): void {
+  public preloadInterfaceSkin(interfaceSkin: number): Promise<void> {
     const bmd = this.assetsManifest?.bmd;
-    if (!bmd) return;
+    if (!bmd) return Promise.resolve();
     const pad3 = String(Math.max(0, interfaceSkin)).padStart(3, '0');
     const iUrl = bmd[`Interface${pad3}`] || bmd.Interface000;
     const pUrl = bmd[`palette_${pad3}`] || bmd.palette_000;
+    const jobs: Array<Promise<unknown>> = [];
     if (iUrl) {
-      void this.loadImage(iUrl);
-      void this.loadDecodedPng(iUrl);
+      jobs.push(this.loadImage(iUrl), this.loadDecodedPng(iUrl));
     }
     if (pUrl) {
-      void this.loadDecodedPng(pUrl);
+      jobs.push(this.loadDecodedPng(pUrl));
     }
+    return Promise.all(jobs).then(() => undefined);
   }
 
-  public preloadMapSkin(mapSkin: number): void {
+  public preloadMapSkin(mapSkin: number): Promise<void> {
     const bmd = this.assetsManifest?.bmd;
-    if (!bmd) return;
+    if (!bmd) return Promise.resolve();
     const pad3 = String(Math.max(0, mapSkin)).padStart(3, '0');
     const urls = [
       bmd[`Map${pad3}`],
@@ -594,25 +595,65 @@ class AssetRegistry {
     } else if (mapSkin === 4) {
       urls.push(this.assetsManifest?.allImages?.['com.smbc.graphics.BackgroundInfo_rep_004_castle']);
     }
+    const jobs: Array<Promise<unknown>> = [];
     for (const url of urls) {
       if (url) {
-        void this.loadImage(url);
-        void this.loadDecodedPng(url);
+        jobs.push(this.loadImage(url), this.loadDecodedPng(url));
       }
     }
+    return Promise.all(jobs).then(() => undefined);
   }
 
-  public preloadEnemySkin(enemySkin: number): void {
+  public preloadEnemySkin(enemySkin: number): Promise<void> {
     const bmd = this.assetsManifest?.bmd;
-    if (!bmd) return;
+    if (!bmd) return Promise.resolve();
     const es = enemySkin === 11 ? 1 : Math.max(0, enemySkin);
     const pad3 = String(es).padStart(3, '0');
+    const jobs: Array<Promise<unknown>> = [];
     for (const url of [bmd[`Enemy${pad3}`], bmd[`palette_${pad3}`]]) {
       if (url) {
-        void this.loadImage(url);
-        void this.loadDecodedPng(url);
+        jobs.push(this.loadImage(url), this.loadDecodedPng(url));
       }
     }
+    return Promise.all(jobs).then(() => undefined);
+  }
+
+  public preloadCharacterSkin(charId: CharacterId, skinNum: number): Promise<void> {
+    const bmd = this.assetsManifest?.bmd;
+    if (!bmd) return Promise.resolve();
+    const meta = CHAR_META[charId];
+    const pad3 = String(Math.max(0, skinNum)).padStart(3, '0');
+    const charUrl = bmd[`${meta.bmdPrefix}${pad3}`] || bmd[`${meta.bmdPrefix}000`];
+    let palKey = `${charId}_palette`;
+    if (charId === 'megaman') palKey = 'megaMan_palette';
+    else if (charId === 'luigi') palKey = bmd.luigi_palette ? 'luigi_palette' : 'mario_palette';
+    else if (charId === 'bass') palKey = bmd.bass_palette ? 'bass_palette' : 'megaMan_palette';
+    const palUrl = bmd[palKey];
+    const jobs: Array<Promise<unknown>> = [];
+    if (charUrl) {
+      jobs.push(this.loadImage(charUrl), this.loadDecodedPng(charUrl));
+    }
+    if (palUrl) {
+      jobs.push(this.loadDecodedPng(palUrl));
+    }
+    return Promise.all(jobs).then(() => undefined);
+  }
+
+  public preloadActiveSkins(opts: {
+    charId: CharacterId;
+    charSkin: number;
+    mapSkin: number;
+    enemySkin: number;
+    interfaceSkin: number;
+  }): Promise<void> {
+    const effEnemy = opts.enemySkin < 0 ? opts.mapSkin : opts.enemySkin;
+    const effInterface = opts.interfaceSkin < 0 ? opts.mapSkin : opts.interfaceSkin;
+    return Promise.all([
+      this.preloadMapSkin(opts.mapSkin),
+      this.preloadEnemySkin(effEnemy),
+      this.preloadInterfaceSkin(effInterface),
+      this.preloadCharacterSkin(opts.charId, opts.charSkin),
+    ]).then(() => undefined);
   }
 
   public getReplacementCastleImage(
@@ -918,7 +959,13 @@ class AssetRegistry {
 
       const decoded = this.getDecodedPngSync(baseUrl);
       if (!decoded) {
-        // Not decoded yet; treat as non-empty if we don't have raw pixels
+        if (
+          (category === 'map' || category === 'interface') &&
+          typeof labelOrIndex === 'number' &&
+          labelOrIndex > 0
+        ) {
+          return true;
+        }
         return false;
       }
       const [ux, uy, uw, uh] = layer.uv;

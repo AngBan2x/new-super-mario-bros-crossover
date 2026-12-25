@@ -419,7 +419,7 @@ export default function App() {
       }
       const startLives =
         settings.gameMode === 'survival'
-          ? 1
+          ? Math.max(1, carry?.lives ?? 1)
           : carry?.lives ?? settings.initialLivesCount ?? 3;
       setPlaytestLevel(null);
       setSelectedChar(charId);
@@ -647,13 +647,20 @@ export default function App() {
           launchNewRun(
             cid,
             selectedLevelId,
-            { score: hud.score, coins: hud.coins, lives: 1 },
+            { score: hud.score, coins: hud.coins, lives: Math.max(1, hud.lives) },
             skipPreLevel,
             true
           );
         } else {
           launchNewRun(cid, selectedLevelId, null, skipPreLevel, false);
         }
+      },
+      onReviveSurvivalHero: (cid) => {
+        setFallenChars((prev) => prev.filter((c) => c !== cid));
+        setHud((prev) => ({ ...prev, lives: Math.max(1, prev.lives - 1) }));
+        setInitialCarry((prev) =>
+          prev ? { ...prev, lives: Math.max(1, prev.lives - 1) } : prev
+        );
       },
       onGoToLevelSelectTarget: (camp, lvId) => {
         setCampaignId(camp);
@@ -790,42 +797,39 @@ export default function App() {
   return (
     <div
       ref={viewportRef}
-      className="h-dvh w-screen bg-black text-[#F4F6FA] overflow-hidden relative flex items-center justify-center font-sans selection:bg-[#D94814] select-none"
+      className="h-dvh w-screen bg-black text-[#F4F6FA] overflow-hidden relative flex flex-col font-sans selection:bg-[#D94814] select-none"
     >
-      {/* Unobtrusive Corner Workspace Controls */}
-      <div
-        className={`fixed top-2 right-2 z-30 flex items-center gap-1.5 transition-opacity duration-200 ${
-          route === 'playing' ? 'opacity-30 hover:opacity-100 focus-within:opacity-100' : 'opacity-100'
-        }`}
-      >
+      {/* Slim Top Workspace Bar (never overlaps the 16:15 TIME HUD) */}
+      <header className="h-9 shrink-0 w-full bg-[#0B0D12] border-b border-white/10 px-3 flex items-center justify-end gap-1.5 z-30">
         <button
           type="button"
           onClick={() => {
             setPlaytestLevel(null);
             setWorkspace('editor');
           }}
-          className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-md bg-black/65 hover:bg-black/85 border border-white/20 text-white/90 hover:text-white text-xs font-medium backdrop-blur-sm transition-colors whitespace-nowrap shrink-0"
+          className="h-7 px-2.5 rounded bg-white/5 hover:bg-white/15 border border-white/15 text-white/90 hover:text-white text-xs font-medium transition-colors whitespace-nowrap shrink-0"
         >
           Level Editor
         </button>
         <button
           type="button"
           onClick={() => setManualTouchOverride((prev) => !(prev ?? showTouchControls))}
-          className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-md bg-black/65 hover:bg-black/85 border border-white/20 text-white/90 hover:text-white text-xs font-medium backdrop-blur-sm transition-colors whitespace-nowrap shrink-0"
+          className="h-7 px-2.5 rounded bg-white/5 hover:bg-white/15 border border-white/15 text-white/90 hover:text-white text-xs font-medium transition-colors whitespace-nowrap shrink-0"
         >
           {showTouchControls ? 'Hide Pad' : 'Touch Pad'}
         </button>
         <button
           type="button"
           onClick={toggleFullscreen}
-          className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-md bg-black/65 hover:bg-black/85 border border-white/20 text-white/90 hover:text-white text-xs font-medium backdrop-blur-sm transition-colors whitespace-nowrap shrink-0"
+          className="h-7 px-2.5 rounded bg-white/5 hover:bg-white/15 border border-white/15 text-white/90 hover:text-white text-xs font-medium transition-colors whitespace-nowrap shrink-0"
         >
           {isFullscreen ? 'Exit Full' : 'Fullscreen'}
         </button>
-      </div>
+      </header>
 
-      {/* Centered Full-Bleed 16:15 Stage */}
-      <main className="relative w-[min(100vw,calc(100dvh*16/15))] h-[min(100dvh,calc(100vw*15/16))] max-w-full max-h-full aspect-[16/15] bg-black overflow-hidden">
+      {/* Centered Full-Height 16:15 Stage below workspace bar */}
+      <div className="flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden">
+        <main className="relative w-[min(100vw,calc((100dvh-2.25rem)*16/15))] h-[min(calc(100dvh-2.25rem),calc(100vw*15/16))] max-w-full max-h-full aspect-[16/15] bg-black overflow-hidden">
         <GameCanvas
           route={route}
           menuAppContext={menuAppContext}
@@ -892,7 +896,7 @@ export default function App() {
             }
           }}
           onStatDelta={(delta) => recordStatsAndUnlocks(delta)}
-          onSurvivalHeroFallen={(fallenCid, score, coins) => {
+          onSurvivalHeroFallen={(fallenCid, score, coins, lives = 1) => {
             const nextFallen = fallenChars.includes(fallenCid)
               ? fallenChars
               : [...fallenChars, fallenCid];
@@ -900,10 +904,11 @@ export default function App() {
             const aliveSurvivors = CHAR_ORDER.filter(
               (c) => (settings.enabledCharacters?.[c] ?? true) && !nextFallen.includes(c)
             );
+            const nextLives = Math.max(1, lives);
             if (aliveSurvivors.length > 0) {
               survivalResumeRef.current = true;
-              setHud((prev) => ({ ...prev, score, coins, lives: 1 }));
-              setInitialCarry({ score, coins, lives: 1 });
+              setHud((prev) => ({ ...prev, score, coins, lives: nextLives }));
+              setInitialCarry({ score, coins, lives: nextLives });
               setOptionsReturnTo('start_menu');
               setRoute('char_select');
             } else {
@@ -929,7 +934,8 @@ export default function App() {
             }
           }}
         />
-      </main>
+        </main>
+      </div>
 
       <MobileTouchControls
         visible={showTouchControls}

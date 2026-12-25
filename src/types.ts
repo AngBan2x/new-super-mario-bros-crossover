@@ -552,6 +552,7 @@ export interface HeroEntity {
     timer: number;
     dest: string;
     number: number;
+    targetY?: number;
   };
   /** Flagpole slide & castle walk state. */
   goalState?: {
@@ -595,6 +596,19 @@ export interface HeroEntity {
   jumpBufferTimer: number;
   stompCombo: number;
   canSwitchCharTimer: number;
+  /** AS3 1000ms freeze/palette powerup & damage transition state */
+  transitionTimer?: number;
+  transitionDuration?: number;
+  transitionKind?: 'grow' | 'shrink' | 'upgrade' | 'damage' | 'bill_electrocute';
+  transitionFromTier?: 0 | 1 | 2;
+  transitionToTier?: 0 | 1 | 2;
+  liftingPickupKind?: string;
+  /** AS3 Character.touchLevelExit sets visible = false upon reaching castle door */
+  goalHidden?: boolean;
+  /** Character Select room celebration & fallen-pose overrides */
+  charSelPose?: string;
+  charSelFallen?: boolean;
+  charSelJason?: { x: number; y: number; vy: number };
 }
 
 export type EnemyKind =
@@ -970,6 +984,8 @@ export interface GameState {
     bottomY: number;
     flagY: number;
     triggered: boolean;
+    bonus?: number;
+    scoreY?: number;
   } | null;
   axe: {
     x: number;

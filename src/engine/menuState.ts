@@ -79,11 +79,11 @@ export const DEFAULT_KEY_MAPPINGS: ActionMappings = {
   right: 'ArrowRight',
   up: 'ArrowUp',
   down: 'ArrowDown',
-  jump: 'KeyX',
-  attack: 'KeyZ',
-  run: 'ShiftLeft',
+  jump: 'KeyZ',
+  attack: 'KeyX',
+  run: 'KeyC',
   start: 'Enter',
-  select: 'Tab',
+  select: 'KeyA',
 };
 
 export const DEFAULT_GAMEPAD_MAPPINGS: GamepadMappings = {

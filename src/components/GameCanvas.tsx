@@ -28,6 +28,7 @@ import { resolveEffectiveAudioVolumes, ScreenRoute } from '../engine/menuState';
 import { resolveActivePlayingBgmTrack } from '../engine/physics';
 import { renderGame } from '../engine/renderer';
 import { updateGameState, updateLevelClearPresentation } from '../engine/state';
+import { initializeHeroUpgrades } from '../engine/upgrades';
 import {
   createTitleDemoRuntime,
   stepTitleDemoSimulation,
@@ -100,7 +101,7 @@ interface GameCanvasProps {
     }
   ) => void;
   onStatDelta?: (delta: StatDelta) => void;
-  onSurvivalHeroFallen?: (charId: CharacterId, score: number, coins: number) => void;
+  onSurvivalHeroFallen?: (charId: CharacterId, score: number, coins: number, lives?: number) => void;
 }
 
 const BLACK_ONLY_ROUTES = new Set<ScreenRoute>([
@@ -178,6 +179,19 @@ function stepCharSelectRoom(
   p.crouching = false;
   p.morphBall = false;
   p.climbingVine = false;
+  p.wallClinging = false;
+  p.attackTimer = 0;
+  p.shootAnimTimer = 0;
+  p.slideTimer = 0;
+  p.chargeTimer = 0;
+  p.jumpSpinTimer = 0;
+  p.transitionTimer = 0;
+  p.transitionDuration = 0;
+  p.transitionKind = undefined;
+  p.liftingPickupKind = undefined;
+  p.charSelPose = undefined;
+  p.charSelFallen = false;
+  p.charSelJason = undefined;
 
   if (!preview.visible) {
     p.x = -240;
@@ -191,37 +205,163 @@ function stepCharSelectRoom(
     p.width = meta.baseWidth;
     p.height = settings.startWithMushroom ? meta.tallHeight : meta.baseHeight;
     p.powerTier = settings.startWithMushroom ? 1 : 0;
+    p.upgrades = [];
+    initializeHeroUpgrades(p);
     p.x = 64;
     p.y = findGroundYAt(state, 64);
     p.vx = 90;
     p.vy = 0;
     p.onGround = true;
     p.facing = 1;
+    state.pickups = [];
+    state.projectiles = [];
+    state.effects = [];
   }
 
-  p.skinNum = settings.perCharSkin[preview.charId] ?? 0;
+  p.skinNum =
+    route === 'options_char_skin'
+      ? Math.max(0, appCtx.settings.perCharSkin[preview.charId] ?? 0)
+      : settings.perCharSkin[preview.charId] ?? 0;
 
   const targetX = 256;
   const groundY = findGroundYAt(state, targetX);
+
   if (preview.celebrating) {
-    p.vx = 0;
-    p.onGround = true;
-    p.y = groundY;
-    p.walkFrame = Math.floor(state.elapsedTime * 8) % 4;
-  } else if (p.x < targetX) {
-    p.vx = 90;
-    p.x = Math.min(targetX, p.x + 90 * dt);
-    p.y = groundY;
-    p.onGround = true;
+    const t = preview.celebrateElapsedMs / 1000;
     p.facing = 1;
-    p.walkFrame = Math.floor(state.elapsedTime * 10) % 4;
-  } else {
-    p.vx = 0;
     p.x = targetX;
-    p.y = groundY;
+    if (p.type === 'mario') {
+      const jumpPeak = Math.max(0, Math.sin(Math.min(1, t / 0.42) * Math.PI));
+      p.y = groundY - jumpPeak * 58;
+      p.vy = t < 0.21 ? -220 : t < 0.42 ? 220 : 0;
+      p.onGround = t >= 0.42;
+      p.walkFrame = t > 0.55 ? Math.floor(state.elapsedTime * 10) % 4 : 0;
+    } else if (p.type === 'luigi') {
+      const jumpPeak = Math.max(0, Math.sin(Math.min(1, t / 0.65) * Math.PI));
+      p.y = groundY - jumpPeak * 64;
+      p.vy = t < 0.32 ? -220 : t < 0.65 ? 220 : 0;
+      p.onGround = t >= 0.65;
+      p.powerTier = 2;
+      p.subWeapon = 'fire_flower';
+      p.shootAnimTimer = t > 0.2 && t < 0.8 ? 0.2 : 0;
+      p.x = targetX + Math.min(72, t * 72);
+      p.walkFrame = Math.floor(state.elapsedTime * 10) % 4;
+    } else if (p.type === 'link') {
+      p.y = groundY;
+      p.vx = 0;
+      p.onGround = true;
+      p.charSelPose = 'raiseArms';
+      p.liftingPickupKind = 'UPG_magicSword';
+    } else if (p.type === 'samus') {
+      p.vx = 0;
+      p.onGround = true;
+      p.charSelPose = t > 0.25 ? 'standFront' : 'stand';
+      p.y = groundY + Math.max(0, t - 0.35) * 60;
+    } else if (p.type === 'megaman') {
+      p.vx = 0;
+      p.onGround = t < 0.65;
+      if (t < 0.65) {
+        p.y = groundY;
+        p.chargeTimer = 0.7;
+        p.charSelPose = t > 0.45 ? 'teleportStart' : 'stand';
+      } else {
+        p.charSelPose = 'teleportEnd';
+        p.y = groundY - (t - 0.65) * 520;
+      }
+    } else if (p.type === 'bass') {
+      if (t < 0.5) {
+        p.slideTimer = 0.2;
+        p.onGround = true;
+        p.y = groundY;
+        p.x = targetX + t * 90;
+      } else {
+        const airT = Math.min(1, (t - 0.5) / 0.85);
+        p.x = targetX + 45 + airT * 48;
+        p.y = groundY - Math.sin(airT * Math.PI) * 86;
+        p.onGround = false;
+        p.jumpSpinTimer = 0.4;
+      }
+    } else if (p.type === 'simon') {
+      p.y = groundY;
+      p.onGround = true;
+      p.vx = 0;
+      if (t < 0.85) {
+        p.crouching = t > 0.4;
+        p.attackTimer = 0.2 - ((t * 0.42) % 0.2);
+      } else {
+        p.attackTimer = 0;
+      }
+    } else if (p.type === 'bill') {
+      p.y = groundY;
+      p.onGround = true;
+      p.vx = 0;
+      p.charSelPose = Math.floor(t * 36) % 2 === 0 ? 'electrocuteStart' : 'electrocuteEnd';
+      p.transitionTimer = 0.5;
+      p.transitionDuration = 0.5;
+      p.transitionKind = 'bill_electrocute';
+    } else if (p.type === 'ryu') {
+      p.x = targetX + 18;
+      if (t < 0.35) {
+        const k = t / 0.35;
+        p.y = groundY - k * 48;
+        p.onGround = false;
+        p.jumpSpinTimer = 0.3;
+      } else {
+        p.wallClinging = true;
+        p.onGround = false;
+        p.vy = -120;
+        p.y = groundY - 48 - Math.max(0, t - 0.35) * 140;
+      }
+    } else if (p.type === 'sophia') {
+      p.y = groundY;
+      p.onGround = true;
+      p.vx = 0;
+      p.charSelPose = 'open';
+      const jT = Math.min(1, t / 0.9);
+      p.charSelJason = {
+        x: p.x + jT * 10,
+        y: p.y - 20 - Math.sin(jT * Math.PI) * 44,
+        vy: 0,
+      };
+    }
+    return;
+  }
+
+  if (preview.highlightFallen) {
+    p.x = targetX;
+    p.y = preview.charId === 'sophia' ? groundY - 8 : groundY;
+    p.vx = 0;
+    p.vy = 0;
     p.onGround = true;
     p.facing = 1;
     p.walkFrame = 0;
+    p.charSelFallen = true;
+    const fallenPoseMap: Record<CharacterId, string> = {
+      mario: 'die_1',
+      luigi: 'die_1',
+      megaman: 'takeDamage',
+      bass: 'takeDamage',
+      ryu: 'takeDamage',
+      simon: 'dieEnd',
+      bill: 'dieEnd',
+      link: 'dieDwn',
+      samus: 'crouch',
+      sophia: 'open',
+    };
+    p.charSelPose = fallenPoseMap[preview.charId];
+    return;
+  }
+
+  // AS3 CharacterSelect.as continuous treadmill at center stage
+  p.vx = 90;
+  p.facing = 1;
+  p.onGround = true;
+  p.y = groundY;
+  p.walkFrame = Math.floor(state.elapsedTime * 10) % 4;
+  if (p.x < targetX) {
+    p.x = Math.min(targetX, p.x + 90 * dt);
+  } else {
+    p.x = targetX;
   }
 }
 
@@ -323,13 +463,18 @@ export default function GameCanvas({
     }
   }, [route]);
 
-  // Preload active interface & enemy palettes/sheets when skins change
+  // Preload all active map, enemy, interface, and character skins when settings change
   useEffect(() => {
     const effIface = settings.interfaceSkin < 0 ? settings.mapSkin : settings.interfaceSkin;
     const effEnemy = settings.enemySkin < 0 ? settings.mapSkin : settings.enemySkin;
-    assets.preloadInterfaceSkin(effIface);
-    assets.preloadEnemySkin(effEnemy);
-  }, [settings.interfaceSkin, settings.enemySkin, settings.mapSkin]);
+    void assets.preloadActiveSkins({
+      charId: character,
+      charSkin: settings.perCharSkin[character] ?? 0,
+      mapSkin: settings.mapSkin,
+      enemySkin: effEnemy,
+      interfaceSkin: effIface,
+    });
+  }, [settings.interfaceSkin, settings.enemySkin, settings.mapSkin, settings.perCharSkin, character]);
 
   // Global keyboard listener for both AS3 menus and active gameplay
   useEffect(() => {
@@ -354,11 +499,16 @@ export default function GameCanvas({
       const rt = as3MenuRuntimeRef.current;
       if (activeRoute !== 'editor' && (activeRoute !== 'playing' || rt.modal)) {
         if (suspendRef.current) return;
+        const km = keyMapRef.current;
         const allowRepeat =
           e.code === 'ArrowUp' ||
           e.code === 'ArrowDown' ||
           e.code === 'ArrowLeft' ||
           e.code === 'ArrowRight' ||
+          e.code === km.up ||
+          e.code === km.down ||
+          e.code === km.left ||
+          e.code === km.right ||
           activeRoute === 'credits';
         if (e.repeat && !allowRepeat) return;
         const handled = handleAs3MenuKeyDown(
@@ -830,6 +980,9 @@ export default function GameCanvas({
                   nextState.bossBgmTrack = st.bossBgmTrack;
                   nextState.mode = 'playing';
                   stateRef.current = nextState;
+                  if (nextState.player.pipeState?.phase === 'exit') {
+                    soundManager.playSound('pipe');
+                  }
                   const nextTheme = resolveAreaTheme(
                     nextState.levelId,
                     nextState.areaId,
@@ -871,7 +1024,12 @@ export default function GameCanvas({
                   const infiniteLives = Boolean(settingsRef.current.cheats.infiniteLives);
                   if (settingsRef.current.gameMode === 'survival' && !infiniteLives) {
                     st.mode = 'paused';
-                    callbacksRef.current.onSurvivalHeroFallen?.(st.player.type, st.score, st.coins);
+                    callbacksRef.current.onSurvivalHeroFallen?.(
+                      st.player.type,
+                      st.score,
+                      st.coins,
+                      st.lives
+                    );
                     return;
                   }
                   const remLives = infiniteLives ? Math.max(1, st.lives) : st.lives - 1;

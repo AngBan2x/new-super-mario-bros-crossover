@@ -716,9 +716,12 @@ interface ActiveLoopEntry {
 class SoundManager {
   private ctx: AudioContext | null = null;
   private decodedBuffers = new Map<string, AudioBuffer>();
+  private rawSfxBytes = new Map<string, ArrayBuffer>();
+  private prefetchingSfx = false;
+  private decodingBuffers = false;
   private loadingBuffers = false;
-  private sfxVolume = 0.75;
-  private bgmVolume = 0.45;
+  private sfxVolume = 0.55;
+  private bgmVolume = 0.75;
   private sfxEnabled = true;
   private bgmEnabled = true;
   private coinSoundType: CoinSoundOption = 'normal';
@@ -727,6 +730,7 @@ class SoundManager {
   private bgmTimer: number | null = null;
   private bgmTrack: string | null = null;
   private bgmKey: string | null = null;
+  private bgmLoadingKey: string | null = null;
   private bgmStep = 0;
   private hurryUp = false;
   private bgmLoop = true;
@@ -752,6 +756,19 @@ class SoundManager {
   private gmePcmPtr = 0;
   private gmeProcessor: ScriptProcessorNode | null = null;
   private bgmGainNode: GainNode | null = null;
+  private suspendedMainBgm: {
+    track: string;
+    key: string;
+    hurry: boolean;
+    song: SongSpec;
+    songVolume: number;
+    emuPtr: number;
+    refPtr: number;
+    pcmPtr: number;
+    processor: ScriptProcessorNode;
+    gainNode: GainNode;
+    fallback: { track: string; hurry: boolean; loop: boolean } | null;
+  } | null = null;
   private musicBytesCache = new Map<string, Uint8Array>();
   private activeLoops = new Map<string, ActiveLoopEntry>();
   private pausedLoopDefs = new Map<string, { type: 'cue'; cue: SoundCue } | { type: 'charge'; isHeat: boolean }>();
@@ -760,6 +777,13 @@ class SoundManager {
   private latchedRandomConsole: 'nes' | 'snes' | 'gb' =
     (['nes', 'snes', 'gb'] as const)[Math.floor(Math.random() * 3)] || 'nes';
   private lastRandomRollKey = '';
+
+  constructor() {
+    if (typeof window !== 'undefined') {
+      void this.prefetchExtractedSfxBytes();
+      void this.loadLibGme();
+    }
+  }
 
   public unlock(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -773,7 +797,7 @@ class SoundManager {
     if (this.ctx.state === 'suspended') {
       void this.ctx.resume();
     }
-    if (!this.loadingBuffers) {
+    if (!this.decodingBuffers && !this.loadingBuffers) {
       void this.preloadExtractedSfx();
     }
     return this.ctx;
@@ -839,7 +863,7 @@ class SoundManager {
 
   private computeEffectiveBgmGain(): number {
     if (!this.bgmEnabled || this.bgmVolume <= 0.01) return 0;
-    return this.bgmVolume * Math.max(0.1, this.activeSongVolume / 100) * 0.75;
+    return this.bgmVolume * Math.max(0.1, this.activeSongVolume / 100);
   }
 
   public setVolumes(sfx: number, bgm: number): void {
@@ -896,14 +920,44 @@ class SoundManager {
     }
   }
 
+  private async prefetchExtractedSfxBytes(): Promise<void> {
+    if (this.prefetchingSfx || typeof window === 'undefined') return;
+    this.prefetchingSfx = true;
+    try {
+      await assets.ensureLoaded();
+      const manifest = assets.sfxManifest;
+      if (!manifest) return;
+      await Promise.all(
+        Object.entries(manifest).map(async ([name, entry]) => {
+          if (this.rawSfxBytes.has(name) || this.decodedBuffers.has(name)) return;
+          try {
+            const res = await fetch(entry.url);
+            if (!res.ok) return;
+            const arr = await res.arrayBuffer();
+            this.rawSfxBytes.set(name, arr);
+          } catch {
+            // ignore network errors
+          }
+        })
+      );
+      if (this.ctx && !this.decodingBuffers) {
+        void this.preloadExtractedSfx();
+      }
+    } catch {
+      this.prefetchingSfx = false;
+    }
+  }
+
   private async preloadExtractedSfx(): Promise<void> {
-    if (this.loadingBuffers) return;
+    if (this.decodingBuffers) return;
+    this.decodingBuffers = true;
     this.loadingBuffers = true;
     try {
       await assets.ensureLoaded();
       const manifest = assets.sfxManifest;
       const ctx = this.ctx;
       if (!manifest || !ctx) {
+        this.decodingBuffers = false;
         this.loadingBuffers = false;
         return;
       }
@@ -919,19 +973,27 @@ class SoundManager {
         Object.entries(manifest).map(async ([name, entry]) => {
           if (this.decodedBuffers.has(name)) return;
           try {
-            const res = await fetch(entry.url);
-            if (!res.ok) return;
-            const arr = await res.arrayBuffer();
-            const decoded = await ctx.decodeAudioData(arr);
+            let raw = this.rawSfxBytes.get(name);
+            if (!raw) {
+              const res = await fetch(entry.url);
+              if (!res.ok) return;
+              raw = await res.arrayBuffer();
+            } else {
+              this.rawSfxBytes.delete(name);
+            }
+            const decoded = await ctx.decodeAudioData(raw.slice(0));
             const buf = loopSoundNames.has(name) ? createSeamlessLoopBuffer(ctx, decoded) : decoded;
             this.decodedBuffers.set(name, buf);
           } catch {
-            // Graceful fallback to synthesized Web Audio SFX
+            // Graceful fallback
           }
         })
       );
     } catch {
+      this.decodingBuffers = false;
       this.loadingBuffers = false;
+    } finally {
+      this.decodingBuffers = false;
     }
   }
 
@@ -949,16 +1011,33 @@ class SoundManager {
         const src = ctx.createBufferSource();
         src.buffer = buf;
         const g = ctx.createGain();
-        g.gain.value = Math.min(1, this.sfxVolume * getOriginalSfxGain(cue) * coinScale);
+        g.gain.value = Math.min(1, this.sfxVolume * getOriginalSfxGain(cue) * coinScale * 0.75);
         src.connect(g);
         g.connect(ctx.destination);
         src.start();
         return;
       }
+      // Decode on-demand from prefetched bytes so extracted cues don't play wrong synth sounds
+      const raw = this.rawSfxBytes.get(extractedKey);
+      if (raw) {
+        this.rawSfxBytes.delete(extractedKey);
+        void ctx.decodeAudioData(raw.slice(0)).then((decoded) => {
+          this.decodedBuffers.set(extractedKey, decoded);
+          if (!this.sfxEnabled || this.sfxVolume <= 0.01) return;
+          const src = ctx.createBufferSource();
+          src.buffer = decoded;
+          const g = ctx.createGain();
+          g.gain.value = Math.min(1, this.sfxVolume * getOriginalSfxGain(cue) * coinScale * 0.75);
+          src.connect(g);
+          g.connect(ctx.destination);
+          src.start();
+        }).catch(() => {});
+        return;
+      }
     }
 
     const now = ctx.currentTime;
-    const vol = this.sfxVolume * 0.25 * coinScale;
+    const vol = this.sfxVolume * 0.25 * coinScale * 0.75;
 
     switch (cue) {
       case 'jump':
@@ -1212,7 +1291,7 @@ class SoundManager {
             this.stopBgm();
             onEnded?.();
           }
-        }, 3200);
+        }, 9000);
       }
       return;
     }
@@ -1231,7 +1310,7 @@ class SoundManager {
       const gain = ctx.createGain();
       src.buffer = buf;
       // SoundLevels.BGM_GAME_SECONDS_LEFT_INTRO = MUS_REF (80) - 42 = 38 => 0.38 scale
-      gain.gain.value = Math.min(1, this.bgmVolume * 0.52);
+      gain.gain.value = Math.min(1, this.bgmVolume * 0.38);
       src.connect(gain);
       gain.connect(ctx.destination);
       this.bgmWarnSource = src;
@@ -1285,7 +1364,7 @@ class SoundManager {
     const gain = ctx.createGain();
     source.buffer = buffer;
     source.loop = true;
-    gain.gain.value = Math.min(1, this.sfxVolume * getOriginalSfxGain(cue));
+    gain.gain.value = Math.min(1, this.sfxVolume * getOriginalSfxGain(cue) * 0.75);
     source.connect(gain);
     gain.connect(ctx.destination);
     source.start();
@@ -1319,7 +1398,7 @@ class SoundManager {
 
     if (startBuf && loopBuf) {
       const startGain = ctx.createGain();
-      startGain.gain.value = Math.min(1, this.sfxVolume * getOriginalSfxGain(startCue));
+      startGain.gain.value = Math.min(1, this.sfxVolume * getOriginalSfxGain(startCue) * 0.75);
       const startSrc = ctx.createBufferSource();
       startSrc.buffer = startBuf;
       startSrc.connect(startGain);
@@ -1327,7 +1406,7 @@ class SoundManager {
       startSrc.start();
 
       const loopGain = ctx.createGain();
-      loopGain.gain.value = Math.min(1, this.sfxVolume * getOriginalSfxGain(sustainCue));
+      loopGain.gain.value = Math.min(1, this.sfxVolume * getOriginalSfxGain(sustainCue) * 0.75);
       const loopSrc = ctx.createBufferSource();
       loopSrc.buffer = loopBuf;
       loopSrc.loop = true;
@@ -1351,7 +1430,7 @@ class SoundManager {
     if (startBuf) {
       // Base buster charge: SFX_MegaManChargeStartSnd has IND_LOOP_PNT = 1200ms in MusicInfo.as
       const startGain = ctx.createGain();
-      startGain.gain.value = Math.min(1, this.sfxVolume * getOriginalSfxGain(startCue));
+      startGain.gain.value = Math.min(1, this.sfxVolume * getOriginalSfxGain(startCue) * 0.75);
       const startSrc = ctx.createBufferSource();
       startSrc.buffer = startBuf;
       startSrc.loop = true;
@@ -1481,6 +1560,28 @@ class SoundManager {
     return this.gmeLoadPromise;
   }
 
+  private freeSuspendedMainBgm(): void {
+    const sup = this.suspendedMainBgm;
+    if (!sup) return;
+    this.suspendedMainBgm = null;
+    sup.processor.onaudioprocess = null;
+    try {
+      sup.processor.disconnect();
+    } catch {
+      // ignore
+    }
+    try {
+      sup.gainNode.disconnect();
+    } catch {
+      // ignore
+    }
+    if (this.gmeModule) {
+      if (sup.emuPtr) this.gmeModule.ccall('gme_delete', 'number', ['number'], [sup.emuPtr]);
+      if (sup.pcmPtr) this.gmeModule._free(sup.pcmPtr);
+      if (sup.refPtr) this.gmeModule._free(sup.refPtr);
+    }
+  }
+
   public setBgm(
     track: AreaType | 'star' | 'none' | string,
     hurry = false,
@@ -1490,7 +1591,7 @@ class SoundManager {
     if (ctx) this.setMusicContext(ctx);
     const normalized = track === 'none' ? null : track;
     if (!normalized || !this.bgmEnabled) {
-      this.stopBgm();
+      this.stopBgm(true);
       return;
     }
 
@@ -1501,22 +1602,6 @@ class SoundManager {
       this.musicConsole === 'random' ? this.latchedRandomConsole : this.musicConsole;
     const normalizedTrack = normalized === 'INTRO_LEVEL' ? 'CHOOSE_CHARACTER' : normalized;
     const loop = opts?.loop ?? !(ONE_SHOT_MUSIC_TYPES.has(normalized) || ONE_SHOT_MUSIC_TYPES.has(normalizedTrack));
-    const nextKey = `${normalizedTrack}|${hurry ? 1 : 0}|${routedCtx.mapSkin}|${routedCtx.charId}|${routedCtx.charSkin}|${routedCtx.themeNum}|${routedCtx.setNum}|${routedCtx.musicType}|${effectiveConsole}|${effectiveSet}|${loop ? 1 : 0}`;
-    const hasActiveBgm =
-      !this.bgmPaused && (this.bgmTimer !== null || this.gmeProcessor !== null);
-    if (this.bgmKey === nextKey && hasActiveBgm) return;
-
-    this.stopBgm();
-    this.bgmPaused = false;
-    this.bgmTrack = normalizedTrack;
-    this.bgmKey = nextKey;
-    this.hurryUp = hurry;
-    this.bgmLoop = loop;
-    this.bgmSavedFallback = { track: normalizedTrack, hurry, loop };
-    this.bgmOnEnded = opts?.onEnded;
-    this.bgmStep = 0;
-
-    const token = ++this.bgmRequestToken;
     const resolved = resolveBgmSongSpec(
       normalizedTrack,
       hurry,
@@ -1524,22 +1609,139 @@ class SoundManager {
       effectiveConsole,
       effectiveSet
     );
+    const effectiveLoop = opts?.loop ?? resolved?.loop ?? loop;
+    // Key by resolved song + track-behavior so browsing heroes on map-locked tracks
+    // (CHAR_SEL, TITLE_SCREEN, or musicSet === 'map') never restarts identical music.
+    const nextKey = resolved
+      ? `${resolved.song.manifestKey}|${resolved.song.track}|${resolved.song.start ?? 0}|${resolved.tempoBoost}|${effectiveLoop ? 1 : 0}|${hurry ? 1 : 0}|${normalizedTrack === 'star' || normalizedTrack === 'STAR' ? 'STAR' : 'M'}`
+      : `${normalizedTrack}|${hurry ? 1 : 0}|${routedCtx.mapSkin}|${routedCtx.charId}|${routedCtx.charSkin}|${routedCtx.themeNum}|${routedCtx.setNum}|${routedCtx.musicType}|${effectiveConsole}|${effectiveSet}|${loop ? 1 : 0}`;
+
+    const hasActiveBgm =
+      !this.bgmPaused &&
+      (this.bgmTimer !== null ||
+        this.gmeProcessor !== null ||
+        this.bgmLoadingKey === nextKey);
+    if (this.bgmKey === nextKey && hasActiveBgm) return;
+
+    const isMinorTrack =
+      normalizedTrack === 'star' ||
+      normalizedTrack === 'STAR' ||
+      normalizedTrack === 'pipeBonus' ||
+      normalizedTrack === 'coinHeaven' ||
+      normalizedTrack === 'underGround';
+    const isTerminalOrMenuTrack =
+      !isMinorTrack &&
+      (ONE_SHOT_MUSIC_TYPES.has(normalizedTrack) ||
+        normalizedTrack === 'TITLE_SCREEN' ||
+        normalizedTrack === 'CHAR_SEL' ||
+        normalizedTrack === 'CREDITS');
+
+    // Dual-player AS3 behavior (SoundManager.as musicPlayerMain / musicPlayerMinor):
+    // 1. If returning to the exact suspended main track at the same hurry state, resume it seamlessly.
+    if (
+      !isMinorTrack &&
+      !isTerminalOrMenuTrack &&
+      this.suspendedMainBgm &&
+      this.suspendedMainBgm.key === nextKey &&
+      this.ctx
+    ) {
+      const sup = this.suspendedMainBgm;
+      this.suspendedMainBgm = null;
+      this.stopBgm(false);
+      this.bgmPaused = false;
+      this.bgmTrack = sup.track;
+      this.bgmKey = sup.key;
+      this.bgmLoadingKey = null;
+      this.hurryUp = sup.hurry;
+      this.bgmLoop = true;
+      this.bgmSavedFallback = sup.fallback;
+      this.bgmOnEnded = opts?.onEnded;
+      this.activeSongVolume = sup.songVolume;
+      this.gmeEmuPtr = sup.emuPtr;
+      this.gmeRefPtr = sup.refPtr;
+      this.gmePcmPtr = sup.pcmPtr;
+      this.gmeProcessor = sup.processor;
+      this.bgmGainNode = sup.gainNode;
+      sup.gainNode.gain.setValueAtTime(this.computeEffectiveBgmGain(), this.ctx.currentTime);
+      try {
+        sup.processor.connect(sup.gainNode);
+      } catch {
+        // ignore
+      }
+      return;
+    }
+
+    // 2. If entering a minor track (STAR or sub-area) while a looping main GME track is active,
+    // suspend the main track instead of tearing it down so we can resume it at its exact offset.
+    if (
+      isMinorTrack &&
+      this.gmeProcessor &&
+      this.bgmGainNode &&
+      this.gmeEmuPtr &&
+      this.bgmTrack &&
+      this.bgmKey &&
+      this.bgmTrack !== 'star' &&
+      this.bgmTrack !== 'STAR' &&
+      this.bgmLoop &&
+      resolved
+    ) {
+      this.freeSuspendedMainBgm();
+      try {
+        this.gmeProcessor.disconnect();
+      } catch {
+        // ignore
+      }
+      this.suspendedMainBgm = {
+        track: this.bgmTrack,
+        key: this.bgmKey,
+        hurry: this.hurryUp,
+        song: resolved.song,
+        songVolume: this.activeSongVolume,
+        emuPtr: this.gmeEmuPtr,
+        refPtr: this.gmeRefPtr,
+        pcmPtr: this.gmePcmPtr,
+        processor: this.gmeProcessor,
+        gainNode: this.bgmGainNode,
+        fallback: this.bgmSavedFallback,
+      };
+      this.gmeProcessor = null;
+      this.bgmGainNode = null;
+      this.gmeEmuPtr = 0;
+      this.gmeRefPtr = 0;
+      this.gmePcmPtr = 0;
+      this.stopBgm(false);
+    } else {
+      this.stopBgm(!isMinorTrack || isTerminalOrMenuTrack);
+    }
+
+    this.bgmPaused = false;
+    this.bgmTrack = normalizedTrack;
+    this.bgmKey = nextKey;
+    this.hurryUp = hurry;
+    this.bgmLoop = effectiveLoop;
+    this.bgmSavedFallback = { track: normalizedTrack, hurry, loop: effectiveLoop };
+    this.bgmOnEnded = opts?.onEnded;
+    this.bgmStep = 0;
+
+    const token = ++this.bgmRequestToken;
     if (resolved && typeof window !== 'undefined') {
+      this.bgmLoadingKey = nextKey;
       void this.startGmeBgm(
         resolved.song,
         resolved.tempoBoost,
         resolved.resolvedMusicType,
         hurry,
-        opts?.loop ?? resolved.loop,
+        effectiveLoop,
         token
       );
       return;
     }
 
+    this.bgmLoadingKey = null;
     this.startSynthBgm(
       resolved?.resolvedMusicType || normalizedTrack,
       hurry,
-      loop,
+      effectiveLoop,
       token
     );
   }
@@ -1559,12 +1761,14 @@ class SoundManager {
 
     const manifestEntry = assets.musicManifest?.[song.manifestKey];
     if (!manifestEntry) {
+      this.bgmLoadingKey = null;
       this.startSynthBgm(fallbackType, hurry, loop, token);
       return;
     }
 
     const audioCtx = this.unlock();
     if (!audioCtx) {
+      this.bgmLoadingKey = null;
       this.startSynthBgm(fallbackType, hurry, loop, token);
       return;
     }
@@ -1578,6 +1782,7 @@ class SoundManager {
         this.musicBytesCache.set(manifestEntry.url, bytes);
       } catch {
         if (token === this.bgmRequestToken) {
+          this.bgmLoadingKey = null;
           this.startSynthBgm(fallbackType, hurry, loop, token);
         }
         return;
@@ -1588,6 +1793,7 @@ class SoundManager {
     const mod = await this.loadLibGme();
     if (token !== this.bgmRequestToken) return;
     if (!mod) {
+      this.bgmLoadingKey = null;
       this.startSynthBgm(fallbackType, hurry, loop, token);
       return;
     }
@@ -1702,11 +1908,13 @@ class SoundManager {
       this.gmePcmPtr = pcmPtr;
       this.gmeProcessor = proc;
       this.bgmGainNode = gain;
+      this.bgmLoadingKey = null;
     } catch {
       if (emuPtr) mod.ccall('gme_delete', 'number', ['number'], [emuPtr]);
       if (pcmPtr) mod._free(pcmPtr);
       if (refPtr) mod._free(refPtr);
       if (token === this.bgmRequestToken) {
+        this.bgmLoadingKey = null;
         this.startSynthBgm(fallbackType, hurry, loop, token);
       }
     }
@@ -1762,10 +1970,14 @@ class SoundManager {
     }, stepMs);
   }
 
-  public stopBgm(): void {
+  public stopBgm(clearSuspendedMain = true): void {
     this.bgmRequestToken++;
     this.bgmPaused = false;
     this.bgmOnEnded = undefined;
+    this.bgmLoadingKey = null;
+    if (clearSuspendedMain) {
+      this.freeSuspendedMainBgm();
+    }
     if (this.bgmWarnTimer !== null) {
       clearTimeout(this.bgmWarnTimer);
       this.bgmWarnTimer = null;

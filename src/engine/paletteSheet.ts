@@ -440,19 +440,32 @@ export function buildCharWorkingBuffer(
       if ((!dstStrip || dstStrip.colors.length === 0) && flash.itemNum === 3) {
         dstStrip = readPaletteStrip(paletteSheet, 2, skinNum, flash.col, PALETTE_TYPE_CHARACTER);
       }
-      if (srcStrip && dstStrip && dstStrip.colors.length > 0 && dstStrip.colors[0] !== COLOR_STANDARD_PALETTE) {
-        applyColorPairToRects(
-          out,
-          w,
-          h,
-          {
-            inColors: srcStrip.colors.slice(0, srcStrip.colorsEnd),
-            outColors: dstStrip.colors,
-            inRowMarker: srcStrip.marker,
-            outRowMarker: dstStrip.marker,
-          },
-          charSpecs['1'].rects
-        );
+      if (srcStrip && dstStrip && dstStrip.colors.length > 0) {
+        let outColors = dstStrip.colors;
+        let outMarker = dstStrip.marker;
+        if (dstStrip.colors[0] === COLOR_STANDARD_PALETTE) {
+          const stdStrip = readPaletteStrip(paletteSheet, 1, skinNum, 0, PALETTE_TYPE_CHARACTER);
+          if (stdStrip && stdStrip.colors.length > 0) {
+            outColors = stdStrip.colors.slice(0, stdStrip.colorsEnd);
+            outMarker = stdStrip.marker;
+          } else {
+            outColors = [];
+          }
+        }
+        if (outColors.length > 0) {
+          applyColorPairToRects(
+            out,
+            w,
+            h,
+            {
+              inColors: srcStrip.colors.slice(0, srcStrip.colorsEnd),
+              outColors,
+              inRowMarker: srcStrip.marker,
+              outRowMarker: outMarker,
+            },
+            charSpecs['1'].rects
+          );
+        }
       }
     }
   }

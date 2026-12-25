@@ -636,7 +636,7 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
               kind: 'bowser_fire',
               x: state.cameraX + 530,
               y: fireY,
-              vx: -210,
+              vx: -160,
               vy: 0,
               width: 32,
               height: 16,
@@ -1349,8 +1349,10 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number, speedMult:
           ).length;
           if (activeFires < 2) {
             soundManager.playSound('bowserFire');
-            const fireX = en.x + en.facing * 24;
-            const fireY = en.y - 36;
+            const fireX = en.x + en.facing * (en.width * 0.5 + 16);
+            const fireY = en.y - en.height;
+            const lanes = [en.y - TILE_SIZE * 0.5, en.y - TILE_SIZE * 1.5, en.y - TILE_SIZE * 2.5];
+            const targetY = lanes[Math.floor(Math.random() * lanes.length)];
             spawnBowserFireSpark(state, fireX, fireY, en.kind === 'bowser_fake');
             state.projectiles.push({
               id: nextUid('bf'),
@@ -1358,14 +1360,15 @@ function updateEnemyAI(state: GameState, en: EnemyEntity, dt: number, speedMult:
               kind: 'bowser_fire',
               x: fireX,
               y: fireY,
-              vx: en.facing * 210,
+              baseY: targetY,
+              vx: en.facing * 160,
               vy: 0,
               width: 32,
               height: 16,
               damage: 1,
               facing: en.facing,
               age: 0,
-              maxAge: 3.2,
+              maxAge: 3.4,
               bounces: 0,
               gravityScale: 0,
               properties: ['fire'],

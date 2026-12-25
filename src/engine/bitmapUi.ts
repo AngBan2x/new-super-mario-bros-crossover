@@ -455,17 +455,18 @@ export function getHeroOrderedUpgradeIconFrames(
   return order.filter(([key]) => obtained.has(key)).map(([, frame]) => frame);
 }
 
-export function getCoinSymbolAnimFrame(nowMs: number, interfaceSkin: number): number {
-  const pal = assets.getParsedMainPaletteSync(interfaceSkin);
+export function getCoinSymbolAnimFrame(nowMs: number, interfaceSkin: number, mapSkin = 0): number {
+  const effInterface = interfaceSkin < 0 ? mapSkin : interfaceSkin;
+  const pal = assets.getParsedMainPaletteSync(effInterface);
   const startDelay = readAnimStartFrameDelay(pal, 1, PALETTE_TYPE_INTERFACE);
   let activeCount = 4;
   if (assets.getClip('CoinSymbol')) {
     const emptyOpts = {
       charId: 'mario' as const,
       charSkin: 0,
-      mapSkin: 0,
+      mapSkin,
       enemySkin: -1,
-      interfaceSkin,
+      interfaceSkin: effInterface,
     };
     while (activeCount > 1 && assets.isClipFrameEmpty('CoinSymbol', activeCount - 1, emptyOpts)) {
       activeCount--;

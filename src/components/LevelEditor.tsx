@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Play, Save, Trash2, Upload, Download, Plus, Minus } from 'lucide-react';
 import {
   createBlankCustomLevelXml,
@@ -146,6 +146,28 @@ export default function LevelEditor({
     setStatusMessage(msg);
     setTimeout(() => setStatusMessage((prev) => (prev === msg ? null : prev)), 2500);
   };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (xmlModalMode) {
+        e.preventDefault();
+        setXmlModalMode(null);
+        return;
+      }
+      const active = document.activeElement as HTMLElement | null;
+      if (
+        active &&
+        (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT')
+      ) {
+        return;
+      }
+      e.preventDefault();
+      onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose, xmlModalMode]);
 
   const buildComposedToken = (brush: BrushDef): string => {
     if (brush.token === '0') return '0';
@@ -335,9 +357,9 @@ export default function LevelEditor({
           </button>
           <button
             onClick={onClose}
-            className="px-3 py-1.5 bg-[#0B0D12] border border-[#272C3A] text-xs text-[#9BA3B4] hover:text-white rounded"
+            className="px-3 py-1.5 bg-[#0B0D12] border border-[#272C3A] text-xs text-[#CBD2E0] hover:text-white rounded"
           >
-            Exit
+            ← Back
           </button>
         </div>
       </div>

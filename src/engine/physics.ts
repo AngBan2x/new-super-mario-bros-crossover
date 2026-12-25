@@ -1286,6 +1286,17 @@ export function damagePlayer(
       p.height = CHAR_META[p.type].baseHeight;
     }
     p.invulnTimer = p.type === 'mario' || p.type === 'luigi' ? 2.5 : 1.25;
+    if (p.type !== 'sophia' && p.type !== 'samus') {
+      if (state.mode !== 'title') state.hitFreezeTimer = 1.0;
+      p.transitionTimer = 1.0;
+      p.transitionDuration = 1.0;
+      p.transitionKind =
+        p.type === 'bill'
+          ? 'bill_electrocute'
+          : p.type === 'mario' || p.type === 'luigi'
+            ? 'shrink'
+            : 'damage';
+    }
     p.wallRotation = 0;
     p.hammerTimer = 0;
     p.hammerWeaponTimer = 0;
@@ -1691,12 +1702,14 @@ export function updatePlayerPhysics(
           );
           soundManager.playSound('bridgeBreak');
         }
-        state.bridgeCollapse.timer = 0.055;
+        state.bridgeCollapse.timer = 0.075;
         if (state.bridgeCollapse.tiles.length === 0) {
           for (const en of state.enemies) {
             if (en.kind === 'bowser' || en.kind === 'bowser_fake') {
               en.state = 'dead';
-              en.vy = 20;
+              en.bowserFallingBridge = true;
+              en.vy = 0;
+              en.vx = 0;
               en.gravityAffected = true;
               en.stateTimer = 2.0;
               recordEnemyDefeatedStats(state, en);
@@ -1704,6 +1717,8 @@ export function updatePlayerPhysics(
               spawnScoreEffect(state, en.x, en.y - 40, en.scoreValue);
             }
           }
+          state.bossBgmTrack = undefined;
+          soundManager.setBgm('WIN_CASTLE', false, { charId: p.type, charSkin: p.skinNum });
           state.bridgeCollapse = undefined;
         }
       }
@@ -1729,8 +1744,14 @@ export function updatePlayerPhysics(
     const speed = 50;
     if (p.pipeState.phase === 'enter') {
       if (p.pipeState.dir === 'down') p.y += speed * dt;
-      else if (p.pipeState.dir === 'right') p.x += speed * dt;
-      else if (p.pipeState.dir === 'up') p.y -= speed * dt;
+      else if (p.pipeState.dir === 'right') {
+        p.x += speed * dt;
+        p.animTimer += dt;
+        if (p.animTimer >= 0.08) {
+          p.animTimer -= 0.08;
+          p.walkFrame = (p.walkFrame + 1) % 12;
+        }
+      } else if (p.pipeState.dir === 'up') p.y -= speed * dt;
       if (p.pipeState.timer <= 0) {
         const { dest, number } = p.pipeState;
         p.pipeState = undefined;
@@ -1739,6 +1760,11 @@ export function updatePlayerPhysics(
     } else {
       if (p.pipeState.dir === 'up') p.y -= speed * dt;
       if (p.pipeState.timer <= 0) {
+        if (p.pipeState.targetY !== undefined) {
+          p.y = p.pipeState.targetY;
+        }
+        p.onGround = true;
+        p.vy = 0;
         p.pipeState = undefined;
       }
     }
@@ -1798,8 +1824,18 @@ export function updatePlayerPhysics(
         p.onGround = false;
         p.vy = 220;
       }
+      const flagTopY = state.flagpole.topY + TILE_SIZE * 0.5;
       state.flagpole.flagY = Math.min(flagStopY, state.flagpole.flagY + 220 * dt);
+      const yMid = (flagTopY + flagStopY) * 0.5;
+      if (state.flagpole.flagY < yMid) {
+        state.flagpole.scoreY = yMid + (yMid - state.flagpole.flagY);
+      } else if (state.flagpole.flagY > yMid) {
+        state.flagpole.scoreY = yMid - (state.flagpole.flagY - yMid);
+      } else {
+        state.flagpole.scoreY = yMid;
+      }
       if (state.flagpole.flagY >= flagStopY) {
+        state.flagpole.scoreY = flagTopY;
         p.vx = 0;
         p.vy = 0;
         p.crouching = false;
@@ -1823,7 +1859,7 @@ export function updatePlayerPhysics(
       p.goalState.winMusicDelay = 0.25;
       soundManager.setBgm('WIN', false, { charId: p.type, charSkin: p.skinNum });
     } else if (p.goalState.phase === 'bridge_break') {
-      if (state.bridgeCollapse || p.goalState.timer <= 0.7) return;
+      if (state.bridgeCollapse) return;
       p.vx = 0;
       p.vy = 0;
       p.onGround = false;
@@ -1864,9 +1900,6 @@ export function updatePlayerPhysics(
       p.crouching = false;
       if (state.castleFlag && state.castleFlag.y > state.castleFlag.endY) {
         state.castleFlag.y = Math.max(state.castleFlag.endY, state.castleFlag.y - 90 * dt);
-      }
-      if (state.castleDoor && state.castleDoor.castleFlagY === undefined) {
-        state.castleDoor.castleFlagY = state.castleDoor.y - 36;
       }
 
       const positions = p.goalState.fireworkPositions;
@@ -3596,6 +3629,9 @@ export function updatePlayerPhysics(
   }
 
   // Check Pipe Warps
+  const pipeBounds = getHeroCollisionBounds(p);
+  const heroBoundsW = Math.max(16, pipeBounds.right - pipeBounds.left);
+  const heroBoundsH = Math.max(20, pipeBounds.bottom - pipeBounds.top);
   const sophiaCanEnterPipe =
     p.type !== 'sophia' ||
     (getSophiaGeometry(p).orientation === 'floor' && !p.sophiaWallTransitionActive);
@@ -3606,8 +3642,11 @@ export function updatePlayerPhysics(
     const wx = warp.x !== undefined ? warp.x - TILE_SIZE / 2 : warp.col * TILE_SIZE;
     const wyBot = warp.y ?? (warp.row + 1) * TILE_SIZE;
     if (warp.dir === 'down' && input.down && p.onGround && sophiaCanEnterPipe) {
-      if (Math.abs(p.x - targetX) < 22 && Math.abs(p.y - targetTopY) < 10) {
+      if (Math.abs(p.x - targetX) < 22 && Math.abs(pipeBounds.bottom - targetTopY) < 10) {
         p.x = targetX;
+        p.vx = 0;
+        p.vy = 0;
+        p.crouching = false;
         if (p.type === 'sophia') {
           p.sophiaHoverExitTimer = 0;
           p.sophiaHoverTransitionTimer = 0;
@@ -3617,7 +3656,7 @@ export function updatePlayerPhysics(
         p.pipeState = {
           phase: 'enter',
           dir: 'down',
-          timer: 0.45,
+          timer: Math.max(0.45, heroBoundsH / 50),
           dest: warp.dest,
           number: warp.number,
         };
@@ -3625,11 +3664,15 @@ export function updatePlayerPhysics(
         return;
       }
     } else if (warp.dir === 'right' && input.right && p.onGround && sophiaCanEnterPipe) {
-      if (Math.abs(p.x + p.width / 2 - wx) < 16 && Math.abs(p.y - wyBot) < 18) {
+      if (Math.abs(pipeBounds.right - wx) < 12 && Math.abs(pipeBounds.bottom - wyBot) < 18) {
+        p.facing = 1;
+        p.vx = 50;
+        p.vy = 0;
+        p.crouching = false;
         p.pipeState = {
           phase: 'enter',
           dir: 'right',
-          timer: 0.45,
+          timer: Math.max(0.45, heroBoundsW / 50),
           dest: warp.dest,
           number: warp.number,
         };
@@ -3754,7 +3797,9 @@ export function updatePlayerPhysics(
         )
       );
       const bonus = findGoalBonus(ratio);
-      spawnScoreEffect(state, state.flagpole.x, playerMidY, bonus);
+      state.score += bonus;
+      state.flagpole.bonus = bonus;
+      state.flagpole.scoreY = state.flagpole.bottomY - TILE_SIZE * 1.25;
       soundManager.stopBgm();
       soundManager.playSound('flagpole');
       p.vx = 0;
@@ -3780,15 +3825,19 @@ export function updatePlayerPhysics(
     }
   }
 
-  // Check Bowser Axe Goal
+  // Check Bowser Axe Goal (BowserAxe.as)
   if (!callbacks.isGuest && state.axe && !state.axe.triggered) {
     if (Math.abs(p.x - state.axe.x) < 26 && Math.abs(p.y - state.axe.y) < 38) {
       state.axe.triggered = true;
       soundManager.stopAllLoops();
       soundManager.stopBgm();
-      soundManager.setBgm('WIN_CASTLE', false, { charId: p.type, charSkin: p.skinNum });
-      spawnExplosion(state, state.axe.x, state.axe.y - 16, '#FACC15');
+      state.scenery = state.scenery.filter(
+        (sc) => sc.token.split('&&')[0] !== 'bridgeChain'
+      );
 
+      const hasLivingBowser = state.enemies.some(
+        (en) => (en.kind === 'bowser' || en.kind === 'bowser_fake') && en.state !== 'dead'
+      );
       const bridgeTiles: Array<{ row: number; col: number }> = [];
       for (let c = state.cols - 1; c >= 0; c--) {
         for (let r = 0; r < state.rows; r++) {
@@ -3797,8 +3846,20 @@ export function updatePlayerPhysics(
           }
         }
       }
-      state.bridgeCollapse =
-        bridgeTiles.length > 0 ? { tiles: bridgeTiles, timer: 0.04 } : undefined;
+      if (hasLivingBowser && bridgeTiles.length > 0) {
+        state.bridgeCollapse = { tiles: bridgeTiles, timer: 0.075 };
+        for (const en of state.enemies) {
+          if ((en.kind === 'bowser' || en.kind === 'bowser_fake') && en.state !== 'dead') {
+            en.bowserFallingBridge = true;
+            en.bowserPrepareTimer = 0;
+            en.bowserAfterFireTimer = 0;
+          }
+        }
+      } else {
+        state.bridgeCollapse = undefined;
+        state.bossBgmTrack = undefined;
+        soundManager.setBgm('WIN_CASTLE', false, { charId: p.type, charSkin: p.skinNum });
+      }
       p.vx = 0;
       p.vy = 0;
       p.wallRotation = 0;
@@ -3831,6 +3892,9 @@ export function updatePlayerPhysics(
     if (p.x >= targetX) {
       p.vx = 0;
       p.vy = 0;
+      if (state.flagpole) {
+        p.goalHidden = true;
+      }
       const lastTimeDigit = Math.ceil(state.timeLeft) % 10;
       if (state.flagpole && !state.activeCheats?.infiniteTime) {
         p.goalState.phase = 'time_bonus';

@@ -146,6 +146,14 @@ export function buildHeroDrawEnv(
 
   if (hero.starTimer > 0) {
     charFlashItem = 3;
+    const starStep =
+      hero.starTimer <= 2.5 ? Math.floor(Math.max(0, elapsedTime) * 15) : tick30;
+    charFlashCol = 1 + (starStep % 4);
+  } else if (
+    (hero.transitionTimer ?? 0) > 0 &&
+    (hero.transitionKind === 'upgrade' || hero.transitionKind === 'bill_electrocute')
+  ) {
+    charFlashItem = 2;
     charFlashCol = 1 + (tick30 % 4);
   } else if (hero.type === 'sophia' && hero.invulnTimer > 0) {
     const rawCol = getSophiaDamagePaletteColumn(1.25 - hero.invulnTimer);
@@ -282,15 +290,6 @@ export function renderGame(
       state.castleFlag.y,
       env
     );
-  } else if (state.castleDoor && state.castleDoor.castleFlagY !== undefined) {
-    assets.drawClipFrame(
-      ctx,
-      'CastleFlag',
-      Math.floor(state.elapsedTime / 0.13) % 5,
-      state.castleDoor.x - TILE_SIZE / 2,
-      state.castleDoor.castleFlagY,
-      env
-    );
   }
 
   const minCol = Math.max(0, Math.floor(state.cameraX / TILE_SIZE) - 2);
@@ -343,7 +342,7 @@ export function renderGame(
     }
   }
 
-  // 5. Flagpole flag (the pole pieces come from Scenery.flagPole / flagPoleTop)
+  // 5. Flagpole flag (the pole pieces come from Scenery.flagPole / flagPoleTop) & mirrored score
   if (state.flagpole) {
     const fp = state.flagpole;
     assets.drawClipFrame(
@@ -354,12 +353,26 @@ export function renderGame(
       fp.flagY,
       env
     );
+    if (fp.triggered && fp.bonus !== undefined && fp.scoreY !== undefined) {
+      drawScorePopEffect(
+        ctx,
+        String(fp.bonus),
+        Math.round(fp.x + 16),
+        Math.round(fp.scoreY),
+        env.interfaceSkin,
+        settings.gameBoyFilter,
+        env.interfaceThemeNum,
+        env.interfaceSetNum
+      );
+    }
   }
   drawSceneryGroup(sceneryFront);
 
-  // Original depth order: coins & FlyingCoin & behindGround enemies render behind ground tiles.
+  const worldNum = Math.min(8, Math.max(1, parseInt(state.levelId.split('-')[0] || '1', 10) || 1));
+
+  // Original depth order: coins, emerging block pickups, FlyingCoin & behindGround enemies render behind ground tiles.
   for (const pk of state.pickups) {
-    if (pk.kind !== 'coin') continue;
+    if (pk.kind !== 'coin' && pk.emergeTimer <= 0) continue;
     if (pk.x < state.cameraX - 48 || pk.x > state.cameraX + SCREEN_WIDTH + 48) continue;
     drawPickup(ctx, pk, state.elapsedTime, env);
   }
@@ -377,10 +390,10 @@ export function renderGame(
   for (const en of state.enemies) {
     if (!en.behindGround) continue;
     if (en.x < state.cameraX - 80 || en.x > state.cameraX + SCREEN_WIDTH + 80) continue;
-    drawEnemy(ctx, en, state.elapsedTime, env);
+    drawEnemy(ctx, en, state.elapsedTime, env, worldNum);
   }
   // Character.as sets behindGround = true during pipe transitions so pipe tiles mask the hero
-  if (p.pipeState && (p.type !== 'sophia' || !p.dead)) {
+  if (p.pipeState && !p.goalHidden && (p.type !== 'sophia' || !p.dead)) {
     drawPlayer(ctx, p, state.elapsedTime, env, classicMode);
   }
 
@@ -439,19 +452,24 @@ export function renderGame(
     });
   }
 
-  // Emerging power-ups & pickups (after platforms)
+  // Emerged power-ups & pickups (after platforms)
   for (const pk of state.pickups) {
-    if (pk.kind === 'coin') continue;
+    if (pk.kind === 'coin' || pk.emergeTimer > 0) continue;
     if (pk.x < state.cameraX - 48 || pk.x > state.cameraX + SCREEN_WIDTH + 48) continue;
     drawPickup(ctx, pk, state.elapsedTime, env);
   }
 
-  // 9. Bowser Axe
-  if (state.axe && !state.axe.triggered) {
-    const axeCount = getActiveLoopFrameCount('BowserAxe', env);
-    const axeDelay = getMapAnimStartDelay(env.mapSkin, 60);
-    const frameIdx = getDelayedLoopFrameIndex(state.elapsedTime, axeCount, axeDelay, ANIM_DEL_SLOWEST_MS);
-    assets.drawClipFrame(ctx, 'BowserAxe', frameIdx, state.axe.x, state.axe.y, env);
+  // 9. Bowser Axe (animates start..end before hit, hitStart..hitEnd after triggered)
+  if (state.axe) {
+    if (state.axe.triggered) {
+      const hitFrame = 4 + (Math.floor(state.elapsedTime / 0.12) % 4);
+      assets.drawClipFrame(ctx, 'BowserAxe', hitFrame, state.axe.x, state.axe.y, env);
+    } else {
+      const axeCount = getActiveLoopFrameCount('BowserAxe', env);
+      const axeDelay = getMapAnimStartDelay(env.mapSkin, 60);
+      const frameIdx = getDelayedLoopFrameIndex(state.elapsedTime, axeCount, axeDelay, ANIM_DEL_SLOWEST_MS);
+      assets.drawClipFrame(ctx, 'BowserAxe', frameIdx, state.axe.x, state.axe.y, env);
+    }
   }
 
   // 11. FireBars
@@ -467,7 +485,7 @@ export function renderGame(
   for (const en of state.enemies) {
     if (en.behindGround) continue;
     if (en.x < state.cameraX - 80 || en.x > state.cameraX + SCREEN_WIDTH + 80) continue;
-    drawEnemy(ctx, en, state.elapsedTime, env);
+    drawEnemy(ctx, en, state.elapsedTime, env, worldNum);
   }
 
   // 13a. Attract-mode guest heroes (TitleLevel 10-hero ensemble)
@@ -545,9 +563,14 @@ export function renderGame(
     }
   }
 
-  // 13b. Primary Player (Sophia recolors on damage instead of blinking; behindGround pipe hero draws before tiles)
-  if (!p.pipeState && (p.type !== 'sophia' || !p.dead)) {
-    if (p.type === 'sophia' || !(p.invulnTimer > 0 && Math.floor(p.invulnTimer * 18) % 2 === 0)) {
+  // 13b. Primary Player (hidden after touching castle door; Sophia recolors instead of blinking)
+  if (!p.pipeState && !p.goalHidden && (p.type !== 'sophia' || !p.dead)) {
+    const hideBlink =
+      p.type !== 'sophia' &&
+      (p.transitionTimer ?? 0) <= 0 &&
+      p.invulnTimer > 0 &&
+      Math.floor(p.invulnTimer * 18) % 2 === 0;
+    if (!hideBlink) {
       drawPlayer(ctx, p, state.elapsedTime, env, classicMode);
     }
   }
@@ -1079,7 +1102,8 @@ function drawPickup(ctx: CanvasRenderingContext2D, pk: PickupEntity, elapsed: nu
 function getEnemyVisualSpec(
   kind: EnemyKind,
   en: EnemyEntity,
-  elapsed: number
+  elapsed: number,
+  worldNum = 1
 ): { clip: string; label: string | number } {
   const f2 = animFrameIndex(en.animTimer, ANIM_DEL_SLOW_MS, 2);
   const shellSpinF2 = animFrameIndex(en.animTimer, ANIM_DEL_FAST_MS, 2);
@@ -1155,13 +1179,25 @@ function getEnemyVisualSpec(
   }
   if (kind === 'podoboo') return { clip: 'LavaFireBall', label: animFrameIndex(elapsed, ANIM_DEL_MIN_FAST_MS, 3) };
   if (kind === 'bowser') {
-    if (en.state === 'dead') return { clip: 'Bowser', label: `die_${Math.min(8, Math.max(1, 1 + Math.floor(en.animTimer * 12) % 8))}` };
+    if (en.bowserFallingBridge) {
+      return {
+        clip: 'Bowser',
+        label: Math.floor(en.animTimer * 14) % 2 === 0 ? 'fallStart' : 'fallEnd',
+      };
+    }
+    if (en.state === 'dead') return { clip: 'Bowser', label: `die_${worldNum}` };
     if ((en.bowserPrepareTimer ?? 0) > 0) return { clip: 'Bowser', label: 'prepareFire' };
     if ((en.bowserAfterFireTimer ?? 0) > 0) return { clip: 'Bowser', label: 'breatheFire' };
     if (en.vy !== 0) return { clip: 'Bowser', label: 'jump' };
     return { clip: 'Bowser', label: animFrameIndex(en.animTimer, ANIM_DEL_SLOW_MS, 6) };
   }
   if (kind === 'bowser_fake') {
+    if (en.bowserFallingBridge) {
+      return {
+        clip: 'BowserFake',
+        label: Math.floor(en.animTimer * 14) % 2 === 0 ? 'fallStart' : 'fallEnd',
+      };
+    }
     if (en.state === 'dead') return { clip: 'BowserFake', label: 'die' };
     if ((en.bowserPrepareTimer ?? 0) > 0) return { clip: 'BowserFake', label: 'prepareFire' };
     if ((en.bowserAfterFireTimer ?? 0) > 0) return { clip: 'BowserFake', label: 'breatheFire' };
@@ -1187,7 +1223,13 @@ function getEnemyVisualSpec(
   return { clip: 'Goomba', label: f2 === 0 ? 'walkStart' : 'walkEnd' };
 }
 
-function drawEnemy(ctx: CanvasRenderingContext2D, en: EnemyEntity, elapsed: number, env: DrawEnv): void {
+function drawEnemy(
+  ctx: CanvasRenderingContext2D,
+  en: EnemyEntity,
+  elapsed: number,
+  env: DrawEnv,
+  worldNum = 1
+): void {
   const flash = en.hitFlashTimer > 0 && Math.floor(en.hitFlashTimer * 30) % 2 === 0;
   if (flash) return;
 
@@ -1195,9 +1237,14 @@ function drawEnemy(ctx: CanvasRenderingContext2D, en: EnemyEntity, elapsed: numb
     en.kind === 'bowser_fake' && en.fakeDisguiseKind && en.state !== 'dead'
       ? en.fakeDisguiseKind
       : en.kind;
-  const { clip, label } = getEnemyVisualSpec(displayKind, en, elapsed);
+  const { clip, label } = getEnemyVisualSpec(displayKind, en, elapsed, worldNum);
 
-  const flippedY = en.upsideDown ? en.state !== 'dead' : en.state === 'dead';
+  const flippedY =
+    (en.kind === 'bowser' || en.kind === 'bowser_fake') && en.bowserFallingBridge
+      ? false
+      : en.upsideDown
+        ? en.state !== 'dead'
+        : en.state === 'dead';
   const scaleY = flippedY ? -1 : 1;
   const drawY = !en.upsideDown && flippedY ? en.y - en.height : en.y;
   // StatFxFreeze.as: solid ice palette until final 1250ms, then toggle off/on every 40ms.
@@ -1275,6 +1322,100 @@ export function resolvePlayerClipPose(
   env: DrawEnv,
   classicMode: boolean
 ): ResolvedPlayerPose {
+  if (p.charSelPose) {
+    if (p.type === 'mario' || p.type === 'luigi') {
+      return { clip: 'Mario', label: p.charSelPose, facing: p.facing, hasFeather: p.upgrades.includes('capeFeather') };
+    }
+    if (p.type === 'link') {
+      const swordTier = p.upgrades.includes('magicSword') ? 3 : p.powerTier >= 1 ? 2 : 1;
+      const shieldTier = p.upgrades.includes('magicShield') ? 2 : 1;
+      return {
+        clip: 'Link',
+        label: p.charSelPose,
+        facing: p.facing,
+        overrideSubClipFrames: { LinkSword: `sword_${swordTier}`, LinkShield: `side_${shieldTier}` },
+      };
+    }
+    if (p.type === 'samus') return { clip: 'Samus', label: p.charSelPose, facing: p.facing };
+    if (p.type === 'megaman' || p.type === 'bass') {
+      return {
+        clip: 'MegaMan',
+        label: p.charSelPose,
+        facing: p.facing,
+        hiddenSubClips: p.type === 'bass' ? ['MegaManHead', 'head'] : undefined,
+      };
+    }
+    if (p.type === 'bill') return { clip: 'Bill', label: p.charSelPose, facing: p.facing };
+    if (p.type === 'simon') return { clip: 'Simon', label: p.charSelPose, facing: p.facing };
+    if (p.type === 'ryu') return { clip: 'Ryu', label: p.charSelPose, facing: p.facing };
+    if (p.type === 'sophia') {
+      return {
+        clip: 'Sophia',
+        label: 'main',
+        facing: p.facing,
+        overrideSubClipFrames: {
+          SophiaBase: p.charSelPose,
+          SophiaFrontWheel: 'start',
+          SophiaBackWheel: 'start',
+        },
+      };
+    }
+  }
+
+  if ((p.transitionTimer ?? 0) > 0) {
+    const dur = Math.max(0.05, p.transitionDuration || 1.0);
+    const prog = Math.max(0, Math.min(0.999, 1 - (p.transitionTimer ?? 0) / dur));
+    if (p.type === 'mario' || p.type === 'luigi') {
+      if (p.transitionKind === 'grow') {
+        return { clip: 'Mario', label: 82 + Math.floor(prog * 13), facing: p.facing, fallbackLabel: 'stand_2' };
+      }
+      if (p.transitionKind === 'shrink') {
+        return { clip: 'Mario', label: 96 + Math.floor(prog * 18), facing: p.facing, fallbackLabel: 'stand_1' };
+      }
+    } else if (p.type === 'link' && p.transitionKind === 'upgrade') {
+      const swordTier = p.upgrades.includes('magicSword') ? 3 : p.powerTier >= 1 ? 2 : 1;
+      const shieldTier = p.upgrades.includes('magicShield') ? 2 : 1;
+      return {
+        clip: 'Link',
+        label: 'raiseArms',
+        facing: p.facing,
+        overrideSubClipFrames: { LinkSword: `sword_${swordTier}`, LinkShield: `side_${shieldTier}` },
+      };
+    } else if (p.type === 'bill' && p.transitionKind === 'bill_electrocute') {
+      return {
+        clip: 'Bill',
+        label: Math.floor(elapsed * 40) % 2 === 0 ? 'electrocuteStart' : 'electrocuteEnd',
+        facing: p.facing,
+      };
+    } else if (
+      (p.type === 'megaman' || p.type === 'bass') &&
+      (p.transitionKind === 'shrink' || p.transitionKind === 'damage')
+    ) {
+      return {
+        clip: 'MegaMan',
+        label: 'takeDamage',
+        facing: p.facing,
+        hiddenSubClips: p.type === 'bass' ? ['MegaManHead', 'head'] : undefined,
+      };
+    } else if (p.type === 'simon' && (p.transitionKind === 'shrink' || p.transitionKind === 'damage')) {
+      return { clip: 'Simon', label: 'takeDamage', facing: p.facing };
+    } else if (p.type === 'ryu' && (p.transitionKind === 'shrink' || p.transitionKind === 'damage')) {
+      return { clip: 'Ryu', label: 'takeDamage', facing: p.facing };
+    }
+  }
+
+  if (p.pipeState) {
+    p = {
+      ...p,
+      onGround: true,
+      crouching: false,
+      vx: p.pipeState.dir === 'right' ? 50 : 0,
+      vy: 0,
+      shootAnimTimer: 0,
+      attackTimer: 0,
+    };
+  }
+
   const walking = p.onGround && Math.abs(p.vx) > 12;
   const shooting = p.shootAnimTimer > 0;
   const climbing = p.climbingVine || p.goalState?.phase === 'sliding' || p.goalState?.phase === 'flag_delay';
@@ -1713,6 +1854,40 @@ function drawPlayer(
     assets.drawClipFrame(ctx, 'MegaManProjectile', balloonIdx, p.x, p.y - p.height - 14, {
       ...env,
       facing: p.facing,
+    });
+  }
+
+  if (p.liftingPickupKind) {
+    drawPickup(
+      ctx,
+      {
+        id: 'lift',
+        kind: p.liftingPickupKind,
+        x: p.x,
+        y: p.y - p.height - 4,
+        vx: 0,
+        vy: 0,
+        width: 16,
+        height: 16,
+        emergeTimer: 0,
+        emergeStartY: 0,
+        bounces: false,
+        gravityScale: 0,
+        age: elapsed,
+        collected: false,
+      },
+      elapsed,
+      { ...env, charFlashItem: 0, charFlashCol: 0 }
+    );
+  }
+
+  if (p.charSelJason) {
+    assets.drawClipFrame(ctx, 'Jason', 'stand', p.charSelJason.x, p.charSelJason.y, {
+      ...env,
+      charVariantCol: 0,
+      charFlashItem: 0,
+      charFlashCol: 0,
+      facing: 1,
     });
   }
 

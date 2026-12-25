@@ -1031,6 +1031,7 @@ export function buildGameStateFromParsedLevel(params: {
           timer: player.height / 50,
           dest: area.id,
           number: destPipe.number,
+          targetY: pipeTopY,
         };
       }
     }
@@ -1045,7 +1046,7 @@ export function buildGameStateFromParsedLevel(params: {
   const hasBigCastle = scenery.some((sc) => sc.token === 'castleBig');
   if (levelExitAnchor && hasGoalFlag && !hasBigCastle) {
     castleFlag = {
-      x: levelExitAnchor.x - TILE_SIZE * 1.5,
+      x: levelExitAnchor.x - TILE_SIZE,
       y: levelExitAnchor.y - TILE_SIZE * 4,
       endY: levelExitAnchor.y - TILE_SIZE * 4.85,
     };

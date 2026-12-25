@@ -187,7 +187,7 @@ describe('Wave 3: Tutorials, Cheat Unlock Alerts & Strict Konami Cancel', () => 
       'Press JMP_BTN to jump, ATK_BTN to attack, SPC_BTN special, SEL_BTN swap, PSE_BTN pause.',
       DEFAULT_KEY_MAPPINGS
     );
-    expect(formatted).toBe('Press X to jump, Z to attack, L-Shift special, Tab swap, Enter pause.');
+    expect(formatted).toBe('Press Z to jump, X to attack, C special, A swap, Enter pause.');
   });
 
   it('consumes tutorials once per cache, resolves bill rapid alias, and formats cheat unlock notices', () => {
@@ -224,8 +224,8 @@ describe('Wave 3: Tutorials, Cheat Unlock Alerts & Strict Konami Cancel', () => 
       down: 'ArrowDown',
       left: 'ArrowLeft',
       right: 'ArrowRight',
-      attack: 'KeyZ',
-      jump: 'KeyX',
+      attack: 'KeyX',
+      jump: 'KeyZ',
     };
     for (const tok of KONAMI_ACTION_SEQUENCE) {
       handleAs3MenuKeyDown(rt, 'options_cheats', keyForToken[tok], ctx, 20);
