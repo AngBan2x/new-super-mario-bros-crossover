@@ -2298,6 +2298,19 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
         state.projectiles.splice(i, 1);
         continue;
       }
+    } else if (pr.kind === 'windmill_shuriken') {
+      // RyuProjectile.hitGround() still damages IAttackable blocks with
+      // PR_PASSTHROUGH_ALWAYS; its C_HIT_DCT/L_HIT_DCT prevents per-frame repeats.
+      const boxLeft = pr.x - hitboxWidth / 2;
+      const boxTop = pr.y - hitboxHeight / 2;
+      const previousTileHits = pr.ryuWindmillHitTileIds ?? [];
+      const blockHits = findOverlappingBlockTiles(state, boxLeft, boxTop, hitboxWidth, hitboxHeight);
+      pr.ryuWindmillHitTileIds = blockHits.map(hit => `${hit.col}:${hit.row}`);
+      for (const hit of blockHits) {
+        if (!previousTileHits.includes(`${hit.col}:${hit.row}`)) {
+          hitBlockWithProjectile(state, hit.col, hit.row, pr.damage * 100);
+        }
+      }
     } else if (isBillProjectile) {
       // BillBullet carries PR_PASSTHROUGH_ALWAYS. Brick.hitProj() rejects it,
       // so Bill shots pass through bricks and item blocks without interacting.

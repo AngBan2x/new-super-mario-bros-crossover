@@ -851,6 +851,8 @@ export interface ProjectileEntity {
   /** Ryu Windmill Shuriken's spring side and reversal state around its owner. */
   ryuWindmillOnRightSide?: boolean;
   ryuWindmillReverse?: boolean;
+  /** Windmill's source C_HIT_DCT/L_HIT_DCT de-duplication for attackable tiles. */
+  ryuWindmillHitTileIds?: string[];
   /** Extra fields for boomerang return, spread scale, flare orbit, sword attach, water shield */
   orbitAngle?: number;
   orbitRadius?: number;

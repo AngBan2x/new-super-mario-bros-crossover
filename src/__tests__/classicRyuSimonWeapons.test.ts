@@ -242,6 +242,39 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     expect(state.projectiles).not.toContain(windmill);
   });
 
+  it('damages an attackable brick once while Windmill Shuriken overlaps it and keeps flying', () => {
+    const state = makeState('ryu');
+    const brick = { kind: 'brick' as const, token: 'brickNormal', mods: {} };
+    state.tiles[12][6] = brick;
+    const windmill: (typeof state.projectiles)[number] = {
+      id: 'ryu-windmill-brick-contact',
+      owner: 'player',
+      kind: 'windmill_shuriken',
+      x: state.player.x + 30,
+      y: state.player.y - 42,
+      vx: 0,
+      vy: 0,
+      width: 30,
+      height: 30,
+      damage: 3,
+      facing: 1,
+      age: 0.1,
+      maxAge: Number.MAX_SAFE_INTEGER,
+      bounces: 0,
+      gravityScale: 0,
+      properties: ['pierce_always'],
+      pierceStrength: 6,
+    };
+    state.projectiles.push(windmill);
+
+    updateProjectiles(state, 0.01);
+    expect(brick.hitCount).toBe(300);
+    expect(state.projectiles).toContain(windmill);
+    updateProjectiles(state, 0.01);
+    expect(brick.hitCount).toBe(300);
+    expect(state.projectiles).toContain(windmill);
+  });
+
   it('launches one source Art of Fire Wheel with its 600px/s throw scaled to 75%', () => {
     const state = makeState('ryu', { powerupMode: 'classic', classicSpecialInput: true, ryuStartWeapon: 'fire_wheel' });
     state.player.ryuNinjitsuAmmo = 25;
