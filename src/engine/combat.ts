@@ -2589,13 +2589,17 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
     }
+    case 'UPG_fireFlower':
     case 'fireFlower': {
+      if (kind === 'UPG_fireFlower' && p.type !== 'mario' && p.type !== 'luigi') break;
       const hadFireFlower = p.powerTier === 2;
       p.powerTier = 2;
       p.hp = p.maxHp;
       if (p.type !== 'sophia') p.ammo = Math.min(p.maxAmmo, p.ammo + 15);
       p.height = CHAR_META[p.type].tallHeight;
       if (p.type === 'mario' || p.type === 'luigi') {
+        addUpgrade(p, 'UPG_fireFlower');
+        addUpgrade(p, 'fireFlower');
         p.subWeapon = 'fire_flower';
         unlockWeapon(p, 'fire_flower');
       } else if (p.type === 'bill') {

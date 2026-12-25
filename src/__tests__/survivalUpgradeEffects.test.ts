@@ -9,6 +9,8 @@ import {
 
 describe('direct Survival upgrade effect allowlist', () => {
   it('contains only explicit character-specific pickup effects', () => {
+    expect(getDirectSurvivalUpgradeEffects('mario')).toEqual(['UPG_fireFlower']);
+    expect(getDirectSurvivalUpgradeEffects('luigi')).toEqual(['UPG_fireFlower']);
     expect(getDirectSurvivalUpgradeEffects('bill')).toEqual([
       'UPG_laser', 'UPG_flare', 'UPG_machine', 'UPG_spread',
     ]);
@@ -55,6 +57,9 @@ describe('direct Survival upgrade effect allowlist', () => {
   });
 
   it('requires both a matching character and a matching pickup identifier', () => {
+    expect(hasDirectSurvivalUpgradeEffect('mario', 'UPG_fireFlower')).toBe(true);
+    expect(hasDirectSurvivalUpgradeEffect('luigi', 'UPG_fireFlower')).toBe(true);
+    expect(hasDirectSurvivalUpgradeEffect('link', 'UPG_fireFlower')).toBe(false);
     expect(hasDirectSurvivalUpgradeEffect('link', 'UPG_bow')).toBe(true);
     expect(hasDirectSurvivalUpgradeEffect('sophia', 'UPG_bow')).toBe(false);
     expect(hasDirectSurvivalUpgradeEffect('unknown' as never, 'UPG_bow')).toBe(false);
@@ -67,6 +72,8 @@ describe('direct Survival upgrade effect allowlist', () => {
   });
 
   it('records canonical source IDs only for implemented character-matched pickups', () => {
+    expect(recordDirectSurvivalUpgradePickup('mario', 'UPG_fireFlower', [])).toEqual(['UPG_fireFlower']);
+    expect(recordDirectSurvivalUpgradePickup('luigi', 'UPG_fireFlower', [])).toEqual(['UPG_fireFlower']);
     expect(recordDirectSurvivalUpgradePickup('bill', 'UPG_flare', [])).toEqual(['UPG_flare']);
     expect(recordDirectSurvivalUpgradePickup('bill', 'UPG_rapid1', [])).toEqual([]);
     expect(recordDirectSurvivalUpgradePickup('link', 'UPG_redRing', [])).toEqual(['UPG_redRing']);

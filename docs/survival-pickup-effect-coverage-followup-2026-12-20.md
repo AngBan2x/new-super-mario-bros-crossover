@@ -13,8 +13,8 @@ A pickup is marked **direct** only when `applyPickupToHero` has an explicit case
 
 | Character | Upgrade | Coverage | Evidence / limitation |
 |---|---|---|---|
-| Mario | Fire Flower | Bundle | Generic Fire Flower branch equips fire flower. |
-| Luigi | Fire Flower | Bundle | Generic Fire Flower branch equips fire flower. |
+| Mario | Fire Flower | Direct + bundle | `UPG_fireFlower` dispatches the canonical pickup; the generic Fire Flower path remains supported. |
+| Luigi | Fire Flower | Direct + bundle | `UPG_fireFlower` dispatches the canonical pickup; the generic Fire Flower path remains supported. |
 | Link | Magic Boomerang | Direct | UPG_magicBoomerang has an explicit Link pickup case; Fire Flower also grants the weapon. |
 | Link | Bow | Direct + bundle | `UPG_bow` unlocks bow; Fire Flower also unlocks it. |
 | Link | Red Ring | Direct | `UPG_redRing` records the upgrade and selects source palette column 3 (red tunic). |
@@ -148,4 +148,12 @@ The source `Link.as` lists Red Ring in the first obtainable tier. Its pickup han
 The source `Ryu.as` has two obtainable tiers: Sword Extension, then Shuriken, Art of Fire Wheel, Windmill Shuriken, Fire Dragon Ball, Jump Slash and Scroll. Its `setCurSubWeapon()` priority is Fire Wheel > Fire Dragon Ball > Jump Slash > Shuriken > Windmill Shuriken. The port now dispatches the four weapon pickups beyond the original Fire Dragon Ball case, includes Jump Slash's runtime alias, and applies the same selection order. Shuriken is also part of the source start-with list and is initialized as Ryu's default weapon. Scroll raises Ninjitsu capacity from 99 to 200.
 
 - Regression coverage: direct IDs, unlock state, source weapon priority, Jump Slash alias, default Shuriken and Scroll capacity.
+- Implementation commit: pending.
+
+
+## Mario/Luigi Fire Flower direct Survival pickup — 2026-12-25
+
+The active Survival catalog has one obtainable upgrade for each character: `UPG_fireFlower`. The runtime already handled generic `fireFlower` pickups, but did not accept the canonical Survival upgrade ID. The port now routes `UPG_fireFlower` through that existing Fire Flower effect for Mario and Luigi, records both the canonical ID and runtime alias, equips/unlocks Fire Flower, and rejects the character-specific ID for unrelated characters.
+
+- Regression coverage: both characters' direct pickup, canonical/alias state, power tier, weapon unlock and cross-character rejection.
 - Implementation commit: pending.

@@ -8,6 +8,8 @@ import { CharacterId } from '../types';
  * pickup effect are deliberately excluded.
  */
 const DIRECT_SURVIVAL_UPGRADE_EFFECTS: Readonly<Partial<Record<CharacterId, readonly string[]>>> = {
+  mario: ['UPG_fireFlower'],
+  luigi: ['UPG_fireFlower'],
   bill: ['UPG_laser', 'UPG_flare', 'UPG_machine', 'UPG_spread'],
   link: ['UPG_magicBoomerang', 'UPG_bow', 'UPG_redRing', 'UPG_magicSword', 'UPG_bombBag', 'UPG_quiver'],
   megaman: ['UPG_superArm', 'UPG_metalBlade', 'UPG_hardKnuckle', 'UPG_pharaohShot', 'UPG_chargeKick', 'UPG_flameBlast', 'UPG_magmaBazooka', 'UPG_waterShield', 'UPG_screwCrusher'],

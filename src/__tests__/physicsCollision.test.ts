@@ -8116,6 +8116,25 @@ describe('Bill projectile speed, Rapid upgrades, and firing limits', () => {
     expect(state.player.subWeapon).toBe('shuriken');
   });
 
+describe.each(['mario', 'luigi'] as const)('%s Fire Flower direct pickup', character => {
+  it('applies the source Fire Flower power and records the canonical upgrade', () => {
+    const state = createTestState(character);
+    applyPickupToHero(state, 'UPG_fireFlower');
+    expect(state.player.powerTier).toBe(2);
+    expect(state.player.subWeapon).toBe('fire_flower');
+    expect(state.player.unlockedWeapons).toContain('fire_flower');
+    expect(state.player.upgrades).toContain('UPG_fireFlower');
+    expect(state.player.upgrades).toContain('fireFlower');
+  });
+});
+
+it('rejects the character-specific Fire Flower upgrade for unrelated characters', () => {
+  const state = createTestState('link');
+  applyPickupToHero(state, 'UPG_fireFlower');
+  expect(state.player.powerTier).toBe(0);
+  expect(state.player.upgrades).not.toContain('UPG_fireFlower');
+});
+
 describe('Link Red Ring', () => {
   it('records the canonical upgrade without changing sword or subweapon selection', () => {
     const state = createTestState('link');
