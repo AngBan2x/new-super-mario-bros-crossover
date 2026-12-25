@@ -1019,6 +1019,47 @@ export function handlePlayerCombat(
     return;
   }
 
+  const pressedClassicSpecial = state.settingsSnapshot?.classicSpecialInput === true &&
+    pressedAttack && input.up;
+  if (pressedClassicSpecial && p.type === 'ryu') {
+    if (p.attackCooldown <= 0) {
+      if (p.subWeapon === 'jump_slash') {
+        const infiniteJumpSlash = state.activeCheats?.infiniteAmmo === true || p.upgrades.includes('UPG_infiniteJumpSlash');
+        if (!p.onGround && !p.wallClinging && p.attackTimer <= 0 &&
+            (infiniteJumpSlash || p.ryuNinjitsuAmmo >= 5)) {
+          if (!infiniteJumpSlash) p.ryuNinjitsuAmmo -= 5;
+          performRyuSlash(state, true);
+        }
+      } else if (p.subWeapon !== 'none') {
+        const ammoCost = p.subWeapon === 'shuriken' ? 3 : 5;
+        if (state.activeCheats?.infiniteAmmo || p.ryuNinjitsuAmmo >= ammoCost) {
+          p.attackTimer = 0.24;
+          p.attackCooldown = 0.22;
+          fireSubWeapon(state, input);
+        }
+      }
+    }
+    return;
+  }
+
+  if (pressedClassicSpecial && p.type === 'simon') {
+    if (!p.climbingVine && p.attackTimer <= 0 && p.attackCooldown <= 0) {
+      if (p.subWeapon === 'stopwatch') {
+        if (state.stopwatchTimer <= 0 && p.simonHearts >= 5) fireSubWeapon(state, input);
+      } else if (p.subWeapon !== 'none') {
+        const ammoCost = p.subWeapon === 'cross' ? 2 : 1;
+        const maxProjectiles = p.upgrades.includes('UPG_triple') ? 3 : p.upgrades.includes('UPG_double') ? 2 : 1;
+        const activeProjectiles = state.projectiles.filter(projectile => projectile.owner === 'player').length;
+        if (p.simonHearts >= ammoCost && activeProjectiles < maxProjectiles) {
+          p.attackTimer = 0.24;
+          p.attackCooldown = 0.22;
+          fireSubWeapon(state, input);
+        }
+      }
+    }
+    return;
+  }
+
   if (isMegaMan) {
     const magmaIsPrimary = p.subWeapon === 'magma_bazooka';
     const magmaIsSecondary = secondaryWeapon === 'magma_bazooka';
@@ -1185,7 +1226,7 @@ export function handlePlayerCombat(
     usesRunAsSub &&
     !(p.type === 'sophia' && (p.sophiaWallTransitionActive || p.climbingVine)) &&
     p.attackCooldown <= 0 &&
-    (pressedRun || (pressedAttack && input.up && p.type === 'simon')) &&
+    pressedRun &&
     p.subWeapon !== 'none'
   ) {
     if (p.type === 'simon') {
