@@ -244,7 +244,7 @@ describe('Classic Ryu and Simon weapon preferences', () => {
 
   it('damages an attackable brick once while Windmill Shuriken overlaps it and keeps flying', () => {
     const state = makeState('ryu');
-    const brick = { kind: 'brick' as const, token: 'brickNormal', mods: {} };
+    const brick: (typeof state.tiles)[number][number] = { kind: 'brick', token: 'brickNormal', mods: {} };
     const windmill: (typeof state.projectiles)[number] = {
       id: 'ryu-windmill-brick-contact',
       owner: 'player',
