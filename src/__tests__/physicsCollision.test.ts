@@ -8849,6 +8849,13 @@ describe('Classic damage upgrade loss', () => {
     expect(state.player.megaManPrimaryEnergyWeapon).toBeUndefined();
   });
 
+  it('requires the source Mushroom power state before Link can survive Classic damage', () => {
+    const state = classicState('link');
+    state.player.powerTier = 0;
+    damagePlayer(state);
+    expect(state.player.dead).toBe(true);
+  });
+
   it('honors Instant Death even when the character has Classic power-ups', () => {
     const state = classicState('mario', 'instant_death');
     damagePlayer(state);

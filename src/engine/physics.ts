@@ -1335,9 +1335,7 @@ export function damagePlayer(state: GameState, sourceX?: number, forceKill = fal
     state.settingsSnapshot?.classicDamageResponse === 'instant_death' || p.type === 'bill'
   );
   const classicHeartCharacter = p.type === 'link' || p.type === 'samus' || p.type === 'sophia';
-  if (!forceKill && !classicInstantDeath && (
-    p.powerTier > 0 || (classicMode && classicHeartCharacter && p.hp > 1) || (!classicMode && p.hp > 1)
-  )) {
+  if (!forceKill && !classicInstantDeath && (p.powerTier > 0 || (!classicMode && p.hp > 1))) {
     const previousPowerTier = p.powerTier;
     if (p.hp > 1) p.hp -= 1;
     if (classicMode) {
