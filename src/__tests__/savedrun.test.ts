@@ -85,6 +85,8 @@ describe('saved Survival state', () => {
         },
         enabledCharacters: ['mario', 'luigi', 'link', 'megaman', 'bass', 'samus', 'simon', 'bill', 'ryu', 'sophia'] as const,
         revivalAvailable: true,
+        upgradeProgress: {},
+        pendingUpgradePickups: {},
       },
       savedAt: '2026-12-20T12:00:00.000Z',
     };

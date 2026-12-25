@@ -213,7 +213,7 @@ describe('Survival two-upgrade strengthening', () => {
     expect(result.state.upgradeProgress.link?.obtained).toContain('UPG_blueRing');
   });
 
-  it('uses Fire Flower priority for Bill in Classic mode, who cannot receive Mushroom', () => {
+  it('skips Mushroom and Fire Flower priority for Bill in Classic mode', () => {
     const state = createSurvivalState(['bill']);
     const result = strengthenSurvivalCharacter(state, 'bill', {
       characterId: 'bill',
@@ -221,7 +221,7 @@ describe('Survival two-upgrade strengthening', () => {
       isMarioBase: false,
       classicPowerupMode: true,
     }, () => 0);
-    expect(result.upgrades[0]).toBe('fireFlower');
+    expect(result.upgrades[0]).toBe('UPG_laser');
     expect(result.upgrades[1]).toMatch(/^UPG_/);
   });
 });
