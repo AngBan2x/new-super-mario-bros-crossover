@@ -875,6 +875,14 @@ function spawnRyuFireDragonBall(
 function performRyuSlash(state: GameState, isJumpSlash: boolean): void {
   const p = state.player;
   const dir = p.facing;
+  if (isJumpSlash) {
+    p.ryuJumpSlashActive = true;
+    p.ryuJumpSlashHitIds = [];
+    p.attackTimer = 0;
+    p.attackCooldown = 0.22;
+    soundManager.playSound('ryuSlash');
+    return;
+  }
   p.attackTimer = 0.2;
   p.attackCooldown = 0.22;
   soundManager.playSound('ryuSlash');
@@ -913,6 +921,27 @@ export function handlePlayerCombat(
   }
   if ((p.hardKnuckleStopUpdateTimer ?? 0) > 0) return;
   if (p.dead || p.goalState || p.pipeState) return;
+
+  if (p.type === 'ryu' && p.ryuJumpSlashActive) {
+    if (p.onGround || p.wallClinging || p.climbingVine) {
+      p.ryuJumpSlashActive = false;
+      p.ryuJumpSlashHitIds = [];
+    } else {
+      const bounds = getHeroCollisionBounds(p);
+      for (const enemy of state.enemies) {
+        if (enemy.state === 'dead' || enemy.state === 'squished' ||
+            p.ryuJumpSlashHitIds?.includes(enemy.id)) continue;
+        if (aabbOverlap(
+          bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top,
+          enemy.x - enemy.width / 2, enemy.y - enemy.height, enemy.width, enemy.height,
+        )) {
+          damageEnemy(state, enemy, 0, [], p.x, 'other', 0, 'ryu_jump_slash');
+          p.ryuJumpSlashHitIds = [...(p.ryuJumpSlashHitIds ?? []), enemy.id];
+        }
+      }
+      return;
+    }
+  }
 
   const isMegaMan = p.type === 'megaman' || p.type === 'bass';
   const classicMode = state.settingsSnapshot?.powerupMode === 'classic';

@@ -150,6 +150,31 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     expect(state.player.ryuNinjitsuAmmo).toBe(20);
   });
 
+  it('keeps Classic Jump Slash active through the airborne phase without an instant sword hit', () => {
+    const state = makeState('ryu', {
+      powerupMode: 'classic',
+      ryuExtraWeapon: 'jump_slash',
+    });
+    state.player.powerTier = 2;
+    state.player.onGround = false;
+    state.player.ryuNinjitsuAmmo = 25;
+
+    handlePlayerCombat(state, { ...EMPTY_INPUT, select: true }, EMPTY_INPUT, 1 / 60);
+
+    expect(state.player.ryuJumpSlashActive).toBe(true);
+    expect(state.player.ryuJumpSlashHitIds).toEqual([]);
+    expect(state.player.attackTimer).toBe(0);
+    expect(state.player.ryuNinjitsuAmmo).toBe(20);
+
+    handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 1 / 60);
+    expect(state.player.ryuJumpSlashActive).toBe(true);
+
+    state.player.onGround = true;
+    handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 1 / 60);
+    expect(state.player.ryuJumpSlashActive).toBe(false);
+    expect(state.player.ryuJumpSlashHitIds).toEqual([]);
+  });
+
   it('fires Simon extra Cross from Select, spending its own heart cost', () => {
     const state = makeState('simon', {
       powerupMode: 'classic',

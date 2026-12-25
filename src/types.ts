@@ -427,6 +427,10 @@ export interface HeroEntity {
   /** Keeps Ryu's five-frame spring flip looping at 30fps until landing. */
   ryuSpringFlipActive?: boolean;
   ryuSpringFlipElapsed?: number;
+  /** Ryu's Classic Jump Slash remains active until landing or wall attachment. */
+  ryuJumpSlashActive?: boolean;
+  /** Enemies already hit during this airborne Jump Slash. */
+  ryuJumpSlashHitIds?: string[];
   /** Simon's temporary classicMode override after a green-spring launch. */
   launchedFromGreenSpring?: boolean;
   inWater: boolean;
