@@ -1010,6 +1010,7 @@ export function handlePlayerCombat(
   const secondaryHeld = attackButtonsSwapped ? input.attack : input.special;
   const releasedPrimary = attackButtonsSwapped ? releasedSpecial : releasedAttack;
   const releasedSecondary = attackButtonsSwapped ? releasedAttack : releasedSpecial;
+  if (p.type === 'bill' && p.climbingVine && (input.attack || input.special)) return;
   let rushCoilRequested = false;
 
   if (pressedSelect && classicMode && p.type === 'link') {
