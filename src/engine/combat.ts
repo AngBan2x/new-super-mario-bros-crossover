@@ -811,7 +811,7 @@ function spawnRyuProjectile(
   const backwards = pose === 'climbBackwards';
   const climbing = pose === 'climb' || backwards;
   const projectileFacing = backwards ? (facing === 1 ? -1 : 1) : facing;
-  const offsetX = backwards ? 40 : climbing ? 20 : pose === 'crouch' ? 26 : 30;
+  const offsetX = backwards ? 40 : climbing ? 20 : pose === 'crouch' || pose === 'fall' ? 26 : 30;
   const offsetY = climbing ? 45 : pose === 'crouch' ? 32 : 42;
   const x = p.x + projectileFacing * offsetX;
   const y = p.y - offsetY;

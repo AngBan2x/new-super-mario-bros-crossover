@@ -1410,17 +1410,22 @@ describe('SWF hRect hitboxes & collision physics', () => {
 
     const ryu = createTestState('ryu');
     ryu.player.subWeapon = 'shuriken';
-    handlePlayerCombat(ryu, emptyInput({ run: true }), emptyInput(), 1 / 60);
+    handlePlayerCombat(ryu, emptyInput({ run: true }), emptyInput(), 0);
+    handlePlayerCombat(ryu, emptyInput(), emptyInput(), 0.05);
     expect(ryu.projectiles.map(projectile => projectile.kind)).toEqual(['shuriken']);
     expect(ryu.player.ryuNinjitsuAmmo).toBe(47);
+    handlePlayerCombat(ryu, emptyInput(), emptyInput(), 0.25);
     ryu.player.attackCooldown = 0;
     ryu.player.subWeapon = 'windmill_shuriken';
-    handlePlayerCombat(ryu, emptyInput({ run: true }), emptyInput(), 1 / 60);
+    handlePlayerCombat(ryu, emptyInput({ run: true }), emptyInput(), 0);
+    handlePlayerCombat(ryu, emptyInput(), emptyInput(), 0.05);
     expect(ryu.player.ryuNinjitsuAmmo).toBe(42);
+    handlePlayerCombat(ryu, emptyInput(), emptyInput(), 0.25);
     ryu.player.attackCooldown = 0;
     ryu.player.subWeapon = 'fire_wheel';
-    handlePlayerCombat(ryu, emptyInput({ run: true }), emptyInput(), 1 / 60);
-    expect(ryu.projectiles.filter(projectile => projectile.kind === 'fire_wheel')).toHaveLength(3);
+    handlePlayerCombat(ryu, emptyInput({ run: true }), emptyInput(), 0);
+    handlePlayerCombat(ryu, emptyInput(), emptyInput(), 0.05);
+    expect(ryu.projectiles.filter(projectile => projectile.kind === 'fire_wheel')).toHaveLength(1);
     expect(ryu.player.ryuNinjitsuAmmo).toBe(37);
   });
 
@@ -2767,7 +2772,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
     handlePlayerCombat(state, emptyInput({ run: true }), emptyInput(), 1 / 60);
     expect(state.player.ryuNinjitsuAmmo).toBe(20);
     expect(state.projectiles).toHaveLength(0);
-    expect(state.player.ryuFireDragonBallTimer).toBeCloseTo(0.27);
+    expect(state.player.ryuThrowTimer).toBeCloseTo(0.27);
     handlePlayerCombat(state, emptyInput(), emptyInput(), 1 / 60);
     handlePlayerCombat(state, emptyInput(), emptyInput(), 1 / 60);
     expect(state.projectiles).toHaveLength(0);
