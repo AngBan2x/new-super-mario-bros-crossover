@@ -46,3 +46,11 @@ The browser runtime does not reproduce the original MovieClip timeline labels or
 - Fire Wheel single-projectile count and source velocity.
 - Fire Dragon Ball timing, cost and posture-specific muzzle positions.
 - Existing Windmill enemy hitbox and hit-delay tests remain in place.
+
+## Additional Windmill block interaction audit
+
+A follow-up review found that the web port's generic `pierce_always` tile shortcut skipped all tile contacts. The source `RyuProjectile.hitGround()` explicitly calls `hitAttackableObject()` for attackable ground objects, while `Projectile.hitGround()` forwards `PR_PASSTHROUGH_ALWAYS` contacts to `confirmedHitProj()`. Windmill therefore damages bricks/item blocks and continues through them.
+
+The port now checks overlapping brick/item-block tiles without treating ordinary solid terrain as a collision. It tracks the tile IDs overlapped in the previous update, mirroring source `C_HIT_DCT/L_HIT_DCT`, so continuous overlap damages a tile once rather than once per frame. Regression coverage asserts the source 300-point damage, continued projectile lifetime, and no repeated damage while overlap persists.
+
+Source damage constants: `DamageValue.RYU_WINDMILL_SHURIKEN = 300`; source projectile damage is passed to the block using the same 100-point damage scale as other projectiles.
