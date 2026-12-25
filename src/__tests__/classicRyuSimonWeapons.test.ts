@@ -116,6 +116,54 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     expect(state.player.attackTimer).toBe(0);
   });
 
+  it('keeps Simon Up+Attack on the whip when Classic Special Input is disabled', () => {
+    const state = makeState('simon', {
+      powerupMode: 'classic',
+      classicSpecialInput: false,
+      simonStartWeapon: 'dagger',
+    });
+    state.player.simonHearts = 10;
+    handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true, up: true }, EMPTY_INPUT, 1 / 60);
+    expect(state.projectiles).toHaveLength(0);
+    expect(state.player.simonHearts).toBe(10);
+    expect(state.player.attackTimer).toBe(0.25);
+  });
+
+  it('uses Simon current subweapon on Up+Attack when Classic Special Input is enabled', () => {
+    const state = makeState('simon', {
+      powerupMode: 'classic',
+      classicSpecialInput: true,
+      simonStartWeapon: 'dagger',
+    });
+    state.player.simonHearts = 10;
+    handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true, up: true }, EMPTY_INPUT, 1 / 60);
+    expect(state.projectiles).toHaveLength(1);
+    expect(state.projectiles[0].kind).toBe('dagger');
+    expect(state.player.simonHearts).toBe(9);
+  });
+
+  it('uses Ryu current subweapon on Up+Attack only when Classic Special Input is enabled', () => {
+    const enabled = makeState('ryu', {
+      powerupMode: 'classic',
+      classicSpecialInput: true,
+      ryuStartWeapon: 'shuriken',
+    });
+    enabled.player.ryuNinjitsuAmmo = 25;
+    handlePlayerCombat(enabled, { ...EMPTY_INPUT, attack: true, up: true }, EMPTY_INPUT, 1 / 60);
+    expect(enabled.projectiles).toHaveLength(1);
+    expect(enabled.projectiles[0].kind).toBe('shuriken');
+    expect(enabled.player.ryuNinjitsuAmmo).toBe(22);
+
+    const disabled = makeState('ryu', {
+      powerupMode: 'classic',
+      classicSpecialInput: false,
+      ryuStartWeapon: 'shuriken',
+    });
+    handlePlayerCombat(disabled, { ...EMPTY_INPUT, attack: true, up: true }, EMPTY_INPUT, 1 / 60);
+    expect(disabled.projectiles).toHaveLength(0);
+    expect(disabled.player.attackTimer).toBeGreaterThan(0);
+  });
+
   it('does not cycle Ryu or Simon weapons on Select in Classic before Fire Flower', () => {
     const ryu = makeState('ryu', {
       powerupMode: 'classic',
