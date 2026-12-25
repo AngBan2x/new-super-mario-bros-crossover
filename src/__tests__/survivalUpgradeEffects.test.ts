@@ -55,8 +55,8 @@ describe('direct Survival upgrade effect allowlist', () => {
 
   it('returns copies rather than exposing the internal allowlist', () => {
     const effects = getDirectSurvivalUpgradeEffects('link');
-    effects.push('UPG_redRing');
-    expect(getDirectSurvivalUpgradeEffects('link')).not.toContain('UPG_redRing');
+    effects.push('UPG_allowlistMutationProbe');
+    expect(getDirectSurvivalUpgradeEffects('link')).not.toContain('UPG_allowlistMutationProbe');
   });
 
   it('records canonical source IDs only for implemented character-matched pickups', () => {
