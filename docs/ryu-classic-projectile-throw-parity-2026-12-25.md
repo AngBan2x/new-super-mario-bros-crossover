@@ -32,11 +32,11 @@ The original Windmill Shuriken is not a one-way projectile that turns around aft
 - Character collision is enabled after the source 300ms grace timer.
 - Enemy contact uses its own SWF hit rectangle, passthrough/armor-piercing properties, source hit de-duplication dictionaries and the enemy 250ms Ryu hit-delay timer.
 
-The web port keeps the Windmill alive off-screen, ports the spring/reversal/vertical tracking, removes it on eligible contact with Ryu, and uses the source hit rectangles and per-enemy delay for enemy damage. Enemy delay is 250ms, confirmed by `Enemy.MIN_HIT_DELAY_TMR_DUR_RYU`.
+The web port keeps the Windmill alive off-screen, ports the spring/reversal/vertical tracking, removes it on eligible contact with Ryu using the extracted projectile `hRect` when available (AABB fallback otherwise), and uses the source hit rectangles and per-enemy delay for enemy damage. Enemy delay is 250ms, confirmed by `Enemy.MIN_HIT_DELAY_TMR_DUR_RYU`.
 
 ## Remaining fidelity boundary
 
-The browser runtime does not reproduce the original MovieClip timeline labels or its frame-by-frame projectile artwork. The launch boundary is modeled from the source 45ms timer; the projectile visuals continue to use the web renderer. The source Fire Dragon Ball SFX (`SFX_RYU_FIRE_DRAGON_BALL`) also has no corresponding `SoundCue` in the web audio catalog and remains unported. On Ryu contact, the port currently removes the Windmill after the source grace period; it does not emulate any additional character-hit side effects from the inherited ActionScript `Projectile.hitCharacter()` path. That distinction remains explicit rather than assuming self-damage or a catch animation.
+The browser runtime does not reproduce the original MovieClip timeline labels or its frame-by-frame projectile artwork. The launch boundary is modeled from the source 45ms timer; the projectile visuals continue to use the web renderer. The source Fire Dragon Ball SFX (`SFX_RYU_FIRE_DRAGON_BALL`) also has no corresponding `SoundCue` in the web audio catalog and remains unported. On Ryu contact, the port removes the Windmill after the source grace period; it does not emulate any additional character-hit side effects from the inherited ActionScript `Projectile.hitCharacter()` path. That distinction remains explicit rather than assuming self-damage or a catch animation.
 
 ## Regression coverage
 
