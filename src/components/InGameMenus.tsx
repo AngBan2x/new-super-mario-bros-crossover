@@ -15,7 +15,7 @@ import {
 } from '../data/catalog';
 import { AssetLoadStatus } from '../engine/assets';
 import { cycleMegaManClassicWeaponPreference } from '../engine/megaManWeapons';
-import { createSurvivalState, getSurvivalSelectableCharacters } from '../engine/survival';
+import { createSurvivalState, getSurvivalFullyUpgradedCharacters, getSurvivalSelectableCharacters } from '../engine/survival';
 import type { SurvivalState } from '../engine/survival';
 import {
   advanceKonamiBuffer,
@@ -177,8 +177,12 @@ export default function InGameMenus({
     setListeningCheatCode(false);
     setCheatBanner(null);
     if (route === 'char_select') {
+      const state = survivalState ?? createSurvivalState();
+      const fullyUpgraded = getSurvivalFullyUpgradedCharacters(state, settings.powerupMode === 'classic');
+      const revivalCandidates = getSurvivalSelectableCharacters(state, true, fullyUpgraded, true);
+      const revivalMode = Boolean(state.revivalAvailable && hud.lives >= 1 && revivalCandidates.length > 0);
       const selectable = settings.gameMode === 'survival'
-        ? getSurvivalSelectableCharacters(survivalState ?? createSurvivalState(), Boolean((survivalState?.revivalAvailable ?? true) && hud.lives >= 1), [], false)
+        ? getSurvivalSelectableCharacters(state, revivalMode, fullyUpgraded, true)
         : CHAR_ORDER;
       const currentIndex = CHAR_SELECT_GRID_ORDER.indexOf(selectedChar);
       const firstEligibleIndex = CHAR_SELECT_GRID_ORDER.findIndex((cell) => selectable.includes(cell as CharacterId));
@@ -187,7 +191,7 @@ export default function InGameMenus({
     if (route === 'options_char_skin') {
       setSkinEditChar(selectedChar);
     }
-  }, [route, selectedChar, settings.gameMode, survivalState, hud.lives]);
+  }, [route, selectedChar, settings.gameMode, settings.powerupMode, survivalState, hud.lives]);
 
   // Boot splash fade + auto-advance
   useEffect(() => {
@@ -532,9 +536,17 @@ export default function InGameMenus({
   };
 
   const survivalMenuState = settings.gameMode === 'survival' ? survivalState ?? createSurvivalState() : null;
-  const survivalRevivalMode = Boolean(survivalMenuState?.revivalAvailable && hud.lives >= 1);
+  const survivalFullyUpgraded = survivalMenuState
+    ? getSurvivalFullyUpgradedCharacters(survivalMenuState, settings.powerupMode === 'classic')
+    : [];
+  const survivalRevivalCandidates = survivalMenuState
+    ? getSurvivalSelectableCharacters(survivalMenuState, true, survivalFullyUpgraded, true)
+    : [];
+  const survivalRevivalMode = Boolean(
+    survivalMenuState?.revivalAvailable && hud.lives >= 1 && survivalRevivalCandidates.length > 0
+  );
   const survivalSelectableCharacters = survivalMenuState
-    ? getSurvivalSelectableCharacters(survivalMenuState, survivalRevivalMode, [], false)
+    ? getSurvivalSelectableCharacters(survivalMenuState, survivalRevivalMode, survivalFullyUpgraded, true)
     : CHAR_ORDER;
   const survivalSelectableSet = new Set<CharacterId>(survivalSelectableCharacters);
 
@@ -1739,7 +1751,7 @@ export default function InGameMenus({
     return (
       <div className="absolute inset-0 bg-[#05070D]/92 flex flex-col items-center justify-center p-3 gap-2.5 z-20 select-none">
         <div className="font-arcade text-[11px] text-[#F5C451] text-shadow">
-          {survivalMenuState ? (survivalRevivalMode ? 'REVIVE A HERO · COST 1 LIFE' : 'CHOOSE A SURVIVOR') : 'CHOOSE YOUR HERO'} · STAGE {selectedLevelId}
+          {survivalMenuState ? (survivalRevivalMode ? 'REVIVE OR POWER UP · COST 1 LIFE' : 'CHOOSE A SURVIVOR') : 'CHOOSE YOUR HERO'} · STAGE {selectedLevelId}
         </div>
 
         {/* 2x6 Portrait Box matching AS3 CharacterSelectBox */}
@@ -1827,6 +1839,13 @@ export default function InGameMenus({
               <div className="text-[11px] text-[#CBD2E0]">
                 {activeMeta.originGame} · {activeMeta.consoleTag}
               </div>
+              {survivalRevivalMode && survivalMenuState && (
+                <div className="font-arcade text-[9px] text-[#4ADE80] pt-0.5">
+                  {survivalMenuState.roster[activeMeta.id] === 'fallen'
+                    ? 'REVIVE'
+                    : survivalFullyUpgraded.includes(activeMeta.id) ? 'FULLY UPGRADED' : 'POWER UP'}
+                </div>
+              )}
               <div className="flex items-center justify-center gap-2 pt-0.5">
                 <button
                   type="button"

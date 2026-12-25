@@ -39,7 +39,21 @@ import {
   HeroEntity,
   ParsedLevel,
 } from './types';
-import { createSurvivalState, consumeSurvivalSelection, markSurvivalCharacterDead, canContinueSurvival, openSurvivalRevivalGate, isSurvivalRevivalGateLevel, restoreLegacySurvivalState, getSurvivalContinueLevelId } from './engine/survival';
+import {
+  createSurvivalState,
+  consumeSurvivalSelection,
+  markSurvivalCharacterDead,
+  canContinueSurvival,
+  openSurvivalRevivalGate,
+  isSurvivalRevivalGateLevel,
+  restoreLegacySurvivalState,
+  restoreSurvivalState,
+  getSurvivalContinueLevelId,
+  getSurvivalFullyUpgradedCharacters,
+  getSurvivalSelectableCharacters,
+  clearPendingSurvivalUpgradePickups,
+  strengthenSurvivalCharacter,
+} from './engine/survival';
 import type { SurvivalState } from './engine/survival';
 import { soundManager } from './utils/audio';
 import { getConnectedGamepads } from './utils/gamepad';
@@ -302,10 +316,28 @@ export default function App() {
       if (settings.gameMode === 'survival') {
         const baseState = campaignContinuationPending && survivalState ? survivalState : createSurvivalState();
         const currentLives = carryForStart?.lives ?? 5;
-        const revivalMode = baseState.revivalAvailable && currentLives >= 1;
-        const selection = consumeSurvivalSelection(baseState, charId, currentLives, revivalMode, [], false, settings.cheats.infiniteLives);
+        const fullyUpgraded = getSurvivalFullyUpgradedCharacters(baseState, settings.powerupMode === 'classic');
+        const revivalCandidates = getSurvivalSelectableCharacters(baseState, true, fullyUpgraded, true);
+        const revivalMode = baseState.revivalAvailable && currentLives >= 1 && revivalCandidates.length > 0;
+        const selection = consumeSurvivalSelection(
+          baseState,
+          charId,
+          currentLives,
+          revivalMode,
+          fullyUpgraded,
+          true,
+          settings.cheats.infiniteLives,
+        );
         if (!selection) return;
         nextSurvivalState = selection.state;
+        if (selection.strengthen) {
+          nextSurvivalState = strengthenSurvivalCharacter(nextSurvivalState, charId, {
+            characterId: charId,
+            canGetMushroom: charId !== 'bill',
+            isMarioBase: charId === 'mario' || charId === 'luigi',
+            classicPowerupMode: settings.powerupMode === 'classic',
+          }).state;
+        }
         nextCarry = { score: carryForStart?.score ?? 0, coins: carryForStart?.coins ?? 0, lives: selection.lives };
       }
       setSurvivalState(nextSurvivalState);
@@ -317,7 +349,7 @@ export default function App() {
       persistSaveSnapshot(lvId, charId, nextCarry?.score ?? 0, nextCarry?.coins ?? 0, nextCarry?.lives ?? 5, characterStatesForStart, nextSurvivalState);
       setRoute('pre_level');
     },
-    [campaignCharacterStates, campaignContinuationPending, initialCarry, persistSaveSnapshot, selectedLevelId, settings.cheats.infiniteLives, settings.gameMode, settings.randomMapSkin, survivalState]
+    [campaignCharacterStates, campaignContinuationPending, initialCarry, persistSaveSnapshot, selectedLevelId, settings.cheats.infiniteLives, settings.gameMode, settings.powerupMode, settings.randomMapSkin, survivalState]
   );
 
   const handleLoadSavedGame = useCallback(() => {
@@ -335,7 +367,9 @@ export default function App() {
     }));
     setCampaignCharacterStates(savedRun.characterStates ?? {});
     setSurvivalState(savedRun.gameMode === 'survival'
-      ? savedRun.survivalState ?? restoreLegacySurvivalState(savedRun.character)
+      ? savedRun.survivalState
+        ? restoreSurvivalState(savedRun.survivalState, savedRun.character, savedRun.characterStates)
+        : restoreLegacySurvivalState(savedRun.character, savedRun.characterStates)
       : null);
     setCampaignContinuationPending(false);
     setInitialCarry({ score: savedRun.score, coins: savedRun.coins, lives: savedRun.lives });
@@ -502,6 +536,7 @@ export default function App() {
               resetToken={resetToken}
               initialCarry={initialCarry}
               initialPlayerCarry={campaignCharacterStates[selectedChar]}
+              initialSurvivalUpgradePickups={survivalState?.pendingUpgradePickups?.[selectedChar] ?? []}
               isPlaytestingEditor={Boolean(playtestLevel)}
               suspendKeyboardCapture={route !== 'playing'}
               onModeChange={(nextMode) => {
@@ -511,9 +546,13 @@ export default function App() {
               onHudSync={setHud}
               onStageClear={(_score, _coins, _lives, _timeLeft, playerCarry) => {
                 setHud((prev) => ({ ...prev, score: _score, coins: _coins, lives: _lives, timeLeft: _timeLeft }));
-                const nextSurvivalState = settings.gameMode === 'survival' && survivalState && isSurvivalRevivalGateLevel(selectedLevelId)
-                  ? openSurvivalRevivalGate(survivalState)
-                  : survivalState;
+                let nextSurvivalState = settings.gameMode === 'survival' ? survivalState : null;
+                if (nextSurvivalState && isSurvivalRevivalGateLevel(selectedLevelId)) {
+                  nextSurvivalState = openSurvivalRevivalGate(nextSurvivalState);
+                }
+                if (nextSurvivalState) {
+                  nextSurvivalState = clearPendingSurvivalUpgradePickups(nextSurvivalState, selectedChar);
+                }
                 if (settings.gameMode === 'survival') setSurvivalState(nextSurvivalState);
                 if (!playtestLevel) {
                   const nextCharacterStates = { ...campaignCharacterStates, [selectedChar]: playerCarry };
@@ -537,7 +576,10 @@ export default function App() {
                   setRoute('game_over');
                   return;
                 }
-                const nextSurvivalState = markSurvivalCharacterDead(survivalState, deadCharacter);
+                const nextSurvivalState = clearPendingSurvivalUpgradePickups(
+                  markSurvivalCharacterDead(survivalState, deadCharacter),
+                  deadCharacter,
+                );
                 const nextCharacterStates = { ...campaignCharacterStates, [deadCharacter]: playerCarry };
                 setCampaignCharacterStates(nextCharacterStates);
                 setSurvivalState(nextSurvivalState);
@@ -558,7 +600,10 @@ export default function App() {
                   soundManager.playSound('pipe');
                   setSelectedLevelId(destLevelId);
                   if (settings.gameMode === 'survival' && survivalState && playerCarry && runStats) {
-                    const nextSurvivalState = openSurvivalRevivalGate(survivalState);
+                    const nextSurvivalState = clearPendingSurvivalUpgradePickups(
+                      openSurvivalRevivalGate(survivalState),
+                      selectedChar,
+                    );
                     const nextCharacterStates = { ...campaignCharacterStates, [selectedChar]: playerCarry };
                     setCampaignCharacterStates(nextCharacterStates);
                     setSurvivalState(nextSurvivalState);

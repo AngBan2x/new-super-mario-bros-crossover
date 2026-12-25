@@ -6,6 +6,7 @@
 import React, { useEffect, useRef } from 'react';
 import { CHAR_META, SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE } from '../data/catalog';
 import { assets } from '../engine/assets';
+import { applyPickupToHero } from '../engine/combat';
 import { updateEffects } from '../engine/effects';
 import { updateEnemiesAndHazards } from '../engine/enemies';
 import { captureInput, EMPTY_INPUT, InputSnapshot, isJustPressed } from '../engine/input';
@@ -60,6 +61,7 @@ interface GameCanvasProps {
   resetToken: number;
   initialCarry?: { score: number; coins: number; lives: number } | null;
   initialPlayerCarry?: Partial<HeroEntity>;
+  initialSurvivalUpgradePickups?: readonly string[];
   isPlaytestingEditor?: boolean;
   suspendKeyboardCapture?: boolean;
   onModeChange: (next: GameState['mode']) => void;
@@ -191,6 +193,7 @@ export default function GameCanvas({
   resetToken,
   initialCarry = null,
   initialPlayerCarry,
+  initialSurvivalUpgradePickups = [],
   isPlaytestingEditor = false,
   suspendKeyboardCapture = false,
   onModeChange,
@@ -203,6 +206,7 @@ export default function GameCanvas({
 }: GameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stateRef = useRef<GameState | null>(null);
+  const appliedSurvivalUpgradeKeyRef = useRef<string | null>(null);
   const sceneryAreaCacheRef = useRef(new Map<string, CachedAreaRuntime>());
   const areaVisualCacheKey = (state: Pick<GameState, 'campaignId' | 'levelId' | 'areaId'>) =>
     String(state.campaignId) + ':' + state.levelId + ':' + state.areaId;
@@ -345,6 +349,23 @@ export default function GameCanvas({
       soundManager.setBgm(built.areaType, false, built);
     }
   }, [campaignId, level, character, resetToken, isPlaytestingEditor, initialCarry, initialPlayerCarry]);
+
+  // Survival strengthening is applied once after the new hero state is built.
+  useEffect(() => {
+    if (initialSurvivalUpgradePickups.length === 0) {
+      appliedSurvivalUpgradeKeyRef.current = null;
+      return;
+    }
+    if (!level) return;
+    const key = `${resetToken}:${character}:${initialSurvivalUpgradePickups.join('|')}`;
+    if (appliedSurvivalUpgradeKeyRef.current === key) return;
+    const currentState = stateRef.current;
+    if (!currentState || currentState.levelId !== level.id || currentState.player.type !== character) return;
+    for (const pickup of initialSurvivalUpgradePickups) {
+      applyPickupToHero(currentState, pickup, false);
+    }
+    appliedSurvivalUpgradeKeyRef.current = key;
+  }, [initialSurvivalUpgradePickups, level, character, resetToken]);
 
   // Sync skin / mode / cheat / audio setting changes into running GameState without resetting level progress
   useEffect(() => {

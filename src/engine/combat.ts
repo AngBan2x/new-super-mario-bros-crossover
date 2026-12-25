@@ -2518,7 +2518,7 @@ function fullyPowerupPlayer(state: GameState): void {
   spawnScoreEffect(state, p.x, p.y - p.height, 1000);
 }
 
-export function applyPickupToHero(state: GameState, kind: string): void {
+export function applyPickupToHero(state: GameState, kind: string, showAnimation = true): void {
   const p = state.player;
   const classicSophiaUpgrades = Boolean(state.settingsSnapshot?.classicUpgrades || state.settingsSnapshot?.powerupMode === 'classic');
 
@@ -2586,7 +2586,7 @@ export function applyPickupToHero(state: GameState, kind: string): void {
         addUpgrade(p, 'hyper');
         if (classicSophiaUpgrades) addUpgrade(p, 'UPG_hover');
       }
-      soundManager.playSound('powerup');
+      if (showAnimation) soundManager.playSound('powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
     }
@@ -2660,7 +2660,7 @@ export function applyPickupToHero(state: GameState, kind: string): void {
           addUpgrade(p, 'hyper');
         }
       }
-      soundManager.playSound('powerup');
+      if (showAnimation) soundManager.playSound('powerup');
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
     }
