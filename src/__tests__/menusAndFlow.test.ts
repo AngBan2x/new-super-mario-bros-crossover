@@ -91,6 +91,13 @@ describe('Boot flow, CharacterSelect 2x6 grid, and Options routing', () => {
     expect(state.player.upgrades).not.toContain('UPG_spread');
   });
 
+  it('defaults Ryu and Simon Classic start/extra weapon preferences to their source settings', () => {
+    expect(DEFAULT_SETTINGS.ryuStartWeapon).toBe('shuriken');
+    expect(DEFAULT_SETTINGS.ryuExtraWeapon).toBe('windmill_shuriken');
+    expect(DEFAULT_SETTINGS.simonStartWeapon).toBe('axe');
+    expect(DEFAULT_SETTINGS.simonExtraWeapon).toBe('cross');
+  });
+
   it('defaults Samus Classic Mode weapon preference to Wave Beam', () => {
     expect(DEFAULT_SETTINGS.samusWeapon).toBe('wave_beam');
   });

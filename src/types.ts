@@ -42,6 +42,8 @@ export type MegaManClassicWeaponId =
   | 'screw_crusher';
 
 export type SamusClassicWeaponId = 'ice_beam' | 'wave_beam';
+export type RyuClassicWeaponId = 'shuriken' | 'windmill_shuriken' | 'jump_slash' | 'fire_wheel' | 'fire_dragon_ball';
+export type SimonClassicWeaponId = 'dagger' | 'axe' | 'holy_water' | 'cross' | 'stopwatch';
 export type LinkClassicWeaponId = 'bomb' | 'bow_and_arrow';
 export type BillClassicWeaponId = 'flare_gun' | 'laser_gun' | 'machine_gun' | 'spread_gun';
 export type ClassicDamageResponse = 'instant_death' | 'lose_everything' | 'lose_current';
@@ -986,7 +988,7 @@ export interface GameSettingsState {
   sfxVolume: number;
   bgmVolume: number;
   classicUpgrades: boolean;
-  /** Original GameSettings.classicDamageResponse; source default is Previous State. */
+  /** Original GameSettings.classicDamageResponse; resetClassicSettings() defaults to Lose Everything. */
   classicDamageResponse: ClassicDamageResponse;
   /** Original GameSettings.linkWeapon; source default is Bomb. */
   linkWeapon: LinkClassicWeaponId;
@@ -1000,6 +1002,12 @@ export interface GameSettingsState {
   bassWeapon: MegaManClassicWeaponId;
   /** Original GameSettings.samusWeapon preference; defaults to Wave Beam. */
   samusWeapon: SamusClassicWeaponId;
+  /** Original GameSettings.ryuStartWeapon / ryuExtraWeapon preferences. */
+  ryuStartWeapon: RyuClassicWeaponId;
+  ryuExtraWeapon: RyuClassicWeaponId;
+  /** Original GameSettings.simonStartWeapon / simonExtraWeapon preferences. */
+  simonStartWeapon: SimonClassicWeaponId;
+  simonExtraWeapon: SimonClassicWeaponId;
   /** Original GameSettings.sophiaWeapon preference for classic Fire Flower upgrades. */
   sophiaWeapon: 'triple_missile' | 'homing_missile';
   classicSpecialInput: boolean;

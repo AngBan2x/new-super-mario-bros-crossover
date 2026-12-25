@@ -786,7 +786,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
     }
     case 'shuriken':
     case 'windmill_shuriken': {
-      if (!spendAmmo(p.subWeapon === 'shuriken' ? 3 : 5)) return;
+      if (!spendAmmo(weapon === 'shuriken' ? 3 : 5)) return;
       soundManager.playSound('shuriken');
       state.projectiles.push({
         id: nextUid('prj'),
@@ -799,15 +799,15 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
         vy: 0,
         width: 22,
         height: 22,
-        attackId: p.subWeapon === 'windmill_shuriken' ? 'ryu_windmill_shuriken' : 'ryu_shuriken',
-        damage: p.subWeapon === 'windmill_shuriken' ? 3 : 2,
+        attackId: weapon === 'windmill_shuriken' ? 'ryu_windmill_shuriken' : 'ryu_shuriken',
+        damage: weapon === 'windmill_shuriken' ? 3 : 2,
         facing: dir,
         age: 0,
         maxAge: 2.0,
         bounces: 0,
         gravityScale: 0,
         properties: ['pierce_always'],
-        pierceStrength: p.subWeapon === 'windmill_shuriken' ? 6 : 0,
+        pierceStrength: weapon === 'windmill_shuriken' ? 6 : 0,
         returning: false,
       });
       break;
@@ -864,6 +864,31 @@ function spawnRyuFireDragonBall(
     age: 0, maxAge: 2, bounces: 0, gravityScale: 0,
     properties: [], pierceStrength: 6,
   });
+}
+
+
+function performRyuSlash(state: GameState, isJumpSlash: boolean): void {
+  const p = state.player;
+  const dir = p.facing;
+  p.attackTimer = 0.2;
+  p.attackCooldown = 0.22;
+  soundManager.playSound('ryuSlash');
+  const hasSwordExtension = p.upgrades.includes('UPG_swordExtension') || p.upgrades.includes('swordExtension');
+  const isCrouching = p.crouching && !isJumpSlash;
+  const swordWidth = hasSwordExtension ? (isCrouching ? 79 : 75) : 48;
+  const swordHeight = hasSwordExtension ? 32 : (isCrouching ? 15 : 13);
+  const sx = isJumpSlash ? p.x - 24 : dir > 0 ? p.x + 16 : p.x - 16 - swordWidth;
+  const sy = isJumpSlash ? p.y - p.height : p.y - (isCrouching ? 38 : 50);
+  const sw = isJumpSlash ? 48 : swordWidth;
+  const sh = isJumpSlash ? 44 : swordHeight;
+  spawnSlashArc(state, sx + sw / 2, sy + sh / 2, dir, '#60A5FA');
+  for (const enemy of state.enemies) {
+    if (enemy.state === 'dead' || enemy.state === 'squished') continue;
+    if (aabbOverlap(sx, sy, sw, sh, enemy.x - enemy.width / 2, enemy.y - enemy.height, enemy.width, enemy.height)) {
+      damageEnemy(state, enemy, 0, [], p.x, 'other', 0, isJumpSlash ? 'ryu_jump_slash' : 'ryu_slash');
+    }
+  }
+  hitTilesInMeleeBox(state, sx, sy, sw, sh, true);
 }
 
 export function handlePlayerCombat(
@@ -955,6 +980,40 @@ export function handlePlayerCombat(
   const releasedPrimary = attackButtonsSwapped ? releasedSpecial : releasedAttack;
   const releasedSecondary = attackButtonsSwapped ? releasedAttack : releasedSpecial;
   let rushCoilRequested = false;
+
+  if (pressedSelect && classicMode && p.type === 'ryu' && p.powerTier >= 2 && p.attackCooldown <= 0) {
+    const extraWeapon = state.settingsSnapshot?.ryuExtraWeapon;
+    if (extraWeapon === 'jump_slash') {
+      const infiniteJumpSlash = state.activeCheats?.infiniteAmmo === true || p.upgrades.includes('UPG_infiniteJumpSlash');
+      if (!p.onGround && !p.wallClinging && p.attackTimer <= 0 &&
+          (infiniteJumpSlash || p.ryuNinjitsuAmmo >= 5)) {
+        if (!infiniteJumpSlash) p.ryuNinjitsuAmmo -= 5;
+        performRyuSlash(state, true);
+      }
+    } else if (extraWeapon) {
+      p.attackCooldown = 0.22;
+      fireSubWeapon(state, input, extraWeapon);
+    }
+    return;
+  }
+
+  if (pressedSelect && classicMode && p.type === 'simon' && p.powerTier >= 2 &&
+      !p.climbingVine && p.attackTimer <= 0 && p.attackCooldown <= 0) {
+    const extraWeapon = state.settingsSnapshot?.simonExtraWeapon;
+    if (extraWeapon === 'stopwatch') {
+      if (state.stopwatchTimer <= 0 && p.simonHearts >= 5) fireSubWeapon(state, input, extraWeapon);
+    } else if (extraWeapon) {
+      const ammoCost = extraWeapon === 'cross' ? 2 : 1;
+      const maxProjectiles = p.upgrades.includes('UPG_triple') ? 3 : p.upgrades.includes('UPG_double') ? 2 : 1;
+      const activeProjectiles = state.projectiles.filter(projectile => projectile.owner === 'player').length;
+      if (p.simonHearts >= ammoCost && activeProjectiles < maxProjectiles) {
+        p.attackTimer = 0.24;
+        p.attackCooldown = 0.22;
+        fireSubWeapon(state, input, extraWeapon);
+      }
+    }
+    return;
+  }
 
   if (isMegaMan) {
     const magmaIsPrimary = p.subWeapon === 'magma_bazooka';
@@ -1093,7 +1152,8 @@ export function handlePlayerCombat(
   }
 
   // MegaManBase.pressSelBtn() cycles primary weapons backward in WEAPON_VEC_DEF order.
-  if (pressedSelect && !(isMegaMan && classicMode) && !(p.type === 'samus' && classicMode)) {
+  if (pressedSelect && !(isMegaMan && classicMode) && !(p.type === 'samus' && classicMode) &&
+      !(classicMode && (p.type === 'ryu' || p.type === 'simon'))) {
     if (p.type === 'megaman' || p.type === 'bass') {
       const previousWeapon = p.subWeapon;
       const selectedWeapon = cycleMegaManPrimaryWeapon(p);
@@ -1654,33 +1714,7 @@ export function handlePlayerCombat(
     }
 
     case 'ryu': {
-      p.attackTimer = 0.2;
-      p.attackCooldown = 0.22;
-      soundManager.playSound('ryuSlash');
-      const isJumpSlash = !p.onGround && p.upgrades.includes('jumpSlash');
-      const hasSwordExtension = p.upgrades.includes('UPG_swordExtension') ||
-        p.upgrades.includes('swordExtension');
-      const isCrouching = p.crouching && !isJumpSlash;
-      const swordWidth = hasSwordExtension
-        ? (isCrouching ? 79 : 75)
-        : 48;
-      const swordHeight = hasSwordExtension
-        ? 32
-        : (isCrouching ? 15 : 13);
-      const sx = isJumpSlash ? p.x - 24
-        : dir > 0 ? p.x + 16 : p.x - 16 - swordWidth;
-      const sy = isJumpSlash ? p.y - p.height
-        : p.y - (isCrouching ? 38 : 50);
-      const sw = isJumpSlash ? 48 : swordWidth;
-      const sh = isJumpSlash ? 44 : swordHeight;
-      spawnSlashArc(state, sx + sw / 2, sy + sh / 2, dir, '#60A5FA');
-      for (const en of state.enemies) {
-        if (en.state === 'dead' || en.state === 'squished') continue;
-        if (aabbOverlap(sx, sy, sw, sh, en.x - en.width / 2, en.y - en.height, en.width, en.height)) {
-          damageEnemy(state, en, 0, [], p.x, 'other', 0, isJumpSlash ? 'ryu_jump_slash' : 'ryu_slash');
-        }
-      }
-      hitTilesInMeleeBox(state, sx, sy, sw, sh, true);
+      performRyuSlash(state, !p.onGround && (p.upgrades.includes('UPG_jumpSlash') || p.upgrades.includes('jumpSlash')));
       break;
     }
 

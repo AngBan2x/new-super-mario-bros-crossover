@@ -47,6 +47,8 @@ import {
   GameSettingsState,
   MegaManClassicWeaponId,
   SamusClassicWeaponId,
+  RyuClassicWeaponId,
+  SimonClassicWeaponId,
   PowerupModeOption,
   SubWeaponId,
 } from '../types';
@@ -1125,6 +1127,15 @@ export default function InGameMenus({
     const billWeaponLabels: Record<BillClassicWeaponId, string> = {
       flare_gun: 'Flare', laser_gun: 'Laser', machine_gun: 'Machine Gun', spread_gun: 'Spread',
     };
+    const ryuWeaponOptions: RyuClassicWeaponId[] = ['shuriken', 'windmill_shuriken', 'jump_slash', 'fire_wheel', 'fire_dragon_ball'];
+    const ryuWeaponLabels: Record<RyuClassicWeaponId, string> = {
+      shuriken: 'Shuriken', windmill_shuriken: 'Windmill Shuriken', jump_slash: 'Jump Slash',
+      fire_wheel: 'Art of Fire Wheel', fire_dragon_ball: 'Fire Dragon Ball',
+    };
+    const simonWeaponOptions: SimonClassicWeaponId[] = ['dagger', 'axe', 'holy_water', 'cross', 'stopwatch'];
+    const simonWeaponLabels: Record<SimonClassicWeaponId, string> = {
+      dagger: 'Dagger', axe: 'Axe', holy_water: 'Holy Water', cross: 'Cross', stopwatch: 'Stopwatch',
+    };
     const classicDamageResponses: ClassicDamageResponse[] = ['instant_death', 'lose_everything', 'lose_current'];
     const classicDamageResponseLabels: Record<ClassicDamageResponse, string> = {
       instant_death: 'Instant Death', lose_everything: 'Lose Everything', lose_current: 'Previous State',
@@ -1141,6 +1152,20 @@ export default function InGameMenus({
       onUpdateSettings(prev => ({
         ...prev,
         [key]: billWeaponOptions[stepCursor(billWeaponOptions.indexOf(prev[key]), direction, billWeaponOptions.length)],
+      }));
+    };
+    const cycleRyuWeapon = (key: 'ryuStartWeapon' | 'ryuExtraWeapon', direction: -1 | 1) => {
+      soundManager.playSound('cursor');
+      onUpdateSettings(prev => ({
+        ...prev,
+        [key]: ryuWeaponOptions[stepCursor(ryuWeaponOptions.indexOf(prev[key]), direction, ryuWeaponOptions.length)],
+      }));
+    };
+    const cycleSimonWeapon = (key: 'simonStartWeapon' | 'simonExtraWeapon', direction: -1 | 1) => {
+      soundManager.playSound('cursor');
+      onUpdateSettings(prev => ({
+        ...prev,
+        [key]: simonWeaponOptions[stepCursor(simonWeaponOptions.indexOf(prev[key]), direction, simonWeaponOptions.length)],
       }));
     };
     const cycleClassicDamageResponse = (direction: -1 | 1) => {
@@ -1253,6 +1278,30 @@ export default function InGameMenus({
               value={billWeaponLabels[settings.billSecondWeapon]}
               onPrev={() => cycleBillWeapon('billSecondWeapon', -1)}
               onNext={() => cycleBillWeapon('billSecondWeapon', 1)}
+            />
+            <OptionRow
+              label="Ryu Start Weapon"
+              value={ryuWeaponLabels[settings.ryuStartWeapon]}
+              onPrev={() => cycleRyuWeapon('ryuStartWeapon', -1)}
+              onNext={() => cycleRyuWeapon('ryuStartWeapon', 1)}
+            />
+            <OptionRow
+              label="Ryu Extra Weapon"
+              value={ryuWeaponLabels[settings.ryuExtraWeapon]}
+              onPrev={() => cycleRyuWeapon('ryuExtraWeapon', -1)}
+              onNext={() => cycleRyuWeapon('ryuExtraWeapon', 1)}
+            />
+            <OptionRow
+              label="Simon Start Weapon"
+              value={simonWeaponLabels[settings.simonStartWeapon]}
+              onPrev={() => cycleSimonWeapon('simonStartWeapon', -1)}
+              onNext={() => cycleSimonWeapon('simonStartWeapon', 1)}
+            />
+            <OptionRow
+              label="Simon Extra Weapon"
+              value={simonWeaponLabels[settings.simonExtraWeapon]}
+              onPrev={() => cycleSimonWeapon('simonExtraWeapon', -1)}
+              onNext={() => cycleSimonWeapon('simonExtraWeapon', 1)}
             />
             <OptionRow
               label="Samus Classic Weapon"

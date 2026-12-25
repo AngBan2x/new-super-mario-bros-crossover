@@ -23,6 +23,8 @@ import {
   ParsedArea,
   ParsedLevel,
   PickupEntity,
+  RyuClassicWeaponId,
+  SimonClassicWeaponId,
   PipeWarp,
   SceneryItem,
   SpawnerZone,
@@ -211,6 +213,57 @@ export function createHeroEntity(
     stompCombo: 0,
     canSwitchCharTimer: 0,
   };
+}
+
+
+function applyClassicStartWeaponPreference(player: HeroEntity, settings: GameSettingsState): void {
+  if (settings.powerupMode !== 'classic') return;
+
+  if (player.type === 'ryu') {
+    const upgradeByWeapon: Record<RyuClassicWeaponId, string> = {
+      shuriken: 'UPG_shuriken',
+      windmill_shuriken: 'UPG_windmillShuriken',
+      jump_slash: 'UPG_jumpSlash',
+      fire_wheel: 'UPG_artOfFireWheel',
+      fire_dragon_ball: 'UPG_fireDragonBall',
+    };
+    const weapon = settings.ryuStartWeapon;
+    player.upgrades = [...player.upgrades];
+    player.unlockedWeapons = [...player.unlockedWeapons];
+    const upgrade = upgradeByWeapon[weapon];
+    if (!player.upgrades.includes(upgrade)) player.upgrades.push(upgrade);
+    if (!player.unlockedWeapons.includes(weapon)) player.unlockedWeapons.push(weapon);
+    const priority: Array<[SubWeaponId, string]> = [
+      ['fire_wheel', 'UPG_artOfFireWheel'],
+      ['fire_dragon_ball', 'UPG_fireDragonBall'],
+      ['jump_slash', 'UPG_jumpSlash'],
+      ['shuriken', 'UPG_shuriken'],
+      ['windmill_shuriken', 'UPG_windmillShuriken'],
+    ];
+    player.subWeapon = priority.find(([, id]) => player.upgrades.includes(id))?.[0] ?? 'none';
+  } else if (player.type === 'simon') {
+    const upgradeByWeapon: Record<SimonClassicWeaponId, string> = {
+      dagger: 'UPG_dagger',
+      axe: 'UPG_axe',
+      holy_water: 'UPG_holyWater',
+      cross: 'UPG_cross',
+      stopwatch: 'UPG_stopWatch',
+    };
+    const weapon = settings.simonStartWeapon;
+    player.upgrades = [...player.upgrades];
+    player.unlockedWeapons = [...player.unlockedWeapons];
+    const upgrade = upgradeByWeapon[weapon];
+    if (!player.upgrades.includes(upgrade)) player.upgrades.push(upgrade);
+    if (!player.unlockedWeapons.includes(weapon)) player.unlockedWeapons.push(weapon);
+    const priority: Array<[SubWeaponId, string]> = [
+      ['axe', 'UPG_axe'],
+      ['cross', 'UPG_cross'],
+      ['dagger', 'UPG_dagger'],
+      ['holy_water', 'UPG_holyWater'],
+      ['stopwatch', 'UPG_stopWatch'],
+    ];
+    player.subWeapon = priority.find(([, id]) => player.upgrades.includes(id))?.[0] ?? 'none';
+  }
 }
 
 export function getEnemyDimensions(kind: EnemyKind): {
@@ -814,6 +867,7 @@ export function buildGameStateFromParsedLevel(params: {
 
   const charSkin = settings.perCharSkin[charId] ?? 0;
   const player = createHeroEntity(charId, charSkin, spawnX, spawnY, params.carryPlayer, settings.powerupMode);
+  applyClassicStartWeaponPreference(player, settings);
   player.vineHidden = vines.some(vine => vine.autoClimb && !vine.autoClimbStarted);
   player.inWater = areaType === 'water' || Boolean(settings.cheats?.waterMode);
   if (exitPipeState) player.pipeState = exitPipeState;
