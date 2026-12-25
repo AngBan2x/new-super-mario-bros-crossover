@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../data/catalog';
-import { handlePlayerCombat } from '../engine/combat';
+import { applyPickupToHero, handlePlayerCombat } from '../engine/combat';
 import { EMPTY_INPUT } from '../engine/input';
 import { buildGameStateFromParsedLevel } from '../engine/levels';
 import { parseLevelDataXml, serializeAreaToXml } from '../engine/levelData';
@@ -19,6 +19,67 @@ function makeState(charId: CharacterId, overrides: Partial<GameSettingsState> = 
     settings: { ...DEFAULT_SETTINGS, ...overrides },
   });
 }
+
+describe('Classic Link Select weapon preference', () => {
+  it('grants the configured Bow with the source five-arrow starting reserve', () => {
+    const state = makeState('link', {
+      powerupMode: 'classic',
+      linkWeapon: 'bow_and_arrow',
+    });
+    state.player.linkArrowAmmo = 10;
+    applyPickupToHero(state, 'mushroom');
+    expect(state.player.upgrades).toContain('UPG_bow');
+    expect(state.player.linkArrowAmmo).toBe(5);
+    expect(state.player.subWeapon).toBe('bow');
+  });
+
+  it('fires the configured Bow from Select even when another weapon is selected', () => {
+    const state = makeState('link', {
+      powerupMode: 'classic',
+      linkWeapon: 'bow_and_arrow',
+    });
+    applyPickupToHero(state, 'mushroom');
+    state.player.subWeapon = 'magic_boomerang';
+    handlePlayerCombat(state, { ...EMPTY_INPUT, select: true }, EMPTY_INPUT, 1 / 60);
+    expect(state.projectiles).toHaveLength(1);
+    expect(state.projectiles[0].kind).toBe('arrow');
+    expect(state.player.linkArrowAmmo).toBe(4);
+    expect(state.player.attackTimer).toBeGreaterThan(0);
+  });
+
+  it('fires the configured Bomb from Select and respects the three-bomb limit', () => {
+    const state = makeState('link', {
+      powerupMode: 'classic',
+      linkWeapon: 'bomb',
+    });
+    applyPickupToHero(state, 'mushroom');
+    state.player.subWeapon = 'magic_boomerang';
+    state.player.linkBombAmmo = 5;
+    for (let index = 0; index < 3; index += 1) {
+      state.player.attackTimer = 0;
+      state.player.attackCooldown = 0;
+      handlePlayerCombat(state, { ...EMPTY_INPUT, select: true }, EMPTY_INPUT, 1 / 60);
+    }
+    expect(state.projectiles.filter(projectile => projectile.kind === 'link_bomb')).toHaveLength(3);
+    expect(state.player.linkBombAmmo).toBe(2);
+    state.player.attackTimer = 0;
+    state.player.attackCooldown = 0;
+    handlePlayerCombat(state, { ...EMPTY_INPUT, select: true }, EMPTY_INPUT, 1 / 60);
+    expect(state.projectiles.filter(projectile => projectile.kind === 'link_bomb')).toHaveLength(3);
+    expect(state.player.linkBombAmmo).toBe(2);
+  });
+
+  it('does not cycle or fire Link Classic Select before its configured weapon is obtained', () => {
+    const state = makeState('link', {
+      powerupMode: 'classic',
+      linkWeapon: 'bomb',
+    });
+    const weapon = state.player.subWeapon;
+    handlePlayerCombat(state, { ...EMPTY_INPUT, select: true }, EMPTY_INPUT, 1 / 60);
+    expect(state.player.subWeapon).toBe(weapon);
+    expect(state.projectiles).toHaveLength(0);
+  });
+});
 
 describe('Classic Ryu and Simon weapon preferences', () => {
   it('grants Ryu the configured start weapon and uses source subweapon priority', () => {
