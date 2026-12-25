@@ -504,6 +504,7 @@ export const SUBWEAPON_LABELS: Record<SubWeaponId, string> = {
   windmill_shuriken: 'Windmill Star',
   fire_wheel: 'Art of Fire Wheel',
   fire_dragon_ball: 'Fire Dragon Ball',
+  jump_slash: 'Jump Slash',
   sophia_missile: 'Tank Missile',
   homing_missile: 'Homing Missile',
   crusher_beam: 'Crusher Beam',

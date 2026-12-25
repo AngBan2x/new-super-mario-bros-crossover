@@ -40,6 +40,7 @@ const UPGRADE_IDS: Record<SubWeaponId, string> = {
   windmill_shuriken: '',
   fire_wheel: '',
   fire_dragon_ball: '',
+  jump_slash: '',
   sophia_missile: '',
   homing_missile: '',
   crusher_beam: '',
