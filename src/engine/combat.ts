@@ -2573,7 +2573,8 @@ export function applyPickupToHero(state: GameState, kind: string): void {
         p.subWeapon = 'machine_gun';
         unlockWeapon(p, 'machine_gun');
       } else if (p.type === 'link') {
-        addUpgrade(p, 'magicShield');
+        addUpgrade(p, 'UPG_blueRing');
+        addUpgrade(p, 'blueRing');
       } else if (p.type === 'samus') {
         addUpgrade(p, 'morphBall');
         addUpgrade(p, 'bomb');

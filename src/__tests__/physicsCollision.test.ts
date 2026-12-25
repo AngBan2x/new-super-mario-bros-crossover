@@ -8144,6 +8144,14 @@ it('rejects the character-specific Fire Flower upgrade for unrelated characters'
   expect(state.player.upgrades).not.toContain('UPG_fireFlower');
 });
 
+it('grants Link the source Blue Ring from Mushroom without granting Magic Shield', () => {
+  const state = createTestState('link');
+  applyPickupToHero(state, 'mushroom');
+  expect(state.player.upgrades).toContain('UPG_blueRing');
+  expect(state.player.upgrades).toContain('blueRing');
+  expect(state.player.upgrades).not.toContain('magicShield');
+});
+
 describe('Link Red Ring', () => {
   it('records the canonical upgrade without changing sword or subweapon selection', () => {
     const state = createTestState('link');

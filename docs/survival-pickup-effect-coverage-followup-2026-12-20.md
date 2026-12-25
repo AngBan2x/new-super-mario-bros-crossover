@@ -158,3 +158,11 @@ The active Survival catalog has one obtainable upgrade for each character: `UPG_
 
 - Regression coverage: both characters' direct pickup, canonical/alias state, power tier, weapon unlock and cross-character rejection.
 - Implementation commit: pending.
+
+
+## Link Blue Ring Mushroom bundle correction — 2026-12-25
+
+The source `Link.as` declares `MUSHROOM_UPGRADES = [LINK_BLUE_RING]`; `LINK_MAGIC_SHIELD` is a separate shield upgrade and is not part of that bundle. The TypeScript Mushroom branch incorrectly granted the Magic Shield alias. It now grants canonical `UPG_blueRing` plus the runtime `blueRing` alias, which the Link palette resolver maps to source palette column 2. This is a generic Mushroom effect, not an independent Survival tier pickup.
+
+- Regression coverage: Link Mushroom grants Blue Ring and does not grant Magic Shield.
+- Implementation commit: pending.
