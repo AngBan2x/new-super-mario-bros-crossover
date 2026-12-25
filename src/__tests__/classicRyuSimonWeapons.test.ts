@@ -216,9 +216,9 @@ describe('Classic Ryu and Simon weapon preferences', () => {
 
   it('removes Windmill Shuriken on Ryu contact only after the 300ms grace period', () => {
     const state = makeState('ryu');
-    const windmill = {
+    const windmill: (typeof state.projectiles)[number] = {
       id: 'ryu-windmill-owner-contact',
-      owner: 'player' as const,
+      owner: 'player',
       kind: 'windmill_shuriken',
       x: state.player.x,
       y: state.player.y - state.player.height / 2,
@@ -227,12 +227,12 @@ describe('Classic Ryu and Simon weapon preferences', () => {
       width: 30,
       height: 30,
       damage: 3,
-      facing: 1 as const,
+      facing: 1,
       age: 0.28,
       maxAge: Number.MAX_SAFE_INTEGER,
       bounces: 0,
       gravityScale: 0,
-      properties: ['pierce_always'] as const,
+      properties: ['pierce_always'],
       pierceStrength: 6,
     };
     state.projectiles.push(windmill);
