@@ -2580,8 +2580,10 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
         addUpgrade(p, 'bomb');
       } else if (p.type === 'simon') {
         addUpgrade(p, 'whipLevel3');
-      } else if (p.type === 'ryu') {
-        addUpgrade(p, 'jumpSlash');
+      } else if (p.type === 'ryu' && classicSophiaUpgrades) {
+        // Ryu.classicGetMushroomUpgrades(): Sword Extension only.
+        addUpgrade(p, 'UPG_swordExtension');
+        addUpgrade(p, 'swordExtension');
       } else if (p.type === 'sophia') {
         addUpgrade(p, 'hyper');
         if (classicSophiaUpgrades) addUpgrade(p, 'UPG_hover');
@@ -2634,9 +2636,16 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
         p.subWeapon = 'pharaoh_shot';
         p.megaManPrimaryEnergyWeapon = getMegaManEnergyKey(p.subWeapon);
       } else if (p.type === 'ryu') {
-        p.subWeapon = 'fire_wheel';
-        unlockWeapon(p, 'fire_wheel');
-        unlockWeapon(p, 'windmill_shuriken');
+        if (classicSophiaUpgrades) {
+          // Ryu.classicGetFireFlowerUpgrades(): Scroll, not another weapon.
+          addUpgrade(p, 'UPG_scroll');
+          addUpgrade(p, 'scroll');
+          p.ryuNinjitsuAmmoMax = 200;
+        } else {
+          p.subWeapon = 'fire_wheel';
+          unlockWeapon(p, 'fire_wheel');
+          unlockWeapon(p, 'windmill_shuriken');
+        }
       } else if (p.type === 'sophia') {
         if (classicSophiaUpgrades) {
           addUpgrade(p, 'crusher');

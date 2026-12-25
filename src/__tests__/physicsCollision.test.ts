@@ -8515,6 +8515,38 @@ describe('Simon source upgrade pickups', () => {
 });
 
 
+describe('Ryu Classic power-up bundles', () => {
+  it('grants Sword Extension from Classic Mushroom, not the separate Jump Slash tier', () => {
+    const state = createTestState('ryu');
+    state.settingsSnapshot = { ...DEFAULT_SETTINGS, powerupMode: 'classic' };
+    applyPickupToHero(state, 'mushroom', false);
+    expect(state.player.upgrades).toContain('UPG_swordExtension');
+    expect(state.player.upgrades).toContain('swordExtension');
+    expect(state.player.upgrades).not.toContain('UPG_jumpSlash');
+    expect(state.player.upgrades).not.toContain('jumpSlash');
+  });
+
+  it('grants Scroll from Classic Fire Flower without changing Ryu weapon selection', () => {
+    const state = createTestState('ryu');
+    state.settingsSnapshot = { ...DEFAULT_SETTINGS, powerupMode: 'classic' };
+    state.player.subWeapon = 'shuriken';
+    applyPickupToHero(state, 'fireFlower', false);
+    expect(state.player.upgrades).toContain('UPG_scroll');
+    expect(state.player.upgrades).toContain('scroll');
+    expect(state.player.ryuNinjitsuAmmoMax).toBe(200);
+    expect(state.player.subWeapon).toBe('shuriken');
+    expect(state.player.unlockedWeapons).not.toContain('fire_wheel');
+    expect(state.player.unlockedWeapons).not.toContain('windmill_shuriken');
+  });
+
+  it('does not grant a Survival tier upgrade from Modern Mushroom', () => {
+    const state = createTestState('ryu');
+    applyPickupToHero(state, 'mushroom', false);
+    expect(state.player.upgrades).not.toContain('UPG_swordExtension');
+    expect(state.player.upgrades).not.toContain('UPG_jumpSlash');
+  });
+});
+
 describe('Simon source projectile launch physics', () => {
   it.each([
     { weapon: 'dagger', kind: 'dagger', vx: 500, vy: 0, gravityScale: 0 },

@@ -166,3 +166,12 @@ The source `Link.as` declares `MUSHROOM_UPGRADES = [LINK_BLUE_RING]`; `LINK_MAGI
 
 - Regression coverage: Link Mushroom grants Blue Ring and does not grant Magic Shield.
 - Implementation commit: pending.
+
+
+## Ryu Classic power-up bundle runtime correction — 2026-12-25
+
+The source Ryu.as declares classicGetMushroomUpgrades() as Sword Extension and classicGetFireFlowerUpgrades() as Scroll. Its Modern MUSHROOM_UPGRADES list is empty. The generic TypeScript Mushroom path had instead granted Jump Slash in every mode, while Classic Fire Flower incorrectly unlocked Fire Wheel and Windmill Shuriken. The port now grants Sword Extension only for Classic Mushroom, Scroll and the 200-unit Ninjitsu capacity for Classic Fire Flower, and leaves Modern Mushroom without a tier upgrade.
+
+- Regression coverage: Classic Mushroom canonical/runtime IDs, exclusion of Jump Slash, Classic Fire Flower Scroll/capacity, unchanged Shuriken selection, no extra weapon unlocks, and Modern Mushroom exclusion.
+- Source: src/com/smbc/characters/Ryu.as.
+- Implementation commit: pending.
