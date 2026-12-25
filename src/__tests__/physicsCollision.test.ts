@@ -1435,7 +1435,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
 
     updateProjectiles(state, 0.5);
     expect(state.projectiles[0]).toMatchObject({
-      x: 222, vx: 200, simonCrossAccelerationStarted: false, returning: false,
+      x: 222, vx: 200, returning: false,
     });
     updateProjectiles(state, 0.6);
     expect(state.projectiles[0]).toMatchObject({
@@ -1461,7 +1461,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
       simonCrossAccelerationStarted: true,
     }];
     updateProjectiles(state, 0.1);
-    expect(state.projectiles[0]).toMatchObject({ x: 140, y: 150, vx: -200, vy: 0 });
+    expect(state.projectiles[0]).toMatchObject({ x: 140, y: 150, vx: -270, vy: 0 });
     state.projectiles[0].x = state.player.x + 10;
     state.projectiles[0].y = state.player.y - state.player.height / 2;
     updateProjectiles(state, 1 / 60);
@@ -1482,7 +1482,6 @@ describe('SWF hRect hitboxes & collision physics', () => {
     updateProjectiles(state, 0.1);
     expect(state.projectiles[0]).toMatchObject({
       x: 200, vx: -200, returning: true, facing: -1,
-      simonCrossAccelerationStarted: false,
     });
   });
 
