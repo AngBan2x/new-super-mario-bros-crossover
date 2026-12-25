@@ -319,9 +319,9 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
     if (state.activeCheats?.infiniteAmmo) return true;
     if ((p.type === 'megaman' || p.type === 'bass') && megaManWeapon) return spendMegaManWeaponEnergy(p, megaManWeapon, cost);
     if (p.type === 'link') {
-      const reserve = p.subWeapon === 'bomb'
+      const reserve = weapon === 'bomb'
         ? 'linkBombAmmo'
-        : p.subWeapon === 'bow'
+        : weapon === 'bow'
           ? 'linkArrowAmmo'
           : undefined;
       if (!reserve || p[reserve] < cost) return false;
@@ -432,8 +432,11 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
       break;
     }
     case 'bomb': {
-      // Link.AMMO_DEPLETION_ARR charges one bomb per throw.
+      // Link.setBombIfPossible() caps the active bombs at three.
+      if (state.projectiles.filter(projectile => projectile.owner === 'player' && projectile.kind === 'link_bomb').length >= 3) return;
       if (!spendAmmo(1)) return;
+      p.attackTimer = 0.22;
+      p.attackCooldown = 0.26;
       soundManager.playSound('bomb');
       state.projectiles.push({
         id: nextUid('prj'),
@@ -459,6 +462,8 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
     }
     case 'bow': {
       if (!spendAmmo(1)) return;
+      p.attackTimer = 0.22;
+      p.attackCooldown = 0.26;
       soundManager.playSound('bow');
       state.projectiles.push({
         id: nextUid('prj'),
@@ -981,6 +986,21 @@ export function handlePlayerCombat(
   const releasedSecondary = attackButtonsSwapped ? releasedAttack : releasedSpecial;
   let rushCoilRequested = false;
 
+  if (pressedSelect && classicMode && p.type === 'link') {
+    const weapon = state.settingsSnapshot?.linkWeapon === 'bow_and_arrow' ? 'bow' : 'bomb';
+    const upgrade = weapon === 'bow' ? 'UPG_bow' : 'UPG_bomb';
+    const hasWeapon = p.upgrades.includes(upgrade) || p.upgrades.includes(weapon);
+    const ammo = weapon === 'bow' ? p.linkArrowAmmo : p.linkBombAmmo;
+    const bombCount = state.projectiles.filter(projectile =>
+      projectile.owner === 'player' && projectile.kind === 'link_bomb'
+    ).length;
+    if (hasWeapon && !p.climbingVine && p.attackTimer <= 0 && p.attackCooldown <= 0 &&
+        ammo > 0 && (weapon !== 'bomb' || bombCount < 3)) {
+      fireSubWeapon(state, input, weapon);
+    }
+    return;
+  }
+
   if (pressedSelect && classicMode && p.type === 'ryu' && p.powerTier >= 2 && p.attackCooldown <= 0) {
     const extraWeapon = state.settingsSnapshot?.ryuExtraWeapon;
     if (extraWeapon === 'jump_slash') {
@@ -1198,7 +1218,7 @@ export function handlePlayerCombat(
 
   // MegaManBase.pressSelBtn() cycles primary weapons backward in WEAPON_VEC_DEF order.
   if (pressedSelect && !(isMegaMan && classicMode) && !(p.type === 'samus' && classicMode) &&
-      !(classicMode && (p.type === 'ryu' || p.type === 'simon'))) {
+      !(classicMode && (p.type === 'link' || p.type === 'ryu' || p.type === 'simon'))) {
     if (p.type === 'megaman' || p.type === 'bass') {
       const previousWeapon = p.subWeapon;
       const selectedWeapon = cycleMegaManPrimaryWeapon(p);
@@ -2671,10 +2691,16 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
         addUpgrade(p, 'blueRing');
         if (classicPowerupMode) {
           const weapon = state.settingsSnapshot.linkWeapon === 'bow_and_arrow' ? 'bow' : 'bomb';
-          addUpgrade(p, weapon === 'bow' ? 'UPG_bow' : 'UPG_bomb');
+          const weaponUpgrade = weapon === 'bow' ? 'UPG_bow' : 'UPG_bomb';
+          const hadClassicWeapon = p.upgrades.includes(weaponUpgrade) || p.upgrades.includes(weapon);
+          addUpgrade(p, weaponUpgrade);
           addUpgrade(p, weapon);
           unlockWeapon(p, weapon);
           p.subWeapon = weapon;
+          if (!hadClassicWeapon) {
+            if (weapon === 'bow') p.linkArrowAmmo = 5;
+            else p.linkBombAmmo = 3;
+          }
         }
       } else if (p.type === 'samus') {
         addUpgrade(p, 'UPG_longBeam');
