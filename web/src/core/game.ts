@@ -14,13 +14,13 @@ import { HammerWeapon } from './hammer.ts';
 import { Vine, VINE_CLIMB_SPEED, VINE_WATCH_Y } from './vine.ts';
 import { Pickup, pickupKindFor, CLOCK_TIME, type PickupKind } from './pickups.ts';
 import { touchTeleporters } from './teleporters.ts';
-import { ScorePop, Fireball, MAX_FIREBALLS } from './actors.ts';
+import { ScorePop, Fireball, BrickPiece, FlyingCoin, MAX_FIREBALLS } from './actors.ts';
 import { Enemy, awardScore, SCORE_POP_OFFSET_Y, stepContacts, type Box, type StompState } from './enemies.ts';
 import { makeEnemy } from './enemyFactory.ts';
-import { makeHazard, stepHazards } from './hazards.ts';
+import { makeHazard, stepHazards, Hazard } from './hazards.ts';
 import { makeSpawners } from './spawners.ts';
 import { makeBillSpawner, Canon } from './hammerBro.ts';
-import { makeBowser, Bowser } from './bowser.ts';
+import { makeBowser, Bowser, BowserSpark } from './bowser.ts';
 import { timerPeriod } from './animTiming.ts';
 import { CastleFlag, FLAG_DROP_SPEED, FLAG_DELAY, WIN_END_DELAY, TIME_SCORE_VALUE } from './flag.ts';
 import { SIM_DT } from './fixedStep.ts';
@@ -216,10 +216,25 @@ export class Game {
   /** Left edge of the visible area, set by the scene (Level.AO_STG_DCT = objects on stage). */
   viewLeft = 0;
 
+  private onScreen(x: number): boolean {
+    return x >= this.viewLeft - 16 && x <= this.viewLeft + 512 + 16;
+  }
+
+  /**
+   * Level.destroyAllEnemiesAndProjectilesOnScreen (flag pole touch): they vanish, without score or death animation.
+   * The hammer and Mario's fireballs are projectiles in the original, and so is everything else listed here.
+   */
+  private destroyEnemiesAndProjectiles(): void {
+    for (const a of this.world.actors) {
+      if (!(a instanceof Enemy || a instanceof Hazard || a instanceof Fireball || a instanceof HammerWeapon || a instanceof BrickPiece || a instanceof Bubble || a instanceof FlyingCoin || a instanceof BowserSpark)) continue;
+      if (this.onScreen(a.x)) a.removed = true;
+    }
+  }
+
   /** Level.killAllEnemiesOnScreen (Atom): each living enemy on screen gives its star score and dies (no star burst). */
   killAllEnemiesOnScreen(): void {
     for (const a of [...this.world.actors]) {
-      if (!(a instanceof Enemy) || !a.live || a.x < this.viewLeft - 16 || a.x > this.viewLeft + 512 + 16) continue;
+      if (!(a instanceof Enemy) || !a.live || !this.onScreen(a.x)) continue;
       awardScore(this.world, a.scoreStar, a.x, a.y - a.h - SCORE_POP_OFFSET_Y);
       a.die(this.world);
     }
@@ -279,6 +294,7 @@ export class Game {
     if (!pole.touches(m.x - m.hitW / 2, m.y - m.hitH, m.x + m.hitW / 2, m.y)) return;
     this.stage = 'flag'; this.stageTime = 0; this.holdTime = 0;
     this.clockRunning = false;
+    this.destroyEnemiesAndProjectiles();
     const points = pole.pointsAt(m.y - m.hitH / 2);
     this.state.addPoints(points);
     pole.activate();
@@ -364,7 +380,6 @@ export class Game {
       const inDoor = exit ? m.x + m.hitW / 2 >= exit.x : false;
       if (inDoor || this.stageTime > WALK_TIMEOUT) {
         // Character.touchLevelExit (flag pole levels): hidden and stopped dead (vx = vy = 0, stopUpdate), no sliding.
-        if (this.hammer) this.hammer.removed = true; // nothing of Mario's stays by the door
         m.visible = false; m.vx = 0; m.vy = 0; this.stage = 'timeScore'; this.stageTime = 0; this.scoreTimer = 0; }
     } else if (this.stage === 'axe') {
       this.axeTime += dt;

@@ -186,3 +186,6 @@ Sources: `Barrel.as`, `Crab.as`, `Fly.as`, `FireEnemy.as`, `Icicle.as`, `SpikeTo
 - **Hammer at the end of a level:** it stayed visible by the door. It now disappears when Mario enters the castle. In the AS3, `touchLevelExit` hides Mario and does not destroy the `HammerWeapon`, so this is a deliberate change in the port.
 - **Flies falling when killed:** they fall with their jump gravity (560). Same as the original (`Enemy.die` does not restore gravity): unchanged.
 - **`?debug&col=N`:** could leave Mario inside the ground, on an enemy or over a pit. `core/debugStart.ts` picks the lowest floor with two free cells in the nearest usable column (no enemies or fire bars within 6 columns). Tests `tests/debug_start.ts`.
+
+## L32. Touching the pole clears the screen (2026-12-25)
+- `EventManager.touchedFlagPole` calls `destroyAllEnemiesAndProjectilesOnScreen`: on touching the pole, the enemies and projectiles on screen vanish without points. `HammerWeapon` is a projectile, so it goes at that moment. **Corrects L31**, which said the original did not remove it and dropped it at the castle door.

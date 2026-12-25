@@ -5,7 +5,8 @@ import { Game } from '../src/core/game.ts';
 import { TILE } from '../src/core/tiles.ts';
 import { SIM_DT } from '../src/core/fixedStep.ts';
 import { FLAG_DROP_SPEED } from '../src/core/flag.ts';
-import { ScorePop } from '../src/core/actors.ts';
+import { ScorePop, Fireball } from '../src/core/actors.ts';
+import { makeEnemy } from '../src/core/enemyFactory.ts';
 import { idle, ok, done } from './helpers.ts';
 
 const xml = readFileSync('../assets/documents/levelDataSmb.xml', 'utf8');
@@ -60,14 +61,21 @@ function runUntil(g: Game, cond: () => boolean, maxSecs: number, inp = idle): nu
   const x0 = g.mario.x; for (let i = 0; i < 30; i++) g.step(SIM_DT, idle);
   ok(g.mario.vx === 0 && g.mario.x === x0 && !g.mario.visible, 'Mario stops dead at the exit');
 }
-// The hammer goes away when Mario does, instead of staying by the door
+// Touching the pole destroys the enemies and projectiles on screen, the hammer included (EventManager.touchedFlagPole)
 {
-  const g = new Game(area, { time: lv.time }); const ex = g.world.byKind('levelExit')[0]!;
-  g.mario.reset(ex.x - 160, ex.y + TILE); g.stage = 'walk';
+  const g = new Game(area, { time: lv.time }); const p = g.world.pole!;
+  g.mario.reset(p.x - 20, p.base); g.viewLeft = p.x - 256;
+  const goomba = () => makeEnemy({ name: 'enemyGoomba', col: 0, row: 0, x: 0, y: 0, props: {} } as never, area.type)!;
+  const near = goomba(); near.x = p.x + 64; near.y = p.base; g.world.add(near);
+  const far = goomba(); far.x = p.x + 900; far.y = p.base; g.world.add(far);
+  const fire = new Fireball(p.x + 40, p.base - 64, 1); g.world.add(fire);
   g.hammer = new HammerWeapon(g.mario); g.world.add(g.hammer);
-  g.step(SIM_DT, idle); ok(g.hammer !== null, 'the hammer is kept while Mario walks to the castle');
-  runUntil(g, () => g.stage === 'timeScore', 5); g.step(SIM_DT, idle);
-  ok(g.hammer === null && !g.world.actors.some((a) => a instanceof HammerWeapon), 'and disappears when he enters it');
+  const score = g.state.score;
+  runUntil(g, () => g.stage === 'flag', 2, { ...idle, right: true });
+  ok(near.removed && fire.removed, 'enemies and projectiles on screen vanish at the touch');
+  ok(g.hammer === null && !g.world.actors.some((a) => a instanceof HammerWeapon && !a.removed), 'so does the hammer');
+  ok(!far.removed, 'an enemy off screen is left alone');
+  ok(g.state.score - score === 100, 'they give no points');
 }
 // Castle flag position: first visit (exit row) vs area entered again (Level.rebuildLevel, from the stage bottom)
 {

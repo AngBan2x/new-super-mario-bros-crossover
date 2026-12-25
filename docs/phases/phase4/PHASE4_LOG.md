@@ -186,3 +186,6 @@ Fuentes: `Barrel.as`, `Crab.as`, `Fly.as`, `FireEnemy.as`, `Icicle.as`, `SpikeTo
 - **Martillo al terminar el nivel:** seguia visible junto a la puerta. Ahora desaparece cuando Mario entra al castillo. En el AS3, `touchLevelExit` oculta a Mario y no destruye el `HammerWeapon`, asi que es un ajuste deliberado del puerto.
 - **Caida de las Fly al morir:** caen con su gravedad de salto (560). Es igual que en el original (`Enemy.die` no restaura la gravedad): sin cambios.
 - **`?debug&col=N`:** podia dejar a Mario dentro del suelo, sobre un enemigo o en un pozo. `core/debugStart.ts` busca el suelo mas bajo con dos celdas libres en la columna usable mas cercana (sin enemigos ni barras de fuego a 6 columnas). Pruebas `tests/debug_start.ts`.
+
+## L32. Tocar el mastil limpia la pantalla (2026-12-25)
+- `EventManager.touchedFlagPole` llama a `destroyAllEnemiesAndProjectilesOnScreen`: al tocar el mastil desaparecen, sin puntos, los enemigos y proyectiles en pantalla. El `HammerWeapon` es un proyectil, asi que desaparece en ese momento. **Corrige L31**, que decia que el original no lo eliminaba y lo quitaba en la puerta del castillo.
