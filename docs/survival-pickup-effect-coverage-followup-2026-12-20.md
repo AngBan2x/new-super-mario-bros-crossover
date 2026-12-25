@@ -175,3 +175,18 @@ The source Ryu.as declares classicGetMushroomUpgrades() as Sword Extension and c
 - Regression coverage: Classic Mushroom canonical/runtime IDs, exclusion of Jump Slash, Classic Fire Flower Scroll/capacity, unchanged Shuriken selection, no extra weapon unlocks, and Modern Mushroom exclusion.
 - Source: src/com/smbc/characters/Ryu.as.
 - Implementation commit: pending.
+
+
+## Full Classic Mushroom / Fire Flower bundle runtime — 2026-12-25
+
+Commits `2a11713305e0cd5d7a2fdcf38bcf533be2818cad` and compatibility follow-up `180942f4a4cc191e1f80dd3eb91b912c1240cb73` connect the source-declared per-character bundles in `applyPickupToHero`:
+
+- Link: Blue Ring + default Bomb on Mushroom; Red Ring, Magic Boomerang, Magic Sword, Bomb Bag and Quiver on Classic Fire Flower.
+- Mega Man/Bass: Charge Shot on Classic Mushroom; the configured special weapon on Classic Fire Flower.
+- Samus: Long Beam + Missile on Classic Mushroom; configured Ice/Wave Beam, Screw Attack and Missile Expansion on Classic Fire Flower.
+- Simon: Whip Level 2 + Double on Classic Mushroom; Whip Level 3 + Triple on Classic Fire Flower. The second tier replaces Double; subweapon selection is not overwritten.
+- Bill: source-default Machine Gun then Spread.
+- Ryu: Sword Extension then Scroll (Ninjitsu capacity 200).
+- Sophia: Hyper + Hover then Crusher, Wall Climb, Ceiling Climb and the configured missile.
+
+Modern Mushroom grants remain source-specific; Classic-only bonuses are gated by `powerupMode`, not the legacy `classicUpgrades` display flag. Bill/Link weapon preference controls remain unported, so their exact source defaults are used. Regression tests cover the bundle effects and the Modern/Classic boundary. GitHub Actions run `51809490221` passed: 1,051 tests passed, 5 skipped, TypeScript, build and all 11 Playwright smoke tests.
