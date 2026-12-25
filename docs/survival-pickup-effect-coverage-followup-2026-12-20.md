@@ -63,7 +63,7 @@ A pickup is marked **direct** only when `applyPickupToHero` has an explicit case
 1. Catalog presence alone is not sufficient to offer an upgrade.
 2. Bundle-only effects cannot safely be presented as an independently selectable pickup without an explicit, tested effect mapping.
 3. Missing effects must remain ineligible for revival strengthening until implemented.
-4. Replacement upgrades (for example Energy Balancer, Rapid 1/2, Triple, Ceiling Climb) need their own effect validation before replacement progression is activated.
+4. At audit time, replacement upgrades needed separate effect validation. Subsequent work wired Energy Balancer, Simon Triple and Sophia Ceiling Climb; Bill Rapid 1/2 remain excluded because no independent selectable weapon effect is verified.
 5. This audit does not change gameplay behavior. It defines the verified boundary for the next integration step.
 
 ## Catalog corrections made during this audit
@@ -101,7 +101,7 @@ The direct-effect allowlist omitted Samus's already-implemented UPG_screwAttack.
 - Added canonical Survival obtained-ID recording only after the matching Simon effect dispatcher runs. The allowlist is not an enablement switch for the unfinished two-pick UI.
 - Regression coverage: initial Dagger, each individual weapon pickup, selection priority, whip/double/triple effects, projectile caps and cross-character rejection.
 
-- Implementation commit: `1f87c12ff5df124aa782eadf90fba160baf2feb8` (`feat: wire Simon direct Survival pickup effects`). CI verification is pending; no green result is claimed for this change yet.
+- Implementation commit: `1f87c12ff5df124aa782eadf90fba160baf2feb8` (`feat: wire Simon direct Survival pickup effects`). Current cumulative CI run `51809490221` verifies the Simon and subsequent runtime changes: 39 Vitest files, 1,051 passed, 5 skipped, TypeScript/build passed, and 11 Playwright smoke tests passed.
 
 ## Verification follow-up — 2026-12-24
 
@@ -112,9 +112,9 @@ The first CI pass for the Simon integration ran 39 test files: 981 passed and 2 
 
 The original `MegaMan.as` and `Bass.as` declare the same nine obtainable weapon upgrades, in this order: Super Arm, Metal Blade, Hard Knuckle, Pharaoh Shot, Charge Kick, Flame Blast, Magma Bazooka, Water Shield and Screw Crusher. `MegaManBase.hitPickup()` delegates upgrade recording to `Character.hitPickup()` and then calls `updateWeaponsVec()`; that method adds owned weapons to the selectable vector but does not automatically select a newly acquired weapon. The port now implements the seven missing individual dispatcher cases (Metal Blade, Hard Knuckle, Pharaoh Shot, Flame Blast, Magma Bazooka, Water Shield and Screw Crusher) for both Mega Man and Bass. Each records the canonical source ID and unlocks the existing runtime weapon without changing the currently selected weapon. Existing Super Arm and Charge Kick behavior is retained.
 
-- `UPG_energyBalancer` is not in either character's `OBTAINABLE_UPGRADES_ARR`; it is a replacement upgrade in `REPLACEABLE_UPGRADES_ARR` and remains excluded until its own effect is integrated.
-- Regression coverage checks every newly wired pickup for both characters, the exact nine-entry direct-effect allowlist and unchanged weapon selection.
-- Implementation commit: pending.
+- `UPG_energyBalancer` is not in either character's `OBTAINABLE_UPGRADES_ARR`; it is a replacement target in `REPLACEABLE_UPGRADES_ARR`. Its direct effect is now wired for both characters without treating it as an ordinary obtainable tier.
+- Regression coverage checks every newly wired pickup for both characters, the nine obtainable weapon IDs plus the Energy Balancer replacement and unchanged weapon selection.
+- Implementation commits: `f9dc0c24f9bb9a7981be53060cc24973b8e4f5cd` (weapon effects) and `5659daad4712480fc249be4bdefa26cc4f83be27` (Energy Balancer replacement).
 
 
 ## Bill individual weapon pickup integration — 2026-12-25
@@ -122,7 +122,7 @@ The original `MegaMan.as` and `Bass.as` declare the same nine obtainable weapon 
 The source `Bill.as` declares four obtainable weapon upgrades: Laser, Flare, Machine and Spread. Its non-Classic `getBulletTypeFromUpgrades()` priority is Machine > Spread > Laser > Flare. The port now dispatches all four canonical pickup IDs for Bill, records each upgrade, unlocks the corresponding runtime weapon, and applies that same priority while preserving Machine Gun or Spread Gun when those are already active through the Mushroom/Fire Flower bundle. The replacement IDs Rapid 1 and Rapid 2 remain excluded: the source lists them as never-lose/replacement entries, but they are not in `OBTAINABLE_UPGRADES_ARR` and no independent weapon-selection effect has been verified.
 
 - Regression coverage: each direct pickup, source priority, bundle weapon precedence, and exclusion of Rapid 1/2 from the direct allowlist.
-- Implementation commit: pending.
+- Implementation commit: `9687f229b3b5f6760624c6af0c7686a87c8ad4f5`.
 
 
 ## Ryu Sword Extension direct pickup — 2026-12-25
@@ -131,9 +131,8 @@ The source `Ryu.as` places Sword Extension in the first obtainable tier and hand
 
 - Regression coverage: canonical ID and alias, unchanged Shuriken selection/ammo maximum, baseline-versus-extended reach and crouching sword-wave dimensions.
 - The existing renderer/assets visibility resolver already displays `swordWaveStg` and the extended sword frames when the `swordExtension` alias is active. Source `hitDistOver` handling still needs a separate collision audit; no claim of complete parity is made here.
-- Implementation commit: pending.
-
-- Ryu starting-loadout correction commit: pending.
+- Implementation commit: `d955937bd273c78fca8a3009667ccccb6646f217`.
+- Ryu starting-loadout correction commit: `e7683855e039b19f4b463dc2575a8b32fa529033`.
 
 
 ## Link Red Ring direct pickup and tunic palette — 2026-12-25
@@ -141,7 +140,7 @@ The source `Ryu.as` places Sword Extension in the first obtainable tier and hand
 The source `Link.as` lists Red Ring in the first obtainable tier. Its pickup handler refreshes tunic color and sword type; `changeTunicColor()` gives Red Ring priority over Blue Ring, selecting source palette value 3 (red), then 2 (blue), otherwise 1 (green). `setSwordType()` does not use Red Ring to increase sword level; it uses Magic Sword and Mushroom. The port now records `UPG_redRing`, retains the runtime alias, and resolves the same palette-column priority in the renderer. Red Ring does not alter the selected subweapon or sword tier.
 
 - Regression coverage: direct Survival allowlist/recording, unchanged weapon selection, and green/blue/red palette priority.
-- Implementation commit: pending.
+- Implementation commit: `93250143956843f10f0b17d49fff52a0a3e4d3fe`.
 
 
 ## Ryu full obtainable weapon pickup dispatch — 2026-12-25
@@ -149,7 +148,7 @@ The source `Link.as` lists Red Ring in the first obtainable tier. Its pickup han
 The source `Ryu.as` has two obtainable tiers: Sword Extension, then Shuriken, Art of Fire Wheel, Windmill Shuriken, Fire Dragon Ball, Jump Slash and Scroll. Its `setCurSubWeapon()` priority is Fire Wheel > Fire Dragon Ball > Jump Slash > Shuriken > Windmill Shuriken. The port now dispatches the four weapon pickups beyond the original Fire Dragon Ball case, includes Jump Slash's runtime alias, and applies the same selection order. Shuriken is also part of the source start-with list and is initialized as Ryu's default weapon. Scroll raises Ninjitsu capacity from 99 to 200.
 
 - Regression coverage: direct IDs, unlock state, source weapon priority, Jump Slash alias, default Shuriken and Scroll capacity.
-- Implementation commit: pending.
+- Implementation commit: `23940278fc865c4777eebc114c1208e365bb6940`.
 
 
 ## Mario/Luigi Fire Flower direct Survival pickup — 2026-12-25
@@ -157,7 +156,7 @@ The source `Ryu.as` has two obtainable tiers: Sword Extension, then Shuriken, Ar
 The active Survival catalog has one obtainable upgrade for each character: `UPG_fireFlower`. The runtime already handled generic `fireFlower` pickups, but did not accept the canonical Survival upgrade ID. The port now routes `UPG_fireFlower` through that existing Fire Flower effect for Mario and Luigi, records both the canonical ID and runtime alias, equips/unlocks Fire Flower, and rejects the character-specific ID for unrelated characters.
 
 - Regression coverage: both characters' direct pickup, canonical/alias state, power tier, weapon unlock and cross-character rejection.
-- Implementation commit: pending.
+- Implementation commit: `de8bda3a6d5c1cab82d00f4d33759d0884e7775b`.
 
 
 ## Link Blue Ring Mushroom bundle correction — 2026-12-25
@@ -165,7 +164,7 @@ The active Survival catalog has one obtainable upgrade for each character: `UPG_
 The source `Link.as` declares `MUSHROOM_UPGRADES = [LINK_BLUE_RING]`; `LINK_MAGIC_SHIELD` is a separate shield upgrade and is not part of that bundle. The TypeScript Mushroom branch incorrectly granted the Magic Shield alias. It now grants canonical `UPG_blueRing` plus the runtime `blueRing` alias, which the Link palette resolver maps to source palette column 2. This is a generic Mushroom effect, not an independent Survival tier pickup.
 
 - Regression coverage: Link Mushroom grants Blue Ring and does not grant Magic Shield.
-- Implementation commit: pending.
+- Implementation commit: `d8d116c8097f31514b3dcf51831eb80a5a344f84`.
 
 
 ## Ryu Classic power-up bundle runtime correction — 2026-12-25
@@ -174,7 +173,7 @@ The source Ryu.as declares classicGetMushroomUpgrades() as Sword Extension and c
 
 - Regression coverage: Classic Mushroom canonical/runtime IDs, exclusion of Jump Slash, Classic Fire Flower Scroll/capacity, unchanged Shuriken selection, no extra weapon unlocks, and Modern Mushroom exclusion.
 - Source: src/com/smbc/characters/Ryu.as.
-- Implementation commit: pending.
+- Implementation commits: `46ba3833eceb12d7273c3cfbe12dbe0eb7bb6ead` and `684d8e71882d4f02e9ccad725a4f6dec4eaebcdc`.
 
 
 ## Full Classic Mushroom / Fire Flower bundle runtime — 2026-12-25
