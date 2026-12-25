@@ -168,7 +168,7 @@ export function getSurvivalSelectableCharacters(
 ): CharacterId[] {
   return state.enabledCharacters.filter((id) => {
     if (!revivalMode) return state.roster[id] === 'alive';
-    return state.roster[id] === 'fallen' || (allowStrengthen && !fullyUpgraded.includes(id));
+    return !fullyUpgraded.includes(id) && (state.roster[id] === 'fallen' || allowStrengthen);
   });
 }
 
@@ -204,7 +204,7 @@ export function consumeSurvivalSelection(
   if (revivalMode) {
     if (!state.revivalAvailable || lives <= 0) return null;
     const wasFallen = state.roster[character] !== 'alive';
-    if (!wasFallen && (!allowStrengthen || fullyUpgraded.includes(character))) return null;
+    if (fullyUpgraded.includes(character) || (!wasFallen && !allowStrengthen)) return null;
     return {
       state: {
         ...state,

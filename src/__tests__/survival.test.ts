@@ -130,6 +130,12 @@ describe('Survival revival eligibility', () => {
   });
 });
 
+  it('does not allow reviving a fallen character who is already fully upgraded', () => {
+    const state = createSurvivalState(['mario']);
+    expect(getSurvivalSelectableCharacters(state, true, ['mario'])).not.toContain('mario');
+    expect(consumeSurvivalSelection(state, 'mario', 5, true, ['mario'])).toBeNull();
+  });
+
 describe('Survival upgrade progress persistence', () => {
   it('initializes source start-with upgrades and only supported replacement effects', () => {
     const state = createSurvivalState();
