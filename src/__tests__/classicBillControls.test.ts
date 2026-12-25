@@ -51,6 +51,10 @@ describe('Classic Bill attack preferences and swapping', () => {
       billSecondWeapon: 'flare_gun',
     });
     applyPickupToHero(state, 'fireFlower');
+    expect(state.settingsSnapshot?.powerupMode).toBe('classic');
+    expect(state.player.type).toBe('bill');
+    expect(state.player.powerTier).toBe(2);
+    expect(state.player.attackButtonsSwapped).toBe(false);
     handlePlayerCombat(state, { ...EMPTY_INPUT, select: true }, EMPTY_INPUT, 1 / 60);
     expect(state.player.attackButtonsSwapped).toBe(true);
 
