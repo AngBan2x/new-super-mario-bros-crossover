@@ -842,6 +842,10 @@ export interface ProjectileEntity {
   orbitAngle?: number;
   orbitRadius?: number;
   returning?: boolean;
+  /** Simon Cross source distance-triggered return lifecycle. */
+  simonCrossTurnX?: number;
+  simonCrossDirection?: -1 | 1;
+  simonCrossAccelerationStarted?: boolean;
   /** Link boomerang source position and original outbound-turn parameters. */
   boomerangStartX?: number;
   boomerangStartY?: number;

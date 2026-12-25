@@ -733,6 +733,8 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
         properties: ['pierce_always'],
         pierceStrength: 0,
         returning: false,
+        simonCrossTurnX: simonX + dir * 220,
+        simonCrossDirection: dir,
       });
       break;
     }
@@ -1924,7 +1926,45 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
           pickup.vy = 0;
         }
       }
-    } else if (pr.kind === 'simon_cross' || pr.kind === 'windmill_shuriken') {
+    } else if (pr.kind === 'simon_cross') {
+      const direction = pr.simonCrossDirection ?? pr.facing;
+      const nextX = pr.x + pr.vx * projectileDt;
+      const crossedTurnPoint = direction > 0
+        ? nextX > (pr.simonCrossTurnX ?? Number.POSITIVE_INFINITY)
+        : nextX < (pr.simonCrossTurnX ?? Number.NEGATIVE_INFINITY);
+      const crossedBoundary = direction > 0
+        ? nextX + pr.width / 2 >= state.worldWidth
+        : nextX - pr.width / 2 <= 0;
+
+      // Source updateObj() moves first, then starts acceleration after 220 px.
+      pr.x = nextX;
+      if (pr.simonCrossAccelerationStarted) {
+        pr.vx -= direction * 700 * projectileDt;
+        if (direction * pr.vx < 0) {
+          pr.returning = true;
+          pr.facing = direction === 1 ? -1 : 1;
+        }
+      } else if (crossedTurnPoint) {
+        pr.simonCrossAccelerationStarted = true;
+      }
+
+      // Source checkLoc() forces a reverse at either horizontal stage edge.
+      if (!pr.returning && crossedBoundary) {
+        pr.vx = -direction * 200;
+        pr.returning = true;
+        pr.facing = direction === 1 ? -1 : 1;
+      }
+      if (pr.returning) {
+        const hero = getHeroCollisionBounds(p);
+        if (aabbOverlap(
+          pr.x - pr.width / 2, pr.y - pr.height / 2, pr.width, pr.height,
+          hero.left, hero.top, hero.right - hero.left, hero.bottom - hero.top,
+        )) {
+          state.projectiles.splice(i, 1);
+          continue;
+        }
+      }
+    } else if (pr.kind === 'windmill_shuriken') {
       if (!pr.returning && pr.age > 0.36) {
         pr.vx -= pr.facing * 980 * dt;
         if (Math.sign(pr.vx) !== pr.facing) pr.returning = true;

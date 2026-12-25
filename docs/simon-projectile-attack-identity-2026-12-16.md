@@ -40,3 +40,12 @@ Run lint, unit tests, production build, and Playwright E2E before committing. Th
 `SimonProjectile.as` defines a shared launch origin of 22 px horizontally and 50 px above Simon while standing / 30 px while crouching. The TypeScript dispatcher now uses that origin and the source launch values: Dagger 500 px/s; Axe 250 px/s with -560 px/s initial vertical speed and 1500 px/s² gravity (900 px/s downward cap); Cross 200 px/s; Holy Water 250 px/s with -100 px/s initial vertical speed and 1200 px/s² gravity. The existing TypeScript Cross turn/return lifecycle still differs from the source distance-triggered acceleration and remains an explicit follow-up; this change does not claim complete projectile parity.
 
 - Projectile launch implementation commit: `dd281cc8b9a28f2941ac519a9dc26a9821e86266` (`fix: align Simon projectile launch physics with source`). CI verification pending.
+
+
+## Cross return lifecycle — 2026-12-25
+
+The original `SimonProjectile.as` starts Cross acceleration only after its horizontal position passes `crossEndX = launchX + 220 * direction`. It then applies `CROSS_AX = 700` px/s² opposite the initial direction until velocity reverses. `crossReverse()` flips the projectile and enables character collision; acceleration continues, so the returning Cross follows a horizontal trajectory rather than homing toward Simon. Before the distance point, reaching either horizontal stage boundary forces velocity to `-CROSS_VX * initialDirection` and activates the same return collision. The TypeScript runtime now models those transitions and removes the Cross on collision with Simon. Windmill Shuriken retains its separate homing behavior.
+
+- Source: `src/com/smbc/projectiles/SimonProjectile.as` (`CROSS_AX`, `CROSS_VX`, `CROSS_DISTANCE`, `updateObj()`, `crossReverse()`, `checkLoc()`, `hitCharacter()`).
+- Regression coverage: distance threshold, acceleration/reversal, straight-line return, Simon collision and horizontal boundary reversal.
+- Implementation commit: pending.

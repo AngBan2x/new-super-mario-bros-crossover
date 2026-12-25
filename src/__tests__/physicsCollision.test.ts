@@ -1420,6 +1420,72 @@ describe('SWF hRect hitboxes & collision physics', () => {
     expect(ryu.player.ryuNinjitsuAmmo).toBe(37);
   });
 
+  it('matches Simon Cross distance-triggered acceleration and straight-line return', () => {
+    const state = createTestState('simon');
+    state.player.x = 100;
+    state.player.y = 200;
+    state.worldWidth = 2000;
+    state.projectiles = [{
+      id: 'simon-cross-physics', owner: 'player', kind: 'simon_cross',
+      x: 122, y: 150, vx: 200, vy: 0, width: 24, height: 24,
+      damage: 2, facing: 1, age: 0, maxAge: 2.3, bounces: 0,
+      gravityScale: 0, properties: [], returning: false,
+      simonCrossTurnX: 320, simonCrossDirection: 1,
+    }];
+
+    updateProjectiles(state, 0.5);
+    expect(state.projectiles[0]).toMatchObject({
+      x: 222, vx: 200, simonCrossAccelerationStarted: false, returning: false,
+    });
+    updateProjectiles(state, 0.6);
+    expect(state.projectiles[0]).toMatchObject({
+      x: 342, vx: 200, simonCrossAccelerationStarted: true, returning: false,
+    });
+    updateProjectiles(state, 0.1);
+    expect(state.projectiles[0]).toMatchObject({ vx: 130, returning: false });
+    updateProjectiles(state, 0.2);
+    expect(state.projectiles[0]).toMatchObject({ vx: -10, returning: true, facing: -1 });
+    expect(state.projectiles[0].vy).toBe(0);
+  });
+
+  it('keeps Simon Cross on a horizontal return path and destroys it on Simon collision', () => {
+    const state = createTestState('simon');
+    state.player.x = 100;
+    state.player.y = 200;
+    state.projectiles = [{
+      id: 'simon-cross-return', owner: 'player', kind: 'simon_cross',
+      x: 160, y: 150, vx: -200, vy: 0, width: 24, height: 24,
+      damage: 2, facing: -1, age: 0.8, maxAge: 2.3, bounces: 0,
+      gravityScale: 0, properties: [], returning: true,
+      simonCrossTurnX: 320, simonCrossDirection: 1,
+      simonCrossAccelerationStarted: true,
+    }];
+    updateProjectiles(state, 0.1);
+    expect(state.projectiles[0]).toMatchObject({ x: 140, y: 150, vx: -200, vy: 0 });
+    state.projectiles[0].x = state.player.x + 10;
+    state.projectiles[0].y = state.player.y - state.player.height / 2;
+    updateProjectiles(state, 1 / 60);
+    expect(state.projectiles).toHaveLength(0);
+  });
+
+  it('forces Simon Cross to reverse at the horizontal stage boundary', () => {
+    const state = createTestState('simon');
+    state.player.x = 100;
+    state.worldWidth = 200;
+    state.projectiles = [{
+      id: 'simon-cross-boundary', owner: 'player', kind: 'simon_cross',
+      x: 180, y: 150, vx: 200, vy: 0, width: 24, height: 24,
+      damage: 2, facing: 1, age: 0, maxAge: 2.3, bounces: 0,
+      gravityScale: 0, properties: [], returning: false,
+      simonCrossTurnX: 320, simonCrossDirection: 1,
+    }];
+    updateProjectiles(state, 0.1);
+    expect(state.projectiles[0]).toMatchObject({
+      x: 200, vx: -200, returning: true, facing: -1,
+      simonCrossAccelerationStarted: false,
+    });
+  });
+
   it('preserves typed character ammo reserves and capacities across level rebuilds', () => {
     const samus = createHeroEntity('samus', 0, 0, 0);
     samus.samusMissileAmmo = 17;
