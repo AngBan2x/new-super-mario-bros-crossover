@@ -9,8 +9,8 @@ import { CharacterId } from '../types';
  */
 const DIRECT_SURVIVAL_UPGRADE_EFFECTS: Readonly<Partial<Record<CharacterId, readonly string[]>>> = {
   link: ['UPG_magicBoomerang', 'UPG_magicSword', 'UPG_bow', 'UPG_bombBag', 'UPG_quiver'],
-  megaman: ['UPG_superArm', 'UPG_chargeKick'],
-  bass: ['UPG_superArm', 'UPG_chargeKick'],
+  megaman: ['UPG_superArm', 'UPG_metalBlade', 'UPG_hardKnuckle', 'UPG_pharaohShot', 'UPG_chargeKick', 'UPG_flameBlast', 'UPG_magmaBazooka', 'UPG_waterShield', 'UPG_screwCrusher'],
+  bass: ['UPG_superArm', 'UPG_metalBlade', 'UPG_hardKnuckle', 'UPG_pharaohShot', 'UPG_chargeKick', 'UPG_flameBlast', 'UPG_magmaBazooka', 'UPG_waterShield', 'UPG_screwCrusher'],
   samus: ['UPG_iceBeam', 'UPG_waveBeam', 'UPG_variaSuit', 'UPG_screwAttack', 'UPG_missileExpansion'],
   simon: ['UPG_whipLevel3', 'UPG_dagger', 'UPG_holyWater', 'UPG_stopWatch', 'UPG_cross', 'UPG_axe', 'UPG_double', 'UPG_triple'],
   ryu: ['UPG_scroll'],

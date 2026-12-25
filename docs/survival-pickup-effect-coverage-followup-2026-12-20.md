@@ -22,14 +22,14 @@ A pickup is marked **direct** only when `applyPickupToHero` has an explicit case
 | Link | Bomb Bag | Direct | `UPG_bombBag` raises bomb capacity. |
 | Link | Quiver | Direct | `UPG_quiver` raises arrow capacity. |
 | Mega Man / Bass | Super Arm | Direct | `UPG_superArm` adds upgrade and unlocks Super Arm. |
-| Mega Man / Bass | Metal Blade | Missing | No individual case; not part of the Fire Flower bundle. |
-| Mega Man / Bass | Hard Knuckle | Missing | No individual case; not part of the Fire Flower bundle. |
-| Mega Man / Bass | Pharaoh Shot | Bundle | Fire Flower unlocks Pharaoh Shot; no individual case. |
+| Mega Man / Bass | Metal Blade | Direct | `UPG_metalBlade` adds the canonical upgrade and unlocks Metal Blade. |
+| Mega Man / Bass | Hard Knuckle | Direct | `UPG_hardKnuckle` adds the canonical upgrade and unlocks Hard Knuckle. |
+| Mega Man / Bass | Pharaoh Shot | Direct + bundle | `UPG_pharaohShot` unlocks Pharaoh Shot; Fire Flower also grants it. |
 | Mega Man / Bass | Charge Kick | Direct | `UPG_chargeKick` adds upgrade and unlocks Charge Kick. |
-| Mega Man / Bass | Flame Blast | Missing | No individual case or verified bundle. |
-| Mega Man / Bass | Magma Bazooka | Missing | No individual case or verified bundle. |
-| Mega Man / Bass | Water Shield | Bundle | Fire Flower unlocks Water Shield; no individual case. |
-| Mega Man / Bass | Screw Crusher | Bundle | Fire Flower unlocks Screw Crusher; no individual case. |
+| Mega Man / Bass | Flame Blast | Direct | `UPG_flameBlast` adds the canonical upgrade and unlocks Flame Blast. |
+| Mega Man / Bass | Magma Bazooka | Direct | `UPG_magmaBazooka` adds the canonical upgrade and unlocks Magma Bazooka. |
+| Mega Man / Bass | Water Shield | Direct + bundle | `UPG_waterShield` unlocks Water Shield; Fire Flower also grants it. |
+| Mega Man / Bass | Screw Crusher | Direct + bundle | `UPG_screwCrusher` unlocks Screw Crusher; Fire Flower also grants it. |
 | Samus | Ice Beam | Direct + bundle | UPG_iceBeam applies the beam preference-aware effect; Fire Flower also grants a beam. |
 | Samus | Wave Beam | Direct + bundle | UPG_waveBeam applies the beam preference-aware effect; Fire Flower also grants a beam. |
 | Samus | Varia Suit | Direct | UPG_variaSuit records the Varia Suit upgrade for Samus. |
@@ -105,3 +105,12 @@ The direct-effect allowlist omitted Samus's already-implemented UPG_screwAttack.
 ## Verification follow-up — 2026-12-24
 
 The first CI pass for the Simon integration ran 39 test files: 981 passed and 2 failed. Both failures were stale test assumptions exposed by restoring Simon's source Dagger default and one-projectile cap: the generic default-loadout assertion still expected Simon to have no subweapon, and the shared-ammo test attempted to fire Stopwatch while its prior Cross projectile was still active. Updated those assertions to match the source behavior. A fresh CI run is required before treating the implementation as verified.
+
+
+## Mega Man/Bass individual weapon pickup integration — 2026-12-25
+
+The original `MegaMan.as` and `Bass.as` declare the same nine obtainable weapon upgrades, in this order: Super Arm, Metal Blade, Hard Knuckle, Pharaoh Shot, Charge Kick, Flame Blast, Magma Bazooka, Water Shield and Screw Crusher. `MegaManBase.hitPickup()` delegates upgrade recording to `Character.hitPickup()` and then calls `updateWeaponsVec()`; that method adds owned weapons to the selectable vector but does not automatically select a newly acquired weapon. The port now implements the seven missing individual dispatcher cases (Metal Blade, Hard Knuckle, Pharaoh Shot, Flame Blast, Magma Bazooka, Water Shield and Screw Crusher) for both Mega Man and Bass. Each records the canonical source ID and unlocks the existing runtime weapon without changing the currently selected weapon. Existing Super Arm and Charge Kick behavior is retained.
+
+- `UPG_energyBalancer` is not in either character's `OBTAINABLE_UPGRADES_ARR`; it is a replacement upgrade in `REPLACEABLE_UPGRADES_ARR` and remains excluded until its own effect is integrated.
+- Regression coverage checks every newly wired pickup for both characters, the exact nine-entry direct-effect allowlist and unchanged weapon selection.
+- Implementation commit: pending.

@@ -2547,6 +2547,28 @@ describe('SWF hRect hitboxes & collision physics', () => {
     });
   });
 
+  describe('Mega Man/Bass direct weapon pickups', () => {
+  it.each(['megaman', 'bass'] as const)('%s applies each remaining source weapon pickup without changing the selected weapon', character => {
+    const pickups = [
+      ['UPG_metalBlade', 'metal_blade'],
+      ['UPG_hardKnuckle', 'hard_knuckle'],
+      ['UPG_pharaohShot', 'pharaoh_shot'],
+      ['UPG_flameBlast', 'flame_blast'],
+      ['UPG_magmaBazooka', 'magma_bazooka'],
+      ['UPG_waterShield', 'water_shield'],
+      ['UPG_screwCrusher', 'screw_crusher'],
+    ] as const;
+    const state = createTestState(character);
+    for (const [pickup, weapon] of pickups) {
+      applyPickupToHero(state, pickup);
+      expect(state.player.upgrades).toContain(pickup);
+      expect(state.player.unlockedWeapons).toContain(weapon);
+    }
+    expect(state.player.subWeapon).toBe('none');
+  });
+
+  });
+
   describe('Mega Man/Bass Charge Kick', () => {
     it.each(['megaman', 'bass'] as const)('%s unlocks Charge Kick from its source upgrade pickup', character => {
       const state = createTestState(character);

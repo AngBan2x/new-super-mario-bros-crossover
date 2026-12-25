@@ -12,12 +12,12 @@ describe('direct Survival upgrade effect allowlist', () => {
     expect(getDirectSurvivalUpgradeEffects('link')).toEqual([
       'UPG_magicBoomerang', 'UPG_magicSword', 'UPG_bow', 'UPG_bombBag', 'UPG_quiver',
     ]);
-    expect(getDirectSurvivalUpgradeEffects('megaman')).toEqual([
-      'UPG_superArm', 'UPG_chargeKick',
-    ]);
-    expect(getDirectSurvivalUpgradeEffects('bass')).toEqual([
-      'UPG_superArm', 'UPG_chargeKick',
-    ]);
+    const megaManWeapons = [
+      'UPG_superArm', 'UPG_metalBlade', 'UPG_hardKnuckle', 'UPG_pharaohShot',
+      'UPG_chargeKick', 'UPG_flameBlast', 'UPG_magmaBazooka', 'UPG_waterShield', 'UPG_screwCrusher',
+    ];
+    expect(getDirectSurvivalUpgradeEffects('megaman')).toEqual(megaManWeapons);
+    expect(getDirectSurvivalUpgradeEffects('bass')).toEqual(megaManWeapons);
     expect(getDirectSurvivalUpgradeEffects('samus')).toEqual([
       'UPG_iceBeam', 'UPG_waveBeam', 'UPG_variaSuit', 'UPG_screwAttack', 'UPG_missileExpansion',
     ]);
@@ -32,7 +32,7 @@ describe('direct Survival upgrade effect allowlist', () => {
 
   it('does not promote bundle-only or missing effects into direct candidates', () => {
     expect(hasDirectSurvivalUpgradeEffect('link', 'UPG_redRing')).toBe(false);
-    expect(hasDirectSurvivalUpgradeEffect('megaman', 'UPG_metalBlade')).toBe(false);
+    expect(hasDirectSurvivalUpgradeEffect('megaman', 'UPG_energyBalancer')).toBe(false);
     expect(hasDirectSurvivalUpgradeEffect('samus', 'UPG_variaSuit')).toBe(true);
     expect(hasDirectSurvivalUpgradeEffect('samus', 'UPG_screwAttack')).toBe(true);
     expect(hasDirectSurvivalUpgradeEffect('simon', 'UPG_dagger')).toBe(true);

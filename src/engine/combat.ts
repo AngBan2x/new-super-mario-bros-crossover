@@ -2699,6 +2699,26 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       // No matching Mega Man Charge Kick sound payload exists in the supplied SFX build.
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
+    case 'UPG_metalBlade':
+    case 'UPG_hardKnuckle':
+    case 'UPG_pharaohShot':
+    case 'UPG_flameBlast':
+    case 'UPG_magmaBazooka':
+    case 'UPG_waterShield':
+    case 'UPG_screwCrusher': {
+      if (p.type === 'megaman' || p.type === 'bass') {
+        const weapon: SubWeaponId = kind === 'UPG_metalBlade' ? 'metal_blade'
+          : kind === 'UPG_hardKnuckle' ? 'hard_knuckle'
+            : kind === 'UPG_pharaohShot' ? 'pharaoh_shot'
+              : kind === 'UPG_flameBlast' ? 'flame_blast'
+                : kind === 'UPG_magmaBazooka' ? 'magma_bazooka'
+                  : kind === 'UPG_waterShield' ? 'water_shield' : 'screw_crusher';
+        addUpgrade(p, kind);
+        unlockWeapon(p, weapon);
+      }
+      spawnScoreEffect(state, p.x, p.y - p.height, 1000);
+      break;
+    }
     case 'UPG_fireDragonBall':
       if (p.type === 'ryu') {
         addUpgrade(p, 'UPG_fireDragonBall');
