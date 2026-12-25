@@ -1174,16 +1174,16 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
     }
   } else if (p.type === 'ryu') {
     let label = 'standStart';
-    if (p.ryuFireDragonBallTimer !== undefined && p.ryuFireDragonBallPose) {
-      const frameIndex = Math.min(5, Math.floor((0.27 - p.ryuFireDragonBallTimer) / 0.045));
-      const frames: Record<NonNullable<typeof p.ryuFireDragonBallPose>, string[]> = {
+    if (p.ryuThrowTimer !== undefined && p.ryuThrowPose) {
+      const frameIndex = Math.min(5, Math.floor((0.27 - p.ryuThrowTimer) / 0.045));
+      const frames: Record<NonNullable<typeof p.ryuThrowPose>, string[]> = {
         stand: ['throwStart', 'throw-2', 'throw-3', 'throw-4', 'throw-5', 'throwEnd'],
         crouch: ['crouchThrowStart', 'crouchThrow-2', 'crouchThrow-3', 'crouchThrow-4', 'crouchThrow-5', 'crouchThrowEnd'],
         fall: ['fallThrowStart', 'fallThrow-2', 'fallThrow-3', 'fallThrow-4', 'fallThrow-5', 'fallThrowEnd'],
         climb: ['climbThrowStart', 'climbThrow-2', 'climbThrow-3', 'climbThrow-4', 'climbThrow-5', 'climbThrowEnd'],
         climbBackwards: ['climbThrowBackwardsStart', 'climbThrowBackwards-2', 'climbThrowBackwards-3', 'climbThrowBackwards-4', 'climbThrowBackwards-5', 'climbThrowBackwardsEnd'],
       };
-      label = frames[p.ryuFireDragonBallPose][frameIndex];
+      label = frames[p.ryuThrowPose][frameIndex];
     } else if (p.wallClinging) label = 'climbStop';
     else if (p.attackTimer > 0) {
       const step = p.attackTimer > 0.14 ? 'Start' : p.attackTimer > 0.06 ? '-2' : '-3';
