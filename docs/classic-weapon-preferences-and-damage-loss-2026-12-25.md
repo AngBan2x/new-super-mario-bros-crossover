@@ -17,6 +17,8 @@ Commits:
 - `79441264b5d6ec4a9640043d1b191365e4c713dd` — adds typed Link/Bill preferences, default values, General Options controls, and preference-driven Classic pickup effects.
 - `92cea7b7d317fe297a69734e60fb113b2274c396` — connects Classic damage loss to the real `damagePlayer` path and adds character-specific regression coverage.
 - `938df109e27dd285af2ad12909dee1f7ddcf2b0b` — corrects the default response to the value assigned by `resetClassicSettings()`: Lose Everything.
+- `b8d0d18b4aca5618e188792f4470d930f5705f13` — enforces the source Mushroom-state prerequisite for surviving Classic damage.
+- `246b061456a790a6b9283582ee12bd5a8864d915` — extends regression coverage to Bill's first-weapon mapping, Ryu, Sophia, Mega Man Mushroom loss, and Bass's configured weapon loss.
 
 Settings are part of `GameSettingsState` and use the existing settings persistence path. The General Options panel scrolls to keep the additional controls usable on short viewports.
 
@@ -33,6 +35,6 @@ Modern damage behavior remains on its existing path. Classic-only handling appli
 
 ## Verification
 
-GitHub Actions run `51812705983` for the runtime commit passed the Vitest suite, TypeScript check and production build; Playwright browser smoke tests were still running when this document was prepared. The source-default correction commit has its own queued workflow run. Update this section after both runs complete.
+GitHub Actions run `51813361237` passed: all 39 Vitest files, 1,067 tests passed and 5 skipped; TypeScript check and production build passed; all 11 Playwright browser smoke tests passed.
 
 Original ActionScript files remain read-only. No original game assets were added or modified.
