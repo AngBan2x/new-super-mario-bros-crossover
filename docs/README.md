@@ -172,7 +172,8 @@ At minimum:
 
 - **[Survival Upgrade Strengthening Source Audit — 2026-12-20](./survival-upgrade-strengthening-source-audit-2026-12-20.md)** — Records the exact AS3 two-pickup strengthening algorithm, all ten character upgrade tiers, full-upgrade detection, and the TypeScript state/effect gaps blocking faithful revival UI.
 
-- **[Survival Runtime Integration — 2026-12-20](./survival-runtime-integration-2026-12-20.md)** — Connects the Survival roster to new-run selection, deaths, game over, stage/warp revival gates, character filtering and saved-run persistence; documents the still-disabled two-upgrade strengthening path.
+- **[Survival Runtime Integration — 2026-12-20](./survival-runtime-integration-2026-12-20.md)** — Connects the Survival roster to new-run selection, deaths, game over, stage/warp revival gates, character filtering, saved-run persistence and the now-enabled two-upgrade strengthening path.
+- **[Survival Two-Upgrade Strengthening Runtime — 2026-12-25](./survival-two-upgrade-strengthening-runtime-2026-12-25.md)** — Documents per-character progression state, sequential source selection, real pickup-effect dispatch, save restoration and CI evidence.
 
 - **[Survival Revival Upgrade Progression Audit — 2026-12-20](./survival-revival-upgrade-progression-audit-2026-12-20.md)** — Audits source upgrade selection, Classic/non-Classic fully-upgraded rules, pickup-effect dispatch and the per-character state/persistence required before enabling revival strengthening.
 
