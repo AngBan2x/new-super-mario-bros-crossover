@@ -13,7 +13,7 @@ describe('direct Survival upgrade effect allowlist', () => {
       'UPG_laser', 'UPG_flare', 'UPG_machine', 'UPG_spread',
     ]);
     expect(getDirectSurvivalUpgradeEffects('link')).toEqual([
-      'UPG_magicBoomerang', 'UPG_magicSword', 'UPG_bow', 'UPG_bombBag', 'UPG_quiver',
+      'UPG_magicBoomerang', 'UPG_bow', 'UPG_redRing', 'UPG_magicSword', 'UPG_bombBag', 'UPG_quiver',
     ]);
     const megaManWeapons = [
       'UPG_superArm', 'UPG_metalBlade', 'UPG_hardKnuckle', 'UPG_pharaohShot',
@@ -36,7 +36,7 @@ describe('direct Survival upgrade effect allowlist', () => {
   it('does not promote bundle-only or missing effects into direct candidates', () => {
     expect(hasDirectSurvivalUpgradeEffect('bill', 'UPG_rapid1')).toBe(false);
     expect(hasDirectSurvivalUpgradeEffect('bill', 'UPG_rapid2')).toBe(false);
-    expect(hasDirectSurvivalUpgradeEffect('link', 'UPG_redRing')).toBe(false);
+    expect(hasDirectSurvivalUpgradeEffect('link', 'UPG_redRing')).toBe(true);
     expect(hasDirectSurvivalUpgradeEffect('megaman', 'UPG_energyBalancer')).toBe(false);
     expect(hasDirectSurvivalUpgradeEffect('samus', 'UPG_variaSuit')).toBe(true);
     expect(hasDirectSurvivalUpgradeEffect('samus', 'UPG_screwAttack')).toBe(true);
@@ -62,6 +62,7 @@ describe('direct Survival upgrade effect allowlist', () => {
   it('records canonical source IDs only for implemented character-matched pickups', () => {
     expect(recordDirectSurvivalUpgradePickup('bill', 'UPG_flare', [])).toEqual(['UPG_flare']);
     expect(recordDirectSurvivalUpgradePickup('bill', 'UPG_rapid1', [])).toEqual([]);
+    expect(recordDirectSurvivalUpgradePickup('link', 'UPG_redRing', [])).toEqual(['UPG_redRing']);
     expect(recordDirectSurvivalUpgradePickup('link', 'UPG_bow', [])).toEqual(['UPG_bow']);
     expect(recordDirectSurvivalUpgradePickup('link', 'UPG_bow', ['UPG_bow'])).toEqual(['UPG_bow']);
     expect(recordDirectSurvivalUpgradePickup('link', 'UPG_magicBoomerang', [])).toEqual(['UPG_magicBoomerang']);

@@ -17,7 +17,7 @@ A pickup is marked **direct** only when `applyPickupToHero` has an explicit case
 | Luigi | Fire Flower | Bundle | Generic Fire Flower branch equips fire flower. |
 | Link | Magic Boomerang | Direct | UPG_magicBoomerang has an explicit Link pickup case; Fire Flower also grants the weapon. |
 | Link | Bow | Direct + bundle | `UPG_bow` unlocks bow; Fire Flower also unlocks it. |
-| Link | Red Ring | Missing | No corresponding effect in the current pickup switch. |
+| Link | Red Ring | Direct | `UPG_redRing` records the upgrade and selects source palette column 3 (red tunic). |
 | Link | Magic Sword | Direct | UPG_magicSword has an explicit Link pickup case; Fire Flower also grants the weapon. |
 | Link | Bomb Bag | Direct | `UPG_bombBag` raises bomb capacity. |
 | Link | Quiver | Direct | `UPG_quiver` raises arrow capacity. |
@@ -133,3 +133,11 @@ The source `Ryu.as` places Sword Extension in the first obtainable tier and hand
 - Implementation commit: pending.
 
 - Ryu starting-loadout correction commit: pending.
+
+
+## Link Red Ring direct pickup and tunic palette — 2026-12-25
+
+The source `Link.as` lists Red Ring in the first obtainable tier. Its pickup handler refreshes tunic color and sword type; `changeTunicColor()` gives Red Ring priority over Blue Ring, selecting source palette value 3 (red), then 2 (blue), otherwise 1 (green). `setSwordType()` does not use Red Ring to increase sword level; it uses Magic Sword and Mushroom. The port now records `UPG_redRing`, retains the runtime alias, and resolves the same palette-column priority in the renderer. Red Ring does not alter the selected subweapon or sword tier.
+
+- Regression coverage: direct Survival allowlist/recording, unchanged weapon selection, and green/blue/red palette priority.
+- Implementation commit: pending.

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { assets } from '../engine/assets';
+import { getLinkTunicPaletteColumn } from '../engine/renderer';
 
 describe('Samus Screw Attack palette mapping', () => {
   it('maps Character.defColors to palette-sheet item 4 output columns', () => {
@@ -23,5 +24,15 @@ describe('Samus Screw Attack palette mapping', () => {
       palettePixels.mockRestore();
       readArgb.mockRestore();
     }
+  });
+});
+
+
+describe('Link tunic palette mapping', () => {
+  it('uses source green, blue and red palette columns with red-ring priority', () => {
+    expect(getLinkTunicPaletteColumn([])).toBe(1);
+    expect(getLinkTunicPaletteColumn(['UPG_blueRing'])).toBe(2);
+    expect(getLinkTunicPaletteColumn(['UPG_redRing'])).toBe(3);
+    expect(getLinkTunicPaletteColumn(['UPG_blueRing', 'UPG_redRing'])).toBe(3);
   });
 });

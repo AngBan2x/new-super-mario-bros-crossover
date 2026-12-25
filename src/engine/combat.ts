@@ -2765,6 +2765,7 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       // Ryu uses SFX_RYU_GET_PICKUP in the original; leave audio silent until its buffer is mapped.
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
+    case 'UPG_redRing':
     case 'UPG_magicBoomerang':
     case 'UPG_magicSword':
     case 'UPG_bomb':
@@ -2774,7 +2775,10 @@ export function applyPickupToHero(state: GameState, kind: string): void {
     case 'UPG_missileExpansion':
     case 'UPG_scroll': {
       if (p.type === 'link') {
-        if (kind === 'UPG_magicBoomerang') {
+        if (kind === 'UPG_redRing') {
+          addUpgrade(p, 'UPG_redRing');
+          addUpgrade(p, 'redRing');
+        } else if (kind === 'UPG_magicBoomerang') {
           addUpgrade(p, 'magicBoomerang');
         } else if (kind === 'UPG_magicSword') {
           addUpgrade(p, 'magicSword');

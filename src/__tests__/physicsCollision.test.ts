@@ -8088,6 +8088,17 @@ describe('Bill projectile speed, Rapid upgrades, and firing limits', () => {
   });
 });
 
+describe('Link Red Ring', () => {
+  it('records the canonical upgrade without changing sword or subweapon selection', () => {
+    const state = createTestState('link');
+    const selectedWeapon = state.player.subWeapon;
+    applyPickupToHero(state, 'UPG_redRing');
+    expect(state.player.upgrades).toContain('UPG_redRing');
+    expect(state.player.upgrades).toContain('redRing');
+    expect(state.player.subWeapon).toBe(selectedWeapon);
+  });
+});
+
 describe('Ryu Sword Extension', () => {
   it('records the canonical pickup and enables the source sword-wave alias', () => {
     const state = createTestState('ryu');

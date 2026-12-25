@@ -35,6 +35,13 @@ export function getMegaManChargeKickGraphicFrame(elapsed: number): number {
   return 10 + (Math.floor(Math.max(0, elapsed) / 0.08) % 3);
 }
 
+/** Link.changeTunicColor() uses source palette columns 1/2/3 for green/blue/red tunics. */
+export function getLinkTunicPaletteColumn(upgrades: readonly string[]): number {
+  if (upgrades.includes('UPG_redRing') || upgrades.includes('redRing')) return 3;
+  if (upgrades.includes('UPG_blueRing') || upgrades.includes('blueRing')) return 2;
+  return 1;
+}
+
 /** Samus.flash() advances the four paletteScrewAttack rows at the source 30fps cadence. */
 export function getSamusScrewAttackPaletteColumn(elapsed: number): number {
   return 1 + ((Math.floor((Math.max(0, elapsed) + 1e-6) * 30) + 1) % 4);
@@ -118,6 +125,8 @@ export function renderGame(
       const variaSuit = p.upgrades.includes('variaSuit') || (settings.powerupMode === 'classic' && p.powerTier >= 2);
       charVariantCol = variaSuit ? (p.samusMissileMode ? 4 : 3) : (p.samusMissileMode ? 2 : 1);
     }
+  } else if (p.type === 'link') {
+    charVariantCol = getLinkTunicPaletteColumn(p.upgrades);
   } else if (p.powerTier >= 2 && p.type !== 'sophia') {
     // Sophia's Fire Flower grants weapon/climb upgrades; it does not recolor
     // the vehicle or its HUD clips. SophiaBullet owns its separate flash palette.

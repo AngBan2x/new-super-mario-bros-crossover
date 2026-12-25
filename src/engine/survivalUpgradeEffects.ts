@@ -9,7 +9,7 @@ import { CharacterId } from '../types';
  */
 const DIRECT_SURVIVAL_UPGRADE_EFFECTS: Readonly<Partial<Record<CharacterId, readonly string[]>>> = {
   bill: ['UPG_laser', 'UPG_flare', 'UPG_machine', 'UPG_spread'],
-  link: ['UPG_magicBoomerang', 'UPG_magicSword', 'UPG_bow', 'UPG_bombBag', 'UPG_quiver'],
+  link: ['UPG_magicBoomerang', 'UPG_bow', 'UPG_redRing', 'UPG_magicSword', 'UPG_bombBag', 'UPG_quiver'],
   megaman: ['UPG_superArm', 'UPG_metalBlade', 'UPG_hardKnuckle', 'UPG_pharaohShot', 'UPG_chargeKick', 'UPG_flameBlast', 'UPG_magmaBazooka', 'UPG_waterShield', 'UPG_screwCrusher'],
   bass: ['UPG_superArm', 'UPG_metalBlade', 'UPG_hardKnuckle', 'UPG_pharaohShot', 'UPG_chargeKick', 'UPG_flameBlast', 'UPG_magmaBazooka', 'UPG_waterShield', 'UPG_screwCrusher'],
   samus: ['UPG_iceBeam', 'UPG_waveBeam', 'UPG_variaSuit', 'UPG_screwAttack', 'UPG_missileExpansion'],
