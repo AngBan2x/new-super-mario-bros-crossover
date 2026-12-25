@@ -105,7 +105,7 @@ export function restoreSurvivalState(
     }
   }
   const roster = { ...base.roster, ...savedState?.roster };
-  if (!roster[activeCharacter]) roster[activeCharacter] = 'alive';
+  if (!savedState?.roster?.[activeCharacter]) roster[activeCharacter] = 'alive';
   return {
     ...base,
     ...savedState,
