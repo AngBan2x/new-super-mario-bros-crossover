@@ -912,9 +912,7 @@ export function handlePlayerCombat(
     ? getMegaManClassicSecondaryWeapon(p, state.settingsSnapshot)
     : null;
   const canSwapAttackButtons = secondaryWeapon !== null && secondaryWeapon !== 'charge_kick';
-  const attackButtonsSwapped =
-    (isMegaMan && classicMode && canSwapAttackButtons && p.attackButtonsSwapped === true) ||
-    (p.type === 'bill' && classicMode && p.powerTier >= 2 && p.attackButtonsSwapped === true);
+  const attackButtonsSwapped = isMegaMan && classicMode && canSwapAttackButtons && p.attackButtonsSwapped === true;
   const billFirstWeapon = state.settingsSnapshot?.billFirstWeapon ?? 'machine_gun';
   const billSecondWeapon = state.settingsSnapshot?.billSecondWeapon ?? 'spread_gun';
   const billPrimaryWeapon = p.type === 'bill' && classicMode
@@ -925,8 +923,8 @@ export function handlePlayerCombat(
   const billSecondaryWeapon = p.type === 'bill' && classicMode && p.powerTier >= 2
     ? p.attackButtonsSwapped ? billSecondWeapon : billFirstWeapon
     : 'none';
-  const billPrimaryHeld = attackButtonsSwapped ? input.special : input.attack;
-  const billSecondaryHeld = attackButtonsSwapped ? input.attack : input.special;
+  const billPrimaryHeld = input.attack;
+  const billSecondaryHeld = input.special;
   const billMachineGunHeld =
     (billPrimaryWeapon === 'machine_gun' && billPrimaryHeld) ||
     (billSecondaryWeapon === 'machine_gun' && billSecondaryHeld);
@@ -1642,9 +1640,7 @@ export function handlePlayerCombat(
         : p.subWeapon;
       if (classicMode && weap === 'none') break;
       const billWeaponHeld = useSecondary ? secondaryHeld : primaryHeld;
-      const billWeaponWasHeld = useSecondary
-        ? (attackButtonsSwapped ? prevInput.attack : prevInput.special)
-        : (attackButtonsSwapped ? prevInput.special : prevInput.attack);
+      const billWeaponWasHeld = useSecondary ? prevInput.special : prevInput.attack;
       const rapidSpeedMultiplier = 1 + (p.rapidLevel ?? 0) * 0.1;
       const activePlayerProjectiles = state.projectiles.filter((pr) => pr.owner === 'player').length;
       p.attackCooldown = weap === 'machine_gun' ? 0.11 : weap === 'laser_gun' ? 0.28 : 0.18;
