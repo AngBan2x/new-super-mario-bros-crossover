@@ -2756,15 +2756,30 @@ export function applyPickupToHero(state: GameState, kind: string): void {
       }
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
+    case 'UPG_shuriken':
+    case 'UPG_artOfFireWheel':
+    case 'UPG_windmillShuriken':
     case 'UPG_fireDragonBall':
+    case 'UPG_jumpSlash': {
       if (p.type === 'ryu') {
-        addUpgrade(p, 'UPG_fireDragonBall');
-        unlockWeapon(p, 'fire_dragon_ball');
-        if (p.subWeapon === 'none' || p.subWeapon === 'shuriken') p.subWeapon = 'fire_dragon_ball';
+        addUpgrade(p, kind);
+        if (kind === 'UPG_jumpSlash') addUpgrade(p, 'jumpSlash');
+        const pickupWeapon: SubWeaponId = kind === 'UPG_artOfFireWheel' ? 'fire_wheel'
+          : kind === 'UPG_windmillShuriken' ? 'windmill_shuriken'
+            : kind === 'UPG_fireDragonBall' ? 'fire_dragon_ball'
+              : kind === 'UPG_jumpSlash' ? 'jump_slash' : 'shuriken';
+        unlockWeapon(p, pickupWeapon);
+        // Ryu.setCurSubWeapon(): Fire Wheel > Dragon Ball > Jump Slash > Shuriken > Windmill.
+        p.subWeapon = p.upgrades.includes('UPG_artOfFireWheel') ? 'fire_wheel'
+          : p.upgrades.includes('UPG_fireDragonBall') ? 'fire_dragon_ball'
+            : p.upgrades.includes('UPG_jumpSlash') || p.upgrades.includes('jumpSlash') ? 'jump_slash'
+              : p.upgrades.includes('UPG_shuriken') ? 'shuriken'
+                : p.upgrades.includes('UPG_windmillShuriken') ? 'windmill_shuriken' : 'none';
       }
       // Ryu uses SFX_RYU_GET_PICKUP in the original; leave audio silent until its buffer is mapped.
       spawnScoreEffect(state, p.x, p.y - p.height, 1000);
       break;
+    }
     case 'UPG_redRing':
     case 'UPG_magicBoomerang':
     case 'UPG_magicSword':

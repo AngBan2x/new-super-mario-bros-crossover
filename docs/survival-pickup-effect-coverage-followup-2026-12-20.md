@@ -46,13 +46,13 @@ A pickup is marked **direct** only when `applyPickupToHero` has an explicit case
 | Bill | Flare | Direct | `UPG_flare` adds the canonical upgrade and unlocks Flare Gun. |
 | Bill | Machine | Direct + bundle | `UPG_machine` unlocks Machine Gun; Mushroom also equips it. |
 | Bill | Spread | Direct + bundle | `UPG_spread` unlocks Spread Gun; Fire Flower also equips it. |
-| Ryu | Sword Extension | Direct | `UPG_swordExtension` enables the source sword-wave attack rectangles and extended visual state alias. |
-| Ryu | Shuriken | Missing | Starting weapon state is not an obtained-upgrade pickup effect. |
-| Ryu | Art of Fire Wheel | Bundle | Fire Flower unlocks Fire Wheel. |
-| Ryu | Windmill Shuriken | Bundle | Fire Flower unlocks Windmill Shuriken. |
-| Ryu | Fire Dragon Ball | Direct | `UPG_fireDragonBall` adds upgrade and unlocks weapon. |
-| Ryu | Jump Slash | Bundle | Mushroom adds Jump Slash. |
-| Ryu | Scroll | Direct | `UPG_scroll` adds Scroll and raises ninjitsu capacity. |
+| Ryu | Sword Extension | Direct | `UPG_swordExtension` enables the source sword-wave attack rectangles and visual layer. |
+| Ryu | Shuriken | Direct + start | Source `START_WITH_UPGRADES`; the port starts with Shuriken and dispatches its canonical pickup ID. |
+| Ryu | Art of Fire Wheel | Direct | `UPG_artOfFireWheel` unlocks Fire Wheel and applies source weapon priority. |
+| Ryu | Windmill Shuriken | Direct | `UPG_windmillShuriken` unlocks Windmill Shuriken and applies source weapon priority. |
+| Ryu | Fire Dragon Ball | Direct | `UPG_fireDragonBall` unlocks Fire Dragon Ball and applies source weapon priority. |
+| Ryu | Jump Slash | Direct | `UPG_jumpSlash` enables the jump-slash melee alias and source weapon priority. |
+| Ryu | Scroll | Direct | `UPG_scroll` raises Ninjitsu capacity to 200. |
 | Sophia | Hover | Direct | `UPG_hover` adds Hover. |
 | Sophia | Crusher | Direct | `UPG_crusher` adds Crusher. |
 | Sophia | Wall Climb | Direct | `UPG_wallClimb` adds Wall Climb. |
@@ -140,4 +140,12 @@ The source `Ryu.as` places Sword Extension in the first obtainable tier and hand
 The source `Link.as` lists Red Ring in the first obtainable tier. Its pickup handler refreshes tunic color and sword type; `changeTunicColor()` gives Red Ring priority over Blue Ring, selecting source palette value 3 (red), then 2 (blue), otherwise 1 (green). `setSwordType()` does not use Red Ring to increase sword level; it uses Magic Sword and Mushroom. The port now records `UPG_redRing`, retains the runtime alias, and resolves the same palette-column priority in the renderer. Red Ring does not alter the selected subweapon or sword tier.
 
 - Regression coverage: direct Survival allowlist/recording, unchanged weapon selection, and green/blue/red palette priority.
+- Implementation commit: pending.
+
+
+## Ryu full obtainable weapon pickup dispatch — 2026-12-25
+
+The source `Ryu.as` has two obtainable tiers: Sword Extension, then Shuriken, Art of Fire Wheel, Windmill Shuriken, Fire Dragon Ball, Jump Slash and Scroll. Its `setCurSubWeapon()` priority is Fire Wheel > Fire Dragon Ball > Jump Slash > Shuriken > Windmill Shuriken. The port now dispatches the four weapon pickups beyond the original Fire Dragon Ball case, includes Jump Slash's runtime alias, and applies the same selection order. Shuriken is also part of the source start-with list and is initialized as Ryu's default weapon. Scroll raises Ninjitsu capacity from 99 to 200.
+
+- Regression coverage: direct IDs, unlock state, source weapon priority, Jump Slash alias, default Shuriken and Scroll capacity.
 - Implementation commit: pending.

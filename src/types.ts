@@ -98,6 +98,7 @@ export type SubWeaponId =
   | 'windmill_shuriken'
   | 'fire_wheel'
   | 'fire_dragon_ball'
+  | 'jump_slash'
   // Sophia
   | 'sophia_missile'
   | 'homing_missile'

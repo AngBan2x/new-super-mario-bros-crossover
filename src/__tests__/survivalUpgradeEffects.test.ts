@@ -27,7 +27,10 @@ describe('direct Survival upgrade effect allowlist', () => {
     expect(getDirectSurvivalUpgradeEffects('simon')).toEqual([
       'UPG_whipLevel3', 'UPG_dagger', 'UPG_holyWater', 'UPG_stopWatch', 'UPG_cross', 'UPG_axe', 'UPG_double', 'UPG_triple',
     ]);
-    expect(getDirectSurvivalUpgradeEffects('ryu')).toEqual(['UPG_scroll', 'UPG_swordExtension']);
+    expect(getDirectSurvivalUpgradeEffects('ryu')).toEqual([
+      'UPG_swordExtension', 'UPG_shuriken', 'UPG_artOfFireWheel',
+      'UPG_windmillShuriken', 'UPG_fireDragonBall', 'UPG_jumpSlash', 'UPG_scroll',
+    ]);
     expect(getDirectSurvivalUpgradeEffects('sophia')).toEqual([
       'UPG_hover', 'UPG_crusher', 'UPG_wallClimb', 'UPG_ceilingClimb',
     ]);
@@ -45,6 +48,10 @@ describe('direct Survival upgrade effect allowlist', () => {
     expect(hasDirectSurvivalUpgradeEffect('simon', 'UPG_triple')).toBe(true);
     expect(hasDirectSurvivalUpgradeEffect('bill', 'UPG_flare')).toBe(true);
     expect(hasDirectSurvivalUpgradeEffect('ryu', 'UPG_swordExtension')).toBe(true);
+    expect(hasDirectSurvivalUpgradeEffect('ryu', 'UPG_artOfFireWheel')).toBe(true);
+    expect(hasDirectSurvivalUpgradeEffect('ryu', 'UPG_windmillShuriken')).toBe(true);
+    expect(hasDirectSurvivalUpgradeEffect('ryu', 'UPG_fireDragonBall')).toBe(true);
+    expect(hasDirectSurvivalUpgradeEffect('ryu', 'UPG_jumpSlash')).toBe(true);
   });
 
   it('requires both a matching character and a matching pickup identifier', () => {
@@ -68,6 +75,10 @@ describe('direct Survival upgrade effect allowlist', () => {
     expect(recordDirectSurvivalUpgradePickup('link', 'UPG_magicBoomerang', [])).toEqual(['UPG_magicBoomerang']);
     expect(recordDirectSurvivalUpgradePickup('link', 'UPG_magicSword', [])).toEqual(['UPG_magicSword']);
     expect(recordDirectSurvivalUpgradePickup('ryu', 'UPG_swordExtension', [])).toEqual(['UPG_swordExtension']);
+    expect(recordDirectSurvivalUpgradePickup('ryu', 'UPG_artOfFireWheel', [])).toEqual(['UPG_artOfFireWheel']);
+    expect(recordDirectSurvivalUpgradePickup('ryu', 'UPG_windmillShuriken', [])).toEqual(['UPG_windmillShuriken']);
+    expect(recordDirectSurvivalUpgradePickup('ryu', 'UPG_fireDragonBall', [])).toEqual(['UPG_fireDragonBall']);
+    expect(recordDirectSurvivalUpgradePickup('ryu', 'UPG_jumpSlash', [])).toEqual(['UPG_jumpSlash']);
     expect(recordDirectSurvivalUpgradePickup('samus', 'UPG_iceBeam', [])).toEqual(['UPG_iceBeam']);
     expect(recordDirectSurvivalUpgradePickup('samus', 'UPG_waveBeam', [])).toEqual(['UPG_waveBeam']);
     expect(recordDirectSurvivalUpgradePickup('samus', 'UPG_variaSuit', [])).toEqual(['UPG_variaSuit']);

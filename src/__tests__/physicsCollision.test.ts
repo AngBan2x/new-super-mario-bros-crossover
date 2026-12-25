@@ -8092,6 +8092,30 @@ describe('Bill projectile speed, Rapid upgrades, and firing limits', () => {
   });
 });
 
+  it('unlocks Ryu weapons and selects them using the source priority', () => {
+    const state = createTestState('ryu');
+    expect(state.player.subWeapon).toBe('shuriken');
+    applyPickupToHero(state, 'UPG_windmillShuriken');
+    expect(state.player.subWeapon).toBe('shuriken');
+    expect(state.player.unlockedWeapons).toContain('windmill_shuriken');
+    applyPickupToHero(state, 'UPG_jumpSlash');
+    expect(state.player.subWeapon).toBe('jump_slash');
+    expect(state.player.upgrades).toContain('jumpSlash');
+    applyPickupToHero(state, 'UPG_fireDragonBall');
+    expect(state.player.subWeapon).toBe('fire_dragon_ball');
+    expect(state.player.unlockedWeapons).toContain('fire_dragon_ball');
+    applyPickupToHero(state, 'UPG_artOfFireWheel');
+    expect(state.player.subWeapon).toBe('fire_wheel');
+    expect(state.player.unlockedWeapons).toContain('fire_wheel');
+  });
+
+  it('raises Ryu Ninjitsu capacity to the source Scroll maximum without changing selection', () => {
+    const state = createTestState('ryu');
+    applyPickupToHero(state, 'UPG_scroll');
+    expect(state.player.ryuNinjitsuAmmoMax).toBe(200);
+    expect(state.player.subWeapon).toBe('shuriken');
+  });
+
 describe('Link Red Ring', () => {
   it('records the canonical upgrade without changing sword or subweapon selection', () => {
     const state = createTestState('link');
