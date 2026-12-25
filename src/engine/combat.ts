@@ -2523,7 +2523,8 @@ function fullyPowerupPlayer(state: GameState): void {
 
 export function applyPickupToHero(state: GameState, kind: string, showAnimation = true): void {
   const p = state.player;
-  const classicSophiaUpgrades = state.settingsSnapshot?.powerupMode === 'classic';
+  const classicPowerupMode = state.settingsSnapshot?.powerupMode === 'classic';
+  const classicSophiaUpgrades = Boolean(state.settingsSnapshot?.classicUpgrades || classicPowerupMode);
 
   switch (kind) {
     case 'coin': {
@@ -2572,14 +2573,14 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
       p.hp = Math.min(p.maxHp, Math.max(p.hp, 2));
       if (p.type !== 'sophia') p.ammo = Math.min(p.maxAmmo, p.ammo + 10);
       p.height = CHAR_META[p.type].tallHeight;
-      if (p.type === 'bill' && classicSophiaUpgrades) {
-        addUpgrade(p, 'UPG_machine');
+      if (p.type === 'bill') {
+        if (classicPowerupMode) addUpgrade(p, 'UPG_machine');
         unlockWeapon(p, 'machine_gun');
         p.subWeapon = 'machine_gun';
       } else if (p.type === 'link') {
         addUpgrade(p, 'UPG_blueRing');
         addUpgrade(p, 'blueRing');
-        if (classicSophiaUpgrades) {
+        if (classicPowerupMode) {
           addUpgrade(p, 'UPG_bomb');
           addUpgrade(p, 'bomb');
           unlockWeapon(p, 'bomb');
@@ -2588,7 +2589,7 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
       } else if (p.type === 'samus') {
         addUpgrade(p, 'UPG_longBeam');
         addUpgrade(p, 'longBeam');
-        if (classicSophiaUpgrades) {
+        if (classicPowerupMode) {
           addUpgrade(p, 'UPG_missile');
           addUpgrade(p, 'missile');
           unlockWeapon(p, 'missile');
@@ -2596,8 +2597,8 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
         }
       } else if (p.type === 'simon') {
         applySimonUpgradePickup(p, 'UPG_whipLevel2');
-        if (classicSophiaUpgrades) applySimonUpgradePickup(p, 'UPG_double');
-      } else if (p.type === 'megaman' || (p.type === 'bass' && classicSophiaUpgrades)) {
+        if (classicPowerupMode) applySimonUpgradePickup(p, 'UPG_double');
+      } else if (p.type === 'megaman' || (p.type === 'bass' && classicPowerupMode)) {
         addUpgrade(p, 'UPG_chargeShot');
         addUpgrade(p, 'chargeShot');
       } else if (p.type === 'ryu' && state.settingsSnapshot?.powerupMode === 'classic') {
@@ -2629,14 +2630,14 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
       } else if (p.type === 'bill') {
         unlockWeapon(p, 'spread_gun');
         p.subWeapon = 'spread_gun';
-        if (classicSophiaUpgrades) addUpgrade(p, 'UPG_spread');
+        if (classicPowerupMode) addUpgrade(p, 'UPG_spread');
         else unlockWeapon(p, 'laser_gun');
       } else if (p.type === 'samus') {
-        const beam = classicSophiaUpgrades && state.settingsSnapshot.samusWeapon === 'ice_beam' ? 'iceBeam' : 'waveBeam';
+        const beam = classicPowerupMode && state.settingsSnapshot.samusWeapon === 'ice_beam' ? 'iceBeam' : 'waveBeam';
         addSamusBeamUpgrade(p, beam);
         addUpgrade(p, 'UPG_screwAttack');
         addUpgrade(p, 'screwAttack');
-        if (classicSophiaUpgrades) {
+        if (classicPowerupMode) {
           addUpgrade(p, 'UPG_missileExpansion');
           addUpgrade(p, 'missileExpansion');
           p.samusMissileAmmoMax = 99;
@@ -2644,7 +2645,7 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
         p.subWeapon = 'missile';
         unlockWeapon(p, 'missile');
       } else if (p.type === 'link') {
-        if (classicSophiaUpgrades) {
+        if (classicPowerupMode) {
           addUpgrade(p, 'UPG_redRing');
           addUpgrade(p, 'redRing');
           addUpgrade(p, 'UPG_magicBoomerang');
@@ -2677,7 +2678,7 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
           unlockWeapon(p, 'stopwatch');
         }
       } else if (p.type === 'megaman' || p.type === 'bass') {
-        if (classicSophiaUpgrades) {
+        if (classicPowerupMode) {
           const choice = p.type === 'megaman'
             ? state.settingsSnapshot.megaManWeapon
             : state.settingsSnapshot.bassWeapon;
