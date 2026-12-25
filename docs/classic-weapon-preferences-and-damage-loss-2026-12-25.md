@@ -30,6 +30,10 @@ Commits:
 - `7bdf252ce198ca3d99a0787c9097865c77fd02a5` — keeps Ryu's Select-triggered extra weapon behind its source ammo requirement and applies the throw animation lock only when the weapon can fire.
 - `a77cc42dcd12276de11629f863316b8a97fa549e` — honors the Classic Special Input setting for Ryu and Simon and removes Simon's unconditional Up+Attack subweapon shortcut.
 - `3d0844db980abb9d33af323337e3e1d91e370065` — adds regression coverage for enabled/disabled Up+Attack behavior.
+- `230ebbca03c726a96f1b4bedacaa134454e6897c` — wires Bill's Classic primary/secondary attack preferences and Select swap.
+- `dc5f779a3a99c2de47aaf253eed2ae30fe7ca198` — corrects Bill's swap to exchange weapon roles without remapping the physical Attack/Special buttons.
+- `2ba18211a8e2cddb3b75b3a2382e76ce6a51b75a` — preserves Bill's existing Modern default shot path.
+- `67b5606830a328107d1111665684867c6cf13f06` — isolates the Bill secondary-weapon regression from the shared projectile-cap state.
 - `6088b41d29a4a79b98618125b51467857f08f9b2` — ports Link Classic Select to fire the configured Bomb/Bow, initializes the source ammo reserve, and enforces the three-bomb cap.
 - `376b6c3f731c0029fa0448ec5d5f2099eed281df` — adds regression tests for Link's configured weapon, ammo initialization, and projectile cap.
 
@@ -47,7 +51,7 @@ The `classicSpecialInput` option now gates Up+Attack for Ryu and Simon exactly a
 
 Link's Classic Select action now reads the configured `linkWeapon` rather than cycling the unlocked list. It launches the selected Bomb or Bow even when another subweapon (for example, Magic Boomerang) is currently selected, provided the configured upgrade is owned and its reserve is available. Bombs are capped at three active projectiles. The first Classic Mushroom acquisition sets the source reserve to three bombs or five arrows; subsequent pickups do not reset an existing reserve.
 
-Bill's Classic controls use the configured Fire Flower weapon on Attack and the configured Mushroom weapon on Special. Select toggles the primary/secondary weapon roles; it does not swap the buttons. Both attack buttons are blocked while climbing a vine, matching the source state guard.
+Bill's Classic controls use the configured Fire Flower weapon as primary on Attack and the configured Mushroom weapon as secondary on Special. Select toggles the source `attacksAreSwapped` state: the configured weapons exchange primary/secondary roles, but the physical Attack/Special buttons do not move. The first Fire Flower pickup resets this state. Both attack buttons are blocked while climbing a vine, matching the source state guard.
 
 ## Regression coverage
 
@@ -58,10 +62,10 @@ Bill's Classic controls use the configured Fire Flower weapon on Attack and the 
 - `classicRyuSimonWeapons.test.ts` covers all four defaults, configured start-up grants, source weapon priority, Ryu Windmill ammo cost, airborne Jump Slash cost, Simon Cross and Stopwatch extra attacks, and no Select cycling before Fire Flower.
 - The same suite covers Ryu and Simon Up+Attack with Classic Special Input both enabled and disabled.
 - The suite also covers Link Bomb/Bow Select dispatch independent of current subweapon, first-acquisition ammo values, no-fire before the upgrade, and the three-active-bomb limit.
-- `classicBillControls.test.ts` covers first/second weapon dispatch, Select role toggling, first Fire Flower reset, and vine attack blocking.
+- `classicBillControls.test.ts` covers first/second weapon dispatch, Select role toggling, first Fire Flower reset, and vine attack blocking. The secondary weapon test clears the prior Laser projectiles before testing Flare, preserving the source shared-projectile-cap behavior.
 
 ## Verification
 
-GitHub Actions run `51816070505` passed: 40 Vitest files, 1,080 tests passed and 5 skipped; TypeScript check, production build, and all 11 Playwright browser smoke tests passed. Link's additional regression run (`51816599104`) was still running when this document was prepared.
+GitHub Actions run `51818317222` passed: 41 Vitest files, 1,088 tests passed and 5 skipped; TypeScript check, production build, and all 11 Playwright browser smoke tests passed.
 
 Original ActionScript files remain read-only. No original game assets were added or modified.
