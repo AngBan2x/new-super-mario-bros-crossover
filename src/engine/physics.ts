@@ -1243,6 +1243,67 @@ function deactivateSophiaHover(player: HeroEntity): void {
   player.sophiaHoverFlameTimer = 0;
 }
 
+function removeClassicUpgrade(player: HeroEntity, pickup: string): void {
+  const alias = pickup.startsWith('UPG_') ? pickup.slice(4) : pickup;
+  player.upgrades = player.upgrades.filter(upgrade => upgrade !== pickup && upgrade !== alias);
+}
+
+function classicBillWeaponUpgrade(weapon: NonNullable<GameState['settingsSnapshot']>['billFirstWeapon']): string {
+  return {
+    flare_gun: 'UPG_flare', laser_gun: 'UPG_laser',
+    machine_gun: 'UPG_machine', spread_gun: 'UPG_spread',
+  }[weapon];
+}
+
+function applyClassicDamageUpgradeLoss(state: GameState, player: HeroEntity, hadFireFlower: boolean): void {
+  const settings = state.settingsSnapshot;
+  const catalog = getSurvivalCharacterUpgradeCatalog(player.type);
+  const loseEverything = settings?.classicDamageResponse === 'lose_everything';
+  const losses: string[] = [];
+
+  if (hadFireFlower) {
+    losses.push('UPG_fireFlower', ...(catalog?.classicFireFlowerLossUpgrades ?? catalog?.classicFireFlowerUpgrades ?? []));
+    if (player.type === 'megaman' || player.type === 'bass') {
+      const weapon = player.type === 'megaman' ? settings?.megaManWeapon : settings?.bassWeapon;
+      losses.push(({
+        super_arm: 'UPG_superArm', metal_blade: 'UPG_metalBlade', hard_knuckle: 'UPG_hardKnuckle',
+        pharaoh_shot: 'UPG_pharaohShot', charge_kick: 'UPG_chargeKick', flame_blast: 'UPG_flameBlast',
+        magma_bazooka: 'UPG_magmaBazooka', water_shield: 'UPG_waterShield', screw_crusher: 'UPG_screwCrusher',
+      } as const)[weapon ?? 'metal_blade']);
+    } else if (player.type === 'samus') {
+      losses.push(settings?.samusWeapon === 'ice_beam' ? 'UPG_iceBeam' : 'UPG_waveBeam');
+    } else if (player.type === 'bill') {
+      losses.push(classicBillWeaponUpgrade(settings?.billSecondWeapon ?? 'spread_gun'));
+    }
+  }
+
+  if (loseEverything || !hadFireFlower) {
+    losses.push('UPG_mushroom', ...(catalog?.classicMushroomLossUpgrades ?? catalog?.classicMushroomUpgrades ?? []));
+    if (player.type === 'bill') losses.push(classicBillWeaponUpgrade(settings?.billFirstWeapon ?? 'machine_gun'));
+  }
+
+  for (const upgrade of losses) removeClassicUpgrade(player, upgrade);
+
+  if ((player.type === 'mario' || player.type === 'luigi') && !player.upgrades.includes('fireFlower')) {
+    player.unlockedWeapons = player.unlockedWeapons.filter(weapon => weapon !== 'fire_flower');
+    if (player.subWeapon === 'fire_flower') player.subWeapon = 'none';
+  } else if (player.type === 'megaman' || player.type === 'bass') {
+    const preference = player.type === 'megaman' ? settings?.megaManWeapon : settings?.bassWeapon;
+    if (preference) {
+      const weapon = preference as HeroEntity['subWeapon'];
+      player.unlockedWeapons = player.unlockedWeapons.filter(candidate => candidate !== weapon);
+      if (player.subWeapon === weapon) player.subWeapon = 'none';
+      player.megaManPrimaryEnergyWeapon = undefined;
+      player.megaManEnergyRefillWeapon = undefined;
+      player.megaManEnergyRefillTicksRemaining = 0;
+      if (weapon === 'charge_kick') player.chargeKickSecondaryEnabled = false;
+    }
+  } else if (player.type === 'simon') {
+    player.doubleShotLevel = player.upgrades.includes('UPG_triple') ? 3
+      : player.upgrades.includes('UPG_double') ? 2 : 1;
+  }
+}
+
 export function damagePlayer(state: GameState, sourceX?: number, forceKill = false, pitDeath = false): void {
   const p = state.player;
   if (p.dead || p.goalState || p.pipeState) return;
@@ -1269,21 +1330,32 @@ export function damagePlayer(state: GameState, sourceX?: number, forceKill = fal
     p.sophiaBaseBounceActive = false;
   }
 
-  if (!forceKill && (p.powerTier > 0 || p.hp > 1)) {
+  const classicMode = state.settingsSnapshot?.powerupMode === 'classic';
+  const classicInstantDeath = classicMode && (
+    state.settingsSnapshot?.classicDamageResponse === 'instant_death' || p.type === 'bill'
+  );
+  const classicHeartCharacter = p.type === 'link' || p.type === 'samus' || p.type === 'sophia';
+  if (!forceKill && !classicInstantDeath && (
+    p.powerTier > 0 || (classicMode && classicHeartCharacter && p.hp > 1) || (!classicMode && p.hp > 1)
+  )) {
     const previousPowerTier = p.powerTier;
-    if (p.hp > 1) {
-      p.hp -= 1;
-    }
-    if (p.powerTier > 0) {
+    if (p.hp > 1) p.hp -= 1;
+    if (classicMode) {
+      applyClassicDamageUpgradeLoss(state, p, previousPowerTier === 2);
+      p.powerTier = previousPowerTier === 2 && state.settingsSnapshot?.classicDamageResponse !== 'lose_everything' ? 1 : 0;
+    } else if (p.powerTier > 0) {
       p.powerTier = (p.powerTier - 1) as 0 | 1 | 2;
       if (p.type === 'sophia' && state.settingsSnapshot?.classicUpgrades && previousPowerTier === 2) {
         p.upgrades = p.upgrades.filter(upgrade =>
           upgrade !== 'crusher' && upgrade !== 'UPG_wallClimb' && upgrade !== 'UPG_ceilingClimb'
         );
       }
-      if (p.powerTier === 0 && (p.type === 'mario' || p.type === 'luigi')) {
-        p.height = CHAR_META[p.type].baseHeight;
-      }
+    }
+    if (p.powerTier === 0 && (p.type === 'mario' || p.type === 'luigi')) {
+      p.height = CHAR_META[p.type].baseHeight;
+    }
+    if (classicMode && !classicHeartCharacter) {
+      p.hp = p.powerTier === 2 ? 3 : p.powerTier === 1 ? 2 : 1;
     }
     p.invulnTimer = p.type === 'mario' || p.type === 'luigi' ? 2.5 : 1.25;
 

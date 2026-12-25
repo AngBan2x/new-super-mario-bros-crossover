@@ -8758,3 +8758,107 @@ describe('Simon source projectile launch physics', () => {
     expect(state.projectiles[0]?.vy).toBe(900);
   });
 });
+
+
+describe('Classic damage upgrade loss', () => {
+  function classicState(character: CharacterId, response: 'instant_death' | 'lose_everything' | 'lose_current' = 'lose_current') {
+    const state = createTestState(character, 20, 15, 2);
+    state.settingsSnapshot = { ...DEFAULT_SETTINGS, powerupMode: 'classic', classicDamageResponse: response };
+    state.player.hp = character === 'link' || character === 'samus' || character === 'sophia' ? 3 : 1;
+    return state;
+  }
+
+  it('loses Link Fire Flower upgrades but keeps Mushroom upgrades with Previous State', () => {
+    const state = classicState('link');
+    state.player.upgrades = [
+      'UPG_blueRing', 'blueRing', 'UPG_redRing', 'redRing',
+      'UPG_magicBoomerang', 'magicBoomerang', 'UPG_magicSword', 'magicSword',
+      'UPG_bomb', 'bomb',
+    ];
+    damagePlayer(state);
+
+    expect(state.player.powerTier).toBe(1);
+    expect(state.player.upgrades).toContain('UPG_blueRing');
+    expect(state.player.upgrades).toContain('UPG_bomb');
+    expect(state.player.upgrades).not.toContain('UPG_redRing');
+    expect(state.player.upgrades).not.toContain('magicBoomerang');
+    expect(state.player.upgrades).not.toContain('magicSword');
+  });
+
+  it('loses both Link Classic upgrade groups with Lose Everything', () => {
+    const state = classicState('link', 'lose_everything');
+    state.player.upgrades = [
+      'UPG_blueRing', 'blueRing', 'UPG_redRing', 'redRing',
+      'UPG_magicBoomerang', 'magicBoomerang', 'UPG_bomb', 'bomb',
+    ];
+    damagePlayer(state);
+
+    expect(state.player.powerTier).toBe(0);
+    expect(state.player.upgrades).not.toContain('UPG_blueRing');
+    expect(state.player.upgrades).not.toContain('UPG_redRing');
+    expect(state.player.upgrades).not.toContain('magicBoomerang');
+    expect(state.player.upgrades).toContain('UPG_bomb');
+  });
+
+  it('removes the configured Samus beam and Screw Attack, but keeps missile capacity', () => {
+    const state = classicState('samus');
+    state.settingsSnapshot = { ...state.settingsSnapshot!, samusWeapon: 'ice_beam' };
+    state.player.upgrades = [
+      'UPG_iceBeam', 'iceBeam', 'UPG_screwAttack', 'screwAttack',
+      'UPG_missileExpansion', 'missileExpansion',
+    ];
+    damagePlayer(state);
+
+    expect(state.player.powerTier).toBe(1);
+    expect(state.player.upgrades).not.toContain('UPG_iceBeam');
+    expect(state.player.upgrades).not.toContain('screwAttack');
+    expect(state.player.upgrades).toContain('UPG_missileExpansion');
+  });
+
+  it('downgrades Simon Triple to Double when only the Fire Flower is lost', () => {
+    const state = classicState('simon');
+    state.player.upgrades = [
+      'UPG_whipLevel2', 'whipLevel2', 'UPG_double',
+      'UPG_whipLevel3', 'whipLevel3', 'UPG_triple',
+    ];
+    state.player.doubleShotLevel = 3;
+    damagePlayer(state);
+
+    expect(state.player.powerTier).toBe(1);
+    expect(state.player.upgrades).toContain('UPG_whipLevel2');
+    expect(state.player.upgrades).toContain('UPG_double');
+    expect(state.player.upgrades).not.toContain('UPG_whipLevel3');
+    expect(state.player.upgrades).not.toContain('UPG_triple');
+    expect(state.player.doubleShotLevel).toBe(2);
+  });
+
+  it('removes the configured Mega Man secondary weapon and selection on Classic damage', () => {
+    const state = classicState('megaman');
+    state.settingsSnapshot = { ...state.settingsSnapshot!, megaManWeapon: 'metal_blade' };
+    state.player.subWeapon = 'metal_blade';
+    state.player.unlockedWeapons.push('metal_blade');
+    state.player.upgrades = ['UPG_metalBlade', 'metalBlade'];
+    state.player.megaManPrimaryEnergyWeapon = 'metalBlade';
+
+    damagePlayer(state);
+
+    expect(state.player.powerTier).toBe(1);
+    expect(state.player.upgrades).not.toContain('UPG_metalBlade');
+    expect(state.player.unlockedWeapons).not.toContain('metal_blade');
+    expect(state.player.subWeapon).toBe('none');
+    expect(state.player.megaManPrimaryEnergyWeapon).toBeUndefined();
+  });
+
+  it('honors Instant Death even when the character has Classic power-ups', () => {
+    const state = classicState('mario', 'instant_death');
+    damagePlayer(state);
+    expect(state.player.dead).toBe(true);
+    expect(state.player.powerTier).toBe(2);
+  });
+
+  it('preserves Bill source behavior: Classic damage is fatal because he cannot get a Mushroom', () => {
+    const state = classicState('bill');
+    damagePlayer(state);
+    expect(state.player.dead).toBe(true);
+  });
+});
