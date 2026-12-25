@@ -912,7 +912,24 @@ export function handlePlayerCombat(
     ? getMegaManClassicSecondaryWeapon(p, state.settingsSnapshot)
     : null;
   const canSwapAttackButtons = secondaryWeapon !== null && secondaryWeapon !== 'charge_kick';
-  const attackButtonsSwapped = isMegaMan && classicMode && canSwapAttackButtons && p.attackButtonsSwapped === true;
+  const attackButtonsSwapped =
+    (isMegaMan && classicMode && canSwapAttackButtons && p.attackButtonsSwapped === true) ||
+    (p.type === 'bill' && classicMode && p.powerTier >= 2 && p.attackButtonsSwapped === true);
+  const billFirstWeapon = state.settingsSnapshot?.billFirstWeapon ?? 'machine_gun';
+  const billSecondWeapon = state.settingsSnapshot?.billSecondWeapon ?? 'spread_gun';
+  const billPrimaryWeapon = p.type === 'bill' && classicMode
+    ? p.powerTier >= 2
+      ? p.attackButtonsSwapped ? billFirstWeapon : billSecondWeapon
+      : p.powerTier >= 1 ? billFirstWeapon : 'none'
+    : p.subWeapon;
+  const billSecondaryWeapon = p.type === 'bill' && classicMode && p.powerTier >= 2
+    ? p.attackButtonsSwapped ? billSecondWeapon : billFirstWeapon
+    : 'none';
+  const billPrimaryHeld = attackButtonsSwapped ? input.special : input.attack;
+  const billSecondaryHeld = attackButtonsSwapped ? input.attack : input.special;
+  const billMachineGunHeld =
+    (billPrimaryWeapon === 'machine_gun' && billPrimaryHeld) ||
+    (billSecondaryWeapon === 'machine_gun' && billSecondaryHeld);
 
   if (p.type === 'megaman' || p.type === 'bass') {
     if (p.slideTimer <= 0) {
@@ -959,8 +976,10 @@ export function handlePlayerCombat(
       p.billMachinePauseTimer = pauseRemaining;
       if (pauseRemaining === 0) p.billMachineBurstShots = 0;
     }
-    if (p.subWeapon === 'machine_gun' && !input.attack) p.attackCooldown = 0;
-    if ((!input.attack || p.subWeapon !== 'machine_gun') && (p.billMachinePauseTimer ?? 0) === 0) {
+    if ((billPrimaryWeapon === 'machine_gun' || billSecondaryWeapon === 'machine_gun') && !billMachineGunHeld) {
+      p.attackCooldown = 0;
+    }
+    if (!billMachineGunHeld && (p.billMachinePauseTimer ?? 0) === 0) {
       p.billMachineBurstShots = 0;
     }
   }
@@ -977,6 +996,13 @@ export function handlePlayerCombat(
   }
   if (p.type === 'samus' && classicMode && pressedSpecial && p.upgrades.includes('missile')) {
     p.samusMissileMode = !p.samusMissileMode;
+  }
+  if (pressedSelect && classicMode && p.type === 'bill') {
+    p.attackButtonsSwapped = !p.attackButtonsSwapped;
+    p.billMachinePauseTimer = 0;
+    p.billMachineBurstShots = 0;
+    p.attackCooldown = 0;
+    return;
   }
   const pressedPrimary = attackButtonsSwapped ? pressedSpecial : pressedAttack;
   const pressedSecondary = attackButtonsSwapped ? pressedAttack : pressedSpecial;
@@ -1218,7 +1244,7 @@ export function handlePlayerCombat(
 
   // MegaManBase.pressSelBtn() cycles primary weapons backward in WEAPON_VEC_DEF order.
   if (pressedSelect && !(isMegaMan && classicMode) && !(p.type === 'samus' && classicMode) &&
-      !(classicMode && (p.type === 'link' || p.type === 'ryu' || p.type === 'simon'))) {
+      !(classicMode && (p.type === 'bill' || p.type === 'link' || p.type === 'ryu' || p.type === 'simon'))) {
     if (p.type === 'megaman' || p.type === 'bass') {
       const previousWeapon = p.subWeapon;
       const selectedWeapon = cycleMegaManPrimaryWeapon(p);
@@ -1323,9 +1349,11 @@ export function handlePlayerCombat(
   }
 
   // Primary Attack
-  const wantsAutoBill = p.type === 'bill' && p.subWeapon === 'machine_gun' && input.attack;
+  const wantsAutoBill = p.type === 'bill' && billPrimaryWeapon === 'machine_gun' && primaryHeld;
+  const wantsAutoBillSecondary = p.type === 'bill' && billSecondaryWeapon === 'machine_gun' && secondaryHeld;
+  const pressedBillSecondary = p.type === 'bill' && billSecondaryWeapon !== 'none' && pressedSecondary;
   const wantsBassAuto = p.type === 'bass' && p.subWeapon === 'none' && input.attack;
-  if (!pressedAttack && !wantsAutoBill && !wantsBassAuto) return;
+  if (!pressedPrimary && !wantsAutoBill && !wantsAutoBillSecondary && !pressedBillSecondary && !wantsBassAuto) return;
   if (p.attackCooldown > 0) return;
 
   const dir = p.facing;
@@ -1606,14 +1634,23 @@ export function handlePlayerCombat(
     }
 
     case 'bill': {
-      const weap = p.subWeapon;
+      const useSecondary = billSecondaryWeapon !== 'none' &&
+        (pressedBillSecondary || (!pressedPrimary && wantsAutoBillSecondary));
+      const weap = classicMode
+        ? useSecondary ? billSecondaryWeapon : billPrimaryWeapon
+        : p.subWeapon;
+      if (weap === 'none') break;
+      const billWeaponHeld = useSecondary ? secondaryHeld : primaryHeld;
+      const billWeaponWasHeld = useSecondary
+        ? (attackButtonsSwapped ? prevInput.attack : prevInput.special)
+        : (attackButtonsSwapped ? prevInput.special : prevInput.attack);
       const rapidSpeedMultiplier = 1 + (p.rapidLevel ?? 0) * 0.1;
       const activePlayerProjectiles = state.projectiles.filter((pr) => pr.owner === 'player').length;
       p.attackCooldown = weap === 'machine_gun' ? 0.11 : weap === 'laser_gun' ? 0.28 : 0.18;
       if (weap === 'machine_gun' && (p.billMachineBurstShots ?? 0) >= 7) {
         if (activePlayerProjectiles >= 6) {
           p.billMachineBurstShots = 0;
-        } else if ((p.billMachinePauseTimer ?? 0) > 0 && input.attack && !prevInput.attack) {
+        } else if ((p.billMachinePauseTimer ?? 0) > 0 && billWeaponHeld && !billWeaponWasHeld) {
           p.billMachineBurstShots = 0;
         } else {
           p.billMachinePauseTimer = 0.05;
@@ -2745,6 +2782,11 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
         unlockWeapon(p, 'fire_flower');
       } else if (p.type === 'bill') {
         if (classicPowerupMode) {
+          if (!hadFireFlower) {
+            p.attackButtonsSwapped = false;
+            p.billMachinePauseTimer = 0;
+            p.billMachineBurstShots = 0;
+          }
           const billWeaponPickups = {
             flare_gun: ['UPG_flare', 'flare_gun'], laser_gun: ['UPG_laser', 'laser_gun'],
             machine_gun: ['UPG_machine', 'machine_gun'], spread_gun: ['UPG_spread', 'spread_gun'],
