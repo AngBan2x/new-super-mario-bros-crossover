@@ -12,6 +12,7 @@ The read-only ActionScript sources establish the following:
 - `Simon.startAndDamageFcts(true)` grants the configured start weapon and selects by priority: Axe, Cross, Dagger, Holy Water, Stopwatch. `Simon.pressSelBtn()` uses the configured extra weapon only with Fire Flower; Stopwatch is a direct activation, while thrown weapons consume 1 heart except Cross, which consumes 2. Double/Triple controls the active projectile limit.
 - `GameSettings.NextClassicWeapons()` advances the current character's Classic weapon preference when Fire Flower is active; for Ryu and Simon it advances the start preference, not the extra-weapon preference.
 - `Ryu.pressAtkBtn()` and `Simon.pressAtkBtn()` intercept Up+Attack only when `GameSettings.classicSpecialInput` is enabled, then call the same special-weapon action as the Special button. With the option disabled, Up+Attack remains the normal sword/whip attack.
+- `Link.pressSelBtn()` in Classic calls `setBombIfPossible()` or `shootArrowIfPossible()` from `GameSettings.linkWeapon`; it does not cycle the subweapon. The configured upgrade must be active, bomb count is capped at three, and first acquisition initializes three bombs or five arrows. `pressSpcBtn()` remains tied to Link's currently selected subweapon.
 - `Character.takeDamage()` kills immediately when the character cannot get a Mushroom, lacks the Mushroom power state, or Classic Damage Response is Instant Death. Otherwise it removes Fire Flower and its loss list first. It removes Mushroom and its loss list only for Lose Everything or when Fire Flower was not active.
 - Character-specific loss lists follow the source getters: Link keeps its selected Bomb/Bow; Samus loses its configured Ice/Wave Beam and Screw Attack but not Missile Capacity; Simon inherits loss of Whip Level 2/Double and Whip Level 3/Triple; Mega Man/Bass inherit loss of Charge Shot and their configured Classic weapon; Ryu explicitly keeps Scroll; Sophia loses Hyper/Hover on Mushroom loss and Crusher/Wall Climb/Ceiling Climb on Fire Flower loss, but keeps its configured missile.
 
@@ -29,6 +30,8 @@ Commits:
 - `7bdf252ce198ca3d99a0787c9097865c77fd02a5` — keeps Ryu's Select-triggered extra weapon behind its source ammo requirement and applies the throw animation lock only when the weapon can fire.
 - `a77cc42dcd12276de11629f863316b8a97fa549e` — honors the Classic Special Input setting for Ryu and Simon and removes Simon's unconditional Up+Attack subweapon shortcut.
 - `3d0844db980abb9d33af323337e3e1d91e370065` — adds regression coverage for enabled/disabled Up+Attack behavior.
+- `6088b41d29a4a79b98618125b51467857f08f9b2` — ports Link Classic Select to fire the configured Bomb/Bow, initializes the source ammo reserve, and enforces the three-bomb cap.
+- `376b6c3f731c0029fa0448ec5d5f2099eed281df` — adds regression tests for Link's configured weapon, ammo initialization, and projectile cap.
 
 Settings are part of `GameSettingsState` and use the existing settings persistence path. The General Options panel scrolls to keep the additional controls usable on short viewports.
 
@@ -42,6 +45,8 @@ The source Jump Slash's frame-by-frame flip/pose animation is not yet a complete
 
 The `classicSpecialInput` option now gates Up+Attack for Ryu and Simon exactly as the source does. When disabled, Simon performs the whip and Ryu performs the sword attack; when enabled, the same input activates their currently selected special weapon. The dedicated Special/Run button continues to work independently of this option.
 
+Link's Classic Select action now reads the configured `linkWeapon` rather than cycling the unlocked list. It launches the selected Bomb or Bow even when another subweapon (for example, Magic Boomerang) is currently selected, provided the configured upgrade is owned and its reserve is available. Bombs are capped at three active projectiles. The first Classic Mushroom acquisition sets the source reserve to three bombs or five arrows; subsequent pickups do not reset an existing reserve.
+
 ## Regression coverage
 
 - Settings defaults are checked against the values assigned by `resetClassicSettings()`.
@@ -50,9 +55,10 @@ The `classicSpecialInput` option now gates Up+Attack for Ryu and Simon exactly a
 - Existing Modern/Sophia damage behavior remains covered by the pre-existing physics regression suite.
 - `classicRyuSimonWeapons.test.ts` covers all four defaults, configured start-up grants, source weapon priority, Ryu Windmill ammo cost, airborne Jump Slash cost, Simon Cross and Stopwatch extra attacks, and no Select cycling before Fire Flower.
 - The same suite covers Ryu and Simon Up+Attack with Classic Special Input both enabled and disabled.
+- The suite also covers Link Bomb/Bow Select dispatch independent of current subweapon, first-acquisition ammo values, no-fire before the upgrade, and the three-active-bomb limit.
 
 ## Verification
 
-GitHub Actions run `51816070505` passed Vitest, TypeScript check and production build; Playwright browser smoke tests were still running when this record was prepared. Update with the final test count after completion.
+GitHub Actions run `51816070505` passed: 40 Vitest files, 1,080 tests passed and 5 skipped; TypeScript check, production build, and all 11 Playwright browser smoke tests passed. Link's additional regression run (`51816599104`) was still running when this document was prepared.
 
 Original ActionScript files remain read-only. No original game assets were added or modified.
