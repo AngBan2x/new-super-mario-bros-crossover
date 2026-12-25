@@ -1,0 +1,48 @@
+# Ryu Classic projectile launch and Windmill lifecycle (2026-12-25)
+
+## Source contract
+
+The read-only ActionScript source defines `ATTACK_ANIM_TMR = 45ms`. Ryu's `THROW_PROJECTILE_FRAMES_DCT` contains the second-frame labels for standing, crouching, falling and both wall-climb throw directions. `Ryu.checkFrame()` creates the projectile only when the current label matches; `addProjectile()` checks the selected weapon's reserve and decrements Ninjitsu after adding the projectile. The web port represents this boundary with the same 45ms frame interval and keeps the throw animation locked for its 270ms sequence.
+
+RyuProjectile source launch registrations:
+- Standing: horizontal offset 30px, vertical offset 42px.
+- Crouching: horizontal offset 26px, vertical offset 32px.
+- Falling: horizontal offset 26px, vertical offset 42px.
+- Climbing forward: horizontal offset 20px, vertical offset 45px.
+- Climbing backward: horizontal offset 40px, vertical offset 45px, projectile direction opposite Ryu's facing.
+
+## Weapon trajectories
+
+| Weapon | Source launch velocity | Ninjitsu |
+| --- | --- | ---: |
+| Shuriken | 600px/s horizontally | 3 |
+| Windmill Shuriken | 800px/s horizontally; 800px/s cap | 5 |
+| Art of Fire Wheel | 600px/s initial; horizontal component ×0.75; vertical −450px/s | 5 |
+| Fire Dragon Ball | 600px/s initial; horizontal component ×0.75; vertical +450px/s | 5 |
+
+The port creates one Art of Fire Wheel projectile (the source MovieClip contains the weapon's visual effect) and applies `PR_PASSTHROUGH_DEFEAT`: it continues only when the enemy was defeated by that hit.
+
+## Windmill Shuriken lifecycle and contacts
+
+The original Windmill Shuriken is not a one-way projectile that turns around after a fixed delay. It remains updated off-screen and applies a spring acceleration around Ryu:
+- Horizontal acceleration magnitude: 2300px/s².
+- Reversal threshold: 50px from Ryu.
+- Horizontal speed cap: 800px/s.
+- Vertical tracking speed: 85px/s toward Ryu's vertical midpoint.
+- Character collision is enabled after the source 300ms grace timer.
+- Enemy contact uses its own SWF hit rectangle, passthrough/armor-piercing properties, source hit de-duplication dictionaries and the enemy 250ms Ryu hit-delay timer.
+
+The web port keeps the Windmill alive off-screen, ports the spring/reversal/vertical tracking, removes it on eligible contact with Ryu, and uses the source hit rectangles and per-enemy delay for enemy damage. Enemy delay is 250ms, confirmed by `Enemy.MIN_HIT_DELAY_TMR_DUR_RYU`.
+
+## Remaining fidelity boundary
+
+The browser runtime does not reproduce the original MovieClip timeline labels or its frame-by-frame projectile artwork. The launch boundary is modeled from the source 45ms timer; the projectile visuals continue to use the web renderer. On Ryu contact, the port currently removes the Windmill after the source grace period; it does not emulate any additional character-hit side effects from the inherited ActionScript `Projectile.hitCharacter()` path. That distinction remains explicit rather than assuming self-damage or a catch animation.
+
+## Regression coverage
+
+- Launch does not create a projectile or spend Ninjitsu before the 45ms frame boundary.
+- Shuriken launch speed and cost.
+- Windmill launch speed, persistent lifetime and spring state.
+- Fire Wheel single-projectile count and source velocity.
+- Fire Dragon Ball timing, cost and posture-specific muzzle positions.
+- Existing Windmill enemy hitbox and hit-delay tests remain in place.
