@@ -880,6 +880,13 @@ function performRyuSlash(state: GameState, isJumpSlash: boolean): void {
   p.ryuSlashElapsed = 0;
   p.ryuSlashHitIds = [];
   p.ryuSlashHitTileIds = [];
+  const hasSwordExtension = p.upgrades.includes('UPG_swordExtension') || p.upgrades.includes('swordExtension');
+  const crouching = p.crouching;
+  const width = hasSwordExtension ? (crouching ? 79 : 75) : 48;
+  const height = hasSwordExtension ? 32 : (crouching ? 15 : 13);
+  const x = dir > 0 ? p.x + 16 : p.x - 16 - width;
+  const y = p.y - (crouching ? 38 : 50);
+  spawnSlashArc(state, x + width / 2, y + height / 2, dir, '#60A5FA');
   soundManager.playSound('ryuSlash');
 }
 
