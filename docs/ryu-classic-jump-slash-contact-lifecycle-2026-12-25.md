@@ -54,6 +54,11 @@ Regression coverage checks both Haggle Man skins across standing, falling, and c
 
 The original Ryu attack timeline advances six labels at 45ms each: `Start`, `-2`, `-3`, `-4`, `-5`, `End` for standing, falling, and crouching. The port now preserves all six visual poses for 270ms. The source `SKIN_ORDER` and constants show that the curated menu's Shadow of the Ninja entry maps to source skin 10 (Hayate), Haggle Man maps to source skin 3, and Master System maps to source skin 8. Contact timing now checks the resolved source skin, not the curated menu index. The renderer also recognizes the canonical `UPG_swordExtension` pickup ID; this is required to enable `swordWaveStg` on frames 1–3 and the extended `swordStg` blade on frames 4–5. Layer transforms continue to be applied from extracted frame data and mirrored with the parent Ryu facing transform.
 
+## Sword layer transform evidence boundary (2026-12-26)
+
+The renderer applies each extracted bitmap layer's own x, y, scaleX, scaleY, and rotation, then mirrors the complete Ryu clip through its facing transform. This is the correct transform path for both swordStg and swordWaveStg; no sword-specific positional or angular override is warranted by the ActionScript examined so far.
+
+The current gpt/web-port Git tree does not contain public/assets/extracted/sprites-manifest.json or the Ryu BMD sprite sheets (the tracked extracted public assets are audio only). Consequently the original sword layer UVs and per-frame numeric transforms cannot be inspected or pixel-compared from this branch. Exact blade pivot, tip position, and angle comparisons remain unverified until those original extracted graphics are available; no coordinates have been guessed or fabricated.
 ## Star-power contact parity (2026-12-25)
 
 `Ryu.hitEnemy()` calls `landAttack()` for Jump Slash only while `!starPwr`. When Star power is active it delegates to the base no-op enemy handler, so enemy damage is suppressed. `Ryu.hitGround()` has a separate condition and still calls `landAttack()` for an `IAttackable` Ground during Jump Slash, regardless of Star power. The port now clears the enemy-contact ledger while `starTimer > 0` and resumes damage immediately when it expires, without changing the attackable tile path. Regression coverage verifies both the skipped enemy hit and uninterrupted block contact.
