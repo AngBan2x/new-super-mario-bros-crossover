@@ -342,50 +342,7 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     expect(state.projectiles).toContain(projectile);
   });
 
-  it('lets Fire Dragon Ball re-hit an enemy only after contact is interrupted', () => {
-    const state = makeState('ryu');
-    const player = state.player;
-    const enemy = makeEnemy('goomba', player.x + 100, player.y - player.height / 2, undefined, 'ryu');
-    enemy.hp = 1000;
-    enemy.maxHp = 1000;
-    state.enemies.push(enemy);
-    const projectile: (typeof state.projectiles)[number] = {
-      id: 'ryu-fire-dragon-contact-cycle',
-      owner: 'player',
-      kind: 'fire_dragon_ball',
-      attackId: 'ryu_fire_dragon_ball',
-      x: enemy.x,
-      y: enemy.y - enemy.height / 2,
-      vx: 0,
-      vy: 0,
-      width: 24,
-      height: 24,
-      damage: 4,
-      facing: 1,
-      age: 0,
-      maxAge: 2,
-      bounces: 0,
-      gravityScale: 0,
-      properties: [],
-      pierceStrength: 6,
-    };
-    state.projectiles.push(projectile);
 
-    updateProjectiles(state, 1 / 60);
-    const firstHitHp = enemy.hp;
-    expect(projectile.hitIds).toContain(enemy.id);
-
-    updateProjectiles(state, 1 / 60);
-    expect(enemy.hp).toBe(firstHitHp);
-
-    state.enemies.splice(state.enemies.indexOf(enemy), 1);
-    updateProjectiles(state, 1 / 60);
-    expect(projectile.hitIds).toEqual([]);
-
-    state.enemies.push(enemy);
-    updateProjectiles(state, 1 / 60);
-    expect(enemy.hp).toBeLessThan(firstHitHp);
-  });
 
   it('launches Ryu Shuriken on the second 45ms throw frame and charges Ninjitsu at launch', () => {
     const state = makeState('ryu', { powerupMode: 'classic', classicSpecialInput: true, ryuStartWeapon: 'shuriken' });

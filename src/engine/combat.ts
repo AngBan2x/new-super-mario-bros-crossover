@@ -2461,15 +2461,12 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       if (pr.pharaohDetached) continue;
       let consumed = false;
       const isRyuWindmill = pr.kind === 'windmill_shuriken';
-      const isRyuFireDragonBall = pr.kind === 'fire_dragon_ball';
       const previousWindmillHitIds = isRyuWindmill ? pr.hitIds ?? [] : [];
-      const previousFireDragonBallHitIds = isRyuFireDragonBall ? pr.hitIds ?? [] : [];
       const currentWindmillHitIds: string[] = [];
-      const currentFireDragonBallHitIds: string[] = [];
       const windmillHitRect = isRyuWindmill ? getRyuWindmillWorldHitRect(pr) : null;
       for (const en of state.enemies) {
         if (en.state === 'dead' || en.state === 'squished') continue;
-        if (!isRyuWindmill && !isRyuFireDragonBall && pr.hitIds?.includes(en.id)) continue;
+        if (!isRyuWindmill && pr.hitIds?.includes(en.id)) continue;
 
         const enemySpriteHitRects = isRyuWindmill ? getEnemySpriteHitRects(en) : null;
         const hasSourceWindmillHitboxes = Boolean(
@@ -2503,9 +2500,7 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
             );
 
         if (isRyuWindmill && overlapsEnemy) currentWindmillHitIds.push(en.id);
-        if (isRyuFireDragonBall && overlapsEnemy) currentFireDragonBallHitIds.push(en.id);
         if (!overlapsEnemy) continue;
-        if (isRyuFireDragonBall && previousFireDragonBallHitIds.includes(en.id)) continue;
 
         if (isRyuWindmill) {
           if (!shouldRyuWindmillDamageEnemy(
@@ -2586,7 +2581,6 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
         }
       }
       if (isRyuWindmill) pr.hitIds = currentWindmillHitIds;
-      if (isRyuFireDragonBall) pr.hitIds = currentFireDragonBallHitIds;
       if (consumed) {
         state.projectiles.splice(i, 1);
         continue;
