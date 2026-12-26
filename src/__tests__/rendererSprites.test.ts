@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { drawSpriteLayer, resolveEffectiveFrameLabel, resolveVisibleLayersForClip, SpriteClipDef } from '../engine/assets';
-import { getAnimatedSceneryFrame, getFlagpoleFlagFrame, getLoopingFrameFromLabels, getMegaManChargeKickGraphicFrame, getMegaManChargeKickGraphicPosition, getSamusScrewAttackPaletteColumn, getSophiaUpgradeIconFrames } from '../engine/renderer';
+import { getAnimatedSceneryFrame, getFlagpoleFlagFrame, getLoopingFrameFromLabels, getMegaManChargeKickGraphicFrame, getMegaManChargeKickGraphicPosition, getRyuSwordAttackFrame, getSamusScrewAttackPaletteColumn, getSophiaUpgradeIconFrames } from '../engine/renderer';
 
 
 describe('Mega Man Charge Kick attachment geometry', () => {
@@ -18,6 +18,21 @@ describe('Mega Man Charge Kick attachment geometry', () => {
     expect(getMegaManChargeKickGraphicFrame(0.08)).toBe(11);
     expect(getMegaManChargeKickGraphicFrame(0.16)).toBe(12);
     expect(getMegaManChargeKickGraphicFrame(0.24)).toBe(10);
+  });
+});
+
+describe('Ryu sword attack timeline', () => {
+  it('renders all six source frames for standing, falling, and crouching poses', () => {
+    const times = [0, 0.045, 0.09, 0.135, 0.18, 0.225];
+    expect(times.map(time => getRyuSwordAttackFrame(time, 'stand'))).toEqual([
+      'attackStart', 'attack-2', 'attack-3', 'attack-4', 'attack-5', 'attackEnd',
+    ]);
+    expect(times.map(time => getRyuSwordAttackFrame(time, 'fall'))).toEqual([
+      'fallAttackStart', 'fallAttack-2', 'fallAttack-3', 'fallAttack-4', 'fallAttack-5', 'fallAttackEnd',
+    ]);
+    expect(times.map(time => getRyuSwordAttackFrame(time, 'crouch'))).toEqual([
+      'crouchAttackStart', 'crouchAttack-2', 'crouchAttack-3', 'crouchAttack-4', 'crouchAttack-5', 'crouchAttackEnd',
+    ]);
   });
 });
 

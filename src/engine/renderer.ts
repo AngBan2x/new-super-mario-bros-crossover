@@ -35,6 +35,17 @@ export function getMegaManChargeKickGraphicFrame(elapsed: number): number {
   return 10 + (Math.floor(Math.max(0, elapsed) / 0.08) % 3);
 }
 
+/** Ryu's attack clip has six 45ms frames; Sword Extension adds the blade on frames 4–5. */
+export function getRyuSwordAttackFrame(
+  elapsed: number,
+  pose: 'stand' | 'fall' | 'crouch',
+): string {
+  const suffix = ['Start', '-2', '-3', '-4', '-5', 'End'][
+    Math.min(5, Math.floor(Math.max(0, elapsed) / 0.045))
+  ];
+  return `${pose === 'fall' ? 'fallAttack' : pose === 'crouch' ? 'crouchAttack' : 'attack'}${suffix}`;
+}
+
 /** Link.changeTunicColor() uses source palette columns 1/2/3 for green/blue/red tunics. */
 export function getLinkTunicPaletteColumn(upgrades: readonly string[]): number {
   if (upgrades.includes('UPG_redRing') || upgrades.includes('redRing')) return 3;
@@ -1218,16 +1229,8 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
       label = frames[p.ryuThrowPose][frameIndex];
     } else if (p.wallClinging) label = 'climbStop';
     else if (p.attackTimer > 0) {
-      const step = p.ryuSlashElapsed !== undefined
-        ? p.ryuSlashElapsed < 0.045 ? 'Start' : p.ryuSlashElapsed < 0.09 ? '-2' : '-3'
-        : p.attackTimer > 0.14 ? 'Start' : p.attackTimer > 0.06 ? '-2' : '-3';
-      if (!p.onGround) {
-        label = `fallAttack${step}`;
-      } else if (p.crouching) {
-        label = `crouchAttack${step}`;
-      } else {
-        label = `attack${step}`;
-      }
+      const elapsed = p.ryuSlashElapsed ?? (0.27 - p.attackTimer);
+      label = getRyuSwordAttackFrame(elapsed, !p.onGround ? 'fall' : p.crouching ? 'crouch' : 'stand');
     } else if (p.ryuSpringFlipActive && !p.onGround && !p.onPlatform) {
       // Ryu.checkFrame() loops flipStart..flipEnd for the whole ST_JUMP state;
       // FLIP_TMR's 400ms completion does not stop mainAnimTmr.

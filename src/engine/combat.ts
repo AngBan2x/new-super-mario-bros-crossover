@@ -875,7 +875,7 @@ function performRyuSlash(state: GameState, isJumpSlash: boolean): void {
     soundManager.playSound('ryuSlash');
     return;
   }
-  p.attackTimer = 0.2;
+  p.attackTimer = 0.27; // six source frames at the 45ms Ryu attack cadence.
   p.attackCooldown = 0.22;
   p.ryuSlashElapsed = 0;
   p.ryuSlashHitIds = [];
@@ -896,10 +896,16 @@ function updateRyuSlash(state: GameState, dt: number): void {
   const elapsed = p.ryuSlashElapsed + dt;
   p.ryuSlashElapsed = elapsed;
   const frame = Math.floor(elapsed / 0.045);
+  // Keep the full six-frame pose timeline; contact is only active on source attack frames.
+  if (frame > 5 || p.attackTimer <= 0) {
+    p.ryuSlashElapsed = undefined;
+    p.ryuSlashHitIds = [];
+    p.ryuSlashHitTileIds = [];
+    return;
+  }
   // Ryu.as uses attack-2/3 for skins 0–2, but Start/-2 for Haggle Man skins 3–4.
   const firstContactFrame = p.skinNum === 3 || p.skinNum === 4 ? 0 : 1;
   if (frame > firstContactFrame + 1) {
-    p.ryuSlashElapsed = undefined;
     p.ryuSlashHitIds = [];
     p.ryuSlashHitTileIds = [];
     return;

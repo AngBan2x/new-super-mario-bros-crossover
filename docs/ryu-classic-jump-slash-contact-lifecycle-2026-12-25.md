@@ -50,6 +50,10 @@ The dedicated Jump Slash remains a separate airborne attack lifecycle and is not
 
 Regression coverage checks both Haggle Man skins across standing, falling, and crouching poses, while the existing standard-skin test continues to assert delayed contact.
 
+## Full six-frame sword animation (2026-12-26)
+
+The original Ryu attack timeline advances six labels at 45ms each: `Start`, `-2`, `-3`, `-4`, `-5`, `End` for standing, falling, and crouching. The port now preserves all six visual poses for 270ms. Sword Extension's additional blade layers on frames 4–5 therefore remain visible, while damage stays restricted to the skin-specific source contact frames documented above.
+
 ## Star-power contact parity (2026-12-25)
 
 `Ryu.hitEnemy()` calls `landAttack()` for Jump Slash only while `!starPwr`. When Star power is active it delegates to the base no-op enemy handler, so enemy damage is suppressed. `Ryu.hitGround()` has a separate condition and still calls `landAttack()` for an `IAttackable` Ground during Jump Slash, regardless of Star power. The port now clears the enemy-contact ledger while `starTimer > 0` and resumes damage immediately when it expires, without changing the attackable tile path. Regression coverage verifies both the skipped enemy hit and uninterrupted block contact.
