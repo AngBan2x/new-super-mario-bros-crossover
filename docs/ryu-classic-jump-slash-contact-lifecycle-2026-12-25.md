@@ -29,4 +29,4 @@ The current web runtime does not expose the original MovieClip frame labels as a
 
 ## Verification
 
-Regression coverage asserts ammo debit, persistent airborne state, no immediate sword pulse, and cleanup on landing. CI must pass Vitest, TypeScript, production build and Playwright before this change is considered verified.
+Regression coverage asserts ammo debit, persistent airborne state, no immediate sword pulse, enemy/tile contact de-duplication, rejection of non-attackable terrain, ledger reset on activation, and cleanup on landing. CI must pass Vitest, TypeScript, production build and Playwright before this change is considered verified.

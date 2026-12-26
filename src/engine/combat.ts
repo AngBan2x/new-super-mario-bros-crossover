@@ -864,6 +864,7 @@ function performRyuSlash(state: GameState, isJumpSlash: boolean): void {
   if (isJumpSlash) {
     p.ryuJumpSlashActive = true;
     p.ryuJumpSlashHitIds = [];
+    p.ryuJumpSlashHitTileIds = [];
     p.attackTimer = 0;
     p.attackCooldown = 0.22;
     soundManager.playSound('ryuSlash');

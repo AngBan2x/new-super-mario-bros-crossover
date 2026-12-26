@@ -160,11 +160,13 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     state.player.powerTier = 2;
     state.player.onGround = false;
     state.player.ryuNinjitsuAmmo = 25;
+    state.player.ryuJumpSlashHitTileIds = ['stale:tile'];
 
     handlePlayerCombat(state, { ...EMPTY_INPUT, select: true }, EMPTY_INPUT, 1 / 60);
 
     expect(state.player.ryuJumpSlashActive).toBe(true);
     expect(state.player.ryuJumpSlashHitIds).toEqual([]);
+    expect(state.player.ryuJumpSlashHitTileIds).toEqual([]);
     expect(state.player.attackTimer).toBe(0);
     expect(state.player.ryuNinjitsuAmmo).toBe(20);
 
