@@ -931,8 +931,13 @@ export function handlePlayerCombat(
       // Ryu.hitGround() attacks IAttackable ground on contact; mirror Brick/ItemBlock tiles.
       const previousTileIds = new Set(p.ryuJumpSlashHitTileIds ?? []);
       const currentTileIds: string[] = [];
+      // HitTester.groundHitTest() treats touching hRect edges as contact.
+      const contactLeft = bounds.left - 0.01;
+      const contactTop = bounds.top - 0.01;
+      const contactWidth = bounds.right - bounds.left + 0.02;
+      const contactHeight = bounds.bottom - bounds.top + 0.02;
       for (const { col, row } of findOverlappingBlockTiles(
-        state, bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top,
+        state, contactLeft, contactTop, contactWidth, contactHeight,
       )) {
         const tileId = `${col}:${row}`;
         currentTileIds.push(tileId);

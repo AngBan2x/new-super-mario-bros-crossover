@@ -3,6 +3,7 @@ import { DEFAULT_SETTINGS } from '../data/catalog';
 import { applyPickupToHero, handlePlayerCombat, updateProjectiles } from '../engine/combat';
 import { EMPTY_INPUT } from '../engine/input';
 import { buildGameStateFromParsedLevel } from '../engine/levels';
+import { getHeroCollisionBounds } from '../engine/physics';
 import { parseLevelDataXml, serializeAreaToXml } from '../engine/levelData';
 import { GameSettingsState, CharacterId } from '../types';
 
@@ -184,8 +185,10 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     const player = state.player;
     player.onGround = false;
     player.ryuJumpSlashActive = true;
+    const bounds = getHeroCollisionBounds(player);
     const col = Math.floor(player.x / 32);
-    const row = Math.floor((player.y - player.height / 2) / 32);
+    player.y = Math.ceil(bounds.bottom / 32) * 32;
+    const row = player.y / 32;
     const block: (typeof state.tiles)[number][number] = {
       kind: 'qblock', token: 'questionBlock', mods: {}, item: 'MultiCoin', coinsLeft: 2,
     };
