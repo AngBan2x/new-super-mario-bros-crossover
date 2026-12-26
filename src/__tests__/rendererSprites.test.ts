@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { drawSpriteLayer, resolveEffectiveFrameLabel, resolveVisibleLayersForClip, SpriteClipDef } from '../engine/assets';
-import { getAnimatedSceneryFrame, getFlagpoleFlagFrame, getMegaManChargeKickGraphicFrame, getMegaManChargeKickGraphicPosition, getSamusScrewAttackPaletteColumn, getSophiaUpgradeIconFrames } from '../engine/renderer';
+import { getAnimatedSceneryFrame, getFlagpoleFlagFrame, getLoopingFrameFromLabels, getMegaManChargeKickGraphicFrame, getMegaManChargeKickGraphicPosition, getSamusScrewAttackPaletteColumn, getSophiaUpgradeIconFrames } from '../engine/renderer';
 
 
 describe('Mega Man Charge Kick attachment geometry', () => {
@@ -221,4 +221,29 @@ describe('Flash bitmap layer transforms', () => {
     expect(calls).toContainEqual(['drawImage', -41, -41, 82, 82]);
   });
 
+});
+
+ 
+describe('Ryu Classic projectile animation loops', () => {
+  const labels = {
+    shurikenStart: 9, shurikenEnd: 11,
+    windmillShurikenStart: 12, windmillShurikenEnd: 14,
+    fireWheelStart: 15, fireWheelEnd: 17,
+  };
+
+  it.each([
+    ['shurikenStart', 'shurikenEnd', 8],
+    ['windmillShurikenStart', 'windmillShurikenEnd', 11],
+    ['fireWheelStart', 'fireWheelEnd', 14],
+  ])('loops %s through %s at the source 30fps cadence', (start, end, firstFrame) => {
+    expect(getLoopingFrameFromLabels(labels, start, end, 0, 1000 / 30)).toBe(firstFrame);
+    expect(getLoopingFrameFromLabels(labels, start, end, 1 / 30, 1000 / 30)).toBe(firstFrame + 1);
+    expect(getLoopingFrameFromLabels(labels, start, end, 2 / 30, 1000 / 30)).toBe(firstFrame + 2);
+    expect(getLoopingFrameFromLabels(labels, start, end, 3 / 30, 1000 / 30)).toBe(firstFrame);
+  });
+
+  it('falls back to the source start label when extracted labels are unavailable', () => {
+    expect(getLoopingFrameFromLabels(undefined, 'fireWheelStart', 'fireWheelEnd', 1, 1000 / 30))
+      .toBe('fireWheelStart');
+  });
 });

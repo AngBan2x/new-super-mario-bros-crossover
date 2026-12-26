@@ -966,6 +966,19 @@ function drawFrozenOverlay(ctx: CanvasRenderingContext2D, en: EnemyEntity): void
   ctx.strokeRect(en.x - en.width / 2 - 2, en.y - en.height - 2, en.width + 4, en.height + 4);
 }
 
+export function getLoopingFrameFromLabels(
+  labels: Record<string, number> | undefined,
+  startLabel: string,
+  endLabel: string,
+  elapsed: number,
+  frameDurationMs: number,
+): string | number {
+  const start = labels?.[startLabel];
+  const end = labels?.[endLabel];
+  if (start === undefined || end === undefined || end < start) return startLabel;
+  return start - 1 + Math.floor(elapsed * 1000 / frameDurationMs) % (end - start + 1);
+}
+
 function getLoopingClipFrame(
   clipName: string,
   startLabel: string,
@@ -973,11 +986,13 @@ function getLoopingClipFrame(
   elapsed: number,
   frameDurationMs: number,
 ): string | number {
-  const labels = assets.getClip(clipName)?.labels;
-  const start = labels?.[startLabel];
-  const end = labels?.[endLabel];
-  if (start === undefined || end === undefined || end < start) return startLabel;
-  return start - 1 + Math.floor(elapsed * 1000 / frameDurationMs) % (end - start + 1);
+  return getLoopingFrameFromLabels(
+    assets.getClip(clipName)?.labels,
+    startLabel,
+    endLabel,
+    elapsed,
+    frameDurationMs,
+  );
 }
 
 function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: number, env: DrawEnv, classicMode: boolean): void {
@@ -1367,10 +1382,13 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
     label = 'bomb';
   } else if (pr.kind === 'shuriken' || pr.kind === 'windmill_shuriken') {
     clip = 'RyuProjectile';
-    label = pr.kind === 'windmill_shuriken' ? 'windmillShurikenStart' : 'shurikenStart';
+    // RyuProjectile.mainAnimTmr uses ANIM_FAST_TMR (30fps) and loops each source label range.
+    label = pr.kind === 'windmill_shuriken'
+      ? getLoopingClipFrame('RyuProjectile', 'windmillShurikenStart', 'windmillShurikenEnd', pr.age, 1000 / 30)
+      : getLoopingClipFrame('RyuProjectile', 'shurikenStart', 'shurikenEnd', pr.age, 1000 / 30);
   } else if (pr.kind === 'fire_wheel') {
     clip = 'RyuProjectile';
-    label = 'fireWheelStart';
+    label = getLoopingClipFrame('RyuProjectile', 'fireWheelStart', 'fireWheelEnd', pr.age, 1000 / 30);
   } else if (pr.kind === 'fire_dragon_ball') {
     clip = 'RyuProjectile';
     // RyuProjectile.checkFrame() loops the inclusive source labels at 30fps.
