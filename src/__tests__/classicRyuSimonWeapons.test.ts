@@ -226,6 +226,7 @@ describe('Classic Ryu and Simon weapon preferences', () => {
       ryuStartWeapon: 'fire_dragon_ball',
     });
     const player = state.player;
+    player.onGround = true;
     player.ryuNinjitsuAmmo = 25;
 
     handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true, up: true }, EMPTY_INPUT, 0);
