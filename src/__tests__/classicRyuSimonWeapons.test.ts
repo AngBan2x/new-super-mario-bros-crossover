@@ -186,6 +186,8 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     player.onGround = false;
     player.ryuJumpSlashActive = true;
     const enemy = makeEnemy('goomba', player.x, player.y - player.height / 2, undefined, 'ryu');
+    enemy.hp = 1000;
+    enemy.maxHp = 1000;
     state.enemies.push(enemy);
 
     handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 1 / 60);
@@ -275,10 +277,76 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     expect(player.ryuNinjitsuAmmo).toBe(20);
   });
 
+  it('lets Fire Dragon Ball pass through a brick only when its hit breaks it', () => {
+    const state = makeState('ryu');
+    const projectile: (typeof state.projectiles)[number] = {
+      id: 'ryu-fire-dragon-brick-contact',
+      owner: 'player',
+      kind: 'fire_dragon_ball',
+      attackId: 'ryu_fire_dragon_ball',
+      x: 160,
+      y: 160,
+      vx: 0,
+      vy: 0,
+      width: 24,
+      height: 24,
+      damage: 4,
+      facing: 1,
+      age: 0,
+      maxAge: 2,
+      bounces: 0,
+      gravityScale: 0,
+      properties: [],
+      pierceStrength: 6,
+    };
+    const col = Math.floor(projectile.x / 32);
+    const row = Math.floor(projectile.y / 32);
+    const brick: (typeof state.tiles)[number][number] = { kind: 'brick', token: 'brickNormal', mods: {} };
+    state.tiles[row][col] = brick;
+    state.projectiles.push(projectile);
+
+    updateProjectiles(state, 1 / 60);
+    expect(brick.broken).toBe(true);
+    expect(state.projectiles).toContain(projectile);
+  });
+
+  it('does not collide Fire Dragon Ball with ordinary solid terrain', () => {
+    const state = makeState('ryu');
+    const projectile: (typeof state.projectiles)[number] = {
+      id: 'ryu-fire-dragon-solid-contact',
+      owner: 'player',
+      kind: 'fire_dragon_ball',
+      attackId: 'ryu_fire_dragon_ball',
+      x: 160,
+      y: 160,
+      vx: 0,
+      vy: 0,
+      width: 24,
+      height: 24,
+      damage: 4,
+      facing: 1,
+      age: 0,
+      maxAge: 2,
+      bounces: 0,
+      gravityScale: 0,
+      properties: [],
+      pierceStrength: 6,
+    };
+    const col = Math.floor(projectile.x / 32);
+    const row = Math.floor(projectile.y / 32);
+    state.tiles[row][col] = { kind: 'hard', token: 'groundBlock', mods: {} };
+    state.projectiles.push(projectile);
+
+    updateProjectiles(state, 1 / 60);
+    expect(state.projectiles).toContain(projectile);
+  });
+
   it('lets Fire Dragon Ball re-hit an enemy only after contact is interrupted', () => {
     const state = makeState('ryu');
     const player = state.player;
     const enemy = makeEnemy('goomba', player.x + 100, player.y - player.height / 2, undefined, 'ryu');
+    enemy.hp = 1000;
+    enemy.maxHp = 1000;
     state.enemies.push(enemy);
     const projectile: (typeof state.projectiles)[number] = {
       id: 'ryu-fire-dragon-contact-cycle',
