@@ -178,6 +178,7 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 1 / 60);
     expect(state.player.ryuJumpSlashActive).toBe(false);
     expect(state.player.ryuJumpSlashHitIds).toEqual([]);
+    expect(state.player.ryuJumpSlashElapsed).toBeUndefined();
   });
 
   it('allows Jump Slash to hit again after enemy contact is interrupted', () => {

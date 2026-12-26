@@ -26,8 +26,8 @@ The port now represents Jump Slash as an airborne action rather than a 200ms mel
 
 ## Known limits
 
-The current web runtime does not expose the original MovieClip frame labels as a frame-by-frame gameplay animation contract. Tile and enemy contact are still approximated by the player's collision bounds in the combat update; the original calls `hitGround()` from its collision tester and can contact non-tile `IAttackable` Ground objects that the tile-map port does not represent. Dedicated Jump Slash SFX parity remains open.
+The renderer now advances the original `jumpSlashStart`–`jumpSlashEnd` label range at the source 45ms cadence using the extracted clip label table. Tile and enemy contact are still approximated by the player's collision bounds in the combat update; the original collision tester can also contact non-tile `IAttackable` Ground objects that the tile-map port does not represent. Dedicated Jump Slash SFX parity remains open.
 
 ## Verification
 
-Regression coverage asserts ammo debit, persistent airborne state, no immediate sword pulse, enemy/tile contact de-duplication, rejection of non-attackable terrain, ledger reset on activation, and cleanup on landing. CI must pass Vitest, TypeScript, production build and Playwright before this change is considered verified.
+Regression coverage asserts ammo debit, persistent airborne state, source-cadence visual state, no immediate sword pulse, enemy/tile consecutive-contact de-duplication and re-entry, rejection of non-attackable terrain, ledger reset on activation, and cleanup on landing. CI must pass Vitest, TypeScript, production build and Playwright before this change is considered verified.
