@@ -18,6 +18,13 @@ export const HAZE_MASK = { x: 0, y: 40, w: 256, h: 200 } as const;
 /** LevelForeground sits above the level: over enemies, Mario and effects (depth 12), under the HUD (20+). */
 export const FG_DEPTH = 13;
 
+/** Scenery.WATER_LAYERED_SKIN_NUM: in these skins the layerable surfaces (day waves, lava) are `inFrontOfEverything` of the level. */
+export const wavesInFront = (skin: number, name: string): boolean => (skin === 1 || skin === 13) && (name === 'wavesDay' || name === 'wavesLava');
+/** Over Mario and effects, under the foreground layers (which belong to the stage, above the level). */
+export const WAVES_FRONT_DEPTH = 12.5;
+/** First row of the water haze bitmap: blended (screen) over the waves so that they match the veiled water below them. */
+export const HAZE_TOP_COLOR = 0x4878d0;
+
 /** Background.initiateGraphic: the bitmap is drawn at 2x and shifted up by this many pixels (Y_OFS). */
 export const BG_Y_OFS = -14;
 export const BG_SCALE = 2;

@@ -53,6 +53,7 @@ export class PlayScene extends Phaser.Scene {
   private bossCam = new BossCamera();
   private bgView?: BackgroundView;
   private fgView?: BackgroundView;
+  private haze = false;
   private bgSig = '';
   private showBounds = false;
   private showInput = true;
@@ -92,7 +93,7 @@ export class PlayScene extends Phaser.Scene {
     this.carry = data?.carry;
     this.completeHandled = false; this.thanksTxt = []; this.gameOverShown = false;
     // A restarted scene keeps this instance: drop display objects of the previous run (they are destroyed with it).
-    this.bgView = undefined; this.fgView = undefined; this.bgSig = ''; this.inputGfx = undefined; this.inputLabels = []; this.outline = undefined; this.bannerTxt = undefined; this.loadingSkin = false;
+    this.bgView = undefined; this.fgView = undefined; this.haze = false; this.bgSig = ''; this.inputGfx = undefined; this.inputLabels = []; this.outline = undefined; this.bannerTxt = undefined; this.loadingSkin = false;
   }
 
   preload(): void {
@@ -317,6 +318,8 @@ export class PlayScene extends Phaser.Scene {
       this.bgView = new BackgroundView(this, layers.filter((l) => l.kind === 'bg'), this.area.cols * TILE);
       this.fgView?.destroy();
       this.fgView = new BackgroundView(this, layers.filter((l) => l.kind === 'fg'), this.area.cols * TILE, FG_DEPTH);
+      this.haze = layers.some((l) => l.haze);
+      this.view.setHaze(this.haze);
     };
     if (!missing.length) { build(); return; }
     for (const l of new Set(missing.map((m) => m.file))) this.load.image(textureKey(l), `assets/images/${l}.png`);
@@ -336,6 +339,7 @@ export class PlayScene extends Phaser.Scene {
     const pal = this.paletteOf(this.skin);
     // ItemBlock=55, Coin=57, Brick=51 (MapInfo.as): ticks extra del primer frame segun la hoja de paletas del skin.
     this.view = new LevelView(this, this.atlas, this.area, this.world, { itemBlock: frameDelay(pal, 55), coin: frameDelay(pal, 57), brick: frameDelay(pal, 51) }, this.skin);
+    this.view.setHaze(this.haze);
     this.marioSprite.skin = this.skin;
     this.marioSprite.refresh();
   }

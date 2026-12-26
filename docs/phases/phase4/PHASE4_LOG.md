@@ -192,3 +192,8 @@ Fuentes: `Barrel.as`, `Crab.as`, `Fly.as`, `FireEnemy.as`, `Icicle.as`, `SpikeTo
 
 ## L33. Mario herido no parpadea (2026-12-25)
 - El puerto lo hacia parpadear cada 80 ms. En el AS3, Mario solo queda translucido (`TD_ALPHA` = .65) desde el golpe hasta que termina la invulnerabilidad; `flickerStart` solo lo llaman Samus y Mega Man (tenerlo presente al portarlos). Ahora tampoco parpadea y la transparencia incluye la animacion de encogerse. Prueba `tests/damage_alpha.ts`.
+
+## L34. Corte entre las olas y el agua velada (2026-12-25)
+- **Sintoma (SMB2 SNES, tambien SMB SNES):** el velo no tenia la superficie: corte duro entre las olas y el agua de abajo.
+- **Original:** `Scenery.WATER_LAYERED_SKIN_NUM = [1, 13]` pone las olas de dia y la lava `inFrontOfEverything` del nivel. Por el codigo, el velo (`WaterHaze.MASK_RECT`, desde y=80) tampoco las tiene alli (no comprobado ejecutandolo).
+- **Solucion:** las olas van delante de los personajes (como el original) y, por peticion del usuario, se les aplica encima el color superior del velo en modo screen (`graphics/levelView.ts`, `HAZE_TOP_COLOR`). Es un ajuste deliberado. Verificado con captura.

@@ -1,4 +1,5 @@
 import { castleHidden } from './castles.ts';
+import { wavesInFront, WAVES_FRONT_DEPTH, HAZE_TOP_COLOR } from './backgrounds.ts';
 import { BRIDGE_BREAK_FRAME, BRIDGE_BREAK_FRAMES } from '../core/game.ts';
 import Phaser from 'phaser';
 import type { Area, Cell } from '../core/levelParser.ts';
@@ -40,7 +41,7 @@ export class LevelView {
   private chainViews: { e?: LevelEntity; img: Phaser.GameObjects.Image }[] = [];
   private breakViews = new Map<object, Phaser.GameObjects.Image[]>();
   private coinViews: { e: LevelEntity; imgs: Phaser.GameObjects.Image[]; done: boolean }[] = [];
-  private objs: Phaser.GameObjects.Image[] = [];
+  private objs: (Phaser.GameObjects.Image | Phaser.GameObjects.Layer)[] = [];
   /** etiquetas pedidas que no existen en el atlas (para pruebas y depuracion) */
   readonly missing = new Set<string>();
 
@@ -90,6 +91,26 @@ export class LevelView {
     return a;
   }
 
+  private wave(s: Sprite, label: string, x: number, y: number, name: string): void {
+    const front = wavesInFront(this.skin, name);
+    const draw = (depth: number): Phaser.GameObjects.Image[] => {
+      const img = this.put(s, x, y, depth);
+      const a = this.animate(img, 'SceneryMc', label, DEL.SLOWEST, 0, x, y, 0, label + 'End');
+      return (a ? a.imgs : [img]).filter((i): i is Phaser.GameObjects.Image => !!i);
+    };
+    draw(front ? WAVES_FRONT_DEPTH : DEPTH.scenery);
+    if (!front || name !== 'wavesDay') return;
+    // A copy of the wave in the haze colour, screen-blended over it (the haze bitmap itself starts below the waves).
+    if (!this.veil) { this.veil = this.scene.add.layer().setDepth(WAVES_FRONT_DEPTH + 0.1).setVisible(this.hazeOn); this.objs.push(this.veil); }
+    for (const i of draw(WAVES_FRONT_DEPTH + 0.1)) this.veil.add(i.setTint(HAZE_TOP_COLOR).setTintMode(Phaser.TintModes.FILL).setBlendMode(Phaser.BlendModes.SCREEN));
+  }
+
+  /** Whether the area has a water haze layer (the waves are veiled only then). */
+  setHaze(on: boolean): void {
+    this.hazeOn = on;
+    this.veil?.setVisible(on);
+  }
+
   private put(s: Sprite, x: number, y: number, depth: number, castle = false): Phaser.GameObjects.Image {
     if (castle) this.castles.push({ x0: x + s.offX, x1: x + s.offX + s.w, top: y + s.offY });
     const img = this.scene.add.image(x + s.offX, y + s.offY, s.tex, s.frame).setOrigin(0).setDepth(depth);
@@ -97,7 +118,10 @@ export class LevelView {
     return img;
   }
 
-  destroy(): void { for (const o of this.objs) o.destroy(); this.objs = []; this.anim = []; this.blockViews = []; this.coinViews = []; this.flagViews = null; this.axeViews = []; this.bridgeViews = []; this.chainViews = []; this.breakViews.clear(); this.castleImgs = []; this.castleFirst = 0; this.castles = []; }
+  private veil: Phaser.GameObjects.Layer | null = null;
+  private hazeOn = false;
+
+  destroy(): void { for (const o of this.objs) o.destroy(); this.veil = null; this.objs = []; this.anim = []; this.blockViews = []; this.coinViews = []; this.flagViews = null; this.axeViews = []; this.bridgeViews = []; this.chainViews = []; this.breakViews.clear(); this.castleImgs = []; this.castleFirst = 0; this.castles = []; }
 
   private sameGround(cell: Cell | undefined, base: string): boolean {
     if (!cell) return false;
@@ -302,7 +326,7 @@ export class LevelView {
         // Scenery.as: water surface; 'wavesDay' alternates the Even / Odd art tile by tile. Animated at ANIM_SLOWEST_TMR.
         const bl = n === 'wavesDay' ? (c % 2 === 0 ? 'wavesDayEven' : 'wavesDayOdd') : n;
         s = this.sprite('SceneryMc', bl);
-        if (s) { const img = this.put(s, x, y, DEPTH.scenery); this.animate(img, 'SceneryMc', bl, DEL.SLOWEST, 0, x, y, 0, bl + 'End'); }
+        if (s) this.wave(s, bl, x, y, n);
       } else if (n === 'bowserBridge') {
         // BowserBridge extends Ground: drawn like ground (it is solid).
         s = this.atlas.spriteByLabel('GroundThemeMc', 'bowserBridge');

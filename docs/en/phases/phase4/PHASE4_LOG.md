@@ -192,3 +192,8 @@ Sources: `Barrel.as`, `Crab.as`, `Fly.as`, `FireEnemy.as`, `Icicle.as`, `SpikeTo
 
 ## L33. Hurt Mario does not flicker (2026-12-25)
 - The port made him flicker every 80 ms. In the AS3, Mario is only translucent (`TD_ALPHA` = .65) from the hit until invulnerability ends; only Samus and Mega Man call `flickerStart` (keep in mind when porting them). He no longer flickers and the transparency includes the shrink animation. Test `tests/damage_alpha.ts`.
+
+## L34. Hard edge between the waves and the veiled water (2026-12-25)
+- **Symptom (SMB2 SNES, also SMB SNES):** the haze did not tint the surface: a hard edge between the waves and the water below.
+- **Original:** `Scenery.WATER_LAYERED_SKIN_NUM = [1, 13]` puts day waves and lava `inFrontOfEverything` in the level. By the code, the haze (`WaterHaze.MASK_RECT`, from y=80) does not tint them there either (not checked by running it).
+- **Fix:** the waves are drawn in front of the characters (as in the original) and, as the user asked, the haze's top colour is screen-blended over them (`graphics/levelView.ts`, `HAZE_TOP_COLOR`). A deliberate change. Verified with a screenshot.
