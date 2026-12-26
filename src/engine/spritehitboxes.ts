@@ -147,6 +147,27 @@ export function getLinkAttackWorldRect(
 }
 
 
+/** Fire Dragon Ball uses the animated SWF frame's hRect and bottom-center render origin. */
+export function getRyuFireDragonBallWorldHitRectFromFrame(
+  projectile: ProjectileEntity,
+  frame: SpriteFrame,
+): WorldHitRect | null {
+  return frame.hRect
+    ? transformSpriteHitRect(frame.hRect, projectile.x, projectile.y + projectile.height / 2, projectile.facing)
+    : null;
+}
+
+/** Resolve the same inclusive 30fps frame loop used by drawProjectile(). */
+export function getRyuFireDragonBallWorldHitRect(projectile: ProjectileEntity): WorldHitRect | null {
+  const labels = assets.getClip('RyuProjectile')?.labels;
+  const start = labels?.fireDragonBallStart;
+  const end = labels?.fireDragonBallEnd;
+  if (start === undefined || end === undefined || end < start) return null;
+  const frameIndex = start - 1 + Math.floor(projectile.age * 30) % (end - start + 1);
+  const frame = assets.getFrame('RyuProjectile', frameIndex);
+  return frame ? getRyuFireDragonBallWorldHitRectFromFrame(projectile, frame) : null;
+}
+
 /** RyuProjectile's windmill-shuriken hRect from its source SWF frame. */
 export function getRyuWindmillWorldHitRectFromFrame(
   projectile: ProjectileEntity,

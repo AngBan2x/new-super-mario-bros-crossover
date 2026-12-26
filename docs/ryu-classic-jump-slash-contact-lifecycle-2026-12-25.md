@@ -31,3 +31,8 @@ The renderer now advances the original `jumpSlashStart`–`jumpSlashEnd` label r
 ## Verification
 
 Regression coverage asserts ammo debit, persistent airborne state, source-cadence visual state, no immediate sword pulse, enemy/tile consecutive-contact de-duplication and re-entry, rejection of non-attackable terrain, ledger reset on activation, and cleanup on landing. CI must pass Vitest, TypeScript, production build and Playwright before this change is considered verified.
+
+
+## Ground-object coverage audit (2026-12-25)
+
+The original `Ryu.hitGround(Ground, ...)` invokes `landAttack()` only when the contacted Ground also implements `IAttackable`. A repository-wide inspection of the original `src/com/smbc/ground/*.as` classes found `Brick` as the only Ground class declaring `implements IAttackable`; `ItemBlock` inherits from the Brick hierarchy. The base `Ground` class is not attackable. The web port's `brick` and `qblock` tile handling therefore covers the source Ground implementations currently present; adding generic solid-tile or scenery attacks would be incorrect. No separate non-tile IAttackable Ground implementation was found in this source set.

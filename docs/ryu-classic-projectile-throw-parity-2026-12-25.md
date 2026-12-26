@@ -56,3 +56,14 @@ A follow-up review found that the web port's generic `pierce_always` tile shortc
 The port now checks overlapping brick/item-block tiles without treating ordinary solid terrain as a collision. It tracks the tile IDs overlapped in the previous update, mirroring source `C_HIT_DCT/L_HIT_DCT`, so continuous overlap damages a tile once rather than once per frame. Regression coverage asserts the source 300-point damage, continued projectile lifetime, and no repeated damage while overlap persists.
 
 Source damage constants: `DamageValue.RYU_WINDMILL_SHURIKEN = 300`; source projectile damage is passed to the block using the same 100-point damage scale as other projectiles.
+
+
+## Fire Dragon Ball source-frame collision
+
+The projectile collision now resolves the current frame from the same inclusive `fireDragonBallStart`–`fireDragonBallEnd` labels and 30fps cadence used by the renderer. When the extracted `RyuProjectile` frame exposes an `hRect`, collision uses that rectangle transformed from the exact draw registration point (`x`, `y + height / 2`) and facing. This is applied to both Brick/ItemBlock overlap and enemy overlap. If the runtime sprite manifest does not provide that frame rectangle, the existing 24×24 AABB remains the explicit fallback; the repository does not contain the extracted sprite manifest itself, so its presence must be verified in the user's asset bundle.
+
+The read-only source's `RyuProjectile.fireDragonBall()` confirms the downward 600×0.75 trajectory, `PR_PASSTHROUGH_DEFEAT`, armor-pierce strength 6 and the dedicated `SFX_RYU_FIRE_DRAGON_BALL` cue. The cue's source symbol is `RyuFireDrgonBallSnd` (original spelling), but neither that buffer nor a matching audio file exists in the checked-in `sfx-manifest.json` / `public/assets/extracted/sfx` inventory. No substitute sound is mapped.
+
+## Remaining source-asset requirement
+
+The source declares both `SFX_RYU_FIRE_DRAGON_BALL` and `SFX_RYU_JUMP_SLASH`; the current checked-in extracted audio inventory contains neither. Both original sound effects remain blocked on the corresponding extracted source buffers becoming available. The generic synthesized `ryuSlash` fallback is not represented as original audio parity.

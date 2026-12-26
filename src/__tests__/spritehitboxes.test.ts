@@ -3,6 +3,7 @@ import {
   getEnemyHitboxFrame,
   getEnemyWorldHitRects,
   getLinkAttackWorldRectFromFrame,
+  getRyuFireDragonBallWorldHitRectFromFrame,
   getRyuWindmillWorldHitRectFromFrame,
   shouldRyuWindmillDamageEnemy,
   transformSpriteHitRect,
@@ -82,6 +83,18 @@ describe('source-extracted sprite hitbox transforms', () => {
     expect(getLinkAttackWorldRectFromFrame(player, {
       frame: 25, label: 'dwnThrustStart', aRect: [-7, -54, 8, 20],
     })).toEqual({ left: 93, top: 146, right: 101, bottom: 166 });
+  });
+
+  it('uses the current Fire Dragon Ball SWF hRect at the renderer registration point', () => {
+    const projectile = {
+      x: 200, y: 150, height: 24, facing: -1,
+    } as import('../types').ProjectileEntity;
+    expect(getRyuFireDragonBallWorldHitRectFromFrame(projectile, {
+      frame: 9, label: 'fireDragonBallStart', hRect: [-6, -8, 12, 16],
+    })).toEqual({ left: 194, top: 154, right: 206, bottom: 170 });
+    expect(getRyuFireDragonBallWorldHitRectFromFrame(projectile, {
+      frame: 9, label: 'fireDragonBallStart',
+    })).toBeNull();
   });
 
   it('uses the extracted 21px windmill-shuriken hit rectangle', () => {

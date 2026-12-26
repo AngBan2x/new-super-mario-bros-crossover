@@ -18,6 +18,7 @@ import { damageEnemy } from './enemies';
 import {
   getEnemySpriteHitRects,
   getLinkAttackWorldRect,
+  getRyuFireDragonBallWorldHitRect,
   getRyuWindmillWorldHitRect,
   shouldRyuWindmillDamageEnemy,
   worldHitRectsOverlap,
@@ -1983,6 +1984,9 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
     const projectileScale = pr.kind === 'bill_red' ? (pr.spreadScale ?? 1) : 1;
     const hitboxWidth = pr.width * projectileScale;
     const hitboxHeight = pr.height * projectileScale;
+    const fireDragonBallHitRect = pr.kind === 'fire_dragon_ball'
+      ? getRyuFireDragonBallWorldHitRect(pr)
+      : null;
     // Sophia's normal missile has no source-side age timer; it is destroyed by
     // brick collision or when it leaves the screen. Only homing missiles use
     // their dedicated two-second inactive expiry timer.
@@ -2334,9 +2338,15 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
     } else if (pr.kind === 'fire_dragon_ball') {
       // RyuProjectile registers Brick hits, but its hitGround() override does not
       // forward ordinary solid terrain to Projectile.hitGround().
-      const blockHits = findOverlappingBlockTiles(
-        state, pr.x - hitboxWidth / 2, pr.y - hitboxHeight / 2, hitboxWidth, hitboxHeight,
-      );
+      const boxLeft = fireDragonBallHitRect?.left ?? pr.x - hitboxWidth / 2;
+      const boxTop = fireDragonBallHitRect?.top ?? pr.y - hitboxHeight / 2;
+      const boxWidth = fireDragonBallHitRect
+        ? fireDragonBallHitRect.right - fireDragonBallHitRect.left
+        : hitboxWidth;
+      const boxHeight = fireDragonBallHitRect
+        ? fireDragonBallHitRect.bottom - fireDragonBallHitRect.top
+        : hitboxHeight;
+      const blockHits = findOverlappingBlockTiles(state, boxLeft, boxTop, boxWidth, boxHeight);
       if (blockHits.length > 0) {
         const { col, row } = blockHits[0];
         const tile = state.tiles[row]?.[col];
@@ -2488,16 +2498,23 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
         );
         const overlapsEnemy = hasSourceWindmillHitboxes
           ? primaryRectHit || secondaryRectHit
-          : aabbOverlap(
-              pr.x - hitboxWidth / 2,
-              pr.y - hitboxHeight / 2,
-              hitboxWidth,
-              hitboxHeight,
-              en.x - en.width / 2,
-              en.y - en.height,
-              en.width,
-              en.height,
-            );
+          : fireDragonBallHitRect
+            ? worldHitRectsOverlap(fireDragonBallHitRect, {
+                left: en.x - en.width / 2,
+                top: en.y - en.height,
+                right: en.x + en.width / 2,
+                bottom: en.y,
+              })
+            : aabbOverlap(
+                pr.x - hitboxWidth / 2,
+                pr.y - hitboxHeight / 2,
+                hitboxWidth,
+                hitboxHeight,
+                en.x - en.width / 2,
+                en.y - en.height,
+                en.width,
+                en.height,
+              );
 
         if (isRyuWindmill && overlapsEnemy) currentWindmillHitIds.push(en.id);
         if (!overlapsEnemy) continue;
