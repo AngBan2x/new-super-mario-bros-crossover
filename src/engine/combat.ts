@@ -314,6 +314,9 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
     const maxProjectiles = p.upgrades.includes('UPG_triple') ? 3 : p.upgrades.includes('UPG_double') ? 2 : 1;
     if (state.projectiles.filter(projectile => projectile.owner === 'player').length >= maxProjectiles) return;
   }
+  if (p.type === 'ryu' && state.projectiles.some(projectile =>
+    projectile.owner === 'player' && projectile.kind === weapon
+  )) return;
 
   // Check if hero uses ammo for secondary weapon
   const spendAmmo = (cost: number, megaManWeapon?: SubWeaponId) => {
@@ -1077,7 +1080,9 @@ export function handlePlayerCombat(
         if (!infiniteJumpSlash) p.ryuNinjitsuAmmo -= 5;
         performRyuSlash(state, true);
       }
-    } else if (extraWeapon) {
+    } else if (extraWeapon && !state.projectiles.some(projectile =>
+      projectile.owner === 'player' && projectile.kind === extraWeapon
+    )) {
       const ammoCost = extraWeapon === 'shuriken' ? 3 : 5;
       if (state.activeCheats?.infiniteAmmo || p.ryuNinjitsuAmmo >= ammoCost) {
         p.attackTimer = 0.24;
@@ -1117,7 +1122,9 @@ export function handlePlayerCombat(
           if (!infiniteJumpSlash) p.ryuNinjitsuAmmo -= 5;
           performRyuSlash(state, true);
         }
-      } else if (p.subWeapon !== 'none') {
+      } else if (p.subWeapon !== 'none' && !state.projectiles.some(projectile =>
+        projectile.owner === 'player' && projectile.kind === p.subWeapon
+      )) {
         const ammoCost = p.subWeapon === 'shuriken' ? 3 : 5;
         if (state.activeCheats?.infiniteAmmo || p.ryuNinjitsuAmmo >= ammoCost) {
           p.attackTimer = 0.24;

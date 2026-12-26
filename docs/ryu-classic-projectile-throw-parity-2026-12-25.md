@@ -67,3 +67,10 @@ The read-only source's `RyuProjectile.fireDragonBall()` confirms the downward 60
 ## Remaining source-asset requirement
 
 The source declares both `SFX_RYU_FIRE_DRAGON_BALL` and `SFX_RYU_JUMP_SLASH`; the current checked-in extracted audio inventory contains neither. Both original sound effects remain blocked on the corresponding extracted source buffers becoming available. The generic synthesized `ryuSlash` fallback is not represented as original audio parity.
+
+
+## Ryu per-type projectile cap
+
+The source `Ryu.canThrowCurWeapon()` calls `getProjectileCountForType()` and rejects a throw when one `RyuProjectile` of the selected type is already in `PLAYER_PROJ_DCT` (`MAX_PROJECTILES_ON_SCREEN = 1`). The web port now checks the active player projectile of the selected Ryu weapon before starting either Classic Select or Classic Special throw flow, and again at the shared spawn boundary. A rejected second throw does not start its animation, debit Ninjitsu, or emit another projectile. The cap is per projectile type, not a global one-projectile cap.
+
+Regression coverage launches a Windmill Shuriken, finishes the throw animation while the projectile remains active, then verifies a second Select press is rejected without ammo loss.

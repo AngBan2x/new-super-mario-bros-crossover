@@ -138,6 +138,30 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     expect(state.player.ryuNinjitsuAmmo).toBe(20);
   });
 
+  it('limits each Ryu projectile type to one active shot without consuming extra Ninjitsu', () => {
+    const state = makeState('ryu', {
+      powerupMode: 'classic',
+      ryuExtraWeapon: 'windmill_shuriken',
+    });
+    state.player.powerTier = 2;
+    state.player.ryuNinjitsuAmmo = 25;
+
+    handlePlayerCombat(state, { ...EMPTY_INPUT, select: true }, EMPTY_INPUT, 0);
+    handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 0.05);
+    expect(state.projectiles.filter(projectile => projectile.kind === 'windmill_shuriken')).toHaveLength(1);
+    expect(state.player.ryuNinjitsuAmmo).toBe(20);
+
+    handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 0.3);
+    state.player.attackTimer = 0;
+    state.player.attackCooldown = 0;
+    handlePlayerCombat(state, { ...EMPTY_INPUT, select: true }, EMPTY_INPUT, 0);
+
+    expect(state.projectiles.filter(projectile => projectile.kind === 'windmill_shuriken')).toHaveLength(1);
+    expect(state.player.ryuNinjitsuAmmo).toBe(20);
+    expect(state.player.ryuThrowTimer).toBeUndefined();
+    expect(state.player.attackTimer).toBe(0);
+  });
+
   it('uses Ryu extra Jump Slash in the air and charges the source five-point cost', () => {
     const state = makeState('ryu', {
       powerupMode: 'classic',
