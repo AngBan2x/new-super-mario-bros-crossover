@@ -8196,6 +8196,8 @@ describe('Ryu Sword Extension', () => {
     applyPickupToHero(state, 'UPG_swordExtension');
     state.player.attackCooldown = 0;
     handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+    expect(enemy.hp).toBe(10);
+    handlePlayerCombat(state, emptyInput(), emptyInput({ attack: true }), 0.05);
     expect(enemy.hp).toBeLessThan(10);
   });
 
@@ -8212,6 +8214,8 @@ describe('Ryu Sword Extension', () => {
     state.enemies.push(enemy);
 
     handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+    expect(enemy.hp).toBe(10);
+    handlePlayerCombat(state, emptyInput(), emptyInput({ attack: true }), 0.05);
     expect(enemy.hp).toBeLessThan(10);
   });
 });
