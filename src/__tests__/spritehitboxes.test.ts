@@ -90,8 +90,8 @@ describe('source-extracted sprite hitbox transforms', () => {
       x: 200, y: 150, height: 24, facing: -1,
     } as import('../types').ProjectileEntity;
     expect(getRyuFireDragonBallWorldHitRectFromFrame(projectile, {
-      frame: 9, label: 'fireDragonBallStart', hRect: [-6, -8, 12, 16],
-    })).toEqual({ left: 194, top: 154, right: 206, bottom: 170 });
+      frame: 9, label: 'fireDragonBallStart', hRect: [-12, -12, 24, 24],
+    })).toEqual({ left: 188, top: 150, right: 212, bottom: 174 });
     expect(getRyuFireDragonBallWorldHitRectFromFrame(projectile, {
       frame: 9, label: 'fireDragonBallStart',
     })).toBeNull();
