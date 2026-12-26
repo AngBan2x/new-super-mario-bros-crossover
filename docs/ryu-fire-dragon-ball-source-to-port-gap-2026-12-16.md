@@ -6,7 +6,7 @@ The runtime implementation is present in the web port:
 
 - `fire_dragon_ball` is a selectable Ryu subweapon unlocked by the original `UPG_fireDragonBall` pickup identifier.
 - Each shot spends 5 Ninjitsu and emits the typed attack `ryu_fire_dragon_ball` with 400 source damage (4 normalized HP) and numeric pierce strength 6.
-- Collision implements `PR_PASSTHROUGH_DEFEAT` semantics independently from `pierce_always`.
+- Enemy collision implements `PR_PASSTHROUGH_DEFEAT` semantics independently from `pierce_always`; its `hitGround()` override does not damage Brick/ItemBlock because its attackable-ground helper only processes `PR_PASSTHROUGH_ALWAYS`.
 - Ryu's projectile is emitted on the source `throw-2` event after 45ms; Ninjitsu is debited on that event rather than on the input edge.
 - The renderer reproduces the six-frame (45ms/frame) throw sequences for standing, crouching, falling, climbing-forward and climbing-backward poses.
 - The projectile renderer loops source frames 9–12 at the source 30fps cadence; the extracted sprite manifest contains `fireDragonBallStart` and `fireDragonBallEnd` at frames 9 and 12.
@@ -52,7 +52,7 @@ The generic `Projectile.as` collision confirmation path distinguishes `PR_PASSTH
 ## Current implementation gaps
 
 1. **Audio:** locate and extract the original embedded Fire Dragon Ball and Ryu pickup sounds, then register them in the extracted SFX manifest and sound manager. The supplied 1.2.03, 2.1.11, 3.1.21 and Offline SWFs contain no matching named payload.
-2. **Browser acceptance:** add a dedicated Playwright run that acquires the upgrade in-game and verifies the visible throw/projectile sequence, all five poses and audio once the original sounds are recovered. Unit coverage already checks the 45ms event boundary, ammo debit, all five muzzle registrations and conditional collision.
+2. **Browser acceptance:** add a dedicated Playwright run that acquires the upgrade in-game and verifies the visible throw/projectile sequence, all five poses and audio once the original sounds are recovered. Unit coverage already checks the 45ms event boundary, ammo debit, all five muzzle registrations and defeat-only enemy collision.
 
 ## 2026-12-25 continuation
 

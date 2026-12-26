@@ -2386,28 +2386,9 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
         continue;
       }
     } else if (pr.kind === 'fire_dragon_ball') {
-      // RyuProjectile registers Brick hits, but its hitGround() override does not
-      // forward ordinary solid terrain to Projectile.hitGround().
-      const boxLeft = fireDragonBallHitRect?.left ?? pr.x - hitboxWidth / 2;
-      const boxTop = fireDragonBallHitRect?.top ?? pr.y - hitboxHeight / 2;
-      const boxWidth = fireDragonBallHitRect
-        ? fireDragonBallHitRect.right - fireDragonBallHitRect.left
-        : hitboxWidth;
-      const boxHeight = fireDragonBallHitRect
-        ? fireDragonBallHitRect.bottom - fireDragonBallHitRect.top
-        : hitboxHeight;
-      const blockHits = findOverlappingBlockTiles(state, boxLeft, boxTop, boxWidth, boxHeight);
-      if (blockHits.length > 0) {
-        const { col, row } = blockHits[0];
-        const tile = state.tiles[row]?.[col];
-        const hitAttackableBlock = hitBlockWithProjectile(state, col, row, pr.damage * 100);
-        // PR_PASSTHROUGH_DEFEAT continues through a brick only when that hit broke it.
-        if (hitAttackableBlock && !tile?.broken) {
-          spawnFireballPop(state, pr.x, pr.y);
-          state.projectiles.splice(i, 1);
-          continue;
-        }
-      }
+      // RyuProjectile.hitGround() only processes contacts when PR_PASSTHROUGH_ALWAYS
+      // is present. Fire Dragon Ball has PR_PASSTHROUGH_DEFEAT, so it passes through
+      // Brick/ItemBlock and ordinary terrain without invoking a ground hit handler.
     } else if (pr.kind === 'windmill_shuriken') {
       // RyuProjectile.hitGround() still damages IAttackable blocks with
       // PR_PASSTHROUGH_ALWAYS; its C_HIT_DCT/L_HIT_DCT prevents per-frame repeats.

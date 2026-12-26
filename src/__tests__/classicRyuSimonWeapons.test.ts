@@ -345,7 +345,7 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     expect(player.ryuNinjitsuAmmo).toBe(20);
   });
 
-  it('lets Fire Dragon Ball pass through a brick only when its hit breaks it', () => {
+  it('passes Fire Dragon Ball through attackable bricks without hitting them', () => {
     const state = makeState('ryu');
     const projectile: (typeof state.projectiles)[number] = {
       id: 'ryu-fire-dragon-brick-contact',
@@ -374,7 +374,32 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     state.projectiles.push(projectile);
 
     updateProjectiles(state, 1 / 60);
-    expect(brick.broken).toBe(true);
+    expect(brick.broken).toBeUndefined();
+    expect(state.projectiles).toContain(projectile);
+  });
+
+  it('passes Fire Dragon Ball through item blocks without spending their contents', () => {
+    const state = makeState('ryu');
+    const projectile: (typeof state.projectiles)[number] = {
+      id: 'ryu-fire-dragon-item-block-contact',
+      owner: 'player',
+      kind: 'fire_dragon_ball',
+      attackId: 'ryu_fire_dragon_ball',
+      x: 160, y: 160, vx: 0, vy: 0,
+      width: 24, height: 24, damage: 4, facing: 1,
+      age: 0, maxAge: 2, bounces: 0, gravityScale: 0,
+      properties: [], pierceStrength: 6,
+    };
+    const col = Math.floor(projectile.x / 32);
+    const row = Math.floor(projectile.y / 32);
+    const block: (typeof state.tiles)[number][number] = {
+      kind: 'qblock', token: 'questionBlock', mods: {}, item: 'MultiCoin', coinsLeft: 2,
+    };
+    state.tiles[row][col] = block;
+    state.projectiles.push(projectile);
+
+    updateProjectiles(state, 1 / 60);
+    expect(block.coinsLeft).toBe(2);
     expect(state.projectiles).toContain(projectile);
   });
 
