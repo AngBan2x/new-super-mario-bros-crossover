@@ -54,6 +54,12 @@ The generic `Projectile.as` collision confirmation path distinguishes `PR_PASSTH
 1. **Audio:** locate and extract the original embedded Fire Dragon Ball and Ryu pickup sounds, then register them in the extracted SFX manifest and sound manager. The supplied 1.2.03, 2.1.11, 3.1.21 and Offline SWFs contain no matching named payload.
 2. **Browser acceptance:** add a dedicated Playwright run that acquires the upgrade in-game and verifies the visible throw/projectile sequence, all five poses and audio once the original sounds are recovered. Unit coverage already checks the 45ms event boundary, ammo debit, all five muzzle registrations and conditional collision.
 
+## 2026-12-25 continuation
+
+The source-to-port review confirms the existing Fire Dragon Ball runtime values against `RyuProjectile.fireDragonBall()`: 600px/s base speed scaled to 450px/s horizontally, +450px/s vertically, 400 source damage (4 normalized HP), armor-piercing strength 6, defeat-only pass-through, 24×24 HRect and 5 Ninjitsu. A new regression locks the 45ms launch boundary, standing muzzle offset, trajectory, damage, pierce strength and ammo debit.
+
+The original Fire Dragon Ball SFX remains intentionally unimplemented. The checked Trilogy archive contains the 1.2.03, 2.1.11 and 3.1.21 SWFs; the Offline archive contains its SWF and SMBC4 package. The existing source/audio inventory found no matching named embedded sound payload, and `public/assets/extracted/sfx-manifest.json` has no Ryu sound entries. Mapping another character's fire sound would not be source parity, so no substitute is wired.
+
 ## Verification evidence
 
 - Focused Vitest after the timing/animation work: 352 tests passed across `physicsCollision.test.ts` and `attackdamagecatalog.test.ts`.

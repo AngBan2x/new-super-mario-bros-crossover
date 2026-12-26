@@ -18,12 +18,14 @@ The port now represents Jump Slash as an airborne action rather than a 200ms mel
 - The action remains active across combat updates while airborne.
 - Enemy contact uses Ryu's current hero collision bounds and the existing enemy damage path.
 - Each enemy can be hit once per Jump Slash activation.
-- Landing, wall attachment, or vine attachment clears the active state and hit ledger.
+- Brick/ItemBlock tiles are attacked on first overlap, with the previous-update tile ledger preventing repeat hits while contact persists. The port reuses the existing block-hit path: item blocks bounce/reveal and empty bricks break, matching `Brick.hitByAttack()`.
+- Non-attackable solid tiles are excluded.
+- Landing, wall attachment, or vine attachment clears the active state and both hit ledgers.
 - The action no longer applies the ordinary sword hitbox immediately at activation.
 
 ## Known limits
 
-The current web runtime does not expose the original MovieClip frame labels as a frame-by-frame gameplay animation contract. This change preserves the active/contact lifecycle but does not claim exact `jumpSlashStart`/end frame timing, dedicated SFX parity, or full attackable-tile hit-tester parity. Those require source sprite-frame and collision-event integration rather than invented timing constants.
+The current web runtime does not expose the original MovieClip frame labels as a frame-by-frame gameplay animation contract. Tile contact is approximated by the player's collision bounds in the combat update; the original calls `hitGround()` from its collision tester and can contact non-tile `IAttackable` Ground objects that the tile-map port does not represent. Exact `jumpSlashStart`/end frame timing and dedicated SFX parity also remain open.
 
 ## Verification
 

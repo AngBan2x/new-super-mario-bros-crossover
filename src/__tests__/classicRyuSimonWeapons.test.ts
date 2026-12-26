@@ -177,6 +177,74 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     expect(state.player.ryuJumpSlashHitIds).toEqual([]);
   });
 
+  it('hits attackable item blocks once per continuous Jump Slash contact', () => {
+    const state = makeState('ryu');
+    const player = state.player;
+    player.onGround = false;
+    player.ryuJumpSlashActive = true;
+    const col = Math.floor(player.x / 32);
+    const row = Math.floor((player.y - player.height / 2) / 32);
+    const block: (typeof state.tiles)[number][number] = {
+      kind: 'qblock', token: 'questionBlock', mods: {}, item: 'MultiCoin', coinsLeft: 2,
+    };
+    state.tiles[row][col] = block;
+
+    handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 1 / 60);
+    expect(block.coinsLeft).toBe(1);
+    expect(player.ryuJumpSlashHitTileIds).toContain(`${col}:${row}`);
+
+    handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 1 / 60);
+    expect(block.coinsLeft).toBe(1);
+  });
+
+  it('does not let Jump Slash attack non-attackable solid tiles', () => {
+    const state = makeState('ryu');
+    const player = state.player;
+    player.onGround = false;
+    player.ryuJumpSlashActive = true;
+    const col = Math.floor(player.x / 32);
+    const row = Math.floor((player.y - player.height / 2) / 32);
+    const hardBlock: (typeof state.tiles)[number][number] = {
+      kind: 'hard', token: 'groundBlock', mods: {},
+    };
+    state.tiles[row][col] = hardBlock;
+
+    handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 1 / 60);
+    expect(hardBlock.kind).toBe('hard');
+    expect(player.ryuJumpSlashHitTileIds).toEqual([]);
+  });
+
+  it('launches Ryu Fire Dragon Ball with source damage, armor pierce and downward trajectory', () => {
+    const state = makeState('ryu', {
+      powerupMode: 'classic',
+      classicSpecialInput: true,
+      ryuStartWeapon: 'fire_dragon_ball',
+    });
+    const player = state.player;
+    player.ryuNinjitsuAmmo = 25;
+
+    handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true, up: true }, EMPTY_INPUT, 0);
+    expect(state.projectiles).toHaveLength(0);
+    expect(player.ryuNinjitsuAmmo).toBe(25);
+
+    handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 0.05);
+    expect(state.projectiles).toHaveLength(1);
+    expect(state.projectiles[0]).toMatchObject({
+      kind: 'fire_dragon_ball',
+      attackId: 'ryu_fire_dragon_ball',
+      x: player.x + 30,
+      y: player.y - 42,
+      vx: 450,
+      vy: 450,
+      width: 24,
+      height: 24,
+      damage: 4,
+      pierceStrength: 6,
+      maxAge: 2,
+    });
+    expect(player.ryuNinjitsuAmmo).toBe(20);
+  });
+
   it('launches Ryu Shuriken on the second 45ms throw frame and charges Ninjitsu at launch', () => {
     const state = makeState('ryu', { powerupMode: 'classic', classicSpecialInput: true, ryuStartWeapon: 'shuriken' });
     state.player.ryuNinjitsuAmmo = 25;

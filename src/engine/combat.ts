@@ -912,6 +912,7 @@ export function handlePlayerCombat(
     if (p.onGround || p.wallClinging || p.climbingVine) {
       p.ryuJumpSlashActive = false;
       p.ryuJumpSlashHitIds = [];
+      p.ryuJumpSlashHitTileIds = [];
     } else {
       const bounds = getHeroCollisionBounds(p);
       for (const enemy of state.enemies) {
@@ -925,6 +926,18 @@ export function handlePlayerCombat(
           p.ryuJumpSlashHitIds = [...(p.ryuJumpSlashHitIds ?? []), enemy.id];
         }
       }
+
+      // Ryu.hitGround() attacks IAttackable ground on contact; mirror Brick/ItemBlock tiles.
+      const previousTileIds = new Set(p.ryuJumpSlashHitTileIds ?? []);
+      const currentTileIds: string[] = [];
+      for (const { col, row } of findOverlappingBlockTiles(
+        state, bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top,
+      )) {
+        const tileId = `${col}:${row}`;
+        currentTileIds.push(tileId);
+        if (!previousTileIds.has(tileId)) hitBlockFromBelow(state, col, row, true);
+      }
+      p.ryuJumpSlashHitTileIds = currentTileIds;
       return;
     }
   }

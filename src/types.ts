@@ -431,6 +431,8 @@ export interface HeroEntity {
   ryuJumpSlashActive?: boolean;
   /** Enemies already hit during this airborne Jump Slash. */
   ryuJumpSlashHitIds?: string[];
+  /** Attackable ground tiles contacted in the previous Jump Slash update. */
+  ryuJumpSlashHitTileIds?: string[];
   /** Simon's temporary classicMode override after a green-spring launch. */
   launchedFromGreenSpring?: boolean;
   inWater: boolean;
