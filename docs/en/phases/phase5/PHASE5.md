@@ -18,7 +18,7 @@
   - Track selection by area type, NES skin (`core/music.ts`).
   - libgme (`579fc3b`, LGPL 2.1) built to `web/public/gme/gme.wasm` (205 KB, committed) with `tools/gme/build.sh` (Emscripten 3.1.6); NSF, NSFE, GBS, SPC, SAP and KSS enabled.
   - `audio/gme.ts` (wrapper), `audio/deck.ts` (main and secondary player), `audio/musicWorklet.ts`, `audio/music.ts`; starts with the first key press or click.
-  - Music changes with the area (the main one resumes), pauses with the pause menu and the hidden tab, and stops on death and level end (those songs are 5C). Every skin hears the NES music. Fixed volume 0.6.
+  - Music changes with the area (the main one resumes), pauses with the pause menu and the hidden tab, and stops on death, on the flag pole and on game over (those songs are 5C). It goes on while the bridge breaks, and taking the axe plays the castle fanfare (track 6). Every skin hears the NES music. Fixed volume 0.6.
   - Tests `tests/music.ts`, `tests/gme.ts`. Problems: [`PHASE5_LOG.md`](PHASE5_LOG.md).
 - [x] **5B. Effects** for Mario and enemies (done 2026-12-26; pending test in Brave).
   - The game logic only records names in `GameState.sfx` (`core/sfx.ts`); `audio/sfx.ts` plays them. As in the original, each console effect is rendered once into a buffer; an effect cuts itself off and plays once per frame.

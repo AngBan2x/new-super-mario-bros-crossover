@@ -203,3 +203,7 @@ Fuentes: `Barrel.as`, `Crab.as`, `Fly.as`, `FireEnemy.as`, `Icicle.as`, `SpikeTo
 - **Causa:** faltaban las capas de fondo de agua (parallax y animadas), que estaban pendientes para la fase 10. Ademas `extract_atlas.py` omitia 15 clips animados (SymbolClass exporta el mismo sprite tambien como `BackgroundInfo_*`) y leia mal los PlaceObject3 con `HasImage` sin nombre de clase.
 - **Solucion:** en areas de agua se dibujan ya las capas con parallax y las animadas (`backgroundLayers(..., atlas)`, `BackgroundView.update`); el atlas anota la imagen de cada clip de fondo (`bitmap`). `waveVeil`: solo SMB2 SNES tine las olas, con un color calculado para igualar el velo sobre las rocas de debajo. `WaterShiftingBg` se dibuja quieto (la distorsion sigue en la fase 10).
 - **Requiere** volver a ejecutar `extract_atlas.py`. Verificado con capturas de las 16 skins en 2-2.
+
+## L36. La bandera quedaba detras del asta al bajar (2026-12-26)
+- **Causa:** la bandera y las celdas del asta compartian profundidad; las filas de abajo se crean despues y la tapaban.
+- **Solucion:** la bandera va en `DEPTH.scenery + 0.2` (`graphics/levelView.ts`).

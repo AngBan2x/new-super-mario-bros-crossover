@@ -501,7 +501,7 @@ export class PlayScene extends Phaser.Scene {
     if (this.pauseMenu.open !== this.wasPaused) { this.wasPaused = this.pauseMenu.open; this.play.state.sfx.add('pause'); } // SoundManager.pauseGame / resumeGame
     updateSfx(this.play.state.sfx, this.play.stage === 'timeScore' && this.play.state.time > 0 && !this.pauseMenu.open);
     pauseMusic(this.pauseMenu.open);
-    updateMusic(this.play, musicFor({ stage: this.play.stage, alive: this.mario.alive, areaId: this.play.areaId, mainArea: this.play.mainArea, areaType: this.world.area.type }));
+    updateMusic(this.play, musicFor({ stage: this.play.stage, alive: this.mario.alive, areaId: this.play.areaId, mainArea: this.play.mainArea, areaType: this.world.area.type, gameOver: this.gameOverShown }));
     if (this.pauseMenu.open) return; // paused: the simulation and views stay frozen
     this.readSettingsKeys();
     const k = this.keys;
@@ -512,7 +512,7 @@ export class PlayScene extends Phaser.Scene {
     // Teclas de depuracion (solo en desarrollo o con ?debug): G crecer, H recibir golpe, K morir, O soltar el siguiente pickup
     if (this.debug) {
       const JD = Phaser.Input.Keyboard.JustDown;
-      if (JD(k.G!)) this.mario.grow();
+      if (JD(k.G!)) { this.mario.grow(); if (this.mario.phase === 'growing') this.play.state.sfx.add('powerUp'); }
       if (JD(k.H!)) this.mario.hit();
       if (JD(k.K!)) this.mario.die();
       if (JD(k.O!)) { this.debugPickup = (this.debugPickup + 1) % DEBUG_PICKUPS.length; this.play.debugDrop(DEBUG_PICKUPS[this.debugPickup]!); }

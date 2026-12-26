@@ -562,6 +562,7 @@ export class Mario {
       else {
         const row = Math.floor((ny - hh) / TILE);
         for (let c = c0; c <= c1; c++) if (this.world.solidAt(c, row)) this.headHits.push({ col: c, row });
+        if (!this.crouching) this.world.state.sfx.add('hitCeiling'); // MarioBase.groundAbove: any ground, silent while crouching
         ny = (row + 1) * TILE + hh; this.endRise();
       }
       this.vy = 0;

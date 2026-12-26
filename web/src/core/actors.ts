@@ -162,7 +162,7 @@ export class Fireball extends ActorBase {
   private readonly x0: number;
   private blown = false;
   private blowAge = 0;
-  private blowHeard = false;
+  private clank = false; // MarioFireBall plays HIT_CEILING only on walls, ceilings and armored enemies
   private readonly period = timerPeriod(DEL.MIN_FAST) / 1000;
 
   /** `x`,`y` = Mario's feet; `dir` = the way he faces. */
@@ -175,8 +175,8 @@ export class Fireball extends ActorBase {
   }
 
   get exploding(): boolean { return this.blown; }
-  /** The fireball hit an enemy (MarioFireBall.attackObjNonPiercing): it blows up. */
-  hitEnemy(): void { if (!this.blown) this.blowUp(); }
+  /** The fireball hit an enemy and blows up. `armored`: it did no harm (MarioFireBall.attackObjNonPiercing). */
+  hitEnemy(armored = false): void { if (!this.blown) this.blowUp(armored); }
   /** Hit box (16x16, centred). */
   get box(): { top: number; bot: number; lft: number; rht: number } { return { top: this.y - FIREBALL_HALF, bot: this.y + FIREBALL_HALF, lft: this.x - FIREBALL_HALF, rht: this.x + FIREBALL_HALF }; }
   /** Sprite frame: 0-4 fly loop, 5-9 explosion. */
@@ -185,7 +185,7 @@ export class Fireball extends ActorBase {
       : Math.floor(this.age / this.period) % FIREBALL_FLY_FRAMES;
   }
 
-  private blowUp(): void { this.blown = true; this.blowAge = 0; this.vx = 0; this.vy = 0; }
+  private blowUp(clank: boolean): void { this.clank = clank; this.blown = true; this.blowAge = 0; this.vx = 0; this.vy = 0; }
 
   private hitsSolid(world: World): boolean {
     const c0 = Math.floor((this.x - FIREBALL_HALF) / TILE), c1 = Math.floor((this.x + FIREBALL_HALF - 1e-6) / TILE);
@@ -196,18 +196,18 @@ export class Fireball extends ActorBase {
 
   protected step(dt: number, world: World): void {
     if (this.blown) {
-      if (!this.blowHeard) { this.blowHeard = true; world.state.sfx.add('hitCeiling'); } // MarioFireBall: wall, ceiling or enemy
+      if (this.clank) { this.clank = false; world.state.sfx.add('hitCeiling'); }
       this.blowAge += dt;
       if (this.frame >= FIREBALL_LAST_FRAME) this.removed = true;
       return;
     }
     this.x += this.vx * dt;
-    if (this.hitsSolid(world)) { this.x -= this.vx * dt; this.blowUp(); return; } // wall: explodes
+    if (this.hitsSolid(world)) { this.x -= this.vx * dt; this.blowUp(true); return; } // wall: explodes
     this.vy = Math.min(FIREBALL_VY_MAX, this.vy + FIREBALL_GRAVITY * dt);
     this.y += this.vy * dt;
     if (this.hitsSolid(world)) {
       if (this.vy > 0) { this.y = Math.floor((this.y + FIREBALL_HALF) / TILE) * TILE - FIREBALL_HALF; this.vy = -FIREBALL_BOUNCE; } // lands: bounces
-      else { this.blowUp(); return; } // ceiling: explodes
+      else { this.blowUp(true); return; } // ceiling: explodes
     }
     // Projectile.checkDosSides: destroyed once its whole clip (68x48) is outside the screen.
     const left = world.viewLeft;

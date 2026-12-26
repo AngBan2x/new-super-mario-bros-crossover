@@ -203,3 +203,7 @@ Sources: `Barrel.as`, `Crab.as`, `Fly.as`, `FireEnemy.as`, `Icicle.as`, `SpikeTo
 - **Cause:** the water background layers (parallax and animated) were missing, deferred to phase 10. Also, `extract_atlas.py` skipped 15 animated clips (SymbolClass exports the same sprite as `BackgroundInfo_*` too) and misread PlaceObject3 tags with `HasImage` and no class name.
 - **Fix:** water areas now draw the parallax and animated layers (`backgroundLayers(..., atlas)`, `BackgroundView.update`); the atlas records the image of each background clip (`bitmap`). `waveVeil`: only SMB2 SNES tints its waves, with a colour computed to match the haze over the rocks below. `WaterShiftingBg` is drawn still (the distortion stays in phase 10).
 - **Requires** running `extract_atlas.py` again. Checked with screenshots of all 16 skins in 2-2.
+
+## L36. The flag went behind the pole on its way down (2026-12-26)
+- **Cause:** flag and pole cells shared a depth; the lower rows are created later and covered it.
+- **Fix:** the flag sits at `DEPTH.scenery + 0.2` (`graphics/levelView.ts`).

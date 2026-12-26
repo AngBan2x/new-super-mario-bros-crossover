@@ -18,7 +18,7 @@
   - Seleccion de pista por tipo de area, skin NES (`core/music.ts`).
   - libgme (`579fc3b`, LGPL 2.1) compilado a `web/public/gme/gme.wasm` (205 KB, versionado) con `tools/gme/build.sh` (Emscripten 3.1.6); activados NSF, NSFE, GBS, SPC, SAP y KSS.
   - `audio/gme.ts` (envoltorio), `audio/deck.ts` (reproductor principal y secundario), `audio/musicWorklet.ts`, `audio/music.ts`; arranca con la primera tecla o clic.
-  - La musica cambia con el area (la principal se reanuda), se pausa con el menu de pausa y la pestana oculta, y calla al morir y al terminar el nivel (esas canciones son 5C). Todas las skins oyen la musica NES. Volumen fijo 0.6.
+  - La musica cambia con el area (la principal se reanuda), se pausa con el menu de pausa y la pestana oculta, y calla al morir, en el asta y en el game over (esas canciones son 5C). Sigue mientras cae el puente y al tomar el hacha suena la fanfarria del castillo (pista 6). Todas las skins oyen la musica NES. Volumen fijo 0.6.
   - Pruebas `tests/music.ts`, `tests/gme.ts`. Problemas: [`PHASE5_LOG.md`](PHASE5_LOG.md).
 - [x] **5B. Efectos** de Mario y de los enemigos (hecho 2026-12-26; pendiente de prueba en Brave).
   - La logica solo anota nombres en `GameState.sfx` (`core/sfx.ts`); `audio/sfx.ts` los reproduce. Como el original, cada efecto de consola se renderiza una vez a un buffer; un mismo efecto se corta a si mismo y suena una vez por fotograma.

@@ -355,7 +355,7 @@ export class LevelView {
         const fx = n === 'flag' ? x - TILE / 2 : x;
         s = this.atlas.spriteByLabel('SceneryMc', n);
         // Scenery.as FRONT_LAYER_DCT (castles, railing) is drawn after the normal scenery (bushes); BACK_LAYER_DCT (waves, colour fills) before it.
-        const depth = n.startsWith('castle') || n === 'railing' ? DEPTH.bush + 0.5 : /^(waves|color)/.test(n) ? DEPTH.scenery - 0.5 : DEPTH.scenery;
+        const depth = n.startsWith('castle') || n === 'railing' ? DEPTH.bush + 0.5 : /^(waves|color)/.test(n) ? DEPTH.scenery - 0.5 : n === 'flag' ? DEPTH.scenery + 0.2 : DEPTH.scenery; // the flag stays over the pole cells below it
         if (s) { const img = this.put(s, fx, y, depth, n.startsWith('castle')); if (n === 'bridgeChain') this.chainViews.push({ e: this.world.entities.find((en) => en.name === 'bridgeChain' && en.col === c && en.row === r), img }); if (n === 'flag') { const a = this.animate(img, 'SceneryMc', 'flag', DEL.SLOWEST, 0, fx, y, 0, 'flagEnd'); const imgs = (a ? a.imgs : [img]).filter((i): i is Phaser.GameObjects.Image => !!i); this.flagViews = { imgs, baseY: imgs.map((i) => i.y) }; } }
       }
     }

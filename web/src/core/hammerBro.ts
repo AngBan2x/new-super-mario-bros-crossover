@@ -176,7 +176,7 @@ export class BulletBill extends Enemy {
   override get collidesEnemies(): boolean { return false; }
   protected onStomped(world: World): void { this.die(world); world.state.sfx.delete('kickShell'); this.vx = 0; this.vy = 0; }
   /** Armored (PIERCE_STR_ARMORED): the fireball is spent and the Bullet Bill takes no damage. */
-  override hitByFireball(_world: World, fb: { hitEnemy(): void }): void { if (this.live) fb.hitEnemy(); }
+  override hitByFireball(_world: World, fb: { hitEnemy(armored?: boolean): void }): void { if (this.live) fb.hitEnemy(true); }
   protected override preMove(): void {
     if (this.behindGround && Math.abs(this.x - this.startX) > TILE) this.behindGround = false;
   }

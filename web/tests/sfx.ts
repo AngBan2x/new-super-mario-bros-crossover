@@ -10,7 +10,7 @@ import { Pickup } from '../src/core/pickups.ts';
 import { makeEnemy } from '../src/core/enemyFactory.ts';
 import { bounce, breakBrick } from '../src/core/blocks.ts';
 import { decodeAdpcm } from '../src/core/adpcm.ts';
-import { idle, ok, done } from './helpers.ts';
+import { idle, ok, done, mkArea, bump, run, stand } from './helpers.ts';
 
 const xml = readFileSync('../assets/documents/levelDataSmb.xml', 'utf8');
 const lv = parseLevel(xml, '1-1'); const area = lv.areas.get(lv.mainArea)!;
@@ -37,10 +37,24 @@ for (const s of Object.values(SAMPLE_SFX)) ok(existsSync(`public/assets/sounds/$
   goomba.stomp(g.world, { streak: 0, thisCycle: false }); ok(has(g, 'stomp') && !g.state.sfx.has('kickShell'), 'stomp');
   g.state.sfx.clear(); const other = makeEnemy({ kind: 'enemy', name: 'enemyGoomba', x: 300, y: 300, col: 9, row: 9 } as never, area.type)!; g.world.add(other);
   other.die(g.world); ok(has(g, 'kickShell'), 'enemy killed'); }
-{ const g = fresh(); g.world.add(new Fireball(g.mario.x, g.mario.y - TILE * 4, 1));
-  let heard = false; for (let i = 0; i < 300; i++) { g.step(SIM_DT, idle); heard ||= g.state.sfx.has('hitCeiling'); } ok(heard, 'a fireball hitting a wall'); }
+{ const g = new Game(mkArea([[5, 6, 'groundNormal']]), {}); stand(g, 2 * TILE); g.state.sfx.clear(); g.world.add(new Fireball(g.mario.x, g.mario.y, 1));
+  run(g, 1); ok(has(g, 'hitCeiling'), 'a fireball hitting a wall'); }
 { const g = fresh(); const p = g.world.pole!; g.mario.reset(p.x - 20, p.base); let heard = false;
   for (let i = 0; i < 120 && !heard; i++) { g.step(SIM_DT, { ...idle, right: true }); heard = g.state.sfx.has('flagPole'); } ok(heard, 'flag pole'); }
+
+// A fireball only clanks (hitCeiling) on walls and armored enemies; killing one is just the kick (MarioFireBall.attackObj*).
+const near = (g: Game, name: string) => { const e = makeEnemy({ kind: 'enemy', name, x: g.mario.x + 64, y: g.mario.y, col: 0, row: 0 } as never, area.type)!; e.x = g.mario.x + 64; e.y = g.mario.y; g.world.add(e); return e; };
+const shoot = (name: string) => { const g = fresh(); const e = near(g, name); e.hitByFireball(g.world, new Fireball(e.x - 10, e.y, 1));
+  const fb = new Fireball(e.x - 10, e.y, 1); g.state.sfx.clear(); g.world.add(fb); e.hitByFireball(g.world, fb); g.step(SIM_DT, idle); return g; };
+{ const g = fresh(); const e = near(g, 'enemyGoomba'); const fb = new Fireball(e.x - 10, e.y, 1); g.world.add(fb); e.hitByFireball(g.world, fb);
+  run(g, 0.2); ok(has(g, 'kickShell') && !g.state.sfx.has('hitCeiling'), 'fireball kill: only the kick'); }
+ok(shoot('enemyBeetle').state.sfx.has('hitCeiling'), 'fireball on an armored enemy clanks');
+{ const g = fresh(); g.mario.collect('star'); run(g, 1.5); const e = near(g, 'enemyGoomba'); e.x = g.mario.x; g.state.sfx.clear(); g.step(SIM_DT, idle);
+  ok(!e.live && has(g, 'kickShell') && !g.state.sfx.has('hitCeiling'), 'star kill: only the kick'); }
+{ const g = fresh(); const e = near(g, 'enemyPiranhaGreen'); e.die(g.world); ok(has(g, 'kickShell'), 'a piranha killed by the hammer is heard'); }
+
+// Character.groundAbove: the head hitting any ground sounds; MarioBase stays quiet while crouching.
+{ const g = new Game(mkArea([[5, 4, 'groundNormal'], [6, 4, 'groundNormal']]), {}); bump(g, 6 * TILE); ok(has(g, 'hitCeiling'), 'head against plain ground'); }
 
 // Flash ADPCM: the sampled sounds decode to the sample count their length implies, and are not silent.
 for (const s of Object.values(SAMPLE_SFX)) {

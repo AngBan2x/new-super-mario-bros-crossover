@@ -52,7 +52,7 @@ export class Barrel extends Bouncer {
   }
   protected override preMove(): void { if (this.onGround) this.bounced = false; }
   /** PR_PIERCE_PAS armored: the fireball is spent and nothing happens. */
-  override hitByFireball(_world: World, fb: Fireball): void { if (this.live) fb.hitEnemy(); }
+  override hitByFireball(_world: World, fb: Fireball): void { if (this.live) fb.hitEnemy(true); }
 }
 
 export class SpikeTop extends Bouncer {
@@ -62,7 +62,7 @@ export class SpikeTop extends Bouncer {
     this.health = 600; this.scoreStar = 200;
   }
   protected override preMove(_dt: number, world: World): void { this.aimAfterFall(world, ENEMY_WALK_SPEED, true); }
-  override hitByFireball(_world: World, fb: Fireball): void { if (this.live) fb.hitEnemy(); }
+  override hitByFireball(_world: World, fb: Fireball): void { if (this.live) fb.hitEnemy(true); }
 }
 
 export class Crab extends Bouncer {
@@ -113,7 +113,7 @@ export class FireEnemy extends Bouncer {
     this.updDirection();
   }
   /** PIERCE 11 and health int.MAX_VALUE: no weapon of Mario's gets through. */
-  override hitByFireball(_world: World, fb: Fireball): void { if (this.live) fb.hitEnemy(); }
+  override hitByFireball(_world: World, fb: Fireball): void { if (this.live) fb.hitEnemy(true); }
 }
 
 export class Fly extends Enemy {
