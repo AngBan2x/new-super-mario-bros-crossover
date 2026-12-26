@@ -78,7 +78,7 @@ export class Bloopa extends Enemy {
   protected override bodyHeight(): number { return 98; }
   /** `stretched` while chasing, `smushed` otherwise. */
   animFrame(): number { return this.mode === 'chase' ? 0 : 1; }
-  protected onStomped(world: World): void { this.die(world); this.vx = 0; this.vy = 0; }
+  protected onStomped(world: World): void { this.die(world); world.state.sfx.delete('kickShell'); this.vx = 0; this.vy = 0; }
 
   protected override walk(dt: number, world: World): void {
     if (this.timer >= 0) { this.timer -= dt; if (this.timer <= 0) { this.timer = -1; this.mode = 'ready'; } }

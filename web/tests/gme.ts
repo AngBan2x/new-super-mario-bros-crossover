@@ -2,6 +2,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { instantiateGme } from '../src/audio/gme.ts';
 import { Deck } from '../src/audio/deck.ts';
+import { renderSfx } from '../src/audio/renderSfx.ts';
+import { NSF_SFX } from '../src/core/sfx.ts';
 import { ok, done } from './helpers.ts';
 
 const nsf = 'public/assets/music/GameSuperMarioBros_NSF.bin', spc = 'public/assets/music/GameSuperMarioBrosSnes_OverworldData.bin';
@@ -25,5 +27,15 @@ else {
   if (existsSync(spc)) {
     deck.stop(); ok(deck.play({ channel: 'main', key: 'spc', data: readFileSync(spc), track: 0, volume: 1 }) && peak(2000) > 0.01, 'a SNES SPC file renders too');
   }
+  // Every effect renders to a short, audible buffer.
+  const bad: string[] = [], secs: string[] = [];
+  for (const [name, track] of Object.entries(NSF_SFX)) {
+    const fx = renderSfx(gme, data, track - 1, 44100);
+    const t = (fx?.length ?? 0) / 44100;
+    secs.push(`${name} ${t.toFixed(2)}`);
+    if (!(t > 0.02 && t < 7)) bad.push(name);
+  }
+  console.log(secs.join(', '));
+  ok(bad.length === 0, `every effect renders and ends ${bad.join()}`);
   done();
 }

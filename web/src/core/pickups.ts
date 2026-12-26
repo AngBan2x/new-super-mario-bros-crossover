@@ -151,13 +151,16 @@ export class Pickup extends ActorBase {
     } else if (this.kind === 'poison') {
       // Character.hitPickup POISON_MUSHOOM: no score, Mario just takes damage (unless star power; the caller handles that).
     } else if (this.kind === 'hammer' || this.kind === 'wing') {
+      world.state.sfx.add('powerUp');
       world.state.addPoints(1000); // HammerPickup.SCORE_VALUE / Wing.SCORE_VALUE
       world.add(new ScorePop(1000, this.x, this.y - TILE / 2, true));
     } else if (this.kind === 'clock' || this.kind === 'atom' || this.kind === 'bee') {
+      world.state.sfx.add('powerUp');
       const pts = this.kind === 'clock' ? CLOCK_SCORE : this.kind === 'atom' ? ATOM_SCORE : BEE_SCORE;
       world.state.addPoints(pts);
       world.add(new ScorePop(pts, this.x, this.y - TILE / 2, true));
     } else { // mushroom, flower and star: P_UP_SCORE_VAL
+      world.state.sfx.add('powerUp');
       world.state.addPoints(POWER_UP_SCORE);
       world.add(new ScorePop(POWER_UP_SCORE, this.x, this.y - TILE / 2, true));
     }

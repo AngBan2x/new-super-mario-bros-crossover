@@ -42,4 +42,4 @@ The debug HUD shows Mario's x, camera, death count and the cause of the last one
 If the keys do not respond, click on the game to give it focus.
 
 ## Sound
-Music starts with the first key press or click (browser autoplay policy). It uses the extracted files in `web/public/assets/music/`. The engine (`web/public/gme/gme.wasm`) is committed prebuilt; only to rebuild it: `sh tools/gme/build.sh` (git, cmake and Emscripten).
+Music and effects start with the first key press or click (browser autoplay policy). They use the extracted files in `web/public/assets/music/` and `sounds/`. The engine (`web/public/gme/gme.wasm`) is committed prebuilt; only to rebuild it: `sh tools/gme/build.sh` (git, cmake and Emscripten).

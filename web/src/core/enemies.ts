@@ -207,6 +207,7 @@ export abstract class Enemy extends ActorBase {
   die(world: World): void {
     if (this.state === 'die') return;
     this.state = 'die'; this.stompable = false;
+    world.state.sfx.add('kickShell');
     this.vx = world.playerX > this.x ? -ENEMY_DIE_BOOST_X : ENEMY_DIE_BOOST_X;
     this.vy = -ENEMY_DIE_BOOST_Y;
     this.y -= this.bodyHeight(); // `scaleY = -1; ny -= height`: the flipped sprite hangs from its origin, so it ends up above where it stood
@@ -251,6 +252,7 @@ export abstract class Enemy extends ActorBase {
     if (!this.stompable || !this.live) return;
     const double = st.thisCycle && this.doubleStompable;
     st.streak++; st.thisCycle = true;
+    world.state.sfx.add('stomp');
     awardScore(world, stompPoints(st.streak, this.scoreStomp, double), this.x, this.y - this.h - SCORE_POP_OFFSET_Y);
     this.onStomped(world);
   }

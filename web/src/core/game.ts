@@ -272,8 +272,8 @@ export class Game {
     const bills = makeBillSpawner(world.entities); if (bills) world.add(bills);
     world.itemSpawner = (item, block) => {
       const kind = pickupKindFor(item, this.mario.power === 'big');
-      if (kind) world.add(new Pickup(kind, block));
-      else if (item === 'Vine') world.add(new Vine(block.x, block.y, block.pTransDest ?? '', true));
+      if (kind) { world.add(new Pickup(kind, block)); this.state.sfx.add('itemAppear'); }
+      else if (item === 'Vine') { world.add(new Vine(block.x, block.y, block.pTransDest ?? '', true)); this.state.sfx.add('vine'); }
       // Star, clock, poison mushroom, Hudson bee, atom, vine, wing: Phase 4 (the block still counts as hit).
     };
   }
@@ -294,6 +294,7 @@ export class Game {
     if (!pole.touches(m.x - m.hitW / 2, m.y - m.hitH, m.x + m.hitW / 2, m.y)) return;
     this.stage = 'flag'; this.stageTime = 0; this.holdTime = 0;
     this.clockRunning = false;
+    this.state.sfx.add('flagPole');
     this.destroyEnemiesAndProjectiles();
     const points = pole.pointsAt(m.y - m.hitH / 2);
     this.state.addPoints(points);
@@ -357,10 +358,12 @@ export class Game {
         const piece = this.bridgePieces.shift()!;
         this.world.remove(piece);
         this.world.bridgeBreaks.push({ x: piece.x, y: piece.y, t: 0 });
+        this.state.sfx.add('bridgeBreak');
         this.bridgeBowser?.breakBridgeInc();
         if (!this.bridgePieces.length) {
           // killBridgeTmrCompLsr: Bowser falls, Mario is released and picks the axe.
           this.bridgeBowser?.breakBridgeEnd();
+          this.state.sfx.add('bowserFall');
           const axe = this.world.axeTouched;
           this.world.axeTouched = null;
           if (axe) this.grabAxe(axe);
@@ -428,7 +431,7 @@ export class Game {
     if (!pressed || !m.fire || !m.alive || m.phase !== 'normal' || m.crouching || this.stage !== 'play' || this.transfer) return;
     let n = 0;
     for (const a of this.world.actors) if (a instanceof Fireball && !a.removed) n++;
-    if (n < MAX_FIREBALLS) { this.world.add(new Fireball(m.x, m.y, m.facing)); m.shoot(); }
+    if (n < MAX_FIREBALLS) { this.world.add(new Fireball(m.x, m.y, m.facing)); this.state.sfx.add('fireball'); m.shoot(); }
   }
 
   /** True while Mario is in a pipe or waiting to change area (StatManager.stopTimeLeft). */

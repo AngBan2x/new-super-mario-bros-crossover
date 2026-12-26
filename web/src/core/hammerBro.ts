@@ -58,7 +58,7 @@ export class HammerBro extends Enemy {
   protected override bodyHeight(): number { return BRO_HEIGHT; }
   /** The Hammer Bro never turns by itself: `scaleX` follows Mario (HammerBro.updDirection is empty). */
   protected override updDirection(): void { /* none */ }
-  protected onStomped(world: World): void { this.die(world); this.vx = 0; this.vy = 0; }
+  protected onStomped(world: World): void { this.die(world); world.state.sfx.delete('kickShell'); this.vx = 0; this.vy = 0; }
 
   protected override tickAnim(world: World, delayMs: number, frames: number): void {
     const t = tickAt(world.time * 1000, delayMs);
@@ -174,7 +174,7 @@ export class BulletBill extends Enemy {
   /** Measured on the original (stomped Bullet Bill): the flipped body is lifted by ~30 px, the height of its art. */
   protected override bodyHeight(): number { return 30; }
   override get collidesEnemies(): boolean { return false; }
-  protected onStomped(world: World): void { this.die(world); this.vx = 0; this.vy = 0; }
+  protected onStomped(world: World): void { this.die(world); world.state.sfx.delete('kickShell'); this.vx = 0; this.vy = 0; }
   /** Armored (PIERCE_STR_ARMORED): the fireball is spent and the Bullet Bill takes no damage. */
   override hitByFireball(_world: World, fb: { hitEnemy(): void }): void { if (this.live) fb.hitEnemy(); }
   protected override preMove(): void {
@@ -208,6 +208,7 @@ export class Canon extends ActorBase {
     if (bills >= 2 || !(world.playerX < this.midX - stop || world.playerX > this.midX + stop)) return;
     const right = world.playerX >= this.midX;
     world.add(new BulletBill(this.x + TILE / 2, this.y + TILE, right, true));
+    world.state.sfx.add('canon');
     world.add(new CanonSmoke(right ? this.x + TILE * 1.3 : this.x - TILE * 0.3, this.y + TILE / 2, right));
   }
 }
@@ -229,6 +230,7 @@ export class BulletBillSpawner extends EnemySpawner {
     while (y > world.area.rows * TILE - TILE) y -= TILE;
     while (y < TILE * 3) y += TILE;
     this.spawn(world, new BulletBill(x, y));
+    world.state.sfx.add('canon');
   }
 }
 

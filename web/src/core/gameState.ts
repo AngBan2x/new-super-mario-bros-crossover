@@ -2,6 +2,8 @@
  * Minimal game state (Phase 3C): the in-memory equivalent of StatManager.as.
  * Pure logic, no Phaser: runs in Node tests.
  */
+import type { Sfx } from './sfx.ts';
+
 export const COIN_SCORE = 200;            // ScoreValue.COIN
 export const BREAK_BRICK_SCORE = 50;      // ScoreValue.BREAK_BRICK
 export const POWER_UP_SCORE = 1000;       // ScoreValue.POWER_UP
@@ -18,7 +20,9 @@ export class GameState {
   lives = INITIAL_LIVES;
   /** Seconds left on the level clock (the original counts in 1 s ticks of the 400-unit TIME). */
   time = 0;
-  /** Listener for sounds/UI later (Phases 5/6). */
+  /** Sound effects asked for since the audio last played them (core/sfx.ts). */
+  readonly sfx = new Set<Sfx>();
+  /** Listener for UI later (Phases 5/6). */
   onEvent?: (e: GameEvent) => void;
 
   addPoints(points: number): void {
@@ -29,6 +33,7 @@ export class GameState {
   /** StatManager.addCoin: +1 coin, 100 coins give a life, always +200 points. */
   addCoin(): void {
     this.coins++;
+    this.sfx.add('coin');
     if (this.coins >= COINS_FOR_NEW_LIFE) { this.addLife(); this.coins = 0; }
     this.onEvent?.({ type: 'coin' });
     this.addPoints(COIN_SCORE);
@@ -36,6 +41,7 @@ export class GameState {
 
   addLife(): void {
     this.lives = Math.min(LIVES_MAX, this.lives + 1);
+    this.sfx.add('newLife');
     this.onEvent?.({ type: 'life' });
   }
 

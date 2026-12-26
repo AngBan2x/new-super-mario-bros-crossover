@@ -83,7 +83,7 @@ export class Lakitu extends Enemy {
   protected override bodyHeight(): number { return 48; }
   /** `normal` (0) or `hide` (1, holding a Spiny). */
   animFrame(): number { return this.frame; }
-  protected onStomped(world: World): void { this.die(world); this.vx = 0; this.vy = 0; }
+  protected onStomped(world: World): void { this.die(world); world.state.sfx.delete('kickShell'); this.vx = 0; this.vy = 0; }
   get aliveSpineys(): number { return this.spineys.filter((s) => !s.removed).length; }
 
   protected override step(dt: number, world: World): void {

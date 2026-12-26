@@ -225,6 +225,7 @@ export class Koopa extends Enemy {
     awardScore(world, pts, this.x, this.y - this.h - SCORE_POP_OFFSET_Y);
     this.vx = m.x >= this.x ? -KICK_SPEED_GROUND : KICK_SPEED_GROUND;
     world.add(new StarBurst(this.x, this.y)); // StarBurst.TYPE_SHELL_KICK
+    world.state.sfx.add('kickShell');
     this.state = 'kicked'; this.numContEnemiesHit = 0; this.walkFrame = 0;
     this.noHit = NO_HIT_TMR; this.destroyOffScreen = true;
   }
@@ -242,6 +243,7 @@ export class Koopa extends Enemy {
   /** KoopaGreen.groundOnSide: a kicked shell that hits a wall makes a burst and breaks bricks (or bounces item blocks). */
   protected override onWallHit(world: World, side: 'left' | 'right'): void {
     if (this.state !== 'kicked') return;
+    world.state.sfx.add('hitCeiling');
     world.add(new StarBurst(this.x + STAR_BURST_OFFSET * this.facing, this.y)); // StarBurst.TYPE_SHELL_WALL (after the turn: offset along the new direction)
     const col = Math.floor((side === 'right' ? this.x + this.halfW + 1 : this.x - this.halfW - 1) / TILE);
     const r0 = Math.floor((this.y - this.h) / TILE), r1 = Math.floor((this.y - 1e-6) / TILE);

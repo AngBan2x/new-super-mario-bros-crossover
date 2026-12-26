@@ -162,6 +162,7 @@ export class Fireball extends ActorBase {
   private readonly x0: number;
   private blown = false;
   private blowAge = 0;
+  private blowHeard = false;
   private readonly period = timerPeriod(DEL.MIN_FAST) / 1000;
 
   /** `x`,`y` = Mario's feet; `dir` = the way he faces. */
@@ -195,6 +196,7 @@ export class Fireball extends ActorBase {
 
   protected step(dt: number, world: World): void {
     if (this.blown) {
+      if (!this.blowHeard) { this.blowHeard = true; world.state.sfx.add('hitCeiling'); } // MarioFireBall: wall, ceiling or enemy
       this.blowAge += dt;
       if (this.frame >= FIREBALL_LAST_FRAME) this.removed = true;
       return;

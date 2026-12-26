@@ -42,4 +42,4 @@ El HUD de depuracion muestra x de Mario, camara, numero de muertes y la causa de
 Si las teclas no responden, hacer clic en el juego para darle foco.
 
 ## Sonido
-La musica empieza con la primera tecla o clic (politica de autoplay del navegador). Usa los archivos ya extraidos en `web/public/assets/music/`. El motor (`web/public/gme/gme.wasm`) viene compilado; solo para rehacerlo: `sh tools/gme/build.sh` (git, cmake y Emscripten).
+La musica y los efectos empiezan con la primera tecla o clic (politica de autoplay del navegador). Usan los archivos ya extraidos en `web/public/assets/music/` y `sounds/`. El motor (`web/public/gme/gme.wasm`) viene compilado; solo para rehacerlo: `sh tools/gme/build.sh` (git, cmake y Emscripten).

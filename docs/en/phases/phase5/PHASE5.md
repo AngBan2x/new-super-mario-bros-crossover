@@ -20,6 +20,10 @@
   - `audio/gme.ts` (wrapper), `audio/deck.ts` (main and secondary player), `audio/musicWorklet.ts`, `audio/music.ts`; starts with the first key press or click.
   - Music changes with the area (the main one resumes), pauses with the pause menu and the hidden tab, and stops on death and level end (those songs are 5C). Every skin hears the NES music. Fixed volume 0.6.
   - Tests `tests/music.ts`, `tests/gme.ts`. Problems: [`PHASE5_LOG.md`](PHASE5_LOG.md).
-- [ ] **5B. Effects** for Mario and enemies.
+- [x] **5B. Effects** for Mario and enemies (done 2026-12-26; pending test in Brave).
+  - The game logic only records names in `GameState.sfx` (`core/sfx.ts`); `audio/sfx.ts` plays them. As in the original, each console effect is rendered once into a buffer; an effect cuts itself off and plays once per frame.
+  - 18 tracks of `SuperMarioBrosVs.nsf` and 2 ADPCM samples from the SWF (bridge and time tally, `core/adpcm.ts`). Volume relative to the music as in the original.
+  - Pausing no longer suspends the audio (its effect must be heard); the music stops in the worklet.
+  - Tests `tests/sfx.ts`, `tests/gme.ts`. Not in 5B: death, goal and hurry songs (5C), fireworks (not ported) and other characters' and skins' sounds.
 - [ ] **5C. Music** per level and skin: star, hurry, death, goal, boss.
 - [ ] **5D. Volume, mute and pause.**

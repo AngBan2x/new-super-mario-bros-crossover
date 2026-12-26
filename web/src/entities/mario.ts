@@ -186,6 +186,7 @@ export class Mario {
   /** Starts sinking into a pipe (`enterV`: down, `enterH`: right) or rising out of one (`exitV`; `top` = pipe mouth y). */
   startPipe(mode: PipeMode, top = 0): void {
     if (this.phase === 'dying') return;
+    this.world.state.sfx.add('pipe');
     this.phase = 'pipe'; this.pipeMode = mode; this.pipeDone = false; this.phaseTime = 0;
     this.vx = 0; this.vy = 0; this.crouching = false; this.skidding = false; this.jumpRise = false;
     // Done when the head passes the starting feet line / the body passes the starting right edge.
@@ -271,7 +272,7 @@ export class Mario {
   /** Recibe un golpe: grande -> chico (con animacion e invulnerabilidad); chico -> muere. */
   hit(): void {
     if (this.phase !== 'normal' || this.invuln > 0 || this.star) return; // starPwr: damage does nothing
-    if (this.power === 'big') { this.fire = false; this.phase = 'shrinking'; this.phaseTime = 0; this.crouching = false; }
+    if (this.power === 'big') { this.world.state.sfx.add('pipe'); this.fire = false; this.phase = 'shrinking'; this.phaseTime = 0; this.crouching = false; }
     else this.die();
   }
 
@@ -464,12 +465,14 @@ export class Mario {
     if (i.jump && !this.jumpHeld && water && (this.onGround || this.underWater)) {
       // MarioBase.jump in water: one stroke per press, no variable height.
       this.vy = -W.WATER_STROKE; this.onGround = false; this.jumpRise = false; this.frictionY = false; this.releasedJump = true;
+      this.world.state.sfx.add('stomp'); // MarioBase.jump in water
       this.crouching = false; this.stroke = 0; this.strokeFast = Math.abs(this.vx) > W.PADDLE_FAST_VX;
     } else if (i.jump && !this.jumpHeld && this.onGround) {
       const j = Math.abs(this.vx) >= JUMP_RUN_VX ? JUMP.run : JUMP.normal;
       this.jumpEnd = this.y - j.height;
       this.jumpEndMin = this.y - JUMP_HEIGHT_MIN;
       this.vy = -j.speed;
+      this.world.state.sfx.add(this.power === 'big' ? 'jumpBig' : 'jumpSmall');
       this.onGround = false;
       this.jumpRise = true;
       this.frictionY = false;

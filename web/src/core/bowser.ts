@@ -133,6 +133,7 @@ export class Bowser extends Enemy {
   override die(world: World): void {
     if (this.state === 'die') return;
     super.die(world);
+    world.state.sfx.delete('kickShell'); world.state.sfx.add('bowserFall');
     this.vx = 0; // Bowser.die: the revealed body just falls
   }
 
@@ -176,7 +177,7 @@ export class Bowser extends Enemy {
     } else if (this.fireballs.length < MAX_FIREBALLS) this.spawnFireball(world, false);
   }
   private spawnFireball(world: World, fromMouth: boolean): void {
-    const fb = new BowserFireBall(this, world, fromMouth); this.fireballs.push(fb); world.add(fb);
+    const fb = new BowserFireBall(this, world, fromMouth); this.fireballs.push(fb); world.add(fb); world.state.sfx.add('bowserFire');
   }
   private jump(): void { this.vy = -JUMP_PWR; this.onGround = false; }
 

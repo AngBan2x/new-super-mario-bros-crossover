@@ -12,6 +12,7 @@ import type { World } from '../core/world.ts';
 import { ActorsView } from '../graphics/actorsView.ts';
 import { PauseMenu } from './pauseMenu.ts';
 import { pauseMusic, updateMusic } from '../audio/music.ts';
+import { updateSfx } from '../audio/sfx.ts';
 import { musicFor } from '../core/music.ts';
 import { t } from '../i18n/index.ts';
 import { TILE } from '../core/tiles.ts';
@@ -489,6 +490,7 @@ export class PlayScene extends Phaser.Scene {
   /** Instante (performance.now) del ultimo update, para medir el tiempo real transcurrido. */
   private lastNow = 0;
   private pauseMenu!: PauseMenu;
+  private wasPaused = false;
 
   override update(): void {
     // El `delta` de Phaser llega inflado con fps.limit (medido: la simulacion iba hasta 1.8x mas rapida que el tiempo real),
@@ -496,6 +498,8 @@ export class PlayScene extends Phaser.Scene {
     const now = performance.now();
     const delta = this.lastNow ? now - this.lastNow : 1000 / 60;
     this.lastNow = now;
+    if (this.pauseMenu.open !== this.wasPaused) { this.wasPaused = this.pauseMenu.open; this.play.state.sfx.add('pause'); } // SoundManager.pauseGame / resumeGame
+    updateSfx(this.play.state.sfx, this.play.stage === 'timeScore' && this.play.state.time > 0 && !this.pauseMenu.open);
     pauseMusic(this.pauseMenu.open);
     updateMusic(this.play, musicFor({ stage: this.play.stage, alive: this.mario.alive, areaId: this.play.areaId, mainArea: this.play.mainArea, areaType: this.world.area.type }));
     if (this.pauseMenu.open) return; // paused: the simulation and views stay frozen
