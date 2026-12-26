@@ -81,3 +81,8 @@ Regression coverage launches a Windmill Shuriken, finishes the throw animation w
 The Ryu projectile animation timer is `RyuProjectile.MAIN_ANIM_TMR = AnimationTimers.ANIM_FAST_TMR`; `ANIM_FAST_TMR` is the source 30fps / approximately 33.33ms cadence. `RyuProjectile.checkFrame()` loops each projectile to its start label after its matching end label. The browser renderer now applies that exact cadence and inclusive label range to Shuriken, Windmill Shuriken and Fire Wheel as well as the previously ported Fire Dragon Ball. Missing extracted labels still fall back to the start label rather than selecting invented frame numbers.
 
 The two requested original effects are `SFX_RYU_FIRE_DRAGON_BALL` (embedded symbol spelling `RyuFireDrgonBallSnd`) and `SFX_RYU_JUMP_SLASH`. Both supplied ZIP archives were checked for standalone audio files; neither archive contains WAV, MP3, OGG, M4A, FLAC or AAC files. Their SWFs were previously inventoried across Trilogy 1.2.03, 2.1.11, 3.1.21 and Offline; no matching named sound payload was found. The 1.2.03 SWF does contain other Ryu sounds, but not these two cues. No extracted buffer can be honestly registered from the supplied files, so the two original cues remain pending source audio assets.
+
+
+## Ryu projectile damage parity (2026-12-25)
+
+`DamageValue.as` defines `RYU_SHURIKEN = 300`, `RYU_WINDMILL_SHURIKEN = 300`, `RYU_ART_OF_FIRE_WHEEL = 400` and `RYU_FIRE_DRAGON_BALL = 400`. The web runtime's normalized damage values are therefore 3, 3, 4 and 4 respectively. Shuriken was incorrectly emitting 2 and Fire Wheel 3; both are corrected, with focused launch assertions. Windmill and Fire Dragon Ball already used their source values.

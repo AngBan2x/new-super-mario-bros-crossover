@@ -449,6 +449,7 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     expect(state.projectiles).toHaveLength(1);
     expect(state.projectiles[0].kind).toBe('shuriken');
     expect(state.projectiles[0].vx).toBe(600);
+    expect(state.projectiles[0].damage).toBe(3);
     expect(state.player.ryuNinjitsuAmmo).toBe(22);
   });
 
@@ -544,6 +545,7 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 0.05);
     expect(state.projectiles).toHaveLength(1);
     expect(state.projectiles[0].kind).toBe('fire_wheel');
+    expect(state.projectiles[0].damage).toBe(4);
     expect(state.projectiles[0].vx).toBe(450);
     expect(state.projectiles[0].vy).toBe(-450);
     expect(state.player.ryuNinjitsuAmmo).toBe(20);

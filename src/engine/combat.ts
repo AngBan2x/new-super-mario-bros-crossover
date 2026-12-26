@@ -826,7 +826,7 @@ function spawnRyuProjectile(
       id: nextUid('prj'), owner: 'player', kind: 'fire_wheel',
       attackId: 'ryu_fire_wheel', x, y,
       vx: projectileFacing * 450, vy: -450,
-      width: 26, height: 26, damage: 3, facing: projectileFacing,
+      width: 26, height: 26, damage: 4, facing: projectileFacing,
       age: 0, maxAge: 1.5, bounces: 0, gravityScale: 0,
       properties: [], pierceStrength: 0,
     });
@@ -852,7 +852,7 @@ function spawnRyuProjectile(
     attackId: windmill ? 'ryu_windmill_shuriken' : 'ryu_shuriken',
     x, y, vx: projectileFacing * (windmill ? 800 : 600), vy: 0,
     width: windmill ? 30 : 22, height: windmill ? 30 : 22,
-    damage: windmill ? 3 : 2, facing: projectileFacing,
+    damage: 3, facing: projectileFacing,
     age: 0, maxAge: windmill ? Number.MAX_SAFE_INTEGER : 2,
     bounces: 0, gravityScale: 0,
     properties: windmill ? ['pierce_always'] : [],
