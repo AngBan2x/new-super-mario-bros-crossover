@@ -57,7 +57,7 @@ Phase 1 documentation: [`PHASE1.md`](../phases/phase1/PHASE1.md). Phase 3 plan: 
 ## Next phases (to be discussed)
 3. **Level objects** (plan agreed in [`PHASE3.md`](../phases/phase3/PHASE3.md)): item blocks and bricks (hit from below), coins, pipes/transport between areas, flags, moving platforms, **checkpoints** (XML `LOCKED_CP` field; done in 3G.1).
 4. **Enemies and pickups**: enemy AI, stomps, mushroom/flower/star, projectiles, damage and death.
-5. **Audio**: libgme WASM, SFX, per-level music and music effects.
+5. **Audio**: libgme WASM, SFX, per-level music and music effects. In progress: [`PHASE5.md`](../phases/phase5/PHASE5.md).
 6. **UI and flow**: title, character select, HUD, menus, worlds, game over, saving.
 7. **Characters**: Luigi and then the ~20 crossover characters (Mega Man, Simon, Samus, Link, Ryu, Bill, Pit, ...), each with its own physics and weapons.
 8. **Modernization**: gamepad, fullscreen, **image options (smoothing/antialiasing, integer scaling, filters)**, key remapping, PWA/offline, level editor; render interpolation (2B.4 deferred).
