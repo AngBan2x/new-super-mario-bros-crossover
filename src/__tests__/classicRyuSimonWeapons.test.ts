@@ -377,11 +377,11 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     updateProjectiles(state, 1 / 60);
     expect(enemy.hp).toBe(firstHitHp);
 
-    projectile.x += 200;
+    enemy.x += 500;
     updateProjectiles(state, 1 / 60);
     expect(projectile.hitIds).toEqual([]);
 
-    projectile.x -= 200;
+    enemy.x -= 500;
     updateProjectiles(state, 1 / 60);
     expect(enemy.hp).toBeLessThan(firstHitHp);
   });
