@@ -961,21 +961,26 @@ export function handlePlayerCombat(
     } else {
       p.ryuJumpSlashElapsed = (p.ryuJumpSlashElapsed ?? 0) + dt;
       const bounds = getHeroCollisionBounds(p);
-      const previousEnemyIds = new Set(p.ryuJumpSlashHitIds ?? []);
-      const currentEnemyIds: string[] = [];
-      for (const enemy of state.enemies) {
-        if (enemy.state === 'dead' || enemy.state === 'squished') continue;
-        if (!aabbOverlap(
-          bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top,
-          enemy.x - enemy.width / 2, enemy.y - enemy.height, enemy.width, enemy.height,
-        )) continue;
-        currentEnemyIds.push(enemy.id);
-        // Character.hitIsAllowed() suppresses only consecutive-frame contact (L_HIT_DCT).
-        if (!previousEnemyIds.has(enemy.id)) {
-          damageEnemy(state, enemy, 0, [], p.x, 'other', 0, 'ryu_jump_slash');
+      if (p.starTimer > 0) {
+        // Ryu.hitEnemy() skips landAttack() while starPwr is active; do not retain contact IDs.
+        p.ryuJumpSlashHitIds = [];
+      } else {
+        const previousEnemyIds = new Set(p.ryuJumpSlashHitIds ?? []);
+        const currentEnemyIds: string[] = [];
+        for (const enemy of state.enemies) {
+          if (enemy.state === 'dead' || enemy.state === 'squished') continue;
+          if (!aabbOverlap(
+            bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top,
+            enemy.x - enemy.width / 2, enemy.y - enemy.height, enemy.width, enemy.height,
+          )) continue;
+          currentEnemyIds.push(enemy.id);
+          // Character.hitIsAllowed() suppresses only consecutive-frame contact (L_HIT_DCT).
+          if (!previousEnemyIds.has(enemy.id)) {
+            damageEnemy(state, enemy, 0, [], p.x, 'other', 0, 'ryu_jump_slash');
+          }
         }
+        p.ryuJumpSlashHitIds = currentEnemyIds;
       }
-      p.ryuJumpSlashHitIds = currentEnemyIds;
 
       // Ryu.hitGround() attacks IAttackable ground on contact; mirror Brick/ItemBlock tiles.
       const previousTileIds = new Set(p.ryuJumpSlashHitTileIds ?? []);

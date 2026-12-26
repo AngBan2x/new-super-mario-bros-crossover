@@ -43,3 +43,7 @@ The original `Ryu.hitGround(Ground, ...)` invokes `landAttack()` only when the c
 The original `Ryu` updates its attack hit rectangle only on `ATTACK_FRAMES_DCT` labels. For standard Ryu skins those are `attack-2` / `attack-3`, `fallAttack-2` / `fallAttack-3`, and `crouchAttack-2` / `crouchAttack-3`; the source animation timer advances at 45ms. Its exact hit rectangles are `(16,-50,48,13)` standing, `(16,-38,48,15)` crouching, `(16,-50,75,32)` with Sword Extension, and `(16,-38,79,32)` crouching with Sword Extension. The port now delays regular sword contact until source frames 2–3 and retains contact ledgers across those frames, so a continuously overlapped enemy or item block is not hit once per update. The renderer uses the same 45ms frame clock while this attack is active.
 
 The dedicated Jump Slash remains a separate airborne attack lifecycle and is not routed through the regular sword-frame window.
+
+## Star-power contact parity (2026-12-25)
+
+`Ryu.hitEnemy()` calls `landAttack()` for Jump Slash only while `!starPwr`. When Star power is active it delegates to the base no-op enemy handler, so enemy damage is suppressed. `Ryu.hitGround()` has a separate condition and still calls `landAttack()` for an `IAttackable` Ground during Jump Slash, regardless of Star power. The port now clears the enemy-contact ledger while `starTimer > 0` and resumes damage immediately when it expires, without changing the attackable tile path. Regression coverage verifies both the skipped enemy hit and uninterrupted block contact.

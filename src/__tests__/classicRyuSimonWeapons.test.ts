@@ -227,6 +227,27 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     expect(state.player.ryuJumpSlashElapsed).toBeUndefined();
   });
 
+  it('skips Jump Slash enemy damage during star power and resumes after it ends', () => {
+    const state = makeState('ryu');
+    const player = state.player;
+    player.onGround = false;
+    player.ryuJumpSlashActive = true;
+    player.starTimer = 1;
+    const enemy = makeEnemy('goomba', player.x, player.y - player.height / 2, undefined, 'ryu');
+    enemy.hp = 1000;
+    enemy.maxHp = 1000;
+    state.enemies.push(enemy);
+
+    handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 1 / 60);
+    expect(enemy.hp).toBe(1000);
+    expect(player.ryuJumpSlashHitIds).toEqual([]);
+
+    player.starTimer = 0;
+    handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 1 / 60);
+    expect(enemy.hp).toBeLessThan(1000);
+    expect(player.ryuJumpSlashHitIds).toContain(enemy.id);
+  });
+
   it('allows Jump Slash to hit again after enemy contact is interrupted', () => {
     const state = makeState('ryu');
     const player = state.player;
