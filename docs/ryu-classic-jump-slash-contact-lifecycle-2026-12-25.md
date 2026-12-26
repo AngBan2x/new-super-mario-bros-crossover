@@ -36,3 +36,10 @@ Regression coverage asserts ammo debit, persistent airborne state, source-cadenc
 ## Ground-object coverage audit (2026-12-25)
 
 The original `Ryu.hitGround(Ground, ...)` invokes `landAttack()` only when the contacted Ground also implements `IAttackable`. A repository-wide inspection of the original `src/com/smbc/ground/*.as` classes found `Brick` as the only Ground class declaring `implements IAttackable`; `ItemBlock` inherits from the Brick hierarchy. The base `Ground` class is not attackable. The web port's `brick` and `qblock` tile handling therefore covers the source Ground implementations currently present; adding generic solid-tile or scenery attacks would be incorrect. No separate non-tile IAttackable Ground implementation was found in this source set.
+
+
+## Classic sword contact frames (2026-12-25)
+
+The original `Ryu` updates its attack hit rectangle only on `ATTACK_FRAMES_DCT` labels. For standard Ryu skins those are `attack-2` / `attack-3`, `fallAttack-2` / `fallAttack-3`, and `crouchAttack-2` / `crouchAttack-3`; the source animation timer advances at 45ms. Its exact hit rectangles are `(16,-50,48,13)` standing, `(16,-38,48,15)` crouching, `(16,-50,75,32)` with Sword Extension, and `(16,-38,79,32)` crouching with Sword Extension. The port now delays regular sword contact until source frames 2–3 and retains contact ledgers across those frames, so a continuously overlapped enemy or item block is not hit once per update. The renderer uses the same 45ms frame clock while this attack is active.
+
+The dedicated Jump Slash remains a separate airborne attack lifecycle and is not routed through the regular sword-frame window.

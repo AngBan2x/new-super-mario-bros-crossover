@@ -138,6 +138,28 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     expect(state.player.ryuNinjitsuAmmo).toBe(20);
   });
 
+  it('opens Ryu sword contact on source attack frames 2–3, not on the input edge', () => {
+    const state = makeState('ryu');
+    const player = state.player;
+    const col = Math.floor((player.x + 24) / 32);
+    const row = Math.floor((player.y - 44) / 32);
+    const block: (typeof state.tiles)[number][number] = {
+      kind: 'qblock', token: 'questionBlock', mods: {}, item: 'MultiCoin', coinsLeft: 2,
+    };
+    state.tiles[row][col] = block;
+
+    handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true }, EMPTY_INPUT, 0);
+    expect(block.coinsLeft).toBe(2);
+    expect(player.ryuSlashElapsed).toBe(0);
+
+    handlePlayerCombat(state, EMPTY_INPUT, { ...EMPTY_INPUT, attack: true }, 0.05);
+    expect(block.coinsLeft).toBe(1);
+
+    handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 0.05);
+    expect(block.coinsLeft).toBe(1);
+    expect(player.ryuSlashElapsed).toBe(0.1);
+  });
+
   it('limits each Ryu projectile type to one active shot without consuming extra Ninjitsu', () => {
     const state = makeState('ryu', {
       powerupMode: 'classic',

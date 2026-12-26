@@ -1203,7 +1203,9 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
       label = frames[p.ryuThrowPose][frameIndex];
     } else if (p.wallClinging) label = 'climbStop';
     else if (p.attackTimer > 0) {
-      const step = p.attackTimer > 0.14 ? 'Start' : p.attackTimer > 0.06 ? '-2' : '-3';
+      const step = p.ryuSlashElapsed !== undefined
+        ? p.ryuSlashElapsed < 0.045 ? 'Start' : p.ryuSlashElapsed < 0.09 ? '-2' : '-3'
+        : p.attackTimer > 0.14 ? 'Start' : p.attackTimer > 0.06 ? '-2' : '-3';
       if (!p.onGround) {
         label = `fallAttack${step}`;
       } else if (p.crouching) {

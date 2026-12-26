@@ -877,23 +877,52 @@ function performRyuSlash(state: GameState, isJumpSlash: boolean): void {
   }
   p.attackTimer = 0.2;
   p.attackCooldown = 0.22;
+  p.ryuSlashElapsed = 0;
+  p.ryuSlashHitIds = [];
+  p.ryuSlashHitTileIds = [];
   soundManager.playSound('ryuSlash');
+}
+
+function updateRyuSlash(state: GameState, dt: number): void {
+  const p = state.player;
+  if (p.ryuSlashElapsed === undefined) return;
+  const elapsed = p.ryuSlashElapsed + dt;
+  p.ryuSlashElapsed = elapsed;
+  const frame = Math.floor(elapsed / 0.045);
+  if (frame > 2) {
+    p.ryuSlashElapsed = undefined;
+    p.ryuSlashHitIds = [];
+    p.ryuSlashHitTileIds = [];
+    return;
+  }
+  if (frame < 1) return;
+
   const hasSwordExtension = p.upgrades.includes('UPG_swordExtension') || p.upgrades.includes('swordExtension');
-  const isCrouching = p.crouching && !isJumpSlash;
-  const swordWidth = hasSwordExtension ? (isCrouching ? 79 : 75) : 48;
-  const swordHeight = hasSwordExtension ? 32 : (isCrouching ? 15 : 13);
-  const sx = isJumpSlash ? p.x - 24 : dir > 0 ? p.x + 16 : p.x - 16 - swordWidth;
-  const sy = isJumpSlash ? p.y - p.height : p.y - (isCrouching ? 38 : 50);
-  const sw = isJumpSlash ? 48 : swordWidth;
-  const sh = isJumpSlash ? 44 : swordHeight;
-  spawnSlashArc(state, sx + sw / 2, sy + sh / 2, dir, '#60A5FA');
+  const crouching = p.crouching;
+  const width = hasSwordExtension ? (crouching ? 79 : 75) : 48;
+  const height = hasSwordExtension ? 32 : (crouching ? 15 : 13);
+  const x = p.facing > 0 ? p.x + 16 : p.x - 16 - width;
+  const y = p.y - (crouching ? 38 : 50);
+  const previousEnemyIds = new Set(p.ryuSlashHitIds ?? []);
+  const currentEnemyIds: string[] = [];
   for (const enemy of state.enemies) {
     if (enemy.state === 'dead' || enemy.state === 'squished') continue;
-    if (aabbOverlap(sx, sy, sw, sh, enemy.x - enemy.width / 2, enemy.y - enemy.height, enemy.width, enemy.height)) {
-      damageEnemy(state, enemy, 0, [], p.x, 'other', 0, isJumpSlash ? 'ryu_jump_slash' : 'ryu_slash');
+    if (!aabbOverlap(x, y, width, height, enemy.x - enemy.width / 2, enemy.y - enemy.height, enemy.width, enemy.height)) continue;
+    currentEnemyIds.push(enemy.id);
+    if (!previousEnemyIds.has(enemy.id)) {
+      damageEnemy(state, enemy, 0, [], p.x, 'other', 0, 'ryu_slash');
     }
   }
-  hitTilesInMeleeBox(state, sx, sy, sw, sh, true);
+  p.ryuSlashHitIds = currentEnemyIds;
+
+  const previousTileIds = new Set(p.ryuSlashHitTileIds ?? []);
+  const currentTileIds: string[] = [];
+  for (const { col, row } of findOverlappingBlockTiles(state, x, y, width, height)) {
+    const id = `${col}:${row}`;
+    currentTileIds.push(id);
+    if (!previousTileIds.has(id)) hitBlockFromBelow(state, col, row, true);
+  }
+  p.ryuSlashHitTileIds = currentTileIds;
 }
 
 export function handlePlayerCombat(
@@ -913,6 +942,8 @@ export function handlePlayerCombat(
   }
   if ((p.hardKnuckleStopUpdateTimer ?? 0) > 0) return;
   if (p.dead || p.goalState || p.pipeState) return;
+
+  if (p.type === 'ryu' && p.ryuSlashElapsed !== undefined) updateRyuSlash(state, dt);
 
   if (p.type === 'ryu' && p.ryuJumpSlashActive) {
     if (p.onGround || p.wallClinging || p.climbingVine) {

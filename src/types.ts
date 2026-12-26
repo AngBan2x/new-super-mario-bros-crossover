@@ -435,6 +435,10 @@ export interface HeroEntity {
   ryuJumpSlashHitTileIds?: string[];
   /** Elapsed time since the source Jump Slash start frame. */
   ryuJumpSlashElapsed?: number;
+  /** Ryu Classic sword attack's 45ms source frame clock and contact ledgers. */
+  ryuSlashElapsed?: number;
+  ryuSlashHitIds?: string[];
+  ryuSlashHitTileIds?: string[];
   /** Simon's temporary classicMode override after a green-spring launch. */
   launchedFromGreenSpring?: boolean;
   inWater: boolean;
