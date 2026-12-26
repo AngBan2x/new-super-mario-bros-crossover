@@ -896,13 +896,15 @@ function updateRyuSlash(state: GameState, dt: number): void {
   const elapsed = p.ryuSlashElapsed + dt;
   p.ryuSlashElapsed = elapsed;
   const frame = Math.floor(elapsed / 0.045);
-  if (frame > 2) {
+  // Ryu.as uses attack-2/3 for skins 0–2, but Start/-2 for Haggle Man skins 3–4.
+  const firstContactFrame = p.skinNum === 3 || p.skinNum === 4 ? 0 : 1;
+  if (frame > firstContactFrame + 1) {
     p.ryuSlashElapsed = undefined;
     p.ryuSlashHitIds = [];
     p.ryuSlashHitTileIds = [];
     return;
   }
-  if (frame < 1) return;
+  if (frame < firstContactFrame) return;
 
   const hasSwordExtension = p.upgrades.includes('UPG_swordExtension') || p.upgrades.includes('swordExtension');
   const crouching = p.crouching;

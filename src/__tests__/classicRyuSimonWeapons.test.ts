@@ -160,6 +160,34 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     expect(player.ryuSlashElapsed).toBe(0.1);
   });
 
+  it('uses Haggle Man sword contact frames for standing, falling, and crouching poses', () => {
+    for (const skinNum of [3, 4]) {
+      for (const pose of [
+        { crouching: false, onGround: true },
+        { crouching: false, onGround: false },
+        { crouching: true, onGround: true },
+      ]) {
+        const state = makeState('ryu');
+        const player = state.player;
+        player.skinNum = skinNum;
+        player.crouching = pose.crouching;
+        player.onGround = pose.onGround;
+        const hitboxY = player.y - (pose.crouching ? 30 : 44);
+        const col = Math.floor((player.x + 24) / 32);
+        const row = Math.floor(hitboxY / 32);
+        const block: (typeof state.tiles)[number][number] = {
+          kind: 'qblock', token: 'questionBlock', mods: {}, item: 'MultiCoin', coinsLeft: 2,
+        };
+        state.tiles[row][col] = block;
+
+        handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true }, EMPTY_INPUT, 0);
+        handlePlayerCombat(state, EMPTY_INPUT, { ...EMPTY_INPUT, attack: true }, 0);
+
+        expect(block.coinsLeft, `skin ${skinNum}, pose ${JSON.stringify(pose)}`).toBe(1);
+      }
+    }
+  });
+
   it('limits each Ryu projectile type to one active shot without consuming extra Ninjitsu', () => {
     const state = makeState('ryu', {
       powerupMode: 'classic',

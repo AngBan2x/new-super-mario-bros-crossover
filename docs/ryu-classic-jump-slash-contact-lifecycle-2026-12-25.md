@@ -44,6 +44,12 @@ The original `Ryu` updates its attack hit rectangle only on `ATTACK_FRAMES_DCT` 
 
 The dedicated Jump Slash remains a separate airborne attack lifecycle and is not routed through the regular sword-frame window.
 
+## Haggle Man sword contact frames (2026-12-26)
+
+`Ryu.setCurrentBmdSkin()` selects a separate `ATTACK_FRAMES_DCT` for source skins 3 and 4 (Haggle Man NES/SNES): standing `attackStart`/`attack-2`, falling `fallAttackStart`/`fallAttack-2`, and crouching `crouchAttackStart`/`crouchAttack-2`. Other Ryu skins use frames 2–3 for each pose. The port now shifts the 45ms contact window to frames 1–2 (zero-based) for skins 3–4 while retaining frames 2–3 for skins 0–2. Hitbox geometry and sword-extension rectangles remain unchanged.
+
+Regression coverage checks both Haggle Man skins across standing, falling, and crouching poses, while the existing standard-skin test continues to assert delayed contact.
+
 ## Star-power contact parity (2026-12-25)
 
 `Ryu.hitEnemy()` calls `landAttack()` for Jump Slash only while `!starPwr`. When Star power is active it delegates to the base no-op enemy handler, so enemy damage is suppressed. `Ryu.hitGround()` has a separate condition and still calls `landAttack()` for an `IAttackable` Ground during Jump Slash, regardless of Star power. The port now clears the enemy-contact ledger while `starTimer > 0` and resumes damage immediately when it expires, without changing the attackable tile path. Regression coverage verifies both the skipped enemy hit and uninterrupted block contact.
