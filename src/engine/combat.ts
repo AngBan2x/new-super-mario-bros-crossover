@@ -2340,9 +2340,9 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       if (blockHits.length > 0) {
         const { col, row } = blockHits[0];
         const tile = state.tiles[row]?.[col];
-        hitBlockWithProjectile(state, col, row, pr.damage * 100);
+        const hitAttackableBlock = hitBlockWithProjectile(state, col, row, pr.damage * 100);
         // PR_PASSTHROUGH_DEFEAT continues through a brick only when that hit broke it.
-        if (!tile?.broken) {
+        if (hitAttackableBlock && !tile?.broken) {
           spawnFireballPop(state, pr.x, pr.y);
           state.projectiles.splice(i, 1);
           continue;
