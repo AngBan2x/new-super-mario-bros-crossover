@@ -62,7 +62,7 @@ Phase 1 documentation: [`PHASE1.md`](../phases/phase1/PHASE1.md). Phase 3 plan: 
 7. **Characters**: Luigi and then the ~20 crossover characters (Mega Man, Simon, Samus, Link, Ryu, Bill, Pit, ...), each with its own physics and weapons.
 8. **Modernization**: gamepad, fullscreen, **image options (smoothing/antialiasing, integer scaling, filters)**, key remapping, PWA/offline, level editor; render interpolation (2B.4 deferred).
 9. **Level collections** (see [`PHASE9.md`](../phases/phase9/PHASE9.md)): Lost Levels and Special besides Smb; depends on the Phase 6 selector. Numbered 9 to avoid renumbering the references to phases 5-8.
-10. **Backgrounds and ambience**: parallax layers (previously in phase 7, 3I.2), animated layers, the bobbing of the water haze, the shifting water background (`WaterShiftingBg`) and rising water or lava (`RisingWater`). Can be brought forward after phase 4.
+10. **Backgrounds and ambience**: parallax layers (previously in phase 7, 3I.2), animated layers, the bobbing of the water haze, the shifting water background (`WaterShiftingBg`) and rising water or lava (`RisingWater`). Can be brought forward after phase 4. Already done (L35): parallax and animated layers in water areas.
 
 ## Invisible left wall (done)
 The camera's left edge as a limit for Mario (ON by default, like the NES). It only applies where the camera advances only to the right. If something pushes him against the wall and a solid at the same time, he is crushed (`Mario.crushed`, today he respawns at the start). The `W` key is **temporary**: when the Pause menu exists, the option will move there and the key will be removed. To review in areas with free scroll or a fixed camera (bosses).

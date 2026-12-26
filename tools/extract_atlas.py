@@ -50,7 +50,7 @@ def place(t, x):
         f = x[0]; depth, = struct.unpack('<H', x[1:3]); p = 3; f2 = 0
     else:
         f, f2 = x[0], x[1]; depth, = struct.unpack('<H', x[2:4]); p = 4
-        if (f2 & 0x08) or ((f2 & 0x10) and (f & 2)): _, p = cstr(x, p)
+        if f2 & 0x08: _, p = cstr(x, p)  # HasImage alone carries no class name, whatever the spec says
     ch = m = None
     if f & 2: ch, = struct.unpack('<H', x[p:p + 2]); p += 2
     if f & 4: m, p = matrix(x, p)
@@ -59,12 +59,14 @@ def place(t, x):
 EXTRA_CLIPS = {'BrickPiece', 'Bloopa', 'Lakitu', 'HammerBro', 'BulletBill'}
 
 def main(src, out):
-    d = load_swf(src); top = list(tags(d)); names = {}
+    d = load_swf(src); top = list(tags(d)); names = {}; anim_bg = {}
     for t, b in top:
         if t == 76:
             n, = struct.unpack('<H', b[:2]); p = 2
             for _ in range(n):
                 i, = struct.unpack('<H', b[p:p + 2]); nm, p = cstr(b, p + 2); names[i] = nm.split('.')[-1]
+                # Animated backgrounds are also exported as BackgroundInfo_* (which wins as last name): remember their clip name.
+                if names[i].startswith(('MovieClipInfo_bg_', 'MovieClipInfo_fg_')): anim_bg[i] = names[i]
     # Some clips (Beetle) use an unnamed sprite wrapping a plain shape as crop mask: size = shape bounds.
     shape_b = {}
     for t, b in top:
@@ -76,10 +78,23 @@ def main(src, out):
             sub = [place(tt, x)[2] for tt, x in raw_tags(b[4:]) if tt in (26, 70)]
             if len(sub) == 1 and sub[0] in shape_b: wrap_b[struct.unpack('<H', b[:2])[0]] = shape_b[sub[0]]
     kind = {'SkinMask': 'mask', 'HRect': 'hit', 'SecondaryHRect': 'hit2', 'ARect': 'attack'}
+    # Background clips cut their frames from a sprite that wraps one bitmap: record the image (same name extract_swf.py gives it).
+    full = {}
+    for t, b in top:
+        if t == 76:
+            n, = struct.unpack('<H', b[:2]); p = 2
+            for _ in range(n):
+                i, = struct.unpack('<H', b[p:p + 2]); full[i], p = cstr(b, p + 2)
+    bitmaps = {struct.unpack('<H', b[:2])[0] for t, b in top if t in (20, 36)}
+    wrapped = {}
+    for t, b in top:
+        if t == 39:
+            sub = [place(tt, x)[2] for tt, x in raw_tags(b[4:]) if tt in (26, 70)]
+            if len(sub) == 1 and sub[0] in bitmaps: wrapped[struct.unpack('<H', b[:2])[0]] = full.get(sub[0], f'id{sub[0]}').replace('com.smbc.graphics.', '')
     clips = {}
     for t, b in top:
         if t != 39: continue
-        cid, = struct.unpack('<H', b[:2]); nm = names.get(cid, '')
+        cid, = struct.unpack('<H', b[:2]); nm = anim_bg.get(cid) or names.get(cid, '')
         # Besides the MovieClipInfo_* clips, a few bitmap clips are exported under their own class name.
         if not nm.startswith('MovieClipInfo_') and nm not in EXTRA_CLIPS: continue
         dl = {}; frames = []; label = None
@@ -113,7 +128,10 @@ def main(src, out):
                     elif k in ('hit', 'hit2', 'attack'):
                         boxes.append({'kind': k, 'x': m['tx'], 'y': m['ty'], 'w': 8 * m['sx'], 'h': 8 * m['sy']})
                 frames.append({'label': label, 'layers': layers, 'boxes': boxes}); label = None
-        clips[nm[len('MovieClipInfo_'):] if nm.startswith('MovieClipInfo_') else nm] = {'frames': frames}
+        key = nm[len('MovieClipInfo_'):] if nm.startswith('MovieClipInfo_') else nm
+        clips[key] = {'frames': frames}
+        sheet = next((l['sheet'] for f in frames for l in f['layers']), None)
+        if key.startswith(('bg_', 'fg_')) and sheet in wrapped: clips[key]['bitmap'] = wrapped[sheet]
     json.dump({'clips': clips}, open(out, 'w'), separators=(',', ':'))
     print(f'{len(clips)} clips, {sum(len(c["frames"]) for c in clips.values())} frames -> {out}')
 

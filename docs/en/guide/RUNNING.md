@@ -3,7 +3,7 @@
 ## Prepare assets (once; assets are not versioned)
 ```
 python3 tools/extract_swf.py original/supermariobroscrossover.exe web/public/assets
-python3 tools/extract_atlas.py original/supermariobroscrossover.exe web/public/assets/atlas.json   # regenerate if the extractor changes (e.g. it now includes BrickPiece)
+python3 tools/extract_atlas.py original/supermariobroscrossover.exe web/public/assets/atlas.json   # rerun when the extractor changes (e.g. it now includes the animated water backgrounds)
 cd web && npm install
 ```
 Without `atlas.json` the game does not start. The theme tables (`web/src/data/themeTables.json`, `mapItems.json`) are versioned; they are regenerated with `python3 tools/extract_themes.py` if the AS3 changes. The game also needs `BmdInfo_palette_NNN.png` (extracted by `extract_swf.py`). `web/src/data/backgrounds.json` (background layers) is regenerated with `python3 tools/extract_backgrounds.py <swf>`. (A single setup script is in the backlog of `ARCHITECTURE.md`.)

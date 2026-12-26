@@ -305,9 +305,10 @@ export class PlayScene extends Phaser.Scene {
     this.atlas.swapSheetSource('enemy', c, { width: img.width, height: img.height, data: img.data });
   }
 
-  /** Level backgrounds of the current skin / theme / set (non-parallax layers only); their images are loaded on demand. */
+  /** Level backgrounds of the current skin / theme / set (parallax and animated layers in water areas only); images load on demand. */
   private applyBackgrounds(): void {
-    const layers = [...backgroundLayers(this.skin, this.group.theme, this.group.set, 'bg'), ...backgroundLayers(this.skin, this.group.theme, this.group.set, 'fg')];
+    const water = this.world.area.type === 'water' ? this.cache.json.get('atlas') as AtlasData : undefined;
+    const layers = (['bg', 'fg'] as const).flatMap((k) => backgroundLayers(this.skin, this.group.theme, this.group.set, k, water));
     const sig = `${this.skin}|${this.area.cols}|` + layers.map((l) => l.file).join();
     if (sig === this.bgSig) return;
     this.bgSig = sig;
@@ -547,6 +548,7 @@ export class PlayScene extends Phaser.Scene {
     if (!m.freezesWorld) this.worldTime += delta;
     this.view.update(this.worldTime);
     this.view.syncBlocks(this.worldTime);
+    this.bgView?.update(this.worldTime); this.fgView?.update(this.worldTime);
     this.actorsView.sync(this.world);
     // Como en el original, la camara solo avanza hacia la derecha.
     const mapW = this.area.cols * TILE;

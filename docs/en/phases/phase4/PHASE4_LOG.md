@@ -197,3 +197,9 @@ Sources: `Barrel.as`, `Crab.as`, `Fly.as`, `FireEnemy.as`, `Icicle.as`, `SpikeTo
 - **Symptom (SMB2 SNES, also SMB SNES):** the haze did not tint the surface: a hard edge between the waves and the water below.
 - **Original:** `Scenery.WATER_LAYERED_SKIN_NUM = [1, 13]` puts day waves and lava `inFrontOfEverything` in the level. By the code, the haze (`WaterHaze.MASK_RECT`, from y=80) does not tint them there either (not checked by running it).
 - **Fix:** the waves are drawn in front of the characters (as in the original) and, as the user asked, the haze's top colour is screen-blended over them (`graphics/levelView.ts`, `HAZE_TOP_COLOR`). A deliberate change. Verified with a screenshot.
+
+## L35. Hard edges at the water surface in other skins (2026-12-26)
+- **Symptom:** in Super Mario World a hard edge under the waves; in SMB3 SNES no surface at all; in SMB SNES the L34 change created a new edge (the tinted waves were lighter than the water). That tint should not have been applied to SMB SNES.
+- **Cause:** the water background layers (parallax and animated) were missing, deferred to phase 10. Also, `extract_atlas.py` skipped 15 animated clips (SymbolClass exports the same sprite as `BackgroundInfo_*` too) and misread PlaceObject3 tags with `HasImage` and no class name.
+- **Fix:** water areas now draw the parallax and animated layers (`backgroundLayers(..., atlas)`, `BackgroundView.update`); the atlas records the image of each background clip (`bitmap`). `waveVeil`: only SMB2 SNES tints its waves, with a colour computed to match the haze over the rocks below. `WaterShiftingBg` is drawn still (the distortion stays in phase 10).
+- **Requires** running `extract_atlas.py` again. Checked with screenshots of all 16 skins in 2-2.

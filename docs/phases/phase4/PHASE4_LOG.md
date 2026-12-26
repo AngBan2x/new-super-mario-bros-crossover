@@ -197,3 +197,9 @@ Fuentes: `Barrel.as`, `Crab.as`, `Fly.as`, `FireEnemy.as`, `Icicle.as`, `SpikeTo
 - **Sintoma (SMB2 SNES, tambien SMB SNES):** el velo no tenia la superficie: corte duro entre las olas y el agua de abajo.
 - **Original:** `Scenery.WATER_LAYERED_SKIN_NUM = [1, 13]` pone las olas de dia y la lava `inFrontOfEverything` del nivel. Por el codigo, el velo (`WaterHaze.MASK_RECT`, desde y=80) tampoco las tiene alli (no comprobado ejecutandolo).
 - **Solucion:** las olas van delante de los personajes (como el original) y, por peticion del usuario, se les aplica encima el color superior del velo en modo screen (`graphics/levelView.ts`, `HAZE_TOP_COLOR`). Es un ajuste deliberado. Verificado con captura.
+
+## L35. Cortes en la superficie del agua en otras skins (2026-12-26)
+- **Sintoma:** en Super Mario World un corte bajo las olas; en SMB3 SNES no se veia superficie; en SMB SNES el ajuste de L34 creo un corte nuevo (las olas tenidas quedaban mas claras que el agua). Ese tinte no debio aplicarse a SMB SNES.
+- **Causa:** faltaban las capas de fondo de agua (parallax y animadas), que estaban pendientes para la fase 10. Ademas `extract_atlas.py` omitia 15 clips animados (SymbolClass exporta el mismo sprite tambien como `BackgroundInfo_*`) y leia mal los PlaceObject3 con `HasImage` sin nombre de clase.
+- **Solucion:** en areas de agua se dibujan ya las capas con parallax y las animadas (`backgroundLayers(..., atlas)`, `BackgroundView.update`); el atlas anota la imagen de cada clip de fondo (`bitmap`). `waveVeil`: solo SMB2 SNES tine las olas, con un color calculado para igualar el velo sobre las rocas de debajo. `WaterShiftingBg` se dibuja quieto (la distorsion sigue en la fase 10).
+- **Requiere** volver a ejecutar `extract_atlas.py`. Verificado con capturas de las 16 skins en 2-2.

@@ -14,7 +14,7 @@ import { fixPipeFeather } from './featherFrames.ts';
 export interface AtlasLayer { srcX: number; srcY: number; w: number; h: number; offX: number; offY: number; sheet: number; flipX?: boolean; flipY?: boolean }
 export interface AtlasBox { kind: 'hit' | 'hit2' | 'attack'; x: number; y: number; w: number; h: number }
 export interface AtlasFrame { label: string | null; layers: AtlasLayer[]; boxes: AtlasBox[] }
-export interface AtlasData { clips: Record<string, { frames: AtlasFrame[] }> }
+export interface AtlasData { clips: Record<string, { bitmap?: string; frames: AtlasFrame[] }> }
 
 /** Hoja -> clave de textura. Los ids son los "contenedores" del SWF (ver docs/phases/phase2/PHASE2.md). */
 export const SHEET_IDS = { theme: 164, map: 107, mario: 189, enemy: 93 } as const;

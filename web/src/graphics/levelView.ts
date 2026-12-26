@@ -1,5 +1,5 @@
 import { castleHidden } from './castles.ts';
-import { wavesInFront, WAVES_FRONT_DEPTH, HAZE_TOP_COLOR } from './backgrounds.ts';
+import { waveVeil, wavesInFront, WAVES_FRONT_DEPTH } from './backgrounds.ts';
 import { BRIDGE_BREAK_FRAME, BRIDGE_BREAK_FRAMES } from '../core/game.ts';
 import Phaser from 'phaser';
 import type { Area, Cell } from '../core/levelParser.ts';
@@ -99,10 +99,11 @@ export class LevelView {
       return (a ? a.imgs : [img]).filter((i): i is Phaser.GameObjects.Image => !!i);
     };
     draw(front ? WAVES_FRONT_DEPTH : DEPTH.scenery);
-    if (!front || name !== 'wavesDay') return;
-    // A copy of the wave in the haze colour, screen-blended over it (the haze bitmap itself starts below the waves).
+    const tint = waveVeil(this.skin, name);
+    if (!front || tint === null) return;
+    // A tinted copy of the wave, screen-blended over it (see waveVeil).
     if (!this.veil) { this.veil = this.scene.add.layer().setDepth(WAVES_FRONT_DEPTH + 0.1).setVisible(this.hazeOn); this.objs.push(this.veil); }
-    for (const i of draw(WAVES_FRONT_DEPTH + 0.1)) this.veil.add(i.setTint(HAZE_TOP_COLOR).setTintMode(Phaser.TintModes.FILL).setBlendMode(Phaser.BlendModes.SCREEN));
+    for (const i of draw(WAVES_FRONT_DEPTH + 0.1)) this.veil.add(i.setTint(tint).setTintMode(Phaser.TintModes.FILL).setBlendMode(Phaser.BlendModes.SCREEN));
   }
 
   /** Whether the area has a water haze layer (the waves are veiled only then). */
