@@ -52,7 +52,7 @@ Regression coverage checks both Haggle Man skins across standing, falling, and c
 
 ## Full six-frame sword animation (2026-12-26)
 
-The original Ryu attack timeline advances six labels at 45ms each: `Start`, `-2`, `-3`, `-4`, `-5`, `End` for standing, falling, and crouching. The port now preserves all six visual poses for 270ms. Sword Extension's additional blade layers on frames 4–5 therefore remain visible, while damage stays restricted to the skin-specific source contact frames documented above.
+The original Ryu attack timeline advances six labels at 45ms each: `Start`, `-2`, `-3`, `-4`, `-5`, `End` for standing, falling, and crouching. The port now preserves all six visual poses for 270ms. The source `SKIN_ORDER` and constants show that the curated menu's Shadow of the Ninja entry maps to source skin 10 (Hayate), Haggle Man maps to source skin 3, and Master System maps to source skin 8. Contact timing now checks the resolved source skin, not the curated menu index. The renderer also recognizes the canonical `UPG_swordExtension` pickup ID; this is required to enable `swordWaveStg` on frames 1–3 and the extended `swordStg` blade on frames 4–5. Layer transforms continue to be applied from extracted frame data and mirrored with the parent Ryu facing transform.
 
 ## Star-power contact parity (2026-12-25)
 

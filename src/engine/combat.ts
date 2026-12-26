@@ -904,7 +904,8 @@ function updateRyuSlash(state: GameState, dt: number): void {
     return;
   }
   // Ryu.as uses attack-2/3 for skins 0–2, but Start/-2 for Haggle Man skins 3–4.
-  const firstContactFrame = p.skinNum === 3 || p.skinNum === 4 ? 0 : 1;
+  const sourceSkinNum = resolveSourceSkinNum('ryu', p.skinNum);
+  const firstContactFrame = sourceSkinNum === 3 || sourceSkinNum === 4 ? 0 : 1;
   if (frame > firstContactFrame + 1) {
     p.ryuSlashHitIds = [];
     p.ryuSlashHitTileIds = [];

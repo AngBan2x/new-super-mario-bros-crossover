@@ -1243,7 +1243,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
     drew = assets.drawClipFrame(ctx, 'Ryu', label, p.x, p.y, {
       ...env,
       facing: p.facing,
-      swordExtension: p.upgrades.includes('swordExtension'),
+      swordExtension: p.upgrades.includes('UPG_swordExtension') || p.upgrades.includes('swordExtension'),
     });
   } else if (p.type === 'sophia') {
     const pose = getSophiaRenderPose(p, elapsed, classicMode);

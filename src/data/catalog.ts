@@ -417,9 +417,9 @@ export const CHAR_META: Record<CharacterId, CharacterMeta> = {
       { skinNum: 0, name: 'Ninja Gaiden (NES)', sourceGame: 'Ninja Gaiden', consoleTag: 'NES' },
       { skinNum: 1, name: 'Ninja Gaiden Trilogy', sourceGame: 'Ninja Gaiden Trilogy', consoleTag: 'SNES' },
       { skinNum: 2, name: 'Ninja Gaiden Shadow', sourceGame: 'NG Shadow', consoleTag: 'GB', isGameBoy: true },
-      { skinNum: 3, name: 'Shadow of the Ninja', sourceGame: 'Shadow of the Ninja', consoleTag: 'NES' },
-      { skinNum: 4, name: 'Haggle Man', sourceGame: 'Retro Game Challenge', consoleTag: 'NES' },
-      { skinNum: 5, name: 'Master System', sourceGame: 'Ninja Gaiden SMS', consoleTag: 'SMS' },
+      { skinNum: 3, sourceSkinNum: 10, name: 'Shadow of the Ninja', sourceGame: 'Shadow of the Ninja', consoleTag: 'NES' },
+      { skinNum: 4, sourceSkinNum: 3, name: 'Haggle Man', sourceGame: 'Retro Game Challenge', consoleTag: 'NES' },
+      { skinNum: 5, sourceSkinNum: 8, name: 'Master System', sourceGame: 'Ninja Gaiden SMS', consoleTag: 'SMS' },
     ],
   },
   sophia: {

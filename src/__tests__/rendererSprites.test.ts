@@ -36,6 +36,29 @@ describe('Ryu sword attack timeline', () => {
   });
 });
 
+describe('Ryu Sword Extension layer visibility', () => {
+  it('keeps the main blade on frames 1–3 and enables the wave only with the upgrade', () => {
+    for (const label of ['attackStart', 'attack-2', 'attack-3', 'fallAttackStart', 'fallAttack-2', 'fallAttack-3', 'crouchAttackStart', 'crouchAttack-2', 'crouchAttack-3']) {
+      const normal = resolveVisibleLayersForClip('Ryu', label);
+      const extended = resolveVisibleLayersForClip('Ryu', label, { swordExtension: true });
+      expect(normal.hiddenLayers.has('swordStg')).toBe(false);
+      expect(normal.hiddenLayers.has('swordWaveStg')).toBe(true);
+      expect(extended.hiddenLayers.has('swordStg')).toBe(false);
+      expect(extended.hiddenLayers.has('swordWaveStg')).toBe(false);
+    }
+  });
+
+  it('shows the extended blade layers only on source frames 4–5', () => {
+    for (const label of ['attack-4', 'attack-5', 'fallAttack-4', 'fallAttack-5', 'crouchAttack-4', 'crouchAttack-5']) {
+      const normal = resolveVisibleLayersForClip('Ryu', label);
+      const extended = resolveVisibleLayersForClip('Ryu', label, { swordExtension: true });
+      expect(normal.hiddenLayers.has('swordStg')).toBe(true);
+      expect(extended.hiddenLayers.has('swordStg')).toBe(false);
+      expect(extended.hiddenLayers.has('swordWaveStg')).toBe(true);
+    }
+  });
+});
+
 describe('Samus Screw Attack palette flash', () => {
   it('cycles the original four power-up palette columns at 30fps', () => {
     expect(getSamusScrewAttackPaletteColumn(0)).toBe(2);
