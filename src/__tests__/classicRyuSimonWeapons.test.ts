@@ -245,7 +245,6 @@ describe('Classic Ryu and Simon weapon preferences', () => {
       height: 24,
       damage: 4,
       pierceStrength: 6,
-      maxAge: 2,
     });
     expect(player.ryuNinjitsuAmmo).toBe(20);
   });
