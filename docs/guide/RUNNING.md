@@ -40,3 +40,6 @@ Sin `atlas.json` el juego no arranca. Las tablas de tema (`web/src/data/themeTab
 El HUD de depuracion muestra x de Mario, camara, numero de muertes y la causa de la ultima (tambien en la consola como `[smbc] muerte #N`). En consola, `window.__smbc` expone `{x, y, vx, world, sim, cam, power, phase, atlas, state, game}`.
 
 Si las teclas no responden, hacer clic en el juego para darle foco.
+
+## Sonido
+La musica empieza con la primera tecla o clic (politica de autoplay del navegador). Usa los archivos ya extraidos en `web/public/assets/music/`. El motor (`web/public/gme/gme.wasm`) viene compilado; solo para rehacerlo: `sh tools/gme/build.sh` (git, cmake y Emscripten).

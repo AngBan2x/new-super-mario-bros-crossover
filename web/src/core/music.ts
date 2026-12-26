@@ -1,6 +1,6 @@
 /**
  * Level music selection (Phase 5A). AS3 sources: managers/SoundManager.changeMusic and games/GameSuperMarioBros.createPlayList.
- * Only the NES Mario skin so far; other skins, star, death and win music are Phase 5C. Nothing plays yet: the libgme engine is pending.
+ * Only the NES Mario skin so far (every skin hears it); other skins, star, death and win music are Phase 5C.
  */
 export const SMB_NES_FILE = 'GameSuperMarioBros_NSF.bin';
 
@@ -24,4 +24,13 @@ export function levelSong(areaType: string, hurry: boolean): Song | null {
   const song = BY_TYPE[areaType];
   if (song === undefined) return null;
   return { file: SMB_NES_FILE, track: (hurry ? HURRY[song] ?? OVERWORLD_HURRY : song) - 1 };
+}
+
+export interface MusicState { stage: string; alive: boolean; areaId: string; mainArea: string; areaType: string }
+
+/** What should be playing now; null = silence. */
+export function musicFor(s: MusicState): { channel: 'main' | 'minor'; song: Song } | null {
+  if (!s.alive || s.stage !== 'play') return null;
+  const song = levelSong(s.areaType, false);
+  return song && { channel: s.areaId === s.mainArea ? 'main' : 'minor', song };
 }

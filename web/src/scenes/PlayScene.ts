@@ -11,6 +11,8 @@ import type { GameState } from '../core/gameState.ts';
 import type { World } from '../core/world.ts';
 import { ActorsView } from '../graphics/actorsView.ts';
 import { PauseMenu } from './pauseMenu.ts';
+import { pauseMusic, updateMusic } from '../audio/music.ts';
+import { musicFor } from '../core/music.ts';
 import { t } from '../i18n/index.ts';
 import { TILE } from '../core/tiles.ts';
 import { FixedStep } from '../core/fixedStep.ts';
@@ -489,6 +491,8 @@ export class PlayScene extends Phaser.Scene {
     const now = performance.now();
     const delta = this.lastNow ? now - this.lastNow : 1000 / 60;
     this.lastNow = now;
+    pauseMusic(this.pauseMenu.open);
+    updateMusic(this.play, musicFor({ stage: this.play.stage, alive: this.mario.alive, areaId: this.play.areaId, mainArea: this.play.mainArea, areaType: this.world.area.type }));
     if (this.pauseMenu.open) return; // paused: the simulation and views stay frozen
     this.readSettingsKeys();
     const k = this.keys;

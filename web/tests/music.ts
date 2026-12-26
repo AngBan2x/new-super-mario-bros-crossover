@@ -1,5 +1,5 @@
 // GameSuperMarioBros.createPlayList: NES Super Mario Bros. music by level type (NSF tracks; MusicInfo.TRACK_OFFSET = -1).
-import { levelSong, SMB_NES_FILE } from '../src/core/music.ts';
+import { levelSong, musicFor, SMB_NES_FILE } from '../src/core/music.ts';
 import { ok, done } from './helpers.ts';
 
 const track = (type: string, hurry = false) => levelSong(type, hurry)?.track;
@@ -11,4 +11,9 @@ ok(track('castle') === 4 && track('coinHeaven') === 6 && track('intro') === 7, '
 ok(track('normal', true) === 9 && track('water', true) === 10 && track('underGround', true) === 11 && track('castle', true) === 12 && track('coinHeaven', true) === 13, 'hurry versions');
 ok(track('intro', true) === 9, 'a song without a hurry version falls back to the overworld hurry song');
 ok(levelSong('unknown', false) === null, 'no song for an unknown type');
+
+const base = { stage: 'play', alive: true, areaId: 'a', mainArea: 'a', areaType: 'normal' };
+ok(musicFor(base)?.channel === 'main' && musicFor(base)!.song.track === 0, 'the main area plays on the main player');
+ok(musicFor({ ...base, areaId: 'b', areaType: 'pipeBonus' })?.channel === 'minor', 'other areas play on the secondary player');
+ok(musicFor({ ...base, alive: false }) === null && musicFor({ ...base, stage: 'flag' }) === null && musicFor({ ...base, stage: 'axe' }) === null, 'silent while dying and in the end-of-level sequences (their music is 5C)');
 done();

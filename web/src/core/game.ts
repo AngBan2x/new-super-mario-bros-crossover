@@ -95,7 +95,7 @@ export class Game {
   areaId: string;
   world: World;
   private readonly areas: Map<string, Area>;
-  private readonly mainArea: string;
+  readonly mainArea: string;
   private readonly hwArea: string;
   /** Worlds of the areas already visited, so broken bricks, coins, etc. persist when coming back (areaStatsArr). */
   private readonly worlds = new Map<string, World>();

@@ -40,3 +40,6 @@ Without `atlas.json` the game does not start. The theme tables (`web/src/data/th
 The debug HUD shows Mario's x, camera, death count and the cause of the last one (also in the console as `[smbc] muerte #N`). In the console, `window.__smbc` exposes `{x, y, vx, world, sim, cam, power, phase, atlas, state, game}`.
 
 If the keys do not respond, click on the game to give it focus.
+
+## Sound
+Music starts with the first key press or click (browser autoplay policy). It uses the extracted files in `web/public/assets/music/`. The engine (`web/public/gme/gme.wasm`) is committed prebuilt; only to rebuild it: `sh tools/gme/build.sh` (git, cmake and Emscripten).

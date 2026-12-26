@@ -14,11 +14,12 @@
 - NES (`GameSuperMarioBros.createPlayList`, `SuperMarioBrosVs.nsf`, tracks from 1; libgme uses a 0-based index): overworld 1, water 2, underground and bonus 3, castle 5, coin heaven 7, intro 8; hurry 10-14 (no own version: the overworld one).
 
 ## Subphases
-- [ ] **5A. Engine and one level's music.**
-  - [x] Track selection by area type, NES skin (`core/music.ts`, `tests/music.ts`).
-  - [ ] Compile libgme to WASM. **Blocked:** no Emscripten compiler in the environment, and the user's permission to get one is needed.
-  - [ ] AudioWorklet and start after the first key press (browser autoplay policy).
-  - [ ] Music changes with the area.
+- [x] **5A. Engine and one level's music** (done 2026-12-25; pending test in Brave).
+  - Track selection by area type, NES skin (`core/music.ts`).
+  - libgme (`579fc3b`, LGPL 2.1) built to `web/public/gme/gme.wasm` (205 KB, committed) with `tools/gme/build.sh` (Emscripten 3.1.6); NSF, NSFE, GBS, SPC, SAP and KSS enabled.
+  - `audio/gme.ts` (wrapper), `audio/deck.ts` (main and secondary player), `audio/musicWorklet.ts`, `audio/music.ts`; starts with the first key press or click.
+  - Music changes with the area (the main one resumes), pauses with the pause menu and the hidden tab, and stops on death and level end (those songs are 5C). Every skin hears the NES music. Fixed volume 0.6.
+  - Tests `tests/music.ts`, `tests/gme.ts`. Problems: [`PHASE5_LOG.md`](PHASE5_LOG.md).
 - [ ] **5B. Effects** for Mario and enemies.
 - [ ] **5C. Music** per level and skin: star, hurry, death, goal, boss.
 - [ ] **5D. Volume, mute and pause.**

@@ -14,11 +14,12 @@
 - NES (`GameSuperMarioBros.createPlayList`, `SuperMarioBrosVs.nsf`, pistas desde 1; libgme usa indice desde 0): superficie 1, agua 2, subsuelo y bonus 3, castillo 5, cielo de monedas 7, intro 8; hurry 10-14 (sin version propia: la de superficie).
 
 ## Subfases
-- [ ] **5A. Motor y musica de un nivel.**
-  - [x] Seleccion de pista por tipo de area, skin NES (`core/music.ts`, `tests/music.ts`).
-  - [ ] Compilar libgme a WASM. **Bloqueado:** falta un compilador Emscripten en el entorno y el permiso del usuario para obtenerlo.
-  - [ ] AudioWorklet y arranque tras la primera pulsacion (politica de autoplay del navegador).
-  - [ ] La musica cambia con el area.
+- [x] **5A. Motor y musica de un nivel** (hecho 2026-12-25; pendiente de prueba en Brave).
+  - Seleccion de pista por tipo de area, skin NES (`core/music.ts`).
+  - libgme (`579fc3b`, LGPL 2.1) compilado a `web/public/gme/gme.wasm` (205 KB, versionado) con `tools/gme/build.sh` (Emscripten 3.1.6); activados NSF, NSFE, GBS, SPC, SAP y KSS.
+  - `audio/gme.ts` (envoltorio), `audio/deck.ts` (reproductor principal y secundario), `audio/musicWorklet.ts`, `audio/music.ts`; arranca con la primera tecla o clic.
+  - La musica cambia con el area (la principal se reanuda), se pausa con el menu de pausa y la pestana oculta, y calla al morir y al terminar el nivel (esas canciones son 5C). Todas las skins oyen la musica NES. Volumen fijo 0.6.
+  - Pruebas `tests/music.ts`, `tests/gme.ts`. Problemas: [`PHASE5_LOG.md`](PHASE5_LOG.md).
 - [ ] **5B. Efectos** de Mario y de los enemigos.
 - [ ] **5C. Musica** por nivel y skin: estrella, poco tiempo, muerte, meta, jefe.
 - [ ] **5D. Volumen, silencio y pausa.**
