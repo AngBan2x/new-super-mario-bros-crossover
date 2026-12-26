@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS } from '../data/catalog';
+import { DEFAULT_SETTINGS, resolveSourceSkinNum } from '../data/catalog';
 import { applyPickupToHero, handlePlayerCombat, updateProjectiles } from '../engine/combat';
 import { EMPTY_INPUT } from '../engine/input';
 import { buildGameStateFromParsedLevel, makeEnemy } from '../engine/levels';
@@ -160,8 +160,14 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     expect(player.ryuSlashElapsed).toBe(0.1);
   });
 
+  it('maps curated Ryu skins to their original BMD skin indices', () => {
+    expect(resolveSourceSkinNum('ryu', 3)).toBe(10); // Hayate / Shadow of the Ninja
+    expect(resolveSourceSkinNum('ryu', 4)).toBe(3); // Haggle Man NES
+    expect(resolveSourceSkinNum('ryu', 5)).toBe(8); // Ninja Gaiden Master System
+  });
+
   it('uses Haggle Man sword contact frames for standing, falling, and crouching poses', () => {
-    for (const skinNum of [3, 4]) {
+    for (const skinNum of [4]) {
       for (const pose of [
         { crouching: false, onGround: true },
         { crouching: false, onGround: false },
