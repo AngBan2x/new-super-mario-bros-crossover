@@ -865,6 +865,7 @@ function performRyuSlash(state: GameState, isJumpSlash: boolean): void {
     p.ryuJumpSlashActive = true;
     p.ryuJumpSlashHitIds = [];
     p.ryuJumpSlashHitTileIds = [];
+    p.ryuJumpSlashElapsed = 0;
     p.attackTimer = 0;
     p.attackCooldown = 0.22;
     soundManager.playSound('ryuSlash');
@@ -914,19 +915,25 @@ export function handlePlayerCombat(
       p.ryuJumpSlashActive = false;
       p.ryuJumpSlashHitIds = [];
       p.ryuJumpSlashHitTileIds = [];
+      p.ryuJumpSlashElapsed = undefined;
     } else {
+      p.ryuJumpSlashElapsed = (p.ryuJumpSlashElapsed ?? 0) + dt;
       const bounds = getHeroCollisionBounds(p);
+      const previousEnemyIds = new Set(p.ryuJumpSlashHitIds ?? []);
+      const currentEnemyIds: string[] = [];
       for (const enemy of state.enemies) {
-        if (enemy.state === 'dead' || enemy.state === 'squished' ||
-            p.ryuJumpSlashHitIds?.includes(enemy.id)) continue;
-        if (aabbOverlap(
+        if (enemy.state === 'dead' || enemy.state === 'squished') continue;
+        if (!aabbOverlap(
           bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top,
           enemy.x - enemy.width / 2, enemy.y - enemy.height, enemy.width, enemy.height,
-        )) {
+        )) continue;
+        currentEnemyIds.push(enemy.id);
+        // Character.hitIsAllowed() suppresses only consecutive-frame contact (L_HIT_DCT).
+        if (!previousEnemyIds.has(enemy.id)) {
           damageEnemy(state, enemy, 0, [], p.x, 'other', 0, 'ryu_jump_slash');
-          p.ryuJumpSlashHitIds = [...(p.ryuJumpSlashHitIds ?? []), enemy.id];
         }
       }
+      p.ryuJumpSlashHitIds = currentEnemyIds;
 
       // Ryu.hitGround() attacks IAttackable ground on contact; mirror Brick/ItemBlock tiles.
       const previousTileIds = new Set(p.ryuJumpSlashHitTileIds ?? []);
@@ -2324,6 +2331,23 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
         state.projectiles.splice(i, 1);
         continue;
       }
+    } else if (pr.kind === 'fire_dragon_ball') {
+      // RyuProjectile registers Brick hits, but its hitGround() override does not
+      // forward ordinary solid terrain to Projectile.hitGround().
+      const blockHits = findOverlappingBlockTiles(
+        state, pr.x - hitboxWidth / 2, pr.y - hitboxHeight / 2, hitboxWidth, hitboxHeight,
+      );
+      if (blockHits.length > 0) {
+        const { col, row } = blockHits[0];
+        const tile = state.tiles[row]?.[col];
+        hitBlockWithProjectile(state, col, row, pr.damage * 100);
+        // PR_PASSTHROUGH_DEFEAT continues through a brick only when that hit broke it.
+        if (!tile?.broken) {
+          spawnFireballPop(state, pr.x, pr.y);
+          state.projectiles.splice(i, 1);
+          continue;
+        }
+      }
     } else if (pr.kind === 'windmill_shuriken') {
       // RyuProjectile.hitGround() still damages IAttackable blocks with
       // PR_PASSTHROUGH_ALWAYS; its C_HIT_DCT/L_HIT_DCT prevents per-frame repeats.
@@ -2437,12 +2461,15 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       if (pr.pharaohDetached) continue;
       let consumed = false;
       const isRyuWindmill = pr.kind === 'windmill_shuriken';
+      const isRyuFireDragonBall = pr.kind === 'fire_dragon_ball';
       const previousWindmillHitIds = isRyuWindmill ? pr.hitIds ?? [] : [];
+      const previousFireDragonBallHitIds = isRyuFireDragonBall ? pr.hitIds ?? [] : [];
       const currentWindmillHitIds: string[] = [];
+      const currentFireDragonBallHitIds: string[] = [];
       const windmillHitRect = isRyuWindmill ? getRyuWindmillWorldHitRect(pr) : null;
       for (const en of state.enemies) {
         if (en.state === 'dead' || en.state === 'squished') continue;
-        if (!isRyuWindmill && pr.hitIds?.includes(en.id)) continue;
+        if (!isRyuWindmill && !isRyuFireDragonBall && pr.hitIds?.includes(en.id)) continue;
 
         const enemySpriteHitRects = isRyuWindmill ? getEnemySpriteHitRects(en) : null;
         const hasSourceWindmillHitboxes = Boolean(
@@ -2475,10 +2502,10 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
               en.height,
             );
 
-        if (isRyuWindmill && overlapsEnemy) {
-          currentWindmillHitIds.push(en.id);
-        }
+        if (isRyuWindmill && overlapsEnemy) currentWindmillHitIds.push(en.id);
+        if (isRyuFireDragonBall && overlapsEnemy) currentFireDragonBallHitIds.push(en.id);
         if (!overlapsEnemy) continue;
+        if (isRyuFireDragonBall && previousFireDragonBallHitIds.includes(en.id)) continue;
 
         if (isRyuWindmill) {
           if (!shouldRyuWindmillDamageEnemy(
@@ -2559,6 +2586,7 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
         }
       }
       if (isRyuWindmill) pr.hitIds = currentWindmillHitIds;
+      if (isRyuFireDragonBall) pr.hitIds = currentFireDragonBallHitIds;
       if (consumed) {
         state.projectiles.splice(i, 1);
         continue;

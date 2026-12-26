@@ -966,6 +966,20 @@ function drawFrozenOverlay(ctx: CanvasRenderingContext2D, en: EnemyEntity): void
   ctx.strokeRect(en.x - en.width / 2 - 2, en.y - en.height - 2, en.width + 4, en.height + 4);
 }
 
+function getLoopingClipFrame(
+  clipName: string,
+  startLabel: string,
+  endLabel: string,
+  elapsed: number,
+  frameDurationMs: number,
+): string | number {
+  const labels = assets.getClip(clipName)?.labels;
+  const start = labels?.[startLabel];
+  const end = labels?.[endLabel];
+  if (start === undefined || end === undefined || end < start) return startLabel;
+  return start - 1 + Math.floor(elapsed * 1000 / frameDurationMs) % (end - start + 1);
+}
+
 function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: number, env: DrawEnv, classicMode: boolean): void {
   if (p.vineHidden) return;
 
@@ -1173,8 +1187,11 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
       });
     }
   } else if (p.type === 'ryu') {
-    let label = 'standStart';
-    if (p.ryuThrowTimer !== undefined && p.ryuThrowPose) {
+    let label: string | number = 'standStart';
+    if (p.ryuJumpSlashActive) {
+      // Ryu.checkFrame() loops the inclusive source label range on ATTACK_ANIM_TMR (45ms).
+      label = getLoopingClipFrame('Ryu', 'jumpSlashStart', 'jumpSlashEnd', p.ryuJumpSlashElapsed ?? 0, 45);
+    } else if (p.ryuThrowTimer !== undefined && p.ryuThrowPose) {
       const frameIndex = Math.min(5, Math.floor((0.27 - p.ryuThrowTimer) / 0.045));
       const frames: Record<NonNullable<typeof p.ryuThrowPose>, string[]> = {
         stand: ['throwStart', 'throw-2', 'throw-3', 'throw-4', 'throw-5', 'throwEnd'],
@@ -1354,8 +1371,8 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
     label = 'fireWheelStart';
   } else if (pr.kind === 'fire_dragon_ball') {
     clip = 'RyuProjectile';
-    // RyuProjectile uses ANIM_FAST_TMR (30fps) and loops source frames 9–12.
-    label = 8 + Math.floor(pr.age * 30) % 4;
+    // RyuProjectile.checkFrame() loops the inclusive source labels at 30fps.
+    label = getLoopingClipFrame('RyuProjectile', 'fireDragonBallStart', 'fireDragonBallEnd', pr.age, 1000 / 30);
   } else if (pr.kind === 'pharaoh_balloon' || pr.kind === 'pharaoh_shot') {
     clip = 'MegaManProjectile';
     if (pr.kind === 'pharaoh_balloon') {

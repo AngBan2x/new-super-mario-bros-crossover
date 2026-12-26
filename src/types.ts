@@ -429,10 +429,12 @@ export interface HeroEntity {
   ryuSpringFlipElapsed?: number;
   /** Ryu's Classic Jump Slash remains active until landing or wall attachment. */
   ryuJumpSlashActive?: boolean;
-  /** Enemies already hit during this airborne Jump Slash. */
+  /** Enemies contacted in the previous Jump Slash update (source L_HIT_DCT). */
   ryuJumpSlashHitIds?: string[];
   /** Attackable ground tiles contacted in the previous Jump Slash update. */
   ryuJumpSlashHitTileIds?: string[];
+  /** Elapsed time since the source Jump Slash start frame. */
+  ryuJumpSlashElapsed?: number;
   /** Simon's temporary classicMode override after a green-spring launch. */
   launchedFromGreenSpring?: boolean;
   inWater: boolean;

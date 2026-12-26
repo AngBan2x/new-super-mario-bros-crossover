@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../data/catalog';
 import { applyPickupToHero, handlePlayerCombat, updateProjectiles } from '../engine/combat';
 import { EMPTY_INPUT } from '../engine/input';
-import { buildGameStateFromParsedLevel } from '../engine/levels';
+import { buildGameStateFromParsedLevel, makeEnemy } from '../engine/levels';
 import { getHeroCollisionBounds } from '../engine/physics';
 import { parseLevelDataXml, serializeAreaToXml } from '../engine/levelData';
 import { GameSettingsState, CharacterId } from '../types';
@@ -180,6 +180,31 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     expect(state.player.ryuJumpSlashHitIds).toEqual([]);
   });
 
+  it('allows Jump Slash to hit again after enemy contact is interrupted', () => {
+    const state = makeState('ryu');
+    const player = state.player;
+    player.onGround = false;
+    player.ryuJumpSlashActive = true;
+    const enemy = makeEnemy('goomba', player.x, player.y - player.height / 2, undefined, 'ryu');
+    state.enemies.push(enemy);
+
+    handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 1 / 60);
+    const firstHitHp = enemy.hp;
+    expect(player.ryuJumpSlashHitIds).toContain(enemy.id);
+
+    handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 1 / 60);
+    expect(enemy.hp).toBe(firstHitHp);
+
+    enemy.x += 200;
+    handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 1 / 60);
+    expect(player.ryuJumpSlashHitIds).toEqual([]);
+
+    enemy.x -= 200;
+    handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 1 / 60);
+    expect(enemy.hp).toBeLessThan(firstHitHp);
+    expect(player.ryuJumpSlashHitIds).toContain(enemy.id);
+  });
+
   it('hits attackable item blocks once per continuous Jump Slash contact', () => {
     const state = makeState('ryu');
     const player = state.player;
@@ -248,6 +273,49 @@ describe('Classic Ryu and Simon weapon preferences', () => {
       pierceStrength: 6,
     });
     expect(player.ryuNinjitsuAmmo).toBe(20);
+  });
+
+  it('lets Fire Dragon Ball re-hit an enemy only after contact is interrupted', () => {
+    const state = makeState('ryu');
+    const player = state.player;
+    const enemy = makeEnemy('goomba', player.x + 100, player.y - player.height / 2, undefined, 'ryu');
+    state.enemies.push(enemy);
+    const projectile: (typeof state.projectiles)[number] = {
+      id: 'ryu-fire-dragon-contact-cycle',
+      owner: 'player',
+      kind: 'fire_dragon_ball',
+      attackId: 'ryu_fire_dragon_ball',
+      x: enemy.x,
+      y: enemy.y - enemy.height / 2,
+      vx: 0,
+      vy: 0,
+      width: 24,
+      height: 24,
+      damage: 4,
+      facing: 1,
+      age: 0,
+      maxAge: 2,
+      bounces: 0,
+      gravityScale: 0,
+      properties: [],
+      pierceStrength: 6,
+    };
+    state.projectiles.push(projectile);
+
+    updateProjectiles(state, 1 / 60);
+    const firstHitHp = enemy.hp;
+    expect(projectile.hitIds).toContain(enemy.id);
+
+    updateProjectiles(state, 1 / 60);
+    expect(enemy.hp).toBe(firstHitHp);
+
+    projectile.x += 200;
+    updateProjectiles(state, 1 / 60);
+    expect(projectile.hitIds).toEqual([]);
+
+    projectile.x -= 200;
+    updateProjectiles(state, 1 / 60);
+    expect(enemy.hp).toBeLessThan(firstHitHp);
   });
 
   it('launches Ryu Shuriken on the second 45ms throw frame and charges Ninjitsu at launch', () => {

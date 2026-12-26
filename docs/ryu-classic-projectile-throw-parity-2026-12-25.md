@@ -36,7 +36,9 @@ The web port keeps the Windmill alive off-screen, ports the spring/reversal/vert
 
 ## Remaining fidelity boundary
 
-The browser runtime does not reproduce the original MovieClip timeline labels or its frame-by-frame projectile artwork. The launch boundary is modeled from the source 45ms timer; the projectile visuals continue to use the web renderer. The source Fire Dragon Ball SFX (`SFX_RYU_FIRE_DRAGON_BALL`) also has no corresponding `SoundCue` in the web audio catalog and remains unported. On Ryu contact, the port removes the Windmill after the source grace period; it does not emulate any additional character-hit side effects from the inherited ActionScript `Projectile.hitCharacter()` path. That distinction remains explicit rather than assuming self-damage or a catch animation.
+The browser runtime now advances Fire Dragon Ball across the actual `fireDragonBallStart` through `fireDragonBallEnd` SWF label range at the source 30fps cadence. Other Ryu projectile timelines are not yet fully reproduced. The source Fire Dragon Ball SFX (`SFX_RYU_FIRE_DRAGON_BALL`) also has no corresponding `SoundCue` in the web audio catalog and remains unported. On Ryu contact, the port removes the Windmill after the source grace period; it does not emulate any additional character-hit side effects from the inherited ActionScript `Projectile.hitCharacter()` path. That distinction remains explicit rather than assuming self-damage or a catch animation.
+
+Fire Dragon Ball's defeat-only contact now follows the source consecutive-frame hit ledger: it cannot repeatedly damage an enemy while continuously overlapping, but can hit again after separation and re-entry. Its tile path is limited to attackable Brick/ItemBlock contacts; ordinary solid terrain is not treated as a projectile collision by the Ryu-specific override.
 
 ## Regression coverage
 

@@ -17,7 +17,8 @@ The port now represents Jump Slash as an airborne action rather than a 200ms mel
 - Starting Classic Jump Slash spends the source five-point reserve and sets `ryuJumpSlashActive`.
 - The action remains active across combat updates while airborne.
 - Enemy contact uses Ryu's current hero collision bounds and the existing enemy damage path.
-- Each enemy can be hit once per Jump Slash activation.
+- Enemy contact mirrors `Character.hitIsAllowed()` and its `C_HIT_DCT/L_HIT_DCT`: one hit while overlap persists, with another hit permitted after a separated update and re-entry.
+- The renderer advances the actual `jumpSlashStart` through `jumpSlashEnd` SWF label range at the source 45ms animation cadence.
 - Brick/ItemBlock tiles are attacked on first overlap, with the previous-update tile ledger preventing repeat hits while contact persists. The port reuses the existing block-hit path: item blocks bounce/reveal and empty bricks break, matching `Brick.hitByAttack()`.
 - Non-attackable solid tiles are excluded.
 - Landing, wall attachment, or vine attachment clears the active state and both hit ledgers.
@@ -25,7 +26,7 @@ The port now represents Jump Slash as an airborne action rather than a 200ms mel
 
 ## Known limits
 
-The current web runtime does not expose the original MovieClip frame labels as a frame-by-frame gameplay animation contract. Tile contact is approximated by the player's collision bounds in the combat update; the original calls `hitGround()` from its collision tester and can contact non-tile `IAttackable` Ground objects that the tile-map port does not represent. Exact `jumpSlashStart`/end frame timing and dedicated SFX parity also remain open.
+The current web runtime does not expose the original MovieClip frame labels as a frame-by-frame gameplay animation contract. Tile and enemy contact are still approximated by the player's collision bounds in the combat update; the original calls `hitGround()` from its collision tester and can contact non-tile `IAttackable` Ground objects that the tile-map port does not represent. Dedicated Jump Slash SFX parity remains open.
 
 ## Verification
 
