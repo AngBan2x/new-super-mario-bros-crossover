@@ -112,7 +112,7 @@ describe('SophiaExplosion timeline', () => {
     expect(state.effects[0]).toMatchObject({ kind: 'explosion', x: 12, y: 24 });
   });
 
-  it('keeps the enemy in the source death lifecycle and creates the dedicated sequence', () => {
+  it('destroys the enemy immediately and creates the dedicated source sequence', () => {
     installExplosionManifest();
     const enemy = makeEnemy('goomba', 120, 160);
     const state = {
@@ -126,7 +126,7 @@ describe('SophiaExplosion timeline', () => {
 
     damageEnemy(state, enemy, enemy.hp, [], 100, 'sophia');
 
-    expect(state.enemies).toContain(enemy);
+    expect(state.enemies).not.toContain(enemy);
     expect(enemy.state).toBe('dead');
     expect(enemy.deathOffscreen).toBe(true);
     expect(state.effects).toContainEqual(expect.objectContaining({
