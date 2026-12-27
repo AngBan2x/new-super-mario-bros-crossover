@@ -83,3 +83,31 @@ References:
 - NES Ninja: https://nesninja.com/game/nes/ninja-gaiden/music
 
 The earlier SFX 11 arithmetic was off by one because it treated the Crossover/GME index as 1-based. The corrected candidate is SFX 12 under the stated ordering assumption. The actual NSF bank payload remains unavailable in this session; no candidate track was rendered or waveform-compared. Do not import either candidate as the original Jump Slash cue until the exact bank (or a verified equivalent dump), track order, GME settings, and resulting audio are checked.
+
+
+## Recovered embedded NSF bank from a compiled Crossover build — 2026-12-27
+
+A public repository containing an extracted Crossover SWF resource tree exposes the binary resource that was missing from the user-supplied package audit:
+
+- Repository: https://github.com/StShAzzy/SuperMarioBrosCrossover
+- Commit: `cc5e068307e290e46a646d86e1df4cd0a14a2cee`
+- Extracted resource: `binaryData/SWFInsideBinary/binaryData/[0]/binaryData/858_com.explodingRabbit.cross.games.GameNinjaGaiden_Nsf.bin`
+- Git blob SHA-1: `eae33a8e47216da060e6f875f5575c63760f1c0e`
+- Decoded payload size: **17,600 bytes**
+- NSF header: magic `NESM\x1A`, version 1, **65 songs**, starting song 1
+- Header metadata: title `Ninja Gaiden`; artist `More Yamasan, B. Hasake`; copyright `1989 Tecmo Ltd.`
+
+The same extracted source tree establishes the class-to-resource relationship:
+
+1. `GameNinjaGaiden.as` declares `public const Nsf:Class = GameNinjaGaiden_Nsf`.
+2. The extracted binary is named `GameNinjaGaiden_Nsf.bin`, matching that compiled resource class.
+3. Extracted `MusicInfo.as` declares `NinjaGaidenNsf:Class = Games.ninjaGaiden.Nsf`.
+4. That same `MusicInfo.as` declares `SFX_RyuJumpSlashSnd` using `[NinjaGaidenNsf, NSF, 42, VOL_NINJA_GAIDEN_SFX, 0, BT_SFX, 0, 0, null]`.
+
+This is substantially stronger than the external catalog arithmetic: the extracted build contains both the actual NSF resource class and the Jump Slash cue declaration that references it. It identifies the bank used by that compiled Crossover build and confirms the 65-track container. GME's documented zero-based indexing means cue index 42 is the 43rd track; if the 31 music + 34 SFX catalog ordering applies to this exact bank, that is SFX 12.
+
+### Remaining verification
+
+The binary was retrieved through GitHub's base64 file representation and its decoded header/size were inspected in-memory. It was **not** written into the working repository or added to runtime assets in this step. The bank's identity and header are now supported by the compiled source/resource relationship, but the exact cue still needs rendering with the project's Game Music Emu configuration and listening/waveform verification. Do not mark audio playback parity complete until that render is checked.
+
+The source repository's licensing/redistribution terms for the extracted game asset have not been established here, so do not copy this copyrighted binary into the public port repository without resolving that permission question.
