@@ -2,7 +2,7 @@
 
 ## Result
 
-**Partially recovered; playback verification remains blocked.** The supplied original binaries do not contain a separately extractable `RyuJumpSlashSnd` audio resource, but a public extracted Crossover build exposes the compiled `GameNinjaGaiden_Nsf` bank and the exact `SFX_RyuJumpSlashSnd` cue mapping (details below). The bank header and resource relationship have been verified in-memory. The 17,600-byte payload has not yet been rendered through the port's pinned Game Music Emu build or listened to, and has not been copied into the repository. Do not alias `RyuAttackSnd`, `LinkBoomerangSnd`, or a synthesized effect and label it original.
+**Recovered from the supplied executable; browser acceptance remains pending.** The original SWF contains the 17,600-byte `GameNinjaGaiden_Nsf` bank as `DefineBinaryData` character 858, and its ActionScript includes the exact `SFX_RyuJumpSlashSnd` cue. The bank has been rendered through native libgme at the verified GME index. The port now has a dedicated GME SFX path that uses the extracted bank when the music catalog is available. Do not alias `RyuAttackSnd` or `LinkBoomerangSnd` as the original cue.
 
 ## Source contract
 
@@ -11,7 +11,7 @@ The supplied original ActionScript 3 `Ryu.as` declares:
 - `SN_JUMP_SLASH = SoundNames.SFX_RYU_JUMP_SLASH`
 - `jumpSlashStart()` calls `SND_MNGR.playSound(SN_JUMP_SLASH)`
 
-The web port currently calls `soundManager.playSound('ryuSlash')` in `performRyuSlash(state, true)`. That is a known audio parity mismatch; the current synthesized `ryuSlash` fallback is not evidence of the original sample.
+The web port calls `soundManager.playSound('ryuSlash')` in `performRyuSlash(state, true)`. That cue now prefers the recovered NSF bank through a dedicated GME SFX engine and retains the synthesized fallback only when the original music catalog is unavailable.
 
 ## Binary inventory checked
 
@@ -38,18 +38,18 @@ SHA-256:
 
 ## Remaining verification work
 
-The bank and cue mapping have now been found in a compiled extracted Crossover build; a second resource download is not the immediate blocker. To finish exact audio parity:
+The bank and cue mapping have now been verified in the supplied executable and the extracted public build. The native render and runtime mapping are implemented. Remaining acceptance:
 
-1. Verify the new browser GME SFX slot against the rendered 1.1-second reference using the repository's pinned WASM build.
-2. Verify decoded sample metadata, non-silence, duration and audible output in Chromium.
-3. Confirm the in-game SFX mix against the original SoundManager's global volume behavior.
+1. Verify the browser GME SFX slot against the rendered 1.1-second reference using the repository's pinned WASM build.
+2. Verify decoded sample metadata, non-silence, duration and in-game SFX mix in Chromium.
+3. Confirm the original SoundManager's global SFX volume behavior.
 4. Test attack start/end, left/right facing, enemy contact, attackable-ground contact, continuous-contact de-duplication, landing, wall-cling cancellation and damage cancellation.
 
 Until those checks pass, report audio playback parity as incomplete.
 
 ## Scope protection
 
-This is an evidence-only blocker record. No Ryu animation matrices, attack hitboxes, contact semantics, or runtime files were changed. No generated copyrighted audio assets were added to the repository.
+This is an evidence and implementation record. No original NSF/WAV audio asset was committed; the runtime resolves the user's locally extracted music bank.
 
 
 ## External source-code trace — exact bank and track (2026-12-27)
@@ -77,7 +77,7 @@ The exact NSF bank has been recovered from the supplied executable and rendered 
 The Zophar's Domain catalogue lists 31 music tracks followed by 34 SFX entries. The ActionScript source declares track value 42, but `MusicInfo.TRACK_OFFSET = -1` is applied by `SoundManager` before GME playback. Therefore the GME index is 41, the 42nd displayed entry. If the catalogue ordering applies to this exact bank, that ordinal corresponds to **SFX 11** (31 music entries + 11 effects). This SFX label remains a catalogue cross-reference, not a replacement for the authoritative ActionScript track value and offset.
 ## Recovered embedded NSF bank from a compiled Crossover build — 2026-12-27
 
-A public repository containing an extracted Crossover SWF resource tree exposes the binary resource that was missing from the user-supplied package audit:
+A public repository containing an extracted Crossover SWF resource tree exposes a second copy of the bank recovered from the supplied executable:
 
 - Repository: https://github.com/StShAzzy/SuperMarioBrosCrossover
 - Commit: `cc5e068307e290e46a646d86e1df4cd0a14a2cee`
@@ -94,11 +94,11 @@ The same extracted source tree establishes the class-to-resource relationship:
 3. Extracted `MusicInfo.as` declares `NinjaGaidenNsf:Class = Games.ninjaGaiden.Nsf`.
 4. That same `MusicInfo.as` declares `SFX_RyuJumpSlashSnd` using `[NinjaGaidenNsf, NSF, 42, VOL_NINJA_GAIDEN_SFX, 0, BT_SFX, 0, 0, null]`.
 
-This is substantially stronger than the external catalog arithmetic: the extracted build contains both the actual NSF resource class and the Jump Slash cue declaration that references it. It identifies the bank used by that compiled Crossover build and confirms the 65-track container. GME's documented zero-based indexing means cue index 42 is the 43rd track; if the 31 music + 34 SFX catalog ordering applies to this exact bank, that is SFX 12.
+This is substantially stronger than the external catalog arithmetic: the extracted build contains both the actual NSF resource class and the Jump Slash cue declaration that references it. It identifies the bank used by that compiled Crossover build and confirms the 65-track container. `MusicInfo.TRACK_OFFSET = -1` converts the declared source track 42 to GME index 41, the 42nd track; if the 31 music + 34 SFX catalog ordering applies to this exact bank, that is SFX 11.
 
 ### Remaining verification
 
-The binary was retrieved through GitHub's base64 file representation and its decoded header/size were inspected in-memory. It was **not** written into the working repository or added to runtime assets in this step. The bank's identity and header are now supported by the compiled source/resource relationship, but the exact cue still needs rendering with the project's Game Music Emu configuration and listening/waveform verification. Do not mark audio playback parity complete until that render is checked.
+The bank was subsequently extracted directly from the supplied EXE and rendered with native libgme at GME index 41. The new runtime path loads the bank from the extracted music catalog; browser playback acceptance remains pending.
 
 The source repository's licensing/redistribution terms for the extracted game asset have not been established here, so do not copy this copyrighted binary into the public port repository without resolving that permission question.
 
@@ -110,7 +110,7 @@ The recovered 17,600-byte NSF was re-reviewed against the repository's current a
 
 ## Verification session update — 2026-12-27 12:30 UTC−04:00
 
-The analysis runtime exposes native `libgme.so.0` and `/usr/bin/ffmpeg`, so a native NSF render is technically available once the exact 17,600-byte payload is staged there. At this checkpoint the payload is still only available through the GitHub connector's in-memory base64 response; no exact binary file exists in the analysis filesystem. The connected Desktop Commander devices report offline, so no user-PC rendering was possible. No NSF playback, waveform, duration or listening test is claimed. The immediate remaining blocker is transferring the already-identified payload into an executable analysis/runtime environment without committing or redistributing the copyrighted game asset.
+The analysis runtime exposes native `libgme.so.0` and `/usr/bin/ffmpeg`. The exact NSF was subsequently extracted from the supplied EXE, staged in the analysis filesystem and rendered successfully. The connected Desktop Commander device remained offline; no user-PC browser playback test was possible.
 
 ## Original executable recovery and playback — 2026-12-27 12:48 UTC−04:00
 
@@ -132,3 +132,6 @@ Implementation commits:
 - `c4bfcc41575c58a9cf627c89d57250a7b36644ca` — update gain regression for the original 110% volume.
 
 Remaining acceptance: execute the test suite, type-check/build, and browser playback with the original extracted music catalog. The native render is verified; the new browser playback path is implemented but not yet verified in Chromium.
+### Reproducing the extraction locally
+
+Place the original executable at `original/supermariobroscrossover.exe`, then run `npm run audio:extract:exe` to extract SWF music resources, rebuild `music-catalog.json` and regenerate the skin/music map. Run `npm run audio:build` to build the pinned GME WASM worker. The `ryuSlash` cue resolves `GameNinjaGaiden_Nsf` by SymbolClass and plays ActionScript track 42 (GME index 41). Generated NSF/catalog files remain local build artifacts and are not committed.
