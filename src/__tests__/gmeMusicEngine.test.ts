@@ -104,6 +104,7 @@ describe('original GME track indexing', () => {
     expect(toGmeTrackIndex(1)).toBe(0);
     expect(toGmeTrackIndex(2)).toBe(1);
     expect(toGmeTrackIndex(16)).toBe(15);
+    expect(toGmeTrackIndex(17)).toBe(16);
     expect(toGmeTrackIndex(42)).toBe(41);
     expect(toGmeTrackIndex(69)).toBe(68);
     expect(toGmeTrackIndex(0)).toBe(0);
@@ -143,17 +144,24 @@ describe('GME slot playback controls', () => {
     Object.assign(engine, {
       worker: { postMessage: (message: Message) => sent.push(message) },
       disposed: false,
-      loadedSlots: new Map([['primary', { url: '/music/test.nsf', tracks: 1 }]]),
+      loadedSlots: new Map([
+        ['primary', { url: '/music/test.nsf', tracks: 1 }],
+        ['tertiary', { url: '/music/metroid.nsf', tracks: 255 }],
+      ]),
     });
 
     engine.pause('secondary');
     engine.resume('secondary');
     engine.pause('primary');
     engine.resume('primary');
+    engine.pause('tertiary');
+    engine.resume('tertiary');
 
     expect(sent).toEqual([
       { type: 'pause', slot: 'primary' },
       { type: 'resume', slot: 'primary' },
+      { type: 'pause', slot: 'tertiary' },
+      { type: 'resume', slot: 'tertiary' },
     ]);
   });
 });
