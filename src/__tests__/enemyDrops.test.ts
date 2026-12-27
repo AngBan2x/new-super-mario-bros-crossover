@@ -148,6 +148,7 @@ describe('source-backed Link and Samus enemy drops', () => {
       y: target.y,
     });
     expect(resolveSourceEnemyDeathVisual('link', target, 'link_boomerang', 100)).toBeNull();
+    expect(resolveSourceEnemyDeathVisual('link', { ...target, kind: 'bowser' }, 'link_sword', 100)).toBeNull();
   });
 
   it('uses the source Link enemy explosion timeline and hides the defeated sprite', () => {
@@ -155,6 +156,7 @@ describe('source-backed Link and Samus enemy drops', () => {
     const target = makeEnemy('goomba', 240, 192);
     target.hp = 1;
     target.maxHp = 1;
+    state.enemies.push(target);
     vi.spyOn(assets, 'getClip').mockReturnValue({
       labels: { enemyExplosionStart: 2, enemyExplosionEnd: 4 },
       frames: [{}, {}, {}, {}] as never[],
@@ -163,6 +165,7 @@ describe('source-backed Link and Samus enemy drops', () => {
     try {
       damageEnemy(state, target, target.hp, ['pierce_always'], 100, 'other', 11, 'link_sword');
       expect(target.deathVisualHandled).toBe(true);
+      expect(state.enemies).not.toContain(target);
       expect(state.effects).toContainEqual(expect.objectContaining({
         kind: 'enemy_death_clip',
         deathClipName: 'LinkSimpleGraphics',
