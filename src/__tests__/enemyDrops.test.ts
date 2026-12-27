@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { collectPickups } from '../engine/combat';
-import { damageEnemy } from '../engine/enemies';
+import { damageEnemy, resolveSourceEnemyDeathVisual } from '../engine/enemies';
+import { assets } from '../engine/assets';
 import { createHeroEntity, makeEnemy } from '../engine/levels';
 import { createEnemyAmmoPickup } from '../engine/enemyDrops';
 import type { GameState } from '../types';
@@ -106,6 +107,64 @@ describe('source-backed Link and Samus enemy drops', () => {
       expect(target.state).toBe('dead');
       expect(state.pickups).toHaveLength(1);
       expect(state.pickups[0]?.kind).toBe('REG_arrowAmmo');
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('maps source attack identities to their character-specific Enemy.die clips and timings', () => {
+    const target = makeEnemy('goomba', 240, 192);
+    const cases = [
+      ['link_sword', 'link', 'LinkSimpleGraphics', 0.085],
+      ['simon_whip', 'simon', 'SimonSimpleGraphics', 0.1],
+      ['samus_beam', 'samus', 'SamusSimpleGraphics', 0.055],
+      ['bill_normal_shot', 'bill', 'BillSimpleGraphics', 0.13],
+      ['ryu_slash', 'ryu', 'RyuSimpleGraphics', 1 / 30],
+      ['megaman_buster', 'megaman', 'MegaManSimpleGraphics', 0.032],
+      ['bass_buster', 'bass', 'BassSimpleGraphics', 0.032],
+    ] as const;
+
+    for (const [attackId, playerType, clipName, frameInterval] of cases) {
+      expect(resolveSourceEnemyDeathVisual(playerType, target, attackId, 100)).toMatchObject({
+        clipName,
+        startLabel: attackId === 'simon_whip' ? 'destroyFlameStart' : 'enemyExplosionStart',
+        endLabel: attackId === 'simon_whip' ? 'destroyFlameEnd' : 'enemyExplosionEnd',
+        frameInterval,
+        x: target.x,
+        y: target.y - target.height / 2,
+      });
+    }
+
+    expect(resolveSourceEnemyDeathVisual('mario', target, 'mario_fireball', 100)).toMatchObject({
+      clipName: 'StarBurst',
+      startLabel: 'start',
+      endLabel: 'end',
+      frameInterval: 1 / 30,
+      x: target.x - 12,
+      y: target.y,
+    });
+    expect(resolveSourceEnemyDeathVisual('link', target, 'link_boomerang', 100)).toBeNull();
+  });
+
+  it('uses the source Link enemy explosion timeline and hides the defeated sprite', () => {
+    const state = makeState('link');
+    const target = makeEnemy('goomba', 240, 192);
+    vi.spyOn(assets, 'getClip').mockReturnValue({
+      labels: { enemyExplosionStart: 2, enemyExplosionEnd: 4 },
+      frames: [{}, {}, {}, {}] as never[],
+    });
+
+    try {
+      damageEnemy(state, target, target.hp, ['pierce_always'], 100, 'other', 11, 'link_sword');
+      expect(target.deathVisualHandled).toBe(true);
+      expect(state.effects).toContainEqual(expect.objectContaining({
+        kind: 'enemy_death_clip',
+        deathClipName: 'LinkSimpleGraphics',
+        deathClipFrameStart: 1,
+        deathClipFrameEnd: 3,
+        deathClipFrameInterval: 0.085,
+        maxAge: 0.255,
+      }));
     } finally {
       vi.restoreAllMocks();
     }
