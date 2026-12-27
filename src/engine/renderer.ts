@@ -1163,11 +1163,11 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
     else if (p.attackTimer > 0) {
       if (isWhipping) {
         const prefix = p.crouching ? 'crouchAttack' : 'attack';
-        label = p.attackTimer > 0.16 ? `${prefix}Start` : p.attackTimer > 0.08 ? `${prefix}-2` : `${prefix}End`;
+        label = p.attackTimer > 0.23 ? `${prefix}Start` : p.attackTimer > 0.115 ? `${prefix}-2` : `${prefix}End`;
         whipLabel =
-          p.attackTimer > 0.18
+          p.attackTimer > 0.23
             ? `hang_${whipTier}`
-            : p.attackTimer > 0.11
+            : p.attackTimer > 0.115
               ? `wave_${whipTier}`
               : `straight_${whipTier}`;
       } else {
