@@ -48,12 +48,13 @@ describe('Ryu Sword Extension layer visibility', () => {
     }
   });
 
-  it('shows the extended blade layers only on source frames 4–5', () => {
+  it('keeps the late sword visible only without Sword Extension', () => {
     for (const label of ['attack-4', 'attack-5', 'fallAttack-4', 'fallAttack-5', 'crouchAttack-4', 'crouchAttack-5']) {
       const normal = resolveVisibleLayersForClip('Ryu', label);
       const extended = resolveVisibleLayersForClip('Ryu', label, { swordExtension: true });
-      expect(normal.hiddenLayers.has('swordStg')).toBe(true);
-      expect(extended.hiddenLayers.has('swordStg')).toBe(false);
+      expect(normal.hiddenLayers.has('swordStg')).toBe(false);
+      expect(normal.hiddenLayers.has('swordWaveStg')).toBe(true);
+      expect(extended.hiddenLayers.has('swordStg')).toBe(true);
       expect(extended.hiddenLayers.has('swordWaveStg')).toBe(true);
     }
   });
