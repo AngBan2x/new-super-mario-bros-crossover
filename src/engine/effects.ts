@@ -99,6 +99,42 @@ export function spawnExplosion(state: GameState, x: number, y: number, color = '
   }
 }
 
+
+export interface SourceEnemyDeathClip {
+  clipName: string;
+  startLabel: string;
+  endLabel: string;
+  frameInterval: number;
+  x: number;
+  y: number;
+}
+
+/** Spawns the source MovieClip used by Enemy.die() for a character attack. */
+export function spawnSourceEnemyDeathClip(state: GameState, visual: SourceEnemyDeathClip): boolean {
+  const clip = assets.getClip(visual.clipName);
+  const start = clip?.labels[visual.startLabel];
+  const end = clip?.labels[visual.endLabel];
+  if (!clip?.frames.length || start === undefined || end === undefined || end < start) return false;
+
+  const frameStart = start - 1;
+  const frameEnd = end - 1;
+  state.effects.push({
+    id: nextUid('ef'),
+    kind: 'enemy_death_clip',
+    x: visual.x,
+    y: visual.y,
+    vx: 0,
+    vy: 0,
+    age: 0,
+    maxAge: (frameEnd - frameStart + 1) * visual.frameInterval,
+    deathClipName: visual.clipName,
+    deathClipFrameStart: frameStart,
+    deathClipFrameEnd: frameEnd,
+    deathClipFrameInterval: visual.frameInterval,
+  });
+  return true;
+}
+
 export type SophiaExplosionType = 'bullet' | 'enemy' | 'player';
 
 const SOPHIA_EXPLOSION_LABELS: Record<SophiaExplosionType, [string, string]> = {
