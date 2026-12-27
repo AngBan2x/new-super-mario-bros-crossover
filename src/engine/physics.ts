@@ -1625,6 +1625,7 @@ export function updatePlayerPhysics(
       p.samusScrewAttackFlashElapsed = 0;
     } else if (!p.samusFlipActive && p.vy < 0 && p.y < p.samusFlipStartY) {
       p.samusFlipActive = true;
+      if (p.upgrades.includes('screwAttack')) soundManager.playSound('samusScrewAttack');
       p.samusScrewAttackFlashActive = p.upgrades.includes('screwAttack') && p.starTimer <= 0;
       p.samusScrewAttackFlashElapsed = 0;
     } else if (p.samusScrewAttackFlashActive) {
