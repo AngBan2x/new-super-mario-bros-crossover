@@ -752,6 +752,49 @@ def validate_sprite_manifest(sprites_manifest: dict, assets_manifest: dict) -> l
     return errors
 
 
+def validate_ryu_source_assets(sprites_manifest: dict, assets_manifest: dict, reference: dict) -> list[str]:
+    """Ensure extraction preserves every original Ryu sheet and sword-layer transform."""
+    errors = []
+    bmd = assets_manifest.get("bmd", {})
+    expected_sheets = reference.get("skinSheets", [])
+    missing_sheets = [name for name in expected_sheets if name not in bmd]
+    if len(expected_sheets) != 12 or missing_sheets:
+        errors.append(f"Ryu BMD sheets incomplete: missing {missing_sheets or 'expected 12 source sheets'}")
+
+    clip = sprites_manifest.get("Ryu")
+    if not isinstance(clip, dict):
+        return errors + ["Ryu MovieClipInfo timeline is missing"]
+
+    frames = clip.get("frames", [])
+    labels = clip.get("labels", {})
+    for pose, pose_frames in reference.get("poses", {}).items():
+        for expected in pose_frames:
+            frame_number = expected.get("swfFrame")
+            label = expected.get("label")
+            if labels.get(label) != frame_number or not isinstance(frame_number, int) or not 1 <= frame_number <= len(frames):
+                errors.append(f"Ryu {pose} frame {label}: source label/frame mismatch")
+                continue
+            frame = frames[frame_number - 1]
+            if frame.get("label") != label:
+                errors.append(f"Ryu frame {frame_number}: expected label {label!r}, got {frame.get('label')!r}")
+            layers = {layer.get("name"): layer for layer in frame.get("layers", [])}
+            for layer_name in ("swordStg", "swordWaveStg"):
+                expected_layer = expected.get(layer_name)
+                actual = layers.get(layer_name)
+                if not isinstance(expected_layer, list) or len(expected_layer) != 6:
+                    errors.append(f"Ryu {label}: invalid reference geometry for {layer_name}")
+                    continue
+                if not isinstance(actual, dict):
+                    errors.append(f"Ryu {label}: missing extracted layer {layer_name}")
+                    continue
+                expected_values = {"uv": expected_layer[:4], "x": expected_layer[4], "y": expected_layer[5], "scaleX": BMD_SCALE, "scaleY": BMD_SCALE, "rotation": 0}
+                for field, value in expected_values.items():
+                    actual_value = actual.get(field)
+                    matches = actual_value == value if field == "uv" else isinstance(actual_value, (int, float)) and math.isclose(actual_value, value, abs_tol=0.01)
+                    if not matches:
+                        errors.append(f"Ryu {label} {layer_name}.{field}: expected {value}, got {actual_value}")
+    return errors
+
 def check_extracted_assets() -> bool:
     required_files = [
         OUT_DIR / "assets-manifest.json",
@@ -780,6 +823,19 @@ def check_extracted_assets() -> bool:
 
     has_core_bmd = isinstance(am.get("bmd"), dict) and "Mario000" in am["bmd"] and "Map000" in am["bmd"]
     has_clips = isinstance(sm, dict) and len(sm) >= 100
+    ryu_reference_path = ROOT / "docs" / "data" / "ryu-sword-frame-manifest.json"
+    if not ryu_reference_path.is_file():
+        print(f"Missing committed Ryu source reference: {ryu_reference_path.relative_to(ROOT)}")
+        return False
+    try:
+        ryu_reference = json.loads(ryu_reference_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        print(f"Failed to parse Ryu source reference: {exc}")
+        return False
+    ryu_errors = validate_ryu_source_assets(sm, am, ryu_reference)
+    if ryu_errors:
+        print(f"Ryu source asset integrity failed ({len(ryu_errors)} issues): {ryu_errors[:12]}")
+        return False
     has_campaigns = isinstance(ci, list) and len(ci) >= 3
     has_sfx = isinstance(sfx, dict) and len(sfx) >= 1
     required_direct_clips = [
@@ -1285,8 +1341,14 @@ def main():
             "frames": frames,
         }
 
+    ryu_reference_path = ROOT / "docs" / "data" / "ryu-sword-frame-manifest.json"
+    ryu_reference = json.loads(ryu_reference_path.read_text(encoding="utf-8"))
+    ryu_errors = validate_ryu_source_assets(sprites_manifest, assets_manifest, ryu_reference)
+    if ryu_errors:
+        raise RuntimeError(f"Ryu source asset extraction failed ({len(ryu_errors)} issues): {ryu_errors[:12]}")
+
     (OUT_DIR / "sprites-manifest.json").write_text(json.dumps(sprites_manifest, separators=(",", ":")), encoding="utf-8")
-    print(f"Extracted {len(sprites_manifest)} MovieClip sprite manifests.")
+    print(f"Extracted {len(sprites_manifest)} MovieClip sprite manifests, including 12 verified Ryu skin sheets.")
 
     # 3. Extract all DefineSound tags
     sfx_manifest = {}
