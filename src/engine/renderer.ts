@@ -325,6 +325,18 @@ export function renderGame(
     }
   }
 
+  // BowserBridge.startBreak() replaces each ground tile with its own
+  // 50ms MovieClip, so render these behind actors at the original ground depth.
+  for (const ef of state.effects) {
+    if (ef.kind !== 'bridge_break_clip') continue;
+    const interval = ef.bridgeClipFrameInterval ?? 0.05;
+    const frame = Math.min(
+      ef.bridgeClipFrameEnd ?? 0,
+      (ef.bridgeClipFrameStart ?? 0) + Math.floor(ef.age / interval),
+    );
+    assets.drawClipFrame(ctx, 'BowserBridge', frame, ef.x, ef.y, env);
+  }
+
   // 7. Springs
   for (const spr of state.springs) {
     const clip = spr.kind === 'red' ? 'SpringRed' : 'SpringGreen';
@@ -417,7 +429,7 @@ export function renderGame(
 
   // 15. Particle & Score Effects
   for (const ef of state.effects) {
-    if (ef.kind === 'coin_pop') continue;
+    if (ef.kind === 'coin_pop' || ef.kind === 'bridge_break_clip') continue;
     if (ef.kind === 'enemy_death_clip') {
       const interval = ef.deathClipFrameInterval ?? 1 / 30;
       const frame = Math.min(
