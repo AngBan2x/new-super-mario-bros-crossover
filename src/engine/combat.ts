@@ -941,6 +941,52 @@ function updateRyuSlash(state: GameState, dt: number): void {
   p.ryuSlashHitTileIds = currentTileIds;
 }
 
+/** Simon.attackAnimTmrHandler() advances one source frame every 115ms.
+ * Simon.checkAtkRect() enables contact only on attackEnd/crouchAttackEnd.
+ */
+function updateSimonWhip(state: GameState, dt: number): void {
+  const p = state.player;
+  if (p.simonWhipElapsed === undefined) return;
+
+  const elapsed = p.simonWhipElapsed + dt;
+  p.simonWhipElapsed = elapsed;
+  const frame = Math.floor(elapsed / 0.115);
+  if (frame < 2) return;
+  if (frame > 2) {
+    p.simonWhipElapsed = undefined;
+    p.simonWhipHitIds = [];
+    p.simonWhipHitTileIds = [];
+    return;
+  }
+
+  const flameWhip = p.upgrades.includes('whipLevel3') || p.upgrades.includes('UPG_whipLevel3');
+  const width = flameWhip ? 87 : 57;
+  const height = 14;
+  const x = p.facing > 0 ? p.x + 15 : p.x - 15 - width;
+  const y = p.y - (p.crouching ? 30 : 48);
+
+  const previousEnemyIds = new Set(p.simonWhipHitIds ?? []);
+  const currentEnemyIds: string[] = [];
+  for (const enemy of state.enemies) {
+    if (enemy.state === 'dead' || enemy.state === 'squished') continue;
+    if (!aabbOverlap(x, y, width, height, enemy.x - enemy.width / 2, enemy.y - enemy.height, enemy.width, enemy.height)) continue;
+    currentEnemyIds.push(enemy.id);
+    if (!previousEnemyIds.has(enemy.id)) {
+      damageEnemy(state, enemy, 0, [], p.x, 'other', 0, 'simon_whip');
+    }
+  }
+  p.simonWhipHitIds = currentEnemyIds;
+
+  const previousTileIds = new Set(p.simonWhipHitTileIds ?? []);
+  const currentTileIds: string[] = [];
+  for (const { col, row } of findOverlappingBlockTiles(state, x, y, width, height)) {
+    const id = `${col}:${row}`;
+    currentTileIds.push(id);
+    if (!previousTileIds.has(id)) hitBlockFromBelow(state, col, row, true);
+  }
+  p.simonWhipHitTileIds = currentTileIds;
+}
+
 export function handlePlayerCombat(
   state: GameState,
   input: InputSnapshot,
@@ -957,8 +1003,14 @@ export function handlePlayerCombat(
     return;
   }
   if ((p.hardKnuckleStopUpdateTimer ?? 0) > 0) return;
-  if (p.dead || p.goalState || p.pipeState) return;
+  if (p.dead || p.goalState || p.pipeState) {
+    p.simonWhipElapsed = undefined;
+    p.simonWhipHitIds = [];
+    p.simonWhipHitTileIds = [];
+    return;
+  }
 
+  if (p.type === 'simon' && p.simonWhipElapsed !== undefined) updateSimonWhip(state, dt);
   if (p.type === 'ryu' && p.ryuSlashElapsed !== undefined) updateRyuSlash(state, dt);
 
   if (p.type === 'ryu' && p.ryuJumpSlashActive) {
@@ -1717,19 +1769,14 @@ export function handlePlayerCombat(
     }
 
     case 'simon': {
-      p.attackTimer = 0.25;
-      p.attackCooldown = 0.3;
+      // Simon.as advances attackStart -> attack-2 -> attackEnd at 115ms/frame.
+      // Contact is resolved by updateSimonWhip() only on the third frame.
+      p.attackTimer = 0.345;
+      p.attackCooldown = 0.345;
+      p.simonWhipElapsed = 0;
+      p.simonWhipHitIds = [];
+      p.simonWhipHitTileIds = [];
       soundManager.playSound('whip');
-      const whipRange = p.upgrades.includes('whipLevel3') ? 74 : 54;
-      const wx = dir > 0 ? p.x + 8 : p.x - 8 - whipRange;
-      const wy = p.y - p.height * 0.68;
-      for (const en of state.enemies) {
-        if (en.state === 'dead' || en.state === 'squished') continue;
-        if (aabbOverlap(wx, wy, whipRange, 20, en.x - en.width / 2, en.y - en.height, en.width, en.height)) {
-          damageEnemy(state, en, 0, [], p.x, 'other', 0, 'simon_whip');
-        }
-      }
-      hitTilesInMeleeBox(state, wx, wy, whipRange, 20, true);
       break;
     }
 
