@@ -33,7 +33,7 @@ The port now triggers `samusScrewAttack` when the source-equivalent Samus flip-s
 
 No original NSF or WAV payload is committed to the public repository. Place the original executable at `original/supermariobroscrossover.exe`, run `npm run audio:extract:exe`, then `npm run audio:build` to regenerate local resources and the pinned GME WASM worker.
 
-Remaining acceptance: run the full tests, type-check/build and Chromium playback with the locally extracted catalog. The native reference render is verified; browser playback is implemented but not yet verified.
+Samus's shared flash clock now persists across Star Power and Screw Attack, matching the source's non-resetting `flashCtr`. Remaining acceptance: run the full tests, type-check/build and Chromium playback with the locally extracted catalog. The native reference render is verified; browser playback is implemented but not yet verified.
 
 Implementation commits:
 - `551cafd12c96cd747d60a55f680fe98780725f4a` — adds the third GME slot for the Metroid NSF SFX bank.
