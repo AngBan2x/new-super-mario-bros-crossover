@@ -18,7 +18,8 @@
     "audio:setup": "bash scripts/audio/bootstrap-emsdk.sh",
     "audio:build": "bash scripts/audio/build-libgme-wasm.sh",
     "audio:skin-map": "python3 scripts/build_skin_music_map.py",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "audio:extract:exe": "python3 scripts/extract_swf_music.py original/supermariobroscrossover.exe --out public/assets/extracted/music && python3 scripts/build_music_catalog.py && python3 scripts/build_skin_music_map.py"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.14",
