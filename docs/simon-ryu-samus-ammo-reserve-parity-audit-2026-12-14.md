@@ -38,7 +38,7 @@ Files changed:
 
 - Samus Missile Expansion and Ryu Scroll pickups now raise their respective typed capacities to 99/200; Link Bomb Bag and Quiver raise their capacities to 40.
 - Regular Samus missile, Simon heart and Ryu ninjitsu ammo pickups now update the correct typed reserves with source-backed values. Samus missile ammo also unlocks the missile weapon.
-- Their exact Mushroom/Fire Flower ammo side effects still need source-to-port mapping; legacy generic `ammo` adjustments remain separate and do not affect these new weapon reserves.
+- Their Mushroom/Fire Flower side effects are now mapped to the typed reserves: Samus Classic Mushroom sets 4 missiles only if she had no missile upgrade; Samus duplicate Fire Flower adds 4 missiles; Simon duplicate Fire Flower adds 5 hearts; Ryu duplicate Fire Flower adds 15 ninjitsu. First Fire Flower acquisitions update capacity/upgrades without an extra reserve refill. Mushroom does not refill Simon hearts or Ryu ninjitsu.
 - Generic enemy drops and their dynamic character/mode-specific tables remain unimplemented.
 - Mega Man and Bass still require separate per-weapon energy reserves and source refill-selection behavior.
 
@@ -62,3 +62,20 @@ No original AS3 files were modified.
 The subsequent pickup-dispatch change wires Samus missile ammo (+2), Simon small/big hearts (+1/+5), and Ryu small/big ninjitsu ammo (+5/+10) to their independent capped reserves. Samus missile ammo also activates the missile weapon. Samus Missile Expansion sets its cap to 99, and Ryu Scroll sets its cap to 200; both caps persist across level rebuilds.
 
 Local follow-up verification on Windows: 293 targeted physics/combat tests passed, TypeScript passed, and git diff --check passed. Full-suite, build and browser smoke validation are being rerun by CI for this follow-up commit.
+
+
+## Follow-up: Mushroom and Fire Flower reserve parity — 2026-12-27
+
+Source behavior was checked in `Samus.hitPickup()`, `Simon.hitPickup()`, and `Ryu.hitPickup()`:
+
+- Samus: Classic Mushroom sets missile ammo to 4 only if she did not already own the missile upgrade. The first Fire Flower adds Missile Capacity (max 99) without refilling; duplicates add 4 missiles.
+- Simon: Mushroom upgrades whip/double without changing hearts. The first Fire Flower upgrades whip/triple without changing hearts; duplicates add 5 hearts (`CLASSIC_DEFAULT_AMMO / 2`, where the source default is 10).
+- Ryu: Mushroom adds Sword Extension without changing ninjitsu. The first Fire Flower adds Scroll and raises the cap to 200; duplicates add 15 ninjitsu (`NINJITSU_AMMO_SMALL_VALUE * 3`, where the source small value is 5).
+
+The port now applies those deltas to `samusMissileAmmo`, `simonHearts`, and `ryuNinjitsuAmmo`, capped by each typed reserve. Regression coverage was added to `classicRyuSimonWeapons.test.ts` for first/duplicate pickups and the no-refill Mushroom cases.
+
+Implementation commits:
+- `822cbbff09c174f18b5c6480588914d77971ff2b` — implement source-specific typed reserve side effects.
+- `c95409a555f7ed6f5f376f66bc0ccf096b1733fd` — test Classic character powerup ammo side effects.
+
+Generic enemy drop tables and Mega Man/Bass per-weapon energy selection remain open.
