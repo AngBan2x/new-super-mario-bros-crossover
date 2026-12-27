@@ -48,8 +48,28 @@ Therefore, do not copy the original damage constants as raw port damage or inven
 ## Current port status and next implementation constraints
 
 - Link's source ARect integration and Ryu Windmill Shuriken's 250 ms secondary-hitbox cooldown are implemented in separate audited slices.
-- Simon and Ryu melee attacks still do not use their source-defined ahRect geometry in the port.
-- The next implementation should introduce shared previous-frame contact de-duplication, then add Simon's code-defined whip rectangles and Ryu's skin/frame/upgrade-selected sword rectangles. It must preserve Simon's end-frame-only window and Ryu's distinct jump-slash state.
+- Simon's whip and Ryu's sword / Jump Slash now use dedicated source-derived contact paths. Simon's follow-up implementation is recorded below; the Ryu path and its directional contact tests were added in later commits.
+- Remaining work is manual source-versus-port acceptance, not the basic hitbox wiring.
 - Reconcile damage normalization before claiming combat parity.
 - GitHub Actions [run 49615832529](https://github.com/AngBan2x/new-super-mario-bros-crossover/actions/runs/49615832529) passed on exact HEAD `06e04868704c4514cb64673b0beee41d23a43beb`: 610 unit tests passed / 5 original-asset tests skipped; hosted Playwright smoke tests 3 passed / 4 original-media tests skipped.
 - No original-versus-port manual acceptance has been performed for these character melee paths.
+
+
+## Follow-up implementation — Simon whip source-frame contact (2026-12-27)
+
+A source comparison identified that the earlier Simon melee implementation applied damage immediately on the input frame using a generic 54/74 × 20 rectangle. That did not match `Simon.as`:
+
+- `attackAnimTmr` advances the whip MovieClip every **115 ms**.
+- `checkAtkRect` enables the rectangle only on `attackEnd` or `crouchAttackEnd`, after the startup frames.
+- The source rectangles are 57 × 14 at local offset (15, -48) standing or (15, -30) crouching; Flame Whip extends the width to 87 while retaining the 14px height.
+- `Character.hitIsAllowed()` suppresses consecutive-frame hits against the same target while overlap remains continuous.
+
+The port now queues the attack and resolves contact on the third 115ms source frame, uses the standing/crouching and whip-level rectangles above, and keeps per-enemy/per-tile contact ledgers for the active frame. The attack/cooldown window is aligned to the three-frame 345ms sequence.
+
+Commits:
+- `7cbbf8625ae5da63e5ae4e6e2d91ed5e93ee372e` — adds Simon whip frame/contact state to `HeroEntity`.
+- `070f0b14dc19e794cb8f2206ab3903c8b6396bf8` — delays Simon contact until the source attack-end frame and applies the source rectangle.
+- `513735b6b79fbef66194a73ef6d234d5a7421a32` — adds left/right, startup-window, repeated-contact and crouching Flame Whip regression coverage.
+- `c6cd6a1567f3e8a0f4423b31ed91f3ee37fd2cf1` — sets the test fixture to the source Flame Whip tier.
+
+Verification boundary: these tests were added but have not been executed in this environment. The source-derived contact window is implemented; visual animation alignment and original-versus-port browser acceptance remain pending.
