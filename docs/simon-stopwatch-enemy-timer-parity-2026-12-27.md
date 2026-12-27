@@ -37,4 +37,4 @@ Implemented on branch `gpt/web-port`:
 - `de042a9dfbcf3dcbe018e2e8a1f2d1027c39a812` — pauses `hitFlashTimer`, `ryuHitDelayTimer`, `frozenTimer` and `stoppedTimer` while `frozenAll` is active, while preserving the Stopwatch countdown.
 - `42881781ea6f5062c675452fea96d2231c8f80e7` — adds a deterministic regression test covering all four timers before, during and after Stopwatch.
 
-Verification boundary: the test was added but not executed in this environment. GitHub Actions returned no push workflow runs associated with commit `42881781ea6f5062c675452fea96d2231c8f80e7`; do not report the test as passing until CI or a local `bun run test` run confirms it.
+Verification: GitHub Actions run [52134049051](https://github.com/AngBan2x/new-super-mario-bros-crossover/actions/runs/52134049051) executed `src/__tests__/physicsCollision.test.ts` successfully (512 tests). The overall workflow failed on a separate legacy Simon control assertion that expected the pre-source 250ms attack timer; type-check/build/browser steps were skipped. The Simon Stopwatch regression itself passed, but full CI is not green.
