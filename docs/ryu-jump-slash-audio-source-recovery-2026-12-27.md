@@ -70,12 +70,16 @@ A public Ninja Gaiden NSF/NSFe catalogue is available at https://nesninja.com/ga
 No WAV/MP3 has been recovered in this session, and no asset has been added to the runtime. Do not claim completion until the exact NSF bank (or a verified equivalent dump) is obtained, track 42 is rendered using the matching GME configuration, and the resulting sample is checked against an authoritative reference.
 
 
-## Candidate track cross-reference — 2026-12-27
+## Candidate track cross-reference — corrected for GME indexing (2026-12-27)
 
-The Zophar's Domain Ninja Gaiden NSF page lists 31 numbered music tracks followed by 34 separately numbered SFX entries (SFX 1 through SFX 34). Under that page's 1-based concatenated ordering, NSF cue index 42 maps arithmetically to **SFX 11** (31 music entries + 11 effects = 42). NES Ninja independently lists a 65-track NSFe set for Ninja Gaiden, consistent with 31 music entries plus 34 SFX entries.
+The Zophar's Domain Ninja Gaiden NSF page lists 31 numbered music tracks followed by 34 separately numbered SFX entries (SFX 1 through SFX 34). The Crossover source passes **42** as the NSF track argument. Game Music Emu documents that `gme_start_track` uses a **zero-based index** ("0 is the first track"). Therefore, if a candidate rip uses the same 31-music-then-34-SFX ordering, index 42 is the 43rd displayed entry and maps arithmetically to **SFX 12**, not SFX 11 (31 music entries + 12 effects = 43rd entry).
+
+NES Ninja independently lists a 65-track NSFe set for Ninja Gaiden, consistent with 31 music entries plus 34 SFX entries. This is a candidate cross-reference only: it does not establish that either public rip has the same ordering or payload as Crossover's embedded `NinjaGaiden.nsf`.
 
 References:
-- https://www.zophar.net/music/nintendo-nes-nsf/ninja-gaiden-%5Bshadow-warriors%5D
-- https://nesninja.com/game/nes/ninja-gaiden/music
+- Upstream Crossover source: https://github.com/JayPavlina/super-mario-bros-crossover
+- Game Music Emu API: https://github.com/nevyn/game-music-emu/blob/master/gme/gme.h
+- Zophar's Domain: https://www.zophar.net/music/nintendo-nes-nsf/ninja-gaiden-%5Bshadow-warriors%5D
+- NES Ninja: https://nesninja.com/game/nes/ninja-gaiden/music
 
-This is a strong candidate mapping, not a completed audio identity check. The publicly listed rips may differ from the exact `NinjaGaiden.nsf` embedded by the upstream Crossover build. The actual bank payload was not obtained in this session, and SFX 11 was not rendered or waveform-compared. Therefore do not import the candidate audio as the original Jump Slash cue yet.
+The earlier SFX 11 arithmetic was off by one because it treated the Crossover/GME index as 1-based. The corrected candidate is SFX 12 under the stated ordering assumption. The actual NSF bank payload remains unavailable in this session; no candidate track was rendered or waveform-compared. Do not import either candidate as the original Jump Slash cue until the exact bank (or a verified equivalent dump), track order, GME settings, and resulting audio are checked.
