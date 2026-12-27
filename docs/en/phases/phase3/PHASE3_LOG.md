@@ -137,3 +137,8 @@ Same format as `PHASE2_LOG.md`. User observations (Brave, Windows) from 2026-12-
 - **Symptom:** in skins 0, 3 and 11 the map coins (`CoinMc`) showed a coloured box behind them (screenshot of skin 4/16 [3], ICE theme).
 - **Cause:** in the map sheet those four frames sit on their own opaque key colour (`2038ec` in skins 0 and 11, `008000` in skin 3), different from the theme sheet's sky, so `clearExteriorSky` with the skin's sky left them alone. A sweep over all skins and sheets confirms `CoinMc` is the only sprite with another key colour (the other skins already ship them transparent).
 - **Fix:** `COIN_KEY_BY_SKIN` and `coinRects` (`graphics/skySheet.ts`); `PlayScene.applyGroup` clears those frames with their key colour before recolouring the map sheet. `tests/skySheet.ts`.
+
+## L25. Invisible tiles caused by the sky cleanup (2026-12-27)
+- **Symptom:** with the Atari skin the castle floor was invisible (also water and clouds); 14 other skin/theme combinations lost parts of their tiles.
+- **Cause (L21):** `blockSkyColor` guessed each block's sky colour from the positions that are sky in block 1; blocks drawn differently have tile there, and its colour won.
+- **Fix:** every block uses the skin's sky colour, with a hand-written exception table (`BLOCK_SKY`: another colour, or no cleanup when the sky colour appears inside solid tiles). `tests/skySheet.ts` checks on the real sheets that no block loses its tiles.

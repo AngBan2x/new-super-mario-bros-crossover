@@ -278,10 +278,11 @@ export class PlayScene extends Phaser.Scene {
       const c = document.createElement('canvas'); c.width = raw.width; c.height = raw.height;
       const img = new ImageData(new Uint8ClampedArray(raw.data), raw.width, raw.height);
       const sky = SKY_COLOR_BY_SKIN[this.skin];
-      if (sky !== undefined) { // transparent sprite corners (before the recolor, while the sky still has the sheet's own colour)
+      const blockSky = kind === 'theme' ? blockSkyColor(this.skin, g.theme) : sky;
+      if (blockSky !== undefined) { // transparent sprite corners (before the recolor, while the sky still has the sheet's own colour)
         const ox = kind === 'theme' ? sh.dx / 2 : 0, oy = kind === 'theme' ? sh.dy / 2 : 0;
         const rects = skyRects((this.cache.json.get('atlas') as AtlasData).clips, SHEET_IDS[kind]);
-        clearExteriorSky(img, rects.map((r) => ({ ...r, x: r.x + ox, y: r.y + oy })), blockSkyColor(img, rects, sky, ox, oy));
+        clearExteriorSky(img, rects.map((r) => ({ ...r, x: r.x + ox, y: r.y + oy })), blockSky);
       }
       const coinKey = COIN_KEY_BY_SKIN[this.skin];
       if (kind === 'map' && coinKey !== undefined) clearExteriorSky(img, coinRects((this.cache.json.get('atlas') as AtlasData).clips, SHEET_IDS.map), coinKey);

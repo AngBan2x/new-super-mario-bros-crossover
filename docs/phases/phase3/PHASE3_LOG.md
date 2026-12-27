@@ -138,3 +138,8 @@ Mismo formato que `PHASE2_LOG.md`. Observaciones del usuario (Brave, Windows) de
 - **Sintoma:** en las skins 0, 3 y 11 las monedas del mapa (`CoinMc`) se veian con un recuadro de color (captura de la skin 4/16 [3], tema ICE).
 - **Causa:** en la hoja de mapa esos cuatro frames estan sobre su propio color clave opaco (`2038ec` en skins 0 y 11, `008000` en la 3), distinto del cielo de la hoja de tema, asi que `clearExteriorSky` con el cielo de la skin no los tocaba. Un barrido de todas las skins y hojas confirma que `CoinMc` es el unico sprite con otro color clave (las demas skins ya los traen transparentes).
 - **Solucion:** `COIN_KEY_BY_SKIN` y `coinRects` (`graphics/skySheet.ts`); `PlayScene.applyGroup` limpia esos frames con su color clave antes de recolorear la hoja de mapa. `tests/skySheet.ts`.
+
+## L25. Tiles invisibles por la limpieza del cielo (2026-12-27)
+- **Sintoma:** con la skin de Atari no se veia el suelo del castillo (ni el de agua o nubes); otras 14 combinaciones de skin y tema perdian partes de sus tiles.
+- **Causa (L21):** `blockSkyColor` adivinaba el color del cielo de cada bloque en las posiciones que son cielo en el bloque 1; en bloques con otro dibujo ahi hay tile, y ganaba su color.
+- **Solucion:** cada bloque usa el cielo de la skin, con una tabla de excepciones escrita a mano (`BLOCK_SKY`: otro color, o no limpiar cuando el color del cielo esta dentro de tiles solidos). `tests/skySheet.ts` comprueba sobre las hojas reales que ningun bloque pierde sus tiles.
