@@ -74,6 +74,10 @@ const RYU_JUMP_SLASH_BANK_CLASS = 'com.explodingRabbit.cross.games.GameNinjaGaid
 export const RYU_JUMP_SLASH_SOURCE_TRACK = 42;
 export const RYU_JUMP_SLASH_DURATION_MS = 1100;
 export const RYU_JUMP_SLASH_SOURCE_VOLUME = 110;
+const RYU_FIRE_DRAGON_BALL_BANK_CLASS = 'com.explodingRabbit.cross.games.GameNinjaGaiden2_Nsf';
+export const RYU_FIRE_DRAGON_BALL_SOURCE_TRACK = 69;
+export const RYU_FIRE_DRAGON_BALL_DURATION_MS = 850;
+export const RYU_FIRE_DRAGON_BALL_SOURCE_VOLUME = 110;
 
 export function getNsfSfxGain(userVolume: number, sourceVolume: number): number {
   return Math.max(0, Math.min(2, userVolume * sourceVolume / 100));
@@ -131,6 +135,7 @@ export type SoundCue =
   | 'billSpread'
   | 'billLaser'
   | 'ryuSlash'
+  | 'ryuFireDragonBall'
   | 'shuriken'
   | 'fireWheel'
   | 'sophiaJump'
@@ -275,12 +280,16 @@ class SoundManager {
   private gmeEngine: GmeMusicEngine | null = null;
   private gmeEnginePromise: Promise<GmeMusicEngine> | null = null;
   // The original Flash runtime used a dedicated GME instance for emulated SFX.
-  private ryuSlashGmeEngine: GmeMusicEngine | null = null;
-  private ryuSlashGmeEnginePromise: Promise<GmeMusicEngine> | null = null;
-  private ryuSlashGmeReadyPromise: Promise<boolean> | null = null;
-  private ryuSlashGmeLoaded = false;
-  private ryuSlashGmeTimer: number | null = null;
-  private ryuSlashGmeRequest = 0;
+  private ryuNsfSfxEngine: GmeMusicEngine | null = null;
+  private ryuNsfSfxEnginePromise: Promise<GmeMusicEngine> | null = null;
+  private ryuJumpSlashReadyPromise: Promise<boolean> | null = null;
+  private ryuJumpSlashLoaded = false;
+  private ryuJumpSlashTimer: number | null = null;
+  private ryuJumpSlashRequest = 0;
+  private ryuFireDragonBallReadyPromise: Promise<boolean> | null = null;
+  private ryuFireDragonBallLoaded = false;
+  private ryuFireDragonBallTimer: number | null = null;
+  private ryuFireDragonBallRequest = 0;
   private gmePrimaryResourceKey: string | null = null;
   private gmeSecondaryResourceKey: string | null = null;
   private gmePrimarySongKey: string | null = null;
@@ -310,7 +319,8 @@ class SoundManager {
     if (!this.loadingBuffers) {
       void this.preloadExtractedSfx();
     }
-    void this.preloadRyuSlashGme(this.ctx);
+    void this.preloadRyuJumpSlash(this.ctx);
+    void this.preloadRyuFireDragonBall(this.ctx);
     return this.ctx;
   }
 
@@ -318,76 +328,141 @@ class SoundManager {
     this.sfxVolume = Math.max(0, Math.min(1, sfx));
     this.bgmVolume = Math.max(0, Math.min(1, bgm));
     this.gmeEngine?.setMasterGain(this.bgmVolume);
-    if (this.ryuSlashGmeLoaded) {
-      this.ryuSlashGmeEngine?.setSlotGain('primary', getNsfSfxGain(this.sfxVolume, RYU_JUMP_SLASH_SOURCE_VOLUME));
+    if (this.ryuJumpSlashLoaded) {
+      this.ryuNsfSfxEngine?.setSlotGain('primary', getNsfSfxGain(this.sfxVolume, RYU_JUMP_SLASH_SOURCE_VOLUME));
+    }
+    if (this.ryuFireDragonBallLoaded) {
+      this.ryuNsfSfxEngine?.setSlotGain('secondary', getNsfSfxGain(this.sfxVolume, RYU_FIRE_DRAGON_BALL_SOURCE_VOLUME));
     }
   }
 
-  private async preloadRyuSlashGme(ctx: AudioContext): Promise<boolean> {
-    if (this.ryuSlashGmeReadyPromise) return this.ryuSlashGmeReadyPromise;
+  private async getRyuNsfSfxEngine(ctx: AudioContext): Promise<GmeMusicEngine> {
+    if (this.ryuNsfSfxEngine) return this.ryuNsfSfxEngine;
+    if (!this.ryuNsfSfxEnginePromise) {
+      this.ryuNsfSfxEnginePromise = GmeMusicEngine.create(ctx, {
+        moduleUrl: '/audio/smbc-gme.js',
+        wasmUrl: '/audio/smbc-gme.wasm',
+      }).then((engine) => {
+        this.ryuNsfSfxEngine = engine;
+        return engine;
+      }).finally(() => {
+        this.ryuNsfSfxEnginePromise = null;
+      });
+    }
+    return this.ryuNsfSfxEnginePromise;
+  }
 
-    this.ryuSlashGmeReadyPromise = (async () => {
+  private async preloadRyuJumpSlash(ctx: AudioContext): Promise<boolean> {
+    if (this.ryuJumpSlashReadyPromise) return this.ryuJumpSlashReadyPromise;
+
+    this.ryuJumpSlashReadyPromise = (async () => {
       const catalog = await assets.ensureMusicCatalogLoaded();
       const resource = catalog?.resources.find((entry) => (
         entry.className === RYU_JUMP_SLASH_BANK_CLASS && entry.format === 'nsf'
       ));
       if (!resource) return false;
 
-      if (!this.ryuSlashGmeEngine) {
-        if (!this.ryuSlashGmeEnginePromise) {
-          this.ryuSlashGmeEnginePromise = GmeMusicEngine.create(ctx, {
-            moduleUrl: '/audio/smbc-gme.js',
-            wasmUrl: '/audio/smbc-gme.wasm',
-          }).then((engine) => {
-            this.ryuSlashGmeEngine = engine;
-            return engine;
-          }).finally(() => {
-            this.ryuSlashGmeEnginePromise = null;
-          });
-        }
-        this.ryuSlashGmeEngine = await this.ryuSlashGmeEnginePromise;
-      }
-
-      const tracks = await this.ryuSlashGmeEngine.load('primary', resource.url);
+      const engine = await this.getRyuNsfSfxEngine(ctx);
+      const tracks = await engine.load('primary', resource.url);
       if (tracks <= toGmeTrackIndex(RYU_JUMP_SLASH_SOURCE_TRACK)) return false;
-      this.ryuSlashGmeLoaded = true;
-      this.ryuSlashGmeEngine.setSlotGain(
+      this.ryuJumpSlashLoaded = true;
+      engine.setSlotGain(
         'primary',
         getNsfSfxGain(this.sfxVolume, RYU_JUMP_SLASH_SOURCE_VOLUME),
       );
       return true;
     })().catch(() => false);
 
-    return this.ryuSlashGmeReadyPromise;
+    return this.ryuJumpSlashReadyPromise;
   }
 
-  private async playOriginalRyuSlash(ctx: AudioContext): Promise<void> {
-    const request = ++this.ryuSlashGmeRequest;
-    const ready = await this.preloadRyuSlashGme(ctx);
-    if (request !== this.ryuSlashGmeRequest || this.sfxVolume <= 0.01) return;
+  private async preloadRyuFireDragonBall(ctx: AudioContext): Promise<boolean> {
+    if (this.ryuFireDragonBallReadyPromise) return this.ryuFireDragonBallReadyPromise;
 
-    const engine = this.ryuSlashGmeEngine;
-    if (!ready || !engine || !this.ryuSlashGmeLoaded) {
+    this.ryuFireDragonBallReadyPromise = (async () => {
+      const catalog = await assets.ensureMusicCatalogLoaded();
+      const resource = catalog?.resources.find((entry) => (
+        entry.className === RYU_FIRE_DRAGON_BALL_BANK_CLASS && entry.format === 'nsf'
+      ));
+      if (!resource) return false;
+
+      const engine = await this.getRyuNsfSfxEngine(ctx);
+      const tracks = await engine.load('secondary', resource.url);
+      if (tracks <= toGmeTrackIndex(RYU_FIRE_DRAGON_BALL_SOURCE_TRACK)) return false;
+      this.ryuFireDragonBallLoaded = true;
+      engine.setSlotGain(
+        'secondary',
+        getNsfSfxGain(this.sfxVolume, RYU_FIRE_DRAGON_BALL_SOURCE_VOLUME),
+      );
+      return true;
+    })().catch(() => false);
+
+    return this.ryuFireDragonBallReadyPromise;
+  }
+
+  private async playOriginalRyuJumpSlash(ctx: AudioContext): Promise<void> {
+    const request = ++this.ryuJumpSlashRequest;
+    const ready = await this.preloadRyuJumpSlash(ctx);
+    if (request !== this.ryuJumpSlashRequest || this.sfxVolume <= 0.01) return;
+
+    const engine = this.ryuNsfSfxEngine;
+    if (!ready || !engine || !this.ryuJumpSlashLoaded) {
       this.playRyuSlashFallback(ctx);
       return;
     }
 
     try {
-      if (this.ryuSlashGmeTimer !== null) {
-        window.clearTimeout(this.ryuSlashGmeTimer);
-        this.ryuSlashGmeTimer = null;
+      if (this.ryuJumpSlashTimer !== null) {
+        window.clearTimeout(this.ryuJumpSlashTimer);
+        this.ryuJumpSlashTimer = null;
       }
       engine.pause('primary');
       engine.start('primary', RYU_JUMP_SLASH_SOURCE_TRACK);
       engine.setSlotGain('primary', getNsfSfxGain(this.sfxVolume, RYU_JUMP_SLASH_SOURCE_VOLUME));
       engine.resume('primary');
-      this.ryuSlashGmeTimer = window.setTimeout(() => {
+      this.ryuJumpSlashTimer = window.setTimeout(() => {
         engine.pause('primary');
-        this.ryuSlashGmeTimer = null;
+        this.ryuJumpSlashTimer = null;
       }, RYU_JUMP_SLASH_DURATION_MS);
     } catch {
       this.playRyuSlashFallback(ctx);
     }
+  }
+
+  private async playOriginalRyuFireDragonBall(ctx: AudioContext): Promise<void> {
+    const request = ++this.ryuFireDragonBallRequest;
+    const ready = await this.preloadRyuFireDragonBall(ctx);
+    if (request !== this.ryuFireDragonBallRequest || this.sfxVolume <= 0.01) return;
+
+    const engine = this.ryuNsfSfxEngine;
+    if (!ready || !engine || !this.ryuFireDragonBallLoaded) {
+      this.playRyuFireDragonBallFallback(ctx);
+      return;
+    }
+
+    try {
+      if (this.ryuFireDragonBallTimer !== null) {
+        window.clearTimeout(this.ryuFireDragonBallTimer);
+        this.ryuFireDragonBallTimer = null;
+      }
+      engine.pause('secondary');
+      engine.start('secondary', RYU_FIRE_DRAGON_BALL_SOURCE_TRACK);
+      engine.setSlotGain('secondary', getNsfSfxGain(this.sfxVolume, RYU_FIRE_DRAGON_BALL_SOURCE_VOLUME));
+      engine.resume('secondary');
+      this.ryuFireDragonBallTimer = window.setTimeout(() => {
+        engine.pause('secondary');
+        this.ryuFireDragonBallTimer = null;
+      }, RYU_FIRE_DRAGON_BALL_DURATION_MS);
+    } catch {
+      this.playRyuFireDragonBallFallback(ctx);
+    }
+  }
+
+  private playRyuFireDragonBallFallback(ctx: AudioContext): void {
+    const now = ctx.currentTime;
+    const vol = this.sfxVolume * 0.25;
+    this.sweep(ctx, now, 560, 180, 0.16, 'sawtooth', vol * 0.85);
+    this.noiseBurst(ctx, now, 0.1, vol * 0.5);
   }
 
   private playRyuSlashFallback(ctx: AudioContext): void {
@@ -435,7 +510,11 @@ class SoundManager {
     if (!ctx) return;
 
     if (cue === 'ryuSlash') {
-      void this.playOriginalRyuSlash(ctx);
+      void this.playOriginalRyuJumpSlash(ctx);
+      return;
+    }
+    if (cue === 'ryuFireDragonBall') {
+      void this.playOriginalRyuFireDragonBall(ctx);
       return;
     }
 
