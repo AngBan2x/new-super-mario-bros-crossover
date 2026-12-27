@@ -230,6 +230,14 @@ describe('Mega Man / Bass Charge Kick slide interruption lifecycle', () => {
     expect(bowser.gravityAffected).toBe(false);
     expect(bowser.vx).toBe(0);
     expect(bowser.vy).toBe(0);
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.075, NOOP_CALLBACKS);
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.075, NOOP_CALLBACKS);
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.075, NOOP_CALLBACKS);
+    expect(state.bridgeCollapse).toBeUndefined();
+    expect(player.goalState?.phase).toBe('walking');
+    expect(bowser.bowserBridgePhase).toBe('falling');
+    expect(bowser.bowserBridgeFrame).toBe('fallEnd');
   });
 
   it('does not hold the player in bridge-break state when Bowser is already absent', () => {
