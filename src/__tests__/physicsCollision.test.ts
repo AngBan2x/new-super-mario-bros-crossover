@@ -384,6 +384,35 @@ describe('SpringRed character queue lifecycle', () => {
     expect(spring.pendingPlayerVx).toBeUndefined();
   });
 });
+describe('Simon Stopwatch enemy timer pause', () => {
+  it('pauses enemy status and combat timers, then resumes them after the Stopwatch expires', () => {
+    const state = createTestState('simon');
+    state.stopwatchTimer = 0.5;
+    const enemy = makeEnemy('goomba', 450, 400);
+    enemy.state = 'frozen';
+    enemy.frozenTimer = 0.8;
+    enemy.stoppedTimer = 0.6;
+    enemy.hitFlashTimer = 0.4;
+    enemy.ryuHitDelayTimer = 0.3;
+    state.enemies.push(enemy);
+
+    updateEnemiesAndHazards(state, 0.1);
+
+    expect(state.stopwatchTimer).toBeCloseTo(0.4);
+    expect(enemy.frozenTimer).toBe(0.8);
+    expect(enemy.stoppedTimer).toBe(0.6);
+    expect(enemy.hitFlashTimer).toBe(0.4);
+    expect(enemy.ryuHitDelayTimer).toBe(0.3);
+
+    updateEnemiesAndHazards({ ...state, stopwatchTimer: 0 }, 0.1);
+
+    expect(enemy.frozenTimer).toBeCloseTo(0.7);
+    expect(enemy.stoppedTimer).toBeCloseTo(0.5);
+    expect(enemy.hitFlashTimer).toBeCloseTo(0.3);
+    expect(enemy.ryuHitDelayTimer).toBeCloseTo(0.2);
+  });
+});
+
 describe('original pickup behavior', () => {
   it('resolves every original campaign ContainedItem identifier to its own pickup', () => {
     const player = createTestState('sophia').player;
