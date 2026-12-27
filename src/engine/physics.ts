@@ -10,6 +10,7 @@ import { soundManager } from '../utils/audio';
 import { assets } from './assets';
 import {
   spawnBrickDebris,
+  spawnBowserBridgeBreak,
   spawnCoinPop,
   spawnExplosion,
   spawnFirework,
