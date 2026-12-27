@@ -77,7 +77,7 @@ describe('original SFX volume calibration', () => {
 
   it('applies the source NSF SFX volume independently of the user SFX slider', () => {
     expect(getNsfSfxGain(0.75, 110)).toBeCloseTo(0.825);
-    expect(getNsfSfxGain(1, 110)).toBe(1);
+    expect(getNsfSfxGain(1, 110)).toBeCloseTo(1.1);
     expect(getNsfSfxGain(0, 110)).toBe(0);
   });
 });
