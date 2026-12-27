@@ -77,5 +77,7 @@ Commits:
 - `c9577b241c18a2292b5741bf5882917b5d4d35f5` — aligns Simon's visible attack/whip subclip frame thresholds with the same 115ms cadence.
 - `42af6b595a3ff52d6eeec4cfc0e53cd85da6beb3` — extracts a testable Simon whip frame resolver used by the renderer.
 - `1835aef5054dd757c7c588607f39ee4c7fd7ec1c` — verifies standing/crouching frame labels and the three whip subclip stages.
+- `1812bc8460947397660ea38f1dc0919c123873f2` — clears Simon's visible attack pose when damage interrupts the whip.
+- `04210f4d8794b435b72da6c04e71ef7b634d8c1f` — asserts that damage clears both the pending contact clock and attack pose.
 
 Verification: GitHub Actions run [52134049051](https://github.com/AngBan2x/new-super-mario-bros-crossover/actions/runs/52134049051) executed the then-current test suite: 1,120 passed, 5 skipped and one legacy assertion failed because it still expected the old 250ms timer. The new `physicsCollision.test.ts` suite passed all 512 tests in that run. The failing assertion was updated in commit `3694d2728de3068f31fd5d927aa8218f9bf4840f`. The damage-interruption test, renderer frame resolver and its tests were committed afterward and have not yet been executed by CI. No type-check/build/browser-smoke result is available for the latest commits. Visual animation alignment and original-versus-port browser acceptance remain pending.
