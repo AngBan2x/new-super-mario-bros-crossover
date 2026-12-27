@@ -50,7 +50,7 @@ This folder tracks the design, ActionScript 3 parity audits, bug root causes, an
 
 37. **[Campaign XML Runtime Loading — 2026-12-24](./campaign-xml-runtime-loading-2026-12-24.md)** — Diagnoses the missing generated-public XML response in CI and loads the tracked campaign XML files through Vite asset URLs.
 38. **[Ryu Jump Slash Audio Source Recovery — 2026-12-27](./ryu-jump-slash-audio-source-recovery-2026-12-27.md)** — Records the recovered compiled Ninja Gaiden NSF bank and exact Jump Slash cue mapping; rendering, browser playback and redistribution clearance remain pending.
-39. **[Simon Stopwatch Enemy Timer Parity — 2026-12-27](./simon-stopwatch-enemy-timer-parity-2026-12-27.md)** — Compares the original 3-second stop-all-enemies status effect with the port and identifies enemy-owned timers that currently continue elapsing during the Stopwatch.
+39. **[Simon Stopwatch Enemy Timer Parity — 2026-12-27](./simon-stopwatch-enemy-timer-parity-2026-12-27.md)** — Documents the source-backed timer pause correction and its regression coverage for Simon's 3-second stop-all-enemies effect.
 
 ## Mandatory engineering rules
 
