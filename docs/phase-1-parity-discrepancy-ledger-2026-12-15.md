@@ -64,5 +64,6 @@ The original December 15 ledger predates several completed follow-ups. Current s
 | Ryu Fire Dragon Ball | Exact Ninja Gaiden 2 NSF bank recovered; source track 69 maps to GME index 68; secondary-slot playback is wired to projectile launch. | Browser playback acceptance. |
 | Samus Screw Attack | Exact Metroid NSF bank recovered; source track 17 maps to GME index 16; tertiary-slot playback is wired to source flip-start. Shared 30fps `flashCtr` now persists across Star Power, damage and subsequent flips. | Browser audio/visual acceptance. |
 | Survival strengthening | Two-pick strengthening and revival integration are implemented and documented in the December 25 runtime audit. | Continue the character-by-character pickup allowlist and source acceptance checks. |
+| Typed ammo reserves | Samus, Simon and Ryu reserves now include source-specific Mushroom/Fire Flower side effects and duplicate-pickup refills. | Generic enemy drop tables and Mega Man/Bass per-weapon energy/refill selection. |
 
 The latest GitHub Actions run, 52136464986, has completed tests, type-check and build successfully; Playwright browser smoke is still running at the time of this update. The original NSF/WAV payloads are not committed; the extraction path is `npm run audio:extract:exe` followed by `npm run audio:build`.
