@@ -49,7 +49,7 @@ This folder tracks the design, ActionScript 3 parity audits, bug root causes, an
 36. **[Survival Modern Damage Response — 2026-12-22](./survival-modern-damage-response-2026-12-22.md)** — Source-backed KeepUpgrades, LoseSomeUpgrades and LoseAllUpgrades progression transitions, including Mega Man/Bass's special one-third loss hook and current runtime integration limits.
 
 37. **[Campaign XML Runtime Loading — 2026-12-24](./campaign-xml-runtime-loading-2026-12-24.md)** — Diagnoses the missing generated-public XML response in CI and loads the tracked campaign XML files through Vite asset URLs.
-38. **[Ryu Jump Slash Audio Source Recovery — 2026-12-27](./ryu-jump-slash-audio-source-recovery-2026-12-27.md)** — Records the recovered compiled Ninja Gaiden NSF bank and exact Jump Slash cue mapping; rendering, browser playback and redistribution clearance remain pending.
+38. **[Ryu Jump Slash Audio Source Recovery — 2026-12-27](./ryu-jump-slash-audio-source-recovery-2026-12-27.md)** — Records the byte-identical NSF bank recovered from the supplied EXE, the ActionScript-to-GME track offset, the native reference render and the new browser GME SFX playback path.
 39. **[Simon Stopwatch Enemy Timer Parity — 2026-12-27](./simon-stopwatch-enemy-timer-parity-2026-12-27.md)** — Documents the source-backed timer pause correction and its regression coverage for Simon's 3-second stop-all-enemies effect.
 
 ## Mandatory engineering rules
