@@ -40,9 +40,9 @@ SHA-256:
 
 The bank and cue mapping have now been found in a compiled extracted Crossover build; a second resource download is not the immediate blocker. To finish exact audio parity:
 
-1. Render NSF index 42 with the repository's pinned libgme revision and compare the result against the original game's configured SFX volume and a trusted reference.
+1. Verify the new browser GME SFX slot against the rendered 1.1-second reference using the repository's pinned WASM build.
 2. Verify decoded sample metadata, non-silence, duration and audible output in Chromium.
-3. Map the verified resource to a dedicated `ryuJumpSlash` cue only after confirming the exact binary/version relationship and resolving asset redistribution rights.
+3. Confirm the in-game SFX mix against the original SoundManager's global volume behavior.
 4. Test attack start/end, left/right facing, enemy contact, attackable-ground contact, continuous-contact de-duplication, landing, wall-cling cancellation and damage cancellation.
 
 Until those checks pass, report audio playback parity as incomplete.
@@ -63,30 +63,18 @@ A further check against the public upstream ActionScript source narrows the miss
 - `src/com/smbc/characters/Ryu.as` calls `SND_MNGR.playSound(SN_JUMP_SLASH)` from the Jump Slash start path.
 - The upstream repository description states that graphics and sound assets are not included. The source tree contains the embed declaration, but not the referenced NSF payload.
 
-This corrects the earlier framing: the authoritative source is **track 42 in the original Ninja Gaiden NSF bank**, rendered by the game's Game Music Emu path with its configured SFX volume. The source code alone does not provide the binary bank or a pre-rendered sample.
+The authoritative ActionScript value is **source track 42 in the original Ninja Gaiden NSF bank**, with `VOL_NINJA_GAIDEN_SFX = 110`. `MusicInfo.TRACK_OFFSET = -1`, and `SoundManager.playMusic()` adds that offset before calling `gme_start_track`; the actual GME index is therefore **41**. The original executable supplied in this project contains the exact bank, as recorded in the recovery update below.
 
 ### Retrieval leads and limits
 
 A public Ninja Gaiden NSF/NSFe catalogue is available at https://nesninja.com/game/nes/ninja-gaiden/music and a separate rip catalogue at https://www.zophar.net/music/nintendo-nes-nsf/ninja-gaiden-%5Bshadow-warriors%5D. These are candidate reference rips, not verified copies of the exact upstream `NinjaGaiden.nsf` bank. Track numbering, bank revision, emulator settings, and output must be checked before treating any extracted waveform as byte-identical or acoustically equivalent to the game's cue.
 
-No WAV/MP3 has been recovered in this session, and no asset has been added to the runtime. Do not claim completion until the exact NSF bank (or a verified equivalent dump) is obtained, track 42 is rendered using the matching GME configuration, and the resulting sample is checked against an authoritative reference.
+The exact NSF bank has been recovered from the supplied executable and rendered at GME index 41. The port now has a dedicated GME SFX playback path that loads the extracted bank from `music-catalog.json`; browser playback and visual/audio acceptance remain pending. No original NSF or rendered WAV has been committed to the public repository.
 
 
-## Candidate track cross-reference — corrected for GME indexing (2026-12-27)
+## Candidate track cross-reference — corrected for ActionScript offset (2026-12-27)
 
-The Zophar's Domain Ninja Gaiden NSF page lists 31 numbered music tracks followed by 34 separately numbered SFX entries (SFX 1 through SFX 34). The Crossover source passes **42** as the NSF track argument. Game Music Emu documents that `gme_start_track` uses a **zero-based index** ("0 is the first track"). Therefore, if a candidate rip uses the same 31-music-then-34-SFX ordering, index 42 is the 43rd displayed entry and maps arithmetically to **SFX 12**, not SFX 11 (31 music entries + 12 effects = 43rd entry).
-
-NES Ninja independently lists a 65-track NSFe set for Ninja Gaiden, consistent with 31 music entries plus 34 SFX entries. This is a candidate cross-reference only: it does not establish that either public rip has the same ordering or payload as Crossover's embedded `NinjaGaiden.nsf`.
-
-References:
-- Upstream Crossover source: https://github.com/JayPavlina/super-mario-bros-crossover
-- Game Music Emu API: https://github.com/nevyn/game-music-emu/blob/master/gme/gme.h
-- Zophar's Domain: https://www.zophar.net/music/nintendo-nes-nsf/ninja-gaiden-%5Bshadow-warriors%5D
-- NES Ninja: https://nesninja.com/game/nes/ninja-gaiden/music
-
-The earlier SFX 11 arithmetic was off by one because it treated the Crossover/GME index as 1-based. The corrected candidate is SFX 12 under the stated ordering assumption. The actual NSF bank payload remains unavailable in this session; no candidate track was rendered or waveform-compared. Do not import either candidate as the original Jump Slash cue until the exact bank (or a verified equivalent dump), track order, GME settings, and resulting audio are checked.
-
-
+The Zophar's Domain catalogue lists 31 music tracks followed by 34 SFX entries. The ActionScript source declares track value 42, but `MusicInfo.TRACK_OFFSET = -1` is applied by `SoundManager` before GME playback. Therefore the GME index is 41, the 42nd displayed entry. If the catalogue ordering applies to this exact bank, that ordinal corresponds to **SFX 11** (31 music entries + 11 effects). This SFX label remains a catalogue cross-reference, not a replacement for the authoritative ActionScript track value and offset.
 ## Recovered embedded NSF bank from a compiled Crossover build — 2026-12-27
 
 A public repository containing an extracted Crossover SWF resource tree exposes the binary resource that was missing from the user-supplied package audit:
@@ -123,3 +111,24 @@ The recovered 17,600-byte NSF was re-reviewed against the repository's current a
 ## Verification session update — 2026-12-27 12:30 UTC−04:00
 
 The analysis runtime exposes native `libgme.so.0` and `/usr/bin/ffmpeg`, so a native NSF render is technically available once the exact 17,600-byte payload is staged there. At this checkpoint the payload is still only available through the GitHub connector's in-memory base64 response; no exact binary file exists in the analysis filesystem. The connected Desktop Commander devices report offline, so no user-PC rendering was possible. No NSF playback, waveform, duration or listening test is claimed. The immediate remaining blocker is transferring the already-identified payload into an executable analysis/runtime environment without committing or redistributing the copyrighted game asset.
+
+## Original executable recovery and playback — 2026-12-27 12:48 UTC−04:00
+
+The supplied `supermariobroscrossover.exe` was parsed as an embedded FWS v14 movie. Its SWF `DefineBinaryData` tag **858** contains the `NESM\x1A` resource named by `SymbolClass` as `com.explodingRabbit.cross.games.GameNinjaGaiden_Nsf`. The payload is 17,600 bytes, SHA-256 `dbff6199418a16712d6b427995bc1b8b9076c5914b7a40d632959fbd12e70188`, Git blob SHA-1 `eae33a8e47216da060e6f875f5575c63760f1c0e`. That Git blob SHA-1 exactly matches the independently recovered extracted-build payload; both copies are byte-identical.
+
+The original SWF also contains the ActionScript strings `SFX_RyuJumpSlashSnd`, `NinjaGaidenNsf` and `VOL_NINJA_GAIDEN_SFX`. Upstream `MusicInfo.as` maps the cue to source track 42 and volume 110; `MusicInfo.TRACK_OFFSET = -1`, and `SoundManager.as` adds that offset before `gme_start_track`. The verified GME index is therefore **41** (the 42nd track), not 42.
+
+The exact original bank was opened with native libgme at 44,100 Hz and GME index 41. The render contains non-zero PCM through approximately 0.908 seconds; a 1.1-second stereo WAV reference was generated at the source's 110% bank volume. It is available in this session as `/mnt/data/ryu-jump-slash-original-track-42.wav` (194,084 bytes). This verifies NSF decoding and non-silent PCM, not subjective listening or browser playback acceptance.
+
+### Port integration
+
+The port now resolves the bank from `music-catalog.json` by the exact `GameNinjaGaiden_Nsf` SymbolClass and uses a dedicated GME engine instance for emulated SFX, separate from the BGM engine. It starts ActionScript track 42 (the existing `toGmeTrackIndex` applies the -1 offset), applies source volume 110 against the user's SFX slider, and pauses the SFX slot after 1,100ms. If the extracted bank/catalog is unavailable, the synthesized fallback remains available. The original NSF/WAV payload is not committed to the public repository; extraction remains from the user-provided original binary.
+
+Implementation commits:
+- `93d79bad51b07a3f73a696ee4b5481594896ae5d` — add original Ryu Jump Slash playback through a dedicated GME SFX engine.
+- `048c4f5c02b1986e44de33fbca325fe7af40a733` — test the source NSF volume mapping.
+- `ca2908ea7444d086a23adfa5cfa051ca7223d3be` — test source track 42 to GME index 41.
+- `5cd008d54f58503fb8f6a5de19ec7a193dad6701` and `846b62cb3ffa8bee667420a04a52ab8014e7fb55` — preserve original 110% source SFX gain in the GME worker.
+- `c4bfcc41575c58a9cf627c89d57250a7b36644ca` — update gain regression for the original 110% volume.
+
+Remaining acceptance: execute the test suite, type-check/build, and browser playback with the original extracted music catalog. The native render is verified; the new browser playback path is implemented but not yet verified in Chromium.
