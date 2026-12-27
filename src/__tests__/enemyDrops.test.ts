@@ -172,6 +172,22 @@ describe('source-backed Link and Samus enemy drops', () => {
     }
   });
 
+  it('uses Bowser.die() world-specific frame and stops horizontal motion', () => {
+    const state = makeState('link');
+    state.levelId = '3-4';
+    const bowser = makeEnemy('bowser', 280, 192);
+    bowser.hp = 1;
+    bowser.maxHp = 1;
+    bowser.vx = 80;
+
+    damageEnemy(state, bowser, 1, ['pierce_always'], 100);
+
+    expect(bowser.state).toBe('dead');
+    expect(bowser.bowserDeathLabel).toBe('die_3');
+    expect(bowser.vx).toBe(0);
+    expect(state.effects.some(effect => effect.kind === 'explosion')).toBe(false);
+  });
+
   it('counts source Enemy.die statistics once and tracks PR_PIERCE_PAS separately', () => {
     const state = makeState('link');
     const normal = makeEnemy('goomba', 240, 192);
