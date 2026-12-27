@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { drawSpriteLayer, resolveEffectiveFrameLabel, resolveVisibleLayersForClip, SpriteClipDef } from '../engine/assets';
-import { getAnimatedSceneryFrame, getFlagpoleFlagFrame, getLoopingFrameFromLabels, getMegaManChargeKickGraphicFrame, getMegaManChargeKickGraphicPosition, getRyuSwordAttackFrame, getSamusScrewAttackPaletteColumn, getSophiaUpgradeIconFrames } from '../engine/renderer';
+import { getAnimatedSceneryFrame, getFlagpoleFlagFrame, getLoopingFrameFromLabels, getMegaManChargeKickGraphicFrame, getMegaManChargeKickGraphicPosition, getRyuSwordAttackFrame, getSimonWhipAttackFrame, getSamusScrewAttackPaletteColumn, getSophiaUpgradeIconFrames } from '../engine/renderer';
 
 
 describe('Mega Man Charge Kick attachment geometry', () => {
@@ -33,6 +33,21 @@ describe('Ryu sword attack timeline', () => {
     expect(times.map(time => getRyuSwordAttackFrame(time, 'crouch'))).toEqual([
       'crouchAttackStart', 'crouchAttack-2', 'crouchAttack-3', 'crouchAttack-4', 'crouchAttack-5', 'crouchAttackEnd',
     ]);
+  });
+});
+
+describe('Simon whip source frame timeline', () => {
+  it('renders attackStart, attack-2 and attackEnd at the original 115ms cadence', () => {
+    expect(getSimonWhipAttackFrame(0.345, false, 1)).toEqual({
+      label: 'attackStart', whipLabel: 'hang_1',
+    });
+    expect(getSimonWhipAttackFrame(0.23, false, 2)).toEqual({
+      label: 'attack-2', whipLabel: 'wave_2',
+    });
+    expect(getSimonWhipAttackFrame(0.115, false, 3)).toEqual({
+      label: 'attackEnd', whipLabel: 'straight_3',
+    });
+    expect(getSimonWhipAttackFrame(0.115, true, 3).label).toBe('crouchAttackEnd');
   });
 });
 
