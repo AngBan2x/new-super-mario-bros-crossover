@@ -1320,7 +1320,6 @@ export function damagePlayer(state: GameState, sourceX?: number, forceKill = fal
     p.samusFlipStartY = undefined;
     p.samusFlipActive = false;
     p.samusScrewAttackFlashActive = false;
-    p.samusScrewAttackFlashElapsed = 0;
   }
   if (p.type === 'megaman' || p.type === 'bass') endMegaManSlide(p);
   if (p.type === 'sophia') {
@@ -1622,13 +1621,14 @@ export function updatePlayerPhysics(
       p.samusFlipStartY = undefined;
       p.samusFlipActive = false;
       p.samusScrewAttackFlashActive = false;
-      p.samusScrewAttackFlashElapsed = 0;
     } else if (!p.samusFlipActive && p.vy < 0 && p.y < p.samusFlipStartY) {
       p.samusFlipActive = true;
       if (p.upgrades.includes('screwAttack')) soundManager.playSound('samusScrewAttack');
-      p.samusScrewAttackFlashActive = p.upgrades.includes('screwAttack') && p.starTimer <= 0;
-      p.samusScrewAttackFlashElapsed = 0;
-    } else if (p.samusScrewAttackFlashActive) {
+      p.samusScrewAttackFlashActive = p.upgrades.includes('screwAttack');
+    }
+    // Character.flash() shares flashCtr between Star Power and Screw Attack;
+    // startReplaceColor() does not reset that counter.
+    if (p.starTimer > 0 || p.samusScrewAttackFlashActive) {
       p.samusScrewAttackFlashElapsed = (p.samusScrewAttackFlashElapsed ?? 0) + dt;
     }
   }
@@ -2480,7 +2480,6 @@ export function updatePlayerPhysics(
           p.samusFlipStartY = moveDir !== 0 && !p.morphBall ? p.y - 60 : undefined;
           p.samusFlipActive = false;
           p.samusScrewAttackFlashActive = false;
-          p.samusScrewAttackFlashElapsed = 0;
         }
         soundManager.playSound(p.type === 'link' ? 'linkJump' : p.powerTier > 0 ? 'bigJump' : 'jump');
       }
