@@ -8532,6 +8532,7 @@ describe('Simon source whip contact window', () => {
     damagePlayer(state, 500);
 
     expect(state.player.simonWhipElapsed).toBeUndefined();
+    expect(state.player.attackTimer).toBe(0);
     handlePlayerCombat(state, emptyInput(), emptyInput(), 0.3);
     expect(enemy.hp).toBe(20);
   });
