@@ -46,6 +46,18 @@ export function getRyuSwordAttackFrame(
   return `${pose === 'fall' ? 'fallAttack' : pose === 'crouch' ? 'crouchAttack' : 'attack'}${suffix}`;
 }
 
+/** Simon's whip uses three 115ms frames; only the final frame enables contact. */
+export function getSimonWhipAttackFrame(
+  remaining: number,
+  crouching: boolean,
+  whipTier: number,
+): { label: string; whipLabel: string } {
+  const prefix = crouching ? 'crouchAttack' : 'attack';
+  if (remaining > 0.23) return { label: `${prefix}Start`, whipLabel: `hang_${whipTier}` };
+  if (remaining > 0.115) return { label: `${prefix}-2`, whipLabel: `wave_${whipTier}` };
+  return { label: `${prefix}End`, whipLabel: `straight_${whipTier}` };
+}
+
 /** Link.changeTunicColor() uses source palette columns 1/2/3 for green/blue/red tunics. */
 export function getLinkTunicPaletteColumn(upgrades: readonly string[]): number {
   if (upgrades.includes('UPG_redRing') || upgrades.includes('redRing')) return 3;
@@ -1162,14 +1174,9 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
     if (p.climbingVine) label = 'climbStart';
     else if (p.attackTimer > 0) {
       if (isWhipping) {
-        const prefix = p.crouching ? 'crouchAttack' : 'attack';
-        label = p.attackTimer > 0.23 ? `${prefix}Start` : p.attackTimer > 0.115 ? `${prefix}-2` : `${prefix}End`;
-        whipLabel =
-          p.attackTimer > 0.23
-            ? `hang_${whipTier}`
-            : p.attackTimer > 0.115
-              ? `wave_${whipTier}`
-              : `straight_${whipTier}`;
+        const attackFrame = getSimonWhipAttackFrame(p.attackTimer, p.crouching, whipTier);
+        label = attackFrame.label;
+        whipLabel = attackFrame.whipLabel;
       } else {
         const prefix = p.crouching ? 'crouchThrow' : 'throw';
         label = p.attackTimer > 0.16 ? `${prefix}Start` : p.attackTimer > 0.08 ? `${prefix}-2` : `${prefix}End`;
