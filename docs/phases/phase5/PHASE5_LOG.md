@@ -17,3 +17,8 @@
 ## L3. Skins de escenario y de personaje (2026-12-26)
 - **Hallazgo:** el original tiene listas separadas de skins de escenario y de personaje, con numeracion distinta, y por defecto la musica sigue al personaje. La tecla N del port junta escenario `n` con la hoja de Mario `n` (por eso SMW sale con Toad).
 - **Decision:** la musica sigue al escenario, que es lo que el selector muestra. Revisar cuando haya seleccion de personaje.
+
+## L4. Musica de Blaster Master por zona (2026-12-27)
+- **Observacion:** con la skin de Blaster Master sonaba una cancion por mundo; en el original la musica cambia segun la zona.
+- **Causa:** `GameBlasterMaster` tiene dos listas: por tipo de area (`addToTypePlayList`) y por tema/nivel (`addToThemePlayList`, una cancion por mundo). `changeMusic` solo usa la segunda si el juego de la musica y el del mapa coinciden (mapa y personaje de Blaster Master). Con Sophia en otro mapa suena la de tipo de area. Comprobado tambien en el bytecode del SWF publicado.
+- **Decision:** la skin de Blaster Master usa la lista por tipo de area (`BY_ZONE_ONLY` en `core/music.ts`). Los demas juegos siguen igual.

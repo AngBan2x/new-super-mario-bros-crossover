@@ -11,6 +11,7 @@
 - En `SoundInfo.as` muchos efectos (moneda, tuberia...) estan comentados; se supone que salen de archivos de consola (sin verificar, 5B).
 - `SoundManager.initiate` crea 4 instancias de libgme: musica principal, musica secundaria (areas que no son la principal y estrella), efectos y otra.
 - `SoundManager.changeMusic`: la cancion depende del juego de la skin, del tipo de area (`LevelTypes`), de la estrella y de si queda poco tiempo (version "hurry"); un grupo de tema de otro juego puede cambiar el tipo en `normal`, `cheepCheep` y `platform`.
+- Excepcion decidida (skin de Blaster Master): la musica se asigna por tipo de zona, sin la lista por tema (ver PHASE5_LOG L4).
 - NES (`GameSuperMarioBros.createPlayList`, `SuperMarioBrosVs.nsf`, pistas desde 1; libgme usa indice desde 0): superficie 1, agua 2, subsuelo y bonus 3, castillo 5, cielo de monedas 7, intro 8; hurry 10-14 (sin version propia: la de superficie).
 
 ## Subfases

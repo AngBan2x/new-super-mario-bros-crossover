@@ -30,10 +30,16 @@ function song(id: string | null | undefined): Song | null {
   return s ? { file: s[0], track: s[1], volume: s[2] / 100 } : null;
 }
 
+/**
+ * Games whose per-area theme list is ignored. Blaster Master's gives one song per world, but the original only applies it
+ * when the map AND the character are Blaster Master; playing Sophia on any other map the songs follow the area type.
+ */
+const BY_ZONE_ONLY = new Set(['GameBlasterMaster']);
+
 /** Song of an area: a theme of the skin's game may replace the level type's song; `hurry` = time running out. */
 export function levelSong(skin: number, areaType: string, hurry: boolean, theme?: { theme: number; set: number }): Song | null {
   const g = gameOf(skin);
-  const themed = theme && g.themes.find(([t, s, , types]) => t === theme.theme && s === theme.set && types.includes(areaType));
+  const themed = theme && !BY_ZONE_ONLY.has(SKINS[String(skin)]!) && g.themes.find(([t, s, , types]) => t === theme.theme && s === theme.set && types.includes(areaType));
   const id = themed ? themed[2] : g.types[areaType];
   if (!id) return null;
   return song(hurry ? g.hurry[id] ?? g.types.hurry ?? id : id);

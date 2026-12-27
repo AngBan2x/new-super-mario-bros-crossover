@@ -18,6 +18,11 @@ ok(track('normal', true) === 9 && track('water', true) === 10 && track('castle',
 ok(file(1) === 'GameSuperMarioBrosSnes_OverworldData.bin' && file(1, 'castle', true) === 'GameSuperMarioBrosSnes_CastleFastData.bin', 'SNES skin plays its own SPC files');
 ok(file(10) === 'GameSuperMarioWorld_OverworldData.bin' && file(10, 'platform') === 'GameSuperMarioWorld_AthleticData.bin', 'SMW: athletic on platform levels');
 ok(levelSong(10, 'normal', false, { theme: 99, set: 99 })!.file === 'GameSuperMarioWorld_OverworldData.bin', 'an unlisted theme keeps the level-type song');
+// Blaster Master: by zone (area type), whatever the world. The original's per-area theme list only applies with BM map + BM character.
+const bm = Number(Object.entries(tables.skins).find(([, g]) => g === 'GameBlasterMaster')![0]);
+const bmId = (type: string, theme: number, set: number) => levelSong(bm, type, false, { theme, set })!.track;
+ok(bmId('normal', 1, 1) === bmId('normal', 5, 1) && bmId('normal', 1, 1) === levelSong(bm, 'normal', false)!.track, 'Blaster Master: worlds 1 and 3 overworlds share a song');
+ok(bmId('castle', 1, 2) !== bmId('normal', 1, 1) && bmId('underGround', 2, 1) !== bmId('normal', 1, 1), 'Blaster Master: castle and underground have their own songs');
 const skins = Object.keys(tables.skins).map(Number);
 ok(skins.length === 17 && skins.every((s) => ['normal', 'water', 'underGround', 'castle'].every((t) => levelSong(s, t, false))), 'every skin has level music');
 if (existsSync('public/assets/music')) ok(Object.values(tables.songs).every(([f]) => existsSync(`public/assets/music/${f}`)), 'every song file was extracted');
