@@ -967,6 +967,9 @@ export interface EffectEntity {
   deathClipFrameStart?: number;
   deathClipFrameEnd?: number;
   deathClipFrameInterval?: number;
+  /** SamusSimpleGraphics spawns four SamusGuts pieces for non-normal/non-wave hits. */
+  deathClipGravity?: number;
+  deathClipEndX?: number;
   frameStart?: number;
   frameEnd?: number;
   /** Sophia ammo generated after the enemy-death clip reaches its terminal frame. */
