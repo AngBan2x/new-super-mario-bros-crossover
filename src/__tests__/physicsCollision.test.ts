@@ -759,7 +759,7 @@ describe('Samus Screw Attack flip lifecycle', () => {
     expect(state.player.samusScrewAttackFlashElapsed).toBeCloseTo(2 / 30);
   });
 
-  it('does not start the Screw Attack flash when flipStart begins under Star Power', () => {
+  it('keeps Screw Attack active under Star Power and reveals its palette when Star Power ends', () => {
     const state = createTestState('samus');
     state.player.onGround = false;
     state.player.y = 239;
@@ -770,11 +770,13 @@ describe('Samus Screw Attack flip lifecycle', () => {
 
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
     expect(state.player.samusFlipActive).toBe(true);
-    expect(state.player.samusScrewAttackFlashActive).toBe(false);
+    expect(state.player.samusScrewAttackFlashActive).toBe(true);
+    expect(state.player.samusScrewAttackFlashElapsed).toBeCloseTo(1 / 60);
+
     state.player.starTimer = 0;
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
-    expect(state.player.samusScrewAttackFlashActive).toBe(false);
-    expect(state.player.samusScrewAttackFlashElapsed).toBe(0);
+    expect(state.player.samusScrewAttackFlashActive).toBe(true);
+    expect(state.player.samusScrewAttackFlashElapsed).toBeCloseTo(2 / 60);
   });
 
   it.each([
