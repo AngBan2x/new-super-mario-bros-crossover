@@ -31,3 +31,11 @@ The port's dedicated Ryu NSF SFX GME engine now loads the `GameNinjaGaiden2_Nsf`
 No original NSF or WAV payload is committed to the public repository. To regenerate the local catalog from the user's original executable, place it at `original/supermariobroscrossover.exe`, run `npm run audio:extract:exe`, then `npm run audio:build`.
 
 Remaining acceptance: run the full tests, type-check/build and Chromium playback with the locally extracted catalog. The native reference render is verified; browser playback is implemented but not yet verified.
+
+Implementation commits:
+- `4afa9c39cafea382903452061fc067131fa5635d` — load the original Ninja Gaiden 2 NSF cue into the dedicated SFX engine's secondary slot.
+- `959e2019f5d3b68aebe9242bf307f8c494778a2a` — trigger the cue when the Fire Dragon Ball projectile is created.
+- `adb4a5eafd0f4f274529a3ed7ec504510c9f1b2b` and `7c9fe47b470d5f6e216185ff233433a1d71f24c3` — cover both Ryu NSF track offsets and source cue metadata.
+- `c142c186045687c1c97359f8baec0cc5d29510a0` — update the cross-character parity ledger.
+
+The CI run 52136464986 includes this code: tests, type-check and build passed; Playwright browser smoke was still running at the time of the ledger update.
