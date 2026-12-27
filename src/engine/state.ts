@@ -38,12 +38,14 @@ export function updateGameState(
   if (state.mode !== 'playing') return;
 
   const stepDt = Math.min(dt, 0.05);
-  state.elapsedTime += stepDt;
+  // The source calls Level.freezeGame(false) during weapon-energy refills.
+  // Its Timer continues while the gameplay loop, scenery and other timers stop.
+  if (updateMegaManEnergyRefill(state.player, stepDt)) return;
 
+  state.elapsedTime += stepDt;
   // Level's shared AnimationTimers continue dispatching Scenery during hit-freeze.
   // Normal pause never calls updateGameState, preserving each timer's remaining delay.
   advanceSceneryAnimationState(state, stepDt);
-  updateMegaManEnergyRefill(state.player, stepDt);
 
   if (state.eventBannerTimer > 0) {
     state.eventBannerTimer = Math.max(0, state.eventBannerTimer - stepDt);
