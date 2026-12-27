@@ -716,7 +716,7 @@ function drawTile(
   }
 
   if (tile.kind === 'bridge') {
-    const drew = assets.drawClipFrame(ctx, 'BowserBridge', 'normal', x, y, env);
+    const drew = assets.drawClipFrame(ctx, 'GroundTheme', 'bowserBridge', x, y, env);
     if (drew) return;
     ctx.fillStyle = '#92400E';
     ctx.fillRect(x, y, TILE_SIZE, 14);
