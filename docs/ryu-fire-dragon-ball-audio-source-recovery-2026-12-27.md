@@ -38,7 +38,7 @@ Implementation commits:
 - `adb4a5eafd0f4f274529a3ed7ec504510c9f1b2b` and `7c9fe47b470d5f6e216185ff233433a1d71f24c3` — cover both Ryu NSF track offsets and source cue metadata.
 - `c142c186045687c1c97359f8baec0cc5d29510a0` — update the cross-character parity ledger.
 
-The latest CI run 52138326412 passed tests, type-check, build and Playwright browser smoke. This does not verify playback of the locally extracted Ninja Gaiden 2 NSF bank.
+The latest CI run 52159263651 passed tests, type-check, build and Playwright browser smoke. This does not verify playback of the locally extracted Ninja Gaiden 2 NSF bank.
 
 
 ### Local PCM render verification — 2026-12-27
