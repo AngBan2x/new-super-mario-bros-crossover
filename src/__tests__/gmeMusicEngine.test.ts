@@ -105,6 +105,7 @@ describe('original GME track indexing', () => {
     expect(toGmeTrackIndex(2)).toBe(1);
     expect(toGmeTrackIndex(16)).toBe(15);
     expect(toGmeTrackIndex(42)).toBe(41);
+    expect(toGmeTrackIndex(69)).toBe(68);
     expect(toGmeTrackIndex(0)).toBe(0);
     expect(toGmeTrackIndex(-1)).toBe(0);
   });
