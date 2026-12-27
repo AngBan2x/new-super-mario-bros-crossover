@@ -129,7 +129,7 @@ export function damageEnemy(
         state.pickups.push(pendingEnemyDrop);
         soundManager.playSound('powerupAppear');
       }
-      if (!hasDeathClip) soundManager.playSound(enemy.kind === 'bowser' ? 'bowserFall' : 'kick');
+      if (!hasTimeline) soundManager.playSound(enemy.kind === 'bowser' ? 'bowserFall' : 'kick');
     } else {
       defeatEnemyDirectly(state, enemy, attackId, _sourceX);
     }
@@ -238,7 +238,7 @@ function defeatEnemyDirectly(state: GameState, enemy: EnemyEntity, attackId?: At
   const hasDeathClip = deathVisual ? spawnSourceEnemyDeathClip(state, deathVisual) : false;
   if (hasDeathClip && attackId !== 'mario_fireball') enemy.deathVisualHandled = true;
   applyEnemyDeathMotion(state, enemy);
-  soundManager.playSound(enemy.kind === 'bowser' ? 'bowserFall' : 'kick');
+  if (!hasDeathClip) soundManager.playSound(enemy.kind === 'bowser' ? 'bowserFall' : 'kick');
   if (pendingEnemyDrop) {
     state.pickups.push(pendingEnemyDrop);
     soundManager.playSound('powerupAppear');
