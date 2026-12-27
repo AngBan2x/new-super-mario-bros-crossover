@@ -127,7 +127,24 @@ describe('AS3 CustomMovieClip layer & subClip visibility parity', () => {
     expect(slashExt.hiddenLayers.has('swordWaveStg')).toBe(false);
 
     const lateSlashNoExt = resolveVisibleLayersForClip('Ryu', 'attack-4', { swordExtension: false });
-    expect(lateSlashNoExt.hiddenLayers.has('swordStg')).toBe(true);
+    expect(lateSlashNoExt.hiddenLayers.has('swordStg')).toBe(false);
+    expect(lateSlashNoExt.hiddenLayers.has('swordWaveStg')).toBe(true);
+
+    const lateSlashExt = resolveVisibleLayersForClip('Ryu', 'attack-4', { swordExtension: true });
+    expect(lateSlashExt.hiddenLayers.has('swordStg')).toBe(true);
+    expect(lateSlashExt.hiddenLayers.has('swordWaveStg')).toBe(true);
+
+    for (const label of ['fallAttack-2', 'crouchAttack-2']) {
+      const early = resolveVisibleLayersForClip('Ryu', label, { swordExtension: true });
+      expect(early.hiddenLayers.has('swordStg')).toBe(false);
+      expect(early.hiddenLayers.has('swordWaveStg')).toBe(false);
+    }
+
+    for (const label of ['attackEnd', 'fallAttackEnd', 'crouchAttackEnd']) {
+      const ended = resolveVisibleLayersForClip('Ryu', label, { swordExtension: true });
+      expect(ended.hiddenLayers.has('swordStg')).toBe(true);
+      expect(ended.hiddenLayers.has('swordWaveStg')).toBe(true);
+    }
   });
 
   it('hides Sophia raw bitmap skins on main and hides subClips on wall transitions', () => {
