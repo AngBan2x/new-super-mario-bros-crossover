@@ -405,7 +405,16 @@ export function renderGame(
   // 15. Particle & Score Effects
   for (const ef of state.effects) {
     if (ef.kind === 'coin_pop') continue;
-    if (ef.kind === 'sophia_explosion') {
+    if (ef.kind === 'enemy_death_clip') {
+      const interval = ef.deathClipFrameInterval ?? 1 / 30;
+      const frame = Math.min(
+        ef.deathClipFrameEnd ?? 0,
+        (ef.deathClipFrameStart ?? 0) + Math.floor(ef.age / interval),
+      );
+      if (ef.deathClipName) {
+        assets.drawClipFrame(ctx, ef.deathClipName, frame, ef.x, ef.y, env);
+      }
+    } else if (ef.kind === 'sophia_explosion') {
       const frame = Math.min(ef.frameEnd ?? 0, (ef.frameStart ?? 0) + Math.floor(ef.age * 30));
       const drew = assets.drawClipFrame(ctx, 'SophiaExplosion', frame, ef.x, ef.y, env);
       if (!drew) {
@@ -819,6 +828,7 @@ function drawLavaFireBall(ctx: CanvasRenderingContext2D, hazard: LavaFireBallEnt
 }
 
 function drawEnemy(ctx: CanvasRenderingContext2D, en: EnemyEntity, elapsed: number, env: DrawEnv): void {
+  if (en.deathVisualHandled) return;
   const flash = en.hitFlashTimer > 0 && Math.floor(en.hitFlashTimer * 30) % 2 === 0;
   if (flash) return;
 
