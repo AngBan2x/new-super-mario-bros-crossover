@@ -1845,7 +1845,9 @@ export function updatePlayerPhysics(
       p.goalState.timer = 0;
       p.goalState.winMusicDelay = 0.25; // Character.MUSIC_DEL_TMR_DUR
     } else if (p.goalState.phase === 'bridge_break') {
-      if (state.bridgeCollapse || p.goalState.timer <= 0.7) return;
+      // BowserAxe.killBridgeTmrCompLsr() calls player.getAxe() immediately
+      // after the final 75ms bridge-piece tick; there is no extra fixed delay.
+      if (state.bridgeCollapse) return;
       p.vx = 0;
       p.vy = 0;
       p.onGround = false;
