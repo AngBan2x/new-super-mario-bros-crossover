@@ -951,7 +951,7 @@ export interface PickupEntity {
 
 export interface EffectEntity {
   id: string;
-  kind: 'text' | 'brick' | 'spark' | 'explosion' | 'fireball_pop' | 'coin_pop' | 'firework' | 'star_burst' | 'slash_arc' | 'sophia_explosion' | 'enemy_death_clip';
+  kind: 'text' | 'brick' | 'spark' | 'explosion' | 'fireball_pop' | 'coin_pop' | 'firework' | 'star_burst' | 'slash_arc' | 'sophia_explosion' | 'enemy_death_clip' | 'bridge_break_clip';
   x: number;
   y: number;
   vx: number;
@@ -970,6 +970,10 @@ export interface EffectEntity {
   /** SamusSimpleGraphics spawns four SamusGuts pieces for non-normal/non-wave hits. */
   deathClipGravity?: number;
   deathClipEndX?: number;
+  /** BowserBridge.startBreak() timeline. */
+  bridgeClipFrameStart?: number;
+  bridgeClipFrameEnd?: number;
+  bridgeClipFrameInterval?: number;
   frameStart?: number;
   frameEnd?: number;
   /** Sophia ammo generated after the enemy-death clip reaches its terminal frame. */
