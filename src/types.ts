@@ -1113,6 +1113,8 @@ export interface GameState {
     x: number;
     y: number;
     triggered: boolean;
+    /** elapsedTime when BowserAxe.touchPlayer() enters its hit animation. */
+    triggeredAt?: number;
   } | null;
   castleDoor: {
     x: number;
