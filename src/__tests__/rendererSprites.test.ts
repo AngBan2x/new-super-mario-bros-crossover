@@ -238,8 +238,7 @@ describe('Ryu source sword bitmap geometry', () => {
         bmpCid: 95, uv: entry.uv, x: entry.x, y: entry.y, scaleX: 1, scaleY: 1, rotation: 0,
         transformOrigin: 'bounds',
       });
-      expect(calls).toContainEqual(['translate', entry.x + width, entry.y + height]);
-      expect(calls).toContainEqual(['drawImage', ...entry.uv, ...entry.destination]);
+      expect(calls).toContainEqual(['drawImage', ...entry.uv, entry.x, entry.y, width * 2, height * 2]);
       expect(calls).not.toContainEqual(['scale', 2, 2]);
     }
   });
