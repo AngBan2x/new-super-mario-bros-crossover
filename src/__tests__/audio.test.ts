@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { crossfadeLoopSamples, getNsfSfxGain, getOriginalSfxGain, RYU_FIRE_DRAGON_BALL_SOURCE_TRACK, RYU_JUMP_SLASH_SOURCE_TRACK, resolveGameplayBgmTrack, resolveTimeWarningIntroMusic, shouldRestartOriginalMusicSlot } from '../utils/audio';
+import { crossfadeLoopSamples, getNsfSfxGain, getOriginalSfxGain, RYU_FIRE_DRAGON_BALL_SOURCE_TRACK, RYU_JUMP_SLASH_SOURCE_TRACK, SAMUS_SCREW_ATTACK_SOURCE_TRACK, resolveGameplayBgmTrack, resolveTimeWarningIntroMusic, shouldRestartOriginalMusicSlot } from '../utils/audio';
 import type { OriginalMusicCatalog } from '../utils/music/musicCatalog';
 
 const sfxManifest = JSON.parse(readFileSync('public/assets/extracted/sfx-manifest.json', 'utf8')) as Record<string, { url: string; format: string; sampleRate: number; samples: number }>;
@@ -78,12 +78,15 @@ describe('original SFX volume calibration', () => {
   it('applies the source NSF SFX volume independently of the user SFX slider', () => {
     expect(getNsfSfxGain(0.75, 110)).toBeCloseTo(0.825);
     expect(getNsfSfxGain(1, 110)).toBeCloseTo(1.1);
+    expect(getNsfSfxGain(0.75, 160)).toBeCloseTo(1.2);
+    expect(getNsfSfxGain(1, 160)).toBeCloseTo(1.6);
     expect(getNsfSfxGain(0, 110)).toBe(0);
   });
 
   it('maps both Ryu emulated SFX cues to their declared ActionScript track values', () => {
     expect(RYU_JUMP_SLASH_SOURCE_TRACK).toBe(42);
     expect(RYU_FIRE_DRAGON_BALL_SOURCE_TRACK).toBe(69);
+    expect(SAMUS_SCREW_ATTACK_SOURCE_TRACK).toBe(17);
   });
 });
 
