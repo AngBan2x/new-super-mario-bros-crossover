@@ -158,7 +158,7 @@ export function spawnSourceEnemyDeathClip(state: GameState, visual: SourceEnemyD
           vx: piece.vx,
           vy: -200,
           age: 0,
-          maxAge: 100 / 300,
+          maxAge: 0.5,
           deathClipName: 'SamusGuts',
           deathClipFrameStart: pieceStart - 1,
           deathClipFrameEnd: pieceEnd - 1,
@@ -309,6 +309,15 @@ export function updateEffects(state: GameState, dt: number): void {
 
     if (ef.kind === 'brick' || (ef.kind === 'coin_pop' && ef.explodedAt === undefined)) {
       ef.vy += (ef.kind === 'coin_pop' ? 1550 : 1600) * dt;
+    } else if (ef.kind === 'enemy_death_clip' && ef.deathClipGravity !== undefined) {
+      ef.vy += ef.deathClipGravity * dt;
+      if (
+        ef.deathClipEndX !== undefined &&
+        (ef.vx > 0 ? ef.x >= ef.deathClipEndX : ef.x <= ef.deathClipEndX)
+      ) {
+        state.effects.splice(i, 1);
+        continue;
+      }
     } else if (ef.kind === 'spark') {
       ef.vx *= 0.92;
       ef.vy *= 0.92;
