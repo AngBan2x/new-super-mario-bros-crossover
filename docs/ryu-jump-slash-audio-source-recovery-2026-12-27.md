@@ -131,7 +131,7 @@ Implementation commits:
 - `5cd008d54f58503fb8f6a5de19ec7a193dad6701` and `846b62cb3ffa8bee667420a04a52ab8014e7fb55` — preserve original 110% source SFX gain in the GME worker.
 - `c4bfcc41575c58a9cf627c89d57250a7b36644ca` — update gain regression for the original 110% volume.
 
-CI run 52138326412 passed the test suite, type-check, build and Playwright browser smoke. Remaining acceptance is specifically the original audio path: extract the user's EXE locally with `npm run audio:extract:exe`, build the GME WASM worker, and verify audible playback in Chromium. The native render is verified; browser playback with the original bank is not yet verified.
+CI run 52159263651 passed the test suite, type-check, build and Playwright browser smoke. Remaining acceptance is specifically the original audio path: extract the user's EXE locally with `npm run audio:extract:exe`, build the GME WASM worker, and verify audible playback in Chromium. The native render is verified; browser playback with the original bank is not yet verified.
 ### Reproducing the extraction locally
 
 Place the original executable at `original/supermariobroscrossover.exe`, then run `npm run audio:extract:exe` to extract SWF music resources, rebuild `music-catalog.json` and regenerate the skin/music map. Run `npm run audio:build` to build the pinned GME WASM worker. The `ryuSlash` cue resolves `GameNinjaGaiden_Nsf` by SymbolClass and plays ActionScript track 42 (GME index 41). Generated NSF/catalog files remain local build artifacts and are not committed.
