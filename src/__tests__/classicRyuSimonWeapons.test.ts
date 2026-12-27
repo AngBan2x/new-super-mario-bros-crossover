@@ -357,26 +357,29 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     expect(player.ryuJumpSlashElapsed).toBeUndefined();
   });
 
-  it('hits attackable item blocks once per continuous Jump Slash contact', () => {
-    const state = makeState('ryu');
-    const player = state.player;
-    player.onGround = false;
-    player.ryuJumpSlashActive = true;
-    const bounds = getHeroCollisionBounds(player);
-    const col = Math.floor(player.x / 32);
-    player.y = Math.ceil(bounds.bottom / 32) * 32;
-    const row = player.y / 32;
-    const block: (typeof state.tiles)[number][number] = {
-      kind: 'qblock', token: 'questionBlock', mods: {}, item: 'MultiCoin', coinsLeft: 2,
-    };
-    state.tiles[row][col] = block;
+  it('hits attackable item blocks once per continuous Jump Slash contact in both facing directions', () => {
+    for (const facing of [-1, 1] as const) {
+      const state = makeState('ryu');
+      const player = state.player;
+      player.onGround = false;
+      player.facing = facing;
+      player.ryuJumpSlashActive = true;
+      const bounds = getHeroCollisionBounds(player);
+      const col = Math.floor(player.x / 32);
+      player.y = Math.ceil(bounds.bottom / 32) * 32;
+      const row = player.y / 32;
+      const block: (typeof state.tiles)[number][number] = {
+        kind: 'qblock', token: 'questionBlock', mods: {}, item: 'MultiCoin', coinsLeft: 2,
+      };
+      state.tiles[row][col] = block;
 
-    handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 1 / 60);
-    expect(block.coinsLeft).toBe(1);
-    expect(player.ryuJumpSlashHitTileIds).toContain(`${col}:${row}`);
+      handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 1 / 60);
+      expect(block.coinsLeft, `facing ${facing}`).toBe(1);
+      expect(player.ryuJumpSlashHitTileIds, `facing ${facing}`).toContain(`${col}:${row}`);
 
-    handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 1 / 60);
-    expect(block.coinsLeft).toBe(1);
+      handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 1 / 60);
+      expect(block.coinsLeft, `continuous contact, facing ${facing}`).toBe(1);
+    }
   });
 
   it('does not let Jump Slash attack non-attackable solid tiles', () => {
