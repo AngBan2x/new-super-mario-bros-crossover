@@ -208,7 +208,7 @@ export function resolveVisibleLayersForClip(
   } else if (clipName === 'Ryu') {
     const ext = Boolean(opts.swordExtension);
     const showSword =
-      RYU_SWORD_FRAMES_1.has(label) || (ext && RYU_SWORD_FRAMES_2.has(label));
+      RYU_SWORD_FRAMES_1.has(label) || (!ext && RYU_SWORD_FRAMES_2.has(label));
     if (!showSword) {
       hiddenLayers.add('swordStg');
     }
