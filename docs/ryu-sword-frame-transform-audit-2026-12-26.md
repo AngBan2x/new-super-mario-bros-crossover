@@ -69,3 +69,13 @@ A valid comparison then computes the expected left-facing result from the origin
 Do not mark the pixel-level comparison complete until the original SWF/BMD graphics have been extracted into a versioned manifest (or equivalent reproducible extraction output), the table above has been populated from those assets, and regression tests assert the captured per-skin/per-frame transforms in both directions.
 
 No numeric per-skin sword transform or pixel-match claim is made in this audit.
+
+
+## Superseding evidence update — 2026-12-27
+
+The previously missing compiled graphics became available when the original `supermariobroscrossover.exe` was supplied. Its embedded FWS v14 SWF was extracted and the original Ryu BMD sheets and timeline matrices were inspected. The pixel-level and per-frame comparison is now recorded in:
+
+- `docs/ryu-sword-visual-parity-2026-12-27.md`
+- `docs/data/ryu-sword-frame-manifest.json`
+
+The prior evidence limitation is therefore resolved for the Ryu sword layers. The new audit also corrected the Sword Extension late-frame visibility condition and added regression coverage. The original limitation text above is retained as a historical record of the evidence available on 2026-12-26.
