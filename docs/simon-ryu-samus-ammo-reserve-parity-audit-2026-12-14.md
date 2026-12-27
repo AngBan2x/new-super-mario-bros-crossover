@@ -40,7 +40,7 @@ Files changed:
 - Regular Samus missile, Simon heart and Ryu ninjitsu ammo pickups now update the correct typed reserves with source-backed values. Samus missile ammo also unlocks the missile weapon.
 - Their Mushroom/Fire Flower side effects are now mapped to the typed reserves: Samus Classic Mushroom sets 4 missiles only if she had no missile upgrade; Samus duplicate Fire Flower adds 4 missiles; Simon duplicate Fire Flower adds 5 hearts; Ryu duplicate Fire Flower adds 15 ninjitsu. First Fire Flower acquisitions update capacity/upgrades without an extra reserve refill. Mushroom does not refill Simon hearts or Ryu ninjitsu.
 - Generic enemy drops and their dynamic character/mode-specific tables remain unimplemented.
-- Mega Man and Bass still require separate per-weapon energy reserves and source refill-selection behavior.
+- Mega Man/Bass per-weapon energy reserves and source refill selection are now implemented; simultaneous pickups use source LIFO order, Energy Balancer tie-breaks follow source ammo order, and gameplay freezes during the 50ms refill timer. See [Mega Man / Bass Weapon-Energy Refill Parity](./mega-man-energy-refill-parity-2026-12-27.md).
 
 ## Verification
 
@@ -78,4 +78,4 @@ Implementation commits:
 - `822cbbff09c174f18b5c6480588914d77971ff2b` — implement source-specific typed reserve side effects.
 - `c95409a555f7ed6f5f376f66bc0ccf096b1733fd` — test Classic character powerup ammo side effects.
 
-Generic enemy drop tables and Mega Man/Bass per-weapon energy selection remain open.
+Generic enemy drop tables and dynamic character/mode-specific drop selection remain open.
