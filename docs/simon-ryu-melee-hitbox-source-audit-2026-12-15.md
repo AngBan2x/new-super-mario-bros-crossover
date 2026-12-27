@@ -71,5 +71,8 @@ Commits:
 - `070f0b14dc19e794cb8f2206ab3903c8b6396bf8` — delays Simon contact until the source attack-end frame and applies the source rectangle.
 - `513735b6b79fbef66194a73ef6d234d5a7421a32` — adds left/right, startup-window, repeated-contact and crouching Flame Whip regression coverage.
 - `c6cd6a1567f3e8a0f4423b31ed91f3ee37fd2cf1` — sets the test fixture to the source Flame Whip tier.
+- `6b778096d52a8ffa1d732ebd3845af6c7bfb6e32` — cancels a pending whip contact when Simon takes damage.
+- `de8563a4dc5c0add6c50400b2eec24dc0d14fb8d` — adds damage-interruption regression coverage.
+- `3694d2728de3068f31fd5d927aa8218f9bf4840f` — updates the legacy Classic control assertion to the source-derived 345ms attack window.
 
-Verification boundary: these tests were added but have not been executed in this environment. The source-derived contact window is implemented; visual animation alignment and original-versus-port browser acceptance remain pending.
+Verification: GitHub Actions run [52134049051](https://github.com/AngBan2x/new-super-mario-bros-crossover/actions/runs/52134049051) executed the then-current test suite: 1,120 passed, 5 skipped and one legacy assertion failed because it still expected the old 250ms timer. The new `physicsCollision.test.ts` suite passed all 512 tests in that run. The failing assertion was updated in commit `3694d2728de3068f31fd5d927aa8218f9bf4840f`; the additional damage-interruption test was committed afterward and has not yet been executed by CI. No type-check/build/browser-smoke result is available for the latest commits. Visual animation alignment and original-versus-port browser acceptance remain pending.
