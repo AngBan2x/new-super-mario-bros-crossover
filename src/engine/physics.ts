@@ -3605,13 +3605,18 @@ export function updatePlayerPhysics(
   if (state.axe && !state.axe.triggered) {
     if (Math.abs(p.x - state.axe.x) < 26 && Math.abs(p.y - state.axe.y) < 38) {
       state.axe.triggered = true;
+      state.axe.triggeredAt = state.elapsedTime;
       soundManager.stopAllLoops();
       if (p.type === 'megaman' || p.type === 'bass') endMegaManSlide(p);
-      p.goalState = { phase: 'bridge_break', timer: 0, flagY: 0, winMusicTrack: 'winCastle' };
+      const hasActiveBowser = state.enemies.some((enemy) => enemy.kind === 'bowser' && enemy.state !== 'dead' && enemy.state !== 'squished');
+      p.goalState = {
+        phase: hasActiveBowser ? 'bridge_break' : 'walking',
+        timer: 0,
+        flagY: 0,
+        winMusicTrack: 'winCastle',
+      };
       soundManager.setBgm('winCastle', false, state);
       spawnExplosion(state, state.axe.x, state.axe.y - 16, '#FACC15');
-
-      const hasActiveBowser = state.enemies.some((enemy) => enemy.kind === 'bowser' && enemy.state !== 'dead' && enemy.state !== 'squished');
       const bridgeTiles: Array<{ row: number; col: number }> = [];
       for (let c = state.cols - 1; hasActiveBowser && c >= 0; c--) {
         for (let r = 0; r < state.rows; r++) {
