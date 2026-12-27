@@ -445,6 +445,7 @@ class AssetRegistry {
           this.assetsManifest?.bmd?.Interface000,
           this.assetsManifest?.bmd?.palette_000,
           this.assetsManifest?.bmd?.Mario000,
+          this.assetsManifest?.bmd?.Ryu000,
           this.assetsManifest?.bmd?.mario_palette,
           this.assetsManifest?.logo,
           this.assetsManifest?.spritesheetsByCid?.['127']?.url,
