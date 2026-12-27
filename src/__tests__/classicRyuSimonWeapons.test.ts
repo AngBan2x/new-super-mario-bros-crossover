@@ -734,3 +734,69 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     expect(simon.projectiles).toHaveLength(0);
   });
 });
+
+
+describe('Classic character-specific powerup ammo side effects', () => {
+  it('sets Samus missiles to the source four-ammo reserve on Mushroom only when she had no missiles', () => {
+    const state = makeState('samus', { powerupMode: 'classic' });
+    state.player.samusMissileAmmo = 8;
+
+    applyPickupToHero(state, 'mushroom', false);
+    expect(state.player.samusMissileAmmo).toBe(4);
+    expect(state.player.upgrades).toContain('missile');
+
+    state.player.samusMissileAmmo = 6;
+    applyPickupToHero(state, 'mushroom', false);
+    expect(state.player.samusMissileAmmo).toBe(6);
+  });
+
+  it('increases Samus missile capacity on the first Fire Flower and adds four missiles on duplicates', () => {
+    const state = makeState('samus', { powerupMode: 'classic' });
+    state.player.powerTier = 1;
+    state.player.samusMissileAmmo = 4;
+
+    applyPickupToHero(state, 'fireFlower', false);
+    expect(state.player.samusMissileAmmoMax).toBe(99);
+    expect(state.player.samusMissileAmmo).toBe(4);
+
+    applyPickupToHero(state, 'fireFlower', false);
+    expect(state.player.samusMissileAmmo).toBe(8);
+  });
+
+  it('adds five Simon hearts only when Fire Flower is a duplicate', () => {
+    const state = makeState('simon', { powerupMode: 'classic' });
+    state.player.powerTier = 1;
+    state.player.simonHearts = 10;
+
+    applyPickupToHero(state, 'fireFlower', false);
+    expect(state.player.simonHearts).toBe(10);
+
+    applyPickupToHero(state, 'fireFlower', false);
+    expect(state.player.simonHearts).toBe(15);
+  });
+
+  it('raises Ryu scroll capacity on first Fire Flower and adds fifteen ninjitsu on duplicates', () => {
+    const state = makeState('ryu', { powerupMode: 'classic' });
+    state.player.powerTier = 1;
+    state.player.ryuNinjitsuAmmo = 20;
+
+    applyPickupToHero(state, 'fireFlower', false);
+    expect(state.player.ryuNinjitsuAmmoMax).toBe(200);
+    expect(state.player.ryuNinjitsuAmmo).toBe(20);
+
+    applyPickupToHero(state, 'fireFlower', false);
+    expect(state.player.ryuNinjitsuAmmo).toBe(35);
+  });
+
+  it('does not alter Simon hearts or Ryu ninjitsu reserve for Mushroom', () => {
+    const simon = makeState('simon', { powerupMode: 'classic' });
+    simon.player.simonHearts = 12;
+    applyPickupToHero(simon, 'mushroom', false);
+    expect(simon.player.simonHearts).toBe(12);
+
+    const ryu = makeState('ryu', { powerupMode: 'classic' });
+    ryu.player.ryuNinjitsuAmmo = 31;
+    applyPickupToHero(ryu, 'mushroom', false);
+    expect(ryu.player.ryuNinjitsuAmmo).toBe(31);
+  });
+});
