@@ -4,7 +4,7 @@
  */
 
 import { assets } from '../engine/assets';
-import { GmeMusicEngine, ORIGINAL_GME_SAMPLE_RATE } from './music/gmeMusicEngine';
+import { GmeMusicEngine, ORIGINAL_GME_SAMPLE_RATE, toGmeTrackIndex } from './music/gmeMusicEngine';
 import { resolveOriginalMusic } from './music/musicCatalog';
 import type { OriginalMusicCatalog, ResolvedOriginalMusic } from './music/musicCatalog';
 import type { MusicGameSelection } from './music/musicGameSelection';
@@ -68,6 +68,15 @@ export function resolveGameplayBgmTrack(
       : 'none';
   }
   return starTimer > 0 ? 'star' : areaType;
+}
+
+const RYU_JUMP_SLASH_BANK_CLASS = 'com.explodingRabbit.cross.games.GameNinjaGaiden_Nsf';
+export const RYU_JUMP_SLASH_SOURCE_TRACK = 42;
+export const RYU_JUMP_SLASH_DURATION_MS = 1100;
+export const RYU_JUMP_SLASH_SOURCE_VOLUME = 110;
+
+export function getNsfSfxGain(userVolume: number, sourceVolume: number): number {
+  return Math.max(0, Math.min(1, userVolume * sourceVolume / 100));
 }
 
 export type SoundCue =
@@ -265,6 +274,13 @@ class SoundManager {
   private hurryUp = false;
   private gmeEngine: GmeMusicEngine | null = null;
   private gmeEnginePromise: Promise<GmeMusicEngine> | null = null;
+  // The original Flash runtime used a dedicated GME instance for emulated SFX.
+  private ryuSlashGmeEngine: GmeMusicEngine | null = null;
+  private ryuSlashGmeEnginePromise: Promise<GmeMusicEngine> | null = null;
+  private ryuSlashGmeReadyPromise: Promise<boolean> | null = null;
+  private ryuSlashGmeLoaded = false;
+  private ryuSlashGmeTimer: number | null = null;
+  private ryuSlashGmeRequest = 0;
   private gmePrimaryResourceKey: string | null = null;
   private gmeSecondaryResourceKey: string | null = null;
   private gmePrimarySongKey: string | null = null;
@@ -294,6 +310,7 @@ class SoundManager {
     if (!this.loadingBuffers) {
       void this.preloadExtractedSfx();
     }
+    void this.preloadRyuSlashGme(this.ctx);
     return this.ctx;
   }
 
@@ -301,6 +318,79 @@ class SoundManager {
     this.sfxVolume = Math.max(0, Math.min(1, sfx));
     this.bgmVolume = Math.max(0, Math.min(1, bgm));
     this.gmeEngine?.setMasterGain(this.bgmVolume);
+    if (this.ryuSlashGmeLoaded) {
+      this.ryuSlashGmeEngine?.setSlotGain('primary', getNsfSfxGain(this.sfxVolume, RYU_JUMP_SLASH_SOURCE_VOLUME));
+    }
+  }
+
+  private async preloadRyuSlashGme(ctx: AudioContext): Promise<boolean> {
+    if (this.ryuSlashGmeReadyPromise) return this.ryuSlashGmeReadyPromise;
+
+    this.ryuSlashGmeReadyPromise = (async () => {
+      const catalog = await assets.ensureMusicCatalogLoaded();
+      const resource = catalog?.resources.find((entry) => (
+        entry.className === RYU_JUMP_SLASH_BANK_CLASS && entry.format === 'nsf'
+      ));
+      if (!resource) return false;
+
+      if (!this.ryuSlashGmeEngine) {
+        if (!this.ryuSlashGmeEnginePromise) {
+          this.ryuSlashGmeEnginePromise = GmeMusicEngine.create(ctx, {
+            moduleUrl: '/audio/smbc-gme.js',
+            wasmUrl: '/audio/smbc-gme.wasm',
+          }).then((engine) => {
+            this.ryuSlashGmeEngine = engine;
+            return engine;
+          }).finally(() => {
+            this.ryuSlashGmeEnginePromise = null;
+          });
+        }
+        this.ryuSlashGmeEngine = await this.ryuSlashGmeEnginePromise;
+      }
+
+      const tracks = await this.ryuSlashGmeEngine.load('primary', resource.url);
+      if (tracks <= toGmeTrackIndex(RYU_JUMP_SLASH_SOURCE_TRACK)) return false;
+      this.ryuSlashGmeLoaded = true;
+      this.ryuSlashGmeEngine.setSlotGain(
+        'primary',
+        getNsfSfxGain(this.sfxVolume, RYU_JUMP_SLASH_SOURCE_VOLUME),
+      );
+      return true;
+    })().catch(() => false);
+
+    return this.ryuSlashGmeReadyPromise;
+  }
+
+  private async playOriginalRyuSlash(ctx: AudioContext): Promise<void> {
+    const request = ++this.ryuSlashGmeRequest;
+    const ready = await this.preloadRyuSlashGme(ctx);
+    if (request !== this.ryuSlashGmeRequest || this.sfxVolume <= 0.01) return;
+
+    const engine = this.ryuSlashGmeEngine;
+    if (!ready || !engine || !this.ryuSlashGmeLoaded) {
+      this.playRyuSlashFallback(ctx);
+      return;
+    }
+
+    if (this.ryuSlashGmeTimer !== null) {
+      window.clearTimeout(this.ryuSlashGmeTimer);
+      this.ryuSlashGmeTimer = null;
+    }
+    engine.pause('primary');
+    engine.start('primary', RYU_JUMP_SLASH_SOURCE_TRACK);
+    engine.setSlotGain('primary', getNsfSfxGain(this.sfxVolume, RYU_JUMP_SLASH_SOURCE_VOLUME));
+    engine.resume('primary');
+    this.ryuSlashGmeTimer = window.setTimeout(() => {
+      engine.pause('primary');
+      this.ryuSlashGmeTimer = null;
+    }, RYU_JUMP_SLASH_DURATION_MS);
+  }
+
+  private playRyuSlashFallback(ctx: AudioContext): void {
+    const now = ctx.currentTime;
+    const vol = this.sfxVolume * 0.25;
+    this.noiseBurst(ctx, now, 0.07, vol * 0.7);
+    this.sweep(ctx, now, 720, 260, 0.08, 'sawtooth', vol * 0.65);
   }
 
   private async preloadExtractedSfx(): Promise<void> {
@@ -339,6 +429,11 @@ class SoundManager {
     if (this.sfxVolume <= 0.01) return;
     const ctx = this.unlock();
     if (!ctx) return;
+
+    if (cue === 'ryuSlash') {
+      void this.playOriginalRyuSlash(ctx);
+      return;
+    }
 
     const extractedKey = EXTRACTED_BUFFER_MAP[cue];
     if (extractedKey) {
@@ -404,7 +499,6 @@ class SoundManager {
         this.sweep(ctx, now, 620, 180, 0.09, 'square', vol * 0.9);
         break;
       case 'swordSlash':
-      case 'ryuSlash':
         this.noiseBurst(ctx, now, 0.07, vol * 0.7);
         this.sweep(ctx, now, 720, 260, 0.08, 'sawtooth', vol * 0.65);
         break;
