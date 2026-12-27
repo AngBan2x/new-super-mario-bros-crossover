@@ -250,10 +250,10 @@ describe('Mega Man / Bass Charge Kick slide interruption lifecycle', () => {
             bridgeClipFrameStart: 1,
             bridgeClipFrameEnd: 3,
             bridgeClipFrameInterval: 0.05,
-            maxAge: 0.15,
           }),
         ]),
       );
+      expect(state.effects.find(effect => effect.kind === 'bridge_break_clip')?.maxAge).toBeCloseTo(0.15);
     } finally {
       vi.restoreAllMocks();
     }
