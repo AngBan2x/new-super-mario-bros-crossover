@@ -220,24 +220,43 @@ describe('Mega Man / Bass Charge Kick slide interruption lifecycle', () => {
     state.tiles[12]![11] = makeTile('bridge');
     state.tiles[12]![12] = makeTile('bridge');
     state.axe = { x: player.x, y: player.y, triggered: false };
+    vi.spyOn(assets, 'getClip').mockReturnValue({
+      labels: { breakStart: 2 },
+      frames: [{}, {}, {}, {}] as never[],
+    });
 
-    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    try {
+      updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
 
-    expect(player.goalState?.phase).toBe('bridge_break');
-    expect(state.bridgeCollapse?.tiles).toHaveLength(3);
-    expect(bowser.bowserBridgePhase).toBe('breaking');
-    expect(bowser.bowserBridgeFrame).toBe('fallStart');
-    expect(bowser.gravityAffected).toBe(false);
-    expect(bowser.vx).toBe(0);
-    expect(bowser.vy).toBe(0);
+      expect(player.goalState?.phase).toBe('bridge_break');
+      expect(state.bridgeCollapse?.tiles).toHaveLength(3);
+      expect(bowser.bowserBridgePhase).toBe('breaking');
+      expect(bowser.bowserBridgeFrame).toBe('fallStart');
+      expect(bowser.gravityAffected).toBe(false);
+      expect(bowser.vx).toBe(0);
+      expect(bowser.vy).toBe(0);
 
-    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.075, NOOP_CALLBACKS);
-    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.075, NOOP_CALLBACKS);
-    updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.075, NOOP_CALLBACKS);
-    expect(state.bridgeCollapse).toBeUndefined();
-    expect(player.goalState?.phase).toBe('walking');
-    expect(bowser.bowserBridgePhase).toBe('falling');
-    expect(bowser.bowserBridgeFrame).toBe('fallEnd');
+      updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.075, NOOP_CALLBACKS);
+      updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.075, NOOP_CALLBACKS);
+      updatePlayerPhysics(state, emptyInput(), emptyInput(), 0.075, NOOP_CALLBACKS);
+      expect(state.bridgeCollapse).toBeUndefined();
+      expect(player.goalState?.phase).toBe('walking');
+      expect(bowser.bowserBridgePhase).toBe('falling');
+      expect(bowser.bowserBridgeFrame).toBe('fallEnd');
+      expect(state.effects.filter(effect => effect.kind === 'bridge_break_clip')).toHaveLength(3);
+      expect(state.effects.filter(effect => effect.kind === 'bridge_break_clip')).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            bridgeClipFrameStart: 1,
+            bridgeClipFrameEnd: 3,
+            bridgeClipFrameInterval: 0.05,
+            maxAge: 0.15,
+          }),
+        ]),
+      );
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 
   it('does not hold the player in bridge-break state when Bowser is already absent', () => {
