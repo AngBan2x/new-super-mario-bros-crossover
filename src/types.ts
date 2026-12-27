@@ -439,6 +439,10 @@ export interface HeroEntity {
   ryuSlashElapsed?: number;
   ryuSlashHitIds?: string[];
   ryuSlashHitTileIds?: string[];
+  /** Simon's 115ms whip animation clock; contact is active only on attackEnd. */
+  simonWhipElapsed?: number;
+  simonWhipHitIds?: string[];
+  simonWhipHitTileIds?: string[];
   /** Simon's temporary classicMode override after a green-spring launch. */
   launchedFromGreenSpring?: boolean;
   inWater: boolean;
