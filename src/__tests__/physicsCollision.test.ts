@@ -9072,3 +9072,27 @@ describe('Classic damage upgrade loss', () => {
     expect(state.player.dead).toBe(true);
   });
 });
+
+
+describe('Mega Man weapon energy refill freeze', () => {
+  it('advances the refill timer while freezing gameplay and scenery', () => {
+    const state = createTestState('megaman');
+    const elapsedBefore = state.elapsedTime;
+    const playerXBefore = state.player.x;
+    state.player.megaManWeaponEnergy.metalBlade = 100;
+    state.player.megaManEnergyRefillWeapon = 'metalBlade';
+    state.player.megaManEnergyRefillTicksRemaining = 2;
+    state.player.megaManEnergyRefillTimer = 0.05;
+
+    updateGameState(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+    expect(state.player.megaManWeaponEnergy.metalBlade).toBe(104);
+    expect(state.elapsedTime).toBe(elapsedBefore);
+    expect(state.player.x).toBe(playerXBefore);
+    expect(state.player.megaManEnergyRefillWeapon).toBe('metalBlade');
+
+    updateGameState(state, emptyInput(), emptyInput(), 0.05, NOOP_CALLBACKS);
+    expect(state.player.megaManWeaponEnergy.metalBlade).toBe(108);
+    expect(state.elapsedTime).toBeCloseTo(elapsedBefore + 0.05);
+    expect(state.player.megaManEnergyRefillWeapon).toBeUndefined();
+  });
+});
