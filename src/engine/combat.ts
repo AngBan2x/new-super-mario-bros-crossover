@@ -2895,6 +2895,8 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
       break;
     }
     case 'mushroom': {
+      const hadSamusMissiles = p.type === 'samus' &&
+        (p.upgrades.includes('missile') || p.upgrades.includes('UPG_missile'));
       p.powerTier = Math.max(1, p.powerTier) as 0 | 1 | 2;
       p.hp = Math.min(p.maxHp, Math.max(p.hp, 2));
       if (p.type !== 'sophia') p.ammo = Math.min(p.maxAmmo, p.ammo + 10);
@@ -2937,6 +2939,9 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
           addUpgrade(p, 'missile');
           unlockWeapon(p, 'missile');
           if (p.subWeapon === 'none') p.subWeapon = 'missile';
+          if (!hadSamusMissiles) {
+            p.samusMissileAmmo = Math.min(p.samusMissileAmmoMax, 4);
+          }
         }
       } else if (p.type === 'simon') {
         applySimonUpgradePickup(p, 'UPG_whipLevel2');
@@ -3000,6 +3005,9 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
           addUpgrade(p, 'missileExpansion');
           p.samusMissileAmmoMax = 99;
         }
+        if (hadFireFlower) {
+          p.samusMissileAmmo = Math.min(p.samusMissileAmmoMax, p.samusMissileAmmo + 4);
+        }
         p.subWeapon = 'missile';
         unlockWeapon(p, 'missile');
       } else if (p.type === 'link') {
@@ -3034,6 +3042,9 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
           unlockWeapon(p, 'axe');
           unlockWeapon(p, 'holy_water');
           unlockWeapon(p, 'stopwatch');
+        }
+        if (hadFireFlower) {
+          p.simonHearts = Math.min(p.simonHeartsMax, p.simonHearts + 5);
         }
       } else if (p.type === 'megaman' || p.type === 'bass') {
         if (classicPowerupMode) {
@@ -3074,6 +3085,9 @@ export function applyPickupToHero(state: GameState, kind: string, showAnimation 
           p.subWeapon = 'fire_wheel';
           unlockWeapon(p, 'fire_wheel');
           unlockWeapon(p, 'windmill_shuriken');
+        }
+        if (hadFireFlower) {
+          p.ryuNinjitsuAmmo = Math.min(p.ryuNinjitsuAmmoMax, p.ryuNinjitsuAmmo + 15);
         }
       } else if (p.type === 'sophia') {
         if (classicSophiaUpgrades) {
