@@ -6,7 +6,7 @@
 import { EffectEntity, GameState } from '../types';
 import { assets } from './assets';
 import { nextUid } from './levels';
-import { soundManager } from '../utils/audio';
+import { soundManager, type SoundCue } from '../utils/audio';
 
 export function spawnScoreEffect(
   state: GameState,
@@ -105,6 +105,7 @@ export interface SourceEnemyDeathClip {
   startLabel: string;
   endLabel: string;
   frameInterval: number;
+  sound?: SoundCue;
   x: number;
   y: number;
 }
@@ -118,6 +119,7 @@ export function spawnSourceEnemyDeathClip(state: GameState, visual: SourceEnemyD
 
   const frameStart = start - 1;
   const frameEnd = end - 1;
+  if (visual.sound) soundManager.playSound(visual.sound);
   state.effects.push({
     id: nextUid('ef'),
     kind: 'enemy_death_clip',
