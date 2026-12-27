@@ -357,10 +357,23 @@ export function renderGame(
     drawPickup(ctx, pk, state.elapsedTime, env);
   }
 
-  // 9. Bowser Axe
-  if (state.axe && !state.axe.triggered) {
-    const frameIdx = Math.floor(state.elapsedTime * 8) % 6;
-    const drew = assets.drawClipFrame(ctx, 'BowserAxe', frameIdx, state.axe.x, state.axe.y, env);
+  // BowserAxe remains in its looping hit animation after touchPlayer()/axeEnd().
+  if (state.axe) {
+    const clip = assets.getClip('BowserAxe');
+    const interval = 0.13; // BowserAxe.mainAnimTmr = AnimationTimers.ANIM_SLOWEST_TMR
+    const startLabel = state.axe.triggered ? 'hitStart' : 'start';
+    const endLabel = state.axe.triggered ? 'hitEnd' : undefined;
+    const startFrame = clip?.labels[startLabel];
+    const endFrame = endLabel ? clip?.labels[endLabel] : undefined;
+    const frame = startFrame !== undefined
+      ? startFrame - 1 + (
+          Math.floor(((state.elapsedTime - (state.axe.triggeredAt ?? 0)) / interval)) %
+          Math.max(1, endFrame === undefined ? 4 : endFrame - startFrame + 1)
+        )
+      : state.axe.triggered
+        ? 'hitStart'
+        : Math.floor(state.elapsedTime / interval) % 4;
+    const drew = assets.drawClipFrame(ctx, 'BowserAxe', frame, state.axe.x, state.axe.y, env);
     if (!drew) {
       ctx.fillStyle = '#FACC15';
       ctx.fillRect(state.axe.x - 10, state.axe.y - 28, 20, 20);
