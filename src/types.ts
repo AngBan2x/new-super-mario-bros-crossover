@@ -1056,6 +1056,9 @@ export interface GameState {
   themeNum: number;
   themeSet: number;
   score: number;
+  /** Original StatManager enemy-death counters. */
+  numEnemiesDefeated?: number;
+  numArmoredEnemiesDefeated?: number;
   coins: number;
   lives: number;
   timeLeft: number;
