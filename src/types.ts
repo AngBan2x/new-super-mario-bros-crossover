@@ -947,7 +947,7 @@ export interface PickupEntity {
 
 export interface EffectEntity {
   id: string;
-  kind: 'text' | 'brick' | 'spark' | 'explosion' | 'fireball_pop' | 'coin_pop' | 'firework' | 'star_burst' | 'slash_arc' | 'sophia_explosion';
+  kind: 'text' | 'brick' | 'spark' | 'explosion' | 'fireball_pop' | 'coin_pop' | 'firework' | 'star_burst' | 'slash_arc' | 'sophia_explosion' | 'enemy_death_clip';
   x: number;
   y: number;
   vx: number;
@@ -958,6 +958,11 @@ export interface EffectEntity {
   color?: string;
   scale?: number;
   sophiaExplosionType?: 'bullet' | 'enemy' | 'player';
+  /** Source character-specific Enemy.die() MovieClip timeline. */
+  deathClipName?: string;
+  deathClipFrameStart?: number;
+  deathClipFrameEnd?: number;
+  deathClipFrameInterval?: number;
   frameStart?: number;
   frameEnd?: number;
   /** Sophia ammo generated after the enemy-death clip reaches its terminal frame. */
