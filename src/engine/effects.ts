@@ -106,6 +106,7 @@ export interface SourceEnemyDeathClip {
   endLabel: string;
   frameInterval: number;
   sound?: SoundCue;
+  samusGuts?: boolean;
   x: number;
   y: number;
 }
@@ -134,6 +135,40 @@ export function spawnSourceEnemyDeathClip(state: GameState, visual: SourceEnemyD
     deathClipFrameEnd: frameEnd,
     deathClipFrameInterval: visual.frameInterval,
   });
+
+  if (visual.samusGuts) {
+    const guts = assets.getClip('SamusGuts');
+    if (guts?.frames.length) {
+      const pieces = [
+        { type: 1, x: visual.x + 10, y: visual.y - 12, vx: 300, gravity: 500 },
+        { type: 2, x: visual.x + 10, y: visual.y + 12, vx: 300, gravity: 350 },
+        { type: 4, x: visual.x - 10, y: visual.y - 12, vx: -300, gravity: 500 },
+        { type: 5, x: visual.x - 10, y: visual.y + 12, vx: -300, gravity: 350 },
+      ];
+      for (const piece of pieces) {
+        const pieceStart = guts.labels[`startEnemy_${piece.type}`];
+        const pieceEnd = guts.labels[`endEnemy_${piece.type}`];
+        if (pieceStart === undefined || pieceEnd === undefined || pieceEnd < pieceStart) continue;
+        const endX = piece.x + Math.sign(piece.vx) * 100;
+        state.effects.push({
+          id: nextUid('ef'),
+          kind: 'enemy_death_clip',
+          x: piece.x,
+          y: piece.y,
+          vx: piece.vx,
+          vy: -200,
+          age: 0,
+          maxAge: 100 / 300,
+          deathClipName: 'SamusGuts',
+          deathClipFrameStart: pieceStart - 1,
+          deathClipFrameEnd: pieceEnd - 1,
+          deathClipFrameInterval: 1 / 30,
+          deathClipGravity: piece.gravity,
+          deathClipEndX: endX,
+        });
+      }
+    }
+  }
   return true;
 }
 
