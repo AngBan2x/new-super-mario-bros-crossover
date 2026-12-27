@@ -97,7 +97,7 @@ function runAudioCommand(message) {
       moduleInstance._smbc_gme_set_fade(current.handle, message.startMilliseconds);
       break;
     case 'gain':
-      current.gain = Math.max(0, Math.min(1, message.gain));
+      current.gain = Math.max(0, Math.min(2, message.gain));
       break;
     default:
       return;
