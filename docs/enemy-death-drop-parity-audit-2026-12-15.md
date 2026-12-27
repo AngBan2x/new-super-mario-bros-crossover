@@ -122,3 +122,7 @@ Implementation commits include:
 - `621958fc880f4e20578ddea28a732d7a994c8d47`, `5c6785d9d7b8852c3ba4f22bd04cefd39e35ff88`, `d3e95803b19ca644dd1e7965bd2903042a6d8a20` — SamusGuts source debris and physics.
 - `9689bccebc2ef071a77151dcfeae0c4acd1d3589`, `9e8cf2fddb0279f292ce9b088b8a007b109e4993`, `97c49a4f7f798f681b51cadd18a5fec131b77c69`, `683dd489b28a466d5379dfc1e628c19e7aa41113` — Bowser axe activation, hit animation and world-specific death.
 - `4e43de9ac58f04eced6906943f573dcfb7b10664`, `96e3245634dad6acb24f6b8c2a46624e1c0af129`, `f12a801f3d53444f216c07b956411a590b27d607`, `a9b53999c7e0dcf6ff194678687645311bdbd9cf` — Bowser bridge break clip and ground-depth rendering.
+
+Verification:
+- GitHub Actions run `52159263651` passed tests, type-check, build and Playwright browser smoke on the complete code changes through `7827d72e79aab68280369f370bdb617f375f9d14`.
+- The smoke test does not load/compare the original extracted character SWF assets or perform a subjective audio check; those remain explicit acceptance items above.
