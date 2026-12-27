@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { collectPickups } from '../engine/combat';
 import { damageEnemy, resolveSourceEnemyDeathVisual } from '../engine/enemies';
+import { spawnSourceEnemyDeathClip } from '../engine/effects';
 import { assets } from '../engine/assets';
 import { createHeroEntity, makeEnemy } from '../engine/levels';
 import { createEnemyAmmoPickup } from '../engine/enemyDrops';
@@ -150,6 +151,50 @@ describe('source-backed Link and Samus enemy drops', () => {
     });
     expect(resolveSourceEnemyDeathVisual('link', target, 'link_boomerang', 100)).toBeNull();
     expect(resolveSourceEnemyDeathVisual('link', { ...target, kind: 'bowser' }, 'link_sword', 100)).toBeNull();
+  });
+
+  it('spawns four source SamusGuts pieces except for normal and wave beam kills', () => {
+    const target = makeEnemy('goomba', 240, 192);
+    const missileVisual = resolveSourceEnemyDeathVisual('samus', target, 'samus_missile', 100);
+    expect(missileVisual?.samusGuts).toBe(true);
+    expect(resolveSourceEnemyDeathVisual('samus', target, 'samus_beam', 100)?.samusGuts).toBe(false);
+    expect(resolveSourceEnemyDeathVisual('samus', target, 'samus_wave_beam', 100)?.samusGuts).toBe(false);
+
+    const state = makeState('samus');
+    vi.spyOn(assets, 'getClip').mockImplementation((clipName) => {
+      if (clipName === 'SamusSimpleGraphics') {
+        return { labels: { enemyExplosionStart: 1, enemyExplosionEnd: 2 }, frames: [{}, {}] as never[] };
+      }
+      if (clipName === 'SamusGuts') {
+        return {
+          labels: {
+            startEnemy_1: 1, endEnemy_1: 3,
+            startEnemy_2: 4, endEnemy_2: 6,
+            startEnemy_4: 7, endEnemy_4: 9,
+            startEnemy_5: 10, endEnemy_5: 12,
+          },
+          frames: Array.from({ length: 12 }, () => ({})) as never[],
+        };
+      }
+      return null;
+    });
+
+    try {
+      expect(spawnSourceEnemyDeathClip(state, missileVisual!)).toBe(true);
+      const guts = state.effects.filter(effect =>
+        effect.kind === 'enemy_death_clip' && effect.deathClipName === 'SamusGuts'
+      );
+      expect(guts).toHaveLength(4);
+      expect(guts.map(piece => [piece.vx, piece.vy, piece.deathClipGravity])).toEqual([
+        [300, -200, 500],
+        [300, -200, 350],
+        [-300, -200, 500],
+        [-300, -200, 350],
+      ]);
+      expect(guts.map(piece => piece.deathClipEndX)).toEqual([350, 350, 130, 130]);
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 
   it('uses the source Link enemy explosion timeline and hides the defeated sprite', () => {
