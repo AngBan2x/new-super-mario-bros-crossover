@@ -34,3 +34,11 @@ The port now triggers `samusScrewAttack` when the source-equivalent Samus flip-s
 No original NSF or WAV payload is committed to the public repository. Place the original executable at `original/supermariobroscrossover.exe`, run `npm run audio:extract:exe`, then `npm run audio:build` to regenerate local resources and the pinned GME WASM worker.
 
 Remaining acceptance: run the full tests, type-check/build and Chromium playback with the locally extracted catalog. The native reference render is verified; browser playback is implemented but not yet verified.
+
+Implementation commits:
+- `551cafd12c96cd747d60a55f680fe98780725f4a` — adds the third GME slot for the Metroid NSF SFX bank.
+- `fd615e823287230a8222bb82523e12ac4194c84b` — loads the original Metroid NSF resource into that slot.
+- `e018f4da8c751526a35d6f3e6924320672fa2f2d` — triggers the sound at the Samus flip-start transition.
+- `54211c363609477ba8fc55869d0efc53655fe5db`, `12bc73ce6585f23fc2ce28c579140ad2e750d210` and `3379a4d5972b64b488675971f0d233da119f1b29` — cover tertiary-slot controls, source track/volume mapping and once-per-flip sound semantics.
+
+The CI run 52136464986 includes this code: tests, type-check and build passed; Playwright browser smoke was still running at the time of the ledger update.
