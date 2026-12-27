@@ -3,17 +3,19 @@ import { HeroEntity, MegaManWeaponEnergyKey, SubWeaponId } from '../types';
 export const MEGAMAN_ENERGY_TICK_SECONDS = 0.05;
 export const MEGAMAN_ENERGY_PER_TICK = 4;
 
+// Keep the source AMMO_ARR order: Energy Balancer resolves equal reserves by
+// the first active ammo entry, after primary/secondary weapon priority.
 const WEAPON_KEYS: Partial<Record<SubWeaponId, MegaManWeaponEnergyKey>> = {
   super_arm: 'superArm',
   metal_blade: 'metalBlade',
+  hard_knuckle: 'hardKnuckle',
+  rush_coil: 'rushCoil',
   pharaoh_shot: 'pharaohShot',
   charge_kick: 'chargeKick',
   flame_blast: 'flameBlast',
   magma_bazooka: 'magmaBazooka',
-  hard_knuckle: 'hardKnuckle',
-  screw_crusher: 'screwCrusher',
   water_shield: 'waterShield',
-  rush_coil: 'rushCoil',
+  screw_crusher: 'screwCrusher',
 };
 
 const KEY_WEAPONS = Object.entries(WEAPON_KEYS) as Array<[SubWeaponId, MegaManWeaponEnergyKey]>;
