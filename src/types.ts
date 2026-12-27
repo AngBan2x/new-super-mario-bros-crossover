@@ -759,6 +759,8 @@ export interface EnemyEntity {
   /** Bowser axe bridge lifecycle; active enemies remain alive while falling. */
   bowserBridgePhase?: 'breaking' | 'falling';
   bowserBridgeFrame?: 'fallStart' | 'fallEnd';
+  /** Bowser.die() selects die_ + Level.worldNum. */
+  bowserDeathLabel?: string;
   /** Bowser/SpikeTop/Piranha metadata */
   armored: boolean;
   /** Original PR_PIERCE_PAS threshold; 0 means no armor-piercing resistance. */
