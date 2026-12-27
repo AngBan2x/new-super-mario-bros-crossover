@@ -519,9 +519,13 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
   // Enemies Loop
   for (let i = state.enemies.length - 1; i >= 0; i--) {
     const en = state.enemies[i];
-    if (en.hitFlashTimer > 0) en.hitFlashTimer = Math.max(0, en.hitFlashTimer - dt);
-    if ((en.ryuHitDelayTimer ?? 0) > 0) {
-      en.ryuHitDelayTimer = Math.max(0, (en.ryuHitDelayTimer ?? 0) - dt);
+    // Simon's StatFxStop sets NAME_STOP_TIMERS on every active enemy.
+    // Keep enemy-owned status/combat clocks paused with the global Stopwatch.
+    if (!frozenAll) {
+      if (en.hitFlashTimer > 0) en.hitFlashTimer = Math.max(0, en.hitFlashTimer - dt);
+      if ((en.ryuHitDelayTimer ?? 0) > 0) {
+        en.ryuHitDelayTimer = Math.max(0, (en.ryuHitDelayTimer ?? 0) - dt);
+      }
     }
 
     if (en.state === 'squished') {
@@ -553,19 +557,21 @@ export function updateEnemiesAndHazards(state: GameState, dt: number): void {
       continue;
     }
 
-    if (en.frozenTimer > 0) {
-      en.frozenTimer -= dt;
-      if (en.frozenTimer <= 0) {
-        en.state = 'active';
-        en.vx = en.facing * 65;
+    if (!frozenAll) {
+      if (en.frozenTimer > 0) {
+        en.frozenTimer -= dt;
+        if (en.frozenTimer <= 0) {
+          en.state = 'active';
+          en.vx = en.facing * 65;
+        }
       }
-    }
 
-    if (en.stoppedTimer !== undefined && en.stoppedTimer > 0) {
-      en.stoppedTimer = Math.max(0, en.stoppedTimer - dt);
-    }
+      if (en.stoppedTimer !== undefined && en.stoppedTimer > 0) {
+        en.stoppedTimer = Math.max(0, en.stoppedTimer - dt);
+      }
 
-    if (!frozenAll) en.animTimer += dt;
+      en.animTimer += dt;
+    }
     // StatFxStop sets NAME_STOP_UPDATE but leaves animation running when
     // stopAnimation=false (the exact LinkBoomerang configuration).
     if (!frozenAll && en.frozenTimer <= 0 && (en.stoppedTimer ?? 0) <= 0) {
