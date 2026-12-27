@@ -8520,6 +8520,7 @@ describe('Simon source whip contact window', () => {
     state.player.x = 176;
     state.player.y = 448;
     state.player.crouching = true;
+    state.player.powerTier = 2;
     state.player.upgrades.push('whipLevel3');
     const enemy = makeEnemy('goomba', 270, 435);
     enemy.hp = 20;
