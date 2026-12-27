@@ -111,6 +111,37 @@ describe('source-backed Link and Samus enemy drops', () => {
     }
   });
 
+  it('counts source Enemy.die statistics once and tracks PR_PIERCE_PAS separately', () => {
+    const state = makeState('link');
+    const normal = makeEnemy('goomba', 240, 192);
+    damageEnemy(state, normal, normal.hp, ['pierce_always'], 100, 'other');
+    expect(state.numEnemiesDefeated).toBe(1);
+    expect(state.numArmoredEnemiesDefeated ?? 0).toBe(0);
+
+    const armored = makeEnemy('goomba', 280, 192);
+    armored.armored = true;
+    armored.pierceResistance = 5;
+    damageEnemy(state, armored, armored.hp, ['pierce_armor'], 100, 'other', 6);
+    expect(state.numEnemiesDefeated).toBe(2);
+    expect(state.numArmoredEnemiesDefeated).toBe(1);
+
+    damageEnemy(state, armored, armored.hp, ['pierce_armor'], 100, 'other', 6);
+    expect(state.numEnemiesDefeated).toBe(2);
+    expect(state.numArmoredEnemiesDefeated).toBe(1);
+  });
+
+  it('counts armored defeat properties even on the title level but excludes its normal defeat total', () => {
+    const state = makeState('link');
+    state.mode = 'title';
+    const armored = makeEnemy('goomba', 240, 192);
+    armored.pierceResistance = 5;
+
+    damageEnemy(state, armored, armored.hp, ['pierce_armor'], 100, 'other', 6);
+
+    expect(state.numEnemiesDefeated ?? 0).toBe(0);
+    expect(state.numArmoredEnemiesDefeated).toBe(1);
+  });
+
   it('does not drop items from Bowser or outside active gameplay', () => {
     const state = makeState('link');
     state.player.upgrades = ['bow'];
