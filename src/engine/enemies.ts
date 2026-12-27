@@ -225,7 +225,7 @@ function applyEnemyDeathMotion(state: GameState, enemy: EnemyEntity): void {
   enemy.vy = -200;
   const isBowser = enemy.kind === 'bowser' || enemy.kind === 'bowser_fake';
   if (isBowser) {
-    const worldNum = Number.parseInt(state.levelId.split(/[-_]/)[0] ?? '1', 10) || 1;
+    const worldNum = Number.parseInt((state.levelId ?? '1-4').split(/[-_]/)[0] ?? '1', 10) || 1;
     enemy.bowserDeathLabel = `die_${worldNum}`;
     enemy.vx = 0;
   } else {
