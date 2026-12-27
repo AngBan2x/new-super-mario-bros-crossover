@@ -140,7 +140,7 @@ describe('source-backed Link and Samus enemy drops', () => {
       startLabel: 'start',
       endLabel: 'end',
       frameInterval: 1 / 30,
-      x: target.x - 12,
+      x: target.x + 12,
       y: target.y,
     });
     expect(resolveSourceEnemyDeathVisual('link', target, 'link_boomerang', 100)).toBeNull();
@@ -149,6 +149,8 @@ describe('source-backed Link and Samus enemy drops', () => {
   it('uses the source Link enemy explosion timeline and hides the defeated sprite', () => {
     const state = makeState('link');
     const target = makeEnemy('goomba', 240, 192);
+    target.hp = 1;
+    target.maxHp = 1;
     vi.spyOn(assets, 'getClip').mockReturnValue({
       labels: { enemyExplosionStart: 2, enemyExplosionEnd: 4 },
       frames: [{}, {}, {}, {}] as never[],
