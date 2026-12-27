@@ -13,3 +13,7 @@
 - **Tecla de depuracion G:** ahora suena como recoger un hongo.
 - **Musica al tocar el hacha:** sonaba silencio desde que caia el puente. Ahora sigue la del nivel hasta que Mario toma el hacha y entonces suena `SngBeatWorld` (`Character.getAxe`).
 - **Musica durante el game over:** `musicFor` la calla (`gameOver`).
+
+## L3. Skins de escenario y de personaje (2026-12-26)
+- **Hallazgo:** el original tiene listas separadas de skins de escenario y de personaje, con numeracion distinta, y por defecto la musica sigue al personaje. La tecla N del port junta escenario `n` con la hoja de Mario `n` (por eso SMW sale con Toad).
+- **Decision:** la musica sigue al escenario, que es lo que el selector muestra. Revisar cuando haya seleccion de personaje.

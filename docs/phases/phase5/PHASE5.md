@@ -25,5 +25,9 @@
   - 18 pistas de `SuperMarioBrosVs.nsf` y 2 muestras ADPCM del SWF (puente y recuento del tiempo, `core/adpcm.ts`). Volumen relativo a la musica como en el original.
   - La pausa ya no suspende el audio (suena su efecto); la musica se detiene en el worklet.
   - Pruebas `tests/sfx.ts`, `tests/gme.ts`. Fuera de 5B: canciones de muerte, meta y poco tiempo (5C), fuegos artificiales (sin portar) y sonidos de otros personajes y skins.
-- [ ] **5C. Musica** por nivel y skin: estrella, poco tiempo, muerte, meta, jefe.
+- [x] **5C. Musica** por nivel y skin (hecho 2026-12-26; pendiente de prueba en Brave).
+  - `tools/extract_music.py` genera `data/musicTables.json` desde `Game*.as` y `BmdInfo.as`: 17 skins, con sus canciones por tipo de area, tema, version rapida y jingles.
+  - Cada skin suena con el juego de su escenario (opcion "musica segun el mapa" del original).
+  - Estrella (hasta antes de que acabe la invencibilidad), aviso de 99 s y version rapida, jefe y jefe final, muerte, game over (4.5 s), meta (el nivel espera a que acabe la cancion) y castillo.
+  - Pruebas `tests/music.ts`. Pendiente: selector de tipo de musica (8/16 bits, GB, por personaje), que llega con los menus.
 - [ ] **5D. Volumen, silencio y pausa.**

@@ -1,39 +1,73 @@
 /**
- * Level music selection (Phase 5A). AS3 sources: managers/SoundManager.changeMusic and games/GameSuperMarioBros.createPlayList.
- * Only the NES Mario skin so far (every skin hears it); other skins, star, death and flag music are Phase 5C.
+ * Music selection. AS3 sources: managers/SoundManager.changeMusic and games/Game*.createPlayList.
+ * The tables come from `tools/extract_music.py`. A skin plays the music of its map skin (the original's "Music: Map" option).
  */
+import tables from '../data/musicTables.json' with { type: 'json' };
+
+/** NSF with the NES sound effects (audio/sfx.ts). */
 export const SMB_NES_FILE = 'GameSuperMarioBros_NSF.bin';
 
 export interface Song {
   file: string;
   /** 0-based track index, as libgme takes it (the AS3 numbers are 1-based, MusicInfo.TRACK_OFFSET). */
   track: number;
+  /** 0..1 (Song volume / 100). */
+  volume: number;
 }
 
-// 1-based NSF track numbers of GameSuperMarioBros (SngOverworld, SngWater, ...).
-const OVERWORLD = 1, WATER = 2, UNDERGROUND = 3, CASTLE = 5, WIN_CASTLE = 6, INVINCIBLE = 7, TRANSITION = 8, OVERWORLD_HURRY = 10;
+interface GameMusic { types: Record<string, string | null>; hurry: Record<string, string>; themes: [number, number, string, string[]][] }
+const SONGS = tables.songs as unknown as Record<string, [string, number, number]>;
+const GAMES = tables.games as unknown as Record<string, GameMusic>;
+const SKINS = tables.skins as Record<string, string>;
+const CONSOLES = tables.consoles as Record<string, number>;
 
-const BY_TYPE: Readonly<Record<string, number>> = {
-  normal: OVERWORLD, platform: OVERWORLD, cheepCheep: OVERWORLD, water: WATER, underGround: UNDERGROUND, pipeBonus: UNDERGROUND,
-  castle: CASTLE, coinHeaven: INVINCIBLE, intro: TRANSITION,
-};
-const HURRY: Readonly<Record<number, number>> = { [OVERWORLD]: OVERWORLD_HURRY, [WATER]: 11, [UNDERGROUND]: 12, [CASTLE]: 13, [INVINCIBLE]: 14 };
+/** Length of the "time is running out" jingle (measured with libgme): SoundManager.getSecondsLeftSng picks SNES or NES. */
+const WARNING = { nes: { id: 'GameSuperMarioBros.SngSecondsLeft', secs: 2.84 }, snes: { id: 'GameSuperMarioBrosSnes.SngTimeUpWarning', secs: 1.99 } };
 
-/** Song of an area (LevelTypes); `hurry` is statMngr.secondsLeft (time running out). */
-export function levelSong(areaType: string, hurry: boolean): Song | null {
-  const song = BY_TYPE[areaType];
-  if (song === undefined) return null;
-  return { file: SMB_NES_FILE, track: (hurry ? HURRY[song] ?? OVERWORLD_HURRY : song) - 1 };
+const gameOf = (skin: number): GameMusic => GAMES[SKINS[String(skin)] ?? SKINS['0']!]!;
+function song(id: string | null | undefined): Song | null {
+  const s = id ? SONGS[id] : undefined;
+  return s ? { file: s[0], track: s[1], volume: s[2] / 100 } : null;
 }
 
-export interface MusicState { stage: string; alive: boolean; areaId: string; mainArea: string; areaType: string; gameOver?: boolean }
+/** Song of an area: a theme of the skin's game may replace the level type's song; `hurry` = time running out. */
+export function levelSong(skin: number, areaType: string, hurry: boolean, theme?: { theme: number; set: number }): Song | null {
+  const g = gameOf(skin);
+  const themed = theme && g.themes.find(([t, s, , types]) => t === theme.theme && s === theme.set && types.includes(areaType));
+  const id = themed ? themed[2] : g.types[areaType];
+  if (!id) return null;
+  return song(hurry ? g.hurry[id] ?? g.types.hurry ?? id : id);
+}
+
+export interface MusicState {
+  stage: string; alive: boolean; areaId: string; mainArea: string; areaType: string; gameOver?: boolean;
+  skin: number; theme?: { theme: number; set: number };
+  /** Seconds since the time ran short (99), -1 before that. */
+  hurry: number;
+  star: boolean; boss: boolean; finalBoss: boolean;
+  /** The course clear song has started (flag pole levels). */
+  winSong: boolean;
+}
 
 /** What should be playing now; null = silence. */
 export function musicFor(s: MusicState): { channel: 'main' | 'minor'; song: Song } | null {
-  if (!s.alive || s.gameOver) return null;
-  let song: Song | null = null;
-  if (s.stage === 'play' || s.stage === 'bridge') song = levelSong(s.areaType, false);
-  // Character.getAxe: all sounds off, MusicType.WIN_CASTLE (SngBeatWorld).
-  else if (s.stage === 'axe' || s.stage === 'exit' || s.stage === 'thanks') song = { file: SMB_NES_FILE, track: WIN_CASTLE - 1 };
-  return song && { channel: s.areaId === s.mainArea ? 'main' : 'minor', song };
+  const area = s.areaId === s.mainArea ? 'main' : 'minor';
+  const on = (x: Song | null, channel: 'main' | 'minor' = area) => (x ? { channel, song: x } : null);
+  const type = (kind: string) => song(gameOf(s.skin).types[kind]);
+  if (s.gameOver) return on(type('gameOver'));
+  if (!s.alive) return on(type('die'));
+  // Character.getAxe: all sounds off, MusicType.WIN_CASTLE.
+  if (s.stage === 'axe' || s.stage === 'exit' || s.stage === 'thanks') return on(type('winCastle'));
+  if (s.stage === 'walk' || s.stage === 'timeScore' || s.stage === 'castle') return s.winSong ? on(type('win')) : null;
+  if (s.stage === 'complete') return on(type(s.winSong ? 'win' : 'winCastle'));
+  if (s.stage !== 'play' && s.stage !== 'bridge') return null; // sliding down the flag pole
+  // Character.activateStar: the secondary player, never a hurry version.
+  if (s.star) return on(type('star'), 'minor');
+  if (s.hurry >= 0) {
+    const w = CONSOLES[String(s.skin)] === 1 ? WARNING.snes : WARNING.nes;
+    if (s.hurry < w.secs) return on(song(w.id));
+  }
+  // Level.as: Bowser on screen.
+  if (s.boss) return on(type(s.finalBoss ? 'finalBoss' : 'boss'));
+  return on(levelSong(s.skin, s.areaType, s.hurry >= 0, s.theme));
 }

@@ -13,3 +13,7 @@
 - **Debug key G:** now sounds like picking up a mushroom.
 - **Music at the axe:** it went silent as soon as the bridge started breaking. The level song now goes on until Mario takes the axe, then `SngBeatWorld` plays (`Character.getAxe`).
 - **Music during game over:** `musicFor` silences it (`gameOver`).
+
+## L3. Stage skins and character skins (2026-12-26)
+- **Finding:** the original keeps separate lists of stage and character skins, numbered differently, and by default the music follows the character. The port's N key pairs stage `n` with Mario sheet `n` (hence SMW showing Toad).
+- **Decision:** the music follows the stage, which is what the selector shows. Revisit once there is a character selection.

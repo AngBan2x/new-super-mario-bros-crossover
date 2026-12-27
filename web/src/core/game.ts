@@ -87,6 +87,10 @@ const AXE_WALK_SPEED = 175; // vx = vxMax (walk) when the axe is grabbed
 export const THANKS_LINE_DELAY = 1.5;
 /** Level.WIN_END_TMR_DUNGEON_DUR: the second line stays this long before the level ends. */
 const THANKS_END_DELAY = 3.5;
+/** StatManager.SECONDS_LEFT_START_TIME. */
+const HURRY_AT = 99, SCREEN_W = 512;
+/** Character.MUSIC_DEL_TMR_DUR; the level does not end before the song does (WIN_SONG_DUR + Level.WIN_MUSIC_TAIL). */
+const WIN_SONG_DELAY = 0.25, WIN_SONG_DUR = 5.4, WIN_MUSIC_TAIL = 1;
 
 export type DeathOutcome = 'respawn' | 'gameOver';
 
@@ -116,6 +120,12 @@ export class Game {
   timeUp = false;
   /** The clock stops when the flag is touched (Phase 3E). */
   clockRunning = true;
+  /** Music state: seconds since the time ran short (-1 before), whether Bowser has been on screen, course clear song timer. */
+  hurryTime = -1;
+  bossSeen = false;
+  private winSongTime = -1;
+  get winSong(): boolean { return this.winSongTime >= WIN_SONG_DELAY; }
+  get finalBoss(): boolean { return this.worldNum === 8 || this.worldNum === 13; }
   /** StatManager.passedHw: Mario has crossed the halfway point; kept across deaths, cleared by game over. */
   passedHw = false;
   /** Number after the dash of the level id (4 = castle). */
@@ -182,6 +192,7 @@ export class Game {
     // A growing/shrinking Mario freezes the rest of the world (freezeGame() in the original).
     if (this.mario.freezesWorld) return;
     this.world.update(dt);
+    this.stepMusicState(dt);
     // Level.checkCollisions: enemies against fireballs, Mario and each other (only while the game is being played).
     stepContacts(this.world, this.mario, last, this.stomps, this.stage === 'play' && this.mario.phase === 'normal' && !this.inTransit);
     stepHazards(this.world, this.mario, this.stage === 'play' && this.mario.phase === 'normal' && !this.inTransit);
@@ -349,6 +360,7 @@ export class Game {
     const pole = this.world.pole, m = this.mario;
     if (this.stage === 'play') return;
     this.stageTime += dt;
+    if (this.winSongTime >= 0) this.winSongTime += dt;
     pole?.step(dt);
     this.world.castle?.step(dt);
     if (this.stage === 'bridge') {
@@ -375,7 +387,7 @@ export class Game {
       if (!pole || pole.done) {
         m.holdOnPole();
         this.holdTime += dt;
-        if (this.holdTime >= FLAG_DELAY) { m.endFlagSlide(); this.stage = 'walk'; this.stageTime = 0; }
+        if (this.holdTime >= FLAG_DELAY) { m.endFlagSlide(); this.stage = 'walk'; this.stageTime = 0; this.winSongTime = 0; }
       }
     } else if (this.stage === 'walk') {
       const exit = this.world.byKind('levelExit')[0];
@@ -411,7 +423,7 @@ export class Game {
         if (this.world.castle) this.world.castle.raising = true;
       }
     } else if (this.stage === 'castle') {
-      if (!this.world.castle?.raising && this.stageTime >= WIN_END_DELAY) { this.stage = 'complete'; this.stageTime = 0; }
+      if (!this.world.castle?.raising && this.stageTime >= WIN_END_DELAY && this.winSongTime >= WIN_SONG_DELAY + WIN_SONG_DUR + WIN_MUSIC_TAIL) { this.stage = 'complete'; this.stageTime = 0; }
     }
   }
 
@@ -603,6 +615,7 @@ export class Game {
     this.vineMode = null;
     if (this.pendingVineArrival) { this.pendingVineArrival = false; this.startVineArrival(); }
     this.onAreaChange?.();
+    this.bossSeen = false;
   }
 
   /** Debug (key P): drops a pickup of `kind` just in front of Mario, as if it had come out of a block (it walks away if it is a walking kind). */
@@ -626,6 +639,15 @@ export class Game {
     if (this.bubbleT > 0) return;
     this.world.add(new Bubble(m.x, m.y - m.hitH * 0.75));
     this.bubbleT = BUBBLE_DELAY_MIN + rng.next() * (BUBBLE_DELAY_MAX - BUBBLE_DELAY_MIN);
+  }
+
+  private stepMusicState(dt: number): void {
+    if (this.state.time > HURRY_AT) this.hurryTime = -1;
+    else this.hurryTime = this.hurryTime < 0 ? 0 : this.hurryTime + dt;
+    const left = this.world.viewLeft;
+    if (this.stage === 'play' && left !== null && !this.bossSeen) {
+      this.bossSeen = this.world.actors.some((a) => a instanceof Bowser && a.box.rht > left && a.box.lft < left + SCREEN_W);
+    }
   }
 
   private tickClock(dt: number): void {
@@ -674,7 +696,9 @@ export class Game {
     // Level.destroyNearbyEnemies: enemies within 6 tiles of the halfway spawn are removed.
     if (this.shouldStartAtCheckpoint && this.halfwayPoint) for (const a of this.world.actors) if (a instanceof Enemy && Math.abs(a.x - sp.x) < HW_ENEMY_REMOVAL_DIST) a.removed = true;
     this.onAreaChange?.();
+    this.bossSeen = false;
     this.state.time = this.levelTime;
     this.timeAcc = 0; this.timeUp = false; this.clockRunning = true; this.stage = 'play'; this.stageTime = 0;
+    this.hurryTime = -1; this.bossSeen = false; this.winSongTime = -1;
   }
 }

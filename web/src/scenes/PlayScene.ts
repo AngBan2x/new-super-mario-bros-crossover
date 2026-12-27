@@ -411,7 +411,7 @@ export class PlayScene extends Phaser.Scene {
     this.banner(t('game.gameOver'));
     this.bannerUntil = Infinity;
     const first = levelIds(this.cache.text.get('lvl') as string)[0] ?? this.levelId;
-    this.time.delayedCall(4000, () => this.scene.restart({ level: first }));
+    this.time.delayedCall(4500, () => this.scene.restart({ level: first })); // END_DUR_GAME_OVER_MARIO
   }
 
   /** A warp pipe leads to another level: load it carrying score, lives and power. */
@@ -501,7 +501,11 @@ export class PlayScene extends Phaser.Scene {
     if (this.pauseMenu.open !== this.wasPaused) { this.wasPaused = this.pauseMenu.open; this.play.state.sfx.add('pause'); } // SoundManager.pauseGame / resumeGame
     updateSfx(this.play.state.sfx, this.play.stage === 'timeScore' && this.play.state.time > 0 && !this.pauseMenu.open);
     pauseMusic(this.pauseMenu.open);
-    updateMusic(this.play, musicFor({ stage: this.play.stage, alive: this.mario.alive, areaId: this.play.areaId, mainArea: this.play.mainArea, areaType: this.world.area.type, gameOver: this.gameOverShown }));
+    const g = this.play;
+    updateMusic(g, musicFor({
+      stage: g.stage, alive: this.mario.alive, areaId: g.areaId, mainArea: g.mainArea, areaType: this.world.area.type, gameOver: this.gameOverShown,
+      skin: this.skin, theme: this.group, hurry: g.hurryTime, star: this.mario.starMusic, boss: g.bossSeen, finalBoss: g.finalBoss, winSong: g.winSong,
+    }));
     if (this.pauseMenu.open) return; // paused: the simulation and views stay frozen
     this.readSettingsKeys();
     const k = this.keys;

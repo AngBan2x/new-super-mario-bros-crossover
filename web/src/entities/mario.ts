@@ -101,6 +101,8 @@ export class Mario {
   starTick = 0;
   private starAcc = 0;
   get star(): boolean { return this.starT >= 0; }
+  /** Character.starPwrBgmShouldBePlaying: the star song ends before the invincibility does (starPwrTmr3). */
+  get starMusic(): boolean { return this.starT >= 0 && this.starT < STAR_FAST_TIME + 1.2; }
   crouching = false;
   skidding = false;
   hitboxes = { ...DEFAULT_HITBOXES };

@@ -8,7 +8,6 @@ import type { musicFor } from '../core/music.ts';
 import type { WorkletMessage } from './musicWorklet.ts';
 
 type Want = ReturnType<typeof musicFor>;
-const VOLUME = 0.6; // GameSuperMarioBros.VOLUME = 60 (the other volume settings are Phase 5D)
 
 let node: AudioWorkletNode | null = null;
 let session: object | null = null, sent = 'stop', paused = false;
@@ -50,9 +49,9 @@ export function updateMusic(game: object, want: Want): void {
   if (key === sent) return;
   sent = key;
   if (!want) { post({ type: 'stop' }); return; }
-  const { file, track } = want.song;
+  const { file, track, volume } = want.song;
   let data = files.get(file);
   if (!data) { data = fetchBytes(`assets/music/${file}`).then((b) => new Uint8Array(b)); files.set(file, data); }
-  data.then((bytes) => { if (key === sent) post({ type: 'song', channel: want.channel, key: `${file}:${track}`, data: bytes, track, volume: VOLUME }); })
+  data.then((bytes) => { if (key === sent) post({ type: 'song', channel: want.channel, key: `${file}:${track}`, data: bytes, track, volume }); })
     .catch((e) => console.warn('[smbc] no music', e));
 }

@@ -1,0 +1,2405 @@
+{
+ "consoles": {
+  "0": 0,
+  "1": 1,
+  "10": 1,
+  "11": 0,
+  "12": 0,
+  "13": 1,
+  "14": 0,
+  "15": 0,
+  "16": 0,
+  "2": 2,
+  "3": 0,
+  "4": 1,
+  "5": 0,
+  "6": 0,
+  "7": 0,
+  "8": 0,
+  "9": 0
+ },
+ "games": {
+  "GameBlasterMaster": {
+   "hurry": {},
+   "themes": [
+    [
+     1,
+     1,
+     "GameBlasterMaster.SngArea1Overworld",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     1,
+     1,
+     "GameBlasterMaster.SngArea1OverworldNoIntro",
+     [
+      "pipeBonus"
+     ]
+    ],
+    [
+     2,
+     1,
+     "GameBlasterMaster.SngArea1OverworldNoIntro",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     2,
+     2,
+     "GameBlasterMaster.SngArea1OverworldNoIntro",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     1,
+     2,
+     "GameBlasterMaster.SngArea1OverworldNoIntro",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     3,
+     1,
+     "GameBlasterMaster.SngArea2UnderGround",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     2,
+     3,
+     "GameBlasterMaster.SngArea2UnderGround",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     4,
+     1,
+     "GameBlasterMaster.SngArea2UnderGround",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     4,
+     2,
+     "GameBlasterMaster.SngArea2UnderGround",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     5,
+     1,
+     "GameBlasterMaster.SngArea3Robots",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     5,
+     2,
+     "GameBlasterMaster.SngArea3Robots",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     6,
+     1,
+     "GameBlasterMaster.SngArea3Robots",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     5,
+     3,
+     "GameBlasterMaster.SngArea3Robots",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     7,
+     1,
+     "GameBlasterMaster.SngArea4Frog",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     7,
+     2,
+     "GameBlasterMaster.SngArea4Frog",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     8,
+     1,
+     "GameBlasterMaster.SngArea4Frog",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     8,
+     2,
+     "GameBlasterMaster.SngArea4Frog",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     13,
+     1,
+     "GameBlasterMaster.SngArea5Water",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     13,
+     2,
+     "GameBlasterMaster.SngArea5Water",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     13,
+     3,
+     "GameBlasterMaster.SngArea5Water",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     13,
+     4,
+     "GameBlasterMaster.SngArea5Water",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     11,
+     1,
+     "GameBlasterMaster.SngArea6",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     11,
+     2,
+     "GameBlasterMaster.SngArea6",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     12,
+     1,
+     "GameBlasterMaster.SngArea6",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     12,
+     2,
+     "GameBlasterMaster.SngArea6",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     9,
+     1,
+     "GameBlasterMaster.SngArea7",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     9,
+     2,
+     "GameBlasterMaster.SngArea7",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     10,
+     1,
+     "GameBlasterMaster.SngArea7",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     10,
+     2,
+     "GameBlasterMaster.SngArea7",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     14,
+     1,
+     "GameBlasterMaster.SngArea8Final",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     15,
+     1,
+     "GameBlasterMaster.SngArea8Final",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     15,
+     2,
+     "GameBlasterMaster.SngArea8Final",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     16,
+     1,
+     "GameBlasterMaster.SngArea8Final",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ],
+    [
+     13,
+     5,
+     "GameBlasterMaster.SngArea8Final",
+     [
+      "castle",
+      "cheepCheep",
+      "coinHeaven",
+      "normal",
+      "pipeBonus",
+      "platform",
+      "underGround",
+      "water"
+     ]
+    ]
+   ],
+   "types": {
+    "boss": "GameBlasterMaster.SngBossEasy",
+    "castle": "GameBlasterMaster.SngArea4Frog",
+    "cheepCheep": "GameBlasterMaster.SngArea5Water",
+    "coinHeaven": "GameBlasterMaster.SngArea3Robots",
+    "die": null,
+    "finalBoss": "GameBlasterMaster.SngArea7",
+    "gameOver": "GameBlasterMaster.SngGameOver",
+    "hurry": "GameBlasterMaster.SngArea7",
+    "intro": "GameBlasterMaster.SngArea8Final",
+    "normal": "GameBlasterMaster.SngArea1Overworld",
+    "pipeBonus": "GameBlasterMaster.SngArea2UnderGround",
+    "platform": "GameBlasterMaster.SngArea3Robots",
+    "star": "GameBlasterMaster.SngBossHard",
+    "underGround": "GameBlasterMaster.SngArea2UnderGround",
+    "water": "GameBlasterMaster.SngArea5Water",
+    "win": "GameBlasterMaster.SngVictory",
+    "winCastle": "GameBlasterMaster.SngEnding"
+   }
+  },
+  "GameCastlevania": {
+   "hurry": {},
+   "themes": [],
+   "types": {
+    "boss": "GameCastlevania.SngBoss",
+    "castle": "GameCastlevania.SngDraculasQuarters",
+    "cheepCheep": "GameCastlevania.SngOutOfTime",
+    "coinHeaven": "GameCastlevania.SngArmory",
+    "die": "GameCastlevania.SngDie",
+    "finalBoss": "GameCastlevania.SngBossFinal",
+    "gameOver": "GameCastlevania.SngGameOver",
+    "hurry": "GameCastlevania.SngBossFinal",
+    "intro": "GameCastlevania.SngVampireKiller",
+    "normal": "GameCastlevania.SngVampireKiller",
+    "pipeBonus": "GameCastlevania.SngPrison",
+    "platform": "GameCastlevania.SngOutOfTime",
+    "star": "GameCastlevania.SngBoss",
+    "underGround": "GameCastlevania.SngPrison",
+    "water": "GameCastlevania.SngSwamp",
+    "win": "GameCastlevania.SngVictory",
+    "winCastle": "GameCastlevania.SngGameComplete"
+   }
+  },
+  "GameDemonReturns": {
+   "hurry": {},
+   "themes": [],
+   "types": {
+    "boss": "GameGimmick.SngAporia",
+    "castle": "GameGimmick.SngLionHeart",
+    "cheepCheep": "GameGimmick.SngSlowIllusion",
+    "coinHeaven": "GameGimmick.SngJustFriends",
+    "die": "GameGimmick.SngSfxDie",
+    "finalBoss": "GameGimmick.SngAporia",
+    "gameOver": "GameGimmick.SngInnocent",
+    "hurry": "GameGimmick.SngStrangeMemory",
+    "intro": "GameGimmick.SngNoLimits",
+    "normal": "GameGimmick.SngHappyBirthday",
+    "pipeBonus": "GameGimmick.SngGoodNightTake2",
+    "platform": "GameGimmick.SngLongTomorrow",
+    "star": "GameSuperMarioBros3.SngInvincible",
+    "underGround": "GameGimmick.SngParadigm",
+    "water": "GameGimmick.SngGoodWeather",
+    "win": "GameGimmick.SngCadburyNoIntro",
+    "winCastle": "GameGimmick.SngSiesta"
+   }
+  },
+  "GameSuperMarioBros": {
+   "hurry": {
+    "GameSuperMarioBros.SngCastle": "GameSuperMarioBros.SngCastleHurry",
+    "GameSuperMarioBros.SngInvincible": "GameSuperMarioBros.SngInvincibleHurry",
+    "GameSuperMarioBros.SngOverworld": "GameSuperMarioBros.SngOverworldHurry",
+    "GameSuperMarioBros.SngUnderGround": "GameSuperMarioBros.SngUnderGroundHurry",
+    "GameSuperMarioBros.SngWater": "GameSuperMarioBros.SngWaterHurry"
+   },
+   "themes": [],
+   "types": {
+    "boss": "GameSuperMarioBros.SngCastle",
+    "castle": "GameSuperMarioBros.SngCastle",
+    "cheepCheep": "GameSuperMarioBros.SngOverworld",
+    "coinHeaven": "GameSuperMarioBros.SngInvincible",
+    "die": "GameSuperMarioBros.SngDie",
+    "finalBoss": "GameSuperMarioBros.SngCastle",
+    "gameOver": "GameSuperMarioBros.SngGameOver",
+    "hurry": "GameSuperMarioBros.SngOverworldHurry",
+    "intro": "GameSuperMarioBros.SngTransition",
+    "normal": "GameSuperMarioBros.SngOverworld",
+    "pipeBonus": "GameSuperMarioBros.SngUnderGround",
+    "platform": "GameSuperMarioBros.SngOverworld",
+    "star": "GameSuperMarioBros.SngInvincible",
+    "underGround": "GameSuperMarioBros.SngUnderGround",
+    "water": "GameSuperMarioBros.SngWater",
+    "win": "GameSuperMarioBros.SngBeatLevel",
+    "winCastle": "GameSuperMarioBros.SngBeatWorld"
+   }
+  },
+  "GameSuperMarioBros2": {
+   "hurry": {},
+   "themes": [
+    [
+     1,
+     3,
+     "GameSuperMarioBros2.SngPotionLand",
+     [
+      "normal"
+     ]
+    ],
+    [
+     3,
+     2,
+     "GameSuperMarioBros2.SngPotionLand",
+     [
+      "castle"
+     ]
+    ],
+    [
+     5,
+     1,
+     "GameSuperMarioBros2.SngUnderGround",
+     [
+      "platform"
+     ]
+    ],
+    [
+     13,
+     2,
+     "GameSuperMarioBros2.SngUnderGround",
+     [
+      "water"
+     ]
+    ]
+   ],
+   "types": {
+    "boss": "GameSuperMarioBros2.SngBoss",
+    "castle": "GameSuperMarioBros2.SngUnderGround",
+    "cheepCheep": "GameSuperMarioBros2.SngOverworld",
+    "coinHeaven": "GameSuperMarioBros2.SngPotionLand",
+    "die": "GameSuperMarioBros2.SngBonusGameLose",
+    "finalBoss": "GameSuperMarioBros2.SngFightWart",
+    "gameOver": "GameSuperMarioBros2.SngGameOver",
+    "hurry": "GameSuperMarioBros2.SngBoss",
+    "intro": "GameSuperMarioBros2.SngPotionLand",
+    "normal": "GameSuperMarioBros2.SngOverworld",
+    "pipeBonus": "GameSuperMarioBros2.SngUnderGround",
+    "platform": "GameSuperMarioBros2.SngOverworld",
+    "star": "GameSuperMarioBros2.SngInvincible",
+    "underGround": "GameSuperMarioBros2.SngUnderGround",
+    "water": "GameSuperMarioBros2.SngPotionLand",
+    "win": "GameSuperMarioBros2.SngBonusGameWin",
+    "winCastle": "GameSuperMarioBros2.SngBeatWorld"
+   }
+  },
+  "GameSuperMarioBros2Snes": {
+   "hurry": {},
+   "themes": [
+    [
+     13,
+     2,
+     "GameSuperMarioBros2Snes.SngUnderworld",
+     [
+      "water"
+     ]
+    ]
+   ],
+   "types": {
+    "boss": "GameSuperMarioBros2Snes.SngBirdo",
+    "castle": "GameSuperMarioBros2Snes.SngUnderworld",
+    "cheepCheep": "GameSuperMarioBros2Snes.SngOverworld",
+    "coinHeaven": "GameSuperMarioBros2Snes.SngSubspace",
+    "die": "GameSuperMarioBros2Snes.SngPlayerDown",
+    "finalBoss": "GameSuperMarioBros2Snes.SngWart",
+    "gameOver": "GameSuperMarioBros2Snes.SngGameOver",
+    "hurry": "GameSuperMarioBros2Snes.SngBirdo",
+    "intro": "GameSuperMarioBros2Snes.SngBonusGame",
+    "normal": "GameSuperMarioBros2Snes.SngOverworld",
+    "pipeBonus": "GameSuperMarioBros2Snes.SngUnderworld",
+    "platform": "GameSuperMarioBros2Snes.SngOverworld",
+    "star": "GameSuperMarioBrosSnes.SngInvincible",
+    "underGround": "GameSuperMarioBros2Snes.SngUnderworld",
+    "water": "GameSuperMarioBros2Snes.SngSubspace",
+    "win": "GameSuperMarioBros2Snes.SngVictory",
+    "winCastle": "GameSuperMarioBros2Snes.SngWorldClear"
+   }
+  },
+  "GameSuperMarioBros3": {
+   "hurry": {
+    "GameSuperMarioBros3.SngAirship": "GameSuperMarioBros3.SngAirshipHurry",
+    "GameSuperMarioBros3.SngAthletic": "GameSuperMarioBros3.SngAthleticHurry",
+    "GameSuperMarioBros3.SngBossFight": "GameSuperMarioBros3.SngBossHurry",
+    "GameSuperMarioBros3.SngBowserBattle": "GameSuperMarioBros3.SngBowserBattleHurry",
+    "GameSuperMarioBros3.SngCastle": "GameSuperMarioBros3.SngCastleHurry",
+    "GameSuperMarioBros3.SngHammerBros": "GameSuperMarioBros3.SngHammerBrosHurry",
+    "GameSuperMarioBros3.SngInvincible": "GameSuperMarioBros3.SngInvincibleHurry",
+    "GameSuperMarioBros3.SngOverWorld": "GameSuperMarioBros3.SngOverWorldHurry",
+    "GameSuperMarioBros3.SngSwimming": "GameSuperMarioBros3.SngSwimmingHurry",
+    "GameSuperMarioBros3.SngUnderground": "GameSuperMarioBros3.SngUnderGroundHurry"
+   },
+   "themes": [
+    [
+     9,
+     1,
+     "GameSuperMarioBros3.SngAirship",
+     [
+      "normal"
+     ]
+    ],
+    [
+     1,
+     2,
+     "GameSuperMarioBros3.SngUnderground",
+     [
+      "normal",
+      "platform"
+     ]
+    ],
+    [
+     6,
+     1,
+     "GameSuperMarioBros3.SngUnderground",
+     [
+      "normal"
+     ]
+    ],
+    [
+     10,
+     2,
+     "GameSuperMarioBros3.SngUnderground",
+     [
+      "normal"
+     ]
+    ],
+    [
+     11,
+     2,
+     "GameSuperMarioBros3.SngCastle",
+     [
+      "water"
+     ]
+    ]
+   ],
+   "types": {
+    "boss": "GameSuperMarioBros3.SngBossFight",
+    "castle": "GameSuperMarioBros3.SngCastle",
+    "cheepCheep": "GameSuperMarioBros3.SngAthletic",
+    "coinHeaven": "GameSuperMarioBros3.SngUpAbove",
+    "die": "GameSuperMarioBros3.SngDie",
+    "finalBoss": "GameSuperMarioBros3.SngBowserBattle",
+    "gameOver": "GameSuperMarioBros3.SngGameOver",
+    "hurry": "GameSuperMarioBros3.SngAthleticHurry",
+    "intro": "GameSuperMarioBros3.SngChestGame",
+    "normal": "GameSuperMarioBros3.SngOverWorld",
+    "pipeBonus": "GameSuperMarioBros3.SngUnderground",
+    "platform": "GameSuperMarioBros3.SngAthletic",
+    "star": "GameSuperMarioBros3.SngInvincible",
+    "underGround": "GameSuperMarioBros3.SngUnderground",
+    "water": "GameSuperMarioBros3.SngSwimming",
+    "win": "GameSuperMarioBros3.SngBeatLevel",
+    "winCastle": "GameSuperMarioBros3.SngBeatAirship"
+   }
+  },
+  "GameSuperMarioBros3Snes": {
+   "hurry": {
+    "GameSuperMarioBros3Snes.SngAirship": "GameSuperMarioBros3Snes.SngAirshipFast",
+    "GameSuperMarioBros3Snes.SngAthletic": "GameSuperMarioBros3Snes.SngAthleticFast",
+    "GameSuperMarioBros3Snes.SngBoss": "GameSuperMarioBros3Snes.SngBossFast",
+    "GameSuperMarioBros3Snes.SngFortress": "GameSuperMarioBros3Snes.SngFortressFast",
+    "GameSuperMarioBros3Snes.SngInTheClouds": "GameSuperMarioBros3Snes.SngInTheCloudsFast",
+    "GameSuperMarioBros3Snes.SngInvincible": "GameSuperMarioBros3Snes.SngInvincibleFast",
+    "GameSuperMarioBros3Snes.SngOverworld": "GameSuperMarioBros3Snes.SngOverworldFast",
+    "GameSuperMarioBros3Snes.SngSwimming": "GameSuperMarioBros3Snes.SngSwimmingFast",
+    "GameSuperMarioBros3Snes.SngTheEvilKingBowser": "GameSuperMarioBros3Snes.SngTheEvilKingBowserFast",
+    "GameSuperMarioBros3Snes.SngUnderworld": "GameSuperMarioBros3Snes.SngUnderworldFast"
+   },
+   "themes": [
+    [
+     9,
+     1,
+     "GameSuperMarioBros3Snes.SngAirship",
+     [
+      "normal"
+     ]
+    ],
+    [
+     9,
+     2,
+     "GameSuperMarioBros3Snes.SngAirship",
+     [
+      "normal"
+     ]
+    ],
+    [
+     6,
+     1,
+     "GameSuperMarioBros3Snes.SngUnderworld",
+     [
+      "normal",
+      "platform"
+     ]
+    ],
+    [
+     1,
+     2,
+     "GameSuperMarioBros3Snes.SngUnderworld",
+     [
+      "normal",
+      "intro"
+     ]
+    ],
+    [
+     1,
+     3,
+     "GameSuperMarioBros3Snes.SngUnderworld",
+     [
+      "coinHeaven"
+     ]
+    ],
+    [
+     10,
+     2,
+     "GameSuperMarioBros3Snes.SngUnderworld",
+     [
+      "normal",
+      "platform"
+     ]
+    ],
+    [
+     11,
+     2,
+     "GameSuperMarioBros3Snes.SngFortress",
+     [
+      "water"
+     ]
+    ]
+   ],
+   "types": {
+    "boss": "GameSuperMarioBros3Snes.SngBoss",
+    "castle": "GameSuperMarioBros3Snes.SngFortress",
+    "cheepCheep": "GameSuperMarioBros3Snes.SngAthletic",
+    "coinHeaven": "GameSuperMarioBros3Snes.SngInTheClouds",
+    "die": "GameSuperMarioBros3Snes.SngPlayerDown",
+    "finalBoss": "GameSuperMarioBros3Snes.SngTheEvilKingBowser",
+    "gameOver": "GameSuperMarioBros3Snes.SngGameOver",
+    "hurry": "GameSuperMarioBros3Snes.SngOverworldFast",
+    "intro": "GameSuperMarioBros3Snes.SngBonusGame",
+    "normal": "GameSuperMarioBros3Snes.SngOverworld",
+    "pipeBonus": "GameSuperMarioBros3Snes.SngUnderworld",
+    "platform": "GameSuperMarioBros3Snes.SngAthletic",
+    "star": "GameSuperMarioBros3Snes.SngInvincible",
+    "underGround": "GameSuperMarioBros3Snes.SngUnderworld",
+    "water": "GameSuperMarioBros3Snes.SngSwimming",
+    "win": "GameSuperMarioBros3Snes.SngCourseClear",
+    "winCastle": "GameSuperMarioBros3Snes.SngWorldClear"
+   }
+  },
+  "GameSuperMarioBrosAtari": {
+   "hurry": {},
+   "themes": [
+    [
+     5,
+     2,
+     "GameSuperMarioBrosAtari.SngDrMarioSlow",
+     [
+      "water"
+     ]
+    ]
+   ],
+   "types": {
+    "boss": "GameSuperMarioBrosAtari.SngDrMarioMain",
+    "castle": "GameSuperMarioBrosAtari.SngDrMarioSlow",
+    "cheepCheep": "GameSuperMarioBrosAtari.SngOverworld",
+    "coinHeaven": "GameSuperMarioBrosAtari.SngDrMarioMain",
+    "die": "GameSuperMarioBrosAtari.SngMarioBrosJingle",
+    "finalBoss": "GameSuperMarioBrosAtari.SngDrMarioMain",
+    "gameOver": "GameSuperMarioBrosAtari.SngMarioBrosGameOver",
+    "hurry": "GameSuperMarioBrosAtari.SngDrMarioSlow",
+    "intro": "GameSuperMarioBrosAtari.SngMarioBrosIntro",
+    "normal": "GameSuperMarioBrosAtari.SngOverworld",
+    "pipeBonus": "GameSuperMarioBrosAtari.SngDrMarioUnderground",
+    "platform": "GameSuperMarioBrosAtari.SngOverworld",
+    "star": "GameSuperMarioBrosAtari.SngDrMarioMain",
+    "underGround": "GameSuperMarioBrosAtari.SngDrMarioUnderground",
+    "water": "GameSuperMarioBrosAtari.SngDrMarioHappy",
+    "win": "GameSuperMarioBrosAtari.SngMarioBrosWin",
+    "winCastle": "GameSuperMarioBrosAtari.SngMarioBrosGameOver"
+   }
+  },
+  "GameSuperMarioBrosSnes": {
+   "hurry": {
+    "GameSuperMarioBrosSnes.SngBonus": "GameSuperMarioBrosSnes.SngBonusFast",
+    "GameSuperMarioBrosSnes.SngCastle": "GameSuperMarioBrosSnes.SngCastleFast",
+    "GameSuperMarioBrosSnes.SngInvincible": "GameSuperMarioBrosSnes.SngInvincibleFast",
+    "GameSuperMarioBrosSnes.SngKingBowser": "GameSuperMarioBrosSnes.SngKingBowserFast",
+    "GameSuperMarioBrosSnes.SngLastBattle": "GameSuperMarioBrosSnes.SngLastBattleFast",
+    "GameSuperMarioBrosSnes.SngOverworld": "GameSuperMarioBrosSnes.SngOverworldFast",
+    "GameSuperMarioBrosSnes.SngUnderGround": "GameSuperMarioBrosSnes.SngUndergroundFast",
+    "GameSuperMarioBrosSnes.SngWater": "GameSuperMarioBrosSnes.SngWaterFast"
+   },
+   "themes": [
+    [
+     5,
+     2,
+     "GameSuperMarioBrosSnes.SngCastle",
+     [
+      "water"
+     ]
+    ]
+   ],
+   "types": {
+    "boss": "GameSuperMarioBrosSnes.SngKingBowser",
+    "castle": "GameSuperMarioBrosSnes.SngCastle",
+    "cheepCheep": "GameSuperMarioBrosSnes.SngOverworld",
+    "coinHeaven": "GameSuperMarioBrosSnes.SngBonus",
+    "die": "GameSuperMarioBrosSnes.SngDie",
+    "finalBoss": "GameSuperMarioBrosSnes.SngLastBattle",
+    "gameOver": "GameSuperMarioBrosSnes.SngGameOver",
+    "hurry": "GameSuperMarioBrosSnes.SngOverworldFast",
+    "intro": "GameSuperMarioBrosSnes.SngIntroLevel",
+    "normal": "GameSuperMarioBrosSnes.SngOverworld",
+    "pipeBonus": "GameSuperMarioBrosSnes.SngBonus",
+    "platform": "GameSuperMarioBrosSnes.SngOverworld",
+    "star": "GameSuperMarioBrosSnes.SngInvincible",
+    "underGround": "GameSuperMarioBrosSnes.SngUnderGround",
+    "water": "GameSuperMarioBrosSnes.SngWater",
+    "win": "GameSuperMarioBrosSnes.SngCourseClear",
+    "winCastle": "GameSuperMarioBrosSnes.SngWinCastle"
+   }
+  },
+  "GameSuperMarioBrosSpecial": {
+   "hurry": {
+    "GameSuperMarioBrosDeluxe.SngCastle": "GameSuperMarioBros.SngCastleHurry",
+    "GameSuperMarioBrosDeluxe.SngInvincible": "GameSuperMarioBros.SngInvincibleHurry",
+    "GameSuperMarioBrosDeluxe.SngOverworld": "GameSuperMarioBros.SngOverworldHurry",
+    "GameSuperMarioBrosDeluxe.SngUnderground": "GameSuperMarioBros.SngUnderGroundHurry",
+    "GameSuperMarioBrosDeluxe.SngWater": "GameSuperMarioBros.SngWaterHurry"
+   },
+   "themes": [],
+   "types": {
+    "boss": "GameSuperMarioBrosDeluxe.SngCastle",
+    "castle": "GameSuperMarioBrosDeluxe.SngCastle",
+    "cheepCheep": "GameSuperMarioBrosDeluxe.SngOverworld",
+    "coinHeaven": "GameSuperMarioBrosDeluxe.SngCoinHeaven",
+    "die": "GameSuperMarioBrosDeluxe.SngDie",
+    "finalBoss": "GameSuperMarioBrosDeluxe.SngCastle",
+    "gameOver": "GameSuperMarioBrosDeluxe.SngGameOver",
+    "hurry": "GameSuperMarioBros.SngOverworldHurry",
+    "intro": "GameSuperMarioBrosDeluxe.SngPipeIntro",
+    "normal": "GameSuperMarioBrosDeluxe.SngOverworld",
+    "pipeBonus": "GameSuperMarioBrosDeluxe.SngUnderground",
+    "platform": "GameSuperMarioBrosDeluxe.SngOverworld",
+    "star": "GameSuperMarioBrosDeluxe.SngInvincible",
+    "underGround": "GameSuperMarioBrosDeluxe.SngUnderground",
+    "water": "GameSuperMarioBrosDeluxe.SngWater",
+    "win": "GameSuperMarioBrosDeluxe.SngLevelClear",
+    "winCastle": "GameSuperMarioBrosDeluxe.SngCastleClear"
+   }
+  },
+  "GameSuperMarioLand2": {
+   "hurry": {},
+   "themes": [
+    [
+     7,
+     1,
+     "GameSuperMarioLand2.SngGraveyard",
+     [
+      "normal",
+      "platform"
+     ]
+    ],
+    [
+     1,
+     3,
+     "GameSuperMarioLand2.SngStarMaze",
+     [
+      "normal",
+      "platform"
+     ]
+    ],
+    [
+     1,
+     4,
+     "GameSuperMarioLand2.SngStarMaze",
+     [
+      "normal",
+      "platform"
+     ]
+    ],
+    [
+     6,
+     1,
+     "GameSuperMarioLand2.SngStarMaze",
+     [
+      "normal",
+      "platform"
+     ]
+    ],
+    [
+     9,
+     1,
+     "GameSuperMarioLand2.SngSeaShore",
+     [
+      "normal"
+     ]
+    ],
+    [
+     11,
+     1,
+     "GameSuperMarioLand2.SngSeaShore",
+     [
+      "normal"
+     ]
+    ],
+    [
+     3,
+     2,
+     "GameSuperMarioLand2.SngWarioCastle",
+     [
+      "water"
+     ]
+    ]
+   ],
+   "types": {
+    "boss": "GameSuperMarioLand2.SngBossBattle",
+    "castle": "GameSuperMarioLand2.SngWarioCastle",
+    "cheepCheep": "GameSuperMarioLand2.SngTreeTop",
+    "coinHeaven": "GameSuperMarioLand2.SngMoon",
+    "die": "GameSuperMarioLand2.SngDie",
+    "finalBoss": "GameSuperMarioLand2.SngWarioBattle",
+    "gameOver": "GameSuperMarioLand2.SngGameOver",
+    "hurry": "GameSuperMarioLand2.SngWarioBattle2NoIntro",
+    "intro": "GameSuperMarioLand2.SngOverworldMap",
+    "normal": "GameSuperMarioLand2.SngAthletic",
+    "pipeBonus": "GameSuperMarioLand2.SngMachine",
+    "platform": "GameSuperMarioLand2.SngTreeTop",
+    "star": "GameSuperMarioLand2.SngInvincible",
+    "underGround": "GameSuperMarioLand2.SngHauntedHouse",
+    "water": "GameSuperMarioLand2.SngSeaShore",
+    "win": "GameSuperMarioLand2.SngLevelClear",
+    "winCastle": "GameSuperMarioLand2.SngBossDefeated"
+   }
+  },
+  "GameSuperMarioWorld": {
+   "hurry": {
+    "GameSuperMarioWorld.SngAthletic": "GameSuperMarioWorld.SngAthleticFast",
+    "GameSuperMarioWorld.SngBonus": "GameSuperMarioWorld.SngBonusFast",
+    "GameSuperMarioWorld.SngBoss": "GameSuperMarioWorld.SngBossFast",
+    "GameSuperMarioWorld.SngCastle": "GameSuperMarioWorld.SngCastleFast",
+    "GameSuperMarioWorld.SngGhostHouse": "GameSuperMarioWorld.SngGhostHouseFast",
+    "GameSuperMarioWorld.SngInvincible": "GameSuperMarioWorld.SngInvincibleFast",
+    "GameSuperMarioWorld.SngKingBowser": "GameSuperMarioWorld.SngKingBowserFast",
+    "GameSuperMarioWorld.SngOverworld": "GameSuperMarioWorld.SngOverworldFast",
+    "GameSuperMarioWorld.SngOverworldYoshi": "GameSuperMarioWorld.SngOverworldYoshiFast",
+    "GameSuperMarioWorld.SngUnderground": "GameSuperMarioWorld.SngUnderGroundFast",
+    "GameSuperMarioWorld.SngWater": "GameSuperMarioWorld.SngWaterFast"
+   },
+   "themes": [
+    [
+     2,
+     5,
+     "GameSuperMarioWorld.SngUnderground",
+     [
+      "normal"
+     ]
+    ],
+    [
+     2,
+     2,
+     "GameSuperMarioWorld.SngUnderground",
+     [
+      "normal"
+     ]
+    ],
+    [
+     4,
+     1,
+     "GameSuperMarioWorld.SngGhostHouse",
+     [
+      "normal",
+      "intro",
+      "pipeBonus",
+      "coinHeaven"
+     ]
+    ],
+    [
+     4,
+     4,
+     "GameSuperMarioWorld.SngGhostHouse",
+     [
+      "water"
+     ]
+    ],
+    [
+     4,
+     2,
+     "GameSuperMarioWorld.SngGhostHouse",
+     [
+      "cheepCheep"
+     ]
+    ],
+    [
+     4,
+     3,
+     "GameSuperMarioWorld.SngGhostHouse",
+     [
+      "castle",
+      "normal"
+     ]
+    ],
+    [
+     5,
+     8,
+     "GameSuperMarioWorld.SngCastle",
+     [
+      "water"
+     ]
+    ]
+   ],
+   "types": {
+    "boss": "GameSuperMarioWorld.SngBoss",
+    "castle": "GameSuperMarioWorld.SngCastle",
+    "cheepCheep": "GameSuperMarioWorld.SngAthletic",
+    "coinHeaven": "GameSuperMarioWorld.SngBonus",
+    "die": "GameSuperMarioWorld.SngDie",
+    "finalBoss": "GameSuperMarioWorld.SngKingBowser",
+    "gameOver": "GameSuperMarioWorld.SngGameOver",
+    "hurry": "GameSuperMarioWorld.SngAthleticFast",
+    "intro": "GameSuperMarioWorld.SngIntroLevel",
+    "normal": "GameSuperMarioWorld.SngOverworld",
+    "pipeBonus": "GameSuperMarioWorld.SngBonus",
+    "platform": "GameSuperMarioWorld.SngAthletic",
+    "star": "GameSuperMarioWorld.SngInvincible",
+    "underGround": "GameSuperMarioWorld.SngUnderground",
+    "water": "GameSuperMarioWorld.SngWater",
+    "win": "GameSuperMarioWorld.SngCourseClear",
+    "winCastle": "GameSuperMarioWorld.SngWinCastle"
+   }
+  },
+  "GameZeldaAdventureOfLink": {
+   "hurry": {},
+   "themes": [
+    [
+     1,
+     2,
+     "GameZeldaAdventureOfLink.SngAction2",
+     [
+      "normal"
+     ]
+    ],
+    [
+     4,
+     1,
+     "GameZeldaAdventureOfLink.SngAction1",
+     [
+      "normal",
+      "platform"
+     ]
+    ],
+    [
+     5,
+     1,
+     "GameZeldaAdventureOfLink.SngAction2",
+     [
+      "normal",
+      "platform"
+     ]
+    ],
+    [
+     6,
+     1,
+     "GameZeldaAdventureOfLink.SngAction1",
+     [
+      "normal"
+     ]
+    ],
+    [
+     6,
+     2,
+     "GameZeldaAdventureOfLink.SngAction2",
+     [
+      "normal"
+     ]
+    ],
+    [
+     2,
+     3,
+     "GameZeldaAdventureOfLink.SngAction2",
+     [
+      "normal"
+     ]
+    ],
+    [
+     14,
+     1,
+     "GameZeldaAdventureOfLink.SngPalace8",
+     [
+      "castle"
+     ]
+    ],
+    [
+     15,
+     1,
+     "GameZeldaAdventureOfLink.SngPalace8c",
+     [
+      "water"
+     ]
+    ]
+   ],
+   "types": {
+    "boss": "GameZeldaAdventureOfLink.SngBoss",
+    "castle": "GameZeldaAdventureOfLink.SngPalace",
+    "cheepCheep": "GameZeldaAdventureOfLink.SngAction2",
+    "coinHeaven": "GameZeldaAdventureOfLink.SngWater",
+    "die": null,
+    "finalBoss": "GameZeldaAdventureOfLink.SngBowser",
+    "gameOver": "GameZeldaAdventureOfLink.SngCharacterSelect",
+    "hurry": null,
+    "intro": "GameZeldaAdventureOfLink.SngEnterPipe",
+    "normal": "GameZeldaAdventureOfLink.SngGrass",
+    "pipeBonus": "GameZeldaAdventureOfLink.SngWater",
+    "platform": "GameZeldaAdventureOfLink.SngAction2",
+    "star": "GameZeldaAdventureOfLink.SngBowser",
+    "underGround": "GameZeldaAdventureOfLink.SngAction1",
+    "water": "GameZeldaAdventureOfLink.SngWater",
+    "win": "GameZeldaAdventureOfLink.SngLevelWin",
+    "winCastle": "GameZeldaAdventureOfLink.SngPalaceWin"
+   }
+  }
+ },
+ "skins": {
+  "0": "GameSuperMarioBros",
+  "1": "GameSuperMarioBrosSnes",
+  "10": "GameSuperMarioWorld",
+  "11": "GameSuperMarioBros",
+  "12": "GameSuperMarioBros2",
+  "13": "GameSuperMarioBros2Snes",
+  "14": "GameSuperMarioBrosSpecial",
+  "15": "GameCastlevania",
+  "16": "GameSuperMarioBros",
+  "2": "GameSuperMarioLand2",
+  "3": "GameSuperMarioBros3",
+  "4": "GameSuperMarioBros3Snes",
+  "5": "GameDemonReturns",
+  "6": "GameBlasterMaster",
+  "7": "GameSuperMarioBros",
+  "8": "GameSuperMarioBrosAtari",
+  "9": "GameZeldaAdventureOfLink"
+ },
+ "songs": {
+  "GameBlasterMaster.SngArea1Overworld": [
+   "GameBlasterMaster_Nsf.bin",
+   2,
+   70
+  ],
+  "GameBlasterMaster.SngArea1OverworldNoIntro": [
+   "GameBlasterMaster_Nsf.bin",
+   0,
+   70
+  ],
+  "GameBlasterMaster.SngArea2UnderGround": [
+   "GameBlasterMaster_Nsf.bin",
+   3,
+   70
+  ],
+  "GameBlasterMaster.SngArea3Robots": [
+   "GameBlasterMaster_Nsf.bin",
+   4,
+   70
+  ],
+  "GameBlasterMaster.SngArea4Frog": [
+   "GameBlasterMaster_Nsf.bin",
+   5,
+   70
+  ],
+  "GameBlasterMaster.SngArea5Water": [
+   "GameBlasterMaster_Nsf.bin",
+   6,
+   70
+  ],
+  "GameBlasterMaster.SngArea6": [
+   "GameBlasterMaster_Nsf.bin",
+   7,
+   70
+  ],
+  "GameBlasterMaster.SngArea7": [
+   "GameBlasterMaster_Nsf.bin",
+   13,
+   70
+  ],
+  "GameBlasterMaster.SngArea8Final": [
+   "GameBlasterMaster_Nsf.bin",
+   8,
+   70
+  ],
+  "GameBlasterMaster.SngBossEasy": [
+   "GameBlasterMaster_Nsf.bin",
+   11,
+   70
+  ],
+  "GameBlasterMaster.SngBossHard": [
+   "GameBlasterMaster_Nsf.bin",
+   12,
+   70
+  ],
+  "GameBlasterMaster.SngEnding": [
+   "GameBlasterMaster_Nsf.bin",
+   15,
+   70
+  ],
+  "GameBlasterMaster.SngGameOver": [
+   "GameBlasterMaster_Nsf.bin",
+   16,
+   70
+  ],
+  "GameBlasterMaster.SngVictory": [
+   "GameBlasterMaster_Nsf.bin",
+   14,
+   70
+  ],
+  "GameCastlevania.SngArmory": [
+   "GameCastlevania_Nsf.bin",
+   2,
+   80
+  ],
+  "GameCastlevania.SngBoss": [
+   "GameCastlevania_Nsf.bin",
+   8,
+   80
+  ],
+  "GameCastlevania.SngBossFinal": [
+   "GameCastlevania_Nsf.bin",
+   9,
+   80
+  ],
+  "GameCastlevania.SngDie": [
+   "GameCastlevania_Nsf.bin",
+   13,
+   80
+  ],
+  "GameCastlevania.SngDraculasQuarters": [
+   "GameCastlevania_Nsf.bin",
+   7,
+   80
+  ],
+  "GameCastlevania.SngGameComplete": [
+   "GameCastlevania_Nsf.bin",
+   12,
+   80
+  ],
+  "GameCastlevania.SngGameOver": [
+   "GameCastlevania_Nsf.bin",
+   14,
+   80
+  ],
+  "GameCastlevania.SngOutOfTime": [
+   "GameCastlevania_Nsf.bin",
+   4,
+   80
+  ],
+  "GameCastlevania.SngPrison": [
+   "GameCastlevania_Nsf.bin",
+   5,
+   80
+  ],
+  "GameCastlevania.SngSwamp": [
+   "GameCastlevania_Nsf.bin",
+   6,
+   80
+  ],
+  "GameCastlevania.SngVampireKiller": [
+   "GameCastlevania_Nsf.bin",
+   1,
+   80
+  ],
+  "GameCastlevania.SngVictory": [
+   "GameCastlevania_Nsf.bin",
+   11,
+   80
+  ],
+  "GameGimmick.SngAporia": [
+   "GameGimmick_Nsfe.bin",
+   8,
+   65
+  ],
+  "GameGimmick.SngCadburyNoIntro": [
+   "GameGimmick_Nsfe.bin",
+   18,
+   65
+  ],
+  "GameGimmick.SngGoodNightTake2": [
+   "GameGimmick_Nsfe.bin",
+   17,
+   65
+  ],
+  "GameGimmick.SngGoodWeather": [
+   "GameGimmick_Nsfe.bin",
+   2,
+   65
+  ],
+  "GameGimmick.SngHappyBirthday": [
+   "GameGimmick_Nsfe.bin",
+   1,
+   65
+  ],
+  "GameGimmick.SngInnocent": [
+   "GameGimmick_Nsfe.bin",
+   14,
+   65
+  ],
+  "GameGimmick.SngJustFriends": [
+   "GameGimmick_Nsfe.bin",
+   11,
+   65
+  ],
+  "GameGimmick.SngLionHeart": [
+   "GameGimmick_Nsfe.bin",
+   5,
+   65
+  ],
+  "GameGimmick.SngLongTomorrow": [
+   "GameGimmick_Nsfe.bin",
+   10,
+   65
+  ],
+  "GameGimmick.SngNoLimits": [
+   "GameGimmick_Nsfe.bin",
+   15,
+   65
+  ],
+  "GameGimmick.SngParadigm": [
+   "GameGimmick_Nsfe.bin",
+   4,
+   65
+  ],
+  "GameGimmick.SngSfxDie": [
+   "GameGimmick_Nsfe.bin",
+   28,
+   65
+  ],
+  "GameGimmick.SngSiesta": [
+   "GameGimmick_Nsfe.bin",
+   16,
+   65
+  ],
+  "GameGimmick.SngSlowIllusion": [
+   "GameGimmick_Nsfe.bin",
+   3,
+   65
+  ],
+  "GameGimmick.SngStrangeMemory": [
+   "GameGimmick_Nsfe.bin",
+   7,
+   65
+  ],
+  "GameSuperMarioBros.SngBeatLevel": [
+   "GameSuperMarioBros_NSF.bin",
+   3,
+   60
+  ],
+  "GameSuperMarioBros.SngBeatWorld": [
+   "GameSuperMarioBros_NSF.bin",
+   5,
+   60
+  ],
+  "GameSuperMarioBros.SngCastle": [
+   "GameSuperMarioBros_NSF.bin",
+   4,
+   60
+  ],
+  "GameSuperMarioBros.SngCastleHurry": [
+   "GameSuperMarioBros_NSF.bin",
+   12,
+   60
+  ],
+  "GameSuperMarioBros.SngDie": [
+   "GameSuperMarioBros_NSF.bin",
+   14,
+   60
+  ],
+  "GameSuperMarioBros.SngGameOver": [
+   "GameSuperMarioBros_NSF.bin",
+   15,
+   60
+  ],
+  "GameSuperMarioBros.SngInvincible": [
+   "GameSuperMarioBros_NSF.bin",
+   6,
+   60
+  ],
+  "GameSuperMarioBros.SngInvincibleHurry": [
+   "GameSuperMarioBros_NSF.bin",
+   13,
+   60
+  ],
+  "GameSuperMarioBros.SngOverworld": [
+   "GameSuperMarioBros_NSF.bin",
+   0,
+   60
+  ],
+  "GameSuperMarioBros.SngOverworldHurry": [
+   "GameSuperMarioBros_NSF.bin",
+   9,
+   60
+  ],
+  "GameSuperMarioBros.SngSecondsLeft": [
+   "GameSuperMarioBros_NSF.bin",
+   8,
+   60
+  ],
+  "GameSuperMarioBros.SngTransition": [
+   "GameSuperMarioBros_NSF.bin",
+   7,
+   60
+  ],
+  "GameSuperMarioBros.SngUnderGround": [
+   "GameSuperMarioBros_NSF.bin",
+   2,
+   60
+  ],
+  "GameSuperMarioBros.SngUnderGroundHurry": [
+   "GameSuperMarioBros_NSF.bin",
+   11,
+   60
+  ],
+  "GameSuperMarioBros.SngWater": [
+   "GameSuperMarioBros_NSF.bin",
+   1,
+   60
+  ],
+  "GameSuperMarioBros.SngWaterHurry": [
+   "GameSuperMarioBros_NSF.bin",
+   10,
+   60
+  ],
+  "GameSuperMarioBros2.SngBeatWorld": [
+   "GameSuperMarioBros2_Nsfe.bin",
+   11,
+   50
+  ],
+  "GameSuperMarioBros2.SngBonusGameLose": [
+   "GameSuperMarioBros2_Nsfe.bin",
+   9,
+   50
+  ],
+  "GameSuperMarioBros2.SngBonusGameWin": [
+   "GameSuperMarioBros2_Nsfe.bin",
+   8,
+   50
+  ],
+  "GameSuperMarioBros2.SngBoss": [
+   "GameSuperMarioBros2_Nsfe.bin",
+   6,
+   50
+  ],
+  "GameSuperMarioBros2.SngFightWart": [
+   "GameSuperMarioBros2_Nsfe.bin",
+   10,
+   50
+  ],
+  "GameSuperMarioBros2.SngGameOver": [
+   "GameSuperMarioBros2_Nsfe.bin",
+   12,
+   50
+  ],
+  "GameSuperMarioBros2.SngInvincible": [
+   "GameSuperMarioBros2_Nsfe.bin",
+   4,
+   50
+  ],
+  "GameSuperMarioBros2.SngOverworld": [
+   "GameSuperMarioBros2_Nsfe.bin",
+   2,
+   50
+  ],
+  "GameSuperMarioBros2.SngPotionLand": [
+   "GameSuperMarioBros2_Nsfe.bin",
+   5,
+   50
+  ],
+  "GameSuperMarioBros2.SngUnderGround": [
+   "GameSuperMarioBros2_Nsfe.bin",
+   3,
+   50
+  ],
+  "GameSuperMarioBros2Snes.SngBirdo": [
+   "GameSuperMarioBros2Snes_BirdoData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros2Snes.SngBonusGame": [
+   "GameSuperMarioBros2Snes_BonusGameData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros2Snes.SngGameOver": [
+   "GameSuperMarioBros2Snes_GameOverData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros2Snes.SngOverworld": [
+   "GameSuperMarioBros2Snes_OverworldData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros2Snes.SngPlayerDown": [
+   "GameSuperMarioBros2Snes_PlayerDownData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros2Snes.SngSubspace": [
+   "GameSuperMarioBros2Snes_SubspaceData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros2Snes.SngUnderworld": [
+   "GameSuperMarioBros2Snes_UnderworldData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros2Snes.SngVictory": [
+   "GameSuperMarioBros2Snes_VictoryData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros2Snes.SngWart": [
+   "GameSuperMarioBros2Snes_WartData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros2Snes.SngWorldClear": [
+   "GameSuperMarioBros2Snes_WorldClearData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros3.SngAirship": [
+   "GameSuperMarioBros3_Nsfe.bin",
+   20,
+   55
+  ],
+  "GameSuperMarioBros3.SngAirshipHurry": [
+   "GameSuperMarioBros3_Nsfe.bin",
+   33,
+   55
+  ],
+  "GameSuperMarioBros3.SngAthletic": [
+   "GameSuperMarioBros3_Nsfe.bin",
+   9,
+   55
+  ],
+  "GameSuperMarioBros3.SngAthleticHurry": [
+   "GameSuperMarioBros3_Nsfe.bin",
+   27,
+   55
+  ],
+  "GameSuperMarioBros3.SngBeatAirship": [
+   "GameSuperMarioBros3_Nsfe.bin",
+   39,
+   55
+  ],
+  "GameSuperMarioBros3.SngBeatLevel": [
+   "GameSuperMarioBros3_Nsfe.bin",
+   37,
+   55
+  ],
+  "GameSuperMarioBros3.SngBossFight": [
+   "GameSuperMarioBros3_Nsfe.bin",
+   21,
+   55
+  ],
+  "GameSuperMarioBros3.SngBossHurry": [
+   "GameSuperMarioBros3_Nsfe.bin",
+   34,
+   55
+  ],
+  "GameSuperMarioBros3.SngBowserBattle": [
+   "GameSuperMarioBros3_Nsfe.bin",
+   23,
+   55
+  ],
+  "GameSuperMarioBros3.SngBowserBattleHurry": [
+   "GameSuperMarioBros3_Nsfe.bin",
+   36,
+   55
+  ],
+  "GameSuperMarioBros3.SngCastle": [
+   "GameSuperMarioBros3_Nsfe.bin",
+   22,
+   55
+  ],
+  "GameSuperMarioBros3.SngCastleHurry": [
+   "GameSuperMarioBros3_Nsfe.bin",
+   35,
+   55
+  ],
+  "GameSuperMarioBros3.SngChestGame": [
+   "GameSuperMarioBros3_Nsfe.bin",
+   17,
+   55
+  ],
+  "GameSuperMarioBros3.SngDie": [
+   "GameSuperMarioBros3_Nsfe.bin",
+   42,
+   55
+  ],
+  "GameSuperMarioBros3.SngGameOver": [
+   "GameSuperMarioBros3_Nsfe.bin",
+   41,
+   55
+  ],
+  "GameSuperMarioBros3.SngHammerBrosHurry": [
+   "GameSuperMarioBros3_Nsfe.bin",
+   32,
+   55
+  ],
+  "GameSuperMarioBros3.SngInvincible": [
+   "GameSuperMarioBros3_Nsfe.bin",
+   13,
+   55
+  ],
+  "GameSuperMarioBros3.SngInvincibleHurry": [
+   "GameSuperMarioBros3_Nsfe.bin",
+   30,
+   55
+  ],
+  "GameSuperMarioBros3.SngOverWorld": [
+   "GameSuperMarioBros3_Nsfe.bin",
+   8,
+   55
+  ],
+  "GameSuperMarioBros3.SngOverWorldHurry": [
+   "GameSuperMarioBros3_Nsfe.bin",
+   26,
+   55
+  ],
+  "GameSuperMarioBros3.SngSwimming": [
+   "GameSuperMarioBros3_Nsfe.bin",
+   10,
+   55
+  ],
+  "GameSuperMarioBros3.SngSwimmingHurry": [
+   "GameSuperMarioBros3_Nsfe.bin",
+   28,
+   55
+  ],
+  "GameSuperMarioBros3.SngUnderGroundHurry": [
+   "GameSuperMarioBros3_Nsfe.bin",
+   29,
+   55
+  ],
+  "GameSuperMarioBros3.SngUnderground": [
+   "GameSuperMarioBros3_Nsfe.bin",
+   11,
+   55
+  ],
+  "GameSuperMarioBros3.SngUpAbove": [
+   "GameSuperMarioBros3_Nsfe.bin",
+   12,
+   55
+  ],
+  "GameSuperMarioBros3Snes.SngAirship": [
+   "GameSuperMarioBros3Snes_AirshipData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros3Snes.SngAirshipFast": [
+   "GameSuperMarioBros3Snes_AirshipFastData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros3Snes.SngAthletic": [
+   "GameSuperMarioBros3Snes_AthleticData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros3Snes.SngAthleticFast": [
+   "GameSuperMarioBros3Snes_AthleticFastData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros3Snes.SngBonusGame": [
+   "GameSuperMarioBros3Snes_BonusGameData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros3Snes.SngBoss": [
+   "GameSuperMarioBros3Snes_BossData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros3Snes.SngBossFast": [
+   "GameSuperMarioBros3Snes_BossFastData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros3Snes.SngCourseClear": [
+   "GameSuperMarioBros3Snes_CourseClearData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros3Snes.SngFortress": [
+   "GameSuperMarioBros3Snes_FortressData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros3Snes.SngFortressFast": [
+   "GameSuperMarioBros3Snes_FortressFastData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros3Snes.SngGameOver": [
+   "GameSuperMarioBros3Snes_GameOverData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros3Snes.SngInTheClouds": [
+   "GameSuperMarioBros3Snes_InTheCloudsData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros3Snes.SngInTheCloudsFast": [
+   "GameSuperMarioBros3Snes_InTheCloudsFastData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros3Snes.SngInvincible": [
+   "GameSuperMarioBros3Snes_InvincibleData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros3Snes.SngInvincibleFast": [
+   "GameSuperMarioBros3Snes_InvincibleFastData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros3Snes.SngOverworld": [
+   "GameSuperMarioBros3Snes_OverworldData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros3Snes.SngOverworldFast": [
+   "GameSuperMarioBros3Snes_OverworldFastData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros3Snes.SngPlayerDown": [
+   "GameSuperMarioBros3Snes_PlayerDownData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros3Snes.SngSwimming": [
+   "GameSuperMarioBros3Snes_SwimmingData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros3Snes.SngSwimmingFast": [
+   "GameSuperMarioBros3Snes_SwimmingFastData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros3Snes.SngTheEvilKingBowser": [
+   "GameSuperMarioBros3Snes_TheEvilKingBowserData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros3Snes.SngTheEvilKingBowserFast": [
+   "GameSuperMarioBros3Snes_TheEvilKingBowserFastData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros3Snes.SngUnderworld": [
+   "GameSuperMarioBros3Snes_UnderworldData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros3Snes.SngUnderworldFast": [
+   "GameSuperMarioBros3Snes_UnderworldFastData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBros3Snes.SngWorldClear": [
+   "GameSuperMarioBros3Snes_WorldClearData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBrosAtari.SngDrMarioHappy": [
+   "GameSuperMarioBrosAtari_DrMario.bin",
+   4,
+   60
+  ],
+  "GameSuperMarioBrosAtari.SngDrMarioMain": [
+   "GameSuperMarioBrosAtari_DrMario.bin",
+   1,
+   60
+  ],
+  "GameSuperMarioBrosAtari.SngDrMarioSlow": [
+   "GameSuperMarioBrosAtari_DrMario.bin",
+   3,
+   60
+  ],
+  "GameSuperMarioBrosAtari.SngDrMarioUnderground": [
+   "GameSuperMarioBrosAtari_DrMario.bin",
+   2,
+   50
+  ],
+  "GameSuperMarioBrosAtari.SngMarioBrosGameOver": [
+   "GameSuperMarioBrosAtari_MarioBros.bin",
+   2,
+   50
+  ],
+  "GameSuperMarioBrosAtari.SngMarioBrosIntro": [
+   "GameSuperMarioBrosAtari_MarioBros.bin",
+   0,
+   50
+  ],
+  "GameSuperMarioBrosAtari.SngMarioBrosJingle": [
+   "GameSuperMarioBrosAtari_MarioBros.bin",
+   4,
+   50
+  ],
+  "GameSuperMarioBrosAtari.SngMarioBrosWin": [
+   "GameSuperMarioBrosAtari_MarioBros.bin",
+   1,
+   50
+  ],
+  "GameSuperMarioBrosAtari.SngOverworld": [
+   "GameSuperMarioBrosAtari_SuperMarioBrosOverworld.bin",
+   0,
+   30
+  ],
+  "GameSuperMarioBrosDeluxe.SngCastle": [
+   "GameSuperMarioBrosDeluxe_Gbs.bin",
+   6,
+   60
+  ],
+  "GameSuperMarioBrosDeluxe.SngCastleClear": [
+   "GameSuperMarioBrosDeluxe_Gbs.bin",
+   9,
+   60
+  ],
+  "GameSuperMarioBrosDeluxe.SngCoinHeaven": [
+   "GameSuperMarioBrosDeluxe_Gbs.bin",
+   12,
+   60
+  ],
+  "GameSuperMarioBrosDeluxe.SngDie": [
+   "GameSuperMarioBrosDeluxe_Gbs.bin",
+   5,
+   60
+  ],
+  "GameSuperMarioBrosDeluxe.SngGameOver": [
+   "GameSuperMarioBrosDeluxe_Gbs.bin",
+   7,
+   60
+  ],
+  "GameSuperMarioBrosDeluxe.SngInvincible": [
+   "GameSuperMarioBrosDeluxe_Gbs.bin",
+   3,
+   60
+  ],
+  "GameSuperMarioBrosDeluxe.SngLevelClear": [
+   "GameSuperMarioBrosDeluxe_Gbs.bin",
+   2,
+   60
+  ],
+  "GameSuperMarioBrosDeluxe.SngOverworld": [
+   "GameSuperMarioBrosDeluxe_Gbs.bin",
+   0,
+   60
+  ],
+  "GameSuperMarioBrosDeluxe.SngPipeIntro": [
+   "GameSuperMarioBrosDeluxe_Gbs.bin",
+   15,
+   60
+  ],
+  "GameSuperMarioBrosDeluxe.SngUnderground": [
+   "GameSuperMarioBrosDeluxe_Gbs.bin",
+   1,
+   60
+  ],
+  "GameSuperMarioBrosDeluxe.SngWater": [
+   "GameSuperMarioBrosDeluxe_Gbs.bin",
+   4,
+   60
+  ],
+  "GameSuperMarioBrosSnes.SngBonus": [
+   "GameSuperMarioBrosSnes_BonusData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBrosSnes.SngBonusFast": [
+   "GameSuperMarioBrosSnes_BonusFastData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBrosSnes.SngCastle": [
+   "GameSuperMarioBrosSnes_CastleData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBrosSnes.SngCastleFast": [
+   "GameSuperMarioBrosSnes_CastleFastData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBrosSnes.SngCourseClear": [
+   "GameSuperMarioBrosSnes_CourseClear.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBrosSnes.SngDie": [
+   "GameSuperMarioBrosSnes_DieData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBrosSnes.SngGameOver": [
+   "GameSuperMarioBrosSnes_GameOverData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBrosSnes.SngIntroLevel": [
+   "GameSuperMarioBrosSnes_IntroLevelData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBrosSnes.SngInvincible": [
+   "GameSuperMarioBrosSnes_Invincible.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBrosSnes.SngInvincibleFast": [
+   "GameSuperMarioBrosSnes_InvincibleFastData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBrosSnes.SngKingBowser": [
+   "GameSuperMarioBrosSnes_KingBowserData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBrosSnes.SngKingBowserFast": [
+   "GameSuperMarioBrosSnes_KingBowserFastData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBrosSnes.SngLastBattle": [
+   "GameSuperMarioBrosSnes_LastBattleData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBrosSnes.SngLastBattleFast": [
+   "GameSuperMarioBrosSnes_LastBattleFastData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBrosSnes.SngOverworld": [
+   "GameSuperMarioBrosSnes_OverworldData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBrosSnes.SngOverworldFast": [
+   "GameSuperMarioBrosSnes_OverworldFastData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBrosSnes.SngTimeUpWarning": [
+   "GameSuperMarioBrosSnes_TimeUpWarningData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBrosSnes.SngUnderGround": [
+   "GameSuperMarioBrosSnes_UnderGroundData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBrosSnes.SngUndergroundFast": [
+   "GameSuperMarioBrosSnes_UndergroundFastData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBrosSnes.SngWater": [
+   "GameSuperMarioBrosSnes_WaterData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBrosSnes.SngWaterFast": [
+   "GameSuperMarioBrosSnes_WaterFastData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBrosSnes.SngWinCastle": [
+   "GameSuperMarioBrosSnes_WinCastleData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioLand2.SngAthletic": [
+   "GameSuperMarioLand2_Gbs.bin",
+   0,
+   60
+  ],
+  "GameSuperMarioLand2.SngBossBattle": [
+   "GameSuperMarioLand2_Gbs.bin",
+   31,
+   60
+  ],
+  "GameSuperMarioLand2.SngBossDefeated": [
+   "GameSuperMarioLand2_Gbs.bin",
+   11,
+   60
+  ],
+  "GameSuperMarioLand2.SngDie": [
+   "GameSuperMarioLand2_Gbs.bin",
+   1,
+   60
+  ],
+  "GameSuperMarioLand2.SngGameOver": [
+   "GameSuperMarioLand2_Gbs.bin",
+   6,
+   60
+  ],
+  "GameSuperMarioLand2.SngGraveyard": [
+   "GameSuperMarioLand2_Gbs.bin",
+   16,
+   60
+  ],
+  "GameSuperMarioLand2.SngHauntedHouse": [
+   "GameSuperMarioLand2_Gbs.bin",
+   30,
+   60
+  ],
+  "GameSuperMarioLand2.SngInvincible": [
+   "GameSuperMarioLand2_Gbs.bin",
+   3,
+   60
+  ],
+  "GameSuperMarioLand2.SngLevelClear": [
+   "GameSuperMarioLand2_Gbs.bin",
+   2,
+   60
+  ],
+  "GameSuperMarioLand2.SngMachine": [
+   "GameSuperMarioLand2_Gbs.bin",
+   39,
+   60
+  ],
+  "GameSuperMarioLand2.SngMoon": [
+   "GameSuperMarioLand2_Gbs.bin",
+   18,
+   60
+  ],
+  "GameSuperMarioLand2.SngOverworldMap": [
+   "GameSuperMarioLand2_Gbs.bin",
+   5,
+   60
+  ],
+  "GameSuperMarioLand2.SngSeaShore": [
+   "GameSuperMarioLand2_Gbs.bin",
+   22,
+   60
+  ],
+  "GameSuperMarioLand2.SngStarMaze": [
+   "GameSuperMarioLand2_Gbs.bin",
+   28,
+   60
+  ],
+  "GameSuperMarioLand2.SngTreeTop": [
+   "GameSuperMarioLand2_Gbs.bin",
+   19,
+   60
+  ],
+  "GameSuperMarioLand2.SngWarioBattle": [
+   "GameSuperMarioLand2_Gbs.bin",
+   32,
+   60
+  ],
+  "GameSuperMarioLand2.SngWarioBattle2NoIntro": [
+   "GameSuperMarioLand2_Gbs.bin",
+   37,
+   60
+  ],
+  "GameSuperMarioLand2.SngWarioCastle": [
+   "GameSuperMarioLand2_Gbs.bin",
+   10,
+   60
+  ],
+  "GameSuperMarioWorld.SngAthletic": [
+   "GameSuperMarioWorld_AthleticData.bin",
+   0,
+   100
+  ],
+  "GameSuperMarioWorld.SngAthleticFast": [
+   "GameSuperMarioWorld_AthleticFastData.bin",
+   0,
+   100
+  ],
+  "GameSuperMarioWorld.SngBonus": [
+   "GameSuperMarioWorld_BonusData.bin",
+   0,
+   100
+  ],
+  "GameSuperMarioWorld.SngBonusFast": [
+   "GameSuperMarioWorld_BonusFastData.bin",
+   0,
+   100
+  ],
+  "GameSuperMarioWorld.SngBoss": [
+   "GameSuperMarioWorld_BossData.bin",
+   0,
+   100
+  ],
+  "GameSuperMarioWorld.SngBossFast": [
+   "GameSuperMarioWorld_BossFastData.bin",
+   0,
+   100
+  ],
+  "GameSuperMarioWorld.SngCastle": [
+   "GameSuperMarioWorld_CastleData.bin",
+   0,
+   100
+  ],
+  "GameSuperMarioWorld.SngCastleFast": [
+   "GameSuperMarioWorld_CastleFastData.bin",
+   0,
+   100
+  ],
+  "GameSuperMarioWorld.SngCourseClear": [
+   "GameSuperMarioWorld_CourseClear.bin",
+   0,
+   100
+  ],
+  "GameSuperMarioWorld.SngDie": [
+   "GameSuperMarioWorld_DieData.bin",
+   0,
+   100
+  ],
+  "GameSuperMarioWorld.SngGameOver": [
+   "GameSuperMarioWorld_GameOverData.bin",
+   0,
+   100
+  ],
+  "GameSuperMarioWorld.SngGhostHouse": [
+   "GameSuperMarioWorld_GhostHouseData.bin",
+   0,
+   100
+  ],
+  "GameSuperMarioWorld.SngGhostHouseFast": [
+   "GameSuperMarioWorld_GhostHouseFastData.bin",
+   0,
+   100
+  ],
+  "GameSuperMarioWorld.SngIntroLevel": [
+   "GameSuperMarioWorld_IntroLevelData.bin",
+   0,
+   100
+  ],
+  "GameSuperMarioWorld.SngInvincible": [
+   "GameSuperMarioWorld_Invincible.bin",
+   0,
+   100
+  ],
+  "GameSuperMarioWorld.SngInvincibleFast": [
+   "GameSuperMarioWorld_InvincibleFastData.bin",
+   0,
+   100
+  ],
+  "GameSuperMarioWorld.SngKingBowser": [
+   "GameSuperMarioWorld_KingBowserData.bin",
+   0,
+   100
+  ],
+  "GameSuperMarioWorld.SngKingBowserFast": [
+   "GameSuperMarioWorld_KingBowserData.bin",
+   0,
+   100
+  ],
+  "GameSuperMarioWorld.SngOverworld": [
+   "GameSuperMarioWorld_OverworldData.bin",
+   0,
+   100
+  ],
+  "GameSuperMarioWorld.SngOverworldFast": [
+   "GameSuperMarioWorld_OverworldFastData.bin",
+   0,
+   100
+  ],
+  "GameSuperMarioWorld.SngOverworldYoshiFast": [
+   "GameSuperMarioWorld_OverworldYoshiFastData.bin",
+   0,
+   100
+  ],
+  "GameSuperMarioWorld.SngUnderGroundFast": [
+   "GameSuperMarioWorld_UnderGroundFastData.bin",
+   0,
+   120
+  ],
+  "GameSuperMarioWorld.SngUnderground": [
+   "GameSuperMarioWorld_UnderGroundData.bin",
+   0,
+   120
+  ],
+  "GameSuperMarioWorld.SngWater": [
+   "GameSuperMarioWorld_WaterData.bin",
+   0,
+   100
+  ],
+  "GameSuperMarioWorld.SngWaterFast": [
+   "GameSuperMarioWorld_WaterFastData.bin",
+   0,
+   100
+  ],
+  "GameSuperMarioWorld.SngWinCastle": [
+   "GameSuperMarioWorld_WinCastleData.bin",
+   0,
+   100
+  ],
+  "GameZeldaAdventureOfLink.SngAction1": [
+   "GameZeldaAdventureOfLink_Nsf.bin",
+   3,
+   60
+  ],
+  "GameZeldaAdventureOfLink.SngAction2": [
+   "GameZeldaAdventureOfLink_Nsf.bin",
+   4,
+   60
+  ],
+  "GameZeldaAdventureOfLink.SngBoss": [
+   "GameZeldaAdventureOfLink_Nsf.bin",
+   14,
+   60
+  ],
+  "GameZeldaAdventureOfLink.SngBowser": [
+   "GameZeldaAdventureOfLink_Nsf.bin",
+   22,
+   60
+  ],
+  "GameZeldaAdventureOfLink.SngCharacterSelect": [
+   "GameZeldaAdventureOfLink_Nsf.bin",
+   8,
+   80
+  ],
+  "GameZeldaAdventureOfLink.SngEnterPipe": [
+   "GameZeldaAdventureOfLink_Nsf.bin",
+   5,
+   60
+  ],
+  "GameZeldaAdventureOfLink.SngGrass": [
+   "GameZeldaAdventureOfLink_Nsf.bin",
+   1,
+   60
+  ],
+  "GameZeldaAdventureOfLink.SngLevelWin": [
+   "GameZeldaAdventureOfLink_Nsf.bin",
+   16,
+   60
+  ],
+  "GameZeldaAdventureOfLink.SngPalace": [
+   "GameZeldaAdventureOfLink_Nsf.bin",
+   11,
+   60
+  ],
+  "GameZeldaAdventureOfLink.SngPalace8": [
+   "GameZeldaAdventureOfLink_Nsf.bin",
+   17,
+   60
+  ],
+  "GameZeldaAdventureOfLink.SngPalace8c": [
+   "GameZeldaAdventureOfLink_Nsf.bin",
+   18,
+   60
+  ],
+  "GameZeldaAdventureOfLink.SngPalaceWin": [
+   "GameZeldaAdventureOfLink_Nsf.bin",
+   21,
+   60
+  ],
+  "GameZeldaAdventureOfLink.SngWater": [
+   "GameZeldaAdventureOfLink_Nsf.bin",
+   9,
+   60
+  ]
+ }
+}

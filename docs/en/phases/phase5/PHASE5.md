@@ -25,5 +25,9 @@
   - 18 tracks of `SuperMarioBrosVs.nsf` and 2 ADPCM samples from the SWF (bridge and time tally, `core/adpcm.ts`). Volume relative to the music as in the original.
   - Pausing no longer suspends the audio (its effect must be heard); the music stops in the worklet.
   - Tests `tests/sfx.ts`, `tests/gme.ts`. Not in 5B: death, goal and hurry songs (5C), fireworks (not ported) and other characters' and skins' sounds.
-- [ ] **5C. Music** per level and skin: star, hurry, death, goal, boss.
+- [x] **5C. Music** per level and skin (done 2026-12-26; pending test in Brave).
+  - `tools/extract_music.py` builds `data/musicTables.json` from `Game*.as` and `BmdInfo.as`: 17 skins, with their songs by area type, theme, hurry version and jingles.
+  - Each skin plays its stage's game (the original's "Music: Map" option).
+  - Star (ends before the invincibility does), 99 s warning and hurry version, boss and final boss, death, game over (4.5 s), course clear (the level waits for the song) and castle.
+  - Tests `tests/music.ts`. Pending: music type selector (8/16-bit, GB, per character), which comes with the menus.
 - [ ] **5D. Volume, mute and pause.**
