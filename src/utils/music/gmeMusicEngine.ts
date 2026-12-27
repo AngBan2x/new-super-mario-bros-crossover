@@ -4,7 +4,7 @@
  * SoundManager owns playlist selection and transitions; this class owns bank loading,
  * GME worker lifecycle and playback commands. The original track offset is applied here.
  */
-export type MusicSlot = 'primary' | 'secondary';
+export type MusicSlot = 'primary' | 'secondary' | 'tertiary';
 
 /** The original Flash GME emulator was created at a fixed 44.1 kHz. */
 export const ORIGINAL_GME_SAMPLE_RATE = 44_100;
