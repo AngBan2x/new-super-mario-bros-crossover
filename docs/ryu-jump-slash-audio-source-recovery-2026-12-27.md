@@ -2,7 +2,7 @@
 
 ## Result
 
-**Blocked: the supplied original binaries do not contain a separately extractable `RyuJumpSlashSnd` audio resource.** The source code proves that Jump Slash requests a dedicated cue, but none of the supplied binary builds provides its sample. Do not alias `RyuAttackSnd`, `LinkBoomerangSnd`, or a synthesized effect and label it original.
+**Partially recovered; playback verification remains blocked.** The supplied original binaries do not contain a separately extractable `RyuJumpSlashSnd` audio resource, but a public extracted Crossover build exposes the compiled `GameNinjaGaiden_Nsf` bank and the exact `SFX_RyuJumpSlashSnd` cue mapping (details below). The bank header and resource relationship have been verified in-memory. The 17,600-byte payload has not yet been rendered through the port's pinned Game Music Emu build or listened to, and has not been copied into the repository. Do not alias `RyuAttackSnd`, `LinkBoomerangSnd`, or a synthesized effect and label it original.
 
 ## Source contract
 
@@ -36,14 +36,16 @@ SHA-256:
 - Trilogy 3.1.21 SWF: `ecf7c70cbf8dfad43c092f247e2b16dff67272bd092d184eb062089c6d9e5163`
 - Supplied executable: `9f3ee973f8588443cac937e62f22467706ebdcb12663acce5e31747216c4a9f7`
 
-## Required next input
+## Remaining verification work
 
-To finish exact audio parity, obtain one of:
+The bank and cue mapping have now been found in a compiled extracted Crossover build; a second resource download is not the immediate blocker. To finish exact audio parity:
 
-1. The original resource file/bank containing the `RyuJumpSlashSnd` sample; or
-2. The matching original runtime/package from which that sound class resolves its audio data.
+1. Render NSF index 42 with the repository's pinned libgme revision and compare the result against the original game's configured SFX volume and a trusted reference.
+2. Verify decoded sample metadata, non-silence, duration and audible output in Chromium.
+3. Map the verified resource to a dedicated `ryuJumpSlash` cue only after confirming the exact binary/version relationship and resolving asset redistribution rights.
+4. Test attack start/end, left/right facing, enemy contact, attackable-ground contact, continuous-contact de-duplication, landing, wall-cling cancellation and damage cancellation.
 
-Once available, map the exact extracted resource key to a dedicated `ryuJumpSlash` cue, verify decoded sample metadata and audible signal in Chromium, and test attack start/end, left/right facing, enemy contact, attackable-ground contact, continuous-contact de-duplication, landing, wall-cling cancellation and damage cancellation. Until then, report the audio item as blocked rather than complete.
+Until those checks pass, report audio playback parity as incomplete.
 
 ## Scope protection
 
@@ -111,3 +113,8 @@ This is substantially stronger than the external catalog arithmetic: the extract
 The binary was retrieved through GitHub's base64 file representation and its decoded header/size were inspected in-memory. It was **not** written into the working repository or added to runtime assets in this step. The bank's identity and header are now supported by the compiled source/resource relationship, but the exact cue still needs rendering with the project's Game Music Emu configuration and listening/waveform verification. Do not mark audio playback parity complete until that render is checked.
 
 The source repository's licensing/redistribution terms for the extracted game asset have not been established here, so do not copy this copyrighted binary into the public port repository without resolving that permission question.
+
+
+## Verification session update — 2026-12-27 11:53 UTC−04:00
+
+The recovered 17,600-byte NSF was re-reviewed against the repository's current audio pipeline. The port already pins libgme commit `579fc3b64ae20fe3c1adbd4561c44c9f222136b9`, builds a browser WASM bridge through `scripts/audio/build-libgme-wasm.sh`, and extracts embedded NSF resources from SWF `DefineBinaryData`/`SymbolClass` pairs through `scripts/extract_swf_music.py`. However, the recovered external `.bin` resource is not present in the branch's tracked original SWF input, and the current environment cannot execute the local Emscripten/Chromium pipeline. The RemoteArc local-computer tool also returned `MONTHLY_LIMIT_REACHED`; no local render or browser playback test was run. No audio runtime mapping was changed, and no binary asset was committed.
