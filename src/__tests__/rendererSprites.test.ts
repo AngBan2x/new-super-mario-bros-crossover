@@ -216,12 +216,12 @@ describe('original flagpole scenery animation', () => {
 describe('Ryu source sword bitmap geometry', () => {
   it('draws the extracted sword and wave crops at the verified 2x bounds without changing source matrices', () => {
     const cases = [
-      { uv: [87, 222, 20, 20] as [number, number, number, number], x: 29, y: -64, destination: [-20, -20, 40, 40] },
-      { uv: [44, 222, 42, 20] as [number, number, number, number], x: 27, y: -52, destination: [-42, -20, 84, 40] },
-      { uv: [87, 222, 20, 20] as [number, number, number, number], x: 23, y: -68, destination: [-20, -20, 40, 40] },
-      { uv: [44, 222, 42, 20] as [number, number, number, number], x: 21, y: -56, destination: [-42, -20, 84, 40] },
-      { uv: [87, 222, 20, 20] as [number, number, number, number], x: 27, y: -54, destination: [-20, -20, 40, 40] },
-      { uv: [44, 222, 42, 20] as [number, number, number, number], x: 25, y: -42, destination: [-42, -20, 84, 40] },
+      { uv: [87, 222, 20, 20] as [number, number, number, number], x: 29, y: -64 },
+      { uv: [44, 222, 42, 20] as [number, number, number, number], x: 27, y: -52 },
+      { uv: [87, 222, 20, 20] as [number, number, number, number], x: 23, y: -68 },
+      { uv: [44, 222, 42, 20] as [number, number, number, number], x: 21, y: -56 },
+      { uv: [87, 222, 20, 20] as [number, number, number, number], x: 27, y: -54 },
+      { uv: [44, 222, 42, 20] as [number, number, number, number], x: 25, y: -42 },
     ];
     for (const entry of cases) {
       const calls: Array<[string, ...number[]]> = [];
