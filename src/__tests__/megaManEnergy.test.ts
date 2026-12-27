@@ -82,6 +82,32 @@ describe('Mega Man / Bass weapon energy', () => {
     expect(player.megaManWeaponEnergy.metalBlade).toBe(108);
     expect(player.megaManEnergyPickupQueue).toEqual([]);
   });
+  it('processes pickups collected during a refill in source LIFO order', () => {
+    const player = createHeroEntity('megaman', 0, 0, 0);
+    player.subWeapon = 'metal_blade';
+    player.unlockedWeapons.push('metal_blade', 'pharaoh_shot');
+    player.upgrades.push('energyBalancer');
+    player.megaManWeaponEnergy.metalBlade = 100;
+    player.megaManWeaponEnergy.pharaohShot = 40;
+
+    queueMegaManEnergyPickup(player, 8);
+    queueMegaManEnergyPickup(player, 40);
+    queueMegaManEnergyPickup(player, 8);
+    expect(player.megaManEnergyPickupQueue).toEqual([40, 8]);
+
+    updateMegaManEnergyRefill(player, 0.1);
+    expect(player.megaManWeaponEnergy.metalBlade).toBe(108);
+    expect(player.megaManEnergyRefillWeapon).toBe('metalBlade');
+    expect(player.megaManEnergyRefillTicksRemaining).toBe(1);
+    expect(player.megaManEnergyPickupQueue).toEqual([40]);
+
+    updateMegaManEnergyRefill(player, 0.05);
+    expect(player.megaManWeaponEnergy.metalBlade).toBe(112);
+    expect(player.megaManEnergyRefillWeapon).toBe('pharaohShot');
+    expect(player.megaManEnergyRefillTicksRemaining).toBe(10);
+    expect(player.megaManEnergyPickupQueue).toEqual([]);
+  });
+
   it('uses Energy Balancer only among unlocked weapons', () => {
     const player = createHeroEntity('bass', 0, 0, 0);
     player.subWeapon = 'none';
