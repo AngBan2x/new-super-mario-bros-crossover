@@ -126,3 +126,17 @@ Implementation commits include:
 Verification:
 - GitHub Actions run `52159263651` passed tests, type-check, build and Playwright browser smoke on the complete code changes through `7827d72e79aab68280369f370bdb617f375f9d14`.
 - The smoke test does not load/compare the original extracted character SWF assets or perform a subjective audio check; those remain explicit acceptance items above.
+
+## Follow-up: Link enemy-explosion palette contract — 2026-12-27
+
+A direct read of the original `LinkSimpleGraphics.as` establishes the missing flash behavior more precisely:
+
+- The Link enemy-explosion clip uses an 85ms accurate animation timer.
+- It owns a separate 30ms flash timer (`ENEMY_EXP_FLASH_TMR_DEL`).
+- It selects palette object `LinkEnemyExplosion` and palette order `PaletteTypes.FLASH_GENERAL`.
+- It starts at `enemyExplosionStart`, positions at the source enemy's hitbox midpoint, plays `SFX_LINK_KILL_ENEMY`, and destroys the source enemy immediately.
+- The clip destroys itself after `enemyExplosionEnd`.
+
+This confirms that the missing 30ms cycle is a palette-cycle effect attached to the Link death clip, not a global enemy hit-flash timer. The port's generic `hitFlashTimer` is therefore not an acceptable substitute. The port already models the 85ms clip, source-specific sound and source-enemy removal; the remaining implementation must reproduce the `LinkEnemyExplosion` / `FLASH_GENERAL` palette selection and its 30ms cadence using the extracted Link palette data. No palette colors or frame sequence should be inferred without that source data.
+
+Source: [original LinkSimpleGraphics.as](https://github.com/JayPavlina/super-mario-bros-crossover/blob/main/src/com/smbc/projectiles/LinkSimpleGraphics.as), inspected 2026-12-27.
