@@ -68,3 +68,14 @@ This corrects the earlier framing: the authoritative source is **track 42 in the
 A public Ninja Gaiden NSF/NSFe catalogue is available at https://nesninja.com/game/nes/ninja-gaiden/music and a separate rip catalogue at https://www.zophar.net/music/nintendo-nes-nsf/ninja-gaiden-%5Bshadow-warriors%5D. These are candidate reference rips, not verified copies of the exact upstream `NinjaGaiden.nsf` bank. Track numbering, bank revision, emulator settings, and output must be checked before treating any extracted waveform as byte-identical or acoustically equivalent to the game's cue.
 
 No WAV/MP3 has been recovered in this session, and no asset has been added to the runtime. Do not claim completion until the exact NSF bank (or a verified equivalent dump) is obtained, track 42 is rendered using the matching GME configuration, and the resulting sample is checked against an authoritative reference.
+
+
+## Candidate track cross-reference — 2026-12-27
+
+The Zophar's Domain Ninja Gaiden NSF page lists 31 numbered music tracks followed by 34 separately numbered SFX entries (SFX 1 through SFX 34). Under that page's 1-based concatenated ordering, NSF cue index 42 maps arithmetically to **SFX 11** (31 music entries + 11 effects = 42). NES Ninja independently lists a 65-track NSFe set for Ninja Gaiden, consistent with 31 music entries plus 34 SFX entries.
+
+References:
+- https://www.zophar.net/music/nintendo-nes-nsf/ninja-gaiden-%5Bshadow-warriors%5D
+- https://nesninja.com/game/nes/ninja-gaiden/music
+
+This is a strong candidate mapping, not a completed audio identity check. The publicly listed rips may differ from the exact `NinjaGaiden.nsf` embedded by the upstream Crossover build. The actual bank payload was not obtained in this session, and SFX 11 was not rendered or waveform-compared. Therefore do not import the candidate audio as the original Jump Slash cue yet.
