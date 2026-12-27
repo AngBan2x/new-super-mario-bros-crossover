@@ -135,3 +135,8 @@ CI run 52138326412 passed the test suite, type-check, build and Playwright brows
 ### Reproducing the extraction locally
 
 Place the original executable at `original/supermariobroscrossover.exe`, then run `npm run audio:extract:exe` to extract SWF music resources, rebuild `music-catalog.json` and regenerate the skin/music map. Run `npm run audio:build` to build the pinned GME WASM worker. The `ryuSlash` cue resolves `GameNinjaGaiden_Nsf` by SymbolClass and plays ActionScript track 42 (GME index 41). Generated NSF/catalog files remain local build artifacts and are not committed.
+
+
+### Local PCM render verification — 2026-12-27
+
+The workspace currently contains `/mnt/data/ryu-jump-slash-original-track-42.wav` (local artifact only; not committed). Container inspection confirms PCM signed 16-bit little-endian, stereo, 44,100Hz, 48,510 frames / 1.100s, peak 7,188 and RMS 1,742; 82.9% of frame positions contain non-zero samples. FFmpeg decoded the entire file with exit code 0. This confirms a non-silent decodable native render with the expected 1,100ms cue duration; it does not prove subjective listening or browser/GME playback.
