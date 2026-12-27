@@ -52,7 +52,8 @@ function chooseRefillTarget(player: HeroEntity): MegaManWeaponEnergyKey | undefi
 }
 
 function beginNextRefill(player: HeroEntity): void {
-  const amount = player.megaManEnergyPickupQueue.shift();
+  // The original MegaManBase processes simultaneous energy pickups with pop() (LIFO).
+  const amount = player.megaManEnergyPickupQueue.pop();
   if (amount === undefined) return;
   const target = chooseRefillTarget(player);
   if (!target) return;
