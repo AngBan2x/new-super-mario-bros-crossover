@@ -225,6 +225,22 @@ describe('source-backed Link and Samus enemy drops', () => {
     }
   });
 
+  it('keeps Bowser non-hittable throughout the axe bridge sequence', () => {
+    const state = makeState('link');
+    const bowser = makeEnemy('bowser', 280, 192);
+    bowser.hp = 1;
+    bowser.bowserBridgePhase = 'breaking';
+
+    damageEnemy(state, bowser, 999, ['pierce_always'], 100);
+    expect(bowser.hp).toBe(1);
+    expect(bowser.state).toBe('active');
+
+    bowser.bowserBridgePhase = 'falling';
+    damageEnemy(state, bowser, 999, ['pierce_always'], 100);
+    expect(bowser.hp).toBe(1);
+    expect(bowser.state).toBe('active');
+  });
+
   it('uses Bowser.die() world-specific frame and stops horizontal motion', () => {
     const state = makeState('link');
     state.levelId = '3-4';
