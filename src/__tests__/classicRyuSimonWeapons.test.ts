@@ -309,6 +309,54 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     expect(player.ryuJumpSlashHitIds).toContain(enemy.id);
   });
 
+  it('applies Jump Slash enemy contact in both facing directions and permits a later re-entry hit', () => {
+    for (const facing of [-1, 1] as const) {
+      const state = makeState('ryu');
+      const player = state.player;
+      player.onGround = false;
+      player.facing = facing;
+      player.ryuJumpSlashActive = true;
+      const enemy = makeEnemy('goomba', player.x + facing * 10, player.y - player.height / 2, undefined, 'ryu');
+      enemy.hp = 1000;
+      enemy.maxHp = 1000;
+      state.enemies.push(enemy);
+
+      handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 1 / 60);
+      const firstHitHp = enemy.hp;
+      expect(firstHitHp, `facing ${facing}`).toBeLessThan(1000);
+      expect(player.ryuJumpSlashHitIds, `facing ${facing}`).toContain(enemy.id);
+
+      handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 1 / 60);
+      expect(enemy.hp, `continuous contact, facing ${facing}`).toBe(firstHitHp);
+
+      enemy.x += facing * 200;
+      handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 1 / 60);
+      expect(player.ryuJumpSlashHitIds, `separated contact, facing ${facing}`).toEqual([]);
+
+      enemy.x -= facing * 200;
+      handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 1 / 60);
+      expect(enemy.hp, `re-entry, facing ${facing}`).toBeLessThan(firstHitHp);
+    }
+  });
+
+  it('clears Jump Slash contact state when wall-clinging interrupts the airborne attack', () => {
+    const state = makeState('ryu');
+    const player = state.player;
+    player.onGround = false;
+    player.wallClinging = true;
+    player.ryuJumpSlashActive = true;
+    player.ryuJumpSlashHitIds = ['enemy-1'];
+    player.ryuJumpSlashHitTileIds = ['2:3'];
+    player.ryuJumpSlashElapsed = 0.1;
+
+    handlePlayerCombat(state, EMPTY_INPUT, EMPTY_INPUT, 1 / 60);
+
+    expect(player.ryuJumpSlashActive).toBe(false);
+    expect(player.ryuJumpSlashHitIds).toEqual([]);
+    expect(player.ryuJumpSlashHitTileIds).toEqual([]);
+    expect(player.ryuJumpSlashElapsed).toBeUndefined();
+  });
+
   it('hits attackable item blocks once per continuous Jump Slash contact', () => {
     const state = makeState('ryu');
     const player = state.player;
