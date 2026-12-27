@@ -1626,11 +1626,11 @@ export function updatePlayerPhysics(
       if (p.upgrades.includes('screwAttack')) soundManager.playSound('samusScrewAttack');
       p.samusScrewAttackFlashActive = p.upgrades.includes('screwAttack');
     }
-    // Character.flash() shares flashCtr between Star Power and Screw Attack;
-    // startReplaceColor() does not reset that counter.
-    if (p.starTimer > 0 || p.samusScrewAttackFlashActive) {
-      p.samusScrewAttackFlashElapsed = (p.samusScrewAttackFlashElapsed ?? 0) + dt;
-    }
+  }
+  // Character.flash() shares flashCtr between Star Power and Screw Attack;
+  // startReplaceColor() does not reset that counter.
+  if (p.type === 'samus' && (p.starTimer > 0 || p.samusScrewAttackFlashActive)) {
+    p.samusScrewAttackFlashElapsed = (p.samusScrewAttackFlashElapsed ?? 0) + dt;
   }
   if ((p.ryuSpringFlipTimer ?? 0) > 0) {
     p.ryuSpringFlipTimer = Math.max(0, (p.ryuSpringFlipTimer ?? 0) - dt);
