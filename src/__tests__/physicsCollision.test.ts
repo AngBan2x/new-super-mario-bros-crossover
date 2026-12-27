@@ -779,6 +779,30 @@ describe('Samus Screw Attack flip lifecycle', () => {
     expect(state.player.samusScrewAttackFlashElapsed).toBeCloseTo(2 / 60);
   });
 
+  it('preserves Samus flash phase across damage and a later Screw Attack flip', () => {
+    const state = createTestState('samus');
+    state.player.powerTier = 1;
+    state.player.hp = 2;
+    state.player.maxHp = 2;
+    state.player.samusScrewAttackFlashElapsed = 0.125;
+    state.player.samusScrewAttackFlashActive = true;
+    state.player.samusFlipActive = true;
+
+    damagePlayer(state, 500);
+    expect(state.player.samusScrewAttackFlashElapsed).toBeCloseTo(0.125);
+
+    state.player.onGround = false;
+    state.player.y = 239;
+    state.player.vy = -100;
+    state.player.samusFlipStartY = 240;
+    state.player.upgrades = ['screwAttack'];
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(state.player.samusFlipActive).toBe(true);
+    expect(state.player.samusScrewAttackFlashActive).toBe(true);
+    expect(state.player.samusScrewAttackFlashElapsed).toBeCloseTo(0.125 + 1 / 60);
+  });
+
   it.each([
     { name: 'Up input', input: { up: true } },
     { name: 'primary fire', input: { attack: true } },
