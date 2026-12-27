@@ -64,6 +64,11 @@ Phase 1 documentation: [`PHASE1.md`](../phases/phase1/PHASE1.md). Phase 3 plan: 
 9. **Level collections** (see [`PHASE9.md`](../phases/phase9/PHASE9.md)): Lost Levels and Special besides Smb; depends on the Phase 6 selector. Numbered 9 to avoid renumbering the references to phases 5-8.
 10. **Backgrounds and ambience**: parallax layers (previously in phase 7, 3I.2), animated layers, the bobbing of the water haze, the shifting water background (`WaterShiftingBg`) and rising water or lava (`RisingWater`). Can be brought forward after phase 4. Already done (L35): parallax and animated layers in water areas.
 
+## Notes for character selection (phases 6 and 7)
+- **Music:** the original picks it by **character and character skin** (`Character.getGamesFromSkin`, default `MusicSets.CHARACTER`), not by stage. The port uses the stage's game today because only Mario exists; once selection exists, switch to character + skin and offer "by map" as an option. This includes death: `MARIO_DIE` (`core/music.ts`) becomes unnecessary.
+- **Blaster Master:** with Sophia on another map the music follows the area type; the per-theme list (one song per world) only applies when both map and character are Blaster Master.
+- **Own death sounds:** Sophia (`SFX_SOPHIA_DIE`) and Link (`SFX_LINK_DIE`) have no death song, they use sound effects.
+
 ## Invisible left wall (done)
 The camera's left edge as a limit for Mario (ON by default, like the NES). It only applies where the camera advances only to the right. If something pushes him against the wall and a solid at the same time, he is crushed (`Mario.crushed`, today he respawns at the start). The `W` key is **temporary**: when the Pause menu exists, the option will move there and the key will be removed. To review in areas with free scroll or a fixed camera (bosses).
 

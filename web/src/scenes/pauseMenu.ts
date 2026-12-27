@@ -1,15 +1,17 @@
 /**
- * Pause menu (Phase 3 closing): Resume / Restart level / Level select. Opened with ESC (or P).
+ * Pause menu (Phase 3 closing): Resume / Restart level / Level select / music and effects on-off (SoundOptions). Opened with ESC (or P).
  * Pure overlay: the scene stops stepping the simulation while `open` is true.
  */
 import Phaser from 'phaser';
 import { t, type StringKey } from '../i18n/index.ts';
 
 type Screen = 'main' | 'levels';
-const MAIN: StringKey[] = ['pause.resume', 'pause.restart', 'pause.levels'];
+const MAIN: StringKey[] = ['pause.resume', 'pause.restart', 'pause.levels', 'pause.music', 'pause.sfx'];
 const COLS = 8;
 
-export interface PauseActions { resume(): void; restart(): void; select(level: string): void }
+export interface PauseActions { resume(): void; restart(): void; select(level: string): void
+  /** State of the two sound switches, and flipping one. */
+  isOn(what: 'music' | 'sfx'): boolean; toggle(what: 'music' | 'sfx'): void }
 
 export class PauseMenu {
   open = false;
@@ -54,7 +56,8 @@ export class PauseMenu {
     if (this.screen === 'levels') { const id = this.levels[this.sel]; this.close(); if (id) this.act.select(id); return; }
     if (this.sel === 0) this.close();
     else if (this.sel === 1) { this.close(); this.act.restart(); }
-    else this.show('levels', 0);
+    else if (this.sel === 2) this.show('levels', 0);
+    else { this.act.toggle(this.sel === 3 ? 'music' : 'sfx'); this.draw(); }
   }
 
   private show(screen: Screen, sel: number): void { this.open = true; this.screen = screen; this.sel = sel; this.draw(); }
@@ -72,7 +75,8 @@ export class PauseMenu {
       add(this.scene.add.text(x, y, s, st(size, color)).setOrigin(0.5).setScrollFactor(0).setDepth(41));
     text(this.W / 2, 90, t('pause.title'), 30);
     if (this.screen === 'main') {
-      MAIN.forEach((k, i) => text(this.W / 2, 190 + i * 44, (i === this.sel ? '▶ ' : '  ') + t(k), 20, i === this.sel ? '#ffd23c' : '#fff'));
+      const sound = (k: StringKey) => (k === 'pause.music' ? `: ${t(this.act.isOn('music') ? 'on' : 'off')}` : k === 'pause.sfx' ? `: ${t(this.act.isOn('sfx') ? 'on' : 'off')}` : '');
+      MAIN.forEach((k, i) => text(this.W / 2, 160 + i * 44, (i === this.sel ? '▶ ' : '  ') + t(k) + sound(k), 20, i === this.sel ? '#ffd23c' : '#fff'));
       text(this.W / 2, this.H - 50, t('pause.hint'), 12, '#bbb');
     } else {
       this.levels.forEach((id, i) => {

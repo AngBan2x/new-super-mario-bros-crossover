@@ -146,6 +146,8 @@ export class PlayScene extends Phaser.Scene {
       resume: () => { this.lastNow = performance.now(); },
       restart: () => this.scene.restart({ level: this.levelId }),
       select: (id) => this.scene.restart({ level: id }),
+      isOn: (what) => this.settings[what],
+      toggle: (what) => { this.settings[what] = !this.settings[what]; saveSettings(this.settings); },
     });
     this.applySettings();
     this.cameras.main.setBounds(0, 0, this.area.cols * TILE, VIEW_H);
@@ -500,8 +502,8 @@ export class PlayScene extends Phaser.Scene {
     const delta = this.lastNow ? now - this.lastNow : 1000 / 60;
     this.lastNow = now;
     if (this.pauseMenu.open !== this.wasPaused) { this.wasPaused = this.pauseMenu.open; this.play.state.sfx.add('pause'); } // SoundManager.pauseGame / resumeGame
-    updateSfx(this.play.state.sfx, this.play.stage === 'timeScore' && this.play.state.time > 0 && !this.pauseMenu.open);
-    pauseMusic(this.pauseMenu.open);
+    updateSfx(this.play.state.sfx, this.play.stage === 'timeScore' && this.play.state.time > 0 && !this.pauseMenu.open, this.settings.sfx);
+    pauseMusic(this.pauseMenu.open || !this.settings.music);
     const g = this.play;
     updateMusic(g, musicFor({
       stage: g.stage, alive: this.mario.alive, areaId: g.areaId, mainArea: g.mainArea, areaType: this.world.area.type, gameOver: this.gameOverShown,

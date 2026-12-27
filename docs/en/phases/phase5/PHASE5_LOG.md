@@ -22,3 +22,12 @@
 - **Observation:** the Blaster Master skin played one song per world; in the original the music changes with the zone.
 - **Cause:** `GameBlasterMaster` has two lists: by area type (`addToTypePlayList`) and by theme/level (`addToThemePlayList`, one song per world). `changeMusic` only uses the second one when the music game and the map game match (Blaster Master map and character). Playing Sophia on another map, the area type list is heard. Also checked in the released SWF bytecode.
 - **Decision:** the Blaster Master skin uses the area type list (`BY_ZONE_ONLY` in `core/music.ts`). Other games are unchanged.
+
+## L5. No death sound on Blaster Master and Zelda II (2026-12-27)
+- **Observation:** with those skins Mario died in silence.
+- **Cause:** their games have no death song (`MusicType.DIE` is `null`): Sophia and Link die with their own sound effect (`SFX_SOPHIA_DIE`, `SFX_LINK_DIE`). In the original the death song comes from the **character's** game, and the port was picking by stage.
+- **Fix:** if the skin's game has no death song, the one of that skin's Mario sheet plays (`MARIO_DIE`: Mario 006 -> Super Mario World, Mario 009 -> SMB3 SNES).
+
+## L6. Effect balance and master volume (2026-12-27)
+- **Cause:** `sfxGain` scaled the effects down against a music volume no longer used, and `MASTER_VOLUME` was missing.
+- **Fix:** effects at `(level - 45) / 100`, everything goes through a gain node at 0.75. Overall a bit quieter, with effects a bit more present than before.

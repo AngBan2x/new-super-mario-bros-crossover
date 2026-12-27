@@ -36,6 +36,12 @@ function song(id: string | null | undefined): Song | null {
  */
 const BY_ZONE_ONLY = new Set(['GameBlasterMaster']);
 
+/**
+ * Death song of Mario for the skins whose game has none (their characters die with a sound effect instead). As in the original,
+ * it is the one of Mario's character skin: Mario 006 uses Super Mario World and Mario 009 SMB3 SNES (BmdInfo, 16-bit).
+ */
+const MARIO_DIE: Record<string, string> = { GameBlasterMaster: 'GameSuperMarioWorld.SngDie', GameZeldaAdventureOfLink: 'GameSuperMarioBros3Snes.SngPlayerDown' };
+
 /** Song of an area: a theme of the skin's game may replace the level type's song; `hurry` = time running out. */
 export function levelSong(skin: number, areaType: string, hurry: boolean, theme?: { theme: number; set: number }): Song | null {
   const g = gameOf(skin);
@@ -61,7 +67,7 @@ export function musicFor(s: MusicState): { channel: 'main' | 'minor'; song: Song
   const on = (x: Song | null, channel: 'main' | 'minor' = area) => (x ? { channel, song: x } : null);
   const type = (kind: string) => song(gameOf(s.skin).types[kind]);
   if (s.gameOver) return on(type('gameOver'));
-  if (!s.alive) return on(type('die'));
+  if (!s.alive) return on(type('die') ?? song(MARIO_DIE[SKINS[String(s.skin)]!]));
   // Character.getAxe: all sounds off, MusicType.WIN_CASTLE.
   if (s.stage === 'axe' || s.stage === 'exit' || s.stage === 'thanks') return on(type('winCastle'));
   if (s.stage === 'walk' || s.stage === 'timeScore' || s.stage === 'castle') return s.winSong ? on(type('win')) : null;

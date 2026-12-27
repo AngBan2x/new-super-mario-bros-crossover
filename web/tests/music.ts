@@ -27,6 +27,8 @@ const skins = Object.keys(tables.skins).map(Number);
 ok(skins.length === 17 && skins.every((s) => ['normal', 'water', 'underGround', 'castle'].every((t) => levelSong(s, t, false))), 'every skin has level music');
 if (existsSync('public/assets/music')) ok(Object.values(tables.songs).every(([f]) => existsSync(`public/assets/music/${f}`)), 'every song file was extracted');
 
+const levelSongFile = (id: string) => (tables.songs as unknown as Record<string, [string]>)[id]![0];
+
 // Priorities
 const base: MusicState = { stage: 'play', alive: true, areaId: 'a', mainArea: 'a', areaType: 'normal', skin: 0, hurry: -1, star: false, boss: false, finalBoss: false, winSong: false };
 const at = (p: Partial<MusicState>) => musicFor({ ...base, ...p });
@@ -43,7 +45,10 @@ ok(n({ hurry: 0.5, star: true }) === 6, 'the star takes over the warning');
 ok(musicFor({ ...base, skin: 1, hurry: 0.5 })!.song.file === 'GameSuperMarioBrosSnes_TimeUpWarningData.bin', '16-bit skins use the SNES warning');
 ok(n({ areaType: 'castle', boss: true, hurry: 30 }) === 4, 'the boss song has no hurry version');
 ok(musicFor({ ...base, skin: 10, boss: true })!.song.file === 'GameSuperMarioWorld_BossData.bin' && musicFor({ ...base, skin: 10, boss: true, finalBoss: true })!.song.file === 'GameSuperMarioWorld_KingBowserData.bin', 'boss and final boss');
-ok(musicFor({ ...base, skin: 9, alive: false }) === null, 'Zelda II has no death jingle');
+// Blaster Master and Zelda II have no death song of their own: Mario plays the one of his character skin's game.
+ok(at({ skin: 6, alive: false })?.song.file === levelSongFile('GameSuperMarioWorld.SngDie'), 'Blaster Master skin: Mario 006 dies with the SMW jingle');
+ok(at({ skin: 9, alive: false })?.song.file === levelSongFile('GameSuperMarioBros3Snes.SngPlayerDown'), 'Zelda II skin: Mario 009 dies with the SMB3 SNES jingle');
+ok(skins.every((s) => at({ skin: s, alive: false })), 'every skin has a death jingle');
 
 // Game state the music depends on
 const xml = readFileSync('../assets/documents/levelDataSmb.xml', 'utf8');

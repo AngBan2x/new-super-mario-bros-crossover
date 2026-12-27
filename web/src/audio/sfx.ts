@@ -2,7 +2,7 @@
  * Sound effects on the main thread. As in the original (SoundManager.recordSoundsPhase1) every console effect is rendered once
  * into a buffer; playing it is then just starting that buffer.
  */
-import { onAudio } from './context.ts';
+import { onAudio, output } from './context.ts';
 import { instantiateGme, type Gme } from './gme.ts';
 import { decodeAdpcm } from '../core/adpcm.ts';
 import { renderSfx } from './renderSfx.ts';
@@ -53,13 +53,18 @@ function play(name: Sfx, loop = false): void {
   stop(name);
   const src = ctx.createBufferSource(), gain = ctx.createGain();
   src.buffer = buffer; src.loop = loop; gain.gain.value = sfxGain(name);
-  src.connect(gain).connect(ctx.destination);
+  src.connect(gain).connect(output(ctx));
   src.start();
   playing.set(name, src);
 }
 
 /** Plays and empties what the game asked for this frame; `tally` = the time is being turned into points (looping sound). */
-export function updateSfx(wanted: Set<Sfx>, tally: boolean): void {
+export function updateSfx(wanted: Set<Sfx>, tally: boolean, enabled: boolean): void {
+  if (!enabled) { // SoundManager.playStoredSounds: what was asked for is dropped
+    wanted.clear();
+    for (const name of [...playing.keys()]) stop(name);
+    return;
+  }
   for (const name of wanted) play(name);
   wanted.clear();
   if (tally && !playing.has('points')) play('points', true);

@@ -3,7 +3,7 @@
  * It starts with the first key press or click (audio/context.ts).
  */
 import workletUrl from './musicWorklet.ts?worker&url';
-import { onAudio } from './context.ts';
+import { onAudio, output } from './context.ts';
 import type { musicFor } from '../core/music.ts';
 import type { WorkletMessage } from './musicWorklet.ts';
 
@@ -24,7 +24,7 @@ const fetchBytes = async (url: string): Promise<ArrayBuffer> => {
 async function start(ctx: AudioContext): Promise<void> {
   await ctx.audioWorklet.addModule(workletUrl);
   const n = new AudioWorkletNode(ctx, 'smbc-music', { numberOfInputs: 0, outputChannelCount: [2] });
-  n.connect(ctx.destination);
+  n.connect(output(ctx));
   const wasm = await fetchBytes('gme/gme.wasm');
   node = n;
   post({ type: 'init', wasm });
@@ -34,7 +34,7 @@ async function start(ctx: AudioContext): Promise<void> {
 
 onAudio((c) => { start(c).catch((e) => console.warn('[smbc] no music', e)); });
 
-/** Pause menu: the music stops where it is (the context keeps running for the pause sound). */
+/** Pause menu or music turned off: the music stops where it is (the context keeps running for the pause sound). */
 export function pauseMusic(value: boolean): void {
   if (value === paused) return;
   paused = value;

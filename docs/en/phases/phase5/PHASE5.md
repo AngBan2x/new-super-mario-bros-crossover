@@ -31,4 +31,7 @@
   - Each skin plays its stage's game (the original's "Music: Map" option).
   - Star (ends before the invincibility does), 99 s warning and hurry version, boss and final boss, death, game over (4.5 s), course clear (the level waits for the song) and castle.
   - Tests `tests/music.ts`. Pending: music type selector (8/16-bit, GB, per character), which comes with the menus.
-- [ ] **5D. Volume, mute and pause.**
+- [x] **5D. Volume, mute and pause** (done 2026-12-27; pending test in Brave).
+  - As in the original (`SoundOptions`): music and effect switches in the pause menu, saved in `smbc.settings`. No volume sliders or mute key (they would be post-port improvements).
+  - Original volumes: master 75 (`audio/context.ts`), effects 55, music at each song's volume.
+  - Pause already stopped the music (5B).

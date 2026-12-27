@@ -31,4 +31,7 @@
   - Cada skin suena con el juego de su escenario (opcion "musica segun el mapa" del original).
   - Estrella (hasta antes de que acabe la invencibilidad), aviso de 99 s y version rapida, jefe y jefe final, muerte, game over (4.5 s), meta (el nivel espera a que acabe la cancion) y castillo.
   - Pruebas `tests/music.ts`. Pendiente: selector de tipo de musica (8/16 bits, GB, por personaje), que llega con los menus.
-- [ ] **5D. Volumen, silencio y pausa.**
+- [x] **5D. Volumen, silencio y pausa** (hecho 2026-12-27; pendiente de prueba en Brave).
+  - Como el original (`SoundOptions`): interruptores de musica y de efectos en el menu de pausa, guardados en `smbc.settings`. No hay barras de volumen ni tecla de silencio (serian mejoras posteriores al port).
+  - Volumenes del original: maestro 75 (`audio/context.ts`), efectos 55, musica al volumen de cada cancion.
+  - La pausa ya detenia la musica (5B).

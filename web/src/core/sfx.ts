@@ -19,11 +19,13 @@ export const SAMPLE_SFX = {
 
 export type Sfx = keyof typeof NSF_SFX | keyof typeof SAMPLE_SFX;
 
-/** GameSettings.SFX_VOLUME is 55 (of 100), the SMB NSF music plays at 71 and the port plays that music at 0.6. */
-const SFX_MINUS = 100 - 55, MUSIC_SCALE = 0.6 / 0.71;
+/** GameSettings.MASTER_VOLUME is 75 (of 100): applied to everything that sounds (audio/context.ts). */
+export const MASTER_VOLUME = 0.75;
+/** GameSettings.SFX_VOLUME is 55 (of 100). The music plays at its song volume, unchanged (MUSIC_VOLUME is 100). */
+const SFX_MINUS = 100 - 55;
 
 /** SoundContainer.setUpSoundTransform: NSF effects have level 100, sampled ones their SoundLevels value. */
 export function sfxGain(name: Sfx): number {
   const level = name in SAMPLE_SFX ? SAMPLE_SFX[name as keyof typeof SAMPLE_SFX].level : 100;
-  return ((level - SFX_MINUS) / 100) * MUSIC_SCALE;
+  return (level - SFX_MINUS) / 100;
 }

@@ -25,6 +25,10 @@ const en = {
   'pause.resume': 'RESUME',
   'pause.restart': 'RESTART LEVEL',
   'pause.levels': 'LEVEL SELECT',
+  'pause.music': 'MUSIC',
+  'pause.sfx': 'SOUND EFFECTS',
+  'on': 'ON',
+  'off': 'OFF',
   'pause.hint': 'UP/DOWN + ENTER  ·  ESC to resume',
   'pause.levelHint': 'ARROWS + ENTER  ·  ESC to go back',
 } as const;
@@ -51,6 +55,10 @@ const es: Record<StringKey, string> = {
   'pause.resume': 'CONTINUAR',
   'pause.restart': 'REINICIAR NIVEL',
   'pause.levels': 'SELECTOR DE NIVELES',
+  'pause.music': 'MÚSICA',
+  'pause.sfx': 'EFECTOS',
+  'on': 'SÍ',
+  'off': 'NO',
   'pause.hint': 'ARRIBA/ABAJO + ENTER  ·  ESC para continuar',
   'pause.levelHint': 'FLECHAS + ENTER  ·  ESC para volver',
 };

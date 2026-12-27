@@ -3,7 +3,8 @@ import { parseLevel } from '../src/core/levelParser.ts';
 import { Game } from '../src/core/game.ts';
 import { SIM_DT } from '../src/core/fixedStep.ts';
 import { TILE } from '../src/core/tiles.ts';
-import { NSF_SFX, SAMPLE_SFX, sfxGain, type Sfx } from '../src/core/sfx.ts';
+import { MASTER_VOLUME, NSF_SFX, SAMPLE_SFX, sfxGain, type Sfx } from '../src/core/sfx.ts';
+import { loadSettings, saveSettings } from '../src/core/settings.ts';
 import { GameState } from '../src/core/gameState.ts';
 import { Fireball } from '../src/core/actors.ts';
 import { Pickup } from '../src/core/pickups.ts';
@@ -20,7 +21,7 @@ const has = (g: Game, ...s: Sfx[]) => s.every((x) => g.state.sfx.has(x));
 // Table: MusicInfo.SFX_* tracks of SuperMarioBrosVs.nsf and the two sampled sounds.
 ok(NSF_SFX.coin === 26 && NSF_SFX.jumpSmall === 34 && NSF_SFX.stomp === 37 && NSF_SFX.pipe === 39 && NSF_SFX.flagPole === 41, 'NSF tracks (1-based)');
 ok(SAMPLE_SFX.points.loop && !SAMPLE_SFX.bridgeBreak.loop, 'the time tally loops');
-ok(Math.abs(sfxGain('coin') - 0.55 * 0.6 / 0.71) < 1e-9 && sfxGain('points') < sfxGain('bridgeBreak'), 'gains keep the original balance with the music');
+ok(Math.abs(sfxGain('coin') - 0.55) < 1e-9 && sfxGain('points') < sfxGain('bridgeBreak'), 'gains keep the original balance with the music');
 for (const s of Object.values(SAMPLE_SFX)) ok(existsSync(`public/assets/sounds/${s.file}`), `${s.file} was extracted`);
 
 { const s = new GameState(); s.addCoin(); ok(s.sfx.has('coin'), 'coin'); s.addLife(); ok(s.sfx.has('newLife'), '1-up'); }
@@ -62,4 +63,11 @@ for (const s of Object.values(SAMPLE_SFX)) {
   let peak = 0; for (const v of pcm) peak = Math.max(peak, Math.abs(v));
   ok(s.samples - pcm.length <= 3 && peak > 0.05 && peak <= 1, `${s.file} decodes`);
 }
+// SoundOptions: music and sound effects on/off, both on by default and remembered.
+const store = new Map<string, string>();
+Object.assign(globalThis, { localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) } });
+ok(loadSettings().music && loadSettings().sfx, 'music and effects start on');
+saveSettings({ ...loadSettings(), music: false, sfx: false });
+ok(!loadSettings().music && !loadSettings().sfx, 'the mute choices are remembered');
+ok(MASTER_VOLUME === 0.75, 'master volume of the original');
 done();

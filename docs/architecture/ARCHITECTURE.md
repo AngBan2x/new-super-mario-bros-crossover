@@ -64,6 +64,11 @@ Documentacion de la Fase 1: [`PHASE1.md`](../phases/phase1/PHASE1.md). Plan de l
 9. **Colecciones de niveles** (ver [`PHASE9.md`](../phases/phase9/PHASE9.md)): Lost Levels y Special ademas de Smb; depende del selector de la Fase 6. Se numera 9 para no renumerar las referencias a las fases 5-8.
 10. **Fondos y ambiente**: capas con parallax (antes en la fase 7, 3I.2), capas animadas, vaiven del velo de agua, fondo de agua ondulante (`WaterShiftingBg`) y agua o lava que sube y baja (`RisingWater`). Puede adelantarse tras la fase 4. Adelantado (L35): parallax y animaciones en las areas de agua.
 
+## Notas para la seleccion de personaje (fases 6 y 7)
+- **Musica:** el original la elige segun el **personaje y su skin** (`Character.getGamesFromSkin`, opcion por defecto `MusicSets.CHARACTER`), no segun el escenario. Hoy el port usa el juego del escenario porque solo existe Mario; al implementar la seleccion hay que pasar a personaje + skin y ofrecer "segun el mapa" como opcion. Incluye la muerte: `MARIO_DIE` (`core/music.ts`) sobrara.
+- **Blaster Master:** con Sophia en otro mapa la musica va por tipo de zona; la lista por tema (una cancion por mundo) solo aplica si mapa y personaje son de Blaster Master.
+- **Sonidos de muerte propios:** Sophia (`SFX_SOPHIA_DIE`) y Link (`SFX_LINK_DIE`) no tienen cancion de muerte, usan efectos.
+
 ## Pared invisible izquierda (hecho)
 Borde izquierdo de la camara como limite para Mario (ON por defecto, como la NES). Solo aplica donde la camara avanza unicamente hacia la derecha. Si algo lo empuja contra la pared y un solido a la vez, es aplastado (`Mario.crushed`, hoy reaparece al inicio). Tecla `W` **temporal**: cuando exista el menu de Pausa, la opcion se movera ahi y se quitara la tecla. Revisar en areas con scroll libre o camara fija (jefes).
 
