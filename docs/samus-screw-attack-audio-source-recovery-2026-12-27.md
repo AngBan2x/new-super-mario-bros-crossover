@@ -42,3 +42,8 @@ Implementation commits:
 - `54211c363609477ba8fc55869d0efc53655fe5db`, `12bc73ce6585f23fc2ce28c579140ad2e750d210` and `3379a4d5972b64b488675971f0d233da119f1b29` — cover tertiary-slot controls, source track/volume mapping and once-per-flip sound semantics.
 
 The latest CI run 52138326412 passed tests, type-check, build and Playwright browser smoke. This does not verify playback of the locally extracted Metroid NSF bank.
+
+
+### Local PCM render verification — 2026-12-27
+
+The workspace currently contains `/mnt/data/samus-screw-attack-original-track-17.wav` (local artifact only; not committed). It is PCM signed 16-bit little-endian, stereo, 44,100Hz, 66,150 frames / 1.500s, peak 3,681 and RMS 1,393; 96.7% of frame positions contain non-zero samples. FFmpeg decoded the entire file with exit code 0. The runtime slot timer is 1,550ms; the PCM render itself is 1.500s. This confirms a non-silent decodable render, not subjective listening or browser/GME playback.
