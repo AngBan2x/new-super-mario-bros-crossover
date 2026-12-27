@@ -11,6 +11,7 @@ import { parseLevelDataXml, serializeAreaToXml } from '../engine/levelData';
 import { CORNER_ROUNDING_AMOUNT, canOccupyBox, damagePlayer, findGoalBonus, finishSophiaCeilingJumpOnLanding, getHeroCollisionBounds, getMegaManSmallGapSupportY, hasMegaManSlideCeiling, spawnDebugPickup, spawnPickupFromBlock, canBreakBricksOnHeadHit, canInteractWithBlocksOnHeadHit, getSophiaVisibleGridGround, isSolidAt, hitBlockFromBelow, hitBlockWithProjectile, hitChargeKickGroundBlocks, resolveBlockPickupKind, updateFireBars, updatePlayerPhysics } from '../engine/physics';
 import { attachSophiaToSurfaceImmediately, getSophiaGeometry, getSophiaRenderPose, getSophiaRenderTransform, setSophiaGeometry, startSophiaWallTransition } from '../engine/sophia';
 import { assets } from '../engine/assets';
+import { soundManager } from '../utils/audio';
 import { CharacterId, GameState, PickupEntity, ProjectileEntity, SpringEntity, TileData, TileKind } from '../types';
 
 function emptyInput(overrides: Partial<InputSnapshot> = {}): InputSnapshot {
@@ -721,6 +722,24 @@ describe('Samus Screw Attack flip lifecycle', () => {
     updatePlayerPhysics(falling, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
     expect(falling.player.samusFlipActive).toBe(false);
     expect(falling.player.samusFlipStartY).toBeUndefined();
+  });
+
+  it('plays the source Screw Attack sound once at flipStart, including under Star Power', () => {
+    const state = createTestState('samus');
+    state.player.onGround = false;
+    state.player.y = 239;
+    state.player.vy = -100;
+    state.player.samusFlipStartY = 240;
+    state.player.upgrades = ['screwAttack'];
+    state.player.starTimer = 1;
+    const playSound = vi.spyOn(soundManager, 'playSound');
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(playSound).toHaveBeenCalledTimes(1);
+    expect(playSound).toHaveBeenCalledWith('samusScrewAttack');
+    playSound.mockRestore();
   });
 
   it('keeps the Screw Attack palette clock running behind Star Power once started', () => {
