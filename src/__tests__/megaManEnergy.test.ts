@@ -108,6 +108,18 @@ describe('Mega Man / Bass weapon energy', () => {
     expect(player.megaManEnergyPickupQueue).toEqual([]);
   });
 
+  it('breaks Energy Balancer ties in the source ammo-array order', () => {
+    const player = createHeroEntity('bass', 0, 0, 0);
+    player.subWeapon = 'none';
+    player.upgrades.push('energyBalancer');
+    player.unlockedWeapons.push('pharaoh_shot', 'hard_knuckle');
+    player.megaManWeaponEnergy.pharaohShot = 40;
+    player.megaManWeaponEnergy.hardKnuckle = 40;
+
+    queueMegaManEnergyPickup(player, 8);
+    expect(player.megaManEnergyRefillWeapon).toBe('hardKnuckle');
+  });
+
   it('uses Energy Balancer only among unlocked weapons', () => {
     const player = createHeroEntity('bass', 0, 0, 0);
     player.subWeapon = 'none';
