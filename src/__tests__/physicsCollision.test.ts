@@ -206,9 +206,43 @@ describe('Mega Man / Bass Charge Kick slide interruption lifecycle', () => {
 
     updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
 
-    expect(player.goalState?.phase).toBe('bridge_break');
+    expect(player.goalState?.phase).toBe('walking');
+    expect(state.axe?.triggeredAt).toBe(state.elapsedTime);
     expectChargeKickSlideEnded(state);
   });
+
+  it('starts the source bridge sequence only when a live Bowser is present', () => {
+    const state = createTestState('mario');
+    const player = state.player;
+    const bowser = makeEnemy('bowser', 480, 400);
+    state.enemies.push(bowser);
+    state.tiles[12]![10] = makeTile('bridge');
+    state.tiles[12]![11] = makeTile('bridge');
+    state.tiles[12]![12] = makeTile('bridge');
+    state.axe = { x: player.x, y: player.y, triggered: false };
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(player.goalState?.phase).toBe('bridge_break');
+    expect(state.bridgeCollapse?.tiles).toHaveLength(3);
+    expect(bowser.bowserBridgePhase).toBe('breaking');
+    expect(bowser.bowserBridgeFrame).toBe('fallStart');
+    expect(bowser.gravityAffected).toBe(false);
+    expect(bowser.vx).toBe(0);
+    expect(bowser.vy).toBe(0);
+  });
+
+  it('does not hold the player in bridge-break state when Bowser is already absent', () => {
+    const state = createTestState('mario');
+    state.axe = { x: state.player.x, y: state.player.y, triggered: false };
+
+    updatePlayerPhysics(state, emptyInput(), emptyInput(), 1 / 60, NOOP_CALLBACKS);
+
+    expect(state.player.goalState?.phase).toBe('walking');
+    expect(state.bridgeCollapse).toBeUndefined();
+    expect(state.axe?.triggered).toBe(true);
+  });
+
 });
 
 const NOOP_CALLBACKS = {
