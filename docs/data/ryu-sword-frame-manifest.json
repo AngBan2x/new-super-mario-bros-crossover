@@ -1,0 +1,463 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "file": "supermariobroscrossover.exe",
+    "embeddedSwfVersion": 14,
+    "ryuClipCharacterId": 175,
+    "ryuClipFrameCount": 80,
+    "bmdScale": 2
+  },
+  "skinSheets": [
+    "Ryu000",
+    "Ryu001",
+    "Ryu002",
+    "Ryu003",
+    "Ryu004",
+    "Ryu005",
+    "Ryu006",
+    "Ryu007",
+    "Ryu008",
+    "Ryu009",
+    "Ryu010",
+    "Ryu011"
+  ],
+  "skinNames": [
+    "Ryu NES",
+    "Ryu SNES",
+    "Ryu Game Boy",
+    "Haggle Man NES",
+    "Haggle Man SNES",
+    "Shadow (Final Fantasy VI)",
+    "Ryu X1",
+    "Ryu Atari",
+    "Ryu Master System",
+    "Ryu Clone",
+    "Hayate",
+    "Kaede"
+  ],
+  "sourceSkinMenuOrder": [
+    0,
+    1,
+    2,
+    8,
+    6,
+    7,
+    9,
+    10,
+    11,
+    5,
+    3,
+    4
+  ],
+  "poses": {
+    "stand": [
+      {
+        "swfFrame": 6,
+        "label": "attackStart",
+        "swordStg": [
+          87,
+          222,
+          20,
+          20,
+          29,
+          -64
+        ],
+        "swordWaveStg": [
+          44,
+          222,
+          42,
+          20,
+          27,
+          -52
+        ]
+      },
+      {
+        "swfFrame": 7,
+        "label": "attack-2",
+        "swordStg": [
+          109,
+          222,
+          20,
+          20,
+          27,
+          -64
+        ],
+        "swordWaveStg": [
+          44,
+          244,
+          42,
+          20,
+          27,
+          -52
+        ]
+      },
+      {
+        "swfFrame": 8,
+        "label": "attack-3",
+        "swordStg": [
+          109,
+          222,
+          20,
+          20,
+          27,
+          -64
+        ],
+        "swordWaveStg": [
+          44,
+          244,
+          42,
+          20,
+          27,
+          -52
+        ]
+      },
+      {
+        "swfFrame": 9,
+        "label": "attack-4",
+        "swordStg": [
+          87,
+          244,
+          20,
+          20,
+          15,
+          -70
+        ],
+        "swordWaveStg": [
+          44,
+          244,
+          42,
+          20,
+          27,
+          -52
+        ]
+      },
+      {
+        "swfFrame": 10,
+        "label": "attack-5",
+        "swordStg": [
+          87,
+          244,
+          20,
+          20,
+          15,
+          -70
+        ],
+        "swordWaveStg": [
+          44,
+          244,
+          42,
+          20,
+          27,
+          -52
+        ]
+      },
+      {
+        "swfFrame": 11,
+        "label": "attackEnd",
+        "swordStg": [
+          87,
+          244,
+          20,
+          20,
+          15,
+          -70
+        ],
+        "swordWaveStg": [
+          44,
+          244,
+          42,
+          20,
+          27,
+          -52
+        ]
+      }
+    ],
+    "fall": [
+      {
+        "swfFrame": 24,
+        "label": "fallAttackStart",
+        "swordStg": [
+          87,
+          222,
+          20,
+          20,
+          23,
+          -68
+        ],
+        "swordWaveStg": [
+          44,
+          222,
+          42,
+          20,
+          21,
+          -56
+        ]
+      },
+      {
+        "swfFrame": 25,
+        "label": "fallAttack-2",
+        "swordStg": [
+          109,
+          222,
+          20,
+          20,
+          21,
+          -68
+        ],
+        "swordWaveStg": [
+          44,
+          244,
+          42,
+          20,
+          21,
+          -56
+        ]
+      },
+      {
+        "swfFrame": 26,
+        "label": "fallAttack-3",
+        "swordStg": [
+          109,
+          222,
+          20,
+          20,
+          21,
+          -68
+        ],
+        "swordWaveStg": [
+          44,
+          244,
+          42,
+          20,
+          21,
+          -56
+        ]
+      },
+      {
+        "swfFrame": 27,
+        "label": "fallAttack-4",
+        "swordStg": [
+          87,
+          244,
+          20,
+          20,
+          9,
+          -74
+        ],
+        "swordWaveStg": [
+          44,
+          244,
+          42,
+          20,
+          21,
+          -56
+        ]
+      },
+      {
+        "swfFrame": 28,
+        "label": "fallAttack-5",
+        "swordStg": [
+          87,
+          244,
+          20,
+          20,
+          9,
+          -74
+        ],
+        "swordWaveStg": [
+          44,
+          244,
+          42,
+          20,
+          21,
+          -56
+        ]
+      },
+      {
+        "swfFrame": 29,
+        "label": "fallAttackEnd",
+        "swordStg": [
+          87,
+          244,
+          20,
+          20,
+          9,
+          -74
+        ],
+        "swordWaveStg": [
+          44,
+          244,
+          42,
+          20,
+          21,
+          -56
+        ]
+      }
+    ],
+    "crouch": [
+      {
+        "swfFrame": 68,
+        "label": "crouchAttackStart",
+        "swordStg": [
+          87,
+          222,
+          20,
+          20,
+          27,
+          -54
+        ],
+        "swordWaveStg": [
+          44,
+          222,
+          42,
+          20,
+          25,
+          -42
+        ]
+      },
+      {
+        "swfFrame": 69,
+        "label": "crouchAttack-2",
+        "swordStg": [
+          109,
+          222,
+          20,
+          20,
+          25,
+          -54
+        ],
+        "swordWaveStg": [
+          44,
+          244,
+          42,
+          20,
+          25,
+          -42
+        ]
+      },
+      {
+        "swfFrame": 70,
+        "label": "crouchAttack-3",
+        "swordStg": [
+          109,
+          222,
+          20,
+          20,
+          25,
+          -54
+        ],
+        "swordWaveStg": [
+          44,
+          244,
+          42,
+          20,
+          25,
+          -42
+        ]
+      },
+      {
+        "swfFrame": 71,
+        "label": "crouchAttack-4",
+        "swordStg": [
+          87,
+          244,
+          20,
+          20,
+          15,
+          -60
+        ],
+        "swordWaveStg": [
+          44,
+          244,
+          42,
+          20,
+          25,
+          -42
+        ]
+      },
+      {
+        "swfFrame": 72,
+        "label": "crouchAttack-5",
+        "swordStg": [
+          87,
+          244,
+          20,
+          20,
+          15,
+          -60
+        ],
+        "swordWaveStg": [
+          44,
+          244,
+          42,
+          20,
+          25,
+          -42
+        ]
+      },
+      {
+        "swfFrame": 73,
+        "label": "crouchAttackEnd",
+        "swordStg": [
+          87,
+          244,
+          20,
+          20,
+          15,
+          -60
+        ],
+        "swordWaveStg": [
+          44,
+          244,
+          42,
+          20,
+          25,
+          -42
+        ]
+      }
+    ]
+  },
+  "facing": {
+    "right": {
+      "matrix": "[2,0,0,2,x,y]"
+    },
+    "left": {
+      "matrix": "[-2,0,0,2,-x,y]",
+      "note": "parent scaleX=-1 composed with local layer transform"
+    }
+  },
+  "visibility": {
+    "withoutSwordExtension": {
+      "swordStg": [
+        "Start",
+        "-2",
+        "-3",
+        "-4",
+        "-5"
+      ],
+      "swordWaveStg": []
+    },
+    "withSwordExtension": {
+      "swordStg": [
+        "Start",
+        "-2",
+        "-3"
+      ],
+      "swordWaveStg": [
+        "Start",
+        "-2",
+        "-3"
+      ]
+    },
+    "End": {
+      "swordStg": false,
+      "swordWaveStg": false
+    }
+  },
+  "coordinateNotes": [
+    "Each layer tuple is [uvX,uvY,uvWidth,uvHeight,x,y]; output scale is 2x and rotation is 0 degrees.",
+    "The same timeline UVs/transforms apply to all 12 source BMD sheets; the bitmap pixels differ by skin.",
+    "x/y are the transformed mask bounds top-left in Ryu-local coordinates.",
+    "End-frame placements are removed by Ryu.setObjsToRemoveFromFrames(), despite being present in the raw SWF display list."
+  ]
+}
