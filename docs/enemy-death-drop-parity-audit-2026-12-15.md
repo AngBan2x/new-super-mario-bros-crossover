@@ -48,7 +48,22 @@ No original AS3 source or extracted assets were modified or committed.
 ## Explicit remaining gaps
 
 - The original `itemDropRate.dropRateOffset`, `ALWAYS_DROP_ITEMS` debug override and any non-default `player.dropRate` are not represented in the current web settings model; this implementation uses the source default 25%.
-- Original enemy-defeat and armored-enemy StatManager counters are not yet modeled in `GameState`.
+- Original enemy-defeat and armored-enemy StatManager counters are now modeled in GameState. The armored counter follows `PR_PIERCE_PAS`; the normal defeat total excludes the title level, and both counters increment only once per death.
 - The full original status-property/hit-test cleanup and all damage-source-specific death visuals are not yet ported. Existing represented freeze/stop timers are cleared, but this is not full `Enemy.die()` parity.
 - Bowser's death animation/bridge lifecycle remains a separate rendering/gameplay audit item.
 - Automated verification of these drop rules does not replace manual original-versus-port acceptance.
+
+
+## Follow-up: original enemy defeat statistics — 2026-12-27
+
+The port now initializes `numEnemiesDefeated` and `numArmoredEnemiesDefeated` to zero in GameState. The shared enemy death transition increments the armored counter when the enemy has a positive `pierceResistance` (or the legacy `armored` fallback), then increments the normal defeat total only outside title mode. The transition is guarded against already-dead/squished enemies.
+
+Tests cover normal deaths, `PR_PIERCE_PAS` deaths, repeated damage after death, and the original title-level counter asymmetry.
+
+Implementation commits:
+- `8c90253afd753776bd1f80ba38db23ed9c82e9a6` — add StatManager counter fields.
+- `8b4717227634ac6d5512e25aaa64dbb7ff375355` — initialize both counters.
+- `d089b9ea89c166dc42e4a207fddb844de8fed19c` — count source enemy death transitions.
+- `b79a36533f28ea750db31e290208003071f1e63a` — cover normal/armored/title/idempotent counter behavior.
+
+Remaining gaps in this audit are full status-property and hit-test cleanup, all damage-source-specific death clips, Bowser bridge/death lifecycle, and manual original-versus-port acceptance.
