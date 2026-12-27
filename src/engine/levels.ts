@@ -897,6 +897,8 @@ export function buildGameStateFromParsedLevel(params: {
     themeNum,
     themeSet: setNum,
     score: params.carryScore ?? 0,
+    numEnemiesDefeated: 0,
+    numArmoredEnemiesDefeated: 0,
     coins: params.carryCoins ?? 0,
     lives: params.carryLives ?? 5,
     timeLeft: level.time || 400,
