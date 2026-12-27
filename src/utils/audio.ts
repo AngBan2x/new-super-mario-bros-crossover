@@ -76,7 +76,7 @@ export const RYU_JUMP_SLASH_DURATION_MS = 1100;
 export const RYU_JUMP_SLASH_SOURCE_VOLUME = 110;
 
 export function getNsfSfxGain(userVolume: number, sourceVolume: number): number {
-  return Math.max(0, Math.min(1, userVolume * sourceVolume / 100));
+  return Math.max(0, Math.min(2, userVolume * sourceVolume / 100));
 }
 
 export type SoundCue =
