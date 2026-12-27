@@ -372,18 +372,22 @@ class SoundManager {
       return;
     }
 
-    if (this.ryuSlashGmeTimer !== null) {
-      window.clearTimeout(this.ryuSlashGmeTimer);
-      this.ryuSlashGmeTimer = null;
-    }
-    engine.pause('primary');
-    engine.start('primary', RYU_JUMP_SLASH_SOURCE_TRACK);
-    engine.setSlotGain('primary', getNsfSfxGain(this.sfxVolume, RYU_JUMP_SLASH_SOURCE_VOLUME));
-    engine.resume('primary');
-    this.ryuSlashGmeTimer = window.setTimeout(() => {
+    try {
+      if (this.ryuSlashGmeTimer !== null) {
+        window.clearTimeout(this.ryuSlashGmeTimer);
+        this.ryuSlashGmeTimer = null;
+      }
       engine.pause('primary');
-      this.ryuSlashGmeTimer = null;
-    }, RYU_JUMP_SLASH_DURATION_MS);
+      engine.start('primary', RYU_JUMP_SLASH_SOURCE_TRACK);
+      engine.setSlotGain('primary', getNsfSfxGain(this.sfxVolume, RYU_JUMP_SLASH_SOURCE_VOLUME));
+      engine.resume('primary');
+      this.ryuSlashGmeTimer = window.setTimeout(() => {
+        engine.pause('primary');
+        this.ryuSlashGmeTimer = null;
+      }, RYU_JUMP_SLASH_DURATION_MS);
+    } catch {
+      this.playRyuSlashFallback(ctx);
+    }
   }
 
   private playRyuSlashFallback(ctx: AudioContext): void {
