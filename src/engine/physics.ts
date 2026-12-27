@@ -1311,6 +1311,7 @@ export function damagePlayer(state: GameState, sourceX?: number, forceKill = fal
   p.sophiaJumpStartTimer = 0;
   if (p.type === 'simon') {
     // Simon.takeDamageStart() leaves ST_ATTACK and disables further whip contacts.
+    p.attackTimer = 0;
     p.simonWhipElapsed = undefined;
     p.simonWhipHitIds = [];
     p.simonWhipHitTileIds = [];
