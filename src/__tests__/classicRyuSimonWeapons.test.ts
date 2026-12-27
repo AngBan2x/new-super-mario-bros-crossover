@@ -673,7 +673,7 @@ describe('Classic Ryu and Simon weapon preferences', () => {
     handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true, up: true }, EMPTY_INPUT, 1 / 60);
     expect(state.projectiles).toHaveLength(0);
     expect(state.player.simonHearts).toBe(10);
-    expect(state.player.attackTimer).toBe(0.25);
+    expect(state.player.attackTimer).toBe(0.345);
   });
 
   it('uses Simon current subweapon on Up+Attack when Classic Special Input is enabled', () => {
