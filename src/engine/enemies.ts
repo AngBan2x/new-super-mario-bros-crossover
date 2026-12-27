@@ -120,7 +120,11 @@ export function damageEnemy(
       const pendingEnemyDrop = createEnemyAmmoPickup(state, enemy);
       applyEnemyDeathMotion(state, enemy);
       const hasTimeline = spawnSophiaExplosion(state, 'enemy', enemy.x, enemy.y - enemy.height / 2);
-      if (hasTimeline) enemy.deathVisualHandled = true;
+      if (hasTimeline) {
+        enemy.deathVisualHandled = true;
+        const enemyIndex = state.enemies.indexOf(enemy);
+        if (enemyIndex >= 0) state.enemies.splice(enemyIndex, 1);
+      }
       if (pendingEnemyDrop && hasTimeline) {
         const deathEffect = state.effects[state.effects.length - 1];
         if (deathEffect?.kind === 'sophia_explosion') deathEffect.pendingPickup = pendingEnemyDrop;
@@ -157,7 +161,8 @@ export function resolveSourceEnemyDeathVisual(
   attackId: AttackId | undefined,
   sourceX: number,
 ): SourceEnemyDeathClip | null {
-  if (!attackId) return null;
+  // Bowser.as sets forceDefaultDeath=true, bypassing all character-specific clips.
+  if (!attackId || enemy.kind === 'bowser' || enemy.kind === 'bowser_fake') return null;
   const centerY = enemy.y - enemy.height / 2;
   if (attackId === 'mario_fireball') {
     return {
@@ -240,7 +245,11 @@ function defeatEnemyDirectly(state: GameState, enemy: EnemyEntity, attackId?: At
   const pendingEnemyDrop = createEnemyAmmoPickup(state, enemy);
   const deathVisual = resolveSourceEnemyDeathVisual(state.player.type, enemy, attackId, sourceX);
   const hasDeathClip = deathVisual ? spawnSourceEnemyDeathClip(state, deathVisual) : false;
-  if (hasDeathClip && attackId !== 'mario_fireball') enemy.deathVisualHandled = true;
+  if (hasDeathClip && attackId !== 'mario_fireball') {
+    enemy.deathVisualHandled = true;
+    const enemyIndex = state.enemies.indexOf(enemy);
+    if (enemyIndex >= 0) state.enemies.splice(enemyIndex, 1);
+  }
   applyEnemyDeathMotion(state, enemy);
   if (enemy.kind === 'bowser' || enemy.kind === 'bowser_fake') {
     soundManager.playSound('bowserFall');
