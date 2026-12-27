@@ -11,6 +11,8 @@ const COLS = 8;
 
 export interface PauseActions { resume(): void; restart(): void; select(level: string): void
   /** State of the two sound switches, and flipping one. */
+  /** True while another screen owns the keys (game over). */
+  blocked(): boolean;
   isOn(what: 'music' | 'sfx'): boolean; toggle(what: 'music' | 'sfx'): void }
 
 export class PauseMenu {
@@ -32,6 +34,7 @@ export class PauseMenu {
   }
 
   private onKey(code: string): void {
+    if (this.act.blocked()) return;
     if (code === 'Escape' || code === 'KeyP') {
       if (!this.open) { this.show('main', 0); return; }
       if (this.screen === 'levels') { this.show('main', 2); return; }

@@ -23,6 +23,8 @@ Without `atlas.json` the game does not start. The theme tables (`web/src/data/th
 | W | left wall ON/OFF (temporary until the Pause menu) |
 | Esc / P | pause menu: Resume / Restart level / Level select / Music on-off / Sound effects on-off (arrows + Enter) |
 
+- Game over: answer "CONTINUE?" with up/down and jump, Enter or Esc.
+
 ## Debug (only in `npm run dev` or with `?debug` in the URL)
 | Key / parameter | Action |
 |---|---|

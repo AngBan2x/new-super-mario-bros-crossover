@@ -31,3 +31,8 @@
 ## L6. Effect balance and master volume (2026-12-27)
 - **Cause:** `sfxGain` scaled the effects down against a music volume no longer used, and `MASTER_VOLUME` was missing.
 - **Fix:** effects at `(level - 45) / 100`, everything goes through a gain node at 0.75. Overall a bit quieter, with effects a bit more present than before.
+
+## L7. The game over song was cut off (2026-12-27)
+- **Observation:** the screen lasted 4.5 s and several songs are longer (Atari, SMB SNES, Super Mario World; on Zelda II and Mario Land 2 they loop).
+- **Fix (the original's, `InformativeBlackScreen`):** "GAME OVER" for 4.5 s, then "CONTINUE? YES / NO" without touching the music (`core/continueScreen.ts`). Up/down switches, jump, Enter or pause confirms. **YES** goes back to the first level of the world (`changeToFirstWorldLevel`); **NO** goes to the title screen in the original and to 1-1 here until phase 6. The HUD keeps score and coins while choosing.
+- **Cursor:** `MushroomSelectorMc` from the skin's interface sheet (`BmdInfo_Interface0NN`), 4 frames on the slow timer.

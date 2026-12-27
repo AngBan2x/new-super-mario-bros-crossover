@@ -31,3 +31,8 @@
 ## L6. Balance de efectos y volumen maestro (2026-12-27)
 - **Causa:** `sfxGain` reducia los efectos por una escala calculada sobre un volumen de musica que ya no se usa; y faltaba `MASTER_VOLUME`.
 - **Solucion:** efectos a `(nivel - 45) / 100`, todo pasa por un nodo de ganancia a 0.75. El conjunto suena algo mas bajo y los efectos algo mas presentes que antes.
+
+## L7. La cancion de game over se cortaba (2026-12-27)
+- **Observacion:** la pantalla duraba 4,5 s y varias canciones son mas largas (Atari, SMB SNES, Super Mario World; en Zelda II y Mario Land 2 se repiten).
+- **Solucion (la del original, `InformativeBlackScreen`):** "GAME OVER" 4,5 s y despues "CONTINUE? YES / NO" sin tocar la musica (`core/continueScreen.ts`). Arriba/abajo cambia, salto, Enter o pausa confirma. **YES** vuelve al primer nivel del mundo (`changeToFirstWorldLevel`); **NO** va al titulo en el original y aqui al 1-1 hasta la fase 6. El marcador conserva puntos y monedas mientras se elige.
+- **Cursor:** `MushroomSelectorMc` de la hoja de interfaz de la skin (`BmdInfo_Interface0NN`), 4 cuadros al ritmo lento.

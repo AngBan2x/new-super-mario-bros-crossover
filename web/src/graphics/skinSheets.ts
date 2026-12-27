@@ -11,6 +11,7 @@ export function skinFiles(n: number): [string, string][] {
     [`src:map${n}`, file('Map', n)],
     [`src:mario${n}`, file('Mario', n)],
     [`src:pal${n}`, file('palette_', n)],
+    [`src:iface${n}`, file('Interface', n)], // menu cursor (the interface skin follows the map skin)
     [`src:enemy${n}`, file('Enemy', ENEMY_ALIAS[n] ?? n)],
   ];
 }

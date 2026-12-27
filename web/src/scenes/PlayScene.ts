@@ -13,6 +13,8 @@ import { ActorsView } from '../graphics/actorsView.ts';
 import { PauseMenu } from './pauseMenu.ts';
 import { pauseMusic, updateMusic } from '../audio/music.ts';
 import { updateSfx } from '../audio/sfx.ts';
+import { DEL, timerPeriod } from '../core/animTiming.ts';
+import { ContinueScreen, continueLevel } from '../core/continueScreen.ts';
 import { musicFor } from '../core/music.ts';
 import { t } from '../i18n/index.ts';
 import { TILE } from '../core/tiles.ts';
@@ -69,8 +71,11 @@ export class PlayScene extends Phaser.Scene {
   private levelId = '1-1';
   private carry?: { state: GameState; power: 'small' | 'big'; fire: boolean };
   private completeHandled = false;
-  /** Game over screen is up: the simulation is stopped until the game restarts from the first level. */
-  private gameOverShown = false;
+  /** Game over screen: while it is up the simulation is stopped, until the player answers "continue?". */
+  private over?: ContinueScreen;
+  private overObjs: Phaser.GameObjects.GameObject[] = [];
+  private overShown = '';
+  private selector?: Phaser.GameObjects.Image;
   private pal = new Map<number, PaletteSheet>();
   /** PNG decodificados sin canvas (clave `src:...`). Ver core/png.ts. */
   private raws = new Map<string, RawImage>();
@@ -92,7 +97,7 @@ export class PlayScene extends Phaser.Scene {
     const q = this.debug ? new URLSearchParams(location.search).get('level') : null;
     this.levelId = data?.level ?? q ?? '1-1';
     this.carry = data?.carry;
-    this.completeHandled = false; this.thanksTxt = []; this.gameOverShown = false;
+    this.completeHandled = false; this.thanksTxt = []; this.over = undefined; this.overObjs = []; this.overShown = ''; this.selector = undefined;
     // A restarted scene keeps this instance: drop display objects of the previous run (they are destroyed with it).
     this.bgView = undefined; this.fgView = undefined; this.haze = false; this.bgSig = ''; this.inputGfx = undefined; this.inputLabels = []; this.outline = undefined; this.bannerTxt = undefined; this.loadingSkin = false;
   }
@@ -117,7 +122,7 @@ export class PlayScene extends Phaser.Scene {
     this.area = level.areas.get(level.mainArea)!;
     this.levelFullId = `${this.levelId}${this.area.id}`;
     this.atlas = new Atlas(this, this.cache.json.get('atlas') as AtlasData,
-      { theme: 'src:theme0', map: 'src:map0', mario: 'src:mario0', enemy: 'src:enemy0' });
+      { theme: 'src:theme0', map: 'src:map0', mario: 'src:mario0', enemy: 'src:enemy0', interface: 'src:iface0' });
     this.play = new Game(this.area, { time: level.time, state: this.carry?.state, difficulty: this.settings.difficulty, levelId: level.id, lockedCp: level.lockedCp, areas: level.areas, mainArea: level.mainArea, hwArea: level.hwArea });
     this.world = this.play.world;
     this.mario = this.play.mario;
@@ -146,9 +151,13 @@ export class PlayScene extends Phaser.Scene {
       resume: () => { this.lastNow = performance.now(); },
       restart: () => this.scene.restart({ level: this.levelId }),
       select: (id) => this.scene.restart({ level: id }),
+      blocked: () => this.over !== undefined,
       isOn: (what) => this.settings[what],
       toggle: (what) => { this.settings[what] = !this.settings[what]; saveSettings(this.settings); },
     });
+    const onKey = (e: KeyboardEvent): void => this.onContinueKey(e);
+    kb.on('keydown', onKey);
+    this.events.once('shutdown', () => kb.off('keydown', onKey));
     this.applySettings();
     this.cameras.main.setBounds(0, 0, this.area.cols * TILE, VIEW_H);
     this.useSkin(this.skin);
@@ -175,6 +184,7 @@ export class PlayScene extends Phaser.Scene {
       await this.raw('src:mpal');
       this.skin = n; this.loadingSkin = false;
       this.atlas.swapSheet('mario', `src:mario${n}`, this.raws.get(`src:mario${n}`));
+      this.atlas.swapSheet('interface', `src:iface${n}`, this.raws.get(`src:iface${n}`));
       this.marioPalKey = 'normal'; this.marioFlashCache.clear(); this.applyMarioPalette();
       this.groupsOfSkin = themeGroupsOfSkin(n);
       const g = themeFor(n, this.levelFullId, this.area.type);
@@ -388,6 +398,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private updateHud(): void {
+    if (this.over) return; // the black screen keeps the score and coins of the lost game
     const s = this.play.state;
     const [a, b, c, d] = this.simpleHud as [Phaser.GameObjects.Text, Phaser.GameObjects.Text, Phaser.GameObjects.Text, Phaser.GameObjects.Text];
     a.setText(`${t('hud.mario')}\n${String(s.score).padStart(6, '0')}`);
@@ -408,13 +419,53 @@ export class PlayScene extends Phaser.Scene {
     this.time.delayedCall(castle ? 500 : 2500, () => this.scene.restart({ level: next, carry: { state: this.play.state, power: this.mario.power, fire: this.mario.fire } }));
   }
 
-  /** No lives left: GAME OVER for a few seconds, then a fresh game from the first level (score, coins and lives reset). */
+  /** No lives left: GAME OVER, then CONTINUE? (core/continueScreen.ts). Either answer starts a fresh game (score, coins, lives). */
   private onGameOver(): void {
-    this.gameOverShown = true;
-    this.banner(t('game.gameOver'));
-    this.bannerUntil = Infinity;
-    const first = levelIds(this.cache.text.get('lvl') as string)[0] ?? this.levelId;
-    this.time.delayedCall(4500, () => this.scene.restart({ level: first })); // END_DUR_GAME_OVER_MARIO
+    this.over = new ContinueScreen();
+    this.bannerTxt?.destroy(); this.bannerTxt = undefined;
+  }
+
+  private onContinueKey(e: KeyboardEvent): void {
+    const o = this.over;
+    if (!o || e.repeat) return;
+    if (e.code === 'ArrowUp' || e.code === 'ArrowDown') {
+      const s = o.toggle();
+      if (s) this.play.state.sfx.add(s);
+      return;
+    }
+    if (!['Space', 'Enter', 'NumpadEnter', 'Escape', 'KeyP'].includes(e.code)) return;
+    const choice = o.confirm();
+    if (!choice) return;
+    this.play.state.sfx.add(choice.sfx);
+    updateSfx(this.play.state.sfx, false, this.settings.sfx); // now: the restart drops this game's state
+    this.scene.restart({ level: continueLevel(levelIds(this.cache.text.get('lvl') as string), this.levelId, choice.yes) });
+  }
+
+  private drawGameOver(): void {
+    const o = this.over;
+    if (!o) return;
+    const key = `${o.phase}:${o.yes}`;
+    if (key === this.overShown) return;
+    this.overShown = key;
+    for (const x of this.overObjs) x.destroy();
+    this.overObjs = [this.add.rectangle(0, 0, VIEW_W, VIEW_H, 0x000000).setOrigin(0).setScrollFactor(0).setDepth(23)];
+    const text = (y: number, s: string) => this.overObjs.push(this.add.text(VIEW_W / 2, y, s, { fontFamily: 'monospace', fontSize: '24px', fontStyle: 'bold', color: '#fff' })
+      .setOrigin(0.5).setScrollFactor(0).setDepth(26));
+    if (o.phase === 'over') { text(VIEW_H / 2, t('game.gameOver')); return; }
+    text(180, t('continue.title'));
+    text(250, t('continue.yes'));
+    text(300, t('continue.no'));
+  }
+
+  /** MushroomSelector beside the chosen answer: its four interface frames on the slow timer. */
+  private drawSelector(): void {
+    const o = this.over;
+    if (!o || o.phase !== 'ask') return;
+    const f = Math.floor(performance.now() / 1000 / timerPeriod(DEL.SLOW)) % this.atlas.frameCount('MushroomSelectorMc');
+    const s = this.atlas.sprite('MushroomSelectorMc', f);
+    if (!s) return;
+    if (!this.selector?.scene) this.selector = this.add.image(0, 0, s.tex, s.frame).setOrigin(0).setScrollFactor(0).setDepth(26);
+    this.selector.setTexture(s.tex, s.frame).setPosition(VIEW_W / 2 - 60 + s.offX, (o.yes ? 250 : 300) + s.offY);
   }
 
   /** A warp pipe leads to another level: load it carrying score, lives and power. */
@@ -506,7 +557,7 @@ export class PlayScene extends Phaser.Scene {
     pauseMusic(this.pauseMenu.open || !this.settings.music);
     const g = this.play;
     updateMusic(g, musicFor({
-      stage: g.stage, alive: this.mario.alive, areaId: g.areaId, mainArea: g.mainArea, areaType: this.world.area.type, gameOver: this.gameOverShown,
+      stage: g.stage, alive: this.mario.alive, areaId: g.areaId, mainArea: g.mainArea, areaType: this.world.area.type, gameOver: this.over !== undefined,
       skin: this.skin, theme: this.group, hurry: g.hurryTime, star: this.mario.starMusic, boss: g.bossSeen, finalBoss: g.finalBoss, winSong: g.winSong,
     }));
     if (this.pauseMenu.open) return; // paused: the simulation and views stay frozen
@@ -533,7 +584,7 @@ export class PlayScene extends Phaser.Scene {
     this.mario.wallX = this.settings.leftWall ? this.cameraX : null;
     this.world.viewLeft = this.cameraX;
     this.loop.advance(delta, (dt) => {
-      if (this.gameOverShown) return;
+      if (this.over) { this.over.step(dt); return; }
       this.simTime += dt;
       this.play.step(dt, inp);
       if (this.mario.crushed) this.mario.die();
@@ -551,6 +602,8 @@ export class PlayScene extends Phaser.Scene {
     // A palette swap recreates Mario's images: redraw him in the same frame or he would vanish for one render per swap.
     if (this.wantedMarioPalKey() !== this.marioPalKey) { this.applyMarioPalette(); this.marioSprite.update(0); }
     this.updateThanks();
+    this.drawGameOver();
+    this.drawSelector();
     if (this.play.stage === 'complete' && !this.completeHandled) this.onLevelComplete();
     if (this.play.warpTo && !this.completeHandled) this.onWarp(this.play.warpTo);
 
