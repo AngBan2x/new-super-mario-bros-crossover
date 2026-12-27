@@ -6,7 +6,7 @@
 import { TILE_SIZE } from '../data/catalog';
 import { AttackId, EnemyEntity, GameState, StatusPropertyTag } from '../types';
 import { soundManager } from '../utils/audio';
-import { spawnExplosion, spawnScoreEffect, spawnSophiaExplosion, spawnStarBurst } from './effects';
+import { spawnExplosion, spawnScoreEffect, spawnSophiaExplosion, spawnSourceEnemyDeathClip, spawnStarBurst, type SourceEnemyDeathClip } from './effects';
 import { getEnemyDimensions, nextUid } from './levels';
 import { aabbOverlap, getHeroCollisionBounds, damagePlayer, hitBlockFromBelow, isSolidAt } from './physics';
 import { getSophiaGeometry } from './sophia';
@@ -120,6 +120,7 @@ export function damageEnemy(
       const pendingEnemyDrop = createEnemyAmmoPickup(state, enemy);
       applyEnemyDeathMotion(state, enemy);
       const hasTimeline = spawnSophiaExplosion(state, 'enemy', enemy.x, enemy.y - enemy.height / 2);
+      if (hasTimeline) enemy.deathVisualHandled = true;
       if (pendingEnemyDrop && hasTimeline) {
         const deathEffect = state.effects[state.effects.length - 1];
         if (deathEffect?.kind === 'sophia_explosion') deathEffect.pendingPickup = pendingEnemyDrop;
@@ -128,9 +129,9 @@ export function damageEnemy(
         state.pickups.push(pendingEnemyDrop);
         soundManager.playSound('powerupAppear');
       }
-      soundManager.playSound(enemy.kind === 'bowser' ? 'bowserFall' : 'kick');
+      if (!hasDeathClip) soundManager.playSound(enemy.kind === 'bowser' ? 'bowserFall' : 'kick');
     } else {
-      defeatEnemyDirectly(state, enemy);
+      defeatEnemyDirectly(state, enemy, attackId, _sourceX);
     }
     spawnScoreEffect(state, enemy.x, enemy.y - enemy.height, enemy.scoreValue);
     if (source !== 'sophia' && (enemy.kind === 'bowser' || enemy.kind === 'bowser_fake')) {
@@ -151,6 +152,54 @@ const STAR_SCORE_BY_KIND: Partial<Record<EnemyEntity['kind'], number>> = {
 };
 
 const SHELL_ENEMY_COMBO_SCORES = [500, 800, 1000, 2000, 4000, 5000, 8000];
+
+/** Source Enemy.die() selects these clips from the concrete damage-source class. */
+export function resolveSourceEnemyDeathVisual(
+  playerType: GameState['player']['type'],
+  enemy: EnemyEntity,
+  attackId: AttackId | undefined,
+  sourceX: number,
+): SourceEnemyDeathClip | null {
+  if (!attackId) return null;
+  const centerY = enemy.y - enemy.height / 2;
+  if (attackId === 'mario_fireball') {
+    return {
+      clipName: 'StarBurst',
+      startLabel: 'start',
+      endLabel: 'end',
+      frameInterval: 1 / 30,
+      x: enemy.x + (sourceX < enemy.x ? 12 : -12),
+      y: enemy.y,
+    };
+  }
+  if (attackId.startsWith('link_') && attackId !== 'link_boomerang') {
+    return { clipName: 'LinkSimpleGraphics', startLabel: 'enemyExplosionStart', endLabel: 'enemyExplosionEnd', frameInterval: 0.085, x: enemy.x, y: centerY };
+  }
+  if (attackId.startsWith('simon_')) {
+    return { clipName: 'SimonSimpleGraphics', startLabel: 'destroyFlameStart', endLabel: 'destroyFlameEnd', frameInterval: 0.1, x: enemy.x, y: centerY };
+  }
+  if (attackId.startsWith('samus_')) {
+    return { clipName: 'SamusSimpleGraphics', startLabel: 'enemyExplosionStart', endLabel: 'enemyExplosionEnd', frameInterval: 0.055, x: enemy.x, y: centerY };
+  }
+  if (attackId.startsWith('bill_')) {
+    return { clipName: 'BillSimpleGraphics', startLabel: 'enemyExplosionStart', endLabel: 'enemyExplosionEnd', frameInterval: 0.13, x: enemy.x, y: centerY };
+  }
+  if (attackId.startsWith('ryu_')) {
+    return { clipName: 'RyuSimpleGraphics', startLabel: 'enemyExplosionStart', endLabel: 'enemyExplosionEnd', frameInterval: 1 / 30, x: enemy.x, y: centerY };
+  }
+  if (attackId.startsWith('megaman_') || attackId === 'bass_buster') {
+    return {
+      clipName: playerType === 'bass' ? 'BassSimpleGraphics' : 'MegaManSimpleGraphics',
+      startLabel: 'enemyExplosionStart',
+      endLabel: 'enemyExplosionEnd',
+      frameInterval: 0.032,
+      x: enemy.x,
+      y: centerY,
+    };
+  }
+  return null;
+}
+
 
 function isWaterLevel(state: GameState): boolean {
   return state.areaType === 'water' || state.activeCheats?.waterMode === true;
@@ -181,10 +230,13 @@ function applyEnemyDeathMotion(state: GameState, enemy: EnemyEntity): void {
 }
 
 /** Mirrors Enemy.die() when the original caller does not pass a damage source. */
-function defeatEnemyDirectly(state: GameState, enemy: EnemyEntity): boolean {
+function defeatEnemyDirectly(state: GameState, enemy: EnemyEntity, attackId?: AttackId, sourceX = state.player.x): boolean {
   if (enemy.state === 'dead' || enemy.state === 'squished') return false;
 
   const pendingEnemyDrop = createEnemyAmmoPickup(state, enemy);
+  const deathVisual = resolveSourceEnemyDeathVisual(state.player.type, enemy, attackId, sourceX);
+  const hasDeathClip = deathVisual ? spawnSourceEnemyDeathClip(state, deathVisual) : false;
+  if (hasDeathClip && attackId !== 'mario_fireball') enemy.deathVisualHandled = true;
   applyEnemyDeathMotion(state, enemy);
   soundManager.playSound(enemy.kind === 'bowser' ? 'bowserFall' : 'kick');
   if (pendingEnemyDrop) {
