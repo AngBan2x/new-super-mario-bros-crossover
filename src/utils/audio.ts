@@ -154,6 +154,9 @@ export type SoundCue =
   | 'sophiaKillEnemy'
   | 'sophiaDie'
   | 'sophiaHitEnemy'
+  | 'linkKillEnemy'
+  | 'billEnemyExplode'
+  | 'ryuKillEnemy'
   | 'bowserFire'
   | 'bowserFall'
   | 'bulletCannon'
@@ -195,6 +198,9 @@ const EXTRACTED_BUFFER_MAP: Partial<Record<SoundCue, string>> = {
   sophiaDie: 'SophiaDieSnd',
   sophiaHitEnemy: 'SophiaHitEnemySnd',
   sophiaGetPickup: 'SophiaGetPickupSnd',
+  linkKillEnemy: 'LinkKillEnemySnd',
+  billEnemyExplode: 'BillEnemyExplodeSnd',
+  ryuKillEnemy: 'RyuKillEnemySnd',
 };
 
 // Offsets from the original SoundLevels.SFX_REF (77); the source divides the result by 100.
