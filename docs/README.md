@@ -53,6 +53,7 @@ This folder tracks the design, ActionScript 3 parity audits, bug root causes, an
 39. **[Simon Stopwatch Enemy Timer Parity — 2026-12-27](./simon-stopwatch-enemy-timer-parity-2026-12-27.md)** — Documents the source-backed timer pause correction and its regression coverage for Simon's 3-second stop-all-enemies effect.
 40. **[Ryu Fire Dragon Ball Audio Source Recovery — 2026-12-27](./ryu-fire-dragon-ball-audio-source-recovery-2026-12-27.md)** — Records the original Ninja Gaiden 2 NSF bank, source track 69 / GME index 68, native reference render and secondary-slot playback integration.
 41. **[Samus Screw Attack Audio Source Recovery — 2026-12-27](./samus-screw-attack-audio-source-recovery-2026-12-27.md)** — Recovers the original Metroid NSF bank and Screw Attack cue (source track 17 / GME index 16), with tertiary-slot playback integration.
+42. **[Mega Man / Bass Weapon-Energy Refill Parity — 2026-12-27](./mega-man-energy-refill-parity-2026-12-27.md)** — Documents source 50ms/4-unit refills, LIFO simultaneous pickups, Energy Balancer tie order and gameplay freeze semantics.
 
 ## Mandatory engineering rules
 
