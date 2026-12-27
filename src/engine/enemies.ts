@@ -134,9 +134,6 @@ export function damageEnemy(
       defeatEnemyDirectly(state, enemy, attackId, _sourceX);
     }
     spawnScoreEffect(state, enemy.x, enemy.y - enemy.height, enemy.scoreValue);
-    if (source !== 'sophia' && (enemy.kind === 'bowser' || enemy.kind === 'bowser_fake')) {
-      spawnExplosion(state, enemy.x, enemy.y - 28, '#FACC15');
-    }
   }
 
 }
@@ -226,7 +223,14 @@ function applyEnemyDeathMotion(state: GameState, enemy: EnemyEntity): void {
   enemy.hitFlashTimer = 0;
   enemy.gravityAffected = true;
   enemy.vy = -200;
-  enemy.vx = isWaterLevel(state) ? 0 : enemy.x >= state.player.x ? 100 : -100;
+  const isBowser = enemy.kind === 'bowser' || enemy.kind === 'bowser_fake';
+  if (isBowser) {
+    const worldNum = Number.parseInt(state.levelId.split(/[-_]/)[0] ?? '1', 10) || 1;
+    enemy.bowserDeathLabel = `die_${worldNum}`;
+    enemy.vx = 0;
+  } else {
+    enemy.vx = isWaterLevel(state) ? 0 : enemy.x >= state.player.x ? 100 : -100;
+  }
 }
 
 /** Mirrors Enemy.die() when the original caller does not pass a damage source. */
