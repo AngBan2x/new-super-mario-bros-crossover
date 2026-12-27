@@ -41,7 +41,7 @@ Implementation commits:
 - `e018f4da8c751526a35d6f3e6924320672fa2f2d` — triggers the sound at the Samus flip-start transition.
 - `54211c363609477ba8fc55869d0efc53655fe5db`, `12bc73ce6585f23fc2ce28c579140ad2e750d210` and `3379a4d5972b64b488675971f0d233da119f1b29` — cover tertiary-slot controls, source track/volume mapping and once-per-flip sound semantics.
 
-The latest CI run 52138326412 passed tests, type-check, build and Playwright browser smoke. This does not verify playback of the locally extracted Metroid NSF bank.
+The latest CI run 52159263651 passed tests, type-check, build and Playwright browser smoke. This does not verify playback of the locally extracted Metroid NSF bank.
 
 
 ### Local PCM render verification — 2026-12-27
