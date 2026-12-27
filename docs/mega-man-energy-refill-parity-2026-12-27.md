@@ -35,4 +35,4 @@ Implementation commits:
 - `d0d499bb149b9666feafa1b282b3ea8e26f1230a` and `946a4d3a87da87cc9a0530e1d9dac1871b17e7df` — expose active refill state and freeze gameplay while the independent refill timer advances.
 - `11b464f8282b66bda6fcb0e14c75bca191e1d09e` and `ee9cc127b30ac844d66fb62b1407010d97651bac` — verify gameplay freeze and preserve it when frame delta is zero.
 
-CI run 52137957364 has passed tests, type-check and build; browser smoke is still running.
+CI run 52138326412 passed tests, type-check, build and Playwright browser smoke. The browser smoke does not include local original NSF payloads.
