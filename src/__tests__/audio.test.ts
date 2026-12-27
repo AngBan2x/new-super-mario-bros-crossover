@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { crossfadeLoopSamples, getOriginalSfxGain, resolveGameplayBgmTrack, resolveTimeWarningIntroMusic, shouldRestartOriginalMusicSlot } from '../utils/audio';
+import { crossfadeLoopSamples, getNsfSfxGain, getOriginalSfxGain, resolveGameplayBgmTrack, resolveTimeWarningIntroMusic, shouldRestartOriginalMusicSlot } from '../utils/audio';
 import type { OriginalMusicCatalog } from '../utils/music/musicCatalog';
 
 const sfxManifest = JSON.parse(readFileSync('public/assets/extracted/sfx-manifest.json', 'utf8')) as Record<string, { url: string; format: string; sampleRate: number; samples: number }>;
@@ -73,6 +73,12 @@ describe('original SFX volume calibration', () => {
     expect(getOriginalSfxGain('sophiaJump')).toBeCloseTo(0.97);
     expect(getOriginalSfxGain('sophiaHitEnemy')).toBe(1);
     expect(getOriginalSfxGain('coin')).toBeCloseTo(0.62);
+  });
+
+  it('applies the source NSF SFX volume independently of the user SFX slider', () => {
+    expect(getNsfSfxGain(0.75, 110)).toBeCloseTo(0.825);
+    expect(getNsfSfxGain(1, 110)).toBe(1);
+    expect(getNsfSfxGain(0, 110)).toBe(0);
   });
 });
 
