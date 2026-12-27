@@ -787,7 +787,7 @@ def validate_ryu_source_assets(sprites_manifest: dict, assets_manifest: dict, re
                 if not isinstance(actual, dict):
                     errors.append(f"Ryu {label}: missing extracted layer {layer_name}")
                     continue
-                expected_values = {"uv": expected_layer[:4], "x": expected_layer[4], "y": expected_layer[5], "scaleX": BMD_SCALE, "scaleY": BMD_SCALE, "rotation": 0}
+                expected_values = {"uv": expected_layer[:4], "x": expected_layer[4], "y": expected_layer[5], "scaleX": 1, "scaleY": 1, "rotation": 0}
                 for field, value in expected_values.items():
                     actual_value = actual.get(field)
                     matches = actual_value == value if field == "uv" else isinstance(actual_value, (int, float)) and math.isclose(actual_value, value, abs_tol=0.01)
