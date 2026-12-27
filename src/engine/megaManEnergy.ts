@@ -81,8 +81,8 @@ export function queueMegaManEnergyPickup(player: HeroEntity, amount: 8 | 40): vo
   beginNextRefill(player);
 }
 
-export function updateMegaManEnergyRefill(player: HeroEntity, dt: number): void {
-  if (!player.megaManEnergyRefillWeapon || dt <= 0) return;
+export function updateMegaManEnergyRefill(player: HeroEntity, dt: number): boolean {
+  if (!player.megaManEnergyRefillWeapon || dt <= 0) return false;
   player.megaManEnergyRefillTimer -= dt;
   while (player.megaManEnergyRefillWeapon && player.megaManEnergyRefillTimer <= 0) {
     const key = player.megaManEnergyRefillWeapon;
@@ -98,4 +98,5 @@ export function updateMegaManEnergyRefill(player: HeroEntity, dt: number): void 
       player.megaManEnergyRefillTimer += MEGAMAN_ENERGY_TICK_SECONDS;
     }
   }
+  return player.megaManEnergyRefillWeapon !== undefined;
 }
