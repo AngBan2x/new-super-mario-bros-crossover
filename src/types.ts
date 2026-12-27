@@ -748,6 +748,8 @@ export interface EnemyEntity {
   shellEnemyHits?: number;
   /** Source Enemy.die() entities persist until they leave the viewport. */
   deathOffscreen?: boolean;
+  /** Source death clip replaces the enemy sprite until its MovieClip ends. */
+  deathVisualHandled?: boolean;
   shellSpeed: number;
   shootTimer: number;
   jumpTimer: number;
