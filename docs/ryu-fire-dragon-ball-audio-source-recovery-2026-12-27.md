@@ -39,3 +39,8 @@ Implementation commits:
 - `c142c186045687c1c97359f8baec0cc5d29510a0` — update the cross-character parity ledger.
 
 The latest CI run 52138326412 passed tests, type-check, build and Playwright browser smoke. This does not verify playback of the locally extracted Ninja Gaiden 2 NSF bank.
+
+
+### Local PCM render verification — 2026-12-27
+
+The workspace currently contains `/mnt/data/ryu-fire-dragon-ball-original-track-69.wav` (local artifact only; not committed). It is PCM signed 16-bit little-endian, stereo, 44,100Hz, 55,125 frames / 1.250s, peak 7,664 and RMS 1,844; 55.7% of frame positions contain non-zero samples. FFmpeg decoded the entire file with exit code 0. The runtime cue is intentionally configured to stop the GME slot after 850ms; the reference WAV is the full 1.250s render. This confirms a non-silent decodable render, not subjective listening or browser/GME playback.
