@@ -28,3 +28,11 @@ Regression coverage:
 - `physicsCollision.test.ts`: energy advances while gameplay elapsed time and player movement remain frozen, then gameplay resumes after the final tick.
 
 The supported per-weapon energy pools and primary/secondary/Energy Balancer selection remain in place. Browser acceptance and any weapon not obtainable in the source build remain separate scope items.
+
+Implementation commits:
+- `ebd056dbdef812fad90432ad46778f15903b381c` — process simultaneous energy pickups in source LIFO order.
+- `b9f5893f049a849c91074e586810d7bc8cb2f152` — align Energy Balancer tie order with source `AMMO_ARR`.
+- `d0d499bb149b9666feafa1b282b3ea8e26f1230a` and `946a4d3a87da87cc9a0530e1d9dac1871b17e7df` — expose active refill state and freeze gameplay while the independent refill timer advances.
+- `11b464f8282b66bda6fcb0e14c75bca191e1d09e` and `ee9cc127b30ac844d66fb62b1407010d97651bac` — verify gameplay freeze and preserve it when frame delta is zero.
+
+CI run 52137957364 has passed tests, type-check and build; browser smoke is still running.
