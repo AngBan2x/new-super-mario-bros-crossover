@@ -135,6 +135,10 @@ describe('source-backed Link and Samus enemy drops', () => {
       });
     }
 
+    expect(resolveSourceEnemyDeathVisual('link', target, 'link_sword', 100)?.sound).toBe('linkKillEnemy');
+    expect(resolveSourceEnemyDeathVisual('bill', target, 'bill_normal_shot', 100)?.sound).toBe('billEnemyExplode');
+    expect(resolveSourceEnemyDeathVisual('ryu', target, 'ryu_slash', 100)?.sound).toBe('ryuKillEnemy');
+
     expect(resolveSourceEnemyDeathVisual('mario', target, 'mario_fireball', 100)).toMatchObject({
       clipName: 'StarBurst',
       startLabel: 'start',
