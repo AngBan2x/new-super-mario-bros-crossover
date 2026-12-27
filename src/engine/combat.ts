@@ -834,6 +834,7 @@ function spawnRyuProjectile(
   }
 
   if (weapon === 'fire_dragon_ball') {
+    soundManager.playSound('ryuFireDragonBall');
     state.projectiles.push({
       id: nextUid('prj'), owner: 'player', kind: 'fire_dragon_ball',
       attackId: 'ryu_fire_dragon_ball', x, y,
