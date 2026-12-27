@@ -129,7 +129,7 @@ export function damageEnemy(
         state.pickups.push(pendingEnemyDrop);
         soundManager.playSound('powerupAppear');
       }
-      if (!hasTimeline) soundManager.playSound(enemy.kind === 'bowser' ? 'bowserFall' : 'kick');
+      soundManager.playSound('kick');
     } else {
       defeatEnemyDirectly(state, enemy, attackId, _sourceX);
     }
@@ -170,7 +170,7 @@ export function resolveSourceEnemyDeathVisual(
     };
   }
   if (attackId.startsWith('link_') && attackId !== 'link_boomerang') {
-    return { clipName: 'LinkSimpleGraphics', startLabel: 'enemyExplosionStart', endLabel: 'enemyExplosionEnd', frameInterval: 0.085, x: enemy.x, y: centerY };
+    return { clipName: 'LinkSimpleGraphics', startLabel: 'enemyExplosionStart', endLabel: 'enemyExplosionEnd', frameInterval: 0.085, sound: 'linkKillEnemy', x: enemy.x, y: centerY };
   }
   if (attackId.startsWith('simon_')) {
     return { clipName: 'SimonSimpleGraphics', startLabel: 'destroyFlameStart', endLabel: 'destroyFlameEnd', frameInterval: 0.1, x: enemy.x, y: centerY };
@@ -179,10 +179,10 @@ export function resolveSourceEnemyDeathVisual(
     return { clipName: 'SamusSimpleGraphics', startLabel: 'enemyExplosionStart', endLabel: 'enemyExplosionEnd', frameInterval: 0.055, x: enemy.x, y: centerY };
   }
   if (attackId.startsWith('bill_')) {
-    return { clipName: 'BillSimpleGraphics', startLabel: 'enemyExplosionStart', endLabel: 'enemyExplosionEnd', frameInterval: 0.13, x: enemy.x, y: centerY };
+    return { clipName: 'BillSimpleGraphics', startLabel: 'enemyExplosionStart', endLabel: 'enemyExplosionEnd', frameInterval: 0.13, sound: 'billEnemyExplode', x: enemy.x, y: centerY };
   }
   if (attackId.startsWith('ryu_')) {
-    return { clipName: 'RyuSimpleGraphics', startLabel: 'enemyExplosionStart', endLabel: 'enemyExplosionEnd', frameInterval: 1 / 30, x: enemy.x, y: centerY };
+    return { clipName: 'RyuSimpleGraphics', startLabel: 'enemyExplosionStart', endLabel: 'enemyExplosionEnd', frameInterval: 1 / 30, sound: 'ryuKillEnemy', x: enemy.x, y: centerY };
   }
   if (attackId.startsWith('megaman_') || attackId === 'bass_buster') {
     return {
@@ -242,7 +242,12 @@ function defeatEnemyDirectly(state: GameState, enemy: EnemyEntity, attackId?: At
   const hasDeathClip = deathVisual ? spawnSourceEnemyDeathClip(state, deathVisual) : false;
   if (hasDeathClip && attackId !== 'mario_fireball') enemy.deathVisualHandled = true;
   applyEnemyDeathMotion(state, enemy);
-  if (!hasDeathClip) soundManager.playSound(enemy.kind === 'bowser' ? 'bowserFall' : 'kick');
+  if (enemy.kind === 'bowser' || enemy.kind === 'bowser_fake') {
+    soundManager.playSound('bowserFall');
+  } else if (!attackId?.startsWith('ryu_')) {
+    // Enemy.die() plays the generic kick after constructing most character clips.
+    soundManager.playSound('kick');
+  }
   if (pendingEnemyDrop) {
     state.pickups.push(pendingEnemyDrop);
     soundManager.playSound('powerupAppear');
