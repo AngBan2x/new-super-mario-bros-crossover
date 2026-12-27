@@ -8488,6 +8488,53 @@ describe('FireEnemy source zero-health special policy', () => {
 });
 
 
+describe('Simon source whip contact window', () => {
+  it.each([-1, 1] as const)('hits once on attackEnd while facing %s and ignores the startup frames', facing => {
+    const state = createTestState('simon');
+    state.player.x = 176;
+    state.player.y = 448;
+    state.player.facing = facing;
+    const enemy = makeEnemy('goomba', facing > 0 ? 220 : 132, 420);
+    enemy.hp = 20;
+    enemy.maxHp = 20;
+    state.enemies.push(enemy);
+
+    handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 0.01);
+    expect(enemy.hp).toBe(20);
+    expect(state.player.simonWhipElapsed).toBe(0);
+
+    for (let frame = 0; frame < 4; frame++) {
+      handlePlayerCombat(state, emptyInput(), emptyInput(), 0.05);
+    }
+    expect(enemy.hp).toBe(20);
+
+    handlePlayerCombat(state, emptyInput(), emptyInput(), 0.05);
+    expect(enemy.hp).toBe(18);
+
+    handlePlayerCombat(state, emptyInput(), emptyInput(), 0.05);
+    expect(enemy.hp).toBe(18);
+  });
+
+  it('uses the lower source rectangle while crouching and the extended flame-whip width', () => {
+    const state = createTestState('simon');
+    state.player.x = 176;
+    state.player.y = 448;
+    state.player.crouching = true;
+    state.player.upgrades.push('whipLevel3');
+    const enemy = makeEnemy('goomba', 270, 435);
+    enemy.hp = 20;
+    enemy.maxHp = 20;
+    state.enemies.push(enemy);
+
+    handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 0.01);
+    for (let frame = 0; frame < 5; frame++) {
+      handlePlayerCombat(state, emptyInput(), emptyInput(), 0.05);
+    }
+
+    expect(enemy.hp).toBe(16);
+  });
+});
+
 describe('Simon source upgrade pickups', () => {
   it('starts with the source-defined Dagger subweapon', () => {
     const player = createHeroEntity('simon', 0, 0, 0);
