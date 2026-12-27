@@ -922,10 +922,20 @@ function drawEnemy(ctx: CanvasRenderingContext2D, en: EnemyEntity, elapsed: numb
     label = ['flyStart', 'fly-2', 'fly-3', 'fly-4'][Math.floor(en.animTimer * 10) % 4];
   } else if (en.kind === 'bowser') {
     clip = 'Bowser';
-    label = en.bowserBridgePhase ? (en.bowserBridgeFrame ?? 'fallEnd') : en.shootTimer < 0.25 ? 'breatheFire' : en.vy !== 0 ? 'jump' : f2 === 0 ? 'walkStart' : 'walkEnd';
+    label = en.state === 'dead'
+      ? en.bowserDeathLabel ?? 'die_1'
+      : en.bowserBridgePhase
+        ? (en.bowserBridgeFrame ?? 'fallEnd')
+        : en.shootTimer < 0.25
+          ? 'breatheFire'
+          : en.vy !== 0
+            ? 'jump'
+            : f2 === 0 ? 'walkStart' : 'walkEnd';
   } else if (en.kind === 'bowser_fake') {
     clip = 'BowserFake';
-    label = en.shootTimer < 0.25 ? 'breatheFire' : f2 === 0 ? 'walkStart' : 'walkEnd';
+    label = en.state === 'dead'
+      ? en.bowserDeathLabel ?? 'die_1'
+      : en.shootTimer < 0.25 ? 'breatheFire' : f2 === 0 ? 'walkStart' : 'walkEnd';
   } else if (en.kind === 'crab') {
     clip = 'Crab';
     label = en.angry
