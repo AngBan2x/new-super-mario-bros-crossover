@@ -12,6 +12,7 @@ function makeState(
 ): GameState {
   return {
     player: createHeroEntity(type, 0, 100, 100),
+    enemies: [],
     pickups: [],
     effects: [],
     score: 0,
