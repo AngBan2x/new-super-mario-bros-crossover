@@ -49,8 +49,7 @@ No original AS3 source or extracted assets were modified or committed.
 
 - The original `itemDropRate.dropRateOffset`, `ALWAYS_DROP_ITEMS` debug override and any non-default `player.dropRate` are not represented in the current web settings model; this implementation uses the source default 25%.
 - Original enemy-defeat and armored-enemy StatManager counters are now modeled in GameState. The armored counter follows `PR_PIERCE_PAS`; the normal defeat total excludes the title level, and both counters increment only once per death.
-- The full original status-property/hit-test cleanup and all damage-source-specific death visuals are not yet ported. Existing represented freeze/stop timers are cleared, but this is not full `Enemy.die()` parity.
-- Bowser's death animation/bridge lifecycle remains a separate rendering/gameplay audit item.
+- Full original status-property/hit-test cleanup remains open. Character-specific death visuals and Bowser's death/bridge lifecycle have since been ported in the 2026-12-27 follow-up below; their original asset rendering still needs source-media acceptance.
 - Automated verification of these drop rules does not replace manual original-versus-port acceptance.
 
 
@@ -67,3 +66,59 @@ Implementation commits:
 - `b79a36533f28ea750db31e290208003071f1e63a` — cover normal/armored/title/idempotent counter behavior.
 
 Remaining gaps in this audit are full status-property and hit-test cleanup, all damage-source-specific death clips, Bowser bridge/death lifecycle, and manual original-versus-port acceptance.
+
+
+## Follow-up: character death visuals and Bowser axe/bridge lifecycle — 2026-12-27
+
+### Original source contracts checked
+
+The source implementation is in:
+- [Enemy.die()](https://github.com/JayPavlina/super-mario-bros-crossover/blob/main/src/com/smbc/enemies/Enemy.as)
+- [LinkSimpleGraphics](https://github.com/JayPavlina/super-mario-bros-crossover/blob/main/src/com/smbc/projectiles/LinkSimpleGraphics.as)
+- [SimonSimpleGraphics](https://github.com/JayPavlina/super-mario-bros-crossover/blob/main/src/com/smbc/graphics/SimonSimpleGraphics.as)
+- [SamusSimpleGraphics](https://github.com/JayPavlina/super-mario-bros-crossover/blob/main/src/com/smbc/graphics/SamusSimpleGraphics.as) and [SamusGuts](https://github.com/JayPavlina/super-mario-bros-crossover/blob/main/src/com/smbc/projectiles/SamusGuts.as)
+- [BillSimpleGraphics](https://github.com/JayPavlina/super-mario-bros-crossover/blob/main/src/com/smbc/graphics/BillSimpleGraphics.as)
+- [RyuSimpleGraphics](https://github.com/JayPavlina/super-mario-bros-crossover/blob/main/src/com/smbc/graphics/RyuSimpleGraphics.as)
+- [MegaManSimpleGraphics](https://github.com/JayPavlina/super-mario-bros-crossover/blob/main/src/com/smbc/graphics/MegaManSimpleGraphics.as)
+- [StarBurst](https://github.com/JayPavlina/super-mario-bros-crossover/blob/main/src/com/smbc/graphics/StarBurst.as)
+- [Bowser](https://github.com/JayPavlina/super-mario-bros-crossover/blob/main/src/com/smbc/enemies/Bowser.as), [BowserAxe](https://github.com/JayPavlina/super-mario-bros-crossover/blob/main/src/com/smbc/pickups/BowserAxe.as), and [BowserBridge](https://github.com/JayPavlina/super-mario-bros-crossover/blob/main/src/com/smbc/ground/BowserBridge.as)
+
+The source dispatches death clips from the concrete damage source, then continues the shared Enemy.die() cleanup/motion unless that branch destroys and returns. Bowser explicitly sets `forceDefaultDeath = true`, suppresses drops, and selects `die_${level.worldNum}`; BowserAxe collapses bridge pieces right-to-left at 75ms intervals, and each replacement BowserBridge break clip advances at 50ms. BowserAxe's regular/hit animation timer is 130ms. Bowser sets `stopHit = true` during bridge collapse.
+
+### Port implementation
+
+- Added attack-identity-to-source-clip dispatch:
+  - Link: `LinkSimpleGraphics`, 85ms frames, `LinkKillEnemySnd`.
+  - Simon: `SimonSimpleGraphics`, 100ms frames.
+  - Samus: `SamusSimpleGraphics`, 55ms frames.
+  - Bill: `BillSimpleGraphics`, 130ms frames, `BillEnemyExplodeSnd`.
+  - Ryu: `RyuSimpleGraphics`, 33.3ms frames, `RyuKillEnemySnd`; the source Ryu path omits the generic kick cue.
+  - Mega Man/Bass: their respective `*SimpleGraphics` clip, 32ms frames.
+  - Mario Fireball: `StarBurst` at the source's 12px horizontal offset; the ordinary flipped death motion remains active.
+  - Sophia continues to use the dedicated `SophiaExplosion` timeline.
+- Restored the generic Enemy.die() kick cue alongside the Link/Simon/Samus/Bill/Mega Man/Ryu-independent clips; added the three source-specific Link/Bill/Ryu sound cues to the audio registry.
+- Source clip branches that call `source.destroy()` now remove the enemy from the runtime collection after drop/stat accounting. Bowser bypasses character-specific clips, as required by `forceDefaultDeath`.
+- Samus's missile, bomb, ice and Screw Attack deaths spawn four `SamusGuts` pieces. Normal beam and Wave Beam deaths do not. The pieces use the source horizontal speed (300px/s), vertical impulse (-200px/s), top/mid gravity (500/350px/s²), 100px travel limit and 30fps animation.
+- Bowser normal bridge rendering now uses `GroundTheme:bowserBridge`; each destroyed bridge tile is replaced by the `BowserBridge:breakStart` clip at ground depth, advancing every 50ms. The existing bridge collapse timer still removes one piece every 75ms.
+- Bowser's world-specific death label and zero horizontal velocity are applied. Damage is ignored while its axe bridge phase is active, matching the source `stopHit` lock.
+- BowserAxe remains visible after activation and loops its four-frame hit clip at 130ms. When no live Bowser exists, axe collection proceeds directly to the walking goal; with Bowser, the player resumes immediately after the final bridge piece, without an extra fixed delay.
+
+### Regression coverage
+
+Tests now cover the source clip/timing map, Link/Bill/Ryu audio identities, enemy removal for source-destroyed clips, SamusGuts eligibility/physics, Bowser's default death label and horizontal stop, Bowser hit lock, axe behavior with/without a live Bowser, bridge break clips, and immediate goal resumption after the last piece.
+
+### Remaining acceptance
+
+- Original extracted character MovieClip sheets must be present in the runtime manifest to render the new timelines. CI's browser smoke verifies the app build, not visual parity against the original EXE.
+- Link's 30ms flash-palette cycle is not yet reproduced.
+- BowserAxe's map-skin-specific initial frame delay derived by GraphicsManager is not yet reproduced.
+- Full Enemy.die() removal of every status property/status effect/hit-test registration and color-cycle membership remains open.
+- Manual original-versus-port visual/audio acceptance remains open. The new sound cue names are mapped, but this CI run is not evidence of audible playback with the original extracted sound bank.
+
+Implementation commits include:
+- `129755f062dfb78d7b02f919aff21834e6277a33` — source attack to character death clip mapping.
+- `dc109b0ab1da9ffeb685e10ff1674f4721b47483` — source clip rendering and enemy sprite ownership.
+- `f1ad5c7971113f7185fe464c912fe3e01d22396a`, `b754f1e5263827809fb5b51c10ad2a04ed54c417`, `4e62b303ffdb619b306f5e6b182cdbc772dc092e` — original Link/Bill/Ryu kill SFX and source generic-kick layering.
+- `621958fc880f4e20578ddea28a732d7a994c8d47`, `5c6785d9d7b8852c3ba4f22bd04cefd39e35ff88`, `d3e95803b19ca644dd1e7965bd2903042a6d8a20` — SamusGuts source debris and physics.
+- `9689bccebc2ef071a77151dcfeae0c4acd1d3589`, `9e8cf2fddb0279f292ce9b088b8a007b109e4993`, `97c49a4f7f798f681b51cadd18a5fec131b77c69`, `683dd489b28a466d5379dfc1e628c19e7aa41113` — Bowser axe activation, hit animation and world-specific death.
+- `4e43de9ac58f04eced6906943f573dcfb7b10664`, `96e3245634dad6acb24f6b8c2a46624e1c0af129`, `f12a801f3d53444f216c07b956411a590b27d607`, `a9b53999c7e0dcf6ff194678687645311bdbd9cf` — Bowser bridge break clip and ground-depth rendering.
