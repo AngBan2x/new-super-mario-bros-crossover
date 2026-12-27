@@ -51,6 +51,7 @@ This folder tracks the design, ActionScript 3 parity audits, bug root causes, an
 37. **[Campaign XML Runtime Loading — 2026-12-24](./campaign-xml-runtime-loading-2026-12-24.md)** — Diagnoses the missing generated-public XML response in CI and loads the tracked campaign XML files through Vite asset URLs.
 38. **[Ryu Jump Slash Audio Source Recovery — 2026-12-27](./ryu-jump-slash-audio-source-recovery-2026-12-27.md)** — Records the byte-identical NSF bank recovered from the supplied EXE, the ActionScript-to-GME track offset, the native reference render and the new browser GME SFX playback path.
 39. **[Simon Stopwatch Enemy Timer Parity — 2026-12-27](./simon-stopwatch-enemy-timer-parity-2026-12-27.md)** — Documents the source-backed timer pause correction and its regression coverage for Simon's 3-second stop-all-enemies effect.
+40. **[Ryu Fire Dragon Ball Audio Source Recovery — 2026-12-27](./ryu-fire-dragon-ball-audio-source-recovery-2026-12-27.md)** — Records the original Ninja Gaiden 2 NSF bank, source track 69 / GME index 68, native reference render and secondary-slot playback integration.
 
 ## Mandatory engineering rules
 
