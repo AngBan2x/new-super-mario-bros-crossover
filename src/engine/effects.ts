@@ -172,6 +172,30 @@ export function spawnSourceEnemyDeathClip(state: GameState, visual: SourceEnemyD
   return true;
 }
 
+
+/** Replays BowserBridge.startBreak(): a 50ms Ground clip replacing one bridge tile. */
+export function spawnBowserBridgeBreak(state: GameState, x: number, y: number): boolean {
+  const clip = assets.getClip('BowserBridge');
+  const start = clip?.labels.breakStart;
+  if (!clip?.frames.length || start === undefined || start > clip.frames.length) return false;
+  const frameStart = start - 1;
+  const frameEnd = clip.frames.length - 1;
+  state.effects.push({
+    id: nextUid('ef'),
+    kind: 'bridge_break_clip',
+    x,
+    y,
+    vx: 0,
+    vy: 0,
+    age: 0,
+    maxAge: (frameEnd - frameStart + 1) * 0.05,
+    bridgeClipFrameStart: frameStart,
+    bridgeClipFrameEnd: frameEnd,
+    bridgeClipFrameInterval: 0.05,
+  });
+  return true;
+}
+
 export type SophiaExplosionType = 'bullet' | 'enemy' | 'player';
 
 const SOPHIA_EXPLOSION_LABELS: Record<SophiaExplosionType, [string, string]> = {
