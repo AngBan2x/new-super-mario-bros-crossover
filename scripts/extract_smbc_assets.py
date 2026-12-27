@@ -836,6 +836,14 @@ def check_extracted_assets() -> bool:
     if ryu_errors:
         print(f"Ryu source asset integrity failed ({len(ryu_errors)} issues): {ryu_errors[:12]}")
         return False
+    missing_ryu_images = [
+        name for name in ryu_reference.get("skinSheets", [])
+        if not isinstance(am.get("bmd", {}).get(name), str)
+        or not (ROOT / "public" / am["bmd"][name].lstrip("/")).is_file()
+    ]
+    if missing_ryu_images:
+        print(f"Missing extracted Ryu PNG files: {missing_ryu_images}")
+        return False
     has_campaigns = isinstance(ci, list) and len(ci) >= 3
     has_sfx = isinstance(sfx, dict) and len(sfx) >= 1
     required_direct_clips = [
