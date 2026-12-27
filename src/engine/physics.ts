@@ -1705,7 +1705,7 @@ export function updatePlayerPhysics(
       if (t) {
         t.kind = 'empty';
         t.broken = true;
-        spawnBrickDebris(state, nextTile.col * TILE_SIZE + 16, nextTile.row * TILE_SIZE + 16, '#92400E');
+        spawnBowserBridgeBreak(state, nextTile.col * TILE_SIZE, nextTile.row * TILE_SIZE);
         soundManager.playSound('bridgeBreak');
       }
       state.bridgeCollapse.timer = 0.075;
