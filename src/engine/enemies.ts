@@ -158,6 +158,16 @@ function isWaterLevel(state: GameState): boolean {
 
 /** Shared base Enemy.die() state, motion and offscreen cleanup. */
 function applyEnemyDeathMotion(state: GameState, enemy: EnemyEntity): void {
+  if (enemy.state === 'dead' || enemy.state === 'squished') return;
+  const acceptsPiercePas = enemy.pierceResistance !== undefined
+    ? enemy.pierceResistance > 0
+    : enemy.armored;
+  if (acceptsPiercePas) {
+    state.numArmoredEnemiesDefeated = (state.numArmoredEnemiesDefeated ?? 0) + 1;
+  }
+  if (state.mode !== 'title') {
+    state.numEnemiesDefeated = (state.numEnemiesDefeated ?? 0) + 1;
+  }
   enemy.hp = 0;
   enemy.state = 'dead';
   enemy.stateTimer = 0.75;
