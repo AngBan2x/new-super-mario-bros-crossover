@@ -1309,6 +1309,12 @@ export function damagePlayer(state: GameState, sourceX?: number, forceKill = fal
   if (p.dead || p.goalState || p.pipeState) return;
   if (!forceKill && (p.invulnTimer > 0 || p.starTimer > 0 || state.activeCheats?.invincible)) return;
   p.sophiaJumpStartTimer = 0;
+  if (p.type === 'simon') {
+    // Simon.takeDamageStart() leaves ST_ATTACK and disables further whip contacts.
+    p.simonWhipElapsed = undefined;
+    p.simonWhipHitIds = [];
+    p.simonWhipHitTileIds = [];
+  }
   if (p.type === 'samus') {
     p.samusFlipStartY = undefined;
     p.samusFlipActive = false;
