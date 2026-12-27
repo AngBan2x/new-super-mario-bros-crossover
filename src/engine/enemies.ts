@@ -181,7 +181,7 @@ export function resolveSourceEnemyDeathVisual(
     return { clipName: 'SimonSimpleGraphics', startLabel: 'destroyFlameStart', endLabel: 'destroyFlameEnd', frameInterval: 0.1, x: enemy.x, y: centerY };
   }
   if (attackId.startsWith('samus_')) {
-    return { clipName: 'SamusSimpleGraphics', startLabel: 'enemyExplosionStart', endLabel: 'enemyExplosionEnd', frameInterval: 0.055, x: enemy.x, y: centerY };
+    return { clipName: 'SamusSimpleGraphics', startLabel: 'enemyExplosionStart', endLabel: 'enemyExplosionEnd', frameInterval: 0.055, samusGuts: attackId !== 'samus_beam' && attackId !== 'samus_wave_beam', x: enemy.x, y: centerY };
   }
   if (attackId.startsWith('bill_')) {
     return { clipName: 'BillSimpleGraphics', startLabel: 'enemyExplosionStart', endLabel: 'enemyExplosionEnd', frameInterval: 0.13, sound: 'billEnemyExplode', x: enemy.x, y: centerY };
