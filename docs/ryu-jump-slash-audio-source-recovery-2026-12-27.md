@@ -48,3 +48,23 @@ Once available, map the exact extracted resource key to a dedicated `ryuJumpSlas
 ## Scope protection
 
 This is an evidence-only blocker record. No Ryu animation matrices, attack hitboxes, contact semantics, or runtime files were changed. No generated copyrighted audio assets were added to the repository.
+
+
+## External source-code trace — exact bank and track (2026-12-27)
+
+A further check against the public upstream ActionScript source narrows the missing resource to an emulated NSF cue, not a standalone WAV/MP3:
+
+- Upstream repository: https://github.com/JayPavlina/super-mario-bros-crossover
+- `src/com/smbc/data/SoundNames.as` defines `SFX_RYU_JUMP_SLASH` as the sound key `RyuJumpSlashSnd`.
+- `src/com/smbc/sound/MusicInfo.as` embeds the bank from `../assets/audio/seq/nsf/NinjaGaiden.nsf`.
+- The same file maps `SFX_RyuJumpSlashSnd` to `[NinjaGaidenNsf, NSF, 42, VOL_NINJA_GAIDEN_SFX, 0, BT_SFX, 0, 0, null]`.
+- `src/com/smbc/characters/Ryu.as` calls `SND_MNGR.playSound(SN_JUMP_SLASH)` from the Jump Slash start path.
+- The upstream repository description states that graphics and sound assets are not included. The source tree contains the embed declaration, but not the referenced NSF payload.
+
+This corrects the earlier framing: the authoritative source is **track 42 in the original Ninja Gaiden NSF bank**, rendered by the game's Game Music Emu path with its configured SFX volume. The source code alone does not provide the binary bank or a pre-rendered sample.
+
+### Retrieval leads and limits
+
+A public Ninja Gaiden NSF/NSFe catalogue is available at https://nesninja.com/game/nes/ninja-gaiden/music and a separate rip catalogue at https://www.zophar.net/music/nintendo-nes-nsf/ninja-gaiden-%5Bshadow-warriors%5D. These are candidate reference rips, not verified copies of the exact upstream `NinjaGaiden.nsf` bank. Track numbering, bank revision, emulator settings, and output must be checked before treating any extracted waveform as byte-identical or acoustically equivalent to the game's cue.
+
+No WAV/MP3 has been recovered in this session, and no asset has been added to the runtime. Do not claim completion until the exact NSF bank (or a verified equivalent dump) is obtained, track 42 is rendered using the matching GME configuration, and the resulting sample is checked against an authoritative reference.
