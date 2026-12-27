@@ -8515,6 +8515,27 @@ describe('Simon source whip contact window', () => {
     expect(enemy.hp).toBe(18);
   });
 
+  it('cancels the pending whip contact when Simon takes damage', () => {
+    const state = createTestState('simon');
+    state.player.x = 176;
+    state.player.y = 448;
+    state.player.powerTier = 1;
+    state.player.hp = 2;
+    state.player.maxHp = 2;
+    const enemy = makeEnemy('goomba', 220, 420);
+    enemy.hp = 20;
+    enemy.maxHp = 20;
+    state.enemies.push(enemy);
+
+    handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 0.01);
+    expect(state.player.simonWhipElapsed).toBe(0);
+    damagePlayer(state, 500);
+
+    expect(state.player.simonWhipElapsed).toBeUndefined();
+    handlePlayerCombat(state, emptyInput(), emptyInput(), 0.3);
+    expect(enemy.hp).toBe(20);
+  });
+
   it('uses the lower source rectangle while crouching and the extended flame-whip width', () => {
     const state = createTestState('simon');
     state.player.x = 176;
