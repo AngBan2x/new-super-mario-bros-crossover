@@ -52,6 +52,7 @@ This folder tracks the design, ActionScript 3 parity audits, bug root causes, an
 38. **[Ryu Jump Slash Audio Source Recovery — 2026-12-27](./ryu-jump-slash-audio-source-recovery-2026-12-27.md)** — Records the byte-identical NSF bank recovered from the supplied EXE, the ActionScript-to-GME track offset, the native reference render and the new browser GME SFX playback path.
 39. **[Simon Stopwatch Enemy Timer Parity — 2026-12-27](./simon-stopwatch-enemy-timer-parity-2026-12-27.md)** — Documents the source-backed timer pause correction and its regression coverage for Simon's 3-second stop-all-enemies effect.
 40. **[Ryu Fire Dragon Ball Audio Source Recovery — 2026-12-27](./ryu-fire-dragon-ball-audio-source-recovery-2026-12-27.md)** — Records the original Ninja Gaiden 2 NSF bank, source track 69 / GME index 68, native reference render and secondary-slot playback integration.
+41. **[Samus Screw Attack Audio Source Recovery — 2026-12-27](./samus-screw-attack-audio-source-recovery-2026-12-27.md)** — Recovers the original Metroid NSF bank and Screw Attack cue (source track 17 / GME index 16), with tertiary-slot playback integration.
 
 ## Mandatory engineering rules
 
