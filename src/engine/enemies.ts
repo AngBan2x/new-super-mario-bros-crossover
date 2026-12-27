@@ -36,6 +36,8 @@ export function damageEnemy(
   attackId?: AttackId
 ): void {
   if (enemy.state === 'dead' || enemy.state === 'squished') return;
+  // Bowser.breakBridgeStart() sets stopHit=true through breakBridgeEnd().
+  if (enemy.kind === 'bowser' && enemy.bowserBridgePhase) return;
 
   if (properties.includes('freeze') && enemy.kind !== 'bowser') {
     enemy.frozenTimer = 4.5;
