@@ -25,9 +25,16 @@ The player/enemy and shell/enemy overlap checks are intentionally not classified
 
 ## Next correction and regression coverage
 
-- Pause the four active-enemy timer decrements while Simon's global Stopwatch is active; continue decrementing the Stopwatch's own 3-second timer.
-- Add deterministic tests proving each enemy timer retains its remaining duration during Stopwatch and resumes after expiry.
+- [x] Pause the four active-enemy timer decrements while Simon's global Stopwatch is active; the Stopwatch's own 3-second timer continues.
+- [x] Add a deterministic regression test proving each enemy timer retains its remaining duration during Stopwatch and resumes after expiry.
 - Cover simultaneous pre-existing freeze/stop effects and Ryu hit delay.
 - Verify classic special-input and Select/extra-weapon paths still enforce the five-heart cost and no reactivation while active.
 
-No code was changed in this audit. The correction is deliberately deferred until the corresponding test module can be located and the source-backed behavior can be implemented with regression coverage.
+## Implementation record
+
+Implemented on branch `gpt/web-port`:
+
+- `de042a9dfbcf3dcbe018e2e8a1f2d1027c39a812` — pauses `hitFlashTimer`, `ryuHitDelayTimer`, `frozenTimer` and `stoppedTimer` while `frozenAll` is active, while preserving the Stopwatch countdown.
+- `42881781ea6f5062c675452fea96d2231c8f80e7` — adds a deterministic regression test covering all four timers before, during and after Stopwatch.
+
+Verification boundary: the test was added but not executed in this environment. GitHub Actions returned no push workflow runs associated with commit `42881781ea6f5062c675452fea96d2231c8f80e7`; do not report the test as passing until CI or a local `bun run test` run confirms it.
