@@ -15,6 +15,15 @@ describe('source combat damage normalization', () => {
     expect(normalizeSourceDamage(400)).toBe(4);
   });
 
+  it('resolves source weak-charge damage and Cut Man skin bonus', () => {
+    const standard = { skinNum: 0, powerTier: 0 as const, upgrades: [] };
+    const cutManNes = { skinNum: 13, powerTier: 0 as const, upgrades: [] };
+    const cutManSnes = { skinNum: 21, powerTier: 0 as const, upgrades: [] };
+    expect(resolveSourceAttackDamage('megaman_weak_charge_shot', standard).sourceDamage).toBe(200);
+    expect(resolveSourceAttackDamage('megaman_weak_charge_shot', cutManNes).sourceDamage).toBe(250);
+    expect(resolveSourceAttackDamage('megaman_weak_charge_shot', cutManSnes).sourceDamage).toBe(250);
+  });
+
   it('resolves the original Magma Bazooka normal and charged damage values', () => {
     const player = { skinNum: 0, powerTier: 0 as const, upgrades: [] };
     expect(resolveSourceAttackDamage('megaman_magma_bazooka', player)).toMatchObject({

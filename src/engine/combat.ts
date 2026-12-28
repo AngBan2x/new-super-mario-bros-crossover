@@ -1436,45 +1436,48 @@ export function handlePlayerCombat(
     return;
   }
 
-  // Mega Man Charge Shot hold logic applies only while the Mega Buster is selected.
+  // MegaManBase charge timers: 550ms start, 250ms outline 2,
+  // 300ms to weak charge, then 350ms to full charge.
   if (p.type === 'megaman' && p.subWeapon === 'none' && p.upgrades.includes('chargeShot')) {
     if (primaryHeld) {
       p.chargeTimer += dt;
-      if (p.chargeTimer > 0.32) {
+      if (p.chargeTimer >= 0.55) {
         soundManager.startChargeLoop();
       }
     } else if (releasedPrimary) {
       soundManager.stopLoop('charge');
-      if (p.chargeTimer >= 0.9) {
+      const isFullCharge = p.chargeTimer >= 1.45;
+      const isWeakCharge = p.chargeTimer >= 0.8;
+      if (isWeakCharge) {
         const dir = p.facing;
         const bx = p.x + dir * 20;
         const by = p.y - p.height * 0.56;
+        const isCutManSkin = [13, 21].includes(resolveSourceSkinNum('megaman', p.skinNum));
         soundManager.playSound('chargeShot');
         p.shootAnimTimer = 0.28;
         state.projectiles.push({
           id: nextUid('prj'),
           owner: 'player',
-          kind: 'mega_charge',
-          attackId: 'megaman_charge_shot',
+          kind: isFullCharge ? 'mega_charge' : 'mega_charge_weak',
+          attackId: isFullCharge ? 'megaman_charge_shot' : 'megaman_weak_charge_shot',
           x: bx,
           y: by,
-          vx: dir * 520,
+          vx: dir * 450,
           vy: 0,
           width: 34,
           height: 26,
-          damage: 4,
+          damage: isFullCharge ? 3 : 2,
           facing: dir,
           age: 0,
           maxAge: 1.3,
           bounces: 0,
           gravityScale: 0,
-          properties: ['pierce_always'],
+          properties: isFullCharge || isCutManSkin ? ['pierce_always'] : [],
           pierceStrength: 0,
         });
-        p.chargeTimer = 0;
-        return;
       }
       p.chargeTimer = 0;
+      if (isWeakCharge) return;
     }
   } else {
     p.chargeTimer = 0;

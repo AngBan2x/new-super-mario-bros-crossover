@@ -803,6 +803,7 @@ export type AttackId =
   | 'megaman_buster'
   | 'bass_buster'
   | 'megaman_charge_shot'
+  | 'megaman_weak_charge_shot'
   | 'megaman_metal_blade'
   | 'megaman_pharaoh_shot'
   | 'megaman_charge_kick'

@@ -122,6 +122,10 @@ export function resolveSourceAttackDamage(
       return finiteDamage(attackId, 100);
     case 'bass_buster':
       return finiteDamage(attackId, 50);
+    case 'megaman_weak_charge_shot': {
+      const sourceSkinNum = resolveSourceSkinNum('megaman', player.skinNum);
+      return finiteDamage(attackId, sourceSkinNum === 13 || sourceSkinNum === 21 ? 250 : 200, 'weak-normal-charge');
+    }
     case 'megaman_charge_shot':
       return finiteDamage(attackId, 300, 'full-normal-charge');
     case 'megaman_metal_blade':

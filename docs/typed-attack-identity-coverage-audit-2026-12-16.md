@@ -64,3 +64,12 @@ The typed attack-damage descriptor/catalog is now integrated into `damageEnemy()
 ## Verification
 
 This audit documents the current identity coverage and outstanding source-only attacks. Runtime identity propagation was validated with lint, unit tests, build, and Playwright smoke/settings flows. It does not claim full combat parity or replace original-game manual acceptance.
+
+
+## Follow-up — 2026-12-28: Mega Man weak/full charge thresholds
+
+The source `MegaManBase.as` charge timer is staged at 550ms (charge start), 250ms (outline 2), 300ms (weak charge), and 350ms (full charge). On release, `willReleaseAttackButton()` emits a weak shot from `CS_CHARGE_OUTLINE_2` or `CS_WEAK_CHARGE`, and a strong shot only from `CS_FULL_CHARGE`. Therefore the weak-release window begins at 800ms and full charge begins at 1450ms.
+
+The port previously emitted only a full shot at 900ms. It now distinguishes weak and full projectiles at the source boundaries, gives weak shots a typed attack identity, and resolves the original 200-unit weak damage (250 for Cut Man NES/SNES skins). The weak projectile uses the original `weakChargeStart` clip label. Tests cover 799/800ms and 1449/1450ms boundaries and source damage variants.
+
+Remaining charge-shot parity includes the complete SWF frame loop, source-specific weak-shot audio, the full source muzzle/hit rectangle, and the strong-shot pass-through/freeze properties. No full visual/audio parity claim is made by this slice.

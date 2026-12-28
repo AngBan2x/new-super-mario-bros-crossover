@@ -9157,3 +9157,45 @@ describe('Mega Man weapon energy refill freeze', () => {
     expect(state.player.megaManEnergyRefillWeapon).toBeUndefined();
   });
 });
+
+
+describe('Mega Man source charge-shot timing', () => {
+  function releaseCharge(duration: number) {
+    const state = createTestState('megaman');
+    state.player.upgrades.push('chargeShot');
+    const held = emptyInput({ attack: true });
+    handlePlayerCombat(state, held, emptyInput(), 0);
+    state.projectiles = [];
+    handlePlayerCombat(state, held, held, duration);
+    handlePlayerCombat(state, emptyInput(), held, 0);
+    return state;
+  }
+
+  it('does not create a charged projectile before the 800ms weak-charge boundary', () => {
+    const state = releaseCharge(0.799);
+    expect(state.projectiles.filter(projectile => projectile.kind.startsWith('mega_charge'))).toHaveLength(0);
+  });
+
+  it('fires the weak charge from 800ms until full charge at 1450ms', () => {
+    const weak = releaseCharge(0.8);
+    const shot = weak.projectiles.find(projectile => projectile.kind === 'mega_charge_weak');
+    expect(shot).toMatchObject({
+      attackId: 'megaman_weak_charge_shot',
+      vx: 450,
+      damage: 2,
+    });
+
+    const full = releaseCharge(1.449);
+    expect(full.projectiles.some(projectile => projectile.kind === 'mega_charge_weak')).toBe(true);
+    expect(full.projectiles.some(projectile => projectile.kind === 'mega_charge')).toBe(false);
+  });
+
+  it('fires the full charge only after the 1450ms source timer sequence', () => {
+    const state = releaseCharge(1.45);
+    expect(state.projectiles.find(projectile => projectile.kind === 'mega_charge')).toMatchObject({
+      attackId: 'megaman_charge_shot',
+      vx: 450,
+      damage: 3,
+    });
+  });
+});

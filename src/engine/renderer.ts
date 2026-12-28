@@ -1422,6 +1422,9 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
   } else if (pr.kind === 'bass_buster') {
     clip = 'MegaManProjectile';
     label = 'bassBuster';
+  } else if (pr.kind === 'mega_charge_weak') {
+    clip = 'MegaManProjectile';
+    label = 'weakChargeStart';
   } else if (pr.kind === 'mega_charge') {
     clip = 'MegaManProjectile';
     label = 'strongChargeStart';
