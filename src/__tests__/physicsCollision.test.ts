@@ -9160,10 +9160,11 @@ describe('Mega Man weapon energy refill freeze', () => {
 
 
 describe('Mega Man source charge-shot timing', () => {
-  function releaseCharge(duration: number, skinNum = 0, onGround = true) {
+  function releaseCharge(duration: number, skinNum = 0, onGround = true, facing: 1 | -1 = 1) {
     const state = createTestState('megaman');
     state.player.skinNum = skinNum;
     state.player.onGround = onGround;
+    state.player.facing = facing;
     state.player.upgrades.push('chargeShot');
     const held = emptyInput({ attack: true });
     handlePlayerCombat(state, held, emptyInput(), 0);
@@ -9209,6 +9210,65 @@ describe('Mega Man source charge-shot timing', () => {
     const rokko = releaseCharge(0.8, 11);
     const rokkoShot = rokko.projectiles.find(projectile => projectile.kind === 'mega_charge_weak');
     expect(rokkoShot?.y).toBe(rokko.player.y - 22);
+  });
+
+  it('uses the SWF HRect dimensions and mirrors its origin offset with projectile facing', () => {
+    const weak = releaseCharge(0.8);
+    const weakShot = weak.projectiles.find(projectile => projectile.kind === 'mega_charge_weak');
+    expect(weakShot).toMatchObject({
+      hitboxWidth: 18.00048828125,
+      hitboxHeight: 15.00048828125,
+      hitboxOffsetX: -0.999755859375,
+      hitboxOffsetY: 0.000244140625,
+    });
+
+    const weakLeft = releaseCharge(0.8, 0, true, -1);
+    expect(weakLeft.projectiles.find(projectile => projectile.kind === 'mega_charge_weak')?.hitboxOffsetX)
+      .toBe(0.999755859375);
+
+    const strong = releaseCharge(1.45);
+    expect(strong.projectiles.find(projectile => projectile.kind === 'mega_charge')).toMatchObject({
+      hitboxWidth: 30.00146484375,
+      hitboxHeight: 25.0009765625,
+      hitboxOffsetX: -1.999267578125,
+      hitboxOffsetY: 0.00048828125,
+    });
+  });
+
+  it('uses the offset HRect for a contact that the MovieClip origin box would miss', () => {
+    const state = createTestState('megaman');
+    const enemy = makeEnemy('goomba', 0, 410);
+    enemy.hp = 10;
+    enemy.x = 180 - 1 - 18.00048828125 / 2 - enemy.width / 2 + 0.5;
+    state.enemies.push(enemy);
+    state.projectiles.push({
+      id: 'megaman-weak-hrect-offset-contact',
+      owner: 'player',
+      kind: 'mega_charge_weak',
+      attackId: 'megaman_weak_charge_shot',
+      x: 180,
+      y: 400,
+      vx: 0,
+      vy: 0,
+      width: 34,
+      height: 26,
+      hitboxWidth: 18.00048828125,
+      hitboxHeight: 15.00048828125,
+      hitboxOffsetX: -1,
+      hitboxOffsetY: 0,
+      damage: 2,
+      facing: 1,
+      age: 0,
+      maxAge: 1.3,
+      bounces: 0,
+      gravityScale: 0,
+      properties: [],
+    });
+
+    updateProjectiles(state, 0);
+
+    expect(enemy.hp).toBe(8);
+    expect(state.projectiles).toHaveLength(0);
   });
 
   it('applies source passthrough and Ice Man freeze properties only to the matching variants', () => {

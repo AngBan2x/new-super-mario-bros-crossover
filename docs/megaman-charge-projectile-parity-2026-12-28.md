@@ -39,3 +39,15 @@ The supplied offline SWF was parsed directly and byte-compared with the SWF embe
 The SWF header frame rate is 24 fps. The source code explicitly assigns `ANIM_FAST_TMR` (30 fps) to strong charge, while weak charge does not override the SWF timeline rate. The renderer now uses the extracted clip's label indices and loops the exact inclusive ranges at their respective rates. If the local extracted clip manifest is absent, it safely falls back to the original start label rather than inventing frame numbers.
 
 Regression tests assert the complete weak and strong frame cycles, including wraparound. This closes the previously documented static-start-frame gap; it does not validate the art pixels against the original runtime.
+
+
+## Follow-up — 2026-12-28: exact charge projectile HRect
+
+The original SWF's `MegaManProjectile` frame 1 places `HRect` symbol 16. The HRect's 8×8 px child shape is transformed by the MovieClip timeline when each charge clip begins:
+
+- Weak charge (frame 4): 18.00048828125 × 15.00048828125 px, center offset (-0.999755859375, 0.000244140625) px.
+- Strong charge (frame 6): 30.00146484375 × 25.0009765625 px, center offset (-1.999267578125, 0.00048828125) px.
+
+The source root MovieClip is mirrored for left-facing shots, so the horizontal offset mirrors with facing. The port now stores collision dimensions/offsets separately from the rendered MovieClip bounds and applies the offset to tile and enemy AABB contacts. This prevents the renderer's sprite size from being used as a substitute for the original HRect.
+
+Regression tests cover the extracted dimensions, facing mirror, and an edge contact that is detected only when the source offset is applied.

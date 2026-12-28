@@ -1475,6 +1475,10 @@ export function handlePlayerCombat(
           vy: 0,
           width: 34,
           height: 26,
+          hitboxWidth: isFullCharge ? 30.00146484375 : 18.00048828125,
+          hitboxHeight: isFullCharge ? 25.0009765625 : 15.00048828125,
+          hitboxOffsetX: dir * (isFullCharge ? -1.999267578125 : -0.999755859375),
+          hitboxOffsetY: isFullCharge ? 0.00048828125 : 0.000244140625,
           damage: isFullCharge ? 3 : 2,
           facing: dir,
           age: 0,
@@ -2102,8 +2106,8 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       pr.spreadScale = Math.min(1.6, pr.spreadScale + 0.018);
     }
     const projectileScale = pr.kind === 'bill_red' ? (pr.spreadScale ?? 1) : 1;
-    const hitboxWidth = pr.width * projectileScale;
-    const hitboxHeight = pr.height * projectileScale;
+    const hitboxWidth = (pr.hitboxWidth ?? pr.width) * projectileScale;
+    const hitboxHeight = (pr.hitboxHeight ?? pr.height) * projectileScale;
     const fireDragonBallHitRect = pr.kind === 'fire_dragon_ball'
       ? getRyuFireDragonBallWorldHitRect(pr)
       : null;
@@ -2406,6 +2410,10 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       else continue;
     }
 
+    // Source HRect may be offset from the MovieClip origin; keep visual and hit geometry separate.
+    const hitboxCenterX = pr.x + (pr.hitboxOffsetX ?? 0);
+    const hitboxCenterY = pr.y + (pr.hitboxOffsetY ?? 0);
+
     // Full AABB Tile Collision
     const isPassThrough =
       pr.properties.includes('pierce_always') ||
@@ -2420,8 +2428,8 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       // non-missile SophiaBullet variants it does not register HT_GROUND_NON_BRICK.
       // Homing missiles remove HT_BRICK too, so neither missile collides with
       // ordinary solid terrain; only the triple missile interacts with blocks.
-      const boxLeft = pr.x - pr.width / 2;
-      const boxTop = pr.y - pr.height / 2;
+      const boxLeft = hitboxCenterX - pr.width / 2;
+      const boxTop = hitboxCenterY - pr.height / 2;
       const brickHits = findOverlappingBlockTiles(state, boxLeft, boxTop, pr.width, pr.height);
       if (brickHits.length > 0) {
         for (const hit of brickHits) hitBlockWithProjectile(state, hit.col, hit.row, 400);
@@ -2433,8 +2441,8 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       !isPassThrough
     ) {
       // Original SophiaBullet registers HT_BRICK and HT_GROUND_NON_BRICK.
-      const boxLeft = pr.x - pr.width / 2;
-      const boxTop = pr.y - pr.height / 2;
+      const boxLeft = hitboxCenterX - pr.width / 2;
+      const boxTop = hitboxCenterY - pr.height / 2;
       const tileHits = findOverlappingSolidTiles(state, boxLeft, boxTop, pr.width, pr.height);
       const blockHits = findOverlappingBlockTiles(state, boxLeft, boxTop, pr.width, pr.height);
       if (blockHits.length > 0) {
@@ -2462,8 +2470,8 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
     } else if (pr.kind === 'windmill_shuriken') {
       // RyuProjectile.hitGround() still damages IAttackable blocks with
       // PR_PASSTHROUGH_ALWAYS; its C_HIT_DCT/L_HIT_DCT prevents per-frame repeats.
-      const boxLeft = pr.x - hitboxWidth / 2;
-      const boxTop = pr.y - hitboxHeight / 2;
+      const boxLeft = hitboxCenterX - hitboxWidth / 2;
+      const boxTop = hitboxCenterY - hitboxHeight / 2;
       const previousTileHits = pr.ryuWindmillHitTileIds ?? [];
       const blockHits = findOverlappingBlockTiles(state, boxLeft, boxTop, hitboxWidth, hitboxHeight);
       pr.ryuWindmillHitTileIds = blockHits.map(hit => `${hit.col}:${hit.row}`);
@@ -2476,8 +2484,8 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       // BillBullet carries PR_PASSTHROUGH_ALWAYS. Brick.hitProj() rejects it,
       // so Bill shots pass through bricks and item blocks without interacting.
     } else if (pr.kind !== 'homing_missile' && !isPassThrough) {
-      const boxLeft = pr.x - hitboxWidth / 2;
-      const boxTop = pr.y - hitboxHeight / 2;
+      const boxLeft = hitboxCenterX - hitboxWidth / 2;
+      const boxTop = hitboxCenterY - hitboxHeight / 2;
       const ignoresBricks = pr.kind === 'mario_fireball' || pr.kind === 'holy_water';
       const solidHits = findOverlappingSolidTiles(state, boxLeft, boxTop, hitboxWidth, hitboxHeight)
         .filter(hit => {
@@ -2497,12 +2505,12 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
           state.projectiles.splice(i, 1);
           continue;
         }
-        const bottomRow = Math.floor((pr.y + hitboxHeight / 2 - 0.01) / TILE_SIZE);
-        const prevX = pr.x - pr.vx * dt;
-        const prevBottom = pr.y - pr.vy * dt + hitboxHeight / 2;
-        const currentRight = pr.x + hitboxWidth / 2;
-        const currentLeft = pr.x - hitboxWidth / 2;
-        const verticalPenetration = pr.y + hitboxHeight / 2 - bottomRow * TILE_SIZE;
+        const bottomRow = Math.floor((hitboxCenterY + hitboxHeight / 2 - 0.01) / TILE_SIZE);
+        const prevX = hitboxCenterX - pr.vx * dt;
+        const prevBottom = hitboxCenterY - pr.vy * dt + hitboxHeight / 2;
+        const currentRight = hitboxCenterX + hitboxWidth / 2;
+        const currentLeft = hitboxCenterX - hitboxWidth / 2;
+        const verticalPenetration = hitboxCenterY + hitboxHeight / 2 - bottomRow * TILE_SIZE;
         const sideImpactBeforeFloor = tileHits.some((hit) => {
           if (hit.row !== bottomRow) return false;
           const tileLeft = hit.col * TILE_SIZE;
@@ -2528,7 +2536,7 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
         const hitNonFloor = tileHits.some((h) => h.row < bottomRow);
 
         if (pr.kind === 'mario_fireball' && pr.bounces > 0 && hitFloorFromAbove && !hitNonFloor) {
-          pr.y = bottomRow * TILE_SIZE - hitboxHeight / 2 - 0.5;
+          pr.y = bottomRow * TILE_SIZE - hitboxHeight / 2 - 0.5 - (pr.hitboxOffsetY ?? 0);
           pr.vy = -310;
           pr.bounces -= 1;
         } else if (pr.kind === 'holy_water') {
@@ -2536,7 +2544,7 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
           pr.vx = 0;
           pr.vy = 0;
           pr.gravityScale = 0;
-          pr.y = tileHits[0].row * TILE_SIZE - hitboxHeight / 2;
+          pr.y = tileHits[0].row * TILE_SIZE - hitboxHeight / 2 - (pr.hitboxOffsetY ?? 0);
         } else if (pr.kind === 'morph_bomb' || pr.kind === 'link_bomb') {
           pr.vx = 0;
           pr.vy = 0;
@@ -2607,8 +2615,8 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
                 bottom: en.y,
               })
             : aabbOverlap(
-                pr.x - hitboxWidth / 2,
-                pr.y - hitboxHeight / 2,
+                hitboxCenterX - hitboxWidth / 2,
+                hitboxCenterY - hitboxHeight / 2,
                 hitboxWidth,
                 hitboxHeight,
                 en.x - en.width / 2,
@@ -2710,8 +2718,8 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       if (
         !p.dead &&
         aabbOverlap(
-          pr.x - pr.width / 2,
-          pr.y - pr.height / 2,
+          hitboxCenterX - pr.width / 2,
+          hitboxCenterY - pr.height / 2,
           pr.width,
           pr.height,
           getHeroCollisionBounds(p).left,

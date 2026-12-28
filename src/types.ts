@@ -854,6 +854,11 @@ export interface ProjectileEntity {
   vy: number;
   width: number;
   height: number;
+  /** Source HRect geometry, independent from the rendered MovieClip bounds. */
+  hitboxWidth?: number;
+  hitboxHeight?: number;
+  hitboxOffsetX?: number;
+  hitboxOffsetY?: number;
   damage: number;
   facing: -1 | 1;
   age: number;
