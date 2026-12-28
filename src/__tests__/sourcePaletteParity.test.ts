@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { clearEnemyDeathRuntimeState } from '../engine/enemies';
-import { EnemyEntity } from '../types';
+import type { EnemyEntity } from '../types';
 import {
   getBowserAxeLoopFrame,
   getLinkEnemyExplosionFlashPaletteColumn,
