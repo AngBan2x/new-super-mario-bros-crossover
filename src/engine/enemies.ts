@@ -209,6 +209,23 @@ function isWaterLevel(state: GameState): boolean {
   return state.areaType === 'water' || state.activeCheats?.waterMode === true;
 }
 
+/**
+ * Clears every runtime property/status clock represented on EnemyEntity.
+ * The terminal state then removes the entity from the simulation's hit-test
+ * passes; source-specific death clips may remove it from state.enemies sooner.
+ */
+export function clearEnemyDeathRuntimeState(enemy: EnemyEntity): void {
+  enemy.frozenTimer = 0;
+  enemy.stoppedTimer = 0;
+  enemy.hitFlashTimer = 0;
+  enemy.ryuHitDelayTimer = 0;
+  enemy.shootTimer = 0;
+  enemy.jumpTimer = 0;
+  enemy.armored = false;
+  enemy.pierceResistance = 0;
+  enemy.fireImmune = false;
+}
+
 /** Shared base Enemy.die() state, motion and offscreen cleanup. */
 function applyEnemyDeathMotion(state: GameState, enemy: EnemyEntity): void {
   if (enemy.state === 'dead' || enemy.state === 'squished') return;
@@ -225,9 +242,7 @@ function applyEnemyDeathMotion(state: GameState, enemy: EnemyEntity): void {
   enemy.state = 'dead';
   enemy.stateTimer = 0.75;
   enemy.deathOffscreen = true;
-  enemy.frozenTimer = 0;
-  enemy.stoppedTimer = 0;
-  enemy.hitFlashTimer = 0;
+  clearEnemyDeathRuntimeState(enemy);
   enemy.gravityAffected = true;
   enemy.vy = -200;
   const isBowser = enemy.kind === 'bowser' || enemy.kind === 'bowser_fake';
