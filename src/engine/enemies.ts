@@ -33,18 +33,18 @@ export function damageEnemy(
   _sourceX: number,
   source: 'sophia' | 'other' = 'other',
   pierceStrength?: number,
-  attackId?: AttackId
+  attackId?: AttackId,
+  freezeDuration = 4.5,
 ): void {
   if (enemy.state === 'dead' || enemy.state === 'squished') return;
   // Bowser.breakBridgeStart() sets stopHit=true through breakBridgeEnd().
   if (enemy.kind === 'bowser' && enemy.bowserBridgePhase) return;
 
   if (properties.includes('freeze') && enemy.kind !== 'bowser') {
-    enemy.frozenTimer = 4.5;
+    enemy.frozenTimer = freezeDuration;
     enemy.state = 'frozen';
     enemy.vx = 0;
     soundManager.playSound('freeze');
-    return;
   }
 
   if (properties.includes('fire') && enemy.fireImmune) {

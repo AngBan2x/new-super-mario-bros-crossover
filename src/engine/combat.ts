@@ -1450,9 +1450,18 @@ export function handlePlayerCombat(
       const isWeakCharge = p.chargeTimer >= 0.8;
       if (isWeakCharge) {
         const dir = p.facing;
-        const bx = p.x + dir * 20;
-        const by = p.y - p.height * 0.56;
-        const isCutManSkin = [13, 21].includes(resolveSourceSkinNum('megaman', p.skinNum));
+        const sourceSkinNum = resolveSourceSkinNum('megaman', p.skinNum);
+        const isCutManSkin = sourceSkinNum === 13 || sourceSkinNum === 21;
+        const isIceManSkin = sourceSkinNum === 14;
+        const bx = p.x + dir * 38;
+        const by = p.y - getMegaManHardKnuckleYOffset(p);
+        const properties: StatusPropertyTag[] = isCutManSkin
+          ? ['pierce_always']
+          : isFullCharge
+            ? ['pierce_on_defeat']
+            : [];
+        if (isFullCharge && isIceManSkin) properties.push('freeze');
+
         soundManager.playSound('chargeShot');
         p.shootAnimTimer = 0.28;
         state.projectiles.push({
@@ -1472,7 +1481,8 @@ export function handlePlayerCombat(
           maxAge: 1.3,
           bounces: 0,
           gravityScale: 0,
-          properties: isFullCharge || isCutManSkin ? ['pierce_always'] : [],
+          properties,
+          freezeDuration: isFullCharge && isIceManSkin ? 2 : undefined,
           pierceStrength: 0,
         });
       }
@@ -2651,7 +2661,7 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
         } else {
           damageEnemy(
             state, en, pr.damage, pr.properties, pr.x, 'other', pr.pierceStrength ?? 0,
-            pr.attackId,
+            pr.attackId, pr.freezeDuration,
           );
         }
         if (isBillProjectile) {
@@ -2678,6 +2688,8 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
         }
         if ((pr.kind === 'magma_bazooka_charge' ||
             (pr.kind === 'pharaoh_shot' && pr.pharaohChargeLevel === 2)) && en.hp <= 0) continue;
+        // MegaManProjectile.PR_PASSTHROUGH_DEFEAT survives only a lethal enemy hit.
+        if (pr.properties.includes('pierce_on_defeat') && en.hp <= 0) continue;
         if (!pr.properties.includes('pierce_always') && !state.activeCheats?.allWeaponsPierce && pr.kind !== 'holy_water') {
           if (pr.properties.includes('explosive')) {
             triggerBombExplosion(state, pr);

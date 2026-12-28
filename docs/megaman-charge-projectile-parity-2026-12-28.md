@@ -1,0 +1,29 @@
+# Mega Man charge projectile parity — 2026-12-28
+
+## Source evidence
+
+The port is checked against these original AS3 implementations:
+
+- `MegaManBase.as`: charge states and their timer boundaries.
+- `MegaManProjectile.as`: weak/strong projectile setup, movement speed, skin-specific passthrough, Ice Man freeze effect, and frame-loop labels.
+- `MegaMan.as`: `FREEZE_DUR = 2000`.
+- `Projectile.as`: `PR_PASSTHROUGH_ALWAYS` and `PR_PASSTHROUGH_DEFEAT` contact semantics.
+- `AnimationTimers.as`: fast animation timer is 1000/30 ms.
+
+## Changes in this slice
+
+- Charge shots now spawn at the source muzzle: X offset 38 px and source Y offsets 26/34 px (ground/air), 19/31 px for Proto Man and Game Boy variants, and 22/32 px for Rokko Chan. The port reuses its already source-audited Mega Man skin-offset helper.
+- Weak charge retains the original Cut Man NES/SNES always-pass-through exception.
+- Full charge now uses a distinct `pierce_on_defeat` property for the original `PR_PASSTHROUGH_DEFEAT` behavior: it continues only after defeating an enemy; a surviving enemy consumes the shot.
+- Full charge with Ice Man skin now carries the source freeze effect for 2 seconds. Freeze no longer suppresses the same hit's damage, matching the original projectile's combined damage and status-property contact.
+- Added regression coverage for muzzle placement, Proto Man/Rokko offsets, Cut Man passthrough, Ice Man freeze-plus-damage, and the lethal/non-lethal pass-through boundary.
+
+## Verified source constants and limitations
+
+- Mega Man projectile speed is 450 px/s.
+- `MegaMan.FREEZE_DUR` is 2000 ms.
+- Strong charge uses `ANIM_FAST_TMR` (30 fps). Weak and strong clips loop from their respective `*Start` to `*End` labels in `MegaManProjectile.checkFrame()`.
+- The current renderer still selects the clip start labels rather than advancing through the original label-bounded frame ranges. Exact frame-loop parity remains open until the extracted `MegaManProjectile` timeline manifest is available to the runtime validation.
+- The checked-in binary sound inventory records 13 DefineSound exports and does not include `MegaManChargeShotWeakSnd`, `MegaManChargeShotSnd`, `MegaManIceSlasherSnd`, or `MegaManIceSlasherHitSnd`. The current generic charge cue is therefore not claimed as original audio parity; recovering those sounds requires a source that actually contains those exports.
+
+This slice closes projectile origin, pass-through-on-defeat, and Ice Man freeze-duration/contact semantics. It does not claim full charge-shot visual or audio parity.

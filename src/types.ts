@@ -53,6 +53,7 @@ export type ScreenTheme = 'nes' | 'midnight' | 'forest' | 'gameboy';
 export type StatusPropertyTag =
   | 'pierce_armor'
   | 'pierce_always'
+  | 'pierce_on_defeat'
   | 'freeze'
   | 'fire'
   | 'explosive'
@@ -863,6 +864,8 @@ export interface ProjectileEntity {
   bounces: number;
   gravityScale: number;
   properties: StatusPropertyTag[];
+  /** Source StatFxFreeze duration in seconds; defaults to the generic 4.5s effect. */
+  freezeDuration?: number;
   /** Original PR_PIERCE_AGG numeric strength; absent values use the source default 0. */
   pierceStrength?: number;
   /** Ryu Windmill Shuriken's spring side and reversal state around its owner. */

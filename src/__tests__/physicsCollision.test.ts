@@ -9160,8 +9160,10 @@ describe('Mega Man weapon energy refill freeze', () => {
 
 
 describe('Mega Man source charge-shot timing', () => {
-  function releaseCharge(duration: number) {
+  function releaseCharge(duration: number, skinNum = 0, onGround = true) {
     const state = createTestState('megaman');
+    state.player.skinNum = skinNum;
+    state.player.onGround = onGround;
     state.player.upgrades.push('chargeShot');
     const held = emptyInput({ attack: true });
     handlePlayerCombat(state, held, emptyInput(), 0);
@@ -9188,6 +9190,87 @@ describe('Mega Man source charge-shot timing', () => {
     const full = releaseCharge(1.449);
     expect(full.projectiles.some(projectile => projectile.kind === 'mega_charge_weak')).toBe(true);
     expect(full.projectiles.some(projectile => projectile.kind === 'mega_charge')).toBe(false);
+  });
+
+  it('uses the original muzzle origin and skin-specific vertical offsets', () => {
+    const standardGround = releaseCharge(0.8);
+    const standardShot = standardGround.projectiles.find(projectile => projectile.kind === 'mega_charge_weak');
+    expect(standardShot?.x).toBe(standardGround.player.x + 38);
+    expect(standardShot?.y).toBe(standardGround.player.y - 26);
+
+    const standardAir = releaseCharge(0.8, 0, false);
+    const airShot = standardAir.projectiles.find(projectile => projectile.kind === 'mega_charge_weak');
+    expect(airShot?.y).toBe(standardAir.player.y - 34);
+
+    const protoMan = releaseCharge(0.8, 3);
+    const protoShot = protoMan.projectiles.find(projectile => projectile.kind === 'mega_charge_weak');
+    expect(protoShot?.y).toBe(protoMan.player.y - 19);
+
+    const rokko = releaseCharge(0.8, 11);
+    const rokkoShot = rokko.projectiles.find(projectile => projectile.kind === 'mega_charge_weak');
+    expect(rokkoShot?.y).toBe(rokko.player.y - 22);
+  });
+
+  it('applies source passthrough and Ice Man freeze properties only to the matching variants', () => {
+    const normalFull = releaseCharge(1.45);
+    expect(normalFull.projectiles.find(projectile => projectile.kind === 'mega_charge')?.properties)
+      .toEqual(['pierce_on_defeat']);
+
+    const cutManFull = releaseCharge(1.45, 13);
+    expect(cutManFull.projectiles.find(projectile => projectile.kind === 'mega_charge')?.properties)
+      .toEqual(['pierce_always']);
+
+    const iceManFull = releaseCharge(1.45, 14);
+    expect(iceManFull.projectiles.find(projectile => projectile.kind === 'mega_charge'))
+      .toMatchObject({ properties: ['pierce_on_defeat', 'freeze'], freezeDuration: 2 });
+  });
+
+  it('lets Ice Man full charge freeze and damage the same enemy for the source 2s duration', () => {
+    const state = createTestState('megaman');
+    const enemy = makeEnemy('goomba', 220, 420);
+    const initialHp = enemy.hp;
+    state.enemies.push(enemy);
+
+    damageEnemy(state, enemy, 3, ['freeze'], 180, 'other', 0, 'megaman_charge_shot', 2);
+
+    expect(enemy.hp).toBe(initialHp - 3);
+    expect(enemy.state).toBe('frozen');
+    expect(enemy.frozenTimer).toBe(2);
+  });
+
+  it('continues a full charge through a defeated enemy but consumes it on a surviving enemy', () => {
+    const state = createTestState('megaman');
+    const projectileY = 400;
+    const first = makeEnemy('goomba', 180, 410);
+    const second = makeEnemy('goomba', 180, 410);
+    first.hp = 1;
+    second.hp = 10;
+    state.enemies.push(first, second);
+    state.projectiles.push({
+      id: 'megaman-pierce-on-defeat-test',
+      owner: 'player',
+      kind: 'mega_charge',
+      attackId: 'megaman_charge_shot',
+      x: 180,
+      y: projectileY,
+      vx: 0,
+      vy: 0,
+      width: 34,
+      height: 26,
+      damage: 3,
+      facing: 1,
+      age: 0,
+      maxAge: 1.3,
+      bounces: 0,
+      gravityScale: 0,
+      properties: ['pierce_on_defeat'],
+    });
+
+    updateProjectiles(state, 1 / 60);
+
+    expect(first.hp).toBeLessThanOrEqual(0);
+    expect(second.hp).toBe(7);
+    expect(state.projectiles).toHaveLength(0);
   });
 
   it('fires the full charge only after the 1450ms source timer sequence', () => {
