@@ -2,7 +2,8 @@
  * Moving platforms (Phase 3H). AS3 source: ground/Platform.as and the `groundBelow` platform branch of main/AnimatedObject.as.
  *
  * Origin: x = horizontal centre, y = top of the hit box; the hit box is `width * 16` px wide (width is in half tiles,
- * PlatformMc frames `normal-N`) and 16 px tall. Platforms are one-way: Mario lands on them from above and can jump through them.
+ * PlatformMc frames `normal-N`) and 16 px tall. A Platform is a `Ground` (HitTester.groundHitTest): besides landing on it, bodies are
+ * stopped by its sides and cannot pass through it from below.
  * Movement per `type` (level data): ConstantRise / ConstantFall (110 px/s, wrap around the stage), StepFall (225 px/s while
  * Mario stands on it), StepConstantRight (120 px/s once stepped on), WaveHorizontal (+-60 px, 1.5 rad/s), WaveVertical
  * (+-150 px, 1 rad/s). Pulleys (`Pully`) are handled by `Pulley` below.
@@ -185,6 +186,31 @@ export function buildPlatforms(entities: LevelEntity[], area: Area, difficulty: 
     p.pulley = pu; q.pulley = pu; done.add(p); done.add(q); out.push(pu);
   }
   return { platforms, pulleys: out };
+}
+
+// ---- Solid sides and underside (HitTester.checkLastHitPoints: where the body was last frame picks the side) ----
+
+/**
+ * Side wall: a body with its feet at `y`, `h` tall, going from `x0` to `nx`. If it was beside a platform (as the platform was before
+ * its own move) and now overlaps it, returns the x that rests against that side and which side of the body touches it.
+ */
+export function platformSide(platforms: readonly MovingPlatform[], x0: number, nx: number, y: number, halfW: number, h: number): { x: number; side: 'left' | 'right' } | null {
+  for (const p of platforms) {
+    if (y <= p.top || y - h >= p.top + PLATFORM_HEIGHT || nx + halfW <= p.left || nx - halfW >= p.right) continue;
+    if (x0 + halfW <= p.left - p.dx + 1e-6) return { x: p.left - halfW, side: 'right' };
+    if (x0 - halfW >= p.right - p.dx - 1e-6) return { x: p.right + halfW, side: 'left' };
+  }
+  return null;
+}
+
+/** Underside: the platform a head going from `prevHead` to `head` runs into (it was below it before), or null. */
+export function platformCeiling(platforms: readonly MovingPlatform[], x: number, prevHead: number, head: number, halfW: number): MovingPlatform | null {
+  for (const p of platforms) {
+    const bottom = p.top + PLATFORM_HEIGHT;
+    if (x + halfW <= p.left || x - halfW >= p.right) continue;
+    if (prevHead >= bottom - p.dy - 0.01 && head < bottom && head > p.top - PLATFORM_HEIGHT) return p;
+  }
+  return null;
 }
 
 // ---- Springs (ground/SpringRed.as, SpringGreen.as) ----

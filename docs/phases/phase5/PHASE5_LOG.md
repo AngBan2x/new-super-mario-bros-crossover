@@ -47,3 +47,9 @@
 - **Causa:** enemigos y pickups recordaban la plataforma (`standingOn`) y seguian pegados a su superficie sin comprobar que aun estuvieran encima.
 - **Solucion:** como el original (`AnimatedObject` borra `onPlatform` cada frame), la referencia se descarta en cada paso y solo la prueba de aterrizaje, que exige solape horizontal, la recupera. Tampoco se arrastra un objeto dentro de un tile.
 - **Revision del resto:** Mario ya lo hacia bien. Las bolas de fuego atravesaban las plataformas; ahora, como `MarioFireBall.hitGround`, rebotan encima y explotan contra un lado o por debajo. Pruebas: `tests/platformObjects.ts`.
+
+## L10. Las plataformas no tenian paredes laterales (2026-12-27)
+- **Observacion:** en el original las plataformas tienen pequenas paredes verticales a sus lados; en el port se atravesaban.
+- **Causa:** el port las trataba como superficies de un solo sentido. En el original `Platform` es un `Ground` y `HitTester.groundHitTest` las resuelve como cualquier bloque.
+- **Solucion:** los costados frenan a Mario y hacen girar a enemigos y pickups (una plataforma horizontal tambien empuja), y por debajo son techo, con el redondeo de esquinas del original (9 px). Bowser las ignora, como `Bowser.as`. Nunca se empuja un cuerpo dentro de un tile.
+- **Pendiente:** ese redondeo de esquinas tambien se aplica en el original a los bloques normales y el port aun no lo hace.

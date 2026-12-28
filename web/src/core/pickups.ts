@@ -11,7 +11,7 @@
 import { ActorBase, ScorePop } from './actors.ts';
 import type { LevelEntity } from './levelEntities.ts';
 import type { World } from './world.ts';
-import type { MovingPlatform } from './platforms.ts';
+import { platformCeiling, platformSide, PLATFORM_HEIGHT, type MovingPlatform } from './platforms.ts';
 import { TILE } from './tiles.ts';
 
 export type PickupKind = 'mushroom' | 'oneUp' | 'fireFlower' | 'star' | 'poison' | 'clock' | 'atom' | 'bee' | 'rabbit' | 'hammer' | 'wing';
@@ -97,7 +97,13 @@ export class Pickup extends ActorBase {
         this.vx = -this.vx;
       }
       this.touchedWall = true;
-    } else this.x = nx;
+    } else {
+      const wall = platformSide(world.platforms, this.x, nx, this.y, half, this.h); // platforms have solid sides
+      if (wall && !this.overlaps(world, wall.x, this.y)) {
+        this.x = wall.x; this.touchedWall = true;
+        this.vx = wall.side === 'right' ? -Math.abs(this.vx) : Math.abs(this.vx);
+      } else this.x = nx;
+    }
     // Vertical move.
     const prevY = this.y;
     let ny = this.y + this.vy * dt;
@@ -110,6 +116,10 @@ export class Pickup extends ActorBase {
         if (this.x + half <= p.left || this.x - half >= p.right) continue;
         if (prevY <= p.top + 4 + Math.abs(p.dy) && ny >= p.top - 1e-6) { ny = p.top; this.vy = 0; this.land(); this.standingOn = p; break; }
       }
+    }
+    if (this.vy < 0) {
+      const p = platformCeiling(world.platforms, this.x, this.y - this.h, ny - this.h, half);
+      if (p) { ny = p.top + PLATFORM_HEIGHT + this.h; this.vy = 0; }
     }
     // Resting on the ground counts as a ground hit every frame (the original's hit test sees the touching tile).
     if (!this.onGround && this.vy >= 0 && ny % TILE === 0) {

@@ -71,6 +71,7 @@ export class Bowser extends Enemy {
   constructor(cell: LevelEntity, type: BowserType = 'Fireball', worldNum = 1) {
     super(cell);
     this.halfW = BOWSER_W / 2; this.h = BOWSER_BODY_H;
+    this.ignoresPlatforms = true; // Bowser.as: removeHitTestableItem(HT_PLATFORM)
     this.shootFireballs = type !== 'Hammer'; this.throwHammers = type !== 'Fireball';
     this.worldNum = worldNum;
     this.health = 5000; // DamageValue.MARIO_FIRE_BALL * NUM_FIREBALLS_TO_KILL (Mario)

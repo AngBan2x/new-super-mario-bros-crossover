@@ -3,7 +3,7 @@ import { TILE } from '../core/tiles.ts';
 import { World } from '../core/world.ts';
 import type { BrickState } from '../core/blocks.ts';
 import type { Area } from '../core/levelParser.ts';
-import { Spring, type MovingPlatform } from '../core/platforms.ts';
+import { Spring, platformCeiling, platformSide, PLATFORM_HEIGHT, type MovingPlatform } from '../core/platforms.ts';
 import * as W from '../core/water.ts';
 
 /**
@@ -68,6 +68,9 @@ export const SHOOT_POSE_TIME = 0.075;
 
 /** Max px Mario may be below a ledge top and still be lifted onto it when running into it. */
 const SINK_FORGIVENESS = 6;
+
+/** HitTester.CORNER_ROUNDING_AMOUNT: a head that clips a corner by less than this slides past it. */
+const CORNER_ROUNDING = 9;
 
 export class Mario {
   x = 0; y = 0; vx = 0; vy = 0;
@@ -377,6 +380,20 @@ export class Mario {
     if (this.onGround) this.stroke = -1;
   }
 
+  /** Head against the underside of a platform, with the original's corner rounding. Returns the new feet y. */
+  private platformAbove(ny: number, hh: number): number {
+    const half = this.hitW / 2;
+    const p = platformCeiling(this.world.platforms, this.x, this.y - hh, ny - hh, half);
+    if (!p) return ny;
+    const clipL = this.x + half - p.left, clipR = p.right - (this.x - half);
+    if (this.vy < 0 && clipL < CORNER_ROUNDING && !this.overlaps(p.left - half, ny)) { this.x = p.left - half; return ny; }
+    if (this.vy < 0 && clipR < CORNER_ROUNDING && !this.overlaps(p.right + half, ny)) { this.x = p.right + half; return ny; }
+    const below = p.top + PLATFORM_HEIGHT + hh;
+    if (this.overlaps(this.x, below)) return ny; // never pushes him into the floor
+    if (this.vy < 0) { if (!this.crouching) this.world.state.sfx.add('hitCeiling'); this.endRise(); this.vy = 0; }
+    return below;
+  }
+
   /** A platform moves its rider with it (Platform.as moves whoever stands on it). */
   private carry(): void {
     const p = this.standingOn;
@@ -542,6 +559,8 @@ export class Mario {
       nx = this.vx > 0 ? Math.floor((nx + half) / TILE) * TILE - half : (Math.floor((nx - half) / TILE) + 1) * TILE + half;
       this.vx = 0;
     }
+    const wall = platformSide(this.world.platforms, this.x, nx, this.y, this.hitW / 2, this.hitH);
+    if (wall && !this.overlaps(wall.x, this.y)) { nx = wall.x; this.vx = 0; } // Character.groundOnSide
     nx = this.springSides(this.x, nx);
     this.x = nx;
     this.crushed = false;
@@ -580,6 +599,7 @@ export class Mario {
         }
       }
     }
+    ny = this.platformAbove(ny, hh);
     if (this.vy < 0) { // head against the underside of a spring
       const half = this.hitW / 2;
       for (const sp of this.world.springs) {

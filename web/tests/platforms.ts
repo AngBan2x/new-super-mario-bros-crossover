@@ -32,12 +32,12 @@ for (let i = 0; i < 50; i++) g.step(SIM_DT, idle);
 ok(q.y > 200 && Math.abs(g.mario.y - q.y) < 0.5, `StepFall drops with Mario (y ${q.y.toFixed(1)})`);
 g.world.platforms.length = 0;
 
-// One-way: rising from below passes through
+// Solid from below (Platform is a Ground)
 let cx = 40; while ([...Array(14).keys()].some((rw) => g.world.solidAt(cx, rw)) || [...Array(14).keys()].some((rw) => g.world.solidAt(cx + 1, rw))) cx++;
 const r = mk('StepFall', cx * 32 + 16, 300, 2);
 g.mario.reset(cx * 32 + 16, 400); g.mario.vx = 0; g.mario.vy = -600;
 let min = 1e9; for (let i = 0; i < 40; i++) { g.step(SIM_DT, idle); min = Math.min(min, g.mario.y); }
-ok(min < r.top, 'platform does not block Mario from below');
+ok(min >= r.top, 'platform blocks Mario from below');
 
 // Springs: Mario is held while the spring compresses, then launched (500 px/s, 1000 with a jump press)
 {

@@ -60,6 +60,47 @@ const steps = (g: Game, n: number) => { for (let i = 0; i < n; i++) g.step(SIM_D
   for (let i = 0; i < 8; i++) g.step(SIM_DT, { ...idle, right: true, run: true });
   ok(g.mario.x - g.mario.hitW / 2 > p.right && g.mario.y > p.top + 4 && !g.mario.onGround, `Mario falls off (y ${g.mario.y.toFixed(1)} top ${p.top.toFixed(1)})`);
 }
+// Platforms are `Ground` in the original: solid from the sides and from below too (HitTester.groundHitTest).
+const still = (g: Game, x: number, y: number, width = 4) => plat(g, 'StepFall', x, y, width);
+{ // Mario walks into the side of a platform at body height
+  const g = fresh(); const p = still(g, 200, 7 * TILE - 24); // top 200, bottom 216, floor at 224
+  g.mario.reset(100, 7 * TILE); steps(g, 3);
+  for (let i = 0; i < 90; i++) g.step(SIM_DT, { ...idle, right: true });
+  ok(Math.abs(g.mario.x + g.mario.hitW / 2 - p.left) < 0.5 && g.mario.y === 7 * TILE, `side wall stops Mario (x ${g.mario.x.toFixed(1)}, left ${p.left})`);
+  g.mario.reset(300, 7 * TILE); steps(g, 3);
+  for (let i = 0; i < 90; i++) g.step(SIM_DT, { ...idle, left: true });
+  ok(Math.abs(g.mario.x - g.mario.hitW / 2 - p.right) < 0.5, 'and from the other side');
+}
+{ // a horizontal platform pushes him
+  const g = fresh(); const p = still(g, 200, 200);
+  g.mario.reset(p.left - 20, 7 * TILE); steps(g, 3);
+  p.platType = 'StepConstantRight'; p.x = g.mario.x - g.mario.hitW / 2 - p.width / 2 - 1; (p as unknown as { lastX: number; active: boolean }).lastX = p.x; (p as unknown as { active: boolean }).active = true;
+  const x0 = g.mario.x; steps(g, 30);
+  ok(g.mario.x > x0 + 30 && g.mario.x - g.mario.hitW / 2 >= p.right - 0.5, 'a moving platform pushes Mario with its side');
+}
+{ // jumping from below bumps the head
+  const g = fresh(); const p = still(g, 200, 130);
+  g.mario.reset(200, 7 * TILE); steps(g, 3); g.state.sfx.clear();
+  let min = 1e9, bonk = false;
+  for (let i = 0; i < 40; i++) { g.step(SIM_DT, { ...idle, jump: true }); min = Math.min(min, g.mario.y - g.mario.hitH); bonk ||= g.state.sfx.has('hitCeiling'); }
+  ok(min >= p.top + 16 - 0.01 && bonk, `underside is a ceiling (head ${min.toFixed(1)}, bottom ${p.top + 16})`);
+}
+{ // corner rounding: clipping the corner by less than 9 px slides him past instead of bumping (CORNER_ROUNDING_AMOUNT)
+  const g = fresh(); const p = still(g, 200, 160);
+  g.mario.reset(p.left - g.mario.hitW / 2 + 5, 7 * TILE); steps(g, 3);
+  let min = 1e9; for (let i = 0; i < 40; i++) { g.step(SIM_DT, { ...idle, jump: true }); min = Math.min(min, g.mario.y - g.mario.hitH); }
+  ok(min < p.top && g.mario.x + g.mario.hitW / 2 <= p.left + 0.5, `corner rounding (head ${min.toFixed(1)}, x ${g.mario.x.toFixed(1)})`);
+}
+{ // enemies and pickups turn around at the side
+  const g = fresh(); const p = still(g, 200, 200);
+  const k = new Koopa({ name: 'enemyKoopaGreen', x: 290 - 16, y: 6 * TILE } as never); g.world.add(k);
+  const m = new Pickup('mushroom', { x: 80 - 16, y: 6 * TILE } as never); m.inBox = false; m.y = 7 * TILE; m.vx = 120; g.world.add(m);
+  g.mario.reset(16, 3 * TILE);
+  let kMin = 1e9, mMax = 0;
+  for (let i = 0; i < 60; i++) { g.step(SIM_DT, idle); kMin = Math.min(kMin, k.x - k.halfW); mMax = Math.max(mMax, m.x + 14); }
+  ok(kMin >= p.right - 0.5 && k.vx > 0, `Koopa bounces off the side (min ${kMin.toFixed(1)}, right ${p.right})`);
+  ok(mMax <= p.left + 2.5 && m.vx < 0, `mushroom bounces off the side (max ${mMax.toFixed(1)}, left ${p.left})`);
+}
 { // real level: a kicked shell thrown across the 1-2 lift shaft never rides above the platform it left
   const xml = readFileSync('../assets/documents/levelDataSmb.xml', 'utf8');
   const lv = parseLevel(xml, '1-2');

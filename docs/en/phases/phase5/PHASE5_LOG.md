@@ -47,3 +47,9 @@
 - **Cause:** enemies and pickups remembered the platform (`standingOn`) and stayed glued to its surface without checking they were still over it.
 - **Fix:** like the original (`AnimatedObject` clears `onPlatform` every frame), the reference is dropped each step and only the landing test, which needs horizontal overlap, restores it. An object is no longer carried into a tile either.
 - **Review of the rest:** Mario already behaved. Fireballs went through platforms; now, like `MarioFireBall.hitGround`, they bounce on top and blow up against a side or from below. Tests: `tests/platformObjects.ts`.
+
+## L10. Platforms had no side walls (2026-12-27)
+- **Observation:** in the original, platforms have small vertical walls at their sides; in the port bodies went through them.
+- **Cause:** the port treated them as one-way surfaces. In the original `Platform` is a `Ground` and `HitTester.groundHitTest` resolves them like any block.
+- **Fix:** the sides stop Mario and turn enemies and pickups around (a horizontal platform also pushes), and the underside is a ceiling, with the original's corner rounding (9 px). Bowser ignores them, like `Bowser.as`. A body is never pushed into a tile.
+- **Pending:** the original also applies that corner rounding to normal blocks and the port does not yet.

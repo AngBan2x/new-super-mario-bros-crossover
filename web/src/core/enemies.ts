@@ -14,7 +14,7 @@
 import { ActorBase, Fireball, ScorePop, StarBurst, STAR_BURST_OFFSET } from './actors.ts';
 import type { LevelEntity } from './levelEntities.ts';
 import type { World } from './world.ts';
-import type { MovingPlatform } from './platforms.ts';
+import { platformCeiling, platformSide, PLATFORM_HEIGHT, type MovingPlatform } from './platforms.ts';
 import { TILE } from './tiles.ts';
 import { DEL, tickAt } from './animTiming.ts';
 
@@ -151,6 +151,8 @@ export abstract class Enemy extends ActorBase {
   protected preMove(_dt: number, _world: World): void { /* none for the Goomba */ }
   /** Called when a wall stopped the walk (`side` = where the wall is). Enemy.groundOnSide is already applied. */
   protected onWallHit(_world: World, _side: 'left' | 'right'): void { /* none */ }
+  /** Bowser removes HT_PLATFORM from his hit tests. */
+  protected ignoresPlatforms = false;
   /** Skip gravity (winged Koopas that hover). */
   protected defyGrav = false;
 
@@ -173,7 +175,17 @@ export abstract class Enemy extends ActorBase {
       this.touchedWall = true;
       this.updDirection();
       this.onWallHit(world, side);
-    } else this.x = nx;
+    } else {
+      // Sides of the moving platforms (they are Ground too).
+      const wall = this.ignoresPlatforms ? null : platformSide(world.platforms, this.x, nx, this.y, this.halfW, this.h);
+      if (wall && !this.solidIn(world, wall.x, this.y)) {
+        this.x = wall.x;
+        this.vx = wall.side === 'right' ? -Math.abs(this.vx) : Math.abs(this.vx);
+        this.touchedWall = true;
+        this.updDirection();
+        this.onWallHit(world, wall.side);
+      } else this.x = nx;
+    }
     this.updDirection();
     const prevY = this.y;
     let ny = this.y + this.vy * dt;
@@ -182,10 +194,14 @@ export abstract class Enemy extends ActorBase {
       else ny = (Math.floor((ny - this.h) / TILE) + 1) * TILE + this.h;
       this.vy = 0;
     } else if (this.vy >= 0) {
-      for (const p of world.platforms) {
+      for (const p of this.ignoresPlatforms ? [] : world.platforms) {
         if (this.x + this.halfW <= p.left || this.x - this.halfW >= p.right) continue;
         if (prevY <= p.top + 4 + Math.abs(p.dy) && ny >= p.top - 1e-6) { ny = p.top; this.vy = 0; this.onGround = true; this.standingOn = p; break; }
       }
+    }
+    if (this.vy < 0 && !this.ignoresPlatforms) {
+      const p = platformCeiling(world.platforms, this.x, this.y - this.h, ny - this.h, this.halfW);
+      if (p) { ny = p.top + PLATFORM_HEIGHT + this.h; this.vy = 0; }
     }
     // Resting on the ground counts as a ground hit every frame.
     if (!this.onGround && this.vy >= 0 && ny % TILE === 0) {
