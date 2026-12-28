@@ -14,6 +14,7 @@ import { PauseMenu } from './pauseMenu.ts';
 import { pauseMusic, updateMusic } from '../audio/music.ts';
 import { updateSfx } from '../audio/sfx.ts';
 import { DEL, timerPeriod } from '../core/animTiming.ts';
+import { glyphAdvance } from '../core/scoreFont.ts';
 import { ContinueScreen, continueLevel } from '../core/continueScreen.ts';
 import { musicFor } from '../core/music.ts';
 import { t } from '../i18n/index.ts';
@@ -25,9 +26,9 @@ import { MarioSprite } from '../graphics/marioSprite.ts';
 import { Atlas, SHEET_IDS, type AtlasData } from '../graphics/atlas.ts';
 import { LevelView } from '../graphics/levelView.ts';
 import { themeShift } from '../graphics/themes.ts';
-import { PaletteSheet, frameDelay } from '../core/paletteSheet.ts';
+import { PaletteSheet, frameDelay, THEME_TYPE, replacementsFor } from '../core/paletteSheet.ts';
 import { decodePng, type RawImage } from '../core/png.ts';
-import { recolorSheet, recolorEnemySheet, recolorMario, recolorMarioFlash, marioFlashRows, MARIO_PAL_COL, MARIO_STAR_ITEM, MARIO_FLASH_ITEM } from '../graphics/recolor.ts';
+import { recolorSheet, recolorEnemySheet, recolorMario, recolorMarioFlash, marioFlashRows, MARIO_PAL_COL, MARIO_STAR_ITEM, MARIO_FLASH_ITEM, SCORE_DIGITS, recolorScoreDigits } from '../graphics/recolor.ts';
 import { debugStart } from '../core/debugStart.ts';
 import { skinFiles } from '../graphics/skinSheets.ts';
 import { gameOfSkin, themeFor, themeGroupsOfSkin, NUM_SKINS, type ThemeGroup } from '../core/themes.ts';
@@ -173,6 +174,22 @@ export class PlayScene extends Phaser.Scene {
   }
 
   /** Selecciona un skin: carga sus hojas si hace falta, elige el tema del nivel segun el juego del skin y recolorea. */
+  /** Interface sheet of the skin (menu cursor, score digits): recolored with its palette, digit spacing measured. */
+  private applyInterface(n: number): void {
+    const src = this.raws.get(`src:iface${n}`)!;
+    const img = new ImageData(new Uint8ClampedArray(src.data), src.width, src.height);
+    const rows = this.paletteOf(n);
+    const from = rows.box(5, 0, 0, THEME_TYPE.INTERFACE), to = rows.box(5, 1, 1, THEME_TYPE.INTERFACE);
+    const pairs = from && to ? replacementsFor([from, to]) : null;
+    if (pairs) recolorScoreDigits(img, pairs);
+    const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+    c.getContext('2d')!.putImageData(img, 0, 0);
+    this.atlas.swapSheetSource('interface', c, { width: img.width, height: img.height, data: img.data });
+    // FontChar.calcPos measures the main color; SMB3 SNES (4) and Blaster Master (6) add the second one.
+    const colors = (to ?? []).slice(1, n === 4 || n === 6 ? 3 : 2);
+    this.atlas.scoreAdvance = [...Array(10).keys()].map((d) => glyphAdvance(img, SCORE_DIGITS.x + d * SCORE_DIGITS.pitch, SCORE_DIGITS.y, SCORE_DIGITS.cellW, SCORE_DIGITS.h, colors));
+  }
+
   private useSkin(n: number): void {
     if (this.loadingSkin) return;
     const go = async (): Promise<void> => {
@@ -184,7 +201,7 @@ export class PlayScene extends Phaser.Scene {
       await this.raw('src:mpal');
       this.skin = n; this.loadingSkin = false;
       this.atlas.swapSheet('mario', `src:mario${n}`, this.raws.get(`src:mario${n}`));
-      this.atlas.swapSheet('interface', `src:iface${n}`, this.raws.get(`src:iface${n}`));
+      this.applyInterface(n);
       this.marioPalKey = 'normal'; this.marioFlashCache.clear(); this.applyMarioPalette();
       this.groupsOfSkin = themeGroupsOfSkin(n);
       const g = themeFor(n, this.levelFullId, this.area.type);

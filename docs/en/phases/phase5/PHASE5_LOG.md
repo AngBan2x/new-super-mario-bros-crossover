@@ -36,3 +36,8 @@
 - **Observation:** the screen lasted 4.5 s and several songs are longer (Atari, SMB SNES, Super Mario World; on Zelda II and Mario Land 2 they loop).
 - **Fix (the original's, `InformativeBlackScreen`):** "GAME OVER" for 4.5 s, then "CONTINUE? YES / NO" without touching the music (`core/continueScreen.ts`). Up/down switches, jump, Enter or pause confirms. **YES** goes back to the first level of the world (`changeToFirstWorldLevel`); **NO** goes to the title screen in the original and to 1-1 here until phase 6. The HUD keeps score and coins while choosing.
 - **Cursor:** `MushroomSelectorMc` from the skin's interface sheet (`BmdInfo_Interface0NN`), 4 frames on the slow timer.
+
+## L8. Score pop-ups: font and position (2026-12-27)
+- **Observation:** at the flag the score did not have the original's look or position.
+- **Cause:** the digits are on the interface sheet (`FontCharScoreMc`), which the port did not load (pop-ups were invisible until L7 loaded it). Once visible: digits 12 px apart and the text centred over the pole.
+- **Fix:** as in `FontChar.calcPos`, each digit starts after the main color of the previous one, so the outlines overlap (`core/scoreFont.ts`); colors from the skin's interface palette. The flag text is anchored at its top left, right of the pole (`FlagPole`), and rises from the base to the flag's starting height. The other pop-ups stay fixed on screen, like `ScorePop` (it lives on the HUD).

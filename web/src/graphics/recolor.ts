@@ -10,6 +10,9 @@ import { ITEM_NUM_MAP_REG_START, PaletteSheet, THEME_TYPE, replacementsFor } fro
 interface ItemInfo { name: string; recolor: boolean; rects: number[][] }
 const ITEMS = mapItems as unknown as Record<string, ItemInfo>;
 
+/** INTERFACE_INFO_ARR[FontCharScore]: ten 6x10 cells, one every 7 px. */
+export const SCORE_DIGITS = { x: 177, y: 47, w: 69, h: 10, cellW: 6, pitch: 7 };
+
 export type SheetKind = 'theme' | 'map';
 
 /**
@@ -36,6 +39,11 @@ function replacePairs(img: { data: Uint8ClampedArray | Uint8Array; width: number
       d[i] = (to >>> 16) & 255; d[i + 1] = (to >>> 8) & 255; d[i + 2] = to & 255; d[i + 3] = to >>> 24;
     }
   }
+}
+
+/** FontCharScore (interface item 5): the digit strip takes the skin's interface palette (TextFieldContainer.recolorCharacters). */
+export function recolorScoreDigits(img: { data: Uint8ClampedArray | Uint8Array; width: number; height: number }, pairs: readonly { from: number; to: number }[]): void {
+  replacePairs(img, SCORE_DIGITS.x, SCORE_DIGITS.y, SCORE_DIGITS.w, SCORE_DIGITS.h, pairs);
 }
 
 /**

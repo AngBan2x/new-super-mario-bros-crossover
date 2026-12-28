@@ -36,3 +36,8 @@
 - **Observacion:** la pantalla duraba 4,5 s y varias canciones son mas largas (Atari, SMB SNES, Super Mario World; en Zelda II y Mario Land 2 se repiten).
 - **Solucion (la del original, `InformativeBlackScreen`):** "GAME OVER" 4,5 s y despues "CONTINUE? YES / NO" sin tocar la musica (`core/continueScreen.ts`). Arriba/abajo cambia, salto, Enter o pausa confirma. **YES** vuelve al primer nivel del mundo (`changeToFirstWorldLevel`); **NO** va al titulo en el original y aqui al 1-1 hasta la fase 6. El marcador conserva puntos y monedas mientras se elige.
 - **Cursor:** `MushroomSelectorMc` de la hoja de interfaz de la skin (`BmdInfo_Interface0NN`), 4 cuadros al ritmo lento.
+
+## L8. Popups de puntaje: fuente y posicion (2026-12-27)
+- **Observacion:** en la bandera el puntaje no tenia la forma ni la posicion del original.
+- **Causa:** los digitos estan en la hoja de interfaz (`FontCharScoreMc`), que el port no cargaba (los popups eran invisibles hasta que L7 la cargo). Al verse: digitos separados 12 px y texto centrado sobre el asta.
+- **Solucion:** como `FontChar.calcPos`, cada digito empieza tras el color principal del anterior, asi los contornos se solapan (`core/scoreFont.ts`); colores segun la paleta de interfaz de la skin. El texto de la bandera se ancla arriba a la izquierda, a la derecha del asta (`FlagPole`), y sube de la base a la altura inicial de la bandera. Los demas popups quedan fijos en pantalla, como `ScorePop` (vive en el HUD).

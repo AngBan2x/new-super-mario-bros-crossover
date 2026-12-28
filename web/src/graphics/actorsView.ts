@@ -13,6 +13,7 @@ import { MovingPlatform, Spring } from '../core/platforms.ts';
 import type { World } from '../core/world.ts';
 import { Atlas } from './atlas.ts';
 import { DEL, timerPeriod } from '../core/animTiming.ts';
+import { SCORE_CELL, scoreLayout } from '../core/scoreFont.ts';
 
 /** Depths: above blocks (3) and Mario, except coins that are still inside their block (behind the ground). */
 const DEPTH = { rope: 1.5, platform: 4, behindGround: 1.9, behindBlaster: 3.5, pickup: 5, enemy: 6, effect: 12 } as const;
@@ -323,27 +324,39 @@ export class ActorsView {
     };
   }
 
-  /** Score text with FontCharScoreMc digits (frame i = digit i), centred on the actor. */
+  /** Score text with FontCharScoreMc digits (frame i = digit i). */
   private score(a: ScorePop): View {
     if (a.kind === '1up') {
       const s = this.atlas.sprite('OneUpMc', 0);
       const im = s ? this.scene.add.image(0, 0, s.tex, s.frame).setOrigin(0).setDepth(DEPTH.effect + 1) : null;
-      return { show: (act) => { if (im) im.setPosition(Math.round(act.x - im.width / 2), Math.round(act.y - im.height / 2)); }, destroy: () => im?.destroy() };
+      const place = this.popAnchor(a);
+      return {
+        show: (act) => { if (!im) return; const p = place(act.x - im.width / 2, act.y - im.height / 2); im.setScrollFactor(0).setPosition(Math.round(p.x), Math.round(p.y)); },
+        destroy: () => im?.destroy(),
+      };
     }
-    const digits = String(a.points).split('');
+    const digits = String(a.points).split('').map(Number);
     const imgs = digits.map((d) => {
-      const s = this.atlas.sprite('FontCharScoreMc', Number(d));
+      const s = this.atlas.sprite('FontCharScoreMc', d);
       return s ? this.scene.add.image(0, 0, s.tex, s.frame).setOrigin(0).setDepth(DEPTH.effect + 1) : null;
     });
-    const w = imgs.reduce((acc, i) => acc + (i?.width ?? 0), 0);
+    const { xs, width } = scoreLayout(digits.map((d) => this.atlas.scoreAdvance[d] ?? SCORE_CELL));
     const h = imgs[0]?.height ?? 0;
+    const place = this.popAnchor(a);
     return {
       show: (act) => {
-        let x = act.x - w / 2;
-        for (const i of imgs) { if (!i) continue; i.setPosition(Math.round(x), Math.round(act.y - h / 2)); x += i.width; }
+        // FlagPole's text is a level object anchored at its top left; ScorePop is centred and fixed to the screen.
+        const { x, y } = a.tracksFlag ? act : place(act.x - width / 2, act.y - h / 2);
+        imgs.forEach((i, k) => i?.setPosition(Math.round(x + xs[k]!), Math.round(y)).setScrollFactor(a.tracksFlag ? 1 : 0));
       },
       destroy: () => { for (const i of imgs) i?.destroy(); },
     };
+  }
+
+  /** ScorePop lives on the HUD (LevelForeground): it keeps the screen position it appeared at while the camera moves. */
+  private popAnchor(_a: ScorePop): (x: number, y: number) => { x: number; y: number } {
+    const scroll = this.scene.cameras.main.scrollX;
+    return (x, y) => ({ x: x - scroll, y });
   }
 
   /** A brick piece: the original `BrickPiece` clip (frame 'brown'; static, stopAnim = true), centred on the actor. */

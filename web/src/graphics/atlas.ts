@@ -25,6 +25,8 @@ export interface Sprite { tex: string; frame: string; offX: number; offY: number
 
 export class Atlas {
   private data: AtlasData;
+  /** Advance of each score digit on the current interface sheet (core/scoreFont.ts). */
+  scoreAdvance: number[] = [];
   private scene: Phaser.Scene;
   private labelIdx = new Map<string, Map<string, number>>();
   private cache = new Map<string, Sprite | null>();
