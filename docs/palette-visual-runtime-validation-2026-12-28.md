@@ -20,6 +20,7 @@ Extracted source data:
 - `link_palette`: 264 × 2501 px.
 - Palette item: `Link.IND_CI_LinkEnemyExplosion = 8`.
 - Skin row 0 marker run: `STANDARD, FLASH, NEW_ROW, NEW_ROW, NEW_ROW`; extracted flash columns are `[1, 2, 3, 4]`.
+- Exact source color pairs read from the palette rows (first two non-marker colors): base column 0 `#5c94fc`, `#fcfcfc`; flash column 1 `#5c94fc`, `#fcfcfc`; column 2 `#fc9838`, `#c84c0c`; column 3 `#008088`, `#d82800`; column 4 `#fc9838`, `#fcfcfc`.
 - Other source skin rows have different run lengths (one, three or four columns). The runtime must use the extracted list length and wrap it; a hard-coded four-color cycle is not correct for every skin.
 - The original clip's first three frame UVs include frame 1 `[1, 103, 23, 23]`, frame 2 `[25, 103, 23, 23]`, and frame 3 `[1, 103, 23, 23]`.
 
