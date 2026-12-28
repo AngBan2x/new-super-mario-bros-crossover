@@ -31,7 +31,7 @@ This slice closes projectile origin, pass-through-on-defeat, and Ice Man freeze-
 
 ## Follow-up — 2026-12-28: source charge MovieClip frame loops
 
-The supplied offline SWF was parsed directly. Its `SymbolClass` maps character ID 137 to `com.smbc.data.MovieClipInfo_MegaManProjectileMc`; the sprite has 57 frames. The relevant `FrameLabel` values are:
+The supplied offline SWF was parsed directly and byte-compared with the SWF embedded in the supplied executable: both are 42,699,698 bytes with SHA-256 `978d4a9b07d5b08256efff194717239339b546007053da0b9b66e973ccd6045c`. Its `SymbolClass` maps character ID 137 to `com.smbc.data.MovieClipInfo_MegaManProjectileMc`; the sprite has 57 frames. The reproducible metadata is stored in `docs/data/megaman-projectile-source-timeline-2026-12-28.json`. The relevant `FrameLabel` values are:
 
 - `weakChargeStart`: frame 4; `weakChargeEnd`: frame 5.
 - `strongChargeStart`: frame 6; `strongChargeEnd`: frame 9.
