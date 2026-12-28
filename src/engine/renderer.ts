@@ -75,6 +75,8 @@ interface DrawEnv {
   charSkin: number;
   charVariantCol: number;
   charFlashPaletteItem?: number;
+  charFlashSourcePaletteItem?: number;
+  charFlashSourceVariantCol?: number;
   mapSkin: number;
   enemySkin: number;
   interfaceSkin: number;
@@ -84,6 +86,38 @@ interface DrawEnv {
 }
 
 /** Scenery.flag advances through its four timeline frames on the shared 130ms timer. */
+/**
+ * LinkSimpleGraphics.flash() advances the extracted FLASH_GENERAL palette
+ * on its own 30ms timer. The first palette update occurs after the first tick.
+ */
+export function getLinkEnemyExplosionFlashPaletteColumn(
+  paletteColumns: readonly number[],
+  elapsedSeconds: number,
+): number | null {
+  if (paletteColumns.length === 0 || elapsedSeconds < 0.03) return null;
+  const timerTicks = Math.floor((elapsedSeconds + 1e-8) / 0.03);
+  return paletteColumns[timerTicks % paletteColumns.length] ?? null;
+}
+
+/**
+ * BowserAxe.animate() holds its start label for the palette-defined number
+ * of extra 130ms ticks, then advances through its non-empty animation frames.
+ * Frame labels are 1-based in the extracted manifest; the return value is 0-based.
+ */
+export function getBowserAxeLoopFrame(
+  elapsedSeconds: number,
+  startFrame: number,
+  endFrame: number,
+  initialFrameDelayTicks: number,
+): number {
+  const frameCount = Math.max(1, endFrame - startFrame + 1);
+  const delayTicks = Math.max(0, Math.floor(initialFrameDelayTicks));
+  const timerTicks = Math.max(0, Math.floor((elapsedSeconds + 1e-8) / 0.13));
+  const cycleTicks = frameCount + delayTicks;
+  const cycleTick = timerTicks % cycleTicks;
+  return startFrame - 1 + Math.max(0, cycleTick - delayTicks);
+}
+
 export function getFlagpoleFlagFrame(slowestTicks: number): number {
   return 94 + (Math.max(0, Math.floor(slowestTicks)) % 4);
 }
@@ -377,14 +411,26 @@ export function renderGame(
     const endLabel = state.axe.triggered ? 'hitEnd' : undefined;
     const startFrame = clip?.labels[startLabel];
     const endFrame = endLabel ? clip?.labels[endLabel] : undefined;
-    const frame = startFrame !== undefined
-      ? startFrame - 1 + (
-          Math.floor(((state.elapsedTime - (state.axe.triggeredAt ?? 0)) / interval)) %
-          Math.max(1, endFrame === undefined ? 4 : endFrame - startFrame + 1)
-        )
-      : state.axe.triggered
-        ? 'hitStart'
-        : Math.floor(state.elapsedTime / interval) % 4;
+    let frame: string | number;
+    if (startFrame === undefined) {
+      frame = state.axe.triggered ? 'hitStart' : Math.floor(state.elapsedTime / interval) % 4;
+    } else if (state.axe.triggered) {
+      frame = startFrame - 1 + (
+        Math.floor(((state.elapsedTime - (state.axe.triggeredAt ?? 0)) / interval)) %
+        Math.max(1, endFrame === undefined ? 4 : endFrame - startFrame + 1)
+      );
+    } else {
+      let initialEndFrame = Math.min(startFrame + 3, clip?.frames.length ?? startFrame);
+      while (initialEndFrame > startFrame) {
+        const candidate = clip?.frames[initialEndFrame - 1];
+        if ((candidate?.layers?.length ?? 0) > 0 || (candidate?.subClips?.length ?? 0) > 0) break;
+        initialEndFrame--;
+      }
+      const initialDelay = assets.getBowserAxeStartFrameDelay(settings.mapSkin);
+      frame = initialDelay === null
+        ? startFrame - 1
+        : getBowserAxeLoopFrame(state.elapsedTime, startFrame, initialEndFrame, initialDelay);
+    }
     const drew = assets.drawClipFrame(ctx, 'BowserAxe', frame, state.axe.x, state.axe.y, env);
     if (!drew) {
       ctx.fillStyle = '#FACC15';
@@ -437,7 +483,21 @@ export function renderGame(
         (ef.deathClipFrameStart ?? 0) + Math.floor(ef.age / interval),
       );
       if (ef.deathClipName) {
-        assets.drawClipFrame(ctx, ef.deathClipName, frame, ef.x, ef.y, env);
+        let deathEnv = env;
+        if (ef.deathClipName === 'LinkSimpleGraphics' && env.charId === 'link') {
+          const paletteColumns = assets.getLinkEnemyExplosionFlashPaletteColumns(env.charSkin);
+          const flashColumn = getLinkEnemyExplosionFlashPaletteColumn(paletteColumns, ef.age);
+          if (flashColumn !== null) {
+            deathEnv = {
+              ...env,
+              charVariantCol: flashColumn,
+              charFlashPaletteItem: 8, // Link.IND_CI_LinkEnemyExplosion
+              charFlashSourcePaletteItem: 8,
+              charFlashSourceVariantCol: 0,
+            };
+          }
+        }
+        assets.drawClipFrame(ctx, ef.deathClipName, frame, ef.x, ef.y, deathEnv);
       }
     } else if (ef.kind === 'sophia_explosion') {
       const frame = Math.min(ef.frameEnd ?? 0, (ef.frameStart ?? 0) + Math.floor(ef.age * 30));
