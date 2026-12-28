@@ -9228,6 +9228,7 @@ describe('Mega Man source charge-shot timing', () => {
   it('lets Ice Man full charge freeze and damage the same enemy for the source 2s duration', () => {
     const state = createTestState('megaman');
     const enemy = makeEnemy('goomba', 220, 420);
+    enemy.hp = 10;
     const initialHp = enemy.hp;
     state.enemies.push(enemy);
 
