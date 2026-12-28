@@ -63,6 +63,13 @@
       {"source_skin_row": 23, "flash_columns": [1, 2, 3, 4]},
       {"source_skin_row": 24, "flash_columns": [1, 2, 3, 4]}
     ],
+    "skin_0_palette_colors": {
+      "base_column_0": ["#5c94fc", "#fcfcfc"],
+      "flash_column_1": ["#5c94fc", "#fcfcfc"],
+      "flash_column_2": ["#fc9838", "#c84c0c"],
+      "flash_column_3": ["#008088", "#d82800"],
+      "flash_column_4": ["#fc9838", "#fcfcfc"]
+    },
     "skin_0_samples": [
       {"elapsed_ms": 0, "swf_frame": 1, "palette_column": 0},
       {"elapsed_ms": 30, "swf_frame": 1, "palette_column": 2},
