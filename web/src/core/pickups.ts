@@ -83,8 +83,8 @@ export class Pickup extends ActorBase {
     if (star && this.onGround) this.vy = -STAR_BOUNCE; // Star.updateStats: bounces whenever it stands on the ground
     this.touchedWall = false;
     // A platform carries what stands on it (AnimatedObject.groundBelow, platform branch).
-    const pl = this.standingOn;
-    if (pl && !pl.removed && world.platforms.includes(pl) && Math.abs(pl.top - this.y) <= 24 && this.vy >= 0) { this.x += pl.dx; this.y = pl.top; } else this.standingOn = null;
+    const pl = this.standingOn; this.standingOn = null; // reset every frame: the landing test below needs overlap
+    if (pl && !pl.removed && world.platforms.includes(pl) && Math.abs(pl.top - this.y) <= 24 && this.vy >= 0 && !this.overlaps(world, this.x + pl.dx, pl.top)) { this.x += pl.dx; this.y = pl.top; }
     // AnimatedObject.gravityPull + updateLoc: no gravity while on the ground; vy is capped (vyMaxPsv) before moving.
     if (!this.onGround) this.vy += this.gravity * dt;
     this.lastOnGround = this.onGround; this.onGround = false;

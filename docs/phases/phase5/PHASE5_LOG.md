@@ -41,3 +41,9 @@
 - **Observacion:** en la bandera el puntaje no tenia la forma ni la posicion del original.
 - **Causa:** los digitos estan en la hoja de interfaz (`FontCharScoreMc`), que el port no cargaba (los popups eran invisibles hasta que L7 la cargo). Al verse: digitos separados 12 px y texto centrado sobre el asta.
 - **Solucion:** como `FontChar.calcPos`, cada digito empieza tras el color principal del anterior, asi los contornos se solapan (`core/scoreFont.ts`); colores segun la paleta de interfaz de la skin. El texto de la bandera se ancla arriba a la izquierda, a la derecha del asta (`FlagPole`), y sube de la base a la altura inicial de la bandera. Los demas popups quedan fijos en pantalla, como `ScorePop` (vive en el HUD).
+
+## L9. El caparazon pateado se quedaba enganchado a las plataformas (2026-12-27)
+- **Observacion:** en 1-2 el caparazon salia de una plataforma que sube, seguia a su altura y subia con ella hasta que desaparecia.
+- **Causa:** enemigos y pickups recordaban la plataforma (`standingOn`) y seguian pegados a su superficie sin comprobar que aun estuvieran encima.
+- **Solucion:** como el original (`AnimatedObject` borra `onPlatform` cada frame), la referencia se descarta en cada paso y solo la prueba de aterrizaje, que exige solape horizontal, la recupera. Tampoco se arrastra un objeto dentro de un tile.
+- **Revision del resto:** Mario ya lo hacia bien. Las bolas de fuego atravesaban las plataformas; ahora, como `MarioFireBall.hitGround`, rebotan encima y explotan contra un lado o por debajo. Pruebas: `tests/platformObjects.ts`.

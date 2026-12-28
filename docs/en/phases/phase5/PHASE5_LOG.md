@@ -41,3 +41,9 @@
 - **Observation:** at the flag the score did not have the original's look or position.
 - **Cause:** the digits are on the interface sheet (`FontCharScoreMc`), which the port did not load (pop-ups were invisible until L7 loaded it). Once visible: digits 12 px apart and the text centred over the pole.
 - **Fix:** as in `FontChar.calcPos`, each digit starts after the main color of the previous one, so the outlines overlap (`core/scoreFont.ts`); colors from the skin's interface palette. The flag text is anchored at its top left, right of the pole (`FlagPole`), and rises from the base to the flag's starting height. The other pop-ups stay fixed on screen, like `ScorePop` (it lives on the HUD).
+
+## L9. A kicked shell stayed stuck to platforms (2026-12-27)
+- **Observation:** in 1-2 the shell slid off a rising platform, stayed at its height and went up with it until it vanished.
+- **Cause:** enemies and pickups remembered the platform (`standingOn`) and stayed glued to its surface without checking they were still over it.
+- **Fix:** like the original (`AnimatedObject` clears `onPlatform` every frame), the reference is dropped each step and only the landing test, which needs horizontal overlap, restores it. An object is no longer carried into a tile either.
+- **Review of the rest:** Mario already behaved. Fireballs went through platforms; now, like `MarioFireBall.hitGround`, they bounce on top and blow up against a side or from below. Tests: `tests/platformObjects.ts`.

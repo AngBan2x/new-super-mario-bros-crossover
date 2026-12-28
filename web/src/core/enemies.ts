@@ -157,8 +157,9 @@ export abstract class Enemy extends ActorBase {
   /** AnimatedObject.updateObj + Enemy.groundOnSide / groundAbove (same step as the mushroom). */
   protected walk(dt: number, world: World): void {
     this.touchedWall = false;
-    const pl = this.standingOn;
-    if (pl && !pl.removed && world.platforms.includes(pl) && Math.abs(pl.top - this.y) <= 24 && this.vy >= 0) { this.x += pl.dx; this.y = pl.top; } else this.standingOn = null;
+    // AnimatedObject resets onPlatform every frame: only the landing test below (which needs overlap) keeps it on one.
+    const pl = this.standingOn; this.standingOn = null;
+    if (pl && !pl.removed && world.platforms.includes(pl) && Math.abs(pl.top - this.y) <= 24 && this.vy >= 0 && !this.solidIn(world, this.x + pl.dx, pl.top)) { this.x += pl.dx; this.y = pl.top; }
     if (!this.onGround && !this.defyGrav) this.vy += this.gravity * dt;
     this.lastOnGround = this.onGround; this.onGround = false;
     if (this.vyMax !== null && this.vy > this.vyMax) this.vy = this.vyMax;

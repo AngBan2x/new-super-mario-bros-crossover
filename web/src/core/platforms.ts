@@ -7,13 +7,13 @@
  * Mario stands on it), StepConstantRight (120 px/s once stepped on), WaveHorizontal (+-60 px, 1.5 rad/s), WaveVertical
  * (+-150 px, 1 rad/s). Pulleys (`Pully`) are handled by `Pulley` below.
  */
-import { ActorBase } from './actors.ts';
+import { ActorBase, PLATFORM_HEIGHT } from './actors.ts';
 import type { LevelEntity } from './levelEntities.ts';
 import type { Area, Difficulty } from './levelParser.ts';
 import { TILE } from './tiles.ts';
 
 export const PLATFORM_UNIT = 16;
-export const PLATFORM_HEIGHT = 16;
+export { PLATFORM_HEIGHT };
 const Y_SPEED = 110, FALL_SPEED = 225, CONSTANT_RIGHT_SPEED = 120;
 const WAVE_SPEED = 1, WAVE_RANGE = 150, H_WAVE_SPEED = 1.5, H_WAVE_RANGE = 60;
 const MIN_WIDTH = 2;

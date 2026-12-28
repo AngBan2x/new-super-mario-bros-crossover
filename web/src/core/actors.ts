@@ -7,6 +7,9 @@ import { TILE } from './tiles.ts';
 import { timerPeriod, DEL } from './animTiming.ts';
 import type { World } from './world.ts';
 
+/** Height of a moving platform's hit box (here so platforms.ts, which imports this module, does not form a cycle). */
+export const PLATFORM_HEIGHT = 16;
+
 export interface Actor {
   readonly id: number;
   readonly type: string;
@@ -194,6 +197,17 @@ export class Fireball extends ActorBase {
     return false;
   }
 
+  /** MarioFireBall.hitGround against a platform: bounces when it comes from above, otherwise blows up. */
+  private hitPlatforms(world: World, prevBot: number): void {
+    for (const p of world.platforms) {
+      const b = this.box;
+      if (b.rht <= p.left || b.lft >= p.right || b.bot <= p.top || b.top >= p.top + PLATFORM_HEIGHT) continue;
+      if (this.vy > 0 && prevBot <= p.top + 4 + Math.abs(p.dy)) { this.y = p.top - FIREBALL_HALF; this.vy = -FIREBALL_BOUNCE; }
+      else this.blowUp(true);
+      return;
+    }
+  }
+
   protected step(dt: number, world: World): void {
     if (this.blown) {
       if (this.clank) { this.clank = false; world.state.sfx.add('hitCeiling'); }
@@ -201,6 +215,7 @@ export class Fireball extends ActorBase {
       if (this.frame >= FIREBALL_LAST_FRAME) this.removed = true;
       return;
     }
+    const prevBot = this.y + FIREBALL_HALF;
     this.x += this.vx * dt;
     if (this.hitsSolid(world)) { this.x -= this.vx * dt; this.blowUp(true); return; } // wall: explodes
     this.vy = Math.min(FIREBALL_VY_MAX, this.vy + FIREBALL_GRAVITY * dt);
@@ -209,6 +224,8 @@ export class Fireball extends ActorBase {
       if (this.vy > 0) { this.y = Math.floor((this.y + FIREBALL_HALF) / TILE) * TILE - FIREBALL_HALF; this.vy = -FIREBALL_BOUNCE; } // lands: bounces
       else { this.blowUp(true); return; } // ceiling: explodes
     }
+    this.hitPlatforms(world, prevBot);
+    if (this.blown) return;
     // Projectile.checkDosSides: destroyed once its whole clip (68x48) is outside the screen.
     const left = world.viewLeft;
     const offScreen = left === null ? Math.abs(this.x - this.x0) > FIREBALL_MAX_TRAVEL
