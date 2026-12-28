@@ -52,4 +52,4 @@
 - **Observacion:** en el original las plataformas tienen pequenas paredes verticales a sus lados; en el port se atravesaban.
 - **Causa:** el port las trataba como superficies de un solo sentido. En el original `Platform` es un `Ground` y `HitTester.groundHitTest` las resuelve como cualquier bloque.
 - **Solucion:** los costados frenan a Mario y hacen girar a enemigos y pickups (una plataforma horizontal tambien empuja), y por debajo son techo, con el redondeo de esquinas del original (9 px). Bowser las ignora, como `Bowser.as`. Nunca se empuja un cuerpo dentro de un tile.
-- **Pendiente:** ese redondeo de esquinas tambien se aplica en el original a los bloques normales y el port aun no lo hace.
+- **Bloques normales (despues):** el original aplica ese mismo redondeo a todos los bloques; ahora el port tambien (`Mario.roundCorner`): si la cabeza roza menos de 9 px el extremo de una fila, Mario se desplaza y sigue subiendo sin golpear. Pruebas: `tests/cornerRounding.ts`.

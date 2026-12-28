@@ -52,4 +52,4 @@
 - **Observation:** in the original, platforms have small vertical walls at their sides; in the port bodies went through them.
 - **Cause:** the port treated them as one-way surfaces. In the original `Platform` is a `Ground` and `HitTester.groundHitTest` resolves them like any block.
 - **Fix:** the sides stop Mario and turn enemies and pickups around (a horizontal platform also pushes), and the underside is a ceiling, with the original's corner rounding (9 px). Bowser ignores them, like `Bowser.as`. A body is never pushed into a tile.
-- **Pending:** the original also applies that corner rounding to normal blocks and the port does not yet.
+- **Normal blocks (later):** the original applies the same rounding to every block; the port now does too (`Mario.roundCorner`): a head clipping the end of a row by less than 9 px is pushed aside and keeps rising without bumping. Tests: `tests/cornerRounding.ts`.

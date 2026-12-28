@@ -380,6 +380,22 @@ export class Mario {
     if (this.onGround) this.stroke = -1;
   }
 
+  /**
+   * HitTester's corner rounding: a rising head that clips the end of a row of blocks by less than CORNER_ROUNDING px is pushed
+   * sideways past it (groundOnSide) and keeps rising. Returns whether it did.
+   */
+  private roundCorner(row: number, ny: number): boolean {
+    const half = this.hitW / 2, l = this.x - half, r = this.x + half;
+    const solid = (c: number) => this.solidAt(c, row) || this.world.hiddenBlockAt(c, row);
+    const c0 = Math.floor(l / TILE), c1 = Math.floor((r - 1e-6) / TILE);
+    let x: number | null = null;
+    if (solid(c1) && !solid(c1 - 1) && r - c1 * TILE < CORNER_ROUNDING) x = c1 * TILE - half;
+    else if (solid(c0) && !solid(c0 + 1) && (c0 + 1) * TILE - l < CORNER_ROUNDING) x = (c0 + 1) * TILE + half;
+    if (x === null || this.overlaps(x, ny)) return false;
+    this.x = x;
+    return true;
+  }
+
   /** Head against the underside of a platform, with the original's corner rounding. Returns the new feet y. */
   private platformAbove(ny: number, hh: number): number {
     const half = this.hitW / 2;
@@ -580,20 +596,20 @@ export class Mario {
     const c0 = Math.floor((this.x - hw / 2) / TILE), c1 = Math.floor((this.x + hw / 2 - 1e-6) / TILE);
     if (this.overlaps(this.x, ny)) {
       if (this.vy > 0) { ny = Math.floor(ny / TILE) * TILE; this.onGround = true; }
-      else {
+      else if (!this.roundCorner(Math.floor((ny - hh) / TILE), ny)) {
         const row = Math.floor((ny - hh) / TILE);
         for (let c = c0; c <= c1; c++) if (this.world.solidAt(c, row)) this.headHits.push({ col: c, row });
         if (!this.crouching) this.world.state.sfx.add('hitCeiling'); // MarioBase.groundAbove: any ground, silent while crouching
-        ny = (row + 1) * TILE + hh; this.endRise();
+        ny = (row + 1) * TILE + hh; this.endRise(); this.vy = 0;
       }
-      this.vy = 0;
+      if (this.onGround) this.vy = 0;
     } else if (this.vy < 0) {
       // Invisible blocks: they do not collide from the side or above, but stop Mario when his head rises into them.
       const row = Math.floor((ny - hh) / TILE);
       if (this.y - hh >= (row + 1) * TILE - 1e-6) {
         let hit = false;
         for (let c = c0; c <= c1; c++) if (this.world.hiddenBlockAt(c, row)) { hit = true; break; }
-        if (hit) {
+        if (hit && !this.roundCorner(row, ny)) {
           for (let c = c0; c <= c1; c++) if (this.world.solidAt(c, row) || this.world.hiddenBlockAt(c, row)) this.headHits.push({ col: c, row });
           ny = (row + 1) * TILE + hh; this.endRise(); this.vy = 0;
         }
