@@ -1139,6 +1139,20 @@ export function getMegaManChargeProjectileFrame(
   );
 }
 
+/** Original MegaManProjectile weapon timers: Metal Blade and Screw Crusher use DEL_MODERATE (75ms); Flame Blast's ground burst uses DEL_MIN_FAST (50ms). */
+export function getMegaManWeaponProjectileFrame(
+  kind: 'metal_blade' | 'screw_crusher' | 'flame_blast',
+  elapsed: number,
+  labels?: Record<string, number>,
+): string | number {
+  const timeline = kind === 'metal_blade'
+    ? ['metalBladeStart', 'metalBladeEnd', 1000 / 13.3333333333] as const
+    : kind === 'screw_crusher'
+      ? ['screwCrusherStart', 'screwCrusherEnd', 1000 / 13.3333333333] as const
+      : ['flameBlastFlameStart', 'flameBlastFlameEnd', 50] as const;
+  return getLoopingFrameFromLabels(labels, timeline[0], timeline[1], elapsed, timeline[2]);
+}
+
 function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: number, env: DrawEnv, classicMode: boolean): void {
   if (p.vineHidden) return;
 
@@ -1456,7 +1470,15 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
       : 22 + Math.floor(Math.max(0, pr.age - 0.16) * 30) % 2;
   } else if (pr.kind === 'metal_blade') {
     clip = 'MegaManProjectile';
-    label = 'metalBladeStart';
+    label = getMegaManWeaponProjectileFrame('metal_blade', pr.age, assets.getClip('MegaManProjectile')?.labels);
+  } else if (pr.kind === 'screw_crusher') {
+    clip = 'MegaManProjectile';
+    label = getMegaManWeaponProjectileFrame('screw_crusher', pr.age, assets.getClip('MegaManProjectile')?.labels);
+  } else if (pr.kind === 'flame_blast') {
+    clip = 'MegaManProjectile';
+    label = pr.flameBlastExploded
+      ? getMegaManWeaponProjectileFrame('flame_blast', pr.flameBlastElapsed ?? 0, assets.getClip('MegaManProjectile')?.labels)
+      : 'flameBlastBullet';
   } else if (pr.kind === 'water_shield_orb') {
     clip = 'MegaManProjectile';
     label = 'waterShield';

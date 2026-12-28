@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { drawSpriteLayer, resolveEffectiveFrameLabel, resolveVisibleLayersForClip, SpriteClipDef } from '../engine/assets';
-import { getAnimatedSceneryFrame, getFlagpoleFlagFrame, getLoopingFrameFromLabels, getMegaManChargeKickGraphicFrame, getMegaManChargeProjectileFrame, getMegaManChargeKickGraphicPosition, getRyuSwordAttackFrame, getSimonWhipAttackFrame, getSamusScrewAttackPaletteColumn, getSophiaUpgradeIconFrames } from '../engine/renderer';
+import { getAnimatedSceneryFrame, getFlagpoleFlagFrame, getLoopingFrameFromLabels, getMegaManChargeKickGraphicFrame, getMegaManChargeProjectileFrame, getMegaManWeaponProjectileFrame, getMegaManChargeKickGraphicPosition, getRyuSwordAttackFrame, getSimonWhipAttackFrame, getSamusScrewAttackPaletteColumn, getSophiaUpgradeIconFrames } from '../engine/renderer';
 
 
 describe('Mega Man Charge Kick attachment geometry', () => {
@@ -375,5 +375,38 @@ describe('Mega Man charge projectile MovieClip loops', () => {
       .toBe('weakChargeStart');
     expect(getMegaManChargeProjectileFrame('mega_charge', 1, undefined))
       .toBe('strongChargeStart');
+  });
+});
+
+
+describe('Mega Man weapon projectile MovieClip timers', () => {
+  const labels = {
+    metalBladeStart: 16,
+    metalBladeEnd: 17,
+    screwCrusherStart: 55,
+    screwCrusherEnd: 56,
+    flameBlastFlameStart: 26,
+    flameBlastFlameEnd: 40,
+  };
+
+  it('loops Metal Blade and Screw Crusher on the source 75ms moderate timer', () => {
+    expect([0, 1, 2, 3].map(tick =>
+      getMegaManWeaponProjectileFrame('metal_blade', tick * 0.075, labels)
+    )).toEqual([15, 16, 15, 16]);
+    expect([0, 1, 2, 3].map(tick =>
+      getMegaManWeaponProjectileFrame('screw_crusher', tick * 0.075, labels)
+    )).toEqual([54, 55, 54, 55]);
+  });
+
+  it('advances Flame Blast ground burst at the source 50ms accurate timer', () => {
+    expect([0, 1, 14, 15].map(tick =>
+      getMegaManWeaponProjectileFrame('flame_blast', tick * 0.05, labels)
+    )).toEqual([25, 26, 39, 25]);
+  });
+
+  it('falls back to source start labels when the extracted clip labels are unavailable', () => {
+    expect(getMegaManWeaponProjectileFrame('metal_blade', 1)).toBe('metalBladeStart');
+    expect(getMegaManWeaponProjectileFrame('screw_crusher', 1)).toBe('screwCrusherStart');
+    expect(getMegaManWeaponProjectileFrame('flame_blast', 1)).toBe('flameBlastFlameStart');
   });
 });

@@ -2057,6 +2057,15 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       continue;
     }
     pr.age += dt;
+    if (pr.kind === 'flame_blast' && pr.flameBlastExploded) {
+      pr.flameBlastElapsed = (pr.flameBlastElapsed ?? 0) + dt;
+      // The source's 15-frame burst advances on DEL_MIN_FAST (50ms) and
+      // destroys itself immediately after flameBlastFlameEnd.
+      if (pr.flameBlastElapsed >= 15 * 0.05) {
+        state.projectiles.splice(i, 1);
+        continue;
+      }
+    }
     let projectileDt = dt;
     if (pr.kind === 'hard_knuckle' && (pr.startupTimer ?? 0) > 0) {
       const remainingStartup = pr.startupTimer ?? 0;
@@ -2500,7 +2509,25 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
         !solidHits.some(solid => solid.col === block.col && solid.row === block.row)
       )];
       if (tileHits.length > 0) {
-        if (pr.kind === 'super_arm_brick') {
+        if (pr.kind === 'flame_blast' && !pr.flameBlastExploded) {
+          const impact = tileHits.find(hit => {
+            const tile = state.tiles[hit.row]?.[hit.col];
+            return tile?.kind !== 'brick' && tile?.kind !== 'qblock';
+          });
+          if (impact) {
+            pr.flameBlastExploded = true;
+            pr.flameBlastElapsed = 0;
+            pr.vx = 0;
+            pr.vy = 0;
+            pr.gravityScale = 0;
+            pr.y = impact.row * TILE_SIZE - hitboxHeight / 2;
+            continue;
+          }
+        }
+        if (pr.kind === 'flame_blast' && pr.flameBlastExploded) {
+          // The source flame remains attached to the contacted surface until
+          // its 15-frame animation completes.
+        } else if (pr.kind === 'super_arm_brick') {
           spawnSuperArmDebris(state, pr);
           state.projectiles.splice(i, 1);
           continue;
