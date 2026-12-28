@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { extractFlashPaletteColumns, getPaletteFrameDelayFromRow } from '../engine/assets';
 import { clearEnemyDeathRuntimeState } from '../engine/enemies';
 import type { EnemyEntity } from '../types';
 import {
@@ -57,5 +58,28 @@ describe('Enemy.die() runtime cleanup', () => {
     expect(enemy.armored).toBe(false);
     expect(enemy.pierceResistance).toBe(0);
     expect(enemy.fireImmune).toBe(false);
+  });
+});
+
+describe('extracted palette marker readers', () => {
+  it('extracts only the contiguous FLASH palette rows and NEW_ROW continuations', () => {
+    expect(extractFlashPaletteColumns([
+      0xffff00ff,
+      0xff00ff00,
+      0xffff0000,
+      0xffff0000,
+      0xffffff00,
+      0xffff0000,
+    ])).toEqual([1, 2, 3]);
+  });
+
+  it('counts the BowserAxe frame-delay colors after the turquoise marker', () => {
+    expect(getPaletteFrameDelayFromRow([
+      0xff00ffff,
+      0xff112233,
+      0xff445566,
+      0,
+    ])).toBe(2);
+    expect(getPaletteFrameDelayFromRow([0xffff00ff, 0xff112233, 0])).toBeNull();
   });
 });
