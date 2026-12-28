@@ -1150,7 +1150,7 @@ export function getMegaManWeaponProjectileFrame(
     : kind === 'screw_crusher'
       ? ['screwCrusherStart', 'screwCrusherEnd', 1000 / 13.3333333333] as const
       : ['flameBlastFlameStart', 'flameBlastFlameEnd', 50] as const;
-  return getLoopingFrameFromLabels(labels, timeline[0], timeline[1], elapsed, timeline[2]);
+  return getLoopingFrameFromLabels(labels, timeline[0], timeline[1], elapsed + 1e-7, timeline[2]);
 }
 
 function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: number, env: DrawEnv, classicMode: boolean): void {
