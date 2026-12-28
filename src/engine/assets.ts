@@ -564,7 +564,7 @@ class AssetRegistry {
    */
   public getBowserAxeStartFrameDelay(mapSkin: number): number | null {
     const pad3 = String(Math.max(0, mapSkin)).padStart(3, '0');
-    const url = this.assetsManifest?.bmd[\`palette_\${pad3}\`] || this.assetsManifest?.bmd.palette_000;
+    const url = this.assetsManifest?.bmd[`palette_${pad3}`] || this.assetsManifest?.bmd.palette_000;
     const table = this.getPalettePixels(url);
     if (!table) return null;
 
