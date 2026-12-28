@@ -3,7 +3,7 @@
 **Estado: en curso** (plan aprobado el 2026-12-28). Objetivo: el recorrido del original (titulo, menus, seleccion, pantallas entre niveles, pausa) 1:1.
 
 ## Subfases
-- [ ] **6A. Texto y HUD:** fuentes del original (`FontCharHud`, `FontCharMenu`), HUD definitivo (`TopScreenText`) e idioma es/en (con acentos y ene).
+- [x] **6A. Texto y HUD** (2026-12-28, pendiente de prueba del usuario): fuentes del original (`core/bitmapFont.ts`, `graphics/bitmapText.ts`), HUD de `TopScreenText` (`graphics/hud.ts`) e idioma es/en en el menu de pausa. Detalle en [`PHASE6_LOG.md`](PHASE6_LOG.md).
 - [ ] **6B. Pantallas entre niveles:** "WORLD x-y" con las vidas y "TIME UP" (`InformativeBlackScreen`).
 - [ ] **6C. Titulo y menu de inicio:** `TitleLevel`, `StartMenu` (partida rapida, nueva, seleccion de nivel); el NO del game over vuelve aqui.
 - [ ] **6D. Opciones de partida:** `NewGameOptionsMenu`, `DifficultyMenu` (5 dificultades; el port tiene 3), `DifficultySettingsMenu`.

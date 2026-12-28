@@ -1,0 +1,70 @@
+/**
+ * The top-of-screen HUD, as graphics/TopScreenText.as lays it out: portrait, character name and score, coins, world and time,
+ * and the power-up icon under them (classic power-up mode). Lives are not part of it (they show before each level).
+ */
+import Phaser from 'phaser';
+import { BitmapText, type FontSet } from './bitmapText.ts';
+import type { Atlas } from './atlas.ts';
+import { t } from '../i18n/index.ts';
+
+const X = 22, ROW1 = 14, ROW2 = 30, ROW3 = 48;
+const DEPTH = 25;
+/** Interface and character sheet cells (1x) of the icons: PortraitSelectorMc "hudFrame", MarioBaseIconMc "portrait". */
+const FRAME_CELL = { x: 151, y: 97, w: 26, h: 26 }, PORTRAIT_CELL = { x: 6, y: 2, w: 24, h: 24 };
+
+export interface HudState { name: string; score: number; coins: number; world: string; time: number; power: 'small' | 'big'; fire: boolean; coinFrame: number }
+
+export class Hud {
+  private texts: BitmapText[];
+  private frame?: Phaser.GameObjects.Image;
+  private portrait?: Phaser.GameObjects.Image;
+  private coin?: Phaser.GameObjects.Image;
+  private icon?: Phaser.GameObjects.Image;
+  private skin = -1;
+
+  constructor(private scene: Phaser.Scene, private fonts: FontSet, private atlas: Atlas, private screenW: number) {
+    const at = (x: number, y: number) => new BitmapText(scene, fonts, x, y, { depth: DEPTH });
+    // name, score, coins, "WORLD", world number, "TIME", time
+    this.texts = [at(45 + X, ROW1), at(45 + X, ROW2), at(206 + X, ROW2), at(285 + X, ROW1), at(301 + X, ROW2), at(398 + X, ROW1), at(410 + X, ROW2)];
+  }
+
+  /** Copies the skin's portrait frame and portrait out of its sheets. */
+  setSkin(skin: number, iface: CanvasImageSource, character: CanvasImageSource): void {
+    this.skin = skin;
+    const cut = (name: string, src: CanvasImageSource, c: { x: number; y: number; w: number; h: number }): string => {
+      const key = `hud:${skin}:${name}`;
+      if (!this.scene.textures.exists(key)) {
+        const tex = this.scene.textures.createCanvas(key, c.w, c.h)!;
+        tex.getContext().drawImage(src, c.x, c.y, c.w, c.h, 0, 0, c.w, c.h); tex.refresh();
+      }
+      return key;
+    };
+    const img = (cur: Phaser.GameObjects.Image | undefined, key: string, x: number, y: number) =>
+      (cur ?? this.scene.add.image(x, y, key).setOrigin(0).setScale(2).setScrollFactor(0).setDepth(DEPTH)).setTexture(key);
+    this.frame = img(this.frame, cut('frame', iface, FRAME_CELL), 10, 12);
+    this.portrait = img(this.portrait, cut('portrait', character, PORTRAIT_CELL), 12, 14);
+  }
+
+  private sprite(cur: Phaser.GameObjects.Image | undefined, clip: string, frame: number, x: number, y: number): Phaser.GameObjects.Image | undefined {
+    const s = this.atlas.sprite(clip, frame);
+    if (!s) { cur?.setVisible(false); return cur; }
+    const img = cur?.scene ? cur : this.scene.add.image(0, 0, s.tex, s.frame).setOrigin(0).setScrollFactor(0).setDepth(DEPTH);
+    return img.setTexture(s.tex, s.frame).setPosition(x + s.offX, y + s.offY).setVisible(true);
+  }
+
+  update(s: HudState): void {
+    if (!this.fonts.ready || this.skin < 0) return;
+    const [name, score, coins, world, worldNum, time, timeNum] = this.texts as [BitmapText, BitmapText, BitmapText, BitmapText, BitmapText, BitmapText, BitmapText];
+    name.setText(s.name);
+    score.setText(String(s.score).padStart(7, '0')); // updScoreDisp pads to seven digits
+    coins.setText(`*${String(s.coins).padStart(2, '0')}`);
+    world.setText(t('hud.world'));
+    worldNum.setText(s.world);
+    time.setText(t('hud.time'));
+    time.setPosition(Math.min(398 + X, this.screenW - 2 - time.width), ROW1); // a longer translation moves left to fit
+    timeNum.setText(String(s.time).padStart(3, '0'));
+    this.coin = this.sprite(this.coin, 'CoinSymbolMc', s.coinFrame, 200 + X, ROW2 + 10);
+    if (s.power === 'big') this.icon = this.sprite(this.icon, 'UpgradeIconMc', this.atlas.indexOf('UpgradeIconMc', s.fire ? 'fireFlower' : 'mushroom'), 48 + X, ROW3);
+    else this.icon?.setVisible(false);
+  }
+}

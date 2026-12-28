@@ -36,7 +36,7 @@ Parses the embedded SWF (executes nothing) and produces:
    - Selectable max FPS (15/20/30/45/60, cap 60). **Frameskip ON**: if rendering runs late, several steps are simulated and real speed is maintained. **OFF**: at most 1 step per frame (the game slows down, as in Flash).
 3. **Resolution**: 512x480 logical, 32 px tiles (16 px native x2), same as the original.
 4. **Licenses**: third-party assets are not redistributed; each user extracts them from their own copy.
-5. **Languages** (decided 2026-12-01, see [`I18N.md`](I18N.md)): documentation in Spanish as canonical and an English mirror `docs/en/` generated at the close of Phase 3; game texts in a strings module (`web/src/i18n/`, `t('key')`, English by default) from now on, with a language selector in Phase 6 and Spanish as the second language; **new code comments and commit messages in English**.
+5. **Languages** (decided 2026-12-01, see [`I18N.md`](I18N.md)): documentation in Spanish as canonical and an English mirror `docs/en/` generated at the close of Phase 3; game texts in a strings module (`web/src/i18n/`, `t('key')`, English by default) from now on, with a language selector in the pause menu (6A; original fonts in `core/bitmapFont.ts` and `graphics/bitmapText.ts`, HUD in `graphics/hud.ts`) and Spanish as the second language; **new code comments and commit messages in English**.
 6. **Display (pending implementation)**: today the canvas scales with `Phaser.Scale.FIT` and `pixelArt: true` (no smoothing, nearest neighbor). Display options (smoothing/antialiasing, integer scaling, filters) are in the backlog and Phase 8.
 
 ## Phase 1 status

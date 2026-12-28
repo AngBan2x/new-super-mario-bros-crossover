@@ -13,11 +13,14 @@ import { ActorsView } from '../graphics/actorsView.ts';
 import { PauseMenu } from './pauseMenu.ts';
 import { pauseMusic, updateMusic } from '../audio/music.ts';
 import { updateSfx } from '../audio/sfx.ts';
-import { DEL, timerPeriod } from '../core/animTiming.ts';
+import { DEL, timerPeriod, cycleFrame, tickAt } from '../core/animTiming.ts';
 import { glyphAdvance } from '../core/scoreFont.ts';
 import { ContinueScreen, continueLevel } from '../core/continueScreen.ts';
 import { musicFor } from '../core/music.ts';
-import { t } from '../i18n/index.ts';
+import { t, setLanguage } from '../i18n/index.ts';
+import { BitmapText, FontSet, TEXT_TYPE, type TextStyle } from '../graphics/bitmapText.ts';
+import { Hud } from '../graphics/hud.ts';
+import { playerName, princessName } from '../core/names.ts';
 import { TILE } from '../core/tiles.ts';
 import { FixedStep } from '../core/fixedStep.ts';
 import { FPS_OPTIONS, DIFFICULTIES, loadSettings, saveSettings } from '../core/settings.ts';
@@ -38,6 +41,9 @@ export const VIEW_W = 512, VIEW_H = 480;
 /** Fase 1: nivel 1-1 con rectangulos de color como placeholder (los sprites llegan en la Fase 2). */
 /** Debug key P: pickups dropped next to Mario, in this order. */
 const DEBUG_PICKUPS: PickupKind[] = ['mushroom', 'fireFlower', 'star', 'oneUp', 'poison', 'clock', 'atom', 'bee', 'hammer', 'wing', 'rabbit'];
+
+/** ScreenManager.CASTLE_TXT_WIDTH. */
+const CASTLE_TEXT_WIDTH = 360;
 
 export class PlayScene extends Phaser.Scene {
   private area!: Area;
@@ -74,7 +80,7 @@ export class PlayScene extends Phaser.Scene {
   private completeHandled = false;
   /** Game over screen: while it is up the simulation is stopped, until the player answers "continue?". */
   private over?: ContinueScreen;
-  private overObjs: Phaser.GameObjects.GameObject[] = [];
+  private overObjs: { destroy(): void }[] = [];
   private overShown = '';
   private selector?: Phaser.GameObjects.Image;
   private pal = new Map<number, PaletteSheet>();
@@ -119,6 +125,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   create(): void {
+    setLanguage(this.settings.lang);
     const level = parseLevel(this.cache.text.get('lvl') as string, this.levelId, { difficulty: this.settings.difficulty });
     this.area = level.areas.get(level.mainArea)!;
     this.levelFullId = `${this.levelId}${this.area.id}`;
@@ -142,7 +149,8 @@ export class PlayScene extends Phaser.Scene {
     this.respawn();
     this.marioSprite = new MarioSprite(this, this.atlas, this.mario);
 
-    this.createHud();
+    this.fonts = new FontSet(this);
+    this.gameHud = new Hud(this, this.fonts, this.atlas, VIEW_W);
     this.hud = this.add.text(8, 44, '', { fontFamily: 'monospace', fontSize: '12px', color: '#fff', backgroundColor: '#000a', wordWrap: { width: VIEW_W - 16, useAdvancedWrap: true } })
       .setScrollFactor(0).setDepth(20);
 
@@ -155,7 +163,8 @@ export class PlayScene extends Phaser.Scene {
       blocked: () => this.over !== undefined,
       isOn: (what) => this.settings[what],
       toggle: (what) => { this.settings[what] = !this.settings[what]; saveSettings(this.settings); },
-    });
+      nextLanguage: () => { this.settings.lang = this.settings.lang === 'en' ? 'es' : 'en'; setLanguage(this.settings.lang); saveSettings(this.settings); },
+    }, this.fonts);
     const onKey = (e: KeyboardEvent): void => this.onContinueKey(e);
     kb.on('keydown', onKey);
     this.events.once('shutdown', () => kb.off('keydown', onKey));
@@ -187,6 +196,8 @@ export class PlayScene extends Phaser.Scene {
     this.atlas.swapSheetSource('interface', c, { width: img.width, height: img.height, data: img.data });
     // FontChar.calcPos measures the main color; SMB3 SNES (4) and Blaster Master (6) add the second one.
     const colors = (to ?? []).slice(1, n === 4 || n === 6 ? 3 : 2);
+    this.fonts.setSkin(n, src, rows);
+    this.gameHud.setSkin(n, c, this.textures.get(`src:mario${n}`).getSourceImage() as CanvasImageSource);
     this.atlas.scoreAdvance = [...Array(10).keys()].map((d) => glyphAdvance(img, SCORE_DIGITS.x + d * SCORE_DIGITS.pitch, SCORE_DIGITS.y, SCORE_DIGITS.cellW, SCORE_DIGITS.h, colors));
   }
 
@@ -401,27 +412,20 @@ export class PlayScene extends Phaser.Scene {
     });
   }
 
-  private simpleHud: Phaser.GameObjects.Text[] = [];
-  private thanksTxt: Phaser.GameObjects.Text[] = [];
-  private bannerTxt?: Phaser.GameObjects.Text;
+  private fonts!: FontSet;
+  private gameHud!: Hud;
+  private thanksTxt: BitmapText[] = [];
+  private bannerTxt?: BitmapText;
   private bannerUntil = 0;
   /** Debug block (controls, state) is shown or hidden with U; the simple HUD is always visible. */
   private showDebugHud = this.debug;
 
-  private createHud(): void {
-    const st = { fontFamily: 'monospace', fontSize: '14px', fontStyle: 'bold', color: '#fff', stroke: '#000', strokeThickness: 3, align: 'center' };
-    const xs = [64, 192, 336, 448];
-    this.simpleHud = xs.map((x) => this.add.text(x, 6, '', st).setOrigin(0.5, 0).setScrollFactor(0).setDepth(25));
-  }
-
   private updateHud(): void {
     if (this.over) return; // the black screen keeps the score and coins of the lost game
-    const s = this.play.state;
-    const [a, b, c, d] = this.simpleHud as [Phaser.GameObjects.Text, Phaser.GameObjects.Text, Phaser.GameObjects.Text, Phaser.GameObjects.Text];
-    a.setText(`${t('hud.mario')}\n${String(s.score).padStart(6, '0')}`);
-    b.setText(`${t('hud.coins')}\nx${String(s.coins).padStart(2, '0')}  ${t('hud.lives')} ${s.lives}`);
-    c.setText(`${t('hud.world')}\n${this.levelFullId.slice(0, 3)}`);
-    d.setText(`${t('hud.time')}\n${s.time}`);
+    const st = this.play.state;
+    const pal = this.raws.get(`src:pal${this.skin}`) ? this.paletteOf(this.skin) : undefined;
+    this.gameHud.update({ name: playerName(this.skin), score: st.score, coins: st.coins, world: this.levelFullId.slice(0, 3), time: st.time,
+      power: this.mario.power, fire: this.mario.fire, coinFrame: pal ? cycleFrame(tickAt(this.worldTime, DEL.SLOWEST), 4, frameDelay(pal, 57)) : 0 });
     if (this.bannerTxt && performance.now() > this.bannerUntil) { this.bannerTxt.destroy(); this.bannerTxt = undefined; }
   }
 
@@ -466,12 +470,13 @@ export class PlayScene extends Phaser.Scene {
     this.overShown = key;
     for (const x of this.overObjs) x.destroy();
     this.overObjs = [this.add.rectangle(0, 0, VIEW_W, VIEW_H, 0x000000).setOrigin(0).setScrollFactor(0).setDepth(23)];
-    const text = (y: number, s: string) => this.overObjs.push(this.add.text(VIEW_W / 2, y, s, { fontFamily: 'monospace', fontSize: '24px', fontStyle: 'bold', color: '#fff' })
-      .setOrigin(0.5).setScrollFactor(0).setDepth(26));
+    // `y` is the middle of the line (the cells are 16 px tall on screen).
+    const text = (y: number, s: string, style: TextStyle = {}) =>
+      this.overObjs.push(new BitmapText(this, this.fonts, VIEW_W / 2, y - 8, { depth: 26, center: true, ...style }).setText(s));
     if (o.phase === 'over') { text(VIEW_H / 2, t('game.gameOver')); return; }
-    text(180, t('continue.title'));
-    text(250, t('continue.yes'));
-    text(300, t('continue.no'));
+    text(180, t('continue.title'), { kind: 'menu', type: TEXT_TYPE.CREDITS });
+    text(250, t('continue.yes'), { kind: 'menu', type: o.yes ? TEXT_TYPE.SELECTED : TEXT_TYPE.NORMAL });
+    text(300, t('continue.no'), { kind: 'menu', type: o.yes ? TEXT_TYPE.NORMAL : TEXT_TYPE.SELECTED });
   }
 
   /** MushroomSelector beside the chosen answer: its four interface frames on the slow timer. */
@@ -491,22 +496,21 @@ export class PlayScene extends Phaser.Scene {
     this.scene.restart({ level, carry: { state: this.play.state, power: this.mario.power, fire: this.mario.fire } });
   }
 
-  /** ScreenManager.displayThankYouText: "Thank you MARIO!" at y 150, then (1.5 s later) the princess line at y 220; the last world says the quest is over. */
+  /** ScreenManager.displayThankYouText: the thanks at y 150, then (1.5 s later) the princess line at y 220; the last world says the quest is over. */
   private updateThanks(): void {
     const tt = this.play.thanksTime;
     if (tt < 0) return;
-    const st = { fontFamily: 'monospace', fontSize: '20px', fontStyle: 'bold', color: '#fff', stroke: '#000', strokeThickness: 4, align: 'center', wordWrap: { width: 360 } };
-    if (!this.thanksTxt[0]) this.thanksTxt[0] = this.add.text(VIEW_W / 2, 150, t('castle.thanks'), st).setOrigin(0.5, 0).setScrollFactor(0).setDepth(30);
+    const text = (y: number, s: string) => new BitmapText(this, this.fonts, VIEW_W / 2, y, { depth: 30, block: true, maxWidth: CASTLE_TEXT_WIDTH }).setText(s);
+    this.thanksTxt[0] ??= text(150, t('castle.thanks', { name: playerName(this.skin) }));
     if (tt >= THANKS_LINE_DELAY && !this.thanksTxt[1]) {
       const last = this.levelId.startsWith('8-');
-      this.thanksTxt[1] = this.add.text(VIEW_W / 2, last ? 200 : 220, t(last ? 'castle.questOver' : 'castle.princess'), st).setOrigin(0.5, 0).setScrollFactor(0).setDepth(30);
+      this.thanksTxt[1] = text(last ? 200 : 220, last ? t('castle.questOver') : t('castle.princess', { princess: princessName(this.skin) ?? t('castle.ourPrincess') }));
     }
   }
 
-  private banner(text: string): void {
+  private banner(message: string): void {
     this.bannerTxt?.destroy();
-    this.bannerTxt = this.add.text(VIEW_W / 2, VIEW_H / 2 - 40, text, { fontFamily: 'monospace', fontSize: '28px', fontStyle: 'bold', color: '#fff', stroke: '#000', strokeThickness: 5 })
-      .setOrigin(0.5).setScrollFactor(0).setDepth(30);
+    this.bannerTxt = new BitmapText(this, this.fonts, VIEW_W / 2, VIEW_H / 2 - 48, { depth: 30, center: true }).setText(message);
     this.bannerUntil = performance.now() + 2500;
   }
 

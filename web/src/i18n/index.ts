@@ -1,16 +1,13 @@
 /**
  * Player-facing strings (decision 2026-12-01, docs/architecture/I18N.md).
  * Rule: no player-visible text outside this module. English is the default (as in the original);
- * Spanish is the second language. The language selector arrives in Phase 6; until then `setLanguage` is the hook.
+ * Spanish is the second language, chosen in the pause menu. `{word}` marks a value filled in by `t`.
  */
 export type Lang = 'en' | 'es';
 
 const en = {
-  'hud.mario': 'MARIO',
   'hud.world': 'WORLD',
   'hud.time': 'TIME',
-  'hud.coins': 'COINS',
-  'hud.lives': 'LIVES',
   'hud.difficulty': 'DIFFICULTY',
   'diff.easy': 'EASY',
   'diff.normal': 'NORMAL',
@@ -21,29 +18,29 @@ const en = {
   'continue.title': 'CONTINUE?',
   'continue.yes': 'YES',
   'continue.no': 'NO',
-  'castle.thanks': 'THANK YOU MARIO!',
-  'castle.princess': 'BUT OUR PRINCESS IS IN ANOTHER CASTLE!',
-  'castle.questOver': 'YOUR QUEST IS OVER.',
+  'castle.thanks': 'Thank you {name}!',
+  'castle.princess': 'But {princess} is in another castle!',
+  'castle.ourPrincess': 'our princess',
+  'castle.questOver': 'Your quest is over.',
   'pause.title': 'PAUSED',
   'pause.resume': 'RESUME',
   'pause.restart': 'RESTART LEVEL',
   'pause.levels': 'LEVEL SELECT',
   'pause.music': 'MUSIC',
   'pause.sfx': 'SOUND EFFECTS',
+  'pause.language': 'LANGUAGE',
+  'lang.name': 'ENGLISH',
   'on': 'ON',
   'off': 'OFF',
-  'pause.hint': 'UP/DOWN + ENTER  ·  ESC to resume',
-  'pause.levelHint': 'ARROWS + ENTER  ·  ESC to go back',
+  'pause.hint': 'UP/DOWN + ENTER\nESC TO RESUME',
+  'pause.levelHint': 'ARROWS + ENTER\nESC TO GO BACK',
 } as const;
 
 export type StringKey = keyof typeof en;
 
 const es: Record<StringKey, string> = {
-  'hud.mario': 'MARIO',
   'hud.world': 'MUNDO',
   'hud.time': 'TIEMPO',
-  'hud.coins': 'MONEDAS',
-  'hud.lives': 'VIDAS',
   'hud.difficulty': 'DIFICULTAD',
   'diff.easy': 'FACIL',
   'diff.normal': 'NORMAL',
@@ -54,19 +51,22 @@ const es: Record<StringKey, string> = {
   'continue.title': '¿CONTINUAR?',
   'continue.yes': 'SÍ',
   'continue.no': 'NO',
-  'castle.thanks': '¡GRACIAS MARIO!',
-  'castle.princess': '¡PERO NUESTRA PRINCESA ESTÁ EN OTRO CASTILLO!',
-  'castle.questOver': 'TU MISIÓN HA TERMINADO.',
+  'castle.thanks': '¡Gracias {name}!',
+  'castle.princess': '¡Pero {princess} está en otro castillo!',
+  'castle.ourPrincess': 'nuestra princesa',
+  'castle.questOver': 'Tu misión ha terminado.',
   'pause.title': 'PAUSA',
   'pause.resume': 'CONTINUAR',
   'pause.restart': 'REINICIAR NIVEL',
   'pause.levels': 'SELECTOR DE NIVELES',
   'pause.music': 'MÚSICA',
   'pause.sfx': 'EFECTOS',
+  'pause.language': 'IDIOMA',
+  'lang.name': 'ESPAÑOL',
   'on': 'SÍ',
   'off': 'NO',
-  'pause.hint': 'ARRIBA/ABAJO + ENTER  ·  ESC para continuar',
-  'pause.levelHint': 'FLECHAS + ENTER  ·  ESC para volver',
+  'pause.hint': 'ARRIBA/ABAJO + ENTER\nESC PARA CONTINUAR',
+  'pause.levelHint': 'FLECHAS + ENTER\nESC PARA VOLVER',
 };
 
 const tables: Record<Lang, Record<StringKey, string>> = { en, es };
@@ -74,4 +74,6 @@ let current: Lang = 'en';
 
 export function setLanguage(l: Lang): void { current = l; }
 export function getLanguage(): Lang { return current; }
-export function t(key: StringKey): string { return tables[current][key] ?? tables.en[key]; }
+export function t(key: StringKey, values: Record<string, string> = {}): string {
+  return (tables[current][key] ?? tables.en[key]).replace(/\{(\w+)\}/g, (all, name: string) => values[name] ?? all);
+}

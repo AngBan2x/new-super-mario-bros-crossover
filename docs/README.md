@@ -17,7 +17,7 @@ Indice. La regla principal (mantener estos documentos al dia en el mismo commit 
 | 3. Objetos de nivel | Cerrada (con diferidos: enredaderas 3F.3 -> Fase 4, fondos con parallax 3I.2 -> Fase 10, canones 3H.2 -> Fase 4) | [`phase3/PHASE3.md`](phases/phase3/PHASE3.md), [`phase3/PHASE3_LOG.md`](phases/phase3/PHASE3_LOG.md) |
 | 4. Enemigos, proyectiles y pickups restantes | En curso (4A a 4K hechas, con pruebas pendientes) | [`phase4/PHASE4.md`](phases/phase4/PHASE4.md), [`phase4/PHASE4_LOG.md`](phases/phase4/PHASE4_LOG.md) |
 | 5. Audio | Cerrada (2026-12-28) | [`phase5/PHASE5.md`](phases/phase5/PHASE5.md), [`phase5/PHASE5_LOG.md`](phases/phase5/PHASE5_LOG.md) |
-| 6. Interfaz y flujo | En curso | [`phase6/PHASE6.md`](phases/phase6/PHASE6.md) |
+| 6. Interfaz y flujo | En curso | [`phase6/PHASE6.md`](phases/phase6/PHASE6.md), [`phase6/PHASE6_LOG.md`](phases/phase6/PHASE6_LOG.md) |
 | 7-8 | Sin planificar en detalle | Lista en [`ARCHITECTURE.md`](architecture/ARCHITECTURE.md) |
 | 9. Colecciones de niveles (Lost Levels, Special) | Planificada | [`phase9/PHASE9.md`](phases/phase9/PHASE9.md) |
 | 10. Fondos y ambiente (parallax, capas animadas, movimiento del agua) | Planificada | Lista en [`ARCHITECTURE.md`](architecture/ARCHITECTURE.md) |

@@ -36,7 +36,7 @@ Parsea el SWF embebido (no ejecuta nada) y produce:
    - FPS maximo seleccionable (15/20/30/45/60, tope 60). **Frameskip ON**: si el render llega tarde se simulan varios pasos y se mantiene la velocidad real. **OFF**: maximo 1 paso por frame (el juego se ralentiza, como en Flash).
 3. **Resolucion**: 512x480 logicos, tiles de 32 px (16 px nativos x2), igual que el original.
 4. **Licencias**: los assets de terceros no se redistribuyen; cada usuario los extrae de su copia.
-5. **Idiomas** (decidido 2026-12-01, ver [`I18N.md`](I18N.md)): documentacion en espanol como canonica y espejo en ingles `docs/en/` generado al cerrar la Fase 3; textos del juego en un modulo de cadenas (`web/src/i18n/`, `t('key')`, ingles por defecto) desde ya, con selector de idioma en la Fase 6 y espanol como segundo idioma; **comentarios de codigo y mensajes de commit nuevos en ingles**.
+5. **Idiomas** (decidido 2026-12-01, ver [`I18N.md`](I18N.md)): documentacion en espanol como canonica y espejo en ingles `docs/en/` generado al cerrar la Fase 3; textos del juego en un modulo de cadenas (`web/src/i18n/`, `t('key')`, ingles por defecto) desde ya, con selector de idioma en el menu de pausa (6A; fuentes del original en `core/bitmapFont.ts` y `graphics/bitmapText.ts`, HUD en `graphics/hud.ts`) y espanol como segundo idioma; **comentarios de codigo y mensajes de commit nuevos en ingles**.
 6. **Pantalla (pendiente de implementar)**: hoy el lienzo escala con `Phaser.Scale.FIT` y `pixelArt: true` (sin suavizado, vecino mas cercano). Opciones de visualizacion (suavizado/antialiasing, escalado entero, filtros) estan en el backlog y la Fase 8.
 
 ## Estado de la Fase 1
