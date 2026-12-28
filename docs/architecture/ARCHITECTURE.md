@@ -58,7 +58,7 @@ Documentacion de la Fase 1: [`PHASE1.md`](../phases/phase1/PHASE1.md). Plan de l
 3. **Objetos de nivel** (plan acordado en [`PHASE3.md`](../phases/phase3/PHASE3.md)): bloques de item y ladrillos (golpe desde abajo), monedas, tuberias/transporte entre areas, banderas, plataformas moviles, **checkpoints** (campo `LOCKED_CP` del XML; hecho en 3G.1).
 4. **Enemigos y pickups**: IA de enemigos, pisotones, hongo/flor/estrella, proyectiles, dano y muerte.
 5. **Audio**: libgme WASM, SFX, musica por nivel y efectos de musica. Cerrada: [`PHASE5.md`](../phases/phase5/PHASE5.md).
-6. **UI y flujo**: titulo, seleccion de personaje, HUD, menus, mundos, game over, guardado.
+6. **UI y flujo**: titulo, seleccion de personaje, HUD, menus, mundos, game over, guardado y trucos. En curso: [`PHASE6.md`](../phases/phase6/PHASE6.md).
 7. **Personajes**: Luigi y luego los ~20 personajes crossover (Mega Man, Simon, Samus, Link, Ryu, Bill, Pit, ...), cada uno con su fisica y armas.
 8. **Modernizacion**: gamepad, pantalla completa, **opciones de imagen (suavizado/antialiasing, escalado entero, filtros)**, remapeo de teclas, PWA/offline, editor de niveles; interpolacion de render (2B.4 diferido).
 9. **Colecciones de niveles** (ver [`PHASE9.md`](../phases/phase9/PHASE9.md)): Lost Levels y Special ademas de Smb; depende del selector de la Fase 6. Se numera 9 para no renumerar las referencias a las fases 5-8.
