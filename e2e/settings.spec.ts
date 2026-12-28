@@ -16,8 +16,10 @@ async function openGameUi(page: Page): Promise<void> {
 }
 
 test('Mega Man and Bass Classic Mode weapon preferences cycle and persist across reloads', async ({ page }) => {
+  // The first browser navigation can pay the cold Vite module-graph transform cost on the Windows runner.
+  test.setTimeout(60_000);
   page.setDefaultTimeout(15_000);
-  page.setDefaultNavigationTimeout(30_000);
+  page.setDefaultNavigationTimeout(60_000);
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await openGameUi(page);
   await page.getByRole('button', { name: 'Options' }).click();
