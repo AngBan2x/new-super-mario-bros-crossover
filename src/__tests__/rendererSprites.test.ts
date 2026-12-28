@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { drawSpriteLayer, resolveEffectiveFrameLabel, resolveVisibleLayersForClip, SpriteClipDef } from '../engine/assets';
-import { getAnimatedSceneryFrame, getFlagpoleFlagFrame, getLoopingFrameFromLabels, getMegaManChargeKickGraphicFrame, getMegaManChargeKickGraphicPosition, getRyuSwordAttackFrame, getSimonWhipAttackFrame, getSamusScrewAttackPaletteColumn, getSophiaUpgradeIconFrames } from '../engine/renderer';
+import { getAnimatedSceneryFrame, getFlagpoleFlagFrame, getLoopingFrameFromLabels, getMegaManChargeKickGraphicFrame, getMegaManChargeProjectileFrame, getMegaManChargeKickGraphicPosition, getRyuSwordAttackFrame, getSimonWhipAttackFrame, getSamusScrewAttackPaletteColumn, getSophiaUpgradeIconFrames } from '../engine/renderer';
 
 
 describe('Mega Man Charge Kick attachment geometry', () => {
@@ -346,5 +346,34 @@ describe('Ryu Classic projectile animation loops', () => {
   it('falls back to the source start label when extracted labels are unavailable', () => {
     expect(getLoopingFrameFromLabels(undefined, 'fireWheelStart', 'fireWheelEnd', 1, 1000 / 30))
       .toBe('fireWheelStart');
+  });
+});
+
+
+describe('Mega Man charge projectile MovieClip loops', () => {
+  const labels = {
+    weakChargeStart: 4,
+    weakChargeEnd: 5,
+    strongChargeStart: 6,
+    strongChargeEnd: 9,
+  };
+
+  it('loops weak charge through its two source frames at the SWF 24fps rate', () => {
+    expect(getMegaManChargeProjectileFrame('mega_charge_weak', 0, labels)).toBe(3);
+    expect(getMegaManChargeProjectileFrame('mega_charge_weak', 1 / 24, labels)).toBe(4);
+    expect(getMegaManChargeProjectileFrame('mega_charge_weak', 2 / 24, labels)).toBe(3);
+  });
+
+  it('loops strong charge through its four source frames at the 30fps timer rate', () => {
+    expect([0, 1, 2, 3, 4].map(frame =>
+      getMegaManChargeProjectileFrame('mega_charge', frame / 30, labels)
+    )).toEqual([5, 6, 7, 8, 5]);
+  });
+
+  it('falls back to the source start label if the extracted timeline is unavailable', () => {
+    expect(getMegaManChargeProjectileFrame('mega_charge_weak', 1, undefined))
+      .toBe('weakChargeStart');
+    expect(getMegaManChargeProjectileFrame('mega_charge', 1, undefined))
+      .toBe('strongChargeStart');
   });
 });

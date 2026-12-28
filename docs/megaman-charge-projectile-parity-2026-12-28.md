@@ -27,3 +27,15 @@ The port is checked against these original AS3 implementations:
 - The checked-in binary sound inventory records 13 DefineSound exports and does not include `MegaManChargeShotWeakSnd`, `MegaManChargeShotSnd`, `MegaManIceSlasherSnd`, or `MegaManIceSlasherHitSnd`. The current generic charge cue is therefore not claimed as original audio parity; recovering those sounds requires a source that actually contains those exports.
 
 This slice closes projectile origin, pass-through-on-defeat, and Ice Man freeze-duration/contact semantics. It does not claim full charge-shot visual or audio parity.
+
+
+## Follow-up — 2026-12-28: source charge MovieClip frame loops
+
+The supplied offline SWF was parsed directly. Its `SymbolClass` maps character ID 137 to `com.smbc.data.MovieClipInfo_MegaManProjectileMc`; the sprite has 57 frames. The relevant `FrameLabel` values are:
+
+- `weakChargeStart`: frame 4; `weakChargeEnd`: frame 5.
+- `strongChargeStart`: frame 6; `strongChargeEnd`: frame 9.
+
+The SWF header frame rate is 24 fps. The source code explicitly assigns `ANIM_FAST_TMR` (30 fps) to strong charge, while weak charge does not override the SWF timeline rate. The renderer now uses the extracted clip's label indices and loops the exact inclusive ranges at their respective rates. If the local extracted clip manifest is absent, it safely falls back to the original start label rather than inventing frame numbers.
+
+Regression tests assert the complete weak and strong frame cycles, including wraparound. This closes the previously documented static-start-frame gap; it does not validate the art pixels against the original runtime.

@@ -1123,6 +1123,22 @@ function getLoopingClipFrame(
   );
 }
 
+/** Original MegaManProjectile charge clips: weak defaults to the SWF's 24fps, strong overrides to 30fps. */
+export function getMegaManChargeProjectileFrame(
+  kind: 'mega_charge' | 'mega_charge_weak',
+  elapsed: number,
+  labels?: Record<string, number>,
+): string | number {
+  const isStrong = kind === 'mega_charge';
+  return getLoopingFrameFromLabels(
+    labels,
+    isStrong ? 'strongChargeStart' : 'weakChargeStart',
+    isStrong ? 'strongChargeEnd' : 'weakChargeEnd',
+    elapsed,
+    isStrong ? 1000 / 30 : 1000 / 24,
+  );
+}
+
 function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: number, env: DrawEnv, classicMode: boolean): void {
   if (p.vineHidden) return;
 
@@ -1422,12 +1438,9 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
   } else if (pr.kind === 'bass_buster') {
     clip = 'MegaManProjectile';
     label = 'bassBuster';
-  } else if (pr.kind === 'mega_charge_weak') {
+  } else if (pr.kind === 'mega_charge_weak' || pr.kind === 'mega_charge') {
     clip = 'MegaManProjectile';
-    label = 'weakChargeStart';
-  } else if (pr.kind === 'mega_charge') {
-    clip = 'MegaManProjectile';
-    label = 'strongChargeStart';
+    label = getMegaManChargeProjectileFrame(pr.kind, pr.age, assets.getClip(clip)?.labels);
   } else if (pr.kind === 'magma_bazooka') {
     clip = 'MegaManProjectile';
     // Source MegaManProjectile.checkFrame() loops frames 10–12 at ANIM_FAST_TMR (30fps).
