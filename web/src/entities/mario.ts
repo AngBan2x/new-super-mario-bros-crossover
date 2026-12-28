@@ -406,7 +406,7 @@ export class Mario {
     if (p instanceof Spring) this.x = p.sprX;
   }
 
-  /** One-way landing on moving platforms (AnimatedObject.groundBelow platform branch); returns the landing y or null. */
+  /** Landing on moving platforms (AnimatedObject.groundBelow platform branch); returns the landing y or null. */
   private landOnPlatform(prevY: number, ny: number): number | null {
     if (this.vy < 0) return null;
     const l = this.x - this.hitW / 2, r = this.x + this.hitW / 2;
