@@ -327,6 +327,26 @@ interface ParsedPaletteTable {
   data: Uint8ClampedArray;
 }
 
+/** Extracts the FLASH palette run exactly as Palette.extractPaletteByColorType(). */
+export function extractFlashPaletteColumns(markers: readonly number[]): number[] {
+  const flashStart = markers.indexOf(COL_NEW_FLASH);
+  if (flashStart < 0) return [];
+  const columns: number[] = [];
+  for (let column = flashStart; column < markers.length; column++) {
+    const marker = markers[column];
+    if (column > flashStart && marker !== COL_NEW_ROW && marker !== COL_NEW_FLASH) break;
+    columns.push(column);
+  }
+  return columns;
+}
+
+/** Mirrors GraphicsManager.getFrameDelay(): marker plus trailing palette colors until COLOR_END. */
+export function getPaletteFrameDelayFromRow(colors: readonly number[]): number | null {
+  if (colors[0] !== COL_ANIM_FRAME_DELAY) return null;
+  const colorEnd = colors.indexOf(0);
+  return Math.max(0, (colorEnd < 0 ? colors.length : colorEnd) - 1);
+}
+
 export type AssetLoadStatus = 'idle' | 'loading' | 'ready' | 'missing';
 
 class AssetRegistry {
@@ -543,22 +563,8 @@ class AssetRegistry {
     const paletteY = 8 + 100 * safeSkinNum;
     const markerAt = (column: number) => this.readArgb(table, column * paletteColumnWidth + 2, paletteY);
 
-    let flashStart = -1;
-    for (let column = 0; column < numColumns; column++) {
-      if (markerAt(column) === COL_NEW_FLASH) {
-        flashStart = column;
-        break;
-      }
-    }
-    if (flashStart < 0) return [];
-
-    const columns: number[] = [];
-    for (let column = flashStart; column < numColumns; column++) {
-      const marker = markerAt(column);
-      if (column > flashStart && marker !== COL_NEW_ROW && marker !== COL_NEW_FLASH) break;
-      columns.push(column);
-    }
-    return columns;
+    const markers = Array.from({ length: numColumns }, (_, column) => markerAt(column));
+    return extractFlashPaletteColumns(markers);
   }
 
   /**
@@ -580,11 +586,10 @@ class AssetRegistry {
       const paletteX = columnOffset + 1; // PaletteSheet.TYPE_MAP, first color
       if (this.readArgb(table, paletteX, paletteY) !== COL_ANIM_FRAME_DELAY) continue;
 
-      let colorColumn = 0;
-      while (this.readArgb(table, paletteX + colorColumn, paletteY) !== 0) {
-        colorColumn++;
-      }
-      return Math.max(0, colorColumn - 1);
+      const colors = Array.from({ length: 21 }, (_, colorColumn) =>
+        this.readArgb(table, paletteX + colorColumn, paletteY)
+      );
+      return getPaletteFrameDelayFromRow(colors) ?? 0;
     }
     return 0;
   }
