@@ -1793,7 +1793,7 @@ export function handlePlayerCombat(
       const rapidSpeedMultiplier = 1 + (p.rapidLevel ?? 0) * 0.1;
       const activePlayerProjectiles = state.projectiles.filter((pr) => pr.owner === 'player').length;
       p.attackCooldown = weap === 'machine_gun' ? 0.11 : weap === 'laser_gun' ? 0.28 : 0.18;
-      if (weap === 'machine_gun' && (p.billMachineBurstShots ?? 0) >= 6) {
+      if (weap === 'machine_gun' && (p.billMachineBurstShots ?? 0) >= 7) {
         if (activePlayerProjectiles >= 6) {
           p.billMachineBurstShots = 0;
         } else if ((p.billMachinePauseTimer ?? 0) > 0 && billWeaponHeld && !billWeaponWasHeld) {
