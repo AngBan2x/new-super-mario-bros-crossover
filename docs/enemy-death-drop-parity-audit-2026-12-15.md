@@ -110,10 +110,9 @@ Tests now cover the source clip/timing map, Link/Bill/Ryu audio identities, enem
 ### Remaining acceptance
 
 - Original extracted character MovieClip sheets must be present in the runtime manifest to render the new timelines. CI's browser smoke verifies the app build, not visual parity against the original EXE.
-- Link's 30ms flash-palette cycle is not yet reproduced.
-- BowserAxe's map-skin-specific initial frame delay derived by GraphicsManager is not yet reproduced.
-- Full Enemy.die() removal of every status property/status effect/hit-test registration and color-cycle membership remains open.
-- Manual original-versus-port visual/audio acceptance remains open. The new sound cue names are mapped, but this CI run is not evidence of audible playback with the original extracted sound bank.
+- Link's 30ms FLASH_GENERAL palette cycle and BowserAxe's map-palette-defined initial delay are implemented and covered by source-derived tests. Their extracted PNG data was also exercised in a Chromium canvas harness; see `docs/palette-visual-runtime-validation-2026-12-28.md`.
+- Full Enemy.die() cleanup of source property/status/hit-test/color-object registries remains only partially represented because the port does not yet have separate registries for those systems.
+- Full React-game visual acceptance remains open: the Chromium harness validates the exact source crops, palette substitution and frame selection, but is not a live gameplay capture with the generated asset manifest. Audio playback with the original extracted sound bank also remains unverified.
 
 Implementation commits include:
 - `129755f062dfb78d7b02f919aff21834e6277a33` — source attack to character death clip mapping.
@@ -186,4 +185,4 @@ Source reference: [Enemy.as](https://github.com/JayPavlina/super-mario-bros-cros
 
 ### Verification scope
 
-Added `src/__tests__/sourcePaletteParity.test.ts` to verify the 30ms Link palette counter, BowserAxe start-frame hold cadence and represented enemy runtime cleanup. These are deterministic logic tests. The palette readers consume the original extracted PNG sheets at runtime; visual acceptance still requires running the port with the extracted asset manifest and comparing the rendered effect against the original build.
+`src/__tests__/sourcePaletteParity.test.ts` verifies the extracted Link flash-column sequence, skin-specific wrap lengths, BowserAxe's four-tick map-000 delay and represented enemy runtime cleanup. On 2026-12-28, a headless Chromium canvas harness loaded the original extracted PNG sheets and produced zero pixel mismatches across 242,501 compared pixels for Link and BowserAxe source-frame samples. This validates the palette/frame rendering path, not the complete React game's live gameplay; that final acceptance still requires the generated asset manifest to be loaded in the full port.
