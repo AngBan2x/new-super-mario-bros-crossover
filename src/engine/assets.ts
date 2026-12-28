@@ -319,6 +319,7 @@ const COL_STANDARD_PALETTE = 0xffff00ff;
 const COL_NEW_REGULAR = 0xffffff00;
 const COL_NEW_ROW = 0xffff0000;
 const COL_NEW_FLASH = 0xff00ff00;
+const COL_ANIM_FRAME_DELAY = 0xff00ffff;
 
 interface ParsedPaletteTable {
   width: number;
@@ -523,6 +524,68 @@ class AssetRegistry {
   }
 
   /**
+   * Reads the original LinkEnemyExplosion palette item (Link.IND_CI_LinkEnemyExplosion = 8).
+   * The Flash palette sheet stores each palette row in a 24px-wide column.
+   * Only rows marked FLASH or NEW_ROW belong to this animation cycle.
+   */
+  public getLinkEnemyExplosionFlashPaletteColumns(skinNum: number): number[] {
+    const table = this.getPalettePixels(this.assetsManifest?.bmd.link_palette);
+    if (!table) return [];
+
+    const paletteColumnWidth = 24;
+    const numColumns = Math.max(1, Math.round(table.width / paletteColumnWidth));
+    const sourceSkinNum = resolveSourceSkinNum('link', skinNum);
+    const safeSkinNum = Math.max(0, Math.min(Math.floor(table.height / 100) - 1, sourceSkinNum));
+    const paletteY = 8 + 100 * safeSkinNum;
+    const markerAt = (column: number) => this.readArgb(table, column * paletteColumnWidth + 2, paletteY);
+
+    let flashStart = -1;
+    for (let column = 0; column < numColumns; column++) {
+      if (markerAt(column) === COL_NEW_FLASH) {
+        flashStart = column;
+        break;
+      }
+    }
+    if (flashStart < 0) return [];
+
+    const columns: number[] = [];
+    for (let column = flashStart; column < numColumns; column++) {
+      const marker = markerAt(column);
+      if (column > flashStart && marker !== COL_NEW_ROW && marker !== COL_NEW_FLASH) break;
+      columns.push(column);
+    }
+    return columns;
+  }
+
+  /**
+   * GraphicsManager.getFrameDelay(BowserAxe.getPaletteByRow(0)) parity.
+   * MapInfo.BowserAxe is palette item 60; the turquoise marker's trailing
+   * color count is the number of extra 130ms holds on the start frame.
+   */
+  public getBowserAxeStartFrameDelay(mapSkin: number): number | null {
+    const pad3 = String(Math.max(0, mapSkin)).padStart(3, '0');
+    const url = this.assetsManifest?.bmd[\`palette_\${pad3}\`] || this.assetsManifest?.bmd.palette_000;
+    const table = this.getPalettePixels(url);
+    if (!table) return null;
+
+    const paletteThemeBlockWidth = 68; // 3 * (21 colors + 1 type column) + 2 borders
+    const numColumns = Math.max(1, Math.round(table.width / paletteThemeBlockWidth));
+    const paletteY = 60; // MapInfo.BowserAxe
+    for (let column = 0; column < numColumns; column++) {
+      const columnOffset = column === 0 ? 1 : column * paletteThemeBlockWidth + 1;
+      const paletteX = columnOffset + 1; // PaletteSheet.TYPE_MAP, first color
+      if (this.readArgb(table, paletteX, paletteY) !== COL_ANIM_FRAME_DELAY) continue;
+
+      let colorColumn = 0;
+      while (this.readArgb(table, paletteX + colorColumn, paletteY) !== 0) {
+        colorColumn++;
+      }
+      return Math.max(0, colorColumn - 1);
+    }
+    return 0;
+  }
+
+  /**
    * Build an exact color replacement map (rgb32 -> [r,g,b]) from an extracted SMBC palette sheet.
    */
   private buildMainColorMap(
@@ -707,6 +770,8 @@ class AssetRegistry {
     charSkin: number;
     charVariantCol?: number;
     charFlashPaletteItem?: number;
+    charFlashSourcePaletteItem?: number;
+    charFlashSourceVariantCol?: number;
     mapSkin: number;
     enemySkin: number;
     interfaceSkin: number;
@@ -751,7 +816,7 @@ class AssetRegistry {
       return img;
     }
 
-    const cacheKey = `${baseUrl}|t${params.themeNum}|s${params.setNum}|v${variantCol}|fp${params.charFlashPaletteItem ?? 0}|gb${needsGb ? 1 : 0}`;
+    const cacheKey = `${baseUrl}|t${params.themeNum}|s${params.setNum}|v${variantCol}|fp${params.charFlashPaletteItem ?? 0}|fs${params.charFlashSourcePaletteItem ?? 1}|fv${params.charFlashSourceVariantCol ?? 1}|gb${needsGb ? 1 : 0}`;
     const existing = this.recolorCache.get(cacheKey);
     if (existing) return existing;
 
@@ -760,7 +825,14 @@ class AssetRegistry {
       colorMap = params.charFlashPaletteItem === undefined
         ? this.buildCharColorMap(params.charId, params.charSkin, variantCol)
         // Character.defColors row 1 comes from paletteMain item 1, column 1.
-        : this.buildCharColorMap(params.charId, params.charSkin, variantCol, params.charFlashPaletteItem, 1, 1);
+        : this.buildCharColorMap(
+            params.charId,
+            params.charSkin,
+            variantCol,
+            params.charFlashPaletteItem,
+            params.charFlashSourcePaletteItem ?? 1,
+            params.charFlashSourceVariantCol ?? 1
+          );
     } else if (needsMainRecolor) {
       const effectiveSkin =
         category === 'enemy' && params.enemySkin >= 0
@@ -871,6 +943,8 @@ class AssetRegistry {
       charSkin: number;
       charVariantCol?: number;
       charFlashPaletteItem?: number;
+      charFlashSourcePaletteItem?: number;
+      charFlashSourceVariantCol?: number;
       mapSkin: number;
       enemySkin: number;
       interfaceSkin: number;
@@ -930,6 +1004,8 @@ class AssetRegistry {
         charSkin: opts.charSkin,
         charVariantCol: opts.charVariantCol,
         charFlashPaletteItem: opts.charFlashPaletteItem,
+        charFlashSourcePaletteItem: opts.charFlashSourcePaletteItem,
+        charFlashSourceVariantCol: opts.charFlashSourceVariantCol,
         mapSkin: opts.mapSkin,
         enemySkin: opts.enemySkin,
         interfaceSkin: opts.interfaceSkin,
