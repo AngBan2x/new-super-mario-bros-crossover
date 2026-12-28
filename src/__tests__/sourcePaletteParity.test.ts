@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { clearEnemyDeathRuntimeState } from '../engine/enemies';
+import { EnemyEntity } from '../types';
 import {
   getBowserAxeLoopFrame,
   getLinkEnemyExplosionFlashPaletteColumn,
@@ -27,5 +29,33 @@ describe('source palette animation timing', () => {
 
   it('does not add a palette delay when the source palette has no delay frames', () => {
     expect(getBowserAxeLoopFrame(0.39, 5, 8, 0)).toBe(7);
+  });
+});
+
+describe('Enemy.die() runtime cleanup', () => {
+  it('removes represented properties and stops status/combat timers before death motion', () => {
+    const enemy = {
+      frozenTimer: 4.5,
+      stoppedTimer: 3,
+      hitFlashTimer: 0.14,
+      ryuHitDelayTimer: 0.2,
+      shootTimer: 1.1,
+      jumpTimer: 0.8,
+      armored: true,
+      pierceResistance: 5,
+      fireImmune: true,
+    } as EnemyEntity;
+
+    clearEnemyDeathRuntimeState(enemy);
+
+    expect(enemy.frozenTimer).toBe(0);
+    expect(enemy.stoppedTimer).toBe(0);
+    expect(enemy.hitFlashTimer).toBe(0);
+    expect(enemy.ryuHitDelayTimer).toBe(0);
+    expect(enemy.shootTimer).toBe(0);
+    expect(enemy.jumpTimer).toBe(0);
+    expect(enemy.armored).toBe(false);
+    expect(enemy.pierceResistance).toBe(0);
+    expect(enemy.fireImmune).toBe(false);
   });
 });
