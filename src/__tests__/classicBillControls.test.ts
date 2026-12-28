@@ -88,4 +88,35 @@ describe('Classic Bill attack preferences and swapping', () => {
     handlePlayerCombat(state, { ...EMPTY_INPUT, special: true }, EMPTY_INPUT, 1 / 60);
     expect(state.projectiles).toHaveLength(0);
   });
+
+describe('Classic Bill machine-gun burst cadence', () => {
+  it('stops after six shots and starts the source 50ms inter-burst delay', () => {
+    const state = makeBillState({
+      powerupMode: 'classic',
+      billFirstWeapon: 'machine_gun',
+    });
+    state.player.powerTier = 1;
+    const held = { ...EMPTY_INPUT, attack: true };
+
+    handlePlayerCombat(state, held, EMPTY_INPUT, 0);
+    expect(state.projectiles).toHaveLength(1);
+    state.projectiles = [];
+
+    for (let shot = 1; shot < 6; shot += 1) {
+      state.player.attackCooldown = 0;
+      handlePlayerCombat(state, held, held, 0);
+      expect(state.projectiles, `shot ${shot + 1}`).toHaveLength(1);
+      state.projectiles = [];
+    }
+
+    expect(state.player.billMachineBurstShots).toBe(6);
+    state.player.attackCooldown = 0;
+    handlePlayerCombat(state, held, held, 0);
+
+    expect(state.projectiles).toHaveLength(0);
+    expect(state.player.billMachinePauseTimer).toBe(0.05);
+    expect(state.player.billMachineBurstShots).toBe(6);
+  });
+});
+
 });

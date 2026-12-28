@@ -42,3 +42,12 @@ Static comparison of Bill's original ActionScript implementation with the curren
 5. Compare all eight aim directions, standing/crouching/jumping/falling muzzle offsets, hitboxes, enemy damage, brick interaction, and shot-hit audio in-browser.
 
 No parity-complete claim should be made until the manual comparison matrix is recorded.
+
+
+## Follow-up — 2026-12-28: six-shot burst boundary
+
+The original `Bill.as` defines `MAX_M_SHOTS_BEFORE_DELAY = 6`. In `mGunTmrLsr()`, the counter is incremented for each of the first six shots; the next timer event starts `M_GUN_MAX_DEL_TMR`, whose duration is 50 ms, instead of creating a seventh projectile.
+
+The web port's burst guard used `>= 7`, which admitted a seventh shot when the active-projectile cap did not block it. The guard now uses `>= 6`. A deterministic regression test fires six shots while freeing projectile slots between attempts, then verifies that the seventh attempt creates no projectile and starts the 50 ms delay.
+
+This closes only the off-by-one burst boundary. Full cadence under held input, source timer scheduling, and manual original-versus-port acceptance remain separate verification items.
