@@ -1,6 +1,6 @@
 # Fase 5: audio
 
-**Estado: cerrada el 2026-12-27** (iniciada 2026-12-25). Objetivo: musica y efectos 1:1 con el original.
+**Estado: cerrada el 2026-12-28** (iniciada 2026-12-25). Objetivo: musica y efectos 1:1 con el original.
 
 ## Decisiones (2026-12-25, con el usuario)
 - **Motor:** libgme (el que usa el original, `libgme.swc`) compilado a WebAssembly, con un AudioWorklet (ya decidido en `ARCHITECTURE.md`). Descartados: un reproductor web de terceros (cobertura de SPC/GBS sin comprobar) y convertir la musica a audio al extraer los assets (mas peso, bucles dificiles, otra herramienta en Windows).

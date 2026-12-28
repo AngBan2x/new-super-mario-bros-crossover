@@ -1,6 +1,6 @@
 # Phase 5: audio
 
-**Status: closed on 2026-12-27** (started 2026-12-25). Goal: music and effects 1:1 with the original.
+**Status: closed on 2026-12-28** (started 2026-12-25). Goal: music and effects 1:1 with the original.
 
 ## Decisions (2026-12-25, with the user)
 - **Engine:** libgme (the one the original uses, `libgme.swc`) compiled to WebAssembly, with an AudioWorklet (already decided in `ARCHITECTURE.md`). Rejected: a third-party web player (SPC/GBS coverage unchecked) and converting the music to audio when extracting assets (bigger, hard loops, another tool on Windows).
