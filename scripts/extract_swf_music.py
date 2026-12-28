@@ -12,8 +12,10 @@ import tempfile
 from pathlib import Path
 
 if __package__:
+    from scripts.extract_smbc_assets import load_swf_from_source
     from scripts.swf_container import iter_embedded_swfs, iter_swf_tags, parse_swf_definitions
 else:  # Support direct execution: python scripts/extract_swf_music.py
+    from extract_smbc_assets import load_swf_from_source
     from swf_container import iter_embedded_swfs, iter_swf_tags, parse_swf_definitions
 
 MAGIC = {
@@ -134,12 +136,17 @@ def write_extraction(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("swf", type=Path)
+    parser.add_argument(
+        "source",
+        type=Path,
+        help="Original SWF, Flash projector EXE, or ZIP containing either",
+    )
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--base-url", default="/assets/extracted/music")
     args = parser.parse_args()
 
-    resources = read_resources(args.swf.read_bytes())
+    swf = load_swf_from_source(args.source)
+    resources = read_resources(swf)
     if not resources:
         raise SystemExit(
             "No music resources found. The SWF may be a loader/container version "
@@ -147,12 +154,12 @@ def main() -> None:
         )
 
     manifest_data = write_extraction(
-        resources, args.out, args.swf, args.base_url
+        resources, args.out, args.source, args.base_url
     )
     manifest = manifest_data["resources"]
     assert isinstance(manifest, list)
     print(json.dumps({
-        "source": str(args.swf),
+        "source": str(args.source),
         "extracted": len(manifest),
         "formats": {
             ext: sum(item["format"] == ext for item in manifest)
