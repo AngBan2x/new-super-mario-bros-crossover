@@ -448,6 +448,10 @@ class AssetRegistry {
           this.assetsManifest?.bmd?.Mario000,
           this.assetsManifest?.bmd?.Ryu000,
           this.assetsManifest?.bmd?.mario_palette,
+          this.assetsManifest?.bmd?.link_palette,
+          ...Object.entries(this.assetsManifest?.bmd ?? {})
+            .filter(([name]) => /^palette_\\d{3}$/.test(name))
+            .map(([, url]) => url),
           this.assetsManifest?.logo,
           this.assetsManifest?.spritesheetsByCid?.['127']?.url,
         ].filter(Boolean) as string[];
