@@ -1,0 +1,146 @@
+{
+  "audit_date": "2026-12-28",
+  "source": {
+    "file": "supermariobroscrossover.exe",
+    "sha256": "9f3ee973f8588443cac937e62f22467706ebdcb12663acce5e31747216c4a9f7",
+    "embedded_swf_offset": 15450680,
+    "embedded_swf_size": 42699698
+  },
+  "original_swf_symbols": {
+    "LinkSimpleGraphicsMc": 146,
+    "BowserAxeMc": 223,
+    "link_palette_bitmap": 720,
+    "map_palette_000_bitmap": 996,
+    "link_explosion_bitmap": 89,
+    "bowser_axe_bitmap": 106
+  },
+  "extracted_sheets": {
+    "link_palette": {
+      "dimensions": [264, 2501],
+      "sha256": "d6a5a2ea1344ccc38202fcd604aff45479f446d65d0fb7f8accda94faf8e2fd1"
+    },
+    "map_palette_000": {
+      "dimensions": [612, 1001],
+      "sha256": "8d26de060b222203f0c17caff5ade14571782ae49288e6a8c8016f294632f83d"
+    },
+    "link_explosion_sheet": {
+      "dimensions": [242, 199],
+      "sha256": "e71ba7c6cb54a42a4c260cf28f417dac8e92b32932da9a115a49d32440121c1f"
+    },
+    "bowser_axe_sheet": {
+      "dimensions": [596, 211],
+      "sha256": "711495605f1e9f1453d4ddfb5d2a41515e2fd5ab8e363b35a1957b42929a9b90"
+    }
+  },
+  "link_flash": {
+    "palette_item": 8,
+    "timer_ms": 30,
+    "clip_frame_timer_ms": 85,
+    "skin_rows": [
+      {"source_skin_row": 0, "flash_columns": [1, 2, 3, 4]},
+      {"source_skin_row": 1, "flash_columns": [1, 2, 3, 4]},
+      {"source_skin_row": 2, "flash_columns": [1]},
+      {"source_skin_row": 3, "flash_columns": [1, 2, 3, 4]},
+      {"source_skin_row": 4, "flash_columns": [1, 2, 3]},
+      {"source_skin_row": 5, "flash_columns": [1]},
+      {"source_skin_row": 6, "flash_columns": [1, 2, 3, 4]},
+      {"source_skin_row": 7, "flash_columns": [1, 2, 3, 4]},
+      {"source_skin_row": 8, "flash_columns": [1, 2, 3, 4]},
+      {"source_skin_row": 9, "flash_columns": [1, 2, 3, 4]},
+      {"source_skin_row": 10, "flash_columns": [1, 2, 3, 4]},
+      {"source_skin_row": 11, "flash_columns": [1, 2, 3, 4]},
+      {"source_skin_row": 12, "flash_columns": [1, 2, 3, 4]},
+      {"source_skin_row": 13, "flash_columns": [1, 2, 3, 4]},
+      {"source_skin_row": 14, "flash_columns": [1, 2, 3, 4]},
+      {"source_skin_row": 15, "flash_columns": [1, 2, 3, 4]},
+      {"source_skin_row": 16, "flash_columns": [1]},
+      {"source_skin_row": 17, "flash_columns": [1]},
+      {"source_skin_row": 18, "flash_columns": [1]},
+      {"source_skin_row": 19, "flash_columns": [1, 2, 3, 4]},
+      {"source_skin_row": 20, "flash_columns": [1]},
+      {"source_skin_row": 21, "flash_columns": [1]},
+      {"source_skin_row": 22, "flash_columns": [1, 2, 3, 4]},
+      {"source_skin_row": 23, "flash_columns": [1, 2, 3, 4]},
+      {"source_skin_row": 24, "flash_columns": [1, 2, 3, 4]}
+    ],
+    "skin_0_palette_colors": {
+      "base_column_0": ["#5c94fc", "#fcfcfc"],
+      "flash_column_1": ["#5c94fc", "#fcfcfc"],
+      "flash_column_2": ["#fc9838", "#c84c0c"],
+      "flash_column_3": ["#008088", "#d82800"],
+      "flash_column_4": ["#fc9838", "#fcfcfc"]
+    },
+    "skin_0_samples": [
+      {"elapsed_ms": 0, "swf_frame": 1, "palette_column": 0},
+      {"elapsed_ms": 30, "swf_frame": 1, "palette_column": 2},
+      {"elapsed_ms": 60, "swf_frame": 1, "palette_column": 3},
+      {"elapsed_ms": 90, "swf_frame": 2, "palette_column": 4},
+      {"elapsed_ms": 120, "swf_frame": 2, "palette_column": 1}
+    ],
+    "source_uv": {
+      "frame_1": [1, 103, 23, 23],
+      "frame_2": [25, 103, 23, 23],
+      "frame_3": [1, 103, 23, 23]
+    }
+  },
+  "bowser_axe": {
+    "palette_item": 60,
+    "timer_ms": 130,
+    "map_skin_delays": [
+      {"map_skin": 0, "delay_ticks": 4, "marker_present": true},
+      {"map_skin": 1, "delay_ticks": 0, "marker_present": false},
+      {"map_skin": 2, "delay_ticks": 0, "marker_present": false},
+      {"map_skin": 3, "delay_ticks": 0, "marker_present": false},
+      {"map_skin": 4, "delay_ticks": 0, "marker_present": false},
+      {"map_skin": 5, "delay_ticks": 0, "marker_present": true},
+      {"map_skin": 6, "delay_ticks": 4, "marker_present": true},
+      {"map_skin": 7, "delay_ticks": 0, "marker_present": true},
+      {"map_skin": 8, "delay_ticks": 4, "marker_present": true},
+      {"map_skin": 9, "delay_ticks": 0, "marker_present": false},
+      {"map_skin": 10, "delay_ticks": 0, "marker_present": false},
+      {"map_skin": 11, "delay_ticks": 4, "marker_present": true},
+      {"map_skin": 12, "delay_ticks": 0, "marker_present": true},
+      {"map_skin": 13, "delay_ticks": 0, "marker_present": true},
+      {"map_skin": 14, "delay_ticks": 0, "marker_present": true},
+      {"map_skin": 15, "delay_ticks": 0, "marker_present": true},
+      {"map_skin": 16, "delay_ticks": 4, "marker_present": true}
+    ],
+    "map_skin_0_delay_ms": 520,
+    "source_uv": {
+      "frame_1": [324, 126, 16, 16],
+      "frame_2": [341, 126, 16, 16],
+      "frame_3": [358, 126, 16, 16],
+      "frame_4": [375, 126, 16, 16]
+    },
+    "frame_samples": [
+      {"elapsed_ms": 0, "swf_frame": 1},
+      {"elapsed_ms": 130, "swf_frame": 1},
+      {"elapsed_ms": 260, "swf_frame": 1},
+      {"elapsed_ms": 390, "swf_frame": 1},
+      {"elapsed_ms": 520, "swf_frame": 1},
+      {"elapsed_ms": 650, "swf_frame": 2},
+      {"elapsed_ms": 780, "swf_frame": 3},
+      {"elapsed_ms": 910, "swf_frame": 4},
+      {"elapsed_ms": 1040, "swf_frame": 1}
+    ]
+  },
+  "browser_canvas_validation": {
+    "browser": "Chromium 144.0.7559.96",
+    "used_original_extracted_swf_sheets": true,
+    "used_port_palette_and_frame_selection_algorithms": true,
+    "full_react_game_runtime": false,
+    "link_samples": 5,
+    "link_pixels_compared": 129605,
+    "link_pixel_mismatches": 0,
+    "bowser_axe_samples": 9,
+    "bowser_axe_pixels_compared": 112896,
+    "bowser_axe_pixel_mismatches": 0,
+    "total_pixels_compared": 242501,
+    "total_pixel_mismatches": 0,
+    "screenshot_sha256": "b59169ffeff2d3dd59207cf79d0788f8b0695354fdc20f27bff4e920fc3e10dd"
+  },
+  "limitations": [
+    "The browser canvas harness validates the extracted original sprites, palette mapping, and timeline frame selection in Chromium; it is not a screenshot of the complete React game running with its generated assets manifest.",
+    "Final acceptance in the complete game still requires running the port with the local extracted assets and visually checking a live Link enemy death and BowserAxe in gameplay."
+  ]
+}

@@ -1,0 +1,140 @@
+{
+  "SamusIceBeamSnd": {
+    "url": "/assets/extracted/sfx/SamusIceBeamSnd.wav",
+    "format": "wav",
+    "sampleRate": 44100,
+    "samples": 5162
+  },
+  "SamusLongBeamSnd": {
+    "url": "/assets/extracted/sfx/SamusLongBeamSnd.wav",
+    "format": "wav",
+    "sampleRate": 22050,
+    "samples": 2967
+  },
+  "GamePointsSnd": {
+    "url": "/assets/extracted/sfx/GamePointsSnd.wav",
+    "format": "wav",
+    "sampleRate": 22050,
+    "samples": 2930
+  },
+  "GameCharacterSelectCursorSnd": {
+    "url": "/assets/extracted/sfx/GameCharacterSelectCursorSnd.wav",
+    "format": "wav",
+    "sampleRate": 22050,
+    "samples": 1681
+  },
+  "BillMachineGunSnd": {
+    "url": "/assets/extracted/sfx/BillMachineGunSnd.wav",
+    "format": "wav",
+    "sampleRate": 22050,
+    "samples": 11714
+  },
+  "MegaManWaterShieldSnd": {
+    "url": "/assets/extracted/sfx/MegaManWaterShieldSnd.mp3",
+    "format": "mp3",
+    "sampleRate": 22050,
+    "samples": 23216
+  },
+  "BillNormalShotSnd": {
+    "url": "/assets/extracted/sfx/BillNormalShotSnd.wav",
+    "format": "wav",
+    "sampleRate": 22050,
+    "samples": 12448
+  },
+  "LinkBoomerangSnd": {
+    "url": "/assets/extracted/sfx/LinkBoomerangSnd.wav",
+    "format": "wav",
+    "sampleRate": 22050,
+    "samples": 7230
+  },
+  "LinkJumpSnd": {
+    "url": "/assets/extracted/sfx/LinkJumpSnd.wav",
+    "format": "wav",
+    "sampleRate": 22050,
+    "samples": 9399
+  },
+  "GameBridgeBreakSnd": {
+    "url": "/assets/extracted/sfx/GameBridgeBreakSnd.wav",
+    "format": "wav",
+    "sampleRate": 22050,
+    "samples": 3739
+  },
+  "SamusStepSnd": {
+    "url": "/assets/extracted/sfx/SamusStepSnd.wav",
+    "format": "wav",
+    "sampleRate": 22050,
+    "samples": 321
+  },
+  "MegaManScrewCrusherSnd": {
+    "url": "/assets/extracted/sfx/MegaManScrewCrusherSnd.wav",
+    "format": "wav",
+    "sampleRate": 22050,
+    "samples": 7791
+  },
+  "SophiaHoverSnd": {
+    "url": "/assets/extracted/sfx/SophiaHoverSnd.mp3",
+    "format": "mp3",
+    "sampleRate": 22050,
+    "samples": 28665
+  },
+  "SophiaLandSnd": {
+    "url": "/assets/extracted/sfx/SophiaLandSnd.wav",
+    "format": "wav",
+    "sampleRate": 22050,
+    "samples": 1094
+  },
+  "SophiaJumpSnd": {
+    "url": "/assets/extracted/sfx/SophiaJumpSnd.wav",
+    "format": "wav",
+    "sampleRate": 22050,
+    "samples": 4320
+  },
+  "SophiaGetPickupSnd": {
+    "url": "/assets/extracted/sfx/SophiaGetPickupSnd.mp3",
+    "format": "mp3",
+    "sampleRate": 22050,
+    "samples": 13185
+  },
+  "SophiaKillEnemySnd": {
+    "url": "/assets/extracted/sfx/SophiaKillEnemySnd.mp3",
+    "format": "mp3",
+    "sampleRate": 22050,
+    "samples": 12777
+  },
+  "SophiaOpenSnd": {
+    "url": "/assets/extracted/sfx/SophiaOpenSnd.mp3",
+    "format": "mp3",
+    "sampleRate": 22050,
+    "samples": 5060
+  },
+  "SophiaBulletExplodeSnd": {
+    "url": "/assets/extracted/sfx/SophiaBulletExplodeSnd.mp3",
+    "format": "mp3",
+    "sampleRate": 22050,
+    "samples": 4728
+  },
+  "SophiaMissileSnd": {
+    "url": "/assets/extracted/sfx/SophiaMissileSnd.mp3",
+    "format": "mp3",
+    "sampleRate": 22050,
+    "samples": 21367
+  },
+  "SophiaShootSnd": {
+    "url": "/assets/extracted/sfx/SophiaShootSnd.mp3",
+    "format": "mp3",
+    "sampleRate": 22050,
+    "samples": 5832
+  },
+  "SophiaDieSnd": {
+    "url": "/assets/extracted/sfx/SophiaDieSnd.mp3",
+    "format": "mp3",
+    "sampleRate": 22050,
+    "samples": 32351
+  },
+  "SophiaHitEnemySnd": {
+    "url": "/assets/extracted/sfx/SophiaHitEnemySnd.mp3",
+    "format": "mp3",
+    "sampleRate": 22050,
+    "samples": 5060
+  }
+}

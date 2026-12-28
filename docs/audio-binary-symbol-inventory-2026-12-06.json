@@ -1,0 +1,4310 @@
+{
+  "swfVersion": 14,
+  "bytes": 42699706,
+  "tagCounts": {
+    "0": 1,
+    "1": 1,
+    "2": 8,
+    "9": 1,
+    "14": 13,
+    "36": 573,
+    "37": 14,
+    "39": 244,
+    "43": 1,
+    "56": 1,
+    "65": 1,
+    "69": 1,
+    "73": 2,
+    "75": 2,
+    "76": 1,
+    "82": 1,
+    "83": 2,
+    "87": 499,
+    "88": 1
+  },
+  "defineSoundCount": 13,
+  "defineSounds": [
+    {
+      "characterId": 287,
+      "exports": [
+        "SamusIceBeamSnd"
+      ],
+      "codec": "ADPCM",
+      "sampleRate": 44100,
+      "channels": 1,
+      "sampleCount": 5162,
+      "payloadBytes": 3238,
+      "sha256": "196852df44a033f24ddca396580a0b36aa9907446b82e0c9021f20b431258b05"
+    },
+    {
+      "characterId": 288,
+      "exports": [
+        "SamusLongBeamSnd"
+      ],
+      "codec": "ADPCM",
+      "sampleRate": 22050,
+      "channels": 1,
+      "sampleCount": 2967,
+      "payloadBytes": 1862,
+      "sha256": "2cc31c94a5f60a5206cebcb8550d3fbfbeeca0897a41e7c56f752a046b19c1b2"
+    },
+    {
+      "characterId": 289,
+      "exports": [
+        "GamePointsSnd"
+      ],
+      "codec": "ADPCM",
+      "sampleRate": 22050,
+      "channels": 1,
+      "sampleCount": 2930,
+      "payloadBytes": 1840,
+      "sha256": "ea2fd1c42edd0ebf575200f89f201b27fa955bb51d7b7fae5c28b2cbe55492a1"
+    },
+    {
+      "characterId": 290,
+      "exports": [
+        "GameCharacterSelectCursorSnd"
+      ],
+      "codec": "ADPCM",
+      "sampleRate": 22050,
+      "channels": 1,
+      "sampleCount": 1681,
+      "payloadBytes": 1060,
+      "sha256": "4225a61d982e20680a050f043c1c006a1d8c116000e0eaf267fef1f4030cb25e"
+    },
+    {
+      "characterId": 291,
+      "exports": [
+        "BillMachineGunSnd"
+      ],
+      "codec": "ADPCM",
+      "sampleRate": 22050,
+      "channels": 1,
+      "sampleCount": 11714,
+      "payloadBytes": 7334,
+      "sha256": "77d58b66f7092a9f2e4500e765d00fdf3d8b0222fe4ae95c4ec1cae37fd52e98"
+    },
+    {
+      "characterId": 292,
+      "exports": [
+        "MegaManWaterShieldSnd"
+      ],
+      "codec": "MP3",
+      "sampleRate": 22050,
+      "channels": 1,
+      "sampleCount": 23216,
+      "payloadBytes": 5859,
+      "sha256": "357e3d904119e912df9d5f320fc8bffb278e0af7b663c67a1cec39ac355f014a"
+    },
+    {
+      "characterId": 293,
+      "exports": [
+        "BillNormalShotSnd"
+      ],
+      "codec": "ADPCM",
+      "sampleRate": 22050,
+      "channels": 1,
+      "sampleCount": 12448,
+      "payloadBytes": 7796,
+      "sha256": "6c098b13fd84b46a18463ede6985f9db16fae0ba939622a2a79c11eff26b5ea5"
+    },
+    {
+      "characterId": 294,
+      "exports": [
+        "LinkBoomerangSnd"
+      ],
+      "codec": "ADPCM",
+      "sampleRate": 22050,
+      "channels": 1,
+      "sampleCount": 7230,
+      "payloadBytes": 4529,
+      "sha256": "4f383b428b048ceedb8176b0510411852314a9ed06693c2cd5d6f453a582a5cd"
+    },
+    {
+      "characterId": 295,
+      "exports": [
+        "LinkJumpSnd"
+      ],
+      "codec": "ADPCM",
+      "sampleRate": 22050,
+      "channels": 1,
+      "sampleCount": 9399,
+      "payloadBytes": 5887,
+      "sha256": "bde37b400f757c4eafbe3b6418a2872a7d84b7fd01cf0052d0841c5173e0ce57"
+    },
+    {
+      "characterId": 296,
+      "exports": [
+        "GameBridgeBreakSnd"
+      ],
+      "codec": "ADPCM",
+      "sampleRate": 22050,
+      "channels": 1,
+      "sampleCount": 3739,
+      "payloadBytes": 2345,
+      "sha256": "137cc7570094f2feb93105af6841beca9bbf349d028cb1772eeae1e928447a60"
+    },
+    {
+      "characterId": 297,
+      "exports": [
+        "SamusStepSnd"
+      ],
+      "codec": "ADPCM",
+      "sampleRate": 22050,
+      "channels": 1,
+      "sampleCount": 321,
+      "payloadBytes": 210,
+      "sha256": "488bbe3c1c2cab2c6733953d3ca1f050a77c6909690fc83c8e5fcb598b5b5d8b"
+    },
+    {
+      "characterId": 298,
+      "exports": [
+        "RepeatingSilenceSnd"
+      ],
+      "codec": "MP3",
+      "sampleRate": 11025,
+      "channels": 1,
+      "sampleCount": 110245,
+      "payloadBytes": 10201,
+      "sha256": "9a93cc602b22153ccb054f30dd5972e6804276a773808ec0ff839c764f3f0493"
+    },
+    {
+      "characterId": 299,
+      "exports": [
+        "MegaManScrewCrusherSnd"
+      ],
+      "codec": "uncompressed-LE",
+      "sampleRate": 22050,
+      "channels": 1,
+      "sampleCount": 7791,
+      "payloadBytes": 15589,
+      "sha256": "857a042e3581c6c6df3c9904ea3043515e89e49f48c5cd492fa1acfb5a000285"
+    }
+  ],
+  "defineBinaryDataCount": 499,
+  "binaryDataKinds": {
+    "other": 63,
+    "SPC": 371,
+    "NSF": 30,
+    "NSFE": 10,
+    "GBS": 20,
+    "SAP": 4,
+    "KSS": 1
+  },
+  "binaryData": [
+    {
+      "characterId": 23,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS95"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS95",
+      "kind": "other",
+      "bytes": 10,
+      "sha256": "3f251bb535ed98c8ef1d2bd6d92535e6d1e7a4afb19763f609466a3a6cb49c48"
+    },
+    {
+      "characterId": 24,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS97"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS97",
+      "kind": "other",
+      "bytes": 32,
+      "sha256": "7a407d6e5529e4992dac4c3c4b19637590b4dff991ee90563e81b968cd845158"
+    },
+    {
+      "characterId": 25,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS137"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS137",
+      "kind": "other",
+      "bytes": 13,
+      "sha256": "c6c23f5884c0a7dec70c60d14905a0cb0c6d33cd5e18c87d08c514e44dc198d1"
+    },
+    {
+      "characterId": 26,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS59"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS59",
+      "kind": "other",
+      "bytes": 415,
+      "sha256": "a0054f361777adddaab3c04e7161b3f612a229e99743280ec67ea1fbcb5ed58b"
+    },
+    {
+      "characterId": 27,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS98"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS98",
+      "kind": "other",
+      "bytes": 9,
+      "sha256": "aed8995e38e7abd3dccf632bee2bdb24111f48133122480665a6495f0ea46899"
+    },
+    {
+      "characterId": 28,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS91"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS91",
+      "kind": "other",
+      "bytes": 10,
+      "sha256": "f8877a124ce8eaf8debc3182d047fcfa2599891244fe2df658e885d1840135e2"
+    },
+    {
+      "characterId": 29,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS135"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS135",
+      "kind": "other",
+      "bytes": 18,
+      "sha256": "58b22d93930e6324059dca04b3ab0bd1086c6a8b141d56df166f9e51a8e66343"
+    },
+    {
+      "characterId": 30,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS92"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS92",
+      "kind": "other",
+      "bytes": 4,
+      "sha256": "660b3a7ca8cf65381eba3bbd4ab3c7c87c878e23214070a8d3c4173f4b97d5c1"
+    },
+    {
+      "characterId": 31,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS58"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS58",
+      "kind": "other",
+      "bytes": 9,
+      "sha256": "32e588d13c25514886327af0226a27a9466a6464819f5759665e4ebb48d2ca7a"
+    },
+    {
+      "characterId": 32,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS55"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS55",
+      "kind": "other",
+      "bytes": 32,
+      "sha256": "7a407d6e5529e4992dac4c3c4b19637590b4dff991ee90563e81b968cd845158"
+    },
+    {
+      "characterId": 33,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS132"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS132",
+      "kind": "other",
+      "bytes": 41,
+      "sha256": "64c1d53859776bbfdaf390ec97433f45bc5dd9d677d6f32388d3e1fa8d176eb5"
+    },
+    {
+      "characterId": 34,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS56"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS56",
+      "kind": "other",
+      "bytes": 9,
+      "sha256": "d4d72ae4d3b92a2479aaae038babdfd20ce6d6069b0f507dd0490da6fe06978f"
+    },
+    {
+      "characterId": 35,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS18"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS18",
+      "kind": "other",
+      "bytes": 14,
+      "sha256": "65f3f8ebbda81f8ed130666ff0b6296f89c6d47c156473a8101f21f0d14e3a0d"
+    },
+    {
+      "characterId": 36,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS15"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS15",
+      "kind": "other",
+      "bytes": 14,
+      "sha256": "d3b39d7ee0c28449e1a2fcfffae14dd64fbf39a43e06b106ed18a7691dae40d6"
+    },
+    {
+      "characterId": 37,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS12"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS12",
+      "kind": "other",
+      "bytes": 992,
+      "sha256": "df211761404d176991b25b20810d4a927eee48fb6fda51fbb64f1b0130a90a1e"
+    },
+    {
+      "characterId": 38,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS107"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS107",
+      "kind": "other",
+      "bytes": 9,
+      "sha256": "d026326fdcf016cb5792686fcab81bbff4df178a69beec33051cb7dc7f7b90f6"
+    },
+    {
+      "characterId": 39,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS108"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS108",
+      "kind": "other",
+      "bytes": 24,
+      "sha256": "de07b589e5ceb508699deb364a479e55967d40ceb42e37160d2cee40e9089699"
+    },
+    {
+      "characterId": 40,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS141"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS141",
+      "kind": "other",
+      "bytes": 13,
+      "sha256": "d00b709740f5c01a337d782a4edf68a06050c12255b6cb0aa04599cab3eb6a6f"
+    },
+    {
+      "characterId": 41,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS101"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS101",
+      "kind": "other",
+      "bytes": 163,
+      "sha256": "cfb9215fa8e0aeff912348fca83f40e39924150a6ade3dc3c9fc489250623374"
+    },
+    {
+      "characterId": 42,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS53"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS53",
+      "kind": "other",
+      "bytes": 10,
+      "sha256": "2f436226221d9d0642a070d2779684056828392a68038dec88ef30a6a1171ef9"
+    },
+    {
+      "characterId": 43,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS100"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS100",
+      "kind": "other",
+      "bytes": 9,
+      "sha256": "83d52173d60e1e41a9bec565f9a9b22e740022aff869245333d580ab8f0381d0"
+    },
+    {
+      "characterId": 44,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS50"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS50",
+      "kind": "other",
+      "bytes": 10,
+      "sha256": "feb700ecf485dddd0540399e9e78debd1eca760987bd730d7a04d31fcb24d107"
+    },
+    {
+      "characterId": 45,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS104"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS104",
+      "kind": "other",
+      "bytes": 10,
+      "sha256": "fbaced317d7f76f6a32a29185401905f421a3ff774aad18638873080f5bc45c8"
+    },
+    {
+      "characterId": 46,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS85"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS85",
+      "kind": "other",
+      "bytes": 9,
+      "sha256": "e29a7624f1a321939525c376f80ec6787b45b4a817772cd03872c3dd7fff3625"
+    },
+    {
+      "characterId": 47,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS82"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS82",
+      "kind": "other",
+      "bytes": 32,
+      "sha256": "7a407d6e5529e4992dac4c3c4b19637590b4dff991ee90563e81b968cd845158"
+    },
+    {
+      "characterId": 48,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS44"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS44",
+      "kind": "other",
+      "bytes": 32,
+      "sha256": "7a407d6e5529e4992dac4c3c4b19637590b4dff991ee90563e81b968cd845158"
+    },
+    {
+      "characterId": 49,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS83"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS83",
+      "kind": "other",
+      "bytes": 9,
+      "sha256": "97641c30cabc6ae2aed37deaa196d1f03e6360f373bf46ddb725c57aba395b49"
+    },
+    {
+      "characterId": 50,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS45"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS45",
+      "kind": "other",
+      "bytes": 9,
+      "sha256": "66f25be5377e321e6b3dfebe07ef97367b087c48de4b164fee56aa819ed6f675"
+    },
+    {
+      "characterId": 51,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS80"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS80",
+      "kind": "other",
+      "bytes": 10,
+      "sha256": "876fb13e56c32725f6d7febdb7e7dd8a2b003a6ecfd84653187de22f92d2b95e"
+    },
+    {
+      "characterId": 52,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS47"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS47",
+      "kind": "other",
+      "bytes": 8,
+      "sha256": "2665d189266743628028f556b39265e217053ffae52907f4d363cd2e70d91116"
+    },
+    {
+      "characterId": 53,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS1"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS1",
+      "kind": "other",
+      "bytes": 3716,
+      "sha256": "e9b9a06c150b091f903adf6d0c48a8817e5de936648629834e805db4fcd8f2cc"
+    },
+    {
+      "characterId": 54,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS3"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS3",
+      "kind": "other",
+      "bytes": 3824,
+      "sha256": "baa0c4cb87f3ad73a0fcad8d7d2ecd5940e8614f09260e597c2b7c9b0385467f"
+    },
+    {
+      "characterId": 55,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS2"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS2",
+      "kind": "other",
+      "bytes": 40013,
+      "sha256": "e29e28157b87255c676ba704951fbd80016a9cf7909ce5d38849c4b9932fdee4"
+    },
+    {
+      "characterId": 56,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS4"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS4",
+      "kind": "other",
+      "bytes": 564,
+      "sha256": "c4b9c58f6d56c2aeda7074da37be799923abfd14db2f2dfcb16a22b721b92769"
+    },
+    {
+      "characterId": 57,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS7"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS7",
+      "kind": "other",
+      "bytes": 12,
+      "sha256": "196d36a5556838693e3fbf9ad1a621e076eed8f62769126eed6ec67bbd29c2dc"
+    },
+    {
+      "characterId": 58,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS6"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS6",
+      "kind": "other",
+      "bytes": 2952,
+      "sha256": "80a636574f8e962ab7629017706ccdecf0770de10b852ab1948772279b795119"
+    },
+    {
+      "characterId": 59,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS9"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS9",
+      "kind": "other",
+      "bytes": 368,
+      "sha256": "e1810366f38da743f812966e8283cc002360efba0288f54b5349087f89307ee0"
+    },
+    {
+      "characterId": 60,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS8"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS8",
+      "kind": "other",
+      "bytes": 136,
+      "sha256": "8b29ed728da9967b8e24f23d049b4f5696f01682d026b199099eb993265fd359"
+    },
+    {
+      "characterId": 61,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS42"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS42",
+      "kind": "other",
+      "bytes": 10,
+      "sha256": "a8ca9f61ebc523c24185d3bf30070649bf6044f1f395406e7ce5af4e07c86b97"
+    },
+    {
+      "characterId": 62,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS88"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS88",
+      "kind": "other",
+      "bytes": 11,
+      "sha256": "b58b6dff7f166a1867059ebfd944b0d87d22c4652733c67bbb4961a1956f783a"
+    },
+    {
+      "characterId": 63,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS113"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS113",
+      "kind": "other",
+      "bytes": 37,
+      "sha256": "c0e3a536534cd719729cf260d6da47c20e35bccf585656c719bfd96e46cb842e"
+    },
+    {
+      "characterId": 64,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS77"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS77",
+      "kind": "other",
+      "bytes": 11,
+      "sha256": "583c31aa3bcd729937847296e4641dffb43416fc89e0e39e020c6ff4bfd8cf0a"
+    },
+    {
+      "characterId": 65,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS116"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS116",
+      "kind": "other",
+      "bytes": 13,
+      "sha256": "e433f5f245c2d4f22baba153d13cbc3680ae3e22ef3bf15d260b315b5ab5d822"
+    },
+    {
+      "characterId": 66,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS114"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS114",
+      "kind": "other",
+      "bytes": 34,
+      "sha256": "3d31f0af5139731003613e0b0272e68289327baf2ead29811940a77e24d0b178"
+    },
+    {
+      "characterId": 67,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS36"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS36",
+      "kind": "other",
+      "bytes": 16,
+      "sha256": "4a41e04f8bc02f11cfb8a514d4198040b493174b93cbec09300692dfa79d9f8b"
+    },
+    {
+      "characterId": 68,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS119"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS119",
+      "kind": "other",
+      "bytes": 38,
+      "sha256": "8dff5af24d8428e3bdd7b9401a240c841b0d2e104dd7573c9f9590aa08a49a45"
+    },
+    {
+      "characterId": 69,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS33"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS33",
+      "kind": "other",
+      "bytes": 18,
+      "sha256": "d6df04d562b54a5473c253005d4f690280c22fc03a1f050acbcd9b2460d62622"
+    },
+    {
+      "characterId": 70,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS39"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS39",
+      "kind": "other",
+      "bytes": 17,
+      "sha256": "2329a5f8527e51e6387d6f389386cef65e9570caf008c1a0071f05716ace6db5"
+    },
+    {
+      "characterId": 71,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS30"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS30",
+      "kind": "other",
+      "bytes": 18,
+      "sha256": "9d5371ab38acc88eafab7a807cf8fa6308ee2c29a9980b8e32fc5db48e298c99"
+    },
+    {
+      "characterId": 72,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS71"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS71",
+      "kind": "other",
+      "bytes": 14,
+      "sha256": "052a4439c3b8da25e7b00508a5877affa3bdcf0f7c03a42f4e90a2330988d61e"
+    },
+    {
+      "characterId": 73,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS74"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS74",
+      "kind": "other",
+      "bytes": 11,
+      "sha256": "12ffb8e46f79738ce501e512497c7ea0745764a3c0e9c484aa6145f764371cac"
+    },
+    {
+      "characterId": 74,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS68"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS68",
+      "kind": "other",
+      "bytes": 16,
+      "sha256": "a26a4108b3e76064795ba505efcddc2f48846d48b4f8208374a6bd509cc3f83d"
+    },
+    {
+      "characterId": 75,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS123"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS123",
+      "kind": "other",
+      "bytes": 15,
+      "sha256": "6e21c25b846c0f278bd47e7dc0bae1ccfc27e206d22956ddaacd26366022d3b3"
+    },
+    {
+      "characterId": 76,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS126"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS126",
+      "kind": "other",
+      "bytes": 12,
+      "sha256": "57d76e3d180e1fbf4f730ee9432b6deab47857e2e085bf0030a96b7724e25462"
+    },
+    {
+      "characterId": 77,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS129"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS129",
+      "kind": "other",
+      "bytes": 39,
+      "sha256": "703f2d2022bb4a7d2e8c660bed9d979e2ba326f5a54ba6549c08cba50bae7a8d"
+    },
+    {
+      "characterId": 78,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS24"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS24",
+      "kind": "other",
+      "bytes": 14,
+      "sha256": "bc84438f842d1c62b0445c96deebaf5592fe2fd67423e11a3d08899bfe19b82f"
+    },
+    {
+      "characterId": 79,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS27"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS27",
+      "kind": "other",
+      "bytes": 18,
+      "sha256": "87ad6e7db8654b7dad1c2c8ca1aaefc23b3414f31afb369d3e218334d3ae600b"
+    },
+    {
+      "characterId": 80,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS21"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS21",
+      "kind": "other",
+      "bytes": 19,
+      "sha256": "2dc47879351676e9afcae13ac832b7793bf28ad5f8e1e0b3602690c3efa55c7e"
+    },
+    {
+      "characterId": 81,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS62"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS62",
+      "kind": "other",
+      "bytes": 15,
+      "sha256": "f7083a1673760a13ce98596c21510a2af403bc5dd93e1a077c348e3ade087ccd"
+    },
+    {
+      "characterId": 82,
+      "exports": [
+        "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS65"
+      ],
+      "symbolClass": "sample.libgme_2F_var_2F_folders_2F_9m_2F_bnph4mbj1gq2gp7ccy_vg60h0000gn_2F_T_2F__2F_ccY8M7iW_2E_lto_2E_bc_3A_4CB129AA_2D_159F_2D_42A5_2D_8B7B_2D_F551332DADE2.DS65",
+      "kind": "other",
+      "bytes": 16,
+      "sha256": "25df0e0c158bd5c7f6a09bd67a067a4f4b1fc36142a1af3a965756a3922eb4ae"
+    },
+    {
+      "characterId": 391,
+      "exports": [],
+      "symbolClass": "com.smbc.level.LevelData_LostLevelsXmlData",
+      "kind": "other",
+      "bytes": 4154546,
+      "sha256": "85c31fcb1ceea365dff4efc652dd6e9049c33f47e95bee7b988324d928d923f7"
+    },
+    {
+      "characterId": 393,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMetroid_SamusDieData",
+      "kind": "SPC",
+      "bytes": 66144,
+      "sha256": "1af0c0769375b72e1d05605ceee77a23be2d8ea35fe8e1ffedd0f5fd49a892e1"
+    },
+    {
+      "characterId": 394,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameTetrisDrMario_Music2HurryData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "a71630194e9d85a777b505b16acba30a3c1896e4d6dd9ab1d55b83b5e42f680b"
+    },
+    {
+      "characterId": 395,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan10_Nsf",
+      "kind": "NSF",
+      "bytes": 123008,
+      "sha256": "9a30d30e6cdbc4da2422530be2f84dc5f3a9a4ae0a921daff8cbac251c6880de"
+    },
+    {
+      "characterId": 399,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_DieData",
+      "kind": "SPC",
+      "bytes": 66116,
+      "sha256": "75b11176144f286fe937c8ffb25bc4736bf06ee27c81fead04abf12673d58c0a"
+    },
+    {
+      "characterId": 400,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_SwimmingFastData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "eca9b4626ca40b4b54ad4d72c482c72c75ca21818aae2a209beae54d925483b0"
+    },
+    {
+      "characterId": 401,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_TitleData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "d20866aa507ce402c8788285eaeb481f39e41a17e05630ef44635f31c4309eaf"
+    },
+    {
+      "characterId": 403,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMetroid_ItemFanfareData",
+      "kind": "SPC",
+      "bytes": 66144,
+      "sha256": "e4392687afb9f2970c64edcf588feeb8e4aa862d9ac6cd5ee7ffb4a0f23ed8a6"
+    },
+    {
+      "characterId": 404,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaLinkToThePast_DankDungeonsData",
+      "kind": "SPC",
+      "bytes": 66132,
+      "sha256": "68b58f24e79bf91ccba0214f0855defe2694ad803244e38d66fef2cefef14d5b"
+    },
+    {
+      "characterId": 408,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameContra3_NestingInTheSandsData",
+      "kind": "SPC",
+      "bytes": 66144,
+      "sha256": "c1067532a965754d7577657b1741c0c794d73c2e54a8aa867fd2250a0fa209f4"
+    },
+    {
+      "characterId": 409,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy4_Fight1Data",
+      "kind": "SPC",
+      "bytes": 66152,
+      "sha256": "60a4dc11d6227fd7f738473922cd9698f9aa2802047dc64de23396c44d89f4b1"
+    },
+    {
+      "characterId": 411,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameDragonWarriorSnes_ImprovementData",
+      "kind": "SPC",
+      "bytes": 66080,
+      "sha256": "58397fb577d6bb05ff0881094b4c0888e1cc0139de32e0633a50e5804230c493"
+    },
+    {
+      "characterId": 413,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_Invincible",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "c4a540c93d806f20f2ccdf6122f0ff71cb387a273d95028822b4d34df35552e6"
+    },
+    {
+      "characterId": 415,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan_Nsf",
+      "kind": "NSF",
+      "bytes": 12048,
+      "sha256": "f42e9a97ff954abf7aed69e637039c7c642272c7e9c1f3d227a2e109daaa92df"
+    },
+    {
+      "characterId": 416,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperCastlevania4_GameOverData",
+      "kind": "SPC",
+      "bytes": 66140,
+      "sha256": "e9c7f881d38d9d9579f398732a5c39b81b3981270b54dce6a3a7a401af23c7e8"
+    },
+    {
+      "characterId": 417,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3_Nsfe",
+      "kind": "NSFE",
+      "bytes": 38763,
+      "sha256": "7b86c232cbd9643042fba9285a1ec900ce7544f8f33a3202e31ffe8950868aa3"
+    },
+    {
+      "characterId": 421,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros2Snes_WartData",
+      "kind": "SPC",
+      "bytes": 66096,
+      "sha256": "80162e1e63e70df394302ec43fd12b694b5edd751e20477ba7054904a2a4e897"
+    },
+    {
+      "characterId": 423,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameDragonWarriorSnes_DarkDungeonFloor1Data",
+      "kind": "SPC",
+      "bytes": 66088,
+      "sha256": "e92808a782f926abc9a108f0c5fc842e99e33e05f10d5b1a39d8cbf332f93fc8"
+    },
+    {
+      "characterId": 424,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperCastlevania4_DeathOfSimonData",
+      "kind": "SPC",
+      "bytes": 66080,
+      "sha256": "a4b48c7349ff783026bcc70085ebfc686f9e74dd42d9a89e2ad1ea31326d7110"
+    },
+    {
+      "characterId": 425,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy5_TheDragonSpreadsItsWingsData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "f89605dd1a5db978e0c93efff2be8f75714ce4080c7d56fd2d66d48152aef99a"
+    },
+    {
+      "characterId": 426,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan7_WilysSecretWeaponData",
+      "kind": "SPC",
+      "bytes": 66168,
+      "sha256": "b8b4dfa7e00ceeadc57395a1ea865b1be086f3305c9ac5e96b7a86f5c2cca0bd"
+    },
+    {
+      "characterId": 427,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy5_AheadOnOurWayData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "946cdf09a51f1d500191818ae872bcf85367bf610861943acea31fcb5ee669f9"
+    },
+    {
+      "characterId": 428,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameNinjaGaidenSnes_ConstructionSiteData",
+      "kind": "SPC",
+      "bytes": 66116,
+      "sha256": "8edb9855dbd2ca7e6bbac0ba16475a9925e20108ce2e6d2266633eff434914ff"
+    },
+    {
+      "characterId": 429,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasyMysticQuest_MountainRangeData",
+      "kind": "SPC",
+      "bytes": 66164,
+      "sha256": "6a055f959a0d2de534a4481f64485675be9a31c17a261a3e134753ced2428466"
+    },
+    {
+      "characterId": 431,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasyMysticQuest_BeautifulForestData",
+      "kind": "SPC",
+      "bytes": 66164,
+      "sha256": "e305003ea6ded3ea66df59c026bc4f7570cb793e8731b314e41da76208f6d585"
+    },
+    {
+      "characterId": 432,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaLinkToThePast_GuessingGameHouseData",
+      "kind": "SPC",
+      "bytes": 66132,
+      "sha256": "37e72da449d5996952886f03df895af7382980511b603120e5ae85ca5f333728"
+    },
+    {
+      "characterId": 433,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy6_TitleData",
+      "kind": "SPC",
+      "bytes": 66148,
+      "sha256": "8ec847f88b249ed780d2f18969ee7faa44019f88eea64298601fabbf3e8ee279"
+    },
+    {
+      "characterId": 434,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaManAndBass_VictoryData",
+      "kind": "SPC",
+      "bytes": 66128,
+      "sha256": "e6a395064ca94eef6947c10d76068553c5332dc60016c487d3338d7674620d3a"
+    },
+    {
+      "characterId": 438,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_KingBowserFastData",
+      "kind": "SPC",
+      "bytes": 66096,
+      "sha256": "9963b01c43a80911cdee736143305531ec6bd8593b312f4dfd081ebc5cf53c86"
+    },
+    {
+      "characterId": 439,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy4_IllusionaryWorldData",
+      "kind": "SPC",
+      "bytes": 66152,
+      "sha256": "5ebbdae763fef1abe0f6a3ce55456b879596ff53097f3528eb7227d68024d71b"
+    },
+    {
+      "characterId": 440,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperCastlevania4_SpinningTowerData",
+      "kind": "SPC",
+      "bytes": 66148,
+      "sha256": "41a836e7a5529559b6bae98ae25b4110c36b691bcab43cc6012cc52e931fc4f4"
+    },
+    {
+      "characterId": 442,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_CourseClearData",
+      "kind": "SPC",
+      "bytes": 66084,
+      "sha256": "7407621b086d7d8adaf8511db1fc7d2b03baa9e54f785bc1d0c73d7d7722d01c"
+    },
+    {
+      "characterId": 446,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_TimeUpWarningData",
+      "kind": "SPC",
+      "bytes": 66084,
+      "sha256": "1ba657e6b69d1e83d626c2c9a198e1efd4da5420539b00007d0b3970bc45fb5c"
+    },
+    {
+      "characterId": 448,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_GameSelect",
+      "kind": "SPC",
+      "bytes": 66096,
+      "sha256": "2ac2b65aae21cd5ceaba9e9cee2cfe28e406cba142290069f121ca099c96f31e"
+    },
+    {
+      "characterId": 449,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_UndergroundFastData",
+      "kind": "SPC",
+      "bytes": 66096,
+      "sha256": "2c3f3b87b745232e899e7f416755f9fb33584e0326bc55bb25bccbfc38e668de"
+    },
+    {
+      "characterId": 450,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameCastlevaniaDraculaX_CreditData",
+      "kind": "SPC",
+      "bytes": 66144,
+      "sha256": "b08d76e0835b01d1f4c68c72edf09386ee568fb5e5d20a3591cd7844fe348a21"
+    },
+    {
+      "characterId": 454,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_CastleFastData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "4f3632454a0ae5021bc0b9409b8cc9ae80d0eec5336a6f5c79ec0f99c93b587c"
+    },
+    {
+      "characterId": 456,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy4_SomewhereInTheWorldData",
+      "kind": "SPC",
+      "bytes": 66152,
+      "sha256": "0aa695d22d667735417bd1cc0d956f4ef3c97a22a420757bd7d6d42d62a949d3"
+    },
+    {
+      "characterId": 457,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMetroid_ContinueData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "86ac9355605c494999c834e9040a876772d5c26e1f19a79e8e671659f7fa51ff"
+    },
+    {
+      "characterId": 458,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_TheEvilKingBowserFastData",
+      "kind": "SPC",
+      "bytes": 66096,
+      "sha256": "611fd29e41a722185bf2df062cf747ad93282e04e91f3cd7694c5b216d5e3202"
+    },
+    {
+      "characterId": 459,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_GrassLandData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "19700a46215a426479868a59c9524c9dc4f40e059af7dc22ac8add1e5d7f7050"
+    },
+    {
+      "characterId": 462,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameDragonWarrior_Nsfe",
+      "kind": "NSFE",
+      "bytes": 5923,
+      "sha256": "80868237b09dc4b0d757bb2e0f18af36ce2c77bac92e3e384cdf1151e7b147c0"
+    },
+    {
+      "characterId": 467,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_BonusData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "8106ed02d5a94878f8bb9c7d890487b67af1fdc2b0d483bcade26f7246bd7d80"
+    },
+    {
+      "characterId": 469,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_UnderGroundFastData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "afe741fe47d86f16ac071469ce43e507737571340ea26240120de4a337feef69"
+    },
+    {
+      "characterId": 470,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperCastlevania4_PillardCorridorData",
+      "kind": "SPC",
+      "bytes": 66148,
+      "sha256": "2e87fd1a17f972d6ed24e2b965ac52a741157dc8d6fc48b976878e85430c721d"
+    },
+    {
+      "characterId": 471,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameDragonWarriorSnes_RainbowBridgeData",
+      "kind": "SPC",
+      "bytes": 66080,
+      "sha256": "cd65456b53b70a8d13d19dc39c12f9922563569f3a90bd039b186ef4749cc77b"
+    },
+    {
+      "characterId": 473,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameKrionConquest_Nsf",
+      "kind": "NSF",
+      "bytes": 16384,
+      "sha256": "71187e0368ef8bd31ba3a353e10b6ba17f1bd8d12418301b914346676a79abc3"
+    },
+    {
+      "characterId": 474,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_WaterData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "5eb4cd89b9fc7275e9c120e598ee921e982ee72dd909aa2926fa6179c2ad9a07"
+    },
+    {
+      "characterId": 475,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_InvincibleFastData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "5022e60fd8222fa9c2452311b0d427812f0249bc927c546d329008549692f716"
+    },
+    {
+      "characterId": 477,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasyMysticQuest_LastCastleData",
+      "kind": "SPC",
+      "bytes": 66164,
+      "sha256": "e6f5e5d139d127794095aaf5a746888651de6b2f9ad3e5efa9330e054ef80e45"
+    },
+    {
+      "characterId": 478,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaLinkToThePast_KakarikoVillageData",
+      "kind": "SPC",
+      "bytes": 66132,
+      "sha256": "b3e2f8c69419ee3898018706608abcfa7e07bbbf863c007924d1eefedc3133f2"
+    },
+    {
+      "characterId": 484,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaLinkToThePast_PrincessZeldasRescueData",
+      "kind": "SPC",
+      "bytes": 66132,
+      "sha256": "9f08ccd2befc5f8424f69cbc14a6b82d878f714e66268df9bded9b3dd1739f72"
+    },
+    {
+      "characterId": 488,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaBs_EndingData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "e5e86670852b2a94862907081cc75456bd980efbc72c8cfb2d4dbba4b472fc3a"
+    },
+    {
+      "characterId": 490,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy6_CoinHeavenData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "87394d588d8440035f6348b96778c950c951ce93d4c93155e4d93e2255f69c3b"
+    },
+    {
+      "characterId": 491,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_EndingData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "f07a17fb4c680bdfa893d9053ec4ab800f4ab8d48bc4b9eaf13d8a9a92fd391f"
+    },
+    {
+      "characterId": 492,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_OverworldFastData",
+      "kind": "SPC",
+      "bytes": 66096,
+      "sha256": "4ca6edbb85bf6dba11e9f7ee4f299b2c8fa596ffc0138eea5751e1415beb9a5f"
+    },
+    {
+      "characterId": 495,
+      "exports": [],
+      "symbolClass": "com.smbc.sound.MusicInfo_MegaMan4Nsf",
+      "kind": "NSF",
+      "bytes": 24704,
+      "sha256": "11f8a9a1b4364c1edad7cbdcca11d928701fdd5d6c3dc44c96033ed7761488a6"
+    },
+    {
+      "characterId": 496,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMetroid_CrateriaUndergroundData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "ddebe5223022b585f0a354a0e680217e34668fefa25b27bcd2e6046e9e01b592"
+    },
+    {
+      "characterId": 500,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameDragonWarriorSnes_PeacefulVillageData",
+      "kind": "SPC",
+      "bytes": 66088,
+      "sha256": "cba369e110d249b8c9b66ecea78c30519d5abedcb3146b2da4cbb4ddbd5c4180"
+    },
+    {
+      "characterId": 501,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameDragonWarriorSnes_PrincessGwaelinsLoveData",
+      "kind": "SPC",
+      "bytes": 66080,
+      "sha256": "72c3be75fcaf92f3080436943b979fdae7104e6cfc16048af9ae1f94efacc1a9"
+    },
+    {
+      "characterId": 502,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_CastleData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "03ffeba78398f80eb6e5f418d75b9010c135348b43b3775281963cfda0c7e51c"
+    },
+    {
+      "characterId": 503,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaLinkToThePast_DungeonOfShadowsData",
+      "kind": "SPC",
+      "bytes": 66132,
+      "sha256": "d4b558d7e3ffd1f52ec9ccde6a69a46ea5bd4480f588f166a89554968fde2d1f"
+    },
+    {
+      "characterId": 505,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan4Gb_Gbs",
+      "kind": "GBS",
+      "bytes": 32768,
+      "sha256": "6b4147165bdee5af6f2590764923a82793c83cdee83a37ed3912a04cd4477cc4"
+    },
+    {
+      "characterId": 509,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros2Snes_OverworldData",
+      "kind": "SPC",
+      "bytes": 66096,
+      "sha256": "712dbbc9019b73bd0a70d8dcd606b879ba1d2ac3e002b7003ded5362e66ff257"
+    },
+    {
+      "characterId": 510,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy4_SurpriseData",
+      "kind": "SPC",
+      "bytes": 66080,
+      "sha256": "3cf398596e2ba41e0fa3c10ef9af131d7bc2df13514a5445468876a21cddd96e"
+    },
+    {
+      "characterId": 511,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros2Snes_UnderworldData",
+      "kind": "SPC",
+      "bytes": 66096,
+      "sha256": "657d29729ec6cfad0527a14df1ac92de5156e342a3a57100366e27e7f94fec21"
+    },
+    {
+      "characterId": 512,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaLinkToThePast_SealOfSevenMaidensData",
+      "kind": "SPC",
+      "bytes": 66132,
+      "sha256": "3ae76cf34b89438420b6b2b67931aadf90956e32c56fa42d9f66118e3f378b57"
+    },
+    {
+      "characterId": 514,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan9_Nsfe",
+      "kind": "NSFE",
+      "bytes": 348903,
+      "sha256": "e7f8ea4d98f9a66cffe91de584cdf2b7ff1381662ccf1ed4b3948d8aa11095af"
+    },
+    {
+      "characterId": 515,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasyMysticQuest_Battle2Data",
+      "kind": "SPC",
+      "bytes": 66164,
+      "sha256": "933dd1b6df6045becc3727c840004e71d5d081f462dc82038dd4fd5bc7938dea"
+    },
+    {
+      "characterId": 517,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy5_Fanfare1Data",
+      "kind": "SPC",
+      "bytes": 66148,
+      "sha256": "e8010a37db9d1054cb5bc79b237fd5539972e0153472f2b8936137f823a52e5a"
+    },
+    {
+      "characterId": 521,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_GhostHouseData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "8289f07c7261b82707444ef472673070a0a10a77f636b028d0c2b15e37b247b9"
+    },
+    {
+      "characterId": 522,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameNinjaGaiden2_Nsf",
+      "kind": "NSF",
+      "bytes": 32896,
+      "sha256": "2e3b03c5f63cecaafd4dadb9661d216a4a85758729e1938509171f045e0abd8b"
+    },
+    {
+      "characterId": 524,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy4_LongWayToGoData",
+      "kind": "SPC",
+      "bytes": 66152,
+      "sha256": "275826fc390282ff19bf69389ee0ec31b726b93d3aa21bc0784876295feb3f80"
+    },
+    {
+      "characterId": 528,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy5_IntentionOfTheEarthData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "9545bbb3efb3d58a89f994d3f9c0172f5752a79cac6dfd983e5df206411aa919"
+    },
+    {
+      "characterId": 531,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaLinkToThePast_HyruleFieldData",
+      "kind": "SPC",
+      "bytes": 66132,
+      "sha256": "a5420ebb4b12a3223cd2294b88037da7ff590ce82b80a6b582bd2566c4bb1ba4"
+    },
+    {
+      "characterId": 538,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan9_Nsf",
+      "kind": "NSF",
+      "bytes": 100736,
+      "sha256": "72b2409021b8773467aee3812036a805e41748e1eb419dcfab9df9f0a0dc0adb"
+    },
+    {
+      "characterId": 550,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameContra_Nsfe",
+      "kind": "NSFE",
+      "bytes": 33217,
+      "sha256": "7301776bb60c7975b74420ba6775fae538cbe339ef172bf6c66e0975e9ee7b3e"
+    },
+    {
+      "characterId": 555,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaLinkToThePast_AngerOfTheGuardiansData",
+      "kind": "SPC",
+      "bytes": 66132,
+      "sha256": "3734330a2b6b98f194e069b531b7a3168133beb05fcee327826b89a56ab3d341"
+    },
+    {
+      "characterId": 558,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy6_TerraData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "33c8f389956817b21d99597bf2117ddd8a745c996848cec1fae0c491e483aeeb"
+    },
+    {
+      "characterId": 562,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan7_StaffRollData",
+      "kind": "SPC",
+      "bytes": 66168,
+      "sha256": "822a0efe55856047d41a473af60d1924790650a9d11dd94d2da4494e7fbc35ca"
+    },
+    {
+      "characterId": 564,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMetroid_MotherBrainData",
+      "kind": "SPC",
+      "bytes": 66148,
+      "sha256": "0a7de9f517a3356bf45c156ce5145bed10328d37a175e5040511f168e2a4e114"
+    },
+    {
+      "characterId": 566,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameContra3_RoadWarriorsData",
+      "kind": "SPC",
+      "bytes": 66144,
+      "sha256": "6a00094a98a186101734a863d3f03fc0ed0f3286d832f49b824c7a245f1325da"
+    },
+    {
+      "characterId": 567,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameCastlevaniaDraculaX_PictureOfTheGhostShipData",
+      "kind": "SPC",
+      "bytes": 66152,
+      "sha256": "d4099ef2cfda3c46f75cadc040f789b41fc25ba90e1467d2dfac3e165b0c5a09"
+    },
+    {
+      "characterId": 568,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_OverworldFastData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "04e1d89fe3fd5a3e1d8be2dad67fc90b54392605e134c2b7805cdf30bc9260b4"
+    },
+    {
+      "characterId": 582,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy4_FanfareData",
+      "kind": "SPC",
+      "bytes": 66152,
+      "sha256": "955ab2a16aaa0d819ff5f9bcce557b7aabc20b2bb194a850799ac64ef795e52c"
+    },
+    {
+      "characterId": 587,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaBs_DiscoveryData",
+      "kind": "SPC",
+      "bytes": 66084,
+      "sha256": "1fea9ff4bcef7ca4ffdd3fd00c46dda504410e056b512706d375a2ac463a116e"
+    },
+    {
+      "characterId": 588,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameCastlevaniaDraculaX_SlashData",
+      "kind": "SPC",
+      "bytes": 66152,
+      "sha256": "095796fffbbda2a564fdeebc13dd4f160e2c5aa3dfb15dc0a017cab302366b8b"
+    },
+    {
+      "characterId": 589,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy6_ChooseCharacterData",
+      "kind": "SPC",
+      "bytes": 66128,
+      "sha256": "12a0d54374c87f47ed20941a32a5492f9c1ec40b81a0bb3f748ad60d1ceea750"
+    },
+    {
+      "characterId": 590,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy4_WithinTheGiantData",
+      "kind": "SPC",
+      "bytes": 66152,
+      "sha256": "d286476084f0c46012b7481311181af98a2dc2b4b7012f8f2a8e8b2cdad63dd3"
+    },
+    {
+      "characterId": 591,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioLand_Gbs",
+      "kind": "GBS",
+      "bytes": 6912,
+      "sha256": "a7b9a96af0bad8e700bb5e5ef4a167a9c59d27d23d2981a0a0d0283d75cce76b"
+    },
+    {
+      "characterId": 593,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameNinjaGaidenSnes_SunriseData",
+      "kind": "SPC",
+      "bytes": 66108,
+      "sha256": "8a91618b5558454bac48872b39612244abe64e353143fd6aec98a8197dc7b0cf"
+    },
+    {
+      "characterId": 594,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan3Gb_Gbs",
+      "kind": "GBS",
+      "bytes": 16896,
+      "sha256": "2eca7d0a39c78e214f6cd8043777bae6b603a32352d666c35ea76df18376d37b"
+    },
+    {
+      "characterId": 595,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosAtari_MarioBros",
+      "kind": "SAP",
+      "bytes": 1018,
+      "sha256": "c592a4c873a8928ae55e89ba720feba596f3c443550e30749d5897e056f7ed1b"
+    },
+    {
+      "characterId": 597,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperCastlevania4_StageClearData",
+      "kind": "SPC",
+      "bytes": 66140,
+      "sha256": "81c6d3cc26f0f79cdad2495e1d502a5bf4d6342ee9990015eb10433643a72553"
+    },
+    {
+      "characterId": 601,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperCastlevania4_ThemeOfSimonData",
+      "kind": "SPC",
+      "bytes": 66148,
+      "sha256": "412f540bc3817e2c1d20b978cab2543c9529a27a049a9be6afc2a2f9e0afe079"
+    },
+    {
+      "characterId": 608,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_GameSelect",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "f714d003f56f61e18a24d2ff878d7b0ed9d7aca86387cd6a98b5fe06eb95091c"
+    },
+    {
+      "characterId": 610,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameContra_Nsf",
+      "kind": "NSF",
+      "bytes": 17488,
+      "sha256": "ea8d36e746c5a7334ab0e0ab32b7769bf64d892f2705248f19d1f245247d1984"
+    },
+    {
+      "characterId": 613,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameDragonWarriorSnes_HerosFanfareData",
+      "kind": "SPC",
+      "bytes": 66080,
+      "sha256": "3afb20a7348d1f5ba577bc7e01db87a26cf60f4273eff7eea01aaee8dacdf985"
+    },
+    {
+      "characterId": 618,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy4_Fight2Data",
+      "kind": "SPC",
+      "bytes": 66152,
+      "sha256": "2a047a63a47a4af5a225c0b4d6cf4cf7dd8384761cbd249bf4d92adf5794046a"
+    },
+    {
+      "characterId": 620,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_AirshipData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "4d2a257182567e28b8d49e1e3558b025c4c4e32f22998246841775a1caf1a9bd"
+    },
+    {
+      "characterId": 622,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaLinkToThePast_BlackMistData",
+      "kind": "SPC",
+      "bytes": 66132,
+      "sha256": "c270a484d9d2bcc34d93495b80395ef86cf08e8d98a1c0012c8c673c4661f934"
+    },
+    {
+      "characterId": 627,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameContra3_MissionAccomplishedData",
+      "kind": "SPC",
+      "bytes": 66136,
+      "sha256": "6e6a8ffecd4e1fc5dc8f2ea0f16e50246fb5ee5d75d57d6c2d7053eec898c45c"
+    },
+    {
+      "characterId": 629,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy4_CryInSorrowData",
+      "kind": "SPC",
+      "bytes": 66144,
+      "sha256": "28b82a87090581932db6db94e4886fe9e9e2c166c56e57e29d136d52ae236ad4"
+    },
+    {
+      "characterId": 630,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperCastlevania4_DraculaBattleData",
+      "kind": "SPC",
+      "bytes": 66148,
+      "sha256": "428456575fd33c6895e65c3623113fefb8fc84a2e2164e907dd0613b684d6b02"
+    },
+    {
+      "characterId": 631,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_TitleData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "1582bbb195a2b3b262724467fc42ed0426e3347d6b8da314cd55e267cbf68e37"
+    },
+    {
+      "characterId": 633,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaManAndBass_PiratemanData",
+      "kind": "SPC",
+      "bytes": 66136,
+      "sha256": "d62e87d913eb29a74d476b761e86d0d4779a46d8c5f3f933bfd5a697c42b81c6"
+    },
+    {
+      "characterId": 634,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameBlasterMasterSnes_Area3Data",
+      "kind": "SPC",
+      "bytes": 79360,
+      "sha256": "ce8d344654c1303ff5f26bc6baa9f656ddcfd5762e3a003f346a21e223859a72"
+    },
+    {
+      "characterId": 639,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameDragonWarriorSnes_ErdricksDescendantData",
+      "kind": "SPC",
+      "bytes": 66088,
+      "sha256": "c5ff79a6519f9df265a031f239e3f0eb9e80143155d88c3d800b5d1883002f42"
+    },
+    {
+      "characterId": 641,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameContra3_GroundZeroData",
+      "kind": "SPC",
+      "bytes": 66144,
+      "sha256": "30aa836c36b7ff25661eabfe6e8f8c54404e12b9442e75a50a0240acb211049e"
+    },
+    {
+      "characterId": 643,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaLinkToThePast_DarkGoldenLandData",
+      "kind": "SPC",
+      "bytes": 66132,
+      "sha256": "c5803a719a9e577942d37f9b9bf268bee2c79fa964b1a90cab6148f59b6bb0f5"
+    },
+    {
+      "characterId": 648,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy5_BattleWithGilgameshData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "e6c900aa2a73fdaa37b5aab2efe7e470de585229ebb5bf729f3adcc4104d2d93"
+    },
+    {
+      "characterId": 649,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros2Snes_WorldClearData",
+      "kind": "SPC",
+      "bytes": 66084,
+      "sha256": "3755a6aa070081ca71dc6017e6459c3fabc7d1d271d681a4be2a90fb7c6ca72b"
+    },
+    {
+      "characterId": 650,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMetroid2_Gbs",
+      "kind": "GBS",
+      "bytes": 16055,
+      "sha256": "17d5f9ee254de7abec60b3c70e064e772544fdb1283d70f51dca84a67ec2769d"
+    },
+    {
+      "characterId": 651,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy5_SearchingTheLightData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "664b827da3e72fec800704410451a0e464a0783ca3ef612ee7c6ff15f6a604e8"
+    },
+    {
+      "characterId": 652,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_TitleData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "40cea5c17dc30f9893e04c2969014d00604cc33e1d6bb63cf3549e5dd578eeab"
+    },
+    {
+      "characterId": 653,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy5_SilentBeyondData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "f8c8fc92d6ee06f125b8874006b8602bb274f71866e3658ecd4691826c89964a"
+    },
+    {
+      "characterId": 654,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMetroid_NorfairAncientRuinsData",
+      "kind": "SPC",
+      "bytes": 66148,
+      "sha256": "12baa21f911d8681184e98c6ec00f407e1621733177ec324ccdacf1fcaef25e5"
+    },
+    {
+      "characterId": 656,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros2Snes_PlayerSelectData",
+      "kind": "SPC",
+      "bytes": 66096,
+      "sha256": "da723e76b00b6c6bfb4174967fbc805708432a00cda8c83b76ab5e8a3213772f"
+    },
+    {
+      "characterId": 657,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaLinkToThePast_ThePrinceOfDarknessData",
+      "kind": "SPC",
+      "bytes": 66132,
+      "sha256": "62b9c4978fe5fd16ec2dfdbb1eea2ea53958cfa8340097b06a7b06a62ee4eca6"
+    },
+    {
+      "characterId": 658,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameContra3_NoMansLandData",
+      "kind": "SPC",
+      "bytes": 66144,
+      "sha256": "4c851a3a43826f1c8c0f481bfdbc24bbc58ec6a4e62889ef0809d483f642c627"
+    },
+    {
+      "characterId": 660,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_WinCastleData",
+      "kind": "SPC",
+      "bytes": 66116,
+      "sha256": "241db414e8a8fc3e726ab1c58ede95ede91a6379fcc624b5753fc00c227eb24f"
+    },
+    {
+      "characterId": 662,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameCastlevaniaDraculaX_BeginningData",
+      "kind": "SPC",
+      "bytes": 66152,
+      "sha256": "da81c60d8095c2347ecc0a9c96035a3620e1cbfe146b78996a1a1eb059839b65"
+    },
+    {
+      "characterId": 663,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameCastlevaniaDraculaX_MapData",
+      "kind": "SPC",
+      "bytes": 66152,
+      "sha256": "153d74350d58d31eea70fed8a33d0f7821aa05fc4c7fbe45fd7b8c56f0825e81"
+    },
+    {
+      "characterId": 664,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaManAndBass_CharacterSelectData",
+      "kind": "SPC",
+      "bytes": 66136,
+      "sha256": "bcec669a3170c0f43b43cb2a0aa2019f3813fbb56178afd59dfe873c08637947"
+    },
+    {
+      "characterId": 666,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameTetrisDrMario_TetrisThemeData",
+      "kind": "SPC",
+      "bytes": 66084,
+      "sha256": "42069ddcaa95a6e3e6141a80446f524f00a0e944a12ba50e617d6601dcc19196"
+    },
+    {
+      "characterId": 667,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy6_CreditsData",
+      "kind": "SPC",
+      "bytes": 66148,
+      "sha256": "1edf10042b53e16b2bffea6a919c8eef1fe1102feee4cdae8f3591093a8953df"
+    },
+    {
+      "characterId": 668,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros2Snes_EndingData",
+      "kind": "SPC",
+      "bytes": 66096,
+      "sha256": "24b313143f5828d3737b4c844bcc9c31552bd2e8dae8dac04ddc4b50bbb1d960"
+    },
+    {
+      "characterId": 670,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_PlayerDownData",
+      "kind": "SPC",
+      "bytes": 66116,
+      "sha256": "4a4ce23c9ddf32499aece0a699008374f222ef3bfe4cf9f3fd69f8289c3e5e23"
+    },
+    {
+      "characterId": 671,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3_Nsf",
+      "kind": "NSF",
+      "bytes": 36992,
+      "sha256": "80cc7b4eb7460ec2fcbb43ef506e086c8754d2e3d3cabb5def9039be715c9dc5"
+    },
+    {
+      "characterId": 672,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameContra3_NeoKobeSteelFactoryData",
+      "kind": "SPC",
+      "bytes": 66144,
+      "sha256": "0531d6b274f82c70422cad47b561c5b6316d9afde39713ac2cda268694c82887"
+    },
+    {
+      "characterId": 673,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMetroid_BigBossConfrontation2Data",
+      "kind": "SPC",
+      "bytes": 66148,
+      "sha256": "2d940f8f027c03d44bf6ff70f6fe84b0c9e02c72b65cd3c43b4fbb7e217fa364"
+    },
+    {
+      "characterId": 675,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameNinjaGaidenSnes_ActData",
+      "kind": "SPC",
+      "bytes": 66108,
+      "sha256": "27741cf6eada717d4acf035c1892f1470890eadf2984e86690cea37fdf3b7c6c"
+    },
+    {
+      "characterId": 676,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_GameOverData",
+      "kind": "SPC",
+      "bytes": 66084,
+      "sha256": "8e8190e647e54820e18fe15ad02b3f996b0b3af6bbe5145d9c1f4b01c7861652"
+    },
+    {
+      "characterId": 677,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameDragonWarriorSnes_ThroneOfDarknessData",
+      "kind": "SPC",
+      "bytes": 66088,
+      "sha256": "215e5422a4c10769feb6e88898cd7ea0ceb75fdfdb9c3f7b10e3bf3c03c9d01e"
+    },
+    {
+      "characterId": 679,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaManAndBass_AstromanData",
+      "kind": "SPC",
+      "bytes": 66136,
+      "sha256": "6c9057ad1b77f89fc5a4143aca89b0b637ee44f25682c16adf54e55fe63546b1"
+    },
+    {
+      "characterId": 680,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan6_Nsf",
+      "kind": "NSF",
+      "bytes": 24704,
+      "sha256": "a42f358e97b6cff3097d7d02a86328c407a8cd2a4f4470f4c25fd3ba1bf7fd36"
+    },
+    {
+      "characterId": 682,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameTetrisDrMario_MixedMusic1Data",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "71c89719a1c1d57305d869f3552bb23ba3e1574d01247ffcdc1a944a8b8a23a3"
+    },
+    {
+      "characterId": 683,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameArkistasRing_NSF",
+      "kind": "NSF",
+      "bytes": 8352,
+      "sha256": "af662bf125850462f4073e42b1c32f9c73a1a03167dec7f1c857323d504a87e9"
+    },
+    {
+      "characterId": 686,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_AthleticData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "583c114390ace5ca32e738f6b292e0ba458401bfce886011711ef71c7585b38b"
+    },
+    {
+      "characterId": 689,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy6_StarData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "b869c72b3fa3c215fe23f612a92da203a65d54496fb7bd18003d61c49a7c32ea"
+    },
+    {
+      "characterId": 692,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_WaterFastData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "fbe6ad8501d41a9c12e3787871f4a7c28f31edd0f85a36c4060aed35100c3932"
+    },
+    {
+      "characterId": 693,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_UnderGroundData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "327a0be8552df150bd46ca7f3d213a6be0eeac803a7fc5e6dc0eb6927fb9c19d"
+    },
+    {
+      "characterId": 694,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasyMysticQuest_Battle1Data",
+      "kind": "SPC",
+      "bytes": 66164,
+      "sha256": "f7a6666f80acaf53e2952d465b3426226246f1ac918db27c70b35bf90b90001c"
+    },
+    {
+      "characterId": 695,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameContra3_TearingUpTheTurnpikeData",
+      "kind": "SPC",
+      "bytes": 66144,
+      "sha256": "0233f95d203b3f5ac14bc9fc951aa28dacfff9183716315fb097d8a5534ee89b"
+    },
+    {
+      "characterId": 696,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros2Snes_GameOverData",
+      "kind": "SPC",
+      "bytes": 66084,
+      "sha256": "c2ef1c77edd92bc967314fbea5c6e5e0ee745731a3c90959e80b863312ae9107"
+    },
+    {
+      "characterId": 699,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy_Nsf",
+      "kind": "NSF",
+      "bytes": 32896,
+      "sha256": "467861797013f4d48e1a645b82c3cec6b11d7a1840e0cd3e1ae820ad2b695124"
+    },
+    {
+      "characterId": 708,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMetroid_Nsf",
+      "kind": "NSF",
+      "bytes": 24704,
+      "sha256": "36a3a425b49dd3f5ab58d5e4653eea88bbbd0b03e3a39877b871e8b9cafd9dde"
+    },
+    {
+      "characterId": 712,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameContra3_TheFinalGauntletPart2Data",
+      "kind": "SPC",
+      "bytes": 66144,
+      "sha256": "0f49712b003741c2b3094a3a923f62fc38904e383d7548902720f502c8c57e68"
+    },
+    {
+      "characterId": 714,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan5_Nsf",
+      "kind": "NSF",
+      "bytes": 24704,
+      "sha256": "3249efbf724664a3073b48a46d71f9e4caaa21cc3e6887276e2ae419563b3fec"
+    },
+    {
+      "characterId": 717,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameNinjaGaidenShadow_Gbs",
+      "kind": "GBS",
+      "bytes": 16384,
+      "sha256": "fb606922d4aa77cc9a5951187b8e9046adc305e7ce0712235c5af52955d86ea4"
+    },
+    {
+      "characterId": 718,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_UnderworldData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "0f3c6eee9ff5d7100f5928a23544dd745af2d0f6ecec6871f1b96e9cb87c62cd"
+    },
+    {
+      "characterId": 719,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_InvincibleFastData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "e6d9e5bfb651516276dde2709a72ea028ad82ad5bca3ba40e220ea0abba45918"
+    },
+    {
+      "characterId": 721,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMetroid_OpeningData",
+      "kind": "SPC",
+      "bytes": 66196,
+      "sha256": "94cdff76e72fcfa4d3f6c6d498b1c33d0655379bef815d41f48d5e9285f0940f"
+    },
+    {
+      "characterId": 722,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperCastlevania4_TheWaterfallsData",
+      "kind": "SPC",
+      "bytes": 66148,
+      "sha256": "dcdf7710045a1eca2ceac9c256a928e410d4db2d553f20ec05aed065bc014237"
+    },
+    {
+      "characterId": 723,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan7_BurstManData",
+      "kind": "SPC",
+      "bytes": 66168,
+      "sha256": "805026d69294d1766894c99d0ba66a74fa2983c8c7f633dcc484535d6d9bd2a1"
+    },
+    {
+      "characterId": 724,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameCastlevania3J_Nsf",
+      "kind": "NSF",
+      "bytes": 53376,
+      "sha256": "625077a2ac6eb251ac029c69098bff4d8f82b2ff1383ad955ab24459acd9605e"
+    },
+    {
+      "characterId": 726,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaLinkToThePast_SoldiersOfKakarikoVillageData",
+      "kind": "SPC",
+      "bytes": 66132,
+      "sha256": "10e6e87520d44d0f3d90ca71a31f16c319c1267e06a2601330078f12ac89636c"
+    },
+    {
+      "characterId": 727,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_OverworldData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "a5c6ce4c8646ad8fea05d3dfa0afa832e46ac380f8696e1e924d374deeb33140"
+    },
+    {
+      "characterId": 730,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaBs_MainThemeData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "67b1d1df2412590146caf3817d86889b42e9ded2eb0422d2d90ea4d016dbbdab"
+    },
+    {
+      "characterId": 732,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperCastlevania4_DraculasDeathData",
+      "kind": "SPC",
+      "bytes": 66140,
+      "sha256": "eb5224d724958357588240b9c237fbc7f99930aad188fe4b3b0991a602fd5eea"
+    },
+    {
+      "characterId": 733,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros_NSF",
+      "kind": "NSF",
+      "bytes": 16512,
+      "sha256": "223ba538d238b9d3b0a555dec4da7f5fb55ed411c3ca61f2743085f8ea8fab0b"
+    },
+    {
+      "characterId": 735,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros2Snes_PowerUpFanfareData",
+      "kind": "SPC",
+      "bytes": 66116,
+      "sha256": "0af96f4d2eda6b26aaddd2926586ed000f29625c3243d225fb4aa1da8afd37a8"
+    },
+    {
+      "characterId": 739,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_WorldClearData",
+      "kind": "SPC",
+      "bytes": 66084,
+      "sha256": "2336c0b21d4cddebe54867eadb548834e1b0b3db925010f5371c229888dd47de"
+    },
+    {
+      "characterId": 740,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameTetris_Nsfe",
+      "kind": "NSFE",
+      "bytes": 33521,
+      "sha256": "3720ef3bf954b55179f872f6e791469f282adab7b659f47351813db4934b4c77"
+    },
+    {
+      "characterId": 741,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan7_TheEightRobotMastersData",
+      "kind": "SPC",
+      "bytes": 66168,
+      "sha256": "718168d2f26a7f484089bb85fd7c2696b29935f525c34d309457187417bb1bca"
+    },
+    {
+      "characterId": 742,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameTetrisGb_Gbs",
+      "kind": "GBS",
+      "bytes": 7120,
+      "sha256": "c9756f2deab4d484d474fcba60bc78a9408f86b7bd75bdb798a1d54fb2b9813a"
+    },
+    {
+      "characterId": 743,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameBlasterMasterSnes_Area2Data",
+      "kind": "SPC",
+      "bytes": 79360,
+      "sha256": "7dfa86bb16a3a228410091c1969a3a58b6de4693cffab2b881182bfa7733a28c"
+    },
+    {
+      "characterId": 746,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasyMysticQuest_HillOfFateData",
+      "kind": "SPC",
+      "bytes": 66164,
+      "sha256": "793c8cfbba9bd1e179dcad6d50841dcea943e59d8b0308f8b380b46cc36f57e8"
+    },
+    {
+      "characterId": 750,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_CastleData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "9b74a83b838129ffc80b0d823df70ba8779f9f94a526b587127ba8e8ad46bd03"
+    },
+    {
+      "characterId": 751,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaManAndBass_BossBattleData",
+      "kind": "SPC",
+      "bytes": 66136,
+      "sha256": "225a6d32709e43614090ea31828cbaa38ff4bc557907a6052541572ed4c44a26"
+    },
+    {
+      "characterId": 753,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperCastlevania4_VampireKillerData",
+      "kind": "SPC",
+      "bytes": 66148,
+      "sha256": "d75badacedfdc3539d605a2a8174b00442e8631ef308c123d0f50f99f0a85c1d"
+    },
+    {
+      "characterId": 755,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy4_BigWhaleData",
+      "kind": "SPC",
+      "bytes": 66152,
+      "sha256": "f8d66d82a28352cbb8ea8548862e0a40c9763b2268308e6786a73ae68a0a882f"
+    },
+    {
+      "characterId": 756,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasyMysticQuest_FanfareOfFriendshipData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "0b7ef0dba2719af818b9cc2b5bbeb7c787b9565d8e6ca082a0402a8ee2a10259"
+    },
+    {
+      "characterId": 757,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameDragonWarriorSnes_FairyFluteData",
+      "kind": "SPC",
+      "bytes": 66080,
+      "sha256": "d2190b4c4545e9231a59ad6d091e2ef188ded82b66cb0f2ef0b92acb35c66628"
+    },
+    {
+      "characterId": 759,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_BossData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "3f66501d49ff522ed5cf27b78ee5d007d100b1923649b9bf6b1f51e37f877c8d"
+    },
+    {
+      "characterId": 760,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaManAndBass_StageSelectedData",
+      "kind": "SPC",
+      "bytes": 66128,
+      "sha256": "da79d01bc44ff446f831befecde117d6c2e956c9409b8660fb8af63eea0afdde"
+    },
+    {
+      "characterId": 762,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameCastlevaniaDraculaX_BossData",
+      "kind": "SPC",
+      "bytes": 66152,
+      "sha256": "184a8d9b75ac1685dfe9acbad8fb7c68416da2d49cb8658ab1bd210584823244"
+    },
+    {
+      "characterId": 763,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaLinkToThePast_GreatVictoryData",
+      "kind": "SPC",
+      "bytes": 66124,
+      "sha256": "8a112e3b29d25ed2a02a0abee52f07913d9295a5c87aedad1fb14cea57401a48"
+    },
+    {
+      "characterId": 764,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameBlasterMasterSnes_OverworldData",
+      "kind": "SPC",
+      "bytes": 79360,
+      "sha256": "98206e9b90317f56beab13739d85629165f87e93b64403a03c63165ece11cc08"
+    },
+    {
+      "characterId": 765,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaLinkToThePast_OcarinaSongShortData",
+      "kind": "SPC",
+      "bytes": 66124,
+      "sha256": "dc22cd0a034204f52908a29814f2d4cfe7851a4cffb9a048aad406d745f4b65c"
+    },
+    {
+      "characterId": 766,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperCastlevania4_SecretRoomData",
+      "kind": "SPC",
+      "bytes": 66148,
+      "sha256": "0f728970d1e3f348b0b110cbed3869dd4625521a15c19ec37a87f61bc9fb6d40"
+    },
+    {
+      "characterId": 768,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameCastlevaniaDraculaX_OvertureData",
+      "kind": "SPC",
+      "bytes": 66144,
+      "sha256": "15dc62d6287bb23487abb9a0c12e38eddb5e207bee7fb8359768ce35f4c6eab7"
+    },
+    {
+      "characterId": 770,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaLinkToThePast_LostAncientRuinsData",
+      "kind": "SPC",
+      "bytes": 66132,
+      "sha256": "61eaa0862bd6fcf8b4e871d044d253041b8e9f2b4b1e86e12a965752425c51b6"
+    },
+    {
+      "characterId": 775,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaBs_GanonsLairData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "e84515bdd79c81dfd3942cac246a98473266fc8d49a63fe455500a7ae32f77ae"
+    },
+    {
+      "characterId": 776,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameCastlevaniaDraculaX_StageClearData",
+      "kind": "SPC",
+      "bytes": 66144,
+      "sha256": "ae2fc2bc35204b526ae5bd17b590b420916a3ad783a4d5aa894013ddbc42ed63"
+    },
+    {
+      "characterId": 777,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_UnderGroundData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "c16d8da4f04d0384e73c66a26f84b2352e535d7c68bd44da1ec71e15f9ae573b"
+    },
+    {
+      "characterId": 778,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameCastlevaniaDraculaX_GameOverData",
+      "kind": "SPC",
+      "bytes": 66144,
+      "sha256": "5ce9017d017e07015bcff9dc5ac44c1b04faf2553c61a1476c53613a787040ec"
+    },
+    {
+      "characterId": 779,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan2_Nsf",
+      "kind": "NSF",
+      "bytes": 16508,
+      "sha256": "50f9eb8d0fab56ea687686ee1fa20d985fa53e9fea029ebcb5ad9427d1309cb8"
+    },
+    {
+      "characterId": 781,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameDragonWarriorSnes_OvertureFullData",
+      "kind": "SPC",
+      "bytes": 66080,
+      "sha256": "ef22fc22c78c89adf74c214f9d6c301aaed2de8ff32da943979f8c1a49b2f194"
+    },
+    {
+      "characterId": 782,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy4_MtOrdealsData",
+      "kind": "SPC",
+      "bytes": 66152,
+      "sha256": "89abca2142d23f0761be55f564c9e9c1257381d4788fd19b199244e1884f2196"
+    },
+    {
+      "characterId": 783,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameNinjaGaidenSnes_PrisonData",
+      "kind": "SPC",
+      "bytes": 66116,
+      "sha256": "e660e715a4f7d5e44c42f0f27c8ae29441be4f670faae4d95c1aaec1111f2c01"
+    },
+    {
+      "characterId": 789,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameTetrisDrMario_MixedMusic2HurryData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "0e3677cf35f438057cad0896cbb88bcf32869de15314e11dce070a2bbf209546"
+    },
+    {
+      "characterId": 799,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMetroid_CriteriaSpacePiratesData",
+      "kind": "SPC",
+      "bytes": 66188,
+      "sha256": "907adc1092289fd8022595f6c4b27b3966e21cdf6cc109f8e95c696cd43b8b1b"
+    },
+    {
+      "characterId": 800,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaBs_TriforceOfWisdomData",
+      "kind": "SPC",
+      "bytes": 66084,
+      "sha256": "fe617b3d66f7684549ea98f8ce57f62c9e907adee8281af948c3d7b6b872a08a"
+    },
+    {
+      "characterId": 802,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan7_StageClearData",
+      "kind": "SPC",
+      "bytes": 66160,
+      "sha256": "e6d205dc71edc3593e3cb1e062191d03df58a11c666be355d042c0d6c4a5ce4d"
+    },
+    {
+      "characterId": 805,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaOracleOfSeasons_Gbs",
+      "kind": "GBS",
+      "bytes": 98816,
+      "sha256": "d76762cbde4262c44b6e9267c550f0a098eb5775771363ca5178f32be05d9128"
+    },
+    {
+      "characterId": 817,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy4_JoinThePartyData",
+      "kind": "SPC",
+      "bytes": 66080,
+      "sha256": "0497aa20269b0c50d7ccdef15f3d43d5e3561862597f89d814f88c63a4dfe03c"
+    },
+    {
+      "characterId": 818,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy6_DarkEpicData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "fcfe34fb42154a3954f148131321f26f5bf655a193bc98b41a0982d9c5e28f4c"
+    },
+    {
+      "characterId": 820,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaBs_TriforceOfPowerData",
+      "kind": "SPC",
+      "bytes": 66084,
+      "sha256": "e8d81a81a6ec40a34157df3475b4909e0d055ac6133aebe786eb3e1d48951f36"
+    },
+    {
+      "characterId": 821,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameNinjaGaidenSnes_RunningData",
+      "kind": "SPC",
+      "bytes": 66116,
+      "sha256": "999d64e43efaef3468beb9bd992136b7b77ab735d24ed7d7d8f7aa965ec64fef"
+    },
+    {
+      "characterId": 822,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameNinjaGaidenSnes_TheLightStatueData",
+      "kind": "SPC",
+      "bytes": 66116,
+      "sha256": "c31727dce01f46a0dfc2ee410b3bbf1709b23d598a9044ee8b93f4b75bb2f12e"
+    },
+    {
+      "characterId": 823,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_LastBattleFastData",
+      "kind": "SPC",
+      "bytes": 66096,
+      "sha256": "80f77c27f340daa19a4101b8072b5a33a87702304501d661b35cd9773c2f4565"
+    },
+    {
+      "characterId": 824,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan7_SpringManData",
+      "kind": "SPC",
+      "bytes": 66168,
+      "sha256": "420b82f679d8499a7d66b64fe6a7196c49dbcdd41f7368c3889b3e651c5edb48"
+    },
+    {
+      "characterId": 825,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameTetrisDrMario_MixedGameOverData",
+      "kind": "SPC",
+      "bytes": 66084,
+      "sha256": "a667a5705bcadff9f1235dcc909ec1b12375de8868b4c6cfa5f0e14225ceb6fb"
+    },
+    {
+      "characterId": 826,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaBs_DungeonData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "093c87c6b8c95b68fb86c0b511e81b750064768a05c509ac8799dc4a61fd1a32"
+    },
+    {
+      "characterId": 827,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameCastlevaniaDraculaX_CemeteryData",
+      "kind": "SPC",
+      "bytes": 66152,
+      "sha256": "7391255821ffaf5a3806ba164ebc7a0eb6044e3040d8d9f745452b5e9ac2e970"
+    },
+    {
+      "characterId": 828,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameCastlevaniaDraculaX_BloodlinesData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "6369c017d6c7ab03a0a7fca6477394f72cce4d6950d6a679fd1a1a83c972270c"
+    },
+    {
+      "characterId": 829,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameTetrisDrMario_Music3HurryData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "5904569fb9663b796fc0572b2691a7c6225f1303a21f82bc17be77b5b9f8d731"
+    },
+    {
+      "characterId": 832,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_OverworldYoshiFastData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "b0f6ac3390f3b9941fa89429c36f2b1f7cf225e5e711d344400a4625f1774543"
+    },
+    {
+      "characterId": 833,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameBlasterMaster_NsfSfx",
+      "kind": "NSF",
+      "bytes": 16512,
+      "sha256": "2eef0c0c396bade85cd34c302713b265284cf03262e4d8dd5909aa2939ad8812"
+    },
+    {
+      "characterId": 835,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy5_ExdeathsCastleData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "664c676b6ccfeaf90431a90cfb13b62a0cc0cd0c9e6c80e79d60302ad2956ffa"
+    },
+    {
+      "characterId": 836,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan7_StageSelectData",
+      "kind": "SPC",
+      "bytes": 66168,
+      "sha256": "6388b6b974a755e8dc8c8318e7dcb6f4f548ec572f20d3b5980c3510048acbb8"
+    },
+    {
+      "characterId": 839,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros2_Nsfe",
+      "kind": "NSFE",
+      "bytes": 25502,
+      "sha256": "a632aedeea5c6527c94901b279a74491f046432f32ab699b38f420e9730d3740"
+    },
+    {
+      "characterId": 840,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_EndingData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "c933f3015ed17fccfe57cee4dc58a8a7df5c14aa6dfff4a741364ffe4d80f7b6"
+    },
+    {
+      "characterId": 841,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy5_WalkingTheSnowyMountainsData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "8193ba4a5d73880954d6db204df4bd5668f5e41da53ec1aba9b192acbcf3d6e0"
+    },
+    {
+      "characterId": 842,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosAtari_DrMario",
+      "kind": "SAP",
+      "bytes": 11973,
+      "sha256": "cd2e59759923e55440c2e90d7095e6b55d4bcb96b8d3c3bb0e3b9bcefc815147"
+    },
+    {
+      "characterId": 843,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperCastlevania4_Boss1Data",
+      "kind": "SPC",
+      "bytes": 66148,
+      "sha256": "8738969e70411113e04c2aa89e48e149fdbf567b07d204bd53bda5da04a5277f"
+    },
+    {
+      "characterId": 845,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaManAndBass_GameOverData",
+      "kind": "SPC",
+      "bytes": 66136,
+      "sha256": "322aec2a4a6a8f7436fbecf950376d456f4d275c9ea66d179c791dcbd8e8c944"
+    },
+    {
+      "characterId": 846,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZelda_Nsf",
+      "kind": "NSF",
+      "bytes": 21394,
+      "sha256": "ebd279307c158b9561c254e55eaf683c3ea65736d1303144ed56ff89a92a0364"
+    },
+    {
+      "characterId": 847,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy6_GameOverData",
+      "kind": "SPC",
+      "bytes": 66148,
+      "sha256": "d3d64efc8d526f81c7351e3005b7d6a9683ffe8fc02b2f24ad8393002ff88a0c"
+    },
+    {
+      "characterId": 848,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_BossFastData",
+      "kind": "SPC",
+      "bytes": 66096,
+      "sha256": "41e5026b583e94b6b64d58e2c0b65745f6fb5d9f29ff689355c6fb85e2245b82"
+    },
+    {
+      "characterId": 851,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameNinjaGaidenSnes_FostersThemeData",
+      "kind": "SPC",
+      "bytes": 66116,
+      "sha256": "77c3aad19b0efb6ffd66c25dd333185f5c3cbb688e2e0c64c3bf0d17fc715b2a"
+    },
+    {
+      "characterId": 854,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy6_FinalBossData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "856797bee711ad67e1b697dd97b5c6b603650f7f2273cebfd3b74bcff63f801b"
+    },
+    {
+      "characterId": 858,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameNinjaGaiden_Nsf",
+      "kind": "NSF",
+      "bytes": 17600,
+      "sha256": "dbff6199418a16712d6b427995bc1b8b9076c5914b7a40d632959fbd12e70188"
+    },
+    {
+      "characterId": 859,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_OverworldFastData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "ca93afe44184260bfaefcb74f458cc86e16f51a372dc9bb62260ab9f22990443"
+    },
+    {
+      "characterId": 860,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_WaterData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "503fe491b33a4563d23d70e206d2d6b77405f496b12a47305c2807081adc9a13"
+    },
+    {
+      "characterId": 863,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_BonusData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "b98d51b86e84470901c135a27d1b5ac5952609b256217ab9b50af3e3ebe43bd0"
+    },
+    {
+      "characterId": 864,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan7_StageStartData",
+      "kind": "SPC",
+      "bytes": 66160,
+      "sha256": "01d3b78657ea5c5b0c7f79bbca58f24c0611f463ad583f55c640a49f2d8d2296"
+    },
+    {
+      "characterId": 868,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy4_Epilogue3Data",
+      "kind": "SPC",
+      "bytes": 66144,
+      "sha256": "0962fbfd574f4051f4302004e8a2a570346e3fd78d132f9a052af3db2e015afe"
+    },
+    {
+      "characterId": 872,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy5_FateInHazeData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "5c7708b8bd1f0a9166aee930e2e6feb77183a6c9402adae434c0173c69e4ac32"
+    },
+    {
+      "characterId": 877,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy6_DieData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "929d2df955c48e23e2d51b17d5b4e18fe87d3a2c3b77ef61ffc8f7f680353113"
+    },
+    {
+      "characterId": 878,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMetroid_EscapeData",
+      "kind": "SPC",
+      "bytes": 66148,
+      "sha256": "3e047065d48c47367f60ed9e7a507294801bf229f68342b79d2af6a7f697bc14"
+    },
+    {
+      "characterId": 879,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan3_Nsf",
+      "kind": "NSF",
+      "bytes": 22237,
+      "sha256": "8ae7006effedda11035d53c532277416a0fe635a93550ad0d6fd1acbc1f73efc"
+    },
+    {
+      "characterId": 882,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMetroid_WreckedShipData",
+      "kind": "SPC",
+      "bytes": 66148,
+      "sha256": "d4ef488283ff128983d26954badde6d1fb4f1499c550025aa290c2fcc5ff8fe7"
+    },
+    {
+      "characterId": 883,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_BossData",
+      "kind": "SPC",
+      "bytes": 66128,
+      "sha256": "3d564752e9e8746dfd8deb55d49d069c30977126a8d535b2d4795f21a951ca9b"
+    },
+    {
+      "characterId": 884,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameShadowOfTheNinja_Nsf",
+      "kind": "NSF",
+      "bytes": 14172,
+      "sha256": "891ab78c5ba969fa4116e4dd15e0b3ac7a0e518ec886f143ea96b086283770c3"
+    },
+    {
+      "characterId": 885,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameTetrisDrMario_GameOverData",
+      "kind": "SPC",
+      "bytes": 66084,
+      "sha256": "0dbf89e659ad3474a4fad173f9d5d433c86961d9efb4174dbe587270f97bee8a"
+    },
+    {
+      "characterId": 889,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameBlasterMasterEnemyBelow_Gbs",
+      "kind": "GBS",
+      "bytes": 12840,
+      "sha256": "521835c7b105f4861dc84f0ca6463c237722556c8befb3edc0ac0729914caf40"
+    },
+    {
+      "characterId": 890,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaManAndBass_TengumanData",
+      "kind": "SPC",
+      "bytes": 66136,
+      "sha256": "5fef1bbf4ff3e4be52d39f60c14d36bcc54f0bb82e9f3f6849f2766936a7ec03"
+    },
+    {
+      "characterId": 896,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameNinjaGaidenSnes_OutpostData",
+      "kind": "SPC",
+      "bytes": 66116,
+      "sha256": "5c3b34b7059e786f95637f5fc1500ae916dea940e523cfb0ae7f080131401d26"
+    },
+    {
+      "characterId": 898,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_KingBowserData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "1bb56bb66101e6685d52cb5f1cb2eb69d0acbc09ccc4f7149407ed29e922879a"
+    },
+    {
+      "characterId": 899,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosAtari_SuperMarioBros2Overworld",
+      "kind": "SAP",
+      "bytes": 6461,
+      "sha256": "1f0dd0b990c54765668aa430ad1abbf68ab1784519b584aa9283b42388c5a768"
+    },
+    {
+      "characterId": 900,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_InTheCloudsData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "6df9292d83fb170f0f7b59d34c1a60297a7a4ce5b2d4e5dcf126d2823914a586"
+    },
+    {
+      "characterId": 902,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameDragonWarriorSnes_DarkDungeonFloor2Data",
+      "kind": "SPC",
+      "bytes": 66088,
+      "sha256": "78f4cc8eb3474ff51bd84eec7bb27e5e6d7fc441a466c567213ad1f208ad8ce9"
+    },
+    {
+      "characterId": 903,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan7_DrWily4Data",
+      "kind": "SPC",
+      "bytes": 66168,
+      "sha256": "f4facde78f418fc3d18b750eefe2fc46ce8a81b03663b734a88a69ab6fe0b73d"
+    },
+    {
+      "characterId": 906,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMetroid_BrinstarRedSwampyAreaData",
+      "kind": "SPC",
+      "bytes": 66048,
+      "sha256": "e625bc0883d7646115cc0b476c5cba676936c921520f7a24bb723403fd7d9b1c"
+    },
+    {
+      "characterId": 907,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameCastlevania_Nsf",
+      "kind": "NSF",
+      "bytes": 15286,
+      "sha256": "ca45b999007dc8d5fe22dca0d9e7539cba5b85e0d3a70f2b2029c5534e735022"
+    },
+    {
+      "characterId": 908,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy6_CharSelectData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "015da8f133aab02fc2276d7076e2b2298287338ff6e7a9b6cd95d93d71284505"
+    },
+    {
+      "characterId": 909,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasyMysticQuest_WorldData",
+      "kind": "SPC",
+      "bytes": 66164,
+      "sha256": "8459d74dcdf1a1ba1eef65005f7562ba0ecff3b3c38f22a0b38cd9b02801a7f4"
+    },
+    {
+      "characterId": 910,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameTetrisDrMario_MixedMusic3Data",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "3807ef0d118cfcbc027838947e477cc89468fa6c947982c91514024989c6e796"
+    },
+    {
+      "characterId": 911,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameContra3_PointOfEntryData",
+      "kind": "SPC",
+      "bytes": 66144,
+      "sha256": "207d6a8785c9d383c74db56c40bd99e4ab3a7d7719c1f8a4310d83e1f1e4c478"
+    },
+    {
+      "characterId": 912,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy5_FirePoweredShipData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "6672f028c149b26ea7783bf9c2d4d397daeabb5cf06e0c2be7cf9485bfc13106"
+    },
+    {
+      "characterId": 916,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameCastlevaniaDraculaX_DeathOfRichterData",
+      "kind": "SPC",
+      "bytes": 66144,
+      "sha256": "db8733585ad5e5d332fd0956bb50e04a264caaea871f0362b9a7246ee5ea05bd"
+    },
+    {
+      "characterId": 919,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan7_ShademanData",
+      "kind": "SPC",
+      "bytes": 66168,
+      "sha256": "2f91a4a3e93a97185b73419fc99aed6faeb3b94dc4429f2e0d5a2822141e8ed5"
+    },
+    {
+      "characterId": 921,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan7_NewWeaponData",
+      "kind": "SPC",
+      "bytes": 66168,
+      "sha256": "f4c8e91a81971d59c778ab271d67f4ea920046a5b0d38a427d25805012c4caed"
+    },
+    {
+      "characterId": 922,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameCastlevaniaDraculaX_VampireHunterData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "c3447ac8d780905e1cb6475129afc23bc93481c4b6b5d3b5ec0a216ec9f3580d"
+    },
+    {
+      "characterId": 923,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_EndingData",
+      "kind": "SPC",
+      "bytes": 66084,
+      "sha256": "ec6c31910e46f9d3b605fd236fc33fa5c7a2518cc304fb5d88fa921e8e3f79ef"
+    },
+    {
+      "characterId": 924,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperCastlevania4_PasswordData",
+      "kind": "SPC",
+      "bytes": 66088,
+      "sha256": "c0ba254f6caa266eaeef02541a1e76b54be9a64df4a72b8b9ead5ddb8e94e41a"
+    },
+    {
+      "characterId": 925,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameDragonWarriorSnes_TantegelCastleData",
+      "kind": "SPC",
+      "bytes": 66088,
+      "sha256": "4f0e103c9098bdc5c228a706564ce2f8166e381796b95bc2a2a1afcdec892017"
+    },
+    {
+      "characterId": 926,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasyMysticQuest_CityOfFireData",
+      "kind": "SPC",
+      "bytes": 66164,
+      "sha256": "0e76661301c9f2ab90467c84f06973f056ef794acea77902ed19d056260e6e16"
+    },
+    {
+      "characterId": 927,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameNinjaGaidenSnes_SnowfieldData",
+      "kind": "SPC",
+      "bytes": 66116,
+      "sha256": "2f33244b0758b89202d019299ca44a0ad1e18735092ed86eae4d1689067bdf6a"
+    },
+    {
+      "characterId": 928,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameTetrisDrMario_Music2Data",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "54a9f0d1c31925424b0ed43a68b3141c1cc0a1b0bd141abd4c70badc29f3b1d5"
+    },
+    {
+      "characterId": 931,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameNinjaGaidenSnes_UndergroundData",
+      "kind": "SPC",
+      "bytes": 66116,
+      "sha256": "18cc497c43bc605c538b52a6a4e7bd26143a2c1419aea4ed982ecff96c48a9a6"
+    },
+    {
+      "characterId": 932,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_AthleticFastData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "c461bc200cba58c527cba66c93699925c003531e0b06c78c6486cbf8ebce56fb"
+    },
+    {
+      "characterId": 934,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan7_DrWily2Data",
+      "kind": "SPC",
+      "bytes": 66168,
+      "sha256": "7f47c7f6049cbea4109948721a1cb4de3650958d6939fb618819c708e903fada"
+    },
+    {
+      "characterId": 936,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy6_WinData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "06e287414cca206bc0071bb40a589e2cf40590a5eec2ed8b7532bca7f6676e7e"
+    },
+    {
+      "characterId": 937,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_BonusFastData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "2dd5c84242c7801f43477856eee5e96ffc1ca3f5c7055d8bc322438b29497bcf"
+    },
+    {
+      "characterId": 939,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameNinjaGaidenSms_Kss",
+      "kind": "KSS",
+      "bytes": 15552,
+      "sha256": "ac506ad0843fb149890e25aabc6778eade2a0fc6bf4983ce4a9678212af9701a"
+    },
+    {
+      "characterId": 940,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy6_HurryData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "4a731f445e29442f9240244ace6ce69b7aa2722e81e96098ab36a9695c7b7062"
+    },
+    {
+      "characterId": 942,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy5_HurryData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "a0893891d4343d207baf3aef948e44e92b1712b184d0a9aaee9d40a9993f23fd"
+    },
+    {
+      "characterId": 943,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaManAndBass_WilyCastleData",
+      "kind": "SPC",
+      "bytes": 66136,
+      "sha256": "404d4df8a68fbb2b907d1051fd13c978932a3f7c38799bd071f83d625d47e054"
+    },
+    {
+      "characterId": 944,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameDragonWarriorSnes_AMonsterDrawsNearData",
+      "kind": "SPC",
+      "bytes": 66088,
+      "sha256": "9ea1d583980d08df0dd2fac281557b757ae448f7453d9d3bc4e8dc738c64a2e0"
+    },
+    {
+      "characterId": 945,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameNinjaGaidenSnes_AfterHimData",
+      "kind": "SPC",
+      "bytes": 66108,
+      "sha256": "0fb361359de846cb6c53c5659080ea2b42bccb9825963dfb955585128eddc5cb"
+    },
+    {
+      "characterId": 948,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_OverworldData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "812e68d0958bf65a4ab4efe82a3c2ed02b763b50de0f71300ba3c7700abac4a6"
+    },
+    {
+      "characterId": 952,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaManAndBass_MajorBossBattleData",
+      "kind": "SPC",
+      "bytes": 66136,
+      "sha256": "5fee4de772d08a1939ad75b16c7dbfb65857931623619cdc602310ab2d3c6a93"
+    },
+    {
+      "characterId": 955,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameBlasterMasterSnes_VictoryData",
+      "kind": "SPC",
+      "bytes": 79360,
+      "sha256": "8d529ab50b7d716abb0ca4d5b5a07377e802ae0ac59ddbc515d8bc89bfe96024"
+    },
+    {
+      "characterId": 956,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros2Snes_VictoryData",
+      "kind": "SPC",
+      "bytes": 66084,
+      "sha256": "a8abf05225389693d8bc7179c1495a5e01465c63ea3035d17ac5b3a92202a799"
+    },
+    {
+      "characterId": 957,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameCastlevaniaDraculaX_IllusionaryDanceData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "f6c94eba1a99f84e0dccbfafc4ae9872ae26e407db536a1d53362597c9b279e1"
+    },
+    {
+      "characterId": 958,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy5_NewOriginData",
+      "kind": "SPC",
+      "bytes": 66148,
+      "sha256": "c2d8245e210dc27324b8154538712a0d59fcb6dbe39cb520a6a8e535ad5aae3e"
+    },
+    {
+      "characterId": 959,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaManAndBass_ColdManData",
+      "kind": "SPC",
+      "bytes": 66136,
+      "sha256": "bcf95483e3f7832987538b360379dab039edcdd9a546fe115cc8c3e0154948f5"
+    },
+    {
+      "characterId": 960,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros2Snes_PlayerDownData",
+      "kind": "SPC",
+      "bytes": 66084,
+      "sha256": "5bf84c901d7f81b0bd322414277eabd3a91e64992bf2d1c80c7eb10141c7551b"
+    },
+    {
+      "characterId": 963,
+      "exports": [],
+      "symbolClass": "com.smbc.level.LevelData_SmbXmlData",
+      "kind": "other",
+      "bytes": 1610002,
+      "sha256": "21b8f002449de1ad91160b8011ed9136c5b95459c60a745c0530ac6110b8e0f5"
+    },
+    {
+      "characterId": 964,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_BonusWinData",
+      "kind": "SPC",
+      "bytes": 66084,
+      "sha256": "625875c8a0c2132d2879f447fa0c6c7c7825e1cb5053f1c2e6c71f7bf31a61d2"
+    },
+    {
+      "characterId": 966,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasyMysticQuest_CityOfForestData",
+      "kind": "SPC",
+      "bytes": 66164,
+      "sha256": "a1498798a04e965a277cf76c8a8229a6a45b54d97506ff6e5eef22bd023645dc"
+    },
+    {
+      "characterId": 971,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_BonusGameData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "529960d84960c522c174e64f2ee1ead98f198d933d3c6919d9e5cdf704fbd003"
+    },
+    {
+      "characterId": 972,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameDragonWarriorSnes_ThouHastDiedData",
+      "kind": "SPC",
+      "bytes": 66080,
+      "sha256": "da65817d8f63a6e9e38a35aec1e086f1bd194534f0857eec27f6e5723fb97fcb"
+    },
+    {
+      "characterId": 973,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_WinCastleData",
+      "kind": "SPC",
+      "bytes": 66084,
+      "sha256": "b1232a067c55e0e2e8c5d81de7f2967a8b7d7d9382512cac04be1fc6bdd5cd99"
+    },
+    {
+      "characterId": 974,
+      "exports": [],
+      "symbolClass": "com.smbc.sound.MusicInfo_NinjaGaiden3Nsf",
+      "kind": "NSF",
+      "bytes": 32896,
+      "sha256": "02a61f537a325cfd2662644055eba1a3aa725679bb6d5960ea4e7512bdd6c0aa"
+    },
+    {
+      "characterId": 975,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperCastlevania4_BeginningData",
+      "kind": "SPC",
+      "bytes": 66148,
+      "sha256": "8ec60cd62d4af754c84e09e93407ba98bae3e6773231c5d41b79b344e1d46ed5"
+    },
+    {
+      "characterId": 976,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy5_BeyondTheDeepBlueSeaData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "01986447cc684432b12d536859b37b028d92b92c64e3535b670ee79efc5cebbf"
+    },
+    {
+      "characterId": 978,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan2Gb_Gbs",
+      "kind": "GBS",
+      "bytes": 16384,
+      "sha256": "9a256e0e3678ec2b067e646f67c543e4a8dc3e4fa5030d19f52d5ca4d5ed25a8"
+    },
+    {
+      "characterId": 980,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_GhostHouseFastData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "9fff44e4304e239ee4671bb751d3b4066e6be6db6343c6a8da436453cfb923f0"
+    },
+    {
+      "characterId": 981,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasyMysticQuest_RockThemeData",
+      "kind": "SPC",
+      "bytes": 66164,
+      "sha256": "19e897b455baadb0074031d818a13e8726658cd16021c23dbd6e57c6abc9da5e"
+    },
+    {
+      "characterId": 982,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros2Snes_BirdoData",
+      "kind": "SPC",
+      "bytes": 66096,
+      "sha256": "888584f9d9605860ed783b14ea38cc4a1dc7aaf0a1177fb168eef0d0c7aa0ef1"
+    },
+    {
+      "characterId": 983,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameRiverCityRansom_Nsfe",
+      "kind": "NSFE",
+      "bytes": 14879,
+      "sha256": "c4ba248b5b8991e75dbceb39102822d7ced50c5ee9bf86a9fdc4e9b6173231f5"
+    },
+    {
+      "characterId": 984,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy3_Nsf",
+      "kind": "NSF",
+      "bytes": 57472,
+      "sha256": "6f96d11e41138c39e5e75cc645e191efccb1ba0c3579cbece57c0acdcad56976"
+    },
+    {
+      "characterId": 994,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy6_PipeBonusData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "c4a1e9362cbf6af058523bed66171118a0b46197286b2d3c61d476b8a2afa2a2"
+    },
+    {
+      "characterId": 995,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan7_PasswordData",
+      "kind": "SPC",
+      "bytes": 66168,
+      "sha256": "57548b3b3aaabbcb2811b5e7e90f9e8a167e6f815541ecead73133c29b1119e0"
+    },
+    {
+      "characterId": 997,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan7_ProtoManWhistleData",
+      "kind": "SPC",
+      "bytes": 66160,
+      "sha256": "bbc8027a81e567a9927eaf01ebf550dd66c0dffd730b25c8c2b7a83c2a2b10f4"
+    },
+    {
+      "characterId": 1000,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_FortressData",
+      "kind": "SPC",
+      "bytes": 66124,
+      "sha256": "f7c3688411eb13eb49a7d7975d72d3f8ce9713e933ee2935eb759cb4a18a70f7"
+    },
+    {
+      "characterId": 1002,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasyMysticQuest_MiddleTowerData",
+      "kind": "SPC",
+      "bytes": 66164,
+      "sha256": "8dbbb5b0340d5b09b5b43938cb7e6c8d181ee93fefdd943309f0ce46da5b7be3"
+    },
+    {
+      "characterId": 1003,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperCastlevania4_MapAData",
+      "kind": "SPC",
+      "bytes": 66140,
+      "sha256": "82f5d1ae07c9c8829cd0ef2fcf8a252bf42f6abadaa47f598750e05ac4d544c4"
+    },
+    {
+      "characterId": 1004,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaManAndBass_StaffRollData",
+      "kind": "SPC",
+      "bytes": 66136,
+      "sha256": "855d4364c5eeecb8cefef5c8411174b9d7448be45b4156c8fcd5fdbcc151152f"
+    },
+    {
+      "characterId": 1006,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameNinjaGaidenSnes_DeathData",
+      "kind": "SPC",
+      "bytes": 66108,
+      "sha256": "745eb442c328e3000093046885e31bf5bf0d051a690a944eb5ca76d06fd9ad4d"
+    },
+    {
+      "characterId": 1007,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_GameOverData",
+      "kind": "SPC",
+      "bytes": 66084,
+      "sha256": "835bdf1dd9ef5ef864d8f70a742164222c4845fc638795bc8844b82b077b40dc"
+    },
+    {
+      "characterId": 1008,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_OverworldYoshiData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "4fe9b28a016640a7806483f14890132674c4d6fb59bc9603d1884d0fd8f634e6"
+    },
+    {
+      "characterId": 1011,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameDragonWarriorGb_Gbs",
+      "kind": "GBS",
+      "bytes": 114688,
+      "sha256": "0a0bfb2599a4b391db2811a71762fd54fb28b44633f3c36ce6fb1751cb16a09d"
+    },
+    {
+      "characterId": 1015,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameNinjaGaidenSnes_WalterSmithThemeData",
+      "kind": "SPC",
+      "bytes": 66116,
+      "sha256": "13db0815b6a21d15df905aa8aa50d735e7f596fac3cb4c535b2185165aa242dd"
+    },
+    {
+      "characterId": 1020,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_CourseClear",
+      "kind": "SPC",
+      "bytes": 66084,
+      "sha256": "6fd6fa2efd0d9da2a2013ad28b898be58f507af6a572a8aa1b9ba0a768bdac75"
+    },
+    {
+      "characterId": 1024,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameContra3_CasualtyOfWarData",
+      "kind": "SPC",
+      "bytes": 66136,
+      "sha256": "bf6f446bacd3dbf399fbee29e0c19a96c8138ec6a9a182eaf623f286905c622b"
+    },
+    {
+      "characterId": 1033,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaManAndBass_KingCastleData",
+      "kind": "SPC",
+      "bytes": 66136,
+      "sha256": "764832a1e7594b6d5529540511359e7463634773320ffae33425f71a448bc581"
+    },
+    {
+      "characterId": 1038,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameTetrisDrMario_Music3Data",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "25f8c8e76811ff80688c538be8556d99667ba4130e5e59213fc753a57b837863"
+    },
+    {
+      "characterId": 1043,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameTetrisDrMario_MixedMusic2Data",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "5a9ae4ded8efe02b4aaa002169f1d16701e4809d24eb9cca7c610bada3c7ec17"
+    },
+    {
+      "characterId": 1045,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_LastBattleData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "21dcc16095f134166a39886bd4711f385ec262242d2c224f798dd914bbc83c42"
+    },
+    {
+      "characterId": 1049,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy6_CheepCheepData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "14e712d6c6316cf0895e351d5913b7552aee0cfe4cd8a1aca9901598f287b32d"
+    },
+    {
+      "characterId": 1060,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_OverworldData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "c7394f1f45c22179a62c567517f3aa6522746ab014af6394bba66320b96b6b66"
+    },
+    {
+      "characterId": 1061,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameCastlevaniaLegends_Gbs",
+      "kind": "GBS",
+      "bytes": 49152,
+      "sha256": "b93d34cb36924662a468a3695047a2ad81e51bcaf85d470e53369878cc349af9"
+    },
+    {
+      "characterId": 1066,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros2Snes_TitleData",
+      "kind": "SPC",
+      "bytes": 66084,
+      "sha256": "31b87cb7234d326b7781f6595f5d6993c9e6f19498d8beed1101bbccca807630"
+    },
+    {
+      "characterId": 1071,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameNinjaGaidenSnes_MineData",
+      "kind": "SPC",
+      "bytes": 66116,
+      "sha256": "4dfc6fe3b9665cb83692e2d4a4837d2b82c5f8ce63b5f66a0c89ed0cfb644dcd"
+    },
+    {
+      "characterId": 1073,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_BonusFastData",
+      "kind": "SPC",
+      "bytes": 66096,
+      "sha256": "a00e0f1d6aa5c21dd7b98307136a9921a5af57ab22498ef62a78ea6e5106c9e3"
+    },
+    {
+      "characterId": 1075,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy5_GoodNightData",
+      "kind": "SPC",
+      "bytes": 66148,
+      "sha256": "7317bd0287fddf66bb829ed782d9ed87fe432e956381b005329c7e70e3d0a357"
+    },
+    {
+      "characterId": 1076,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_CastleFastData",
+      "kind": "SPC",
+      "bytes": 66096,
+      "sha256": "9704ef6c64f3c7869e843f31a10cd58ccb4fa6562bfbaebb4eb13156659cbc10"
+    },
+    {
+      "characterId": 1079,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy4_RunData",
+      "kind": "SPC",
+      "bytes": 66152,
+      "sha256": "2fdc16a0f6e58466e732b41ab901628dfc4eddaadcc812e46953bed9be622e27"
+    },
+    {
+      "characterId": 1080,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameCastlevaniaDraculaX_DenData",
+      "kind": "SPC",
+      "bytes": 66152,
+      "sha256": "6ab0b22f93a436bc4e2347c50c12a604749dd0a570cdc6ac832eba7d421fb866"
+    },
+    {
+      "characterId": 1082,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaLinkToThePast_EpilogueData",
+      "kind": "SPC",
+      "bytes": 66124,
+      "sha256": "8a16204378fbc465cd5682bc4b5775f5cb9efc69b95cd7e40d7d4f53e469f3a2"
+    },
+    {
+      "characterId": 1083,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperCastlevania4_InTheCastleData",
+      "kind": "SPC",
+      "bytes": 66148,
+      "sha256": "276c0c95b4bb5b8c97c47dc37337e94dfcceb988d8ea8b8830e9f8dc128eeb53"
+    },
+    {
+      "characterId": 1085,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy5_AirshipData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "dfd7298dc31e893e0c0aee7e699f6ac51677e9b640442a3c33b278b4f6b85972"
+    },
+    {
+      "characterId": 1086,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperCastlevania4_MapCData",
+      "kind": "SPC",
+      "bytes": 66140,
+      "sha256": "e270993b4321178ba6997945b12bdab4c1162efcb0296c416bdf54f14a6dd1e0"
+    },
+    {
+      "characterId": 1087,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_DieData",
+      "kind": "SPC",
+      "bytes": 66116,
+      "sha256": "4dec384efc869c7cde3583bf6787f2bbcfe8c51ba86ea1429fc6ff533954a4ff"
+    },
+    {
+      "characterId": 1092,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy6_CastleData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "c8f4f71c15eb139d24bc4db2369f4863e0743a22844a9c0593e79f362009e076"
+    },
+    {
+      "characterId": 1093,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosDeluxe_Gbs",
+      "kind": "GBS",
+      "bytes": 32768,
+      "sha256": "4a30ed33bc2b65fe3348257c0f1621ef11713d9dc1bc5719af042209380efe35"
+    },
+    {
+      "characterId": 1094,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaManAndBass_DatabaseData",
+      "kind": "SPC",
+      "bytes": 66136,
+      "sha256": "22b0632473d502e57c860b132dca456a9fc6d14e1eb53d6e0136d4b368d9ed26"
+    },
+    {
+      "characterId": 1096,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperCastlevania4_EndingData",
+      "kind": "SPC",
+      "bytes": 66148,
+      "sha256": "acf7a79bbfd3a0e9135c972d90e21f7919e9f462c2efc83f5909decdafa49391"
+    },
+    {
+      "characterId": 1097,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaOracleOfAges_Gbs",
+      "kind": "GBS",
+      "bytes": 98816,
+      "sha256": "d6ca6bf7e647e6ac8d765afbf0bdb569c3d38f24b45febdfcabfd7a1a387003f"
+    },
+    {
+      "characterId": 1098,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameBlasterMasterSnes_GameOverData",
+      "kind": "SPC",
+      "bytes": 79360,
+      "sha256": "c4e1f6c37d8e8b2f9e93fa41c279ea8739d61fcaf98405854164607038e404c0"
+    },
+    {
+      "characterId": 1100,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy4_MainThemeData",
+      "kind": "SPC",
+      "bytes": 66152,
+      "sha256": "dd0a37357fe0c9eab5e646b8be2c111cb9dac26bf880ea26b6579e43d9db5dc5"
+    },
+    {
+      "characterId": 1105,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaAdventureOfLink_Nsf",
+      "kind": "NSF",
+      "bytes": 11408,
+      "sha256": "d2125f8e9352d35e9ba7a8a87d7483d2d79ea6a60e9f68bb3f3c93cb979d7aef"
+    },
+    {
+      "characterId": 1110,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameCastlevaniaDraculaX_RescuedData",
+      "kind": "SPC",
+      "bytes": 66144,
+      "sha256": "4796bc242a7e566daacaa707f851a15d094dcf9f21f9861257ad987782bedf52"
+    },
+    {
+      "characterId": 1111,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan7_AutosShopData",
+      "kind": "SPC",
+      "bytes": 66168,
+      "sha256": "6f6826d41bf23cb8cf597820e5044caa97d06a2952a09a03ad65be2eb907e74e"
+    },
+    {
+      "characterId": 1112,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan7_RuinedHighwayData",
+      "kind": "SPC",
+      "bytes": 66168,
+      "sha256": "da036bfa924b8512cb275630d089a5b0d1736a473f63d7d8f1c612e585c0e50c"
+    },
+    {
+      "characterId": 1114,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy4_TowerOfBabelData",
+      "kind": "SPC",
+      "bytes": 66152,
+      "sha256": "34b3ddb67367e14c0d5013ab1261faeffa3b88443ac03ecbc6c3a0ff6211d028"
+    },
+    {
+      "characterId": 1115,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaLinkToThePast_TheSillyPinkRabbitData",
+      "kind": "SPC",
+      "bytes": 66132,
+      "sha256": "31e2658628bfabb985ec6878389a141487c71128ef48caf322ec7216f56b4ad7"
+    },
+    {
+      "characterId": 1119,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasyMysticQuest_LavaDomeData",
+      "kind": "SPC",
+      "bytes": 66164,
+      "sha256": "1c8279930d7326ad4d192bfa45c6661a7ccec0d6af966a5cdd5c95a8e77091d7"
+    },
+    {
+      "characterId": 1120,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperCastlevania4_ChandeliersData",
+      "kind": "SPC",
+      "bytes": 66148,
+      "sha256": "b4decde4414397f94bfcfd06c232f42cfff0e2d03bcc6a141b99de0531c5afa5"
+    },
+    {
+      "characterId": 1121,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_SwimmingData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "be8ff828bcb79311fa341954f68e8a1673406213c95dba0e951fd025d8cd14ee"
+    },
+    {
+      "characterId": 1126,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros2Snes_SubspaceData",
+      "kind": "SPC",
+      "bytes": 66096,
+      "sha256": "503b2ea054953c92dc2f6624b134287f66075bd109becc3daea6404a7a433497"
+    },
+    {
+      "characterId": 1131,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperCastlevania4_RoomOfCloseAssociatesData",
+      "kind": "SPC",
+      "bytes": 66148,
+      "sha256": "ee88e67f87b8125455e3138732c366f150f0e20a6e007996f56d8446f52ef6bb"
+    },
+    {
+      "characterId": 1133,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameOperationC_Gbs",
+      "kind": "GBS",
+      "bytes": 16896,
+      "sha256": "eca9c4235aaef7514aed6fdced8e7bf3284f9d7fc2fb17a5ad387969d02fce63"
+    },
+    {
+      "characterId": 1137,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameNinjaGaidenSnes_IreneLewsThemeData",
+      "kind": "SPC",
+      "bytes": 66108,
+      "sha256": "c90d72c4b0247ed99ee6ed38f21125d47e180dc8541d8b1050cc65cedeba76e6"
+    },
+    {
+      "characterId": 1139,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameCastlevania3_Nsf",
+      "kind": "NSF",
+      "bytes": 53376,
+      "sha256": "af9f3160ab8e6076b681fa08b53c5cd1c0eca878fbcd39ead1ef3b5335db6a74"
+    },
+    {
+      "characterId": 1140,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy5_VictoryFanfareData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "cca70d2d3b310fa7773050dc003b1528d526b0fe35bea65e4b797941ceb9da76"
+    },
+    {
+      "characterId": 1142,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMetroid_EndingData",
+      "kind": "SPC",
+      "bytes": 66144,
+      "sha256": "d9575605f6730cc4d808b0b0daefdffccbcff67a54aa3c0d4fd78144724218c0"
+    },
+    {
+      "characterId": 1143,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasyMysticQuest_EndingData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "f860fb37fdbd916796c550b460e0c5a55ef8fd6253abbc73e4c6a6b33e474f45"
+    },
+    {
+      "characterId": 1145,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaBs_ZeldaRescuedData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "00c29377785c17b770a23ef0b6ed2934039f4cc9e15bf4e62f429979a7cc5c7d"
+    },
+    {
+      "characterId": 1146,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaLinkToThePast_ForestOfMysteryData",
+      "kind": "SPC",
+      "bytes": 66132,
+      "sha256": "c67f670d62a5ec77f545a2354801ce21b62e9da16d7707d35511f12ba8e2ecd4"
+    },
+    {
+      "characterId": 1147,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameNinjaGaidenSnes_TheCityData",
+      "kind": "SPC",
+      "bytes": 66116,
+      "sha256": "5e01cf07a94a45152ee1b9f382fe0906187ffbbaaa79d9f3f0eabdc57032b79d"
+    },
+    {
+      "characterId": 1148,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameTetrisDrMario_MixedMusic1HurryData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "49f95f03eb39ecdcc9004851486e14227f57e56c7ad0f78c5b1ec17dd267489e"
+    },
+    {
+      "characterId": 1149,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_InvincibleFastData",
+      "kind": "SPC",
+      "bytes": 66096,
+      "sha256": "8bc5ab1dfdce698c07baaf70f60d13287cd2f31c99882221b203cdb66de99583"
+    },
+    {
+      "characterId": 1150,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_IntroLevelData",
+      "kind": "SPC",
+      "bytes": 66144,
+      "sha256": "b6a32355a6f536312d73830744ca1e7255f6184ce85e2f1422c2d0f50c2f5f16"
+    },
+    {
+      "characterId": 1152,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy6_WaterData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "a2d3a419f19f9d5b9a46ed65aa50469e97769b81a9c533d031a0e25aa9bb4e69"
+    },
+    {
+      "characterId": 1153,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy4_MysticMysidiaData",
+      "kind": "SPC",
+      "bytes": 66152,
+      "sha256": "a99056eb1af0cbfe7a061f77245a89c3a0f37f8ddbbf0225da818d6c2af782c7"
+    },
+    {
+      "characterId": 1154,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_FortressFastData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "411dd31bc34171e04d0bef648c55ee68bf6b03e927ca533b0fb240010a155000"
+    },
+    {
+      "characterId": 1155,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy5_FierceBattleData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "7b876304320e064c918f0c7b706eb889f64645e5ffb77c28a4176d03b2da6cd4"
+    },
+    {
+      "characterId": 1156,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameBlasterMaster_Nsf",
+      "kind": "NSF",
+      "bytes": 18610,
+      "sha256": "a84f1ee23143697f3c70ac26a6cf2b64a8dd33de5e20b7d00c7cd7d854a83dcd"
+    },
+    {
+      "characterId": 1157,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameLifeForce_Nsfe",
+      "kind": "NSFE",
+      "bytes": 14943,
+      "sha256": "3dd8019943cb077a20d9f8fc812383c0050b0d7c8181426c5f9e18058f514bb8"
+    },
+    {
+      "characterId": 1158,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_InvincibleData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "b65b96a93cd656e7bf31248a7940bd32b8ce5b68a4e8ac5610901ab118258f09"
+    },
+    {
+      "characterId": 1159,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMetroid_BrinstarVegetationData",
+      "kind": "SPC",
+      "bytes": 66048,
+      "sha256": "1ee210aab844f7e83eb43ca1c4c26c6dc74e6b30e42fd96b58fb6890f7d2d3aa"
+    },
+    {
+      "characterId": 1161,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameTetrisDrMario_Music1Data",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "56f2e019cd5d2599e9a3864c3bd0430d01c419d4ab6473f54a6342e0164ee7bf"
+    },
+    {
+      "characterId": 1162,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMetroid_PlanetZebesArrivalOnCrateriaData",
+      "kind": "SPC",
+      "bytes": 66188,
+      "sha256": "d7193c58e8d3ce72e829dda1ee2de56ead64d4e83beb0196f0416ddd2f97f90e"
+    },
+    {
+      "characterId": 1163,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_TheEvilKingBowserData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "c67db8ad039b0a81a3a62345bfe94583e97acd34b2285884b546ff0354a1931f"
+    },
+    {
+      "characterId": 1164,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMetroid_ItemRoomData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "41435a5fe2de4ec876e95210948303bd8ef56c2906902f0f6000d9ae2d05b9a7"
+    },
+    {
+      "characterId": 1165,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_BossFastData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "09bce518926e49058e86eed31cf330e87642d69ba9c040b6cb4428fc97a6997b"
+    },
+    {
+      "characterId": 1167,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameContra3_InvasionData",
+      "kind": "SPC",
+      "bytes": 66144,
+      "sha256": "3fb444d0b5ed6e941dfbb389fbf55906bf1e87d638192f11b58c11fab8195a30"
+    },
+    {
+      "characterId": 1168,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaBs_OverworldData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "934be52ff6fb23116396b13755e4bf56546af10345b58e0a39a59b1eb71ce743"
+    },
+    {
+      "characterId": 1170,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_KingBowserData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "f16ed86ebc3e9cd8e27e7ca6b0d239fec6f3df616bca894f5b15d20bb4c25315"
+    },
+    {
+      "characterId": 1173,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan7_RemainsOfTheLabData",
+      "kind": "SPC",
+      "bytes": 66168,
+      "sha256": "96ce99923e8d523775a9e985e4c7a0d08208e5219d5576a3d9a907a94bfd4cd3"
+    },
+    {
+      "characterId": 1179,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasyMysticQuest_VictoryFanfareData",
+      "kind": "SPC",
+      "bytes": 66164,
+      "sha256": "64be79babdb5a3dbe7fd030bbb3d347a77953527f47d690a1e78ef2ad35faf9c"
+    },
+    {
+      "characterId": 1186,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_GameOverData",
+      "kind": "SPC",
+      "bytes": 66108,
+      "sha256": "b5ba790eaed80ded8ee4af1c094d99e4a6f23f48bf4fe8c8b6abd9cd2da75003"
+    },
+    {
+      "characterId": 1187,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy4_FinalBattleData",
+      "kind": "SPC",
+      "bytes": 66152,
+      "sha256": "8870ccfefe5b875c43afbe70d59eb9d8f115b3e400eebb7fbf3c6f7dd81e5110"
+    },
+    {
+      "characterId": 1189,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan7_FinalBattleWithDrWilyData",
+      "kind": "SPC",
+      "bytes": 66168,
+      "sha256": "162243d5f7b41168f98e90e59320dcdbb7924b8ceff15166d56fd6352f123522"
+    },
+    {
+      "characterId": 1190,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy5_FourValiantHeartsData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "ccc6cff6635d940885d1481a822e53de10a39e25669fc3eadce9d9722669a24e"
+    },
+    {
+      "characterId": 1191,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasyMysticQuest_DungeonOfIceData",
+      "kind": "SPC",
+      "bytes": 66164,
+      "sha256": "3a328d2c592a42f04cdb198f576ad8104e88a06ed7e126abb504653b48693e0f"
+    },
+    {
+      "characterId": 1192,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros2Snes_BonusGameData",
+      "kind": "SPC",
+      "bytes": 66084,
+      "sha256": "682a5451f74f3a23f377f23cf574075dbaeec4eac1688df1d3b89478f6733869"
+    },
+    {
+      "characterId": 1193,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan7_SlashManData",
+      "kind": "SPC",
+      "bytes": 66168,
+      "sha256": "35d492facefb717542f9c05babd9263638666b7102411b6743a370bbfdfda63e"
+    },
+    {
+      "characterId": 1194,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy6_PlatformData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "ab4ffa96a695e1665216cae0fa05cbf27b7af683374de53fdbac3f6d2b242ffa"
+    },
+    {
+      "characterId": 1195,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy6_IntroData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "0653a4045606f03235f4776700a157f4f0ad0a2b6aaac3edec67793f2750f97a"
+    },
+    {
+      "characterId": 1197,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy4_AirshipData",
+      "kind": "SPC",
+      "bytes": 66152,
+      "sha256": "cf190a104d33f8ce0f29d912ca7e05af88e36e39b5b03b8f49595518ead9ded9"
+    },
+    {
+      "characterId": 1199,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaBs_WhistleData",
+      "kind": "SPC",
+      "bytes": 66084,
+      "sha256": "8ee45570c072403a280341e01f5f1d629eacc7665eefecedca45bb811cc06fa2"
+    },
+    {
+      "characterId": 1201,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan5Gb_Gbs",
+      "kind": "GBS",
+      "bytes": 32768,
+      "sha256": "5a372248e6aac3f27dc95aec2ce856ee44b128f3aa2e3f1b0f4421f7094832ed"
+    },
+    {
+      "characterId": 1202,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaManAndBass_MuseumData",
+      "kind": "SPC",
+      "bytes": 66136,
+      "sha256": "ef991ba84c4daf0fe230d3e126b3b7023b5c6fa20c29d736d7685dd4d875c10a"
+    },
+    {
+      "characterId": 1206,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameContra3_TheFinalGauntletPart1Data",
+      "kind": "SPC",
+      "bytes": 66144,
+      "sha256": "085370becac2236125ca610aa257f0fc0f335cb1f4b34ad96b63e6e1b7436a3b"
+    },
+    {
+      "characterId": 1207,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameCastlevaniaAdventure_Gbs",
+      "kind": "GBS",
+      "bytes": 12800,
+      "sha256": "eaefc0f63243006e9adb6fd952f694c5061b8cebfbe58ca830589f593ce8c19c"
+    },
+    {
+      "characterId": 1208,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameDragonWarriorSnes_KingdomOfAlefgardData",
+      "kind": "SPC",
+      "bytes": 66088,
+      "sha256": "991193750b972b8d3d3b6916fa395d32784ebb0379c8d6b60c1b096e9cde4692"
+    },
+    {
+      "characterId": 1210,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaLinksAwakening_Gbs",
+      "kind": "GBS",
+      "bytes": 49152,
+      "sha256": "871fc3759c01e78d05435a83166e6b047a5c8aaeca2bfb345b41a7d56ec98d9b"
+    },
+    {
+      "characterId": 1212,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy5_RequiemData",
+      "kind": "SPC",
+      "bytes": 66148,
+      "sha256": "8ec6f95016dcc0008a3c4ca97367396b9d8d16e39431ad181931781db99fedeb"
+    },
+    {
+      "characterId": 1213,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_AthleticData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "0b2c9b202b44a2760521eab3a5d7dc463b1577b56bc4ef0746066f4a1640c7e1"
+    },
+    {
+      "characterId": 1214,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMetroid_MaridiaRockyUnderwaterData",
+      "kind": "SPC",
+      "bytes": 66048,
+      "sha256": "ead0e994268581b2ba5a05a8d5117201cc28c3b963ff8f7a4bcb816f3a801a87"
+    },
+    {
+      "characterId": 1215,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameNinjaGaidenSnes_SorrowData",
+      "kind": "SPC",
+      "bytes": 66108,
+      "sha256": "73240cd72369750d6f9882c42030e5daa9555397145d148d30c6c8355791cb07"
+    },
+    {
+      "characterId": 1216,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy6_BossData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "e0313188a9cf3ffd98341b8ae62c3ff9a7dfff588eb18bb285b175920adbfd70"
+    },
+    {
+      "characterId": 1217,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasyAdventure_Gbs",
+      "kind": "GBS",
+      "bytes": 16208,
+      "sha256": "a5d70a45b47108ff9f9617f8f09a1ff86557f3bf2c381cd16c218a236bc4eb38"
+    },
+    {
+      "characterId": 1218,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_WaterFastData",
+      "kind": "SPC",
+      "bytes": 66096,
+      "sha256": "2eaff2392cf1d9871233ef903defef455c9ceec3f5b51d19b72cfd1459628c6f"
+    },
+    {
+      "characterId": 1220,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameGradius_Nsfe",
+      "kind": "NSFE",
+      "bytes": 5840,
+      "sha256": "33eb3c09da09f85737e32f1a87e4d0b582a411b9112415ed309677071a38a97c"
+    },
+    {
+      "characterId": 1222,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameTetrisDrMario_HighScoreData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "13c6835d686d40fe6246f9097eac4de74f73f44433ebd2104f0dfb56ea60ef05"
+    },
+    {
+      "characterId": 1226,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosAtari_SuperMarioBrosOverworld",
+      "kind": "SAP",
+      "bytes": 4206,
+      "sha256": "86f44e7c3e8df2187cdd0b8b83884d36e84a2533dbdbacb30b073cbde8f05678"
+    },
+    {
+      "characterId": 1228,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy5_PreludeData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "a41e200934ea40fd0e568f78e140dd2629666a5244d6fe49afb39e689e9a655a"
+    },
+    {
+      "characterId": 1229,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_InTheCloudsFastData",
+      "kind": "SPC",
+      "bytes": 66096,
+      "sha256": "77e159efc1d224636cd93ded533b80b2c12323a1ef086dd7cd85d8939066cb8b"
+    },
+    {
+      "characterId": 1231,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan7_WilyDefeatedData",
+      "kind": "SPC",
+      "bytes": 66160,
+      "sha256": "7c889b7d1434a3715224055c0b266bfda22332856f5e02a942bbaa1240d34ae6"
+    },
+    {
+      "characterId": 1233,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameTetrisDrMario_MixedMusic3HurryData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "9d0b66f0176d818fbfbd86cff7aa3ed805657c3dc114f9e7559069a8dafbd38c"
+    },
+    {
+      "characterId": 1235,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameContra3_CeaseFireData",
+      "kind": "SPC",
+      "bytes": 66136,
+      "sha256": "6c42efbb200edca0d8e9f049e1fec329cb625219678313ca0829af563d12c187"
+    },
+    {
+      "characterId": 1236,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameCastlevania2_Nsf",
+      "kind": "NSF",
+      "bytes": 17264,
+      "sha256": "dc82a2a6dfa29b2fc339b4e4db07d2658c8d92500c05b47efcea19b224ab142a"
+    },
+    {
+      "characterId": 1237,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaManAndBass_BurnermanData",
+      "kind": "SPC",
+      "bytes": 66136,
+      "sha256": "ecd1bbcd23f319406d54819a5f656f9c2e1e8648c76d3fc965dab8ea38aa4d79"
+    },
+    {
+      "characterId": 1244,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaManAndBass_AutosShopData",
+      "kind": "SPC",
+      "bytes": 66136,
+      "sha256": "60f217def63aeadd52cf8e096f2cfeba913bdc5e09b97c741738c38a08fbefb9"
+    },
+    {
+      "characterId": 1249,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_AirshipFastData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "ad22fae7c352279b250b02c4a78df50a45e09d2e2f4793780334673c83a73ee9"
+    },
+    {
+      "characterId": 1253,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_UnderworldFastData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "141fb06ea7c97f356718e883eb1f3842d641d23baf584351c53c42fed7aec99d"
+    },
+    {
+      "characterId": 1255,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameCastlevaniaDraculaX_BloodyTearsData",
+      "kind": "SPC",
+      "bytes": 66152,
+      "sha256": "c2fe4dff6a8fabea3a42a0c454f82d0577bcfd4290d0f3e6e77c77b0ea6171be"
+    },
+    {
+      "characterId": 1256,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMetroid_SamusAppearanceFanfareData",
+      "kind": "SPC",
+      "bytes": 66144,
+      "sha256": "89b6efe6b2862676018f4df878159667307a212a0679cbc0e5ecd9bfc93ff2f5"
+    },
+    {
+      "characterId": 1257,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasyMysticQuest_MysticQuestData",
+      "kind": "SPC",
+      "bytes": 66164,
+      "sha256": "0218a3f89242ae07792c0f97cdd841bc03c16ec5e4afd147707db9ffcec1e646"
+    },
+    {
+      "characterId": 1258,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperCastlevania4_TheCaveData",
+      "kind": "SPC",
+      "bytes": 66148,
+      "sha256": "b546d962cd13f68c0fe39b1925373167f6d5ccb2f12c17045347f42c9c85113d"
+    },
+    {
+      "characterId": 1259,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBros3Snes_AthleticFastData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "82610c6ed856f14b6b9f8f659d1ce80471e2b9bcba46e36a3c63ed92d606b32e"
+    },
+    {
+      "characterId": 1266,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameContra3_TheFinalGauntletPart3Data",
+      "kind": "SPC",
+      "bytes": 66144,
+      "sha256": "0097be4742b2a500c1d700cc725ffdb2b049996c004fde06d60046cc960cff62"
+    },
+    {
+      "characterId": 1268,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioWorld_CourseClear",
+      "kind": "SPC",
+      "bytes": 66116,
+      "sha256": "dd708eb251093335275bc659a2cf04d3c06fb543031016f434df735e7b2b8445"
+    },
+    {
+      "characterId": 1274,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy4_IntoTheDarknessData",
+      "kind": "SPC",
+      "bytes": 66152,
+      "sha256": "0d9fc6853e084fddcd2c9f88cf4b74ca05dc87babb4793909a1c9e66481affcd"
+    },
+    {
+      "characterId": 1284,
+      "exports": [],
+      "symbolClass": "com.smbc.level.LevelData_SpecialXmlData",
+      "kind": "other",
+      "bytes": 2013610,
+      "sha256": "780e9d0926c977f64f527a675a44cde0c3adae91ce0ce95cfa1be8fb082a1ee0"
+    },
+    {
+      "characterId": 1292,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaMan7_RobotMuseumData",
+      "kind": "SPC",
+      "bytes": 66168,
+      "sha256": "82fffb2030060ee9700facf03aae5e024e8c0a6eab1b4ce6cdd5fa8644eca2e0"
+    },
+    {
+      "characterId": 1296,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameNinjaGaidenSnes_BossFightData",
+      "kind": "SPC",
+      "bytes": 66116,
+      "sha256": "37c016c6dd8310c5595dedf01b30f53e9d2b804868214926fed2f35400cf5656"
+    },
+    {
+      "characterId": 1298,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperC_Nsf",
+      "kind": "NSF",
+      "bytes": 41088,
+      "sha256": "f350d1c94a1fee848889fa0acbd8bcaefe4ed6ff95adba98556052b5dab2a73c"
+    },
+    {
+      "characterId": 1304,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameKidIcarus_Nsf",
+      "kind": "NSF",
+      "bytes": 37188,
+      "sha256": "3dd7ec6a8c0232f9e645dafbb78e812f8bb925e866aed73077a9ca9d54611088"
+    },
+    {
+      "characterId": 1316,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameMegaManGb_Gbs",
+      "kind": "GBS",
+      "bytes": 49408,
+      "sha256": "3b15381f98b91f9a964a1c8725e0d0aa5f3bfa0df15083fbd3adda2ad46ee7f5"
+    },
+    {
+      "characterId": 1319,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameGimmick_Nsfe",
+      "kind": "NSFE",
+      "bytes": 83831,
+      "sha256": "accbedd10bd045501e4d74441cfb82c0add0bb5933b2d2a8c9d837f1484a301f"
+    },
+    {
+      "characterId": 1320,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy6_UnderGroundData",
+      "kind": "SPC",
+      "bytes": 66156,
+      "sha256": "823547a090f3b8a2960173f0ee187065ecf1caffe87d9d008e0eafed9434cc0f"
+    },
+    {
+      "characterId": 1323,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameBlasterMasterSnes_OpeningData",
+      "kind": "SPC",
+      "bytes": 79360,
+      "sha256": "8e25c831a5b17f5b5768b3e42e445f9061594420b349e7d3cb8e9c5bec30058b"
+    },
+    {
+      "characterId": 1324,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioLand2_Gbs",
+      "kind": "GBS",
+      "bytes": 16896,
+      "sha256": "91d5c2e358f787094be157b6c2cfb40c8569e9c7735c519c2735f099c9b64758"
+    },
+    {
+      "characterId": 1327,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasy4_PreludeData",
+      "kind": "SPC",
+      "bytes": 66152,
+      "sha256": "f3e326ee1af73c7b0b60d5002ed3aae2bd71c740323c8d8f22dbd6b662a2eaea"
+    },
+    {
+      "characterId": 1330,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameDragonWarriorSnes_TheDragonlordData",
+      "kind": "SPC",
+      "bytes": 66088,
+      "sha256": "7be097cf2abd0fef3fb88b83fc7dfd2f9656d5a67e40fd8e2574cb4c196b7277"
+    },
+    {
+      "characterId": 1344,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameTetrisDrMario_Music1HurryData",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "e863ae67c2811d484f0a9505fab7924a60b1077789b0ef2c9cd3d6cba447c848"
+    },
+    {
+      "characterId": 1347,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_Invincible",
+      "kind": "SPC",
+      "bytes": 66092,
+      "sha256": "bdfab689d988b41f785ce9ee9396980bed83320293a633e92354c9653a892b85"
+    },
+    {
+      "characterId": 1349,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameZeldaLinkToThePast_BeginningOfTheJourneyData",
+      "kind": "SPC",
+      "bytes": 66132,
+      "sha256": "31ecfedce2d9dee95b858ac73433b23ebb7d1c9911b19385180f57723591dbb1"
+    },
+    {
+      "characterId": 1351,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameFinalFantasyMysticQuest_ShrineOfLightData",
+      "kind": "SPC",
+      "bytes": 66164,
+      "sha256": "e7f6f3083946344efba0557f1760f72e95e7702191f1d5c412e43d5ab78313a5"
+    },
+    {
+      "characterId": 1353,
+      "exports": [],
+      "symbolClass": "com.explodingRabbit.cross.games.GameSuperMarioBrosSnes_IntroLevelData",
+      "kind": "SPC",
+      "bytes": 66088,
+      "sha256": "b4faa5b064e11dcc7a9c62871de0041df11c651cc9cb18b32a9bd8789b5c55da"
+    }
+  ],
+  "embeddedSwfs": [],
+  "source": "original/smbc-original-extracted.swf"
+}

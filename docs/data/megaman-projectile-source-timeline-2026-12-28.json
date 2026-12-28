@@ -1,0 +1,93 @@
+{
+  "source": {
+    "originalExecutableSha256": "9f3ee973f8588443cac937e62f22467706ebdcb12663acce5e31747216c4a9f7",
+    "embeddedSwfOffset": 15450680,
+    "embeddedSwfBytes": 42699698,
+    "embeddedSwfSha256": "978d4a9b07d5b08256efff194717239339b546007053da0b9b66e973ccd6045c",
+    "offlineArchiveSwfBytes": 42699698,
+    "offlineArchiveSwfSha256": "978d4a9b07d5b08256efff194717239339b546007053da0b9b66e973ccd6045c",
+    "offlineArchiveSwfByteIdenticalToExecutableEmbeddedSwf": true,
+    "swfVersion": 14,
+    "frameRateFps": 24
+  },
+  "movieClip": {
+    "characterId": 137,
+    "symbolClass": "com.smbc.data.MovieClipInfo_MegaManProjectileMc",
+    "totalFrames": 57,
+    "labels": {
+      "weakChargeStart": 4,
+      "weakChargeEnd": 5,
+      "strongChargeStart": 6,
+      "strongChargeEnd": 9
+    },
+    "animationCadence": {
+      "weakChargeFps": 24,
+      "strongChargeFps": 30,
+      "strongChargeStrongTimerSource": "AnimationTimers.ANIM_FAST_TMR"
+    }
+  },
+  "soundInventory": {
+    "defineSoundCount": 13,
+    "relevantMissingSymbols": [
+      "MegaManChargeShotWeakSnd",
+      "MegaManChargeShotSnd",
+      "MegaManIceSlasherSnd",
+      "MegaManIceSlasherHitSnd"
+    ],
+    "defineSounds": [
+      {
+        "symbol": "SamusIceBeamSnd",
+        "characterId": 287
+      },
+      {
+        "symbol": "SamusLongBeamSnd",
+        "characterId": 288
+      },
+      {
+        "symbol": "GamePointsSnd",
+        "characterId": 289
+      },
+      {
+        "symbol": "GameCharacterSelectCursorSnd",
+        "characterId": 290
+      },
+      {
+        "symbol": "BillMachineGunSnd",
+        "characterId": 291
+      },
+      {
+        "symbol": "MegaManWaterShieldSnd",
+        "characterId": 292
+      },
+      {
+        "symbol": "BillNormalShotSnd",
+        "characterId": 293
+      },
+      {
+        "symbol": "LinkBoomerangSnd",
+        "characterId": 294
+      },
+      {
+        "symbol": "LinkJumpSnd",
+        "characterId": 295
+      },
+      {
+        "symbol": "GameBridgeBreakSnd",
+        "characterId": 296
+      },
+      {
+        "symbol": "SamusStepSnd",
+        "characterId": 297
+      },
+      {
+        "symbol": "RepeatingSilenceSnd",
+        "characterId": 298
+      },
+      {
+        "symbol": "MegaManScrewCrusherSnd",
+        "characterId": 299
+      }
+    ]
+  },
+  "note": "Metadata only. No executable or copyrighted audio/image payloads are included."
+}

@@ -1,0 +1,13 @@
+{
+  "name": "New Super Mario Bros. Crossover",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": {
+      "label": "SMBC Vite preview",
+      "onAutoForward": "openBrowser",
+      "visibility": "private"
+    }
+  },
+  "postCreateCommand": "npm install -g bun && bun install --frozen-lockfile",
+  "postStartCommand": "setsid npx -y @wonderwhy-er/desktop-commander@latest remote > /tmp/dc-remote.log 2>&1 < /dev/null &"
+}

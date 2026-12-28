@@ -1,0 +1,48 @@
+{
+  "name": "react-example",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port=3000 --host=0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview",
+    "clean": "rm -rf dist server.js",
+    "lint": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "extract": "python3 scripts/extract_smbc_assets.py",
+    "extract:check": "python3 scripts/extract_smbc_assets.py --check",
+    "audio:extract": "python3 scripts/extract_swf_music.py original/smbc-original-extracted.swf --out public/assets/extracted/music && python3 scripts/build_music_catalog.py && python3 scripts/build_skin_music_map.py",
+    "audio:catalog": "python3 scripts/build_music_catalog.py",
+    "audio:setup": "bash scripts/audio/bootstrap-emsdk.sh",
+    "audio:build": "bash scripts/audio/build-libgme-wasm.sh",
+    "audio:skin-map": "python3 scripts/build_skin_music_map.py",
+    "test:e2e": "playwright test",
+    "audio:extract:exe": "python3 scripts/extract_swf_music.py original/supermariobroscrossover.exe --out public/assets/extracted/music && python3 scripts/build_music_catalog.py && python3 scripts/build_skin_music_map.py"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.1.14",
+    "@vitejs/plugin-react": "^5.0.4",
+    "lucide-react": "^0.546.0",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "vite": "^6.2.3",
+    "express": "^4.21.2",
+    "dotenv": "^17.2.3",
+    "motion": "^12.23.24"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.14.0",
+    "autoprefixer": "^10.4.21",
+    "esbuild": "^0.25.0",
+    "jsdom": "^31.0.1",
+    "tailwindcss": "^4.1.14",
+    "tsx": "^4.21.0",
+    "typescript": "~5.8.2",
+    "vite": "^6.2.3",
+    "vitest": "^5.1.2"
+  }
+}

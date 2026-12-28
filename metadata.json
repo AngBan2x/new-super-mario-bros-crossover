@@ -1,0 +1,6 @@
+{
+  "name": "Super Mario Bros. Crossover",
+  "description": "An action-packed retro platformer that lets you play Super Mario Bros. levels as classic NES characters: Mario, Link, Mega Man, Samus Aran, Simon Belmont, and Bill Rizer, featuring precise custom physics, custom keyboard and gamepad mapping, and CRT display filters.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
