@@ -140,3 +140,50 @@ A direct read of the original `LinkSimpleGraphics.as` establishes the missing fl
 This confirms that the missing 30ms cycle is a palette-cycle effect attached to the Link death clip, not a global enemy hit-flash timer. The port's generic `hitFlashTimer` is therefore not an acceptable substitute. The port already models the 85ms clip, source-specific sound and source-enemy removal; the remaining implementation must reproduce the `LinkEnemyExplosion` / `FLASH_GENERAL` palette selection and its 30ms cadence using the extracted Link palette data. No palette colors or frame sequence should be inferred without that source data.
 
 Source: [original LinkSimpleGraphics.as](https://github.com/JayPavlina/super-mario-bros-crossover/blob/main/src/com/smbc/projectiles/LinkSimpleGraphics.as), inspected 2026-12-27.
+
+## Implementation follow-up: Link palette, BowserAxe delay and Enemy.die cleanup — 2026-12-27
+
+### LinkSimpleGraphics: original FLASH_GENERAL palette cycle
+
+Implemented in `src/engine/assets.ts` and `src/engine/renderer.ts`:
+
+- The palette source is the extracted `link_palette` sheet, using `Link.IND_CI_LinkEnemyExplosion = 8`; this is not the playable Link palette item.
+- The source `PaletteSheet.TYPE_CHARACTER` layout uses 24px columns. The port locates the first `COLOR_NEW_FLASH_PALETTE` marker and includes only following `COLOR_NEW_ROW` continuation rows, matching `Palette.extractPaletteByColorType()`.
+- The palette column advances on the clip's own 30ms timer. The first palette update occurs after the first timer tick; the counter wraps over the extracted flash rows exactly as `CustomMovieClip.flash()` does.
+- Each frame maps item 8's standard column (column 0) to the extracted flash column, using the original palette colors in the PNG. No replacement colors are hardcoded.
+- The selected source and destination palette item/column are passed through the renderer so this recolor is isolated to the Link enemy-explosion asset.
+- `link_palette` and numbered map palette sheets are preloaded with the core extracted assets.
+
+Source references:
+- [Link.as](https://github.com/JayPavlina/super-mario-bros-crossover/blob/main/src/com/smbc/characters/Link.as) — palette item 8.
+- [CustomMovieClip.as](https://github.com/JayPavlina/super-mario-bros-crossover/blob/main/src/com/explodingRabbit/display/CustomMovieClip.as) — `setUpCommonPalettes()`, `flash()`, and 30ms timer handling.
+- [PaletteSheet.as](https://github.com/JayPavlina/super-mario-bros-crossover/blob/main/src/com/smbc/graphics/PaletteSheet.as) and [Palette.as](https://github.com/JayPavlina/super-mario-bros-crossover/blob/main/src/com/smbc/graphics/Palette.as) — palette-column layout and marker extraction.
+
+### BowserAxe: map-palette-defined initial frame delay
+
+Implemented in `src/engine/assets.ts` and `src/engine/renderer.ts`:
+
+- The source obtains the delay from `GraphicsManager.getFrameDelay(axe.getPaletteByRow(0))`.
+- `MapInfo.BowserAxe = 60`; the port reads palette item 60 from the selected map palette sheet.
+- It finds the `COLOR_ANIM_FRAME_DELAY` marker and counts the following non-transparent palette entries, matching the source's `curCol` loop.
+- The resulting count is applied as extra 130ms holds while the axe is on its `start` label. The hit animation retains its existing 130ms cadence and does not receive the initial-start delay.
+
+Source references:
+- [MapInfo.as](https://github.com/JayPavlina/super-mario-bros-crossover/blob/main/src/com/smbc/data/MapInfo.as) — item 60.
+- [GraphicsManager.as](https://github.com/JayPavlina/super-mario-bros-crossover/blob/main/src/com/smbc/managers/GraphicsManager.as) — `getFrameDelay()` and `COLOR_ANIM_FRAME_DELAY`.
+- [BowserAxe.as](https://github.com/JayPavlina/super-mario-bros-crossover/blob/main/src/com/smbc/pickups/BowserAxe.as) — start-frame delay behavior.
+
+### Enemy.die(): cleanup represented by the current runtime model
+
+Implemented in `src/engine/enemies.ts` as `clearEnemyDeathRuntimeState()`, called before default death motion:
+
+- Clears freeze/stop state, hit-flash state, Ryu's hit-delay timer, and enemy AI shoot/jump timers.
+- Removes the represented armor, pierce-resistance and fire-immunity properties after armor-defeat statistics have been recorded.
+- The terminal `dead` state exits the enemy update loop before collision handling; `damageEnemy()` also rejects dead/squished enemies. Source-specific death clips remove their source enemy from the active enemy collection.
+- The port has no separate general-purpose runtime property registry, status-effect registry, hit-test registration collection or color-cycle manager. Their current equivalents are the entity fields and terminal-state collision gate described above. This commit does not fabricate unused registries; if those systems are introduced, they must be connected to this same death cleanup contract.
+
+Source reference: [Enemy.as](https://github.com/JayPavlina/super-mario-bros-crossover/blob/main/src/com/smbc/enemies/Enemy.as) — `die()` ordering: armor statistic, property/status/hit-test removal, color-object removal, then death behavior.
+
+### Verification scope
+
+Added `src/__tests__/sourcePaletteParity.test.ts` to verify the 30ms Link palette counter, BowserAxe start-frame hold cadence and represented enemy runtime cleanup. These are deterministic logic tests. The palette readers consume the original extracted PNG sheets at runtime; visual acceptance still requires running the port with the extracted asset manifest and comparing the rendered effect against the original build.
