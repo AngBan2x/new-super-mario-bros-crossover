@@ -492,19 +492,19 @@ export class PlayScene extends Phaser.Scene {
       this.overObjs.push(new BitmapText(this, this.fonts, VIEW_W / 2, y - 8, { depth: 26, center: true, ...style }).setText(s));
     if (o.phase === 'over') { text(VIEW_H / 2, t('game.gameOver')); return; }
     text(180, t('continue.title'), { kind: 'menu', type: TEXT_TYPE.CREDITS });
-    text(250, t('continue.yes'), { kind: 'menu', type: o.yes ? TEXT_TYPE.SELECTED : TEXT_TYPE.NORMAL });
-    text(300, t('continue.no'), { kind: 'menu', type: o.yes ? TEXT_TYPE.NORMAL : TEXT_TYPE.SELECTED });
+    text(250, t('continue.yes'), { kind: 'menu', type: this.fonts.onBlack(o.yes ? TEXT_TYPE.SELECTED : TEXT_TYPE.NORMAL) });
+    text(300, t('continue.no'), { kind: 'menu', type: this.fonts.onBlack(o.yes ? TEXT_TYPE.NORMAL : TEXT_TYPE.SELECTED) });
   }
 
-  /** MushroomSelector beside the chosen answer: its four interface frames on the slow timer. */
+  /** MushroomSelector beside the chosen answer or menu line: its four interface frames on the slow timer. */
   private drawSelector(): void {
     const o = this.over;
-    if (!o || o.phase !== 'ask') return;
+    const at = this.pauseMenu.open ? this.pauseMenu.cursor : o?.phase === 'ask' ? { x: VIEW_W / 2 - 60, y: o.yes ? 250 : 300 } : undefined;
     const f = Math.floor(performance.now() / 1000 / timerPeriod(DEL.SLOW)) % this.atlas.frameCount('MushroomSelectorMc');
-    const s = this.atlas.sprite('MushroomSelectorMc', f);
-    if (!s) return;
-    if (!this.selector?.scene) this.selector = this.add.image(0, 0, s.tex, s.frame).setOrigin(0).setScrollFactor(0).setDepth(26);
-    this.selector.setTexture(s.tex, s.frame).setPosition(VIEW_W / 2 - 60 + s.offX, (o.yes ? 250 : 300) + s.offY);
+    const s = at && this.atlas.sprite('MushroomSelectorMc', f);
+    if (!at || !s) { this.selector?.setVisible(false); return; }
+    if (!this.selector?.scene) this.selector = this.add.image(0, 0, s.tex, s.frame).setOrigin(0).setScrollFactor(0);
+    this.selector.setTexture(s.tex, s.frame).setPosition(at.x + s.offX, at.y + s.offY).setDepth(this.pauseMenu.open ? 42 : 26).setVisible(true);
   }
 
   /** A warp pipe leads to another level: load it carrying score, lives and power. */
@@ -598,6 +598,7 @@ export class PlayScene extends Phaser.Scene {
       stage: g.stage, alive: this.mario.alive, areaId: g.areaId, mainArea: g.mainArea, areaType: this.world.area.type, gameOver: this.over !== undefined,
       skin: this.skin, theme: this.group, hurry: g.hurryTime, star: this.mario.starMusic, boss: g.bossSeen, finalBoss: g.finalBoss, winSong: g.winSong,
     }));
+    this.drawSelector();
     if (this.pauseMenu.open) return; // paused: the simulation and views stay frozen
     this.readSettingsKeys();
     const k = this.keys;

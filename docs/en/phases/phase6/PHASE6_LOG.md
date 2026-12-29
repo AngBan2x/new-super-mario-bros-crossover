@@ -15,3 +15,9 @@
 - **Debug HUD:** moved below the game HUD.
 - **Controls:** `↑` no longer jumps. The original's buttons are used (Z jumps, X runs and fires; `ButtonManager`), and Space and Shift still work. Standing still with `↑`, Mario uses `standUp` (only some skins draw it differently: 6 and, when big, 11).
 - **Pause:** the help text also mentions the P key.
+
+## L3. Second 6A round: accents and text color per skin (2026-12-29)
+- **Accents in the outline color and an off-center tilde:** composition took the first opaque pixel as the letter color, which in outlined fonts (skins 1, 3, 4, 10) is the outline. The style is now read from the sheet: letter color (the brightest; the darkest in SML2's menu font), dark edge if any, and whether it surrounds the letter or only shades it. Marks use the letter color, get their own edge and are centered over the letter.
+- **SML2 text color:** the original draws its menus in a box of the skin's color (`MessageBox.changeBackgroundColor`, pixel 219,84 of the sheet); its black letters are meant for that light cyan box. The pause menu now has the box and the mushroom cursor. On the black game over screen SML2 uses the light (credits) coloring. The box frame comes with 6E.
+- **Skin 7 (invisible):** no HUD and no box, as in the original.
+- All 16 skins checked with a render of their composed letters.

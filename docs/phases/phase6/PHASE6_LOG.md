@@ -15,3 +15,9 @@
 - **HUD de depuracion:** pasa debajo del HUD del juego.
 - **Controles:** `↑` ya no salta. Se usan los botones del original (Z salta, X corre y dispara; `ButtonManager`), y se mantienen Espacio y Shift. Quieto con `↑`, Mario usa `standUp` (solo algunos skins lo dibujan distinto: 6 y, en grande, 11).
 - **Pausa:** el texto de ayuda menciona tambien la tecla P.
+
+## L3. Segunda ronda de 6A: acentos y color del texto por skin (2026-12-29)
+- **Acentos del color del borde y virgulilla descentrada:** la composicion tomaba como color de la letra el primer pixel opaco, que en las fuentes con contorno (skins 1, 3, 4, 10) es el borde. Ahora el estilo se lee de la hoja: color de letra (el mas claro; en la de menu de SML2 el mas oscuro), borde oscuro si lo hay y si rodea la letra o solo la sombrea. Las marcas usan el color de la letra, llevan su propio borde y se centran sobre ella.
+- **Color del texto en SML2:** el original dibuja los menus en una caja del color del skin (`MessageBox.changeBackgroundColor`, pixel 219,84 de la hoja); sus letras negras son para esa caja celeste. La pausa usa ahora la caja y el cursor de hongo. En la pantalla negra de game over, SML2 usa la coloracion clara (creditos). El marco de la caja llega con 6E.
+- **Skin 7 (invisible):** sin HUD ni caja, como en el original.
+- Revisadas las 16 skins con un render de todas sus letras compuestas.

@@ -26,6 +26,8 @@ export class PauseMenu {
   private screen: Screen = 'main';
   private sel = 0;
   private objs: { destroy(): void }[] = [];
+  /** Where the mushroom cursor goes (MenuBox SELECTOR): left of the chosen line. Undefined on the level grid. */
+  cursor: { x: number; y: number } | undefined;
   private fonts: FontSet;
 
   constructor(scene: Phaser.Scene, w: number, h: number, levels: string[], act: PauseActions, fonts: FontSet) {
@@ -78,25 +80,32 @@ export class PauseMenu {
 
   private draw(): void {
     this.clear();
+    this.cursor = undefined;
     const add = <T extends { destroy(): void }>(o: T): T => { this.objs.push(o); return o; };
     add(this.scene.add.rectangle(0, 0, this.W, this.H, 0x000000, 0.75).setOrigin(0).setScrollFactor(0).setDepth(40));
+    // The original's menus are boxes of the skin's color, and its menu font is drawn to be read on it.
+    const box = this.fonts.boxColor;
+    if (box !== undefined) add(this.scene.add.rectangle(24, 64, this.W - 48, this.H - 80, box).setOrigin(0).setScrollFactor(0).setDepth(40.5));
     // The original's menu font; `y` is the top of the line.
     const text = (x: number, y: number, s: string, type: number = TEXT_TYPE.NORMAL) =>
       add(new BitmapText(this.scene, this.fonts, x, y, { kind: 'menu', type, depth: 41, center: true }).setText(s));
     const pick = (i: number) => (i === this.sel ? TEXT_TYPE.SELECTED : TEXT_TYPE.NORMAL);
-    text(this.W / 2, 80, t('pause.title'), TEXT_TYPE.CREDITS);
+    text(this.W / 2, 80, t('pause.title'));
     if (this.screen === 'main') {
       const value = (k: StringKey): string => (k === 'pause.music' ? `: ${t(this.act.isOn('music') ? 'on' : 'off')}`
         : k === 'pause.sfx' ? `: ${t(this.act.isOn('sfx') ? 'on' : 'off')}` : k === 'pause.language' ? `: ${t('lang.name')}` : '');
-      MAIN.forEach((k, i) => text(this.W / 2, 140 + i * 36, t(k) + value(k), pick(i)));
-      text(this.W / 2, this.H - 72, t('pause.hint'), TEXT_TYPE.DISABLED);
+      MAIN.forEach((k, i) => {
+        const line = text(this.W / 2, 140 + i * 36, t(k) + value(k), pick(i));
+        if (i === this.sel) this.cursor = { x: this.W / 2 - Math.round(line.width / 2) - 22, y: 140 + i * 36 + 8 };
+      });
+      text(this.W / 2, this.H - 72, t('pause.hint'), TEXT_TYPE.NORMAL);
     } else {
       this.levels.forEach((id, i) => {
         const x = 66 + (i % COLS) * 58, y = 140 + Math.floor(i / COLS) * 36;
         text(x, y, id, pick(i));
         if (i === this.sel) add(this.scene.add.rectangle(x, y + 8, 54, 28).setStrokeStyle(2, 0xffd23c).setScrollFactor(0).setDepth(41));
       });
-      text(this.W / 2, this.H - 72, t('pause.levelHint'), TEXT_TYPE.DISABLED);
+      text(this.W / 2, this.H - 72, t('pause.levelHint'), TEXT_TYPE.NORMAL);
     }
   }
 }

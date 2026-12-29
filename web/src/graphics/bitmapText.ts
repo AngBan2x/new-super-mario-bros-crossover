@@ -27,12 +27,24 @@ export class FontSet {
 
   get ready(): boolean { return this.sheet !== undefined; }
 
+  /** The skin's menu box color (MessageBox.changeBackgroundColor: pixel 219,84 of the interface sheet); undefined if it has none. */
+  get boxColor(): number | undefined {
+    const s = this.sheet;
+    if (!s) return undefined;
+    const i = (84 * s.width + 219) * 4;
+    return s.data[i + 3] === 255 ? (s.data[i]! << 16) | (s.data[i + 1]! << 8) | s.data[i + 2]! : undefined;
+  }
+
+  /** The answers of the game over screen sit on black: SML2's black menu letters need the light (credits) coloring there. */
+  onBlack(type: number): number { return this.skin === 2 ? TEXT_TYPE.CREDITS : type; }
+
   private colors(kind: FontKind, type: number): FontColors {
     const from = this.pal!.box(ITEM[kind], 0, 0, THEME_TYPE.INTERFACE), to = this.pal!.box(ITEM[kind], 1, type + 1, THEME_TYPE.INTERFACE);
     const pairs = from && to ? replacementsFor([from, to]) : null;
     const row = (pairs ? to : from) ?? [];
     // FontChar.calcPos: SMB3 SNES (4) and Blaster Master (6) measure the second color too.
-    return { pairs: pairs ?? [], main: row[1] ?? 0xfffcfcfc, second: row[2], measureSecond: this.skin === 4 || this.skin === 6 };
+    return { pairs: pairs ?? [], main: row[1] ?? 0xfffcfcfc, second: row[2], measureSecond: this.skin === 4 || this.skin === 6,
+      darkInk: this.skin === 2 && kind === 'menu' };
   }
 
   glyph(kind: FontKind, type: number, ch: string): { key: string; advance: number } {

@@ -35,40 +35,51 @@ export function decompose(ch: string): Parts {
   return mark ? { base: base!, mark } : { base: ch };
 }
 
-/** Rows kept above the cell for the marks. */
-export const PAD = 2;
-/** Mark pixels above the cell. `spread` marks are measured from the letter's first column, so that they sit centered on it. */
-const MARK_PIXELS: Record<FontKind, Record<Mark, { spread: boolean; px: [number, number][] }>> = {
-  hud: {
-    acute: { spread: false, px: [[4, -1], [5, -2]] },
-    tilde: { spread: true, px: [[1, -2], [2, -2], [3, -2], [6, -2], [0, -1], [3, -1], [4, -1], [5, -1]] },
-    diaeresis: { spread: false, px: [[2, -1], [5, -1]] },
-  },
-  menu: {
-    acute: { spread: false, px: [[3, -1], [4, -2]] },
-    tilde: { spread: true, px: [[1, -2], [2, -2], [5, -2], [0, -1], [3, -1], [4, -1]] },
-    diaeresis: { spread: false, px: [[2, -1], [4, -1]] },
-  },
-};
+/** Rows kept above the cell for the marks and their outline. */
+export const PAD = 3;
 
-/** Recolor pairs of one text type, its main color and, when the advance also measures it, the second one (ARGB). */
-export interface FontColors { pairs: readonly { from: number; to: number }[]; main: number; second?: number | undefined; measureSecond?: boolean }
+/** Mark pixels for a letter `w` pixels wide, from its first column; `y` is -1 just above the gap over the letter, -2 higher. */
+function markPixels(mark: Mark, w: number): [number, number][] {
+  if (mark === 'acute') return [[Math.floor(w / 2), -1], [Math.floor(w / 2) + 1, -2]];
+  if (mark === 'diaeresis') { const x = Math.floor((w - 4) / 2); return [[x, -1], [x + 3, -1]]; }
+  const tw = Math.min(7, Math.max(5, w)), x0 = Math.floor((w - tw) / 2);
+  const rows = tw === 5 ? ['.##.#', '#.##.'] : tw === 6 ? ['.##..#', '#..##.'] : ['.##...#', '#..###.'];
+  return rows.flatMap((r, i) => [...r].flatMap((c, x): [number, number][] => (c === '#' ? [[x0 + x, i - 2]] : [])));
+}
+
+/** Recolor pairs of one text type, its main color and, when the advance also measures it, the second one (ARGB).
+ * `darkInk`: the letters are the darkest color of the sheet (SML2 menu font), not the brightest. */
+export interface FontColors { pairs: readonly { from: number; to: number }[]; main: number; second?: number | undefined; measureSecond?: boolean; darkInk?: boolean }
 export interface Glyph { w: number; h: number; data: Uint8ClampedArray; advance: number }
 
 const argbAt = (d: Uint8ClampedArray | Uint8Array, i: number): number => (d[i + 3] ? ((d[i + 3]! << 24) | (d[i]! << 16) | (d[i + 1]! << 8) | d[i + 2]!) >>> 0 : 0);
 const write = (d: Uint8ClampedArray, i: number, c: number): void => { d[i] = (c >>> 16) & 255; d[i + 1] = (c >>> 8) & 255; d[i + 2] = c & 255; d[i + 3] = c >>> 24; };
+const luma = (c: number): number => 0.299 * ((c >>> 16) & 255) + 0.587 * ((c >>> 8) & 255) + 0.114 * (c & 255);
+const cellPixels = (sheet: Pixels, cell: Rect): number[] => Array.from({ length: cell.w * cell.h }, (_, i) =>
+  argbAt(sheet.data, ((cell.y + Math.floor(i / cell.w)) * sheet.width + cell.x + (i % cell.w)) * 4));
+
+/**
+ * How the sheet draws its letters, read from the sheet itself (before recoloring, so it holds for every text type): the
+ * letter color, the dark edge color if there is one, and whether that edge surrounds the letters or only shades them.
+ */
+function fontStyle(sheet: Pixels, kind: FontKind, base: Rect, darkInk: boolean): { ink: number; edge?: number; outline: boolean } {
+  const ref = cellPixels(sheet, glyphCell(kind, 'N')!).filter((c) => c !== 0);
+  const all = [...ref, ...cellPixels(sheet, base).filter((c) => c !== 0)].sort((a, b) => luma(a) - luma(b));
+  if (!all.length) return { ink: 0, outline: false };
+  const darkest = all[0]!, ink = darkInk ? darkest : all[all.length - 1]!;
+  const edge = darkest !== ink && luma(darkest) < 0.45 * luma(ink) ? darkest : undefined;
+  return edge === undefined ? { ink, outline: false } : { ink, edge, outline: (ref[0] ?? all[0]) === edge };
+}
 
 export function buildGlyph(sheet: Pixels, kind: FontKind, ch: string, colors: FontColors): Glyph {
   const parts = decompose(ch);
   const cell = glyphCell(kind, parts.base) ?? glyphCell(kind, ' ')!;
   const map = new Map(colors.pairs.map((p) => [p.from >>> 0, p.to >>> 0]));
+  const paint = (c: number): number => map.get(c) ?? c;
   const main = colors.main >>> 0, second = colors.second === undefined ? undefined : colors.second >>> 0;
   const w = cell.w, h = cell.h + PAD;
-  let px = new Uint32Array(w * h);
-  for (let y = 0; y < cell.h; y++) for (let x = 0; x < w; x++) {
-    const c = argbAt(sheet.data, ((cell.y + y) * sheet.width + cell.x + x) * 4);
-    px[(y + PAD) * w + x] = map.get(c) ?? c;
-  }
+  const raw = new Array<number>(w * PAD).fill(0).concat(cellPixels(sheet, cell)); // sheet colors: they tell letter from edge
+  const px = Uint32Array.from(raw, paint);
   // The advance is that of the base glyph: FontChar.calcPos starts the next one after the main-color pixels.
   let hi = -1;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -78,33 +89,39 @@ export function buildGlyph(sheet: Pixels, kind: FontKind, ch: string, colors: Fo
   let advance = hi < 0 ? 10 : (hi + 1) * 2;
   if (parts.base === '"' || parts.base === '*' || parts.base === '-') advance += 2;
 
-  // Which color is the letter depends on the palette, not on which one is measured: the shadow falls down and right,
-  // so the first opaque pixel is the letter and the last one, if different, its shadow.
-  const opaque = [...px].filter((c) => c !== 0);
-  const ink = opaque[0] ?? main, last = opaque[opaque.length - 1];
-  const shadow = last === undefined || last === ink ? undefined : last;
-  const dot = (x: number, y: number): void => {
-    px[y * w + x] = ink;
-    if (shadow !== undefined && x + 1 < w && y + 1 < h && !px[(y + 1) * w + x + 1]) px[(y + 1) * w + x + 1] = shadow;
-  };
-  const letter = (): [number, number][] => {
-    const on: [number, number][] = [];
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (px[y * w + x] === ink) on.push([x, y]);
-    return on;
-  };
-  if (parts.flip) {
-    // ¿ and ¡ are ? and ! turned 180 degrees. They start at column 1, as the letters do, so they do not stick to the next one.
-    const on = letter(), xs = on.map(([x]) => x), ys = on.map(([, y]) => y);
+  if (parts.flip || parts.mark) {
+    const style = fontStyle(sheet, kind, cell, colors.darkInk ?? false);
+    const edge = style.edge === undefined ? undefined : paint(style.edge);
+    const letter: [number, number][] = [];
+    raw.forEach((c, i) => { if (c !== 0 && c !== style.edge) letter.push([i % w, Math.floor(i / w)]); });
+    const xs = letter.map(([x]) => x), ys = letter.map(([, y]) => y);
     const lft = Math.min(...xs), rht = Math.max(...xs), top = Math.min(...ys), bot = Math.max(...ys);
-    const turned = on.map(([x, y]): [number, number] => [rht - x + Math.min(lft, 1), top + bot - y]);
-    px = new Uint32Array(w * h);
-    for (const [x, y] of turned) px[y * w + x] = ink;
-    for (const [x, y] of turned) dot(x, y);
-  }
-  if (parts.mark) {
-    const mark = MARK_PIXELS[kind][parts.mark];
-    const from = mark.spread ? Math.min(...letter().map(([x]) => x)) : 0;
-    for (const [x, y] of mark.px) dot(from + x, y + PAD);
+    /** Draws the edge of one letter pixel: all around in an outlined font, below and to the right in a shaded one. */
+    const rim = (x: number, y: number): void => {
+      if (edge === undefined) return;
+      for (let dy = style.outline ? -1 : 1; dy <= 1; dy++) for (let dx = style.outline ? -1 : 1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx >= 0 && nx < w && ny >= 0 && ny < h && !px[ny * w + nx]) px[ny * w + nx] = edge;
+      }
+    };
+    if (parts.flip && letter.length) {
+      // ¿ and ¡ are ? and ! turned 180 degrees. They start at column 1, as the letters do, so they do not stick to the next one.
+      // Colors stay with their row (some fonts change color from top to bottom), except in the SML2 menu font, whose
+      // light stripes are what set the dot of its "!" apart: there they turn with the pixels.
+      const color = letter.map(([x, y]) => px[y * w + x]!);
+      const rowColor = new Map<number, number>();
+      for (const [x, y] of letter) if (!rowColor.has(y)) rowColor.set(y, px[y * w + x]!);
+      const turned = letter.map(([x, y]): [number, number] => [rht - x + Math.min(lft, 1), top + bot - y]);
+      px.fill(0);
+      turned.forEach(([x, y], i) => { px[y * w + x] = colors.darkInk ? color[i]! : rowColor.get(y) ?? paint(style.ink); });
+      for (const [x, y] of turned) rim(x, y);
+    }
+    if (parts.mark && letter.length) {
+      const dots = markPixels(parts.mark, rht - lft + 1).map(([x, y]): [number, number] => [lft + x, top - 1 + y])
+        .filter(([x, y]) => x >= 0 && x < w && y >= 0);
+      for (const [x, y] of dots) px[y * w + x] = paint(style.ink);
+      for (const [x, y] of dots) rim(x, y);
+    }
   }
 
   const data = new Uint8ClampedArray(w * h * 4);
