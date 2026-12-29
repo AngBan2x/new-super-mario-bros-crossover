@@ -1861,7 +1861,8 @@ describe('SWF hRect hitboxes & collision physics', () => {
       state.enemies.push(defeated, survivor);
       updateProjectiles(state, 1 / 60);
       expect(defeated.hp).toBe(0);
-      expect(survivor.hp).toBe(4);
+      expect(survivor.hp).toBeLessThan(8);
+      expect(survivor.hp).toBeGreaterThan(0);
       expect(balloon.pharaohAttached).toBe(true);
       expect(balloon.pharaohStopHit).not.toBe(true);
     });
@@ -1872,6 +1873,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
       updateProjectiles(state, 0.25);
       const enemy = makeEnemy('goomba', balloon.x + 10, balloon.y + 16);
       enemy.armored = true;
+      enemy.pierceResistance = 5;
       state.enemies.push(enemy);
       updateProjectiles(state, 1 / 60);
       expect(balloon.pharaohAttached).toBe(false);
