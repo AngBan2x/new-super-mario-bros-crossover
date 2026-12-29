@@ -34,7 +34,7 @@ Behavior:
 - Added a distinct `pharaoh_balloon` projectile lifecycle for both Mega Man and Bass.
 - Preserved the ordinary 4-energy shot, source muzzle offset (±38 px, 26 px grounded / 34 px airborne), 450 px/s speed, 32×32 hitbox, and 1.5 HP damage.
 - Enforced the source one-active-`MegaManProjectile` initial-shot cap across the Mega Man projectile kinds currently represented in the port (Mega/Bass Buster, Metal Blade, Pharaoh Shot/Balloon, Flame Blast, Hard Knuckle, Screw Crusher, and Water Shield orb); unrelated character projectiles do not consume this cap. A suppressed initial shot is not charged, while a separately affordable balloon may still be created.
-- Added the 250 ms invisible/non-colliding delay, 100 ms animation progression, MEDIUM/FULL charge thresholds (400/700 ms after appearance, from MovieClip labels 43→47→50), and attached position leash.
+- Added the 250 ms invisible/non-colliding delay, 100 ms animation progression, MEDIUM/FULL charge thresholds (400/800 ms after appearance, from MovieClip labels 43→47→50→53), and attached position leash.
 - Added release-to-launch, LOW cancellation, 8-energy debit, 2/4 HP damage tiers, directional 450 px/s launch with source diagonal 0.75 scaling, and source muzzle registration on launch.
 - Added slide-release deferral and launch when the slide timer ends.
 - Added balloon enemy-contact deflection using the source enemy-relative ±450 horizontal speed and -350 vertical impulse. Deflection occurs only when the target rejects the default pierce property; a defeated susceptible target is passed through as required by `PR_PASSTHROUGH_DEFEAT`. The source `stopHit` state is preserved after deflection so a detached balloon cannot damage a second enemy.
@@ -59,7 +59,7 @@ Behavior:
 
 ## Follow-up correction — Pharaoh Balloon label timing and stop-hit state
 
-- Rechecked the extracted MovieClip labels against `PHARAOH_ANIM_TMR_DEL = DEL_SLOW = 100 ms`: `pharaohBalloonStart` is frame 43, `pharaohChargeLevel2` is frame 47, and `pharaohBalloonEnd` is frame 50. The corresponding charge transitions are 400 ms and 700 ms after the 250 ms appearance delay, not 500/800 ms.
+- Rechecked the extracted MovieClip labels against `PHARAOH_ANIM_TMR_DEL = DEL_SLOW = 100 ms`: `pharaohBalloonStart` is frame 43, `pharaohChargeLevel2` is frame 47, and `pharaohBalloonEnd` is frame 50. The corresponding charge transitions are 400 ms and 800 ms after the 250 ms appearance delay, not 500/700 ms.
 - The balloon now follows those exact label intervals and changes its damage to MEDIUM at the second label.
 - A full-charge released shot receives `pierce_on_defeat`; low/medium shots do not. This matches `pharaohShot()`, which adds `PR_PASSTHROUGH_DEFEAT` only for FULL.
 - On its first enemy contact, the attached balloon now records the original `stopHit = true` state as well as detaching and deflecting. Subsequent enemy overlaps no longer trigger repeated damage.
@@ -79,3 +79,10 @@ Behavior:
 - Removed that remaining artificial expiry by preserving an effectively unbounded age lifetime after release. The existing viewport cleanup remains responsible for removing the projectile once it exits the visible camera bounds.
 - Added a regression test that creates and releases a fully charged balloon, verifies it survives beyond the old timeout while on-screen, and verifies that it is removed after leaving the viewport.
 - This is a lifecycle correction only; it does not claim additional visual parity.
+
+
+## Follow-up correction — FULL Pharaoh charge transition frame
+
+- Rechecked `MegaManProjectile.checkFrame()`: MEDIUM is assigned when the timeline advances beyond `pharaohChargeLevel2` (frame 47), while FULL is not assigned at `pharaohBalloonEnd` (frame 50). FULL is assigned only on the next frame transition (`frame 51`), which immediately jumps to `pharaohBigStart` (frame 53).
+- With the source 100 ms animation timer, this means MEDIUM at 400 ms and FULL at 800 ms after the balloon becomes visible. The previous 700 ms FULL threshold was one timer tick early.
+- Updated the charge helper to 800 ms and added a boundary regression test: at 700 ms the balloon remains MEDIUM/2 HP; at 800 ms it becomes FULL/4 HP.

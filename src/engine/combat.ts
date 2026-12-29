@@ -185,7 +185,7 @@ function fireMagmaBazookaVolley(state: GameState, charged: boolean): boolean {
  * Labels 43 -> 47 -> 50 yield MEDIUM at 400 ms and FULL at 700 ms
  * after the 250 ms visibility delay. */
 export function getPharaohChargeLevel(elapsedSinceVisibleSeconds: number): 0 | 1 | 2 {
-  return elapsedSinceVisibleSeconds >= 0.7 ? 2 : elapsedSinceVisibleSeconds >= 0.4 ? 1 : 0;
+  return elapsedSinceVisibleSeconds >= 0.8 ? 2 : elapsedSinceVisibleSeconds >= 0.4 ? 1 : 0;
 }
 
 /** Source attackObjNonPiercing(): stop further hits and deflect away from the enemy. */

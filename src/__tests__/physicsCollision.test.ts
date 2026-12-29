@@ -1977,6 +1977,21 @@ describe('SWF hRect hitboxes & collision physics', () => {
       expect(state.projectiles).not.toContain(shot);
     });
 
+    it('reaches FULL only after the balloon advances beyond source frame 50', () => {
+      const state = beginPharaohShot('megaman');
+      const balloon = state.projectiles.find(projectile => projectile.kind === 'pharaoh_balloon');
+      if (!balloon) throw new Error('Pharaoh Balloon was not created');
+
+      updateProjectiles(state, 0.25);
+      updateProjectiles(state, 0.7);
+      expect(balloon.pharaohChargeLevel).toBe(1);
+      expect(balloon.damage).toBe(2);
+
+      updateProjectiles(state, 0.1);
+      expect(balloon.pharaohChargeLevel).toBe(2);
+      expect(balloon.damage).toBe(4);
+    });
+
     it('launches a full balloon for 8 energy with source 4-HP damage', () => {
       const state = beginPharaohShot('megaman');
       updateProjectiles(state, 1.05);
