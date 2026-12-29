@@ -97,10 +97,10 @@ describe('Mega Man Metal Blade source launch', () => {
 
 describe('Mega Man Pharaoh Balloon source timing and deflection', () => {
   it('uses the 100 ms MovieClip cadence and source frame labels', () => {
-    expect(getPharaohChargeLevel(399)).toBe(0);
-    expect(getPharaohChargeLevel(400)).toBe(1);
-    expect(getPharaohChargeLevel(699)).toBe(1);
-    expect(getPharaohChargeLevel(700)).toBe(2);
+    expect(getPharaohChargeLevel(0.399)).toBe(0);
+    expect(getPharaohChargeLevel(0.4)).toBe(1);
+    expect(getPharaohChargeLevel(0.699)).toBe(1);
+    expect(getPharaohChargeLevel(0.7)).toBe(2);
   });
 
   it('stops future enemy contacts after deflecting the balloon away from its target', () => {
