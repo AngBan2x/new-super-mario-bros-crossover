@@ -35,7 +35,7 @@ Sources inspected:
 - On a valid ground contact (`!(ground is Brick) || Brick(ground).item`), `flameBlastExplode()` clears the hit de-duplication dictionaries, stops movement, starts `flameBlastFlameStart`, disables further non-brick/platform ground contacts, and changes damage to `MEGA_MAN_FLAME_BLAST_FLAME`.
 - `checkFrame()` destroys the projectile immediately after `flameBlastFlameEnd`.
 - The burst spans 15 inclusive frames and uses the continuing 50 ms accurate timer: 750 ms total. It is not a looping animation.
-- A non-item Brick contact does not enter `flameBlastExplode()`; the source condition must not be broadened to all block contacts.
+- A non-item Brick contact does not enter `flameBlastExplode()`; an item-bearing Brick does. The runtime checks `TileData.item` for both `brick` and `qblock`, and focused tests cover ordinary ground, ordinary/used blocks, and item-bearing blocks.
 
 ## Port changes
 

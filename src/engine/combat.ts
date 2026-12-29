@@ -4,7 +4,7 @@
  */
 
 import { CHAR_META, SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE, resolveSourceSkinNum } from '../data/catalog';
-import { GameState, ProjectileEntity, StatusPropertyTag, SubWeaponId } from '../types';
+import { GameState, ProjectileEntity, StatusPropertyTag, SubWeaponId, TileData } from '../types';
 import { soundManager } from '../utils/audio';
 import {
   spawnExplosion,
@@ -36,6 +36,11 @@ const MEGAMAN_NON_DEFAULT_PROJECTILE_KINDS = new Set([
   'super_arm_brick', 'metal_blade', 'hard_knuckle', 'pharaoh_shot', 'pharaoh_balloon',
   'flame_blast', 'magma_bazooka', 'magma_bazooka_charge', 'water_shield_orb', 'screw_crusher',
 ]);
+
+/** Original MegaManProjectile.hitGround(): explode on non-Brick ground or an item Brick. */
+export function shouldFlameBlastExplodeOnGround(tile: TileData | undefined): boolean {
+  return !tile || (tile.kind !== 'brick' && tile.kind !== 'qblock') || Boolean(tile.item);
+}
 
 function getMegaManHardKnuckleYOffset(player: GameState['player']): number {
   const grounded = player.onGround || player.onPlatform;
@@ -2465,7 +2470,7 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       }
       const hitTerrain = tileHits.some(hit => {
         const tile = state.tiles[hit.row]?.[hit.col];
-        return tile?.kind !== 'brick' && tile?.kind !== 'qblock';
+        return shouldFlameBlastExplodeOnGround(tile);
       });
       if (hitTerrain) {
         spawnSophiaExplosion(state, 'bullet', pr.x, pr.y);
