@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getScrewCrusherLaunch, resolveScrewCrusherEnemyContact, resolveFlameBlastGroundContact, shouldFlameBlastExplodeOnGround, shouldFlameBlastHitBlock } from '../engine/combat';
+import { getMetalBladeLaunch, getScrewCrusherLaunch, resolveScrewCrusherEnemyContact, resolveFlameBlastGroundContact, shouldFlameBlastExplodeOnGround, shouldFlameBlastHitBlock, shouldMegaManProjectileDeflect } from '../engine/combat';
 import { TileData } from '../types';
 
 function tile(kind: TileData['kind'], item?: string): TileData {
@@ -53,12 +53,43 @@ describe('Mega Man Screw Crusher source trajectory and contact', () => {
   });
 
   it('deflects only when the target rejects the default pierce property', () => {
-    expect((5 > 0)).toBe(true);
-    expect((0 > 0)).toBe(false);
+    expect(shouldMegaManProjectileDeflect(undefined, true)).toBe(true);
+    expect(shouldMegaManProjectileDeflect(0, false)).toBe(false);
+    expect(shouldMegaManProjectileDeflect(8, false)).toBe(true);
+    expect(shouldMegaManProjectileDeflect(8, false, 0, true)).toBe(false);
   });
 
   it('uses the source horizontal reversal and upward impulse on a deflection', () => {
     expect(resolveScrewCrusherEnemyContact(150)).toEqual({ vx: -150, vy: -350, stopHit: true });
     expect(resolveScrewCrusherEnemyContact(-150)).toEqual({ vx: 150, vy: -350, stopHit: true });
+  });
+});
+
+
+describe('Mega Man Metal Blade source launch', () => {
+  const player = { x: 200, y: 300, height: 64, facing: 1 as const };
+
+  it('launches horizontally from the hero center at source speed and damage', () => {
+    expect(getMetalBladeLaunch(player, { up: false, down: false, horizontal: false })).toEqual({
+      x: 200, y: 268, vx: 450, vy: 0, damage: 1.5,
+    });
+  });
+
+  it('launches vertically when only Up or Down is held', () => {
+    expect(getMetalBladeLaunch(player, { up: true, down: false, horizontal: false })).toEqual({
+      x: 200, y: 268, vx: 0, vy: -450, damage: 1.5,
+    });
+    expect(getMetalBladeLaunch(player, { up: false, down: true, horizontal: false })).toEqual({
+      x: 200, y: 268, vx: 0, vy: 450, damage: 1.5,
+    });
+  });
+
+  it('uses the source 0.75 diagonal multiplier and mirrors horizontal facing', () => {
+    expect(getMetalBladeLaunch(player, { up: true, down: false, horizontal: true })).toEqual({
+      x: 200, y: 268, vx: 337.5, vy: -337.5, damage: 1.5,
+    });
+    expect(getMetalBladeLaunch({ ...player, facing: -1 }, { up: false, down: false, horizontal: true })).toEqual({
+      x: 200, y: 268, vx: -450, vy: 0, damage: 1.5,
+    });
   });
 });

@@ -37,6 +37,39 @@ const MEGAMAN_NON_DEFAULT_PROJECTILE_KINDS = new Set([
   'flame_blast', 'magma_bazooka', 'magma_bazooka_charge', 'water_shield_orb', 'screw_crusher',
 ]);
 
+/** Original MegaManProjectile.metalBladeSetDir(): source input, launch point and damage. */
+export function getMetalBladeLaunch(
+  player: { x: number; y: number; height: number; facing: -1 | 1 },
+  aim: { up: boolean; down: boolean; horizontal: boolean },
+) {
+  let vx = 0;
+  let vy = 0;
+  if (aim.up) vy = -450;
+  else if (aim.down) vy = 450;
+  if (aim.horizontal || (!aim.up && !aim.down)) vx = 450 * player.facing;
+  if (vx !== 0 && vy !== 0) {
+    vx *= 0.75;
+    vy *= 0.75;
+  }
+  return {
+    x: player.x,
+    y: player.y - player.height / 2,
+    vx,
+    vy,
+    damage: 1.5,
+  };
+}
+
+/** The source default PR_PIERCE_AGG is rejected by targets that resist pierce. */
+export function shouldMegaManProjectileDeflect(
+  pierceResistance: number | undefined,
+  armored: boolean,
+  pierceStrength = 0,
+  allWeaponsPierce = false,
+): boolean {
+  return !allWeaponsPierce && (pierceResistance ?? (armored ? 5 : 0)) > pierceStrength;
+}
+
 /** Original MegaManProjectile.screwCrusher(): fixed launch vector and source damage. */
 export function getScrewCrusherLaunch(player: { x: number; y: number; height: number; facing: -1 | 1 }) {
   return {
@@ -550,27 +583,29 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
       if (!spendAmmo(2, 'metal_blade')) return;
       startMegaManStopWhileShooting();
       soundManager.playSound('megaBuster');
-      const ax = p.aimX || dir;
-      const ay = p.aimY;
-      const len = Math.hypot(ax, ay) || 1;
+      const launch = getMetalBladeLaunch(p, {
+        up: input.up,
+        down: input.down,
+        horizontal: input.left || input.right,
+      });
       state.projectiles.push({
         id: nextUid('prj'),
         owner: 'player',
         kind: 'metal_blade',
         attackId: 'megaman_metal_blade',
-        x: cx,
-        y: cy,
-        vx: (ax / len) * 430,
-        vy: (ay / len) * 430,
+        x: launch.x,
+        y: launch.y,
+        vx: launch.vx,
+        vy: launch.vy,
         width: 22,
         height: 22,
-        damage: 2,
+        damage: launch.damage,
         facing: dir,
         age: 0,
         maxAge: 1.5,
         bounces: 0,
         gravityScale: 0,
-        properties: ['pierce_always'],
+        properties: ['pierce_on_defeat'],
         pierceStrength: 0,
       });
       break;
@@ -2570,7 +2605,20 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
         !solidHits.some(solid => solid.col === block.col && solid.row === block.row)
       )];
       if (tileHits.length > 0) {
-        if (pr.kind === 'screw_crusher') {
+        if (pr.kind === 'metal_blade') {
+          if (!pr.metalBladeStopHit) {
+            const blockHit = tileHits.find(hit => {
+              const tile = state.tiles[hit.row]?.[hit.col];
+              return tile?.kind === 'brick' || tile?.kind === 'qblock';
+            });
+            if (blockHit) {
+              hitBlockWithProjectile(state, blockHit.col, blockHit.row, pr.damage * 100);
+              pr.vx = -pr.vx;
+              pr.vy = -350;
+              pr.metalBladeStopHit = true;
+            }
+          }
+        } else if (pr.kind === 'screw_crusher') {
           if (!pr.screwCrusherStopHit) {
             const blockHit = tileHits.find(hit => {
               const tile = state.tiles[hit.row]?.[hit.col];
@@ -2710,7 +2758,8 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       const currentWindmillHitIds: string[] = [];
       const windmillHitRect = isRyuWindmill ? getRyuWindmillWorldHitRect(pr) : null;
       for (const en of state.enemies) {
-        if (pr.kind === 'screw_crusher' && pr.screwCrusherStopHit) break;
+        if ((pr.kind === 'screw_crusher' && pr.screwCrusherStopHit) ||
+            (pr.kind === 'metal_blade' && pr.metalBladeStopHit)) break;
         if (en.state === 'dead' || en.state === 'squished') continue;
         if (!isRyuWindmill && !isFlameBlast && pr.hitIds?.includes(en.id)) continue;
 
@@ -2805,13 +2854,23 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
           beginBillProjectileHitCleanup(pr);
           break;
         }
+        if (pr.kind === 'metal_blade' && shouldMegaManProjectileDeflect(
+          en.pierceResistance, en.armored, pr.pierceStrength ?? 0, Boolean(state.activeCheats?.allWeaponsPierce),
+        )) {
+          pr.vx = -pr.vx;
+          pr.vy = -350;
+          pr.metalBladeStopHit = true;
+          break;
+        }
         if (isFlameBlast) {
           if (!pr.flameBlastExploded) pr.vx = -pr.vx;
           continue;
         }
         if (pr.kind === 'screw_crusher') {
-          const resistsPiercing = (en.pierceResistance ?? (en.armored ? 5 : 0)) > (pr.pierceStrength ?? 0);
-          if (resistsPiercing && !state.activeCheats?.allWeaponsPierce) {
+          const resistsPiercing = shouldMegaManProjectileDeflect(
+            en.pierceResistance, en.armored, pr.pierceStrength ?? 0, Boolean(state.activeCheats?.allWeaponsPierce),
+          );
+          if (resistsPiercing) {
             const deflection = resolveScrewCrusherEnemyContact(pr.vx);
             pr.vx = deflection.vx;
             pr.vy = deflection.vy;

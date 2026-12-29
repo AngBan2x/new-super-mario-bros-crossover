@@ -80,3 +80,13 @@ No proprietary media payloads were added.
 - Brick and ItemBlock contacts use the source projectile hit path and deflect once; ordinary non-Brick terrain does not consume Screw Crusher.
 - Enemy contacts consume the projectile when the target accepts the default pierce property; targets with positive pierce resistance deflect it, following the port's existing resistance convention.
 - Regression tests cover both facing directions and the deflection impulse.
+
+
+## Metal Blade source launch and contact correction
+
+- `metalBladeSetDir()` launches from `megaMan.hMidX/hMidY`, not the generic muzzle offset.
+- Up/Down selects vertical speed ±450; horizontal input or no vertical input sets horizontal speed to `450 * scaleX`. Diagonal vectors are multiplied by 0.75.
+- Source damage is `MEGA_MAN_METAL_BLADE = 150`, normalized to 1.5 in the port. The source property is `PR_PASSTHROUGH_DEFEAT`, not always-piercing.
+- Metal Blade now uses `pierce_on_defeat`: it survives a lethal enemy hit but is consumed by a surviving susceptible enemy. A target that rejects the default pierce property deflects it once with `vx = -vx`, `vy = -350`, and stop-hit behavior.
+- Brick and ItemBlock contacts hit the block and deflect the blade; ordinary non-Brick terrain does not consume it.
+- Regression tests cover center origin, vertical/horizontal/diagonal vectors, facing, damage, and the shared pierce-resistance decision.

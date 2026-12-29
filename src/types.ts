@@ -878,6 +878,8 @@ export interface ProjectileEntity {
   flameBlastHitTileIds?: string[];
   /** Original Screw Crusher attackObjNonPiercing() sets stopHit after its first enemy contact. */
   screwCrusherStopHit?: boolean;
+  /** Original Metal Blade attackObjNonPiercing() sets stopHit after its first deflection. */
+  metalBladeStopHit?: boolean;
   /** Source StatFxFreeze duration in seconds; defaults to the generic 4.5s effect. */
   freezeDuration?: number;
   /** Original PR_PIERCE_AGG numeric strength; absent values use the source default 0. */
