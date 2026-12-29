@@ -2234,8 +2234,8 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
         pr.visible = true;
         const chargeAge = pr.age - 0.25;
         pr.pharaohChargeLevel = getPharaohChargeLevel(chargeAge);
-        // The source starts with BIG damage, switches to MEDIUM at label 47,
-        // and returns to BIG when the balloon animation reaches label 50.
+        // The source starts with BIG damage, switches to MEDIUM after frame 47,
+        // and returns to BIG after advancing beyond frame 50 (then jumps to frame 53).
         if (pr.pharaohChargeLevel === 1) pr.damage = 2;
         else if (pr.pharaohChargeLevel === 2) pr.damage = 4;
         if (pr.pharaohAttached) {
