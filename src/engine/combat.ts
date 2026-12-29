@@ -716,7 +716,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
         damage: isHardKnuckle ? 8 : screwCrusherLaunch?.damage ?? (weapon === 'flame_blast' ? 3.5 : 3),
         facing: dir,
         age: 0,
-        maxAge: (isHardKnuckle || weapon === 'metal_blade' || weapon === 'screw_crusher')
+        maxAge: (isHardKnuckle || weapon === 'screw_crusher')
           ? Number.MAX_SAFE_INTEGER : weapon === 'flame_blast' ? 30 : 1.6,
         ...(isHardKnuckle ? { startupTimer: 0.16, startupElapsed: 0, stopHit: true } : {}),
         bounces: 0,
