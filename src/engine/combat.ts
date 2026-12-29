@@ -2847,6 +2847,10 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       const windmillHitRect = isRyuWindmill ? getRyuWindmillWorldHitRect(pr) : null;
       for (const en of state.enemies) {
         if (pr.kind === 'hard_knuckle' && pr.stopHit) continue;
+        if (
+          (pr.kind === 'mega_buster' || pr.kind === 'bass_buster' || pr.kind === 'pharaoh_shot') &&
+          pr.stopHit
+        ) break;
         if (pr.kind === 'water_shield_orb' && pr.stopHit) continue;
         if (pr.kind === 'pharaoh_balloon' && pr.pharaohStopHit) break;
         if ((pr.kind === 'screw_crusher' && pr.screwCrusherStopHit) ||
@@ -2943,6 +2947,19 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
         }
         if (isBillProjectile) {
           beginBillProjectileHitCleanup(pr);
+          break;
+        }
+        if (
+          (pr.kind === 'mega_buster' || pr.kind === 'bass_buster' || pr.kind === 'pharaoh_shot') &&
+          shouldMegaManProjectileDeflect(
+            en.pierceResistance, en.armored, pr.pierceStrength ?? 0, Boolean(state.activeCheats?.allWeaponsPierce),
+          )
+        ) {
+          // MegaManProjectile.attackObjNonPiercing() reverses these shots and suppresses further hits.
+          pr.vx = -pr.vx;
+          if (pr.vx === 0) pr.vx = pr.x < en.x ? -450 : 450;
+          pr.vy = -350;
+          pr.stopHit = true;
           break;
         }
         if (pr.kind === 'hard_knuckle' && shouldMegaManProjectileDeflect(

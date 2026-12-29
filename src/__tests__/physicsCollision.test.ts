@@ -1733,6 +1733,39 @@ describe('SWF hRect hitboxes & collision physics', () => {
     });
   });
 
+  describe('Mega Man/Bass resistant-enemy deflection parity', () => {
+    it.each(['mega_buster', 'bass_buster', 'pharaoh_shot'] as const)(
+      '%s reverses and stops hitting after a target rejects piercing',
+      kind => {
+        const character = kind === 'bass_buster' ? 'bass' : 'megaman';
+        const state = createTestState(character);
+        const projectile: ProjectileEntity = {
+          id: `deflect-${kind}`, owner: 'player', kind,
+          x: 200, y: 180, vx: 450, vy: 0, width: 16, height: 12,
+          damage: 1, facing: 1, age: 0, maxAge: Number.MAX_SAFE_INTEGER,
+          bounces: 0, gravityScale: 0, properties: [],
+        };
+        const enemy = makeEnemy('goomba', 208, 196);
+        enemy.pierceResistance = 1;
+        const initialHp = enemy.hp;
+        state.projectiles.push(projectile);
+        state.enemies.push(enemy);
+
+        updateProjectiles(state, 1 / 60);
+        expect(enemy.hp).toBe(initialHp);
+        expect(projectile.vx).toBe(-450);
+        expect(projectile.vy).toBe(-350);
+        expect(projectile.stopHit).toBe(true);
+        expect(state.projectiles).toContain(projectile);
+
+        const deflectedPosition = { x: projectile.x, y: projectile.y };
+        updateProjectiles(state, 1 / 60);
+        expect(enemy.hp).toBe(initialHp);
+        expect(projectile.x).toBeLessThan(deflectedPosition.x);
+      },
+    );
+  });
+
   describe('Mega Man/Bass source projectile off-screen lifetime', () => {
     it.each([
       ['Mega Man Buster', 'mega_buster', 'megaman'],

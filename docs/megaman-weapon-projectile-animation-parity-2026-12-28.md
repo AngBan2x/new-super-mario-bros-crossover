@@ -148,3 +148,10 @@ No proprietary media payloads were added.
 - `Projectile()` sets `destroyOffScreen=true` for player projectiles. Mega Buster, Bass Buster, weak/full charge shots and Pharaoh Shot do not override it or assign a finite age timeout.
 - Removed the port's arbitrary 1.0–1.6 second lifetimes for those projectiles. They now use viewport cleanup; the attached Pharaoh Balloon is exempt from age expiry and remains attached until its source release/contact lifecycle changes it.
 - Added regression coverage for all five travelling projectile kinds and an attached Pharaoh Balloon surviving beyond the previous 30-second timeout.
+
+
+## Mega Buster, Bass Buster and Pharaoh Shot resistant-target deflection
+
+- Source `MegaManProjectile.attackObjNonPiercing()` includes `TYPE_MEGA_BUSTER`, `TYPE_BASS_BUSTER` and `TYPE_PHARAOH_SHOT`: it reverses horizontal velocity, sets vertical velocity to `-VY_DEFLECT` (−350), and sets `stopHit=true`. If horizontal velocity is zero, it chooses ±450 according to the projectile/enemy relative position.
+- The port now applies that exact contact response when target pierce resistance exceeds the projectile's strength. The projectile remains in flight but no longer registers additional hits after deflection.
+- Added parameterized regression coverage for all three projectile kinds, including unchanged resistant-enemy health and post-deflection hit suppression.
