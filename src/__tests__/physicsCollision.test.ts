@@ -1954,6 +1954,29 @@ describe('SWF hRect hitboxes & collision physics', () => {
       expect(state.player.megaManWeaponEnergy.pharaohShot).toBe(8);
     });
 
+    it('keeps a released Pharaoh Shot alive until it leaves the viewport', () => {
+      const state = beginPharaohShot('megaman');
+      updateProjectiles(state, 1.05);
+      handlePlayerCombat(state, emptyInput(), emptyInput({ attack: true }), 1 / 60);
+      const shot = state.projectiles.find(projectile =>
+        projectile.kind === 'pharaoh_shot' && projectile.pharaohChargeLevel === 2,
+      );
+      expect(shot?.maxAge).toBe(Number.MAX_SAFE_INTEGER);
+      if (!shot) return;
+
+      shot.x = state.cameraX + 200;
+      shot.y = state.cameraY + 180;
+      shot.vx = 0;
+      shot.vy = 0;
+      shot.age = 2;
+      updateProjectiles(state, 1 / 60);
+      expect(state.projectiles).toContain(shot);
+
+      shot.x = state.cameraX - shot.width;
+      updateProjectiles(state, 1 / 60);
+      expect(state.projectiles).not.toContain(shot);
+    });
+
     it('launches a full balloon for 8 energy with source 4-HP damage', () => {
       const state = beginPharaohShot('megaman');
       updateProjectiles(state, 1.05);

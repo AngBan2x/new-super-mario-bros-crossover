@@ -71,3 +71,11 @@ Behavior:
 - The original `pharaohBalloon()` adds `PR_PASSTHROUGH_DEFEAT` before the balloon becomes visible. The port now carries `pierce_on_defeat` from creation.
 - Susceptible enemies defeated by the balloon no longer detach it; the balloon can continue to the next enemy. Surviving susceptible targets consume it, while targets that reject the property cause the source deflection/detach/stop-hit transition.
 - Collision regression coverage now distinguishes defeated susceptible enemies from armored/resistant enemies.
+
+
+## Follow-up correction — released Pharaoh Shot lifetime
+
+- The release path in `launchPharaohBalloon()` was still resetting the converted balloon's `maxAge` to 1.6 seconds, even though the original `Projectile` uses off-screen destruction for this weapon and has no age timeout.
+- Removed that remaining artificial expiry by preserving an effectively unbounded age lifetime after release. The existing viewport cleanup remains responsible for removing the projectile once it exits the visible camera bounds.
+- Added a regression test that creates and releases a fully charged balloon, verifies it survives beyond the old timeout while on-screen, and verifies that it is removed after leaving the viewport.
+- This is a lifecycle correction only; it does not claim additional visual parity.

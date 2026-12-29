@@ -231,7 +231,7 @@ function launchPharaohBalloon(
   balloon.vy = (aimUp ? -450 : aimDown ? 450 : 0) * (aimUp || aimDown ? 0.75 : 1);
   balloon.facing = facing;
   balloon.age = 0;
-  balloon.maxAge = 1.6;
+  balloon.maxAge = Number.MAX_SAFE_INTEGER;
   balloon.width = 32;
   balloon.height = 32;
   balloon.properties = balloon.pharaohChargeLevel === 2 ? ['pierce_on_defeat'] : [];
