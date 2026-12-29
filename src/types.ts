@@ -892,6 +892,11 @@ export interface ProjectileEntity {
   /** Extra fields for boomerang return, spread scale, flare orbit, sword attach, water shield */
   orbitAngle?: number;
   orbitRadius?: number;
+  orbitDirection?: -1 | 1;
+  stopHit?: boolean;
+  waterShieldExpanding?: boolean;
+  waterShieldExpandX?: number;
+  waterShieldExpandY?: number;
   returning?: boolean;
   /** Simon Cross source distance-triggered return lifecycle. */
   simonCrossTurnX?: number;

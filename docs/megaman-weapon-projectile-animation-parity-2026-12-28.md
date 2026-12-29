@@ -97,3 +97,12 @@ No proprietary media payloads were added.
 - The original `magmaBazookaCharge()` adds `PR_PASSTHROUGH_DEFEAT`; the normal `magmaBazooka()` does not.
 - The charged volley now maps to `pierce_on_defeat`, while the normal volley remains non-piercing. Damage and three-direction launch values were already source-matched.
 - Regression tests assert the distinct normal/charged projectile properties.
+
+
+## Water Shield source orbit/contact parity correction
+
+- The original `createWaterShield()` creates eight orbs with a 45 px radius, 4 rad/s rotation, and direction inherited from Mega Man/Bass facing. Facing left offsets each starting angle by `-PI`.
+- Orbs whose initial angle is positive begin hidden and `stopHit=true`; they continue rotating and become visible/hittable at the source threshold (`angle >= 2PI` when facing right, `angle <= -PI` when facing left).
+- Source damage is `MEGA_MAN_WATER_SHIELD = 275`, normalized to 2.75 HP. The projectile has the base `PR_PIERCE_AGG` property, not `PR_PASSTHROUGH_ALWAYS`; an orb is consumed on its first eligible enemy contact.
+- Activating Water Shield again does not create another set or debit energy while orbs remain. If any orb is still hidden, the source cancels expansion; once all remaining orbs are visible, the second activation anchors their center and expands the radius by 5 px per source frame (120 px/s at 24 fps), after which they are destroyed when leaving the viewport.
+- The port now reproduces these count, registration, rotation, visibility, contact, reactivation, and expansion rules. Regression tests cover both facing directions, staged visibility, and expansion energy behavior.

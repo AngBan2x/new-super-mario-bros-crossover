@@ -1710,6 +1710,58 @@ describe('SWF hRect hitboxes & collision physics', () => {
     });
   });
 
+  describe('Mega Man and Bass Water Shield lifecycle', () => {
+    const beginWaterShield = (character: 'megaman' | 'bass', facing: -1 | 1 = 1) => {
+      const state = createTestState(character);
+      state.player.subWeapon = 'water_shield';
+      state.player.facing = facing;
+      state.player.megaManWeaponEnergy.waterShield = 20;
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      return state;
+    };
+
+    it.each(['megaman', 'bass'] as const)('%s creates eight source-registered orbs with one 16-energy debit', character => {
+      const state = beginWaterShield(character);
+      const orbs = state.projectiles.filter(projectile => projectile.kind === 'water_shield_orb');
+      expect(orbs).toHaveLength(8);
+      expect(state.player.megaManWeaponEnergy.waterShield).toBe(4);
+      expect(orbs[0]).toMatchObject({ damage: 2.75, orbitRadius: 45, orbitAngle: 0, visible: true, stopHit: false, properties: [] });
+      expect(orbs.slice(1).every(orb => orb.visible === false && orb.stopHit === true)).toBe(true);
+    });
+
+    it('mirrors the initial orbit and angular direction when facing left', () => {
+      const state = beginWaterShield('megaman', -1);
+      const orbs = state.projectiles.filter(projectile => projectile.kind === 'water_shield_orb');
+      expect(orbs[0]).toMatchObject({ orbitAngle: -Math.PI, orbitDirection: -1, visible: true });
+      expect(orbs[4]).toMatchObject({ orbitAngle: 0, orbitDirection: -1, visible: true });
+      expect(orbs[7].visible).toBe(false);
+    });
+
+    it('rotates hidden orbs until the source angle threshold makes them hittable', () => {
+      const state = beginWaterShield('megaman');
+      const orbs = state.projectiles.filter(projectile => projectile.kind === 'water_shield_orb');
+      expect(orbs[7].visible).toBe(false);
+      updateProjectiles(state, 0.2);
+      expect(orbs[7].visible).toBe(true);
+      expect(orbs[7].stopHit).toBe(false);
+      expect(orbs[0].orbitAngle).toBeCloseTo(0.8);
+    });
+
+    it('does not expand while any orb is hidden, then expands around the captured center without another debit', () => {
+      const state = beginWaterShield('megaman');
+      const orbs = state.projectiles.filter(projectile => projectile.kind === 'water_shield_orb');
+      const energy = state.player.megaManWeaponEnergy.waterShield;
+      handlePlayerCombat(state, emptyInput(), emptyInput({ attack: true }), 1 / 60);
+      expect(orbs.every(orb => !orb.waterShieldExpanding)).toBe(true);
+      updateProjectiles(state, 1.5);
+      handlePlayerCombat(state, emptyInput(), emptyInput({ attack: true }), 1 / 60);
+      expect(orbs.every(orb => orb.waterShieldExpanding)).toBe(true);
+      updateProjectiles(state, 1 / 24);
+      expect(orbs[0].orbitRadius).toBeCloseTo(50);
+      expect(state.player.megaManWeaponEnergy.waterShield).toBe(energy);
+    });
+  });
+
   describe('Mega Man and Bass Pharaoh Balloon lifecycle', () => {
     const beginPharaohShot = (character: 'megaman' | 'bass') => {
       const state = createTestState(character);

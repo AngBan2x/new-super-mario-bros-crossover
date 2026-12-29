@@ -197,6 +197,18 @@ export function resolvePharaohBalloonEnemyContact(balloonX: number, enemyX: numb
   };
 }
 
+/** Original createWaterShield(): eight 45px orbs, offset by π when facing left. */
+export function getWaterShieldOrbInitialState(facing: -1 | 1, index: number) {
+  const orbitAngle = (Math.PI * 2 * index) / 8 - (facing < 0 ? Math.PI : 0);
+  return {
+    orbitAngle,
+    orbitRadius: 45,
+    orbitDirection: facing,
+    visible: orbitAngle <= 0,
+    stopHit: orbitAngle > 0,
+  };
+}
+
 function launchPharaohBalloon(
   state: GameState,
   balloon: ProjectileEntity,
@@ -715,29 +727,42 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
       break;
     }
     case 'water_shield': {
+      const activeOrbs = state.projectiles.filter(projectile => projectile.kind === 'water_shield_orb');
+      if (activeOrbs.length > 0) {
+        // MegaManBase only expands when every remaining orb has completed its appearance sweep.
+        if (activeOrbs.some(orb => orb.visible === false)) break;
+        for (const orb of activeOrbs) {
+          if (orb.waterShieldExpanding) continue;
+          orb.waterShieldExpanding = true;
+          orb.waterShieldExpandX = p.x;
+          orb.waterShieldExpandY = p.y - p.height / 2;
+        }
+        break;
+      }
       if (!spendAmmo(16, 'water_shield')) return;
       soundManager.playSound('waterShield');
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 8; i++) {
+        const orbit = getWaterShieldOrbInitialState(dir, i);
+        const centerY = p.y - p.height / 2;
         state.projectiles.push({
           id: nextUid('prj'),
           owner: 'player',
           kind: 'water_shield_orb',
           attackId: 'megaman_water_shield',
-          x: p.x,
-          y: p.y - p.height / 2,
+          x: p.x + Math.cos(orbit.orbitAngle) * orbit.orbitRadius,
+          y: centerY + Math.sin(orbit.orbitAngle) * orbit.orbitRadius,
           vx: 0,
           vy: 0,
           width: 20,
           height: 20,
-          damage: 2,
+          damage: 2.75,
           facing: dir,
           age: 0,
-          maxAge: 5.0,
+          maxAge: Number.MAX_SAFE_INTEGER,
           bounces: 0,
           gravityScale: 0,
-          properties: ['pierce_always'],
-          orbitAngle: (Math.PI * 2 * i) / 4,
-          orbitRadius: 36,
+          properties: [],
+          ...orbit,
         });
       }
       break;
@@ -2226,7 +2251,7 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
           pr.vx = 0;
         }
       }
-      if (pr.visible === false && (pr.kind as string) !== 'super_arm_brick') continue;
+      if (pr.visible === false && pr.kind !== 'super_arm_brick' && pr.kind !== 'water_shield_orb') continue;
     }
     if (pr.kind === 'bill_red' && pr.spreadScale !== undefined) {
       pr.spreadScale = Math.min(1.6, pr.spreadScale + 0.018);
@@ -2241,7 +2266,8 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
     // brick collision or when it leaves the screen. Only homing missiles use
     // their dedicated two-second inactive expiry timer.
     if (!isBillProjectile && pr.kind !== 'homing_missile' && pr.kind !== 'sophia_missile' &&
-      pr.kind !== 'super_arm_brick' && pr.kind !== 'super_arm_debris' && pr.age >= pr.maxAge) {
+      pr.kind !== 'super_arm_brick' && pr.kind !== 'super_arm_debris' &&
+      pr.kind !== 'water_shield_orb' && pr.age >= pr.maxAge) {
       if (pr.kind === 'morph_bomb' || pr.kind === 'link_bomb') {
         triggerBombExplosion(state, pr);
       }
@@ -2259,9 +2285,31 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       pr.y = pr.flareCenterY + Math.sin(angle) * 32;
       pr.flareAngle = angle + 22 * dt * (pr.flareRotationDirection ?? 1);
     } else if (pr.kind === 'water_shield_orb') {
-      pr.orbitAngle = (pr.orbitAngle ?? 0) + dt * 5.2;
-      pr.x = p.x + Math.cos(pr.orbitAngle) * (pr.orbitRadius ?? 36);
-      pr.y = p.y - p.height / 2 + Math.sin(pr.orbitAngle) * (pr.orbitRadius ?? 36);
+      pr.orbitAngle = (pr.orbitAngle ?? 0) + dt * 4 * (pr.orbitDirection ?? pr.facing);
+      if (pr.visible === false && (
+        (pr.orbitDirection ?? pr.facing) > 0
+          ? pr.orbitAngle >= Math.PI * 2
+          : pr.orbitAngle <= -Math.PI
+      )) {
+        pr.visible = true;
+        pr.stopHit = false;
+      }
+      if (pr.waterShieldExpanding) {
+        pr.orbitRadius = (pr.orbitRadius ?? 45) + 120 * dt;
+      }
+      const centerX = pr.waterShieldExpanding ? pr.waterShieldExpandX ?? p.x : p.x;
+      const centerY = pr.waterShieldExpanding ? pr.waterShieldExpandY ?? (p.y - p.height / 2) : p.y - p.height / 2;
+      pr.x = centerX + Math.cos(pr.orbitAngle) * (pr.orbitRadius ?? 45);
+      pr.y = centerY + Math.sin(pr.orbitAngle) * (pr.orbitRadius ?? 45);
+      if (pr.waterShieldExpanding && (
+        pr.x + pr.width / 2 < state.cameraX ||
+        pr.x - pr.width / 2 > state.cameraX + SCREEN_WIDTH ||
+        pr.y + pr.height / 2 < state.cameraY ||
+        pr.y - pr.height / 2 > state.cameraY + SCREEN_HEIGHT
+      )) {
+        state.projectiles.splice(i, 1);
+        continue;
+      }
     } else if (pr.kind === 'boomerang' || pr.kind === 'magic_boomerang') {
       const isMagicBoomerang = pr.kind === 'magic_boomerang';
       const dxToLink = p.x - pr.x;
@@ -2779,6 +2827,7 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       const currentWindmillHitIds: string[] = [];
       const windmillHitRect = isRyuWindmill ? getRyuWindmillWorldHitRect(pr) : null;
       for (const en of state.enemies) {
+        if (pr.kind === 'water_shield_orb' && pr.stopHit) continue;
         if (pr.kind === 'pharaoh_balloon' && pr.pharaohStopHit) break;
         if ((pr.kind === 'screw_crusher' && pr.screwCrusherStopHit) ||
             (pr.kind === 'metal_blade' && pr.metalBladeStopHit)) break;
