@@ -1714,7 +1714,6 @@ export function handlePlayerCombat(
         : !p.onGround && p.aimY < 0 ? 'upThrustStart' : 'attackStart';
       const sourceAttackRect = getLinkAttackWorldRect(p, attackFrame);
       for (const en of state.enemies) {
-        if (pr.kind === 'pharaoh_balloon' && pr.pharaohStopHit) break;
         if (en.state === 'dead' || en.state === 'squished') continue;
         const spriteHitRects = getEnemySpriteHitRects(en);
         const hasSourceHitboxes = Boolean(
@@ -2780,6 +2779,7 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       const currentWindmillHitIds: string[] = [];
       const windmillHitRect = isRyuWindmill ? getRyuWindmillWorldHitRect(pr) : null;
       for (const en of state.enemies) {
+        if (pr.kind === 'pharaoh_balloon' && pr.pharaohStopHit) break;
         if ((pr.kind === 'screw_crusher' && pr.screwCrusherStopHit) ||
             (pr.kind === 'metal_blade' && pr.metalBladeStopHit)) break;
         if (en.state === 'dead' || en.state === 'squished') continue;
