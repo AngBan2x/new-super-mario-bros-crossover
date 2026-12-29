@@ -32,8 +32,8 @@ const en = {
   'lang.name': 'ENGLISH',
   'on': 'ON',
   'off': 'OFF',
-  'pause.hint': 'UP/DOWN + ENTER\nESC TO RESUME',
-  'pause.levelHint': 'ARROWS + ENTER\nESC TO GO BACK',
+  'pause.hint': 'UP/DOWN + ENTER\nESC OR P TO RESUME',
+  'pause.levelHint': 'ARROWS + ENTER\nESC OR P TO GO BACK',
 } as const;
 
 export type StringKey = keyof typeof en;
@@ -65,8 +65,8 @@ const es: Record<StringKey, string> = {
   'lang.name': 'ESPAÑOL',
   'on': 'SÍ',
   'off': 'NO',
-  'pause.hint': 'ARRIBA/ABAJO + ENTER\nESC PARA CONTINUAR',
-  'pause.levelHint': 'FLECHAS + ENTER\nESC PARA VOLVER',
+  'pause.hint': 'ARRIBA/ABAJO + ENTER\nESC O P PARA CONTINUAR',
+  'pause.levelHint': 'FLECHAS + ENTER\nESC O P PARA VOLVER',
 };
 
 const tables: Record<Lang, Record<StringKey, string>> = { en, es };

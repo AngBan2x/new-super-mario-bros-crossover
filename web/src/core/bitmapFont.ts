@@ -37,9 +37,18 @@ export function decompose(ch: string): Parts {
 
 /** Rows kept above the cell for the marks. */
 export const PAD = 2;
-const MARK_PIXELS: Record<FontKind, Record<Mark, [number, number][]>> = {
-  hud: { acute: [[4, -1], [5, -2]], tilde: [[2, -1], [3, -2], [4, -1], [5, -2]], diaeresis: [[2, -1], [5, -1]] },
-  menu: { acute: [[3, -1], [4, -2]], tilde: [[1, -1], [2, -2], [3, -1], [4, -2]], diaeresis: [[2, -1], [4, -1]] },
+/** Mark pixels above the cell. `spread` marks are measured from the letter's first column, so that they sit centered on it. */
+const MARK_PIXELS: Record<FontKind, Record<Mark, { spread: boolean; px: [number, number][] }>> = {
+  hud: {
+    acute: { spread: false, px: [[4, -1], [5, -2]] },
+    tilde: { spread: true, px: [[1, -2], [2, -2], [3, -2], [6, -2], [0, -1], [3, -1], [4, -1], [5, -1]] },
+    diaeresis: { spread: false, px: [[2, -1], [5, -1]] },
+  },
+  menu: {
+    acute: { spread: false, px: [[3, -1], [4, -2]] },
+    tilde: { spread: true, px: [[1, -2], [2, -2], [5, -2], [0, -1], [3, -1], [4, -1]] },
+    diaeresis: { spread: false, px: [[2, -1], [4, -1]] },
+  },
 };
 
 /** Recolor pairs of one text type, its main color and, when the advance also measures it, the second one (ARGB). */
@@ -78,15 +87,25 @@ export function buildGlyph(sheet: Pixels, kind: FontKind, ch: string, colors: Fo
     px[y * w + x] = ink;
     if (shadow !== undefined && x + 1 < w && y + 1 < h && !px[(y + 1) * w + x + 1]) px[(y + 1) * w + x + 1] = shadow;
   };
-  if (parts.flip) { // turn the letter upside down over the rows it covers; the shadow is drawn again
+  const letter = (): [number, number][] => {
     const on: [number, number][] = [];
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (px[y * w + x] === ink) on.push([x, y]);
-    const ys = on.map(([, y]) => y), top = Math.min(...ys), bot = Math.max(...ys);
+    return on;
+  };
+  if (parts.flip) {
+    // ¿ and ¡ are ? and ! turned 180 degrees. They start at column 1, as the letters do, so they do not stick to the next one.
+    const on = letter(), xs = on.map(([x]) => x), ys = on.map(([, y]) => y);
+    const lft = Math.min(...xs), rht = Math.max(...xs), top = Math.min(...ys), bot = Math.max(...ys);
+    const turned = on.map(([x, y]): [number, number] => [rht - x + Math.min(lft, 1), top + bot - y]);
     px = new Uint32Array(w * h);
-    for (const [x, y] of on) px[(top + bot - y) * w + x] = ink;
-    for (const [x, y] of on) dot(x, top + bot - y);
+    for (const [x, y] of turned) px[y * w + x] = ink;
+    for (const [x, y] of turned) dot(x, y);
   }
-  if (parts.mark) for (const [x, y] of MARK_PIXELS[kind][parts.mark]) dot(x, y + PAD);
+  if (parts.mark) {
+    const mark = MARK_PIXELS[kind][parts.mark];
+    const from = mark.spread ? Math.min(...letter().map(([x]) => x)) : 0;
+    for (const [x, y] of mark.px) dot(from + x, y + PAD);
+  }
 
   const data = new Uint8ClampedArray(w * h * 4);
   px.forEach((c, i) => write(data, i * 4, c));

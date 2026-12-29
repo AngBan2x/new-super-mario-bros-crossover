@@ -107,6 +107,8 @@ export class Mario {
   /** Character.starPwrBgmShouldBePlaying: the star song ends before the invincibility does (starPwrTmr3). */
   get starMusic(): boolean { return this.starT >= 0 && this.starT < STAR_FAST_TIME + 1.2; }
   crouching = false;
+  /** Up is held with no other direction: standing still he looks up (FL_STAND_UP). */
+  lookingUp = false;
   skidding = false;
   hitboxes = { ...DEFAULT_HITBOXES };
   /** duraciones de las animaciones de crecer/dano (segundos); la escena las fija desde el atlas */
@@ -346,6 +348,7 @@ export class Mario {
       if (this.starT >= STAR_TOTAL_TIME) { this.starT = -1; this.starTick = 0; }
     }
     this.headHits.length = 0;
+    this.lookingUp = !!inp.up && !inp.down && !inp.left && !inp.right;
     if (this.stepPhase(dt)) return;
     if (this.invuln > 0) this.invuln = Math.max(0, this.invuln - dt);
     if (this.shootTime > 0) this.shootTime = Math.max(0, this.shootTime - dt);

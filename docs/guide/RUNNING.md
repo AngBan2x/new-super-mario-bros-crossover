@@ -16,14 +16,15 @@ Sin `atlas.json` el juego no arranca. Las tablas de tema (`web/src/data/themeTab
 |---|---|
 | ← → | mover |
 | ↓ | agacharse (grande; chico solo si el skin tiene frame `crouch_1`); mantenida al saltar = salto agachado |
-| Shift / Z | correr |
-| Espacio / ↑ | saltar |
+| ↑ | mirar arriba (quieto), trepar la liana |
+| Z / Espacio | saltar (Z es la del original) |
+| X / Shift | correr y disparar (X es la del original) |
 | `[` `]` | bajar/subir el tope de FPS (15/20/30/45/60) |
 | F | frameskip ON/OFF |
 | W | pared izquierda ON/OFF (temporal hasta el menu de Pausa) |
 | Esc / P | menu de pausa: Continuar / Reiniciar nivel / Selector de niveles / Musica si-no / Efectos si-no (flechas + Enter) |
 
-- Game over: "CONTINUE?" se elige con arriba/abajo y salto, Enter o Esc.
+- Game over: "CONTINUE?" se elige con arriba/abajo y salto (Z / Espacio), Enter o Esc.
 
 ## Depuracion (solo en `npm run dev` o con `?debug` en la URL)
 | Tecla / parametro | Accion |

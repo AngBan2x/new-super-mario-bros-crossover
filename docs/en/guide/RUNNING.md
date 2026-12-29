@@ -16,14 +16,15 @@ Without `atlas.json` the game does not start. The theme tables (`web/src/data/th
 |---|---|
 | ← → | move |
 | ↓ | crouch (big; small only if the skin has a `crouch_1` frame); held while jumping = crouch jump |
-| Shift / Z | run |
-| Space / ↑ | jump |
+| ↑ | look up (standing still), climb a vine |
+| Z / Space | jump (Z is the original's) |
+| X / Shift | run and fire (X is the original's) |
 | `[` `]` | lower/raise the FPS cap (15/20/30/45/60) |
 | F | frameskip ON/OFF |
 | W | left wall ON/OFF (temporary until the Pause menu) |
 | Esc / P | pause menu: Resume / Restart level / Level select / Music on-off / Sound effects on-off (arrows + Enter) |
 
-- Game over: answer "CONTINUE?" with up/down and jump, Enter or Esc.
+- Game over: answer "CONTINUE?" with up/down and jump (Z / Space), Enter or Esc.
 
 ## Debug (only in `npm run dev` or with `?debug` in the URL)
 | Key / parameter | Action |

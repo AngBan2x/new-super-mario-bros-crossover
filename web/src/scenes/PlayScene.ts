@@ -31,7 +31,7 @@ import { LevelView } from '../graphics/levelView.ts';
 import { themeShift } from '../graphics/themes.ts';
 import { PaletteSheet, frameDelay, THEME_TYPE, replacementsFor } from '../core/paletteSheet.ts';
 import { decodePng, type RawImage } from '../core/png.ts';
-import { recolorSheet, recolorEnemySheet, recolorMario, recolorMarioFlash, marioFlashRows, MARIO_PAL_COL, MARIO_STAR_ITEM, MARIO_FLASH_ITEM, SCORE_DIGITS, recolorScoreDigits } from '../graphics/recolor.ts';
+import { recolorSheet, recolorEnemySheet, recolorMario, MARIO_PORTRAIT_RECTS, recolorMarioFlash, marioFlashRows, MARIO_PAL_COL, MARIO_STAR_ITEM, MARIO_FLASH_ITEM, SCORE_DIGITS, recolorScoreDigits } from '../graphics/recolor.ts';
 import { debugStart } from '../core/debugStart.ts';
 import { skinFiles } from '../graphics/skinSheets.ts';
 import { gameOfSkin, themeFor, themeGroupsOfSkin, NUM_SKINS, type ThemeGroup } from '../core/themes.ts';
@@ -151,11 +151,11 @@ export class PlayScene extends Phaser.Scene {
 
     this.fonts = new FontSet(this);
     this.gameHud = new Hud(this, this.fonts, this.atlas, VIEW_W);
-    this.hud = this.add.text(8, 44, '', { fontFamily: 'monospace', fontSize: '12px', color: '#fff', backgroundColor: '#000a', wordWrap: { width: VIEW_W - 16, useAdvancedWrap: true } })
+    this.hud = this.add.text(8, 74, '', { fontFamily: 'monospace', fontSize: '12px', color: '#fff', backgroundColor: '#000a', wordWrap: { width: VIEW_W - 16, useAdvancedWrap: true } })
       .setScrollFactor(0).setDepth(20);
 
     const kb = this.input.keyboard!;
-    this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,SHIFT,Z,F,W,DOWN,G,H,K,N,T,OPEN_BRACKET,CLOSED_BRACKET,V,I,U,D,O') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,SHIFT,Z,X,F,W,DOWN,G,H,K,N,T,OPEN_BRACKET,CLOSED_BRACKET,V,I,U,D,O') as Record<string, Phaser.Input.Keyboard.Key>;
     this.pauseMenu = new PauseMenu(this, VIEW_W, VIEW_H, levelIds(this.cache.text.get('lvl') as string), {
       resume: () => { this.lastNow = performance.now(); },
       restart: () => this.scene.restart({ level: this.levelId }),
@@ -197,7 +197,8 @@ export class PlayScene extends Phaser.Scene {
     // FontChar.calcPos measures the main color; SMB3 SNES (4) and Blaster Master (6) add the second one.
     const colors = (to ?? []).slice(1, n === 4 || n === 6 ? 3 : 2);
     this.fonts.setSkin(n, src, rows);
-    this.gameHud.setSkin(n, c, this.textures.get(`src:mario${n}`).getSourceImage() as CanvasImageSource);
+    this.gameHud.setSkin(n, c);
+    this.portraitKey = '';
     this.atlas.scoreAdvance = [...Array(10).keys()].map((d) => glyphAdvance(img, SCORE_DIGITS.x + d * SCORE_DIGITS.pitch, SCORE_DIGITS.y, SCORE_DIGITS.cellW, SCORE_DIGITS.h, colors));
   }
 
@@ -397,7 +398,7 @@ export class PlayScene extends Phaser.Scene {
     const k = this.keys;
     const btns: [string, number, number, number, boolean][] = [
       ['\u2190', 0, 1, 1, k.LEFT!.isDown], ['\u2193', 1, 1, 1, k.DOWN!.isDown], ['\u2192', 2, 1, 1, k.RIGHT!.isDown],
-      ['SALTO', 0, 0, 2, k.SPACE!.isDown || k.UP!.isDown], ['CORRER', 2, 0, 2, k.SHIFT!.isDown || k.Z!.isDown],
+      ['SALTO', 0, 0, 2, k.Z!.isDown || k.SPACE!.isDown], ['CORRER', 2, 0, 2, k.X!.isDown || k.SHIFT!.isDown],
     ];
     const S = 26, G = 2, X0 = 8, Y0 = VIEW_H - 2 * (S + G) - 8;
     this.inputGfx ??= this.add.graphics().setScrollFactor(0).setDepth(21);
@@ -420,8 +421,24 @@ export class PlayScene extends Phaser.Scene {
   /** Debug block (controls, state) is shown or hidden with U; the simple HUD is always visible. */
   private showDebugHud = this.debug;
 
+  private portraitKey = '';
+  /** The HUD face follows Mario's power colors (not the star or power-up flashes). */
+  private updatePortrait(): void {
+    const key = `${this.skin}|${this.mario.fire ? 'fire' : 'normal'}`;
+    const raw = this.raws.get(`src:mario${this.skin}`);
+    if (key === this.portraitKey || !raw) return;
+    const img = new ImageData(new Uint8ClampedArray(raw.data), raw.width, raw.height);
+    const pal = this.characterPalette();
+    if (pal) recolorMario(img, pal, this.skin, this.mario.fire ? MARIO_PAL_COL.fire : MARIO_PAL_COL.normal, MARIO_PORTRAIT_RECTS);
+    const c = document.createElement('canvas'); c.width = raw.width; c.height = raw.height;
+    c.getContext('2d')!.putImageData(img, 0, 0);
+    this.gameHud.setPortrait(key, c);
+    this.portraitKey = key;
+  }
+
   private updateHud(): void {
     if (this.over) return; // the black screen keeps the score and coins of the lost game
+    this.updatePortrait();
     const st = this.play.state;
     const pal = this.raws.get(`src:pal${this.skin}`) ? this.paletteOf(this.skin) : undefined;
     this.gameHud.update({ name: playerName(this.skin), score: st.score, coins: st.coins, world: this.levelFullId.slice(0, 3), time: st.time,
@@ -454,7 +471,7 @@ export class PlayScene extends Phaser.Scene {
       if (s) this.play.state.sfx.add(s);
       return;
     }
-    if (!['Space', 'Enter', 'NumpadEnter', 'Escape', 'KeyP'].includes(e.code)) return;
+    if (!['KeyZ', 'Space', 'Enter', 'NumpadEnter', 'Escape', 'KeyP'].includes(e.code)) return;
     const choice = o.confirm();
     if (!choice) return;
     this.play.state.sfx.add(choice.sfx);
@@ -586,7 +603,7 @@ export class PlayScene extends Phaser.Scene {
     const k = this.keys;
     const inp: Input = {
       left: k.LEFT!.isDown, right: k.RIGHT!.isDown,
-      run: k.SHIFT!.isDown || k.Z!.isDown, jump: k.SPACE!.isDown || k.UP!.isDown, down: k.DOWN!.isDown, up: k.UP!.isDown,
+      run: k.X!.isDown || k.SHIFT!.isDown, jump: k.Z!.isDown || k.SPACE!.isDown, down: k.DOWN!.isDown, up: k.UP!.isDown,
     };
     // Teclas de depuracion (solo en desarrollo o con ?debug): G crecer, H recibir golpe, K morir, O soltar el siguiente pickup
     if (this.debug) {
@@ -659,7 +676,7 @@ export class PlayScene extends Phaser.Scene {
     this.updateHud();
     this.hud.setVisible(this.showDebugHud || !this.debug).setText(
       `${t('hud.difficulty')} ${t(`diff.${this.settings.difficulty}`)} (D) · fps max ${this.settings.fps} ([ ]) · frameskip ${this.settings.frameskip ? 'ON' : 'OFF'} (F) · pared izq. ${this.settings.leftWall ? 'ON' : 'OFF'} (W)\n` +
-      '← → mover · ↓ agacharse · Shift/Z correr · Espacio/↑ saltar' +
+      '← → mover · ↓ agacharse · ↑ mirar arriba · Z/Espacio saltar · X/Shift correr y disparar · Esc/P pausa' +
       (this.debug
         ? `\nDEBUG: G crecer · H golpe · K morir · O pickup · N skin · T tema · V marco · U HUD\n${m.power} ${m.phase} · vx ${m.vx.toFixed(0)} · vy ${m.vy.toFixed(0)}\n` +
           `x ${m.x.toFixed(0)} · y ${m.y.toFixed(0)} · camara ${this.cameraX.toFixed(0)} · muertes ${this.deaths}${this.lastDeath ? ' (' + this.lastDeath + ')' : ''}\n` +

@@ -130,7 +130,11 @@ export class MarioSprite {
     // MarioBase.setCurrentBmdSkin: singleFirePowerFrame = skinNum != 0. Only the NES skin has walkShoot-N frames; every other skin shows the single
     // `shoot` frame while shooting, even when walking (their walkShoot slots are empty: Mario vanished).
     if (throwing && this.skin !== 0) return by('shoot_2');
-    if (Math.abs(m.vx) < 1) return by(throwing ? 'shoot_2' : `stand${suf}`);
+    if (Math.abs(m.vx) < 1) {
+      if (throwing) return by('shoot_2');
+      const up = m.lookingUp ? a.indexOf(CLIP, `standUp${suf}`) : -1; // skins that do not draw it keep the stand pose
+      return up >= 0 && !a.frameIsEmpty(CLIP, up, MarioSprite.FEATHER_LAYER) ? up : by(`stand${suf}`);
+    }
     if (throwing) { const w = a.indexOf(CLIP, `walkShoot-${(Math.floor(this.walkPhase) % this.walkLen) + 1}_2`); if (w >= 0) return w; }
     return by(`walk-${(Math.floor(this.walkPhase) % this.walkLen) + 1}${suf}`);
   }
@@ -147,7 +151,7 @@ export class MarioSprite {
     if (this.wasOnGround && !m.onGround) this.leftByJump = m.vy < 0;
     this.wasOnGround = m.onGround;
     const fi = this.frameIndex();
-    if (m.onGround) { this.heldFrame = fi; this.heldWasStand = fi === this.atlas.indexOf(CLIP, `stand${m.power === 'big' ? '_2' : '_1'}`) || (m.phase === 'pipe' && m.pipeMode !== 'enterH'); }
+    if (m.onGround) { this.heldFrame = fi; this.heldWasStand = fi === this.atlas.indexOf(CLIP, `stand${m.power === 'big' ? '_2' : '_1'}`) || fi === this.atlas.indexOf(CLIP, `standUp${m.power === 'big' ? '_2' : '_1'}`) || (m.phase === 'pipe' && m.pipeMode !== 'enterH'); }
     // La pluma solo aparece con la flor de fuego (y solo en los skins que la dibujan).
     const showFeather = featherVisible(m.fire, this.skin, this.atlas.labelAt(CLIP, fi));
     const s = this.atlas.sprite(CLIP, fi, showFeather ? [] : MarioSprite.FEATHER_LAYER);

@@ -88,15 +88,17 @@ export function recolorEnemySheet(img: { data: Uint8ClampedArray | Uint8Array; w
 /** MarioBase.IND_CI_Mario: palette item and sheet rectangles recolored when the power-up palette changes (GraphicsManager.CHAR_INFO_VEC). */
 const MARIO_ITEM = 1;
 const MARIO_RECTS: readonly number[][] = [[36, 1, 454, 230], [36, 232, 104, 49], [456, 232, 34, 49]];
+/** IND_CI_MarioPortrait: the HUD face, recolored with the same column as Mario (MarioBase.setPowerState). */
+export const MARIO_PORTRAIT_RECTS: readonly number[][] = [[6, 2, 24, 24]];
 /** Palette columns of the character palette sheet (MarioBase.PAL_COL_*). */
 export const MARIO_PAL_COL = { normal: 1, fire: 3 } as const;
 
 /** Recolors the Mario sheet (1x) for `skin` with the given palette column (normal / fire flower). Returns false if the palette lacks that column. */
 export function recolorMario(img: { data: Uint8ClampedArray | Uint8Array; width: number; height: number },
-  pal: PaletteSheet, skin: number, palCol: number): boolean {
+  pal: PaletteSheet, skin: number, palCol: number, rects: readonly number[][] = MARIO_RECTS): boolean {
   const pairs = replacementsFor(pal.inOutCharacter(MARIO_ITEM, skin, palCol).rows);
   if (!pairs) return false;
-  for (const r of MARIO_RECTS) replacePairs(img, r[0]!, r[1]!, r[2]!, r[3]!, pairs);
+  for (const r of rects) replacePairs(img, r[0]!, r[1]!, r[2]!, r[3]!, pairs);
   return true;
 }
 

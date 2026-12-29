@@ -28,21 +28,29 @@ export class Hud {
     this.texts = [at(45 + X, ROW1), at(45 + X, ROW2), at(206 + X, ROW2), at(285 + X, ROW1), at(301 + X, ROW2), at(398 + X, ROW1), at(410 + X, ROW2)];
   }
 
-  /** Copies the skin's portrait frame and portrait out of its sheets. */
-  setSkin(skin: number, iface: CanvasImageSource, character: CanvasImageSource): void {
+  /** A copy of one cell of a sheet as its own texture (kept under `key`). */
+  private cut(key: string, src: CanvasImageSource, c: { x: number; y: number; w: number; h: number }): string {
+    if (!this.scene.textures.exists(key)) {
+      const tex = this.scene.textures.createCanvas(key, c.w, c.h)!;
+      tex.getContext().drawImage(src, c.x, c.y, c.w, c.h, 0, 0, c.w, c.h); tex.refresh();
+    }
+    return key;
+  }
+
+  private image(cur: Phaser.GameObjects.Image | undefined, key: string, x: number, y: number): Phaser.GameObjects.Image {
+    return (cur ?? this.scene.add.image(x, y, key).setOrigin(0).setScale(2).setScrollFactor(0).setDepth(DEPTH)).setTexture(key);
+  }
+
+  /** The skin's portrait frame, from its interface sheet. */
+  setSkin(skin: number, iface: CanvasImageSource): void {
     this.skin = skin;
-    const cut = (name: string, src: CanvasImageSource, c: { x: number; y: number; w: number; h: number }): string => {
-      const key = `hud:${skin}:${name}`;
-      if (!this.scene.textures.exists(key)) {
-        const tex = this.scene.textures.createCanvas(key, c.w, c.h)!;
-        tex.getContext().drawImage(src, c.x, c.y, c.w, c.h, 0, 0, c.w, c.h); tex.refresh();
-      }
-      return key;
-    };
-    const img = (cur: Phaser.GameObjects.Image | undefined, key: string, x: number, y: number) =>
-      (cur ?? this.scene.add.image(x, y, key).setOrigin(0).setScale(2).setScrollFactor(0).setDepth(DEPTH)).setTexture(key);
-    this.frame = img(this.frame, cut('frame', iface, FRAME_CELL), 10, 12);
-    this.portrait = img(this.portrait, cut('portrait', character, PORTRAIT_CELL), 12, 14);
+    this.frame = this.image(this.frame, this.cut(`hud:${skin}:frame`, iface, FRAME_CELL), 10, 12);
+  }
+
+  /** The face, from a character sheet already colored for the current power; `variant` names that coloring. */
+  setPortrait(variant: string, character: CanvasImageSource): void {
+    this.portrait = this.image(this.portrait, this.cut(`hud:portrait:${variant}`, character, PORTRAIT_CELL), 12, 14);
+    this.portrait.setDepth(DEPTH + 0.1); // over the frame, whichever of the two was created first
   }
 
   private sprite(cur: Phaser.GameObjects.Image | undefined, clip: string, frame: number, x: number, y: number): Phaser.GameObjects.Image | undefined {

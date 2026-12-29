@@ -28,7 +28,12 @@ ok(gA.advance === 12, `advance = after the last main-color column, at 2x (${gA.a
 const gAa = buildGlyph(sheet, 'hud', 'Á', colors);
 ok(at(gAa, 4, -1) && at(gAa, 5, -2) && at(gAa, 1, 7) && gAa.advance === 12, 'accent above the letter, same advance');
 const gq = buildGlyph(sheet, 'hud', '¿', colors);
-ok(at(gq, 2, 8) && at(gq, 3, 1) && !at(gq, 2, 1), 'inverted question mark is the glyph flipped over its own rows');
+ok(at(gq, 1, 1) && at(gq, 2, 8) && !at(gq, 3, 1) && !at(gq, 2, 1), 'inverted question mark: the glyph turned 180 degrees, starting at column 1 as the letters do');
+// The tilde is centered over the letter.
+const n = glyphCell('hud', 'N')!; put(n.x + 1, n.y + 1, 0xfcfcfc); put(n.x + 7, n.y + 7, 0xfcfcfc);
+const gN = buildGlyph(sheet, 'hud', 'Ñ', colors);
+const row = (y: number) => [...Array(9).keys()].filter((x) => at(gN, x, y)).join();
+ok(row(-2) === '2,3,4,7' && row(-1) === '1,4,5,6', `tilde spans the letter (${row(-2)} / ${row(-1)})`);
 ok(buildGlyph(sheet, 'hud', ' ', colors).advance === 10, 'an empty glyph advances 10');
 ok(buildGlyph(sheet, 'hud', '*', colors).advance === 12, '" * - get 2 px more');
 
@@ -38,7 +43,7 @@ const put2 = (x: number, y: number, c: number) => { const i = ((m.y + y) * W + m
 put2(2, 1, 252); put2(3, 2, 0); put2(3, 6, 252); put2(4, 7, 0);
 const mq = buildGlyph({ width: W, height: H, data: sh }, 'menu', '¿', { main: 0xff000000, second: 0xfffcfcfc, pairs: [] });
 const px = (x: number, y: number) => { const i = ((y + PAD) * mq.w + x) * 4; return mq.data[i + 3] ? mq.data[i] : -1; };
-ok(px(3, 1) === 252 && px(2, 6) === 252 && px(4, 2) === 0 && px(3, 7) === 0, 'flip turns the letter, not its shadow, whatever color is measured');
+ok(px(1, 1) === 252 && px(2, 6) === 252 && px(2, 2) === 0 && px(3, 7) === 0, 'flip turns the letter, not its shadow, whatever color is measured');
 ok(mq.advance === 10, 'the advance still follows the measured color');
 
 const adv = (c: string) => (c === 'i' ? 8 : 16);

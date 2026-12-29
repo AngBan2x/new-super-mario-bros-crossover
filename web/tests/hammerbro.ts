@@ -1,7 +1,7 @@
 import { Game } from '../src/core/game.ts';
 import { TILE } from '../src/core/tiles.ts';
 import { SIM_DT } from '../src/core/fixedStep.ts';
-import { HammerBro, Hammer, BulletBill } from '../src/core/hammerBro.ts';
+import { HammerBro, Hammer, BulletBill, Canon } from '../src/core/hammerBro.ts';
 import { rng } from '../src/core/enemies.ts';
 import { idle, ok, done, mkArea, run } from './helpers.ts';
 
@@ -81,5 +81,19 @@ void half;
   g2.mario.reset(6 * TILE + 16 + 40, 7 * TILE); let n2 = 0;
   for (let i = 0; i < 60 * 8; i++) { g2.step(SIM_DT, idle); n2 += all(g2, BulletBill).length; }
   ok(n2 === 0, 'it does not fire while Mario is within 2 tiles');
+}
+// Canon is a Ground: the original pauses its timer while it is off screen (Ground.checkStgPos: 3 tiles left, 2 right).
+{
+  const billsAfter = (col: number, view: number, secs: number) => {
+    const g = new Game(mkArea([])); g.world.viewLeft = view; g.mario.reset(2 * TILE, 7 * TILE);
+    g.world.add(new Canon(col, 5));
+    let fired = 0; const seen = new Set<number>();
+    for (let i = 0; i < 60 * secs; i++) { g.step(SIM_DT, idle); for (const b of all(g, BulletBill)) if (!seen.has(b.id)) { seen.add(b.id); fired++; } }
+    return fired;
+  };
+  ok(billsAfter(40, 0, 10) === 0, 'a blaster far ahead never fires');
+  ok(billsAfter(10, 20 * TILE, 10) === 0, 'nor one left behind');
+  ok(billsAfter(17, 0, 10) > 0, 'one just past the right edge (2 tiles) does');
+  ok(billsAfter(10, 0, 10) > 0, 'and one on screen does');
 }
 done();

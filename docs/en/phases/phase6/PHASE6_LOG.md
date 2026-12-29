@@ -7,3 +7,11 @@
 - **Lives:** the original HUD does not show them; they appear before each level (6B). Until then they are not on screen.
 - **Names:** some skins rename the hero and the princess (`core/names.ts`).
 - **Language:** English by default; changed in the pause menu and saved with the settings.
+
+## L2. Notes from the 6A test (2026-12-28)
+- **Every Bill Blaster in the level fired at once** (a phase 4 bug): `Canon` is a `Ground` and the original pauses its timer off screen (`Ground.checkStgPos`: 3 tiles to the left, 2 to the right). The port did not. Test in `tests/hammerbro.ts`.
+- **HUD face:** recolored with the same palette column as Mario (normal or fire flower), as `MarioBase.setPowerState` does; it does not flash with the star.
+- **Fonts:** `¿` and `¡` are `?` and `!` turned 180 degrees, starting at column 1; the tilde of the ñ is centered on the letter.
+- **Debug HUD:** moved below the game HUD.
+- **Controls:** `↑` no longer jumps. The original's buttons are used (Z jumps, X runs and fires; `ButtonManager`), and Space and Shift still work. Standing still with `↑`, Mario uses `standUp` (only some skins draw it differently: 6 and, when big, 11).
+- **Pause:** the help text also mentions the P key.

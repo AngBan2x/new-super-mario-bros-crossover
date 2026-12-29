@@ -200,6 +200,9 @@ export class Canon extends ActorBase {
   private readonly midX: number;
   constructor(col: number, row: number) { super(); this.x = col * TILE; this.y = row * TILE; this.midX = this.x + TILE / 2; }
   protected step(dt: number, world: World): void {
+    // Ground.checkStgPos: off the screen (3 tiles left of it, 2 right) the tile is removed and its timer paused.
+    const left = world.viewLeft;
+    if (left !== null && (this.x < left - 3 * TILE || this.x > left + SCREEN_W + 2 * TILE)) return;
     this.shootT -= dt;
     if (this.shootT > 0) return;
     this.shootT = rand(1000, 3500);
