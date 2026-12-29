@@ -63,3 +63,10 @@ No proprietary media payloads were added.
 - Enemy contact reverses the travelling bullet. The stationary burst persists through enemy contact and tracks only currently overlapping enemies, allowing a later hit after separation.
 - Source flight constants (450 speed, 1300 gravity), source 350 damage units, 50 ms frame cadence, and 750 ms burst lifetime are represented in the port.
 - Focused tests cover each contact orientation and the item/non-item block trigger predicate.
+
+
+## Follow-up correction — block contact de-duplication
+
+- The travelling Flame Blast now tracks the ordinary Brick/ItemBlock tiles it overlaps during each update.
+- It applies a block hit and reverses only on first contact; continued overlap does not repeatedly add Brick damage or re-trigger an ItemBlock bump. The ledger clears when no block remains overlapped, allowing a later, distinct contact.
+- This mirrors the source contact-dictionary behavior. Regression tests cover persistent overlap, separation, and a distinct adjacent block.

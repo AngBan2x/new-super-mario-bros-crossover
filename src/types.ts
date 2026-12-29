@@ -874,6 +874,8 @@ export interface ProjectileEntity {
   flameBlastElapsed?: number;
   /** Enemies currently overlapping Flame Blast; reset after separation like source hit dictionaries. */
   flameBlastHitIds?: string[];
+  /** Block contacts currently overlapping the Flame Blast bullet; cleared on separation. */
+  flameBlastHitTileIds?: string[];
   /** Source StatFxFreeze duration in seconds; defaults to the generic 4.5s effect. */
   freezeDuration?: number;
   /** Original PR_PIERCE_AGG numeric strength; absent values use the source default 0. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveFlameBlastGroundContact, shouldFlameBlastExplodeOnGround } from '../engine/combat';
+import { resolveFlameBlastGroundContact, shouldFlameBlastExplodeOnGround, shouldFlameBlastHitBlock } from '../engine/combat';
 import { TileData } from '../types';
 
 function tile(kind: TileData['kind'], item?: string): TileData {
@@ -27,4 +27,16 @@ describe('Mega Man Flame Blast surface registration', () => {
   it('anchors to the ceiling and rotates 180 degrees', () => expect(resolveFlameBlastGroundContact({ ...base, previousY: 152, currentY: 140 })).toEqual({ x: 100, y: 132, rotationDeg: 180, side: 'top' }));
   it('anchors to the left surface and rotates 90 degrees', () => expect(resolveFlameBlastGroundContact({ ...base, previousX: 152, currentX: 140 })).toEqual({ x: 132, y: 100, rotationDeg: 90, side: 'left' }));
   it('anchors to the right surface and rotates 270 degrees', () => expect(resolveFlameBlastGroundContact({ ...base, previousX: 80, currentX: 95 })).toEqual({ x: 100, y: 100, rotationDeg: 270, side: 'right' }));
+});
+
+describe('Mega Man Flame Blast block contact ledger', () => {
+  it('does not re-hit a block while overlap persists', () => {
+    expect(shouldFlameBlastHitBlock(['4:7'], '4:7')).toBe(false);
+  });
+  it('allows a new hit after the projectile has separated from the block', () => {
+    expect(shouldFlameBlastHitBlock([], '4:7')).toBe(true);
+  });
+  it('allows contact with a different block while retaining the current overlap ledger', () => {
+    expect(shouldFlameBlastHitBlock(['4:7'], '5:7')).toBe(true);
+  });
 });

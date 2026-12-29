@@ -42,6 +42,11 @@ export function shouldFlameBlastExplodeOnGround(tile: TileData | undefined): boo
   return !tile || (tile.kind !== 'brick' && tile.kind !== 'qblock') || Boolean(tile.item);
 }
 
+/** Return true only on the first update that overlaps a Flame Blast block. */
+export function shouldFlameBlastHitBlock(previousTileIds: string[], tileId: string): boolean {
+  return !previousTileIds.includes(tileId);
+}
+
 export interface FlameBlastGroundContactInput {
   currentX: number; currentY: number; previousX: number; previousY: number;
   width: number; height: number; tileLeft: number; tileTop: number; tileSize: number;
@@ -2085,6 +2090,8 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
     const pr = state.projectiles[i];
     const previousProjectileX = pr.x;
     const previousProjectileY = pr.y;
+    const previousFlameBlastTileIds = pr.kind === 'flame_blast' ? pr.flameBlastHitTileIds ?? [] : [];
+    if (pr.kind === 'flame_blast') pr.flameBlastHitTileIds = [];
     const isBillProjectile = pr.owner === 'player' &&
       (pr.kind === 'bill_normal' || pr.kind === 'bill_red' || pr.kind === 'bill_laser' || pr.kind === 'bill_flare');
     if (pr.billHitTimer !== undefined) {
@@ -2546,6 +2553,13 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       )];
       if (tileHits.length > 0) {
         if (pr.kind === 'flame_blast') {
+          const currentFlameBlastBlockIds = tileHits
+            .filter(hit => {
+              const tile = state.tiles[hit.row]?.[hit.col];
+              return tile?.kind === 'brick' || tile?.kind === 'qblock';
+            })
+            .map(hit => `${hit.col}:${hit.row}`);
+          pr.flameBlastHitTileIds = currentFlameBlastBlockIds;
           if (!pr.flameBlastExploded) {
             const impact = tileHits.find(hit => shouldFlameBlastExplodeOnGround(state.tiles[hit.row]?.[hit.col]));
             if (impact) {
@@ -2565,7 +2579,9 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
             }
             const ordinaryBrick = tileHits.find(hit => {
               const tile = state.tiles[hit.row]?.[hit.col];
-              return tile?.kind === 'brick' || tile?.kind === 'qblock';
+              const tileId = `${hit.col}:${hit.row}`;
+              return (tile?.kind === 'brick' || tile?.kind === 'qblock') &&
+                shouldFlameBlastHitBlock(previousFlameBlastTileIds, tileId);
             });
             if (ordinaryBrick) {
               hitBlockWithProjectile(state, ordinaryBrick.col, ordinaryBrick.row, pr.damage * 100);
