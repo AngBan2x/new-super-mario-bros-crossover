@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getMetalBladeLaunch, getPharaohChargeLevel, getScrewCrusherLaunch, resolvePharaohBalloonEnemyContact, resolveScrewCrusherEnemyContact, resolveFlameBlastGroundContact, shouldFlameBlastExplodeOnGround, shouldFlameBlastHitBlock, shouldMegaManProjectileDeflect } from '../engine/combat';
+import { getMetalBladeLaunch, getPharaohChargeLevel, resolveMetalBladeContact, getScrewCrusherLaunch, resolvePharaohBalloonEnemyContact, resolveScrewCrusherEnemyContact, resolveFlameBlastGroundContact, shouldFlameBlastExplodeOnGround, shouldFlameBlastHitBlock, shouldMegaManProjectileDeflect } from '../engine/combat';
 import { TileData } from '../types';
 
 function tile(kind: TileData['kind'], item?: string): TileData {
@@ -41,6 +41,18 @@ describe('Mega Man Flame Blast block contact ledger', () => {
   });
 });
 
+
+describe('Mega Man Metal Blade source deflection', () => {
+  it('uses the source horizontal reversal for nonzero vx', () => {
+    expect(resolveMetalBladeContact(450, 200, 220)).toEqual({ vx: -450, vy: -350, stopHit: true });
+    expect(resolveMetalBladeContact(-450, 220, 200)).toEqual({ vx: 450, vy: -350, stopHit: true });
+  });
+
+  it('chooses a horizontal direction when a vertical blade has zero vx', () => {
+    expect(resolveMetalBladeContact(0, 200, 220)).toEqual({ vx: -450, vy: -350, stopHit: true });
+    expect(resolveMetalBladeContact(0, 220, 200)).toEqual({ vx: 450, vy: -350, stopHit: true });
+  });
+});
 
 describe('Mega Man Screw Crusher source trajectory and contact', () => {
   it('uses the original center-relative launch point and ballistic values', () => {

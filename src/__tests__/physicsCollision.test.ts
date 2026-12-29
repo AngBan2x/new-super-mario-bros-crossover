@@ -1766,6 +1766,30 @@ describe('SWF hRect hitboxes & collision physics', () => {
     );
   });
 
+  describe('Mega Man Metal Blade vertical deflection parity', () => {
+    it('chooses the source horizontal direction when a vertical blade hits a resistant enemy', () => {
+      const state = createTestState('megaman');
+      const projectile: ProjectileEntity = {
+        id: 'metal-blade-vertical-deflect', owner: 'player', kind: 'metal_blade',
+        x: 200, y: 180, vx: 0, vy: 0, width: 16, height: 16,
+        damage: 1.5, facing: 1, age: 0, maxAge: Number.MAX_SAFE_INTEGER,
+        bounces: 0, gravityScale: 0, properties: [],
+      };
+      const enemy = makeEnemy('goomba', 208, 196);
+      enemy.pierceResistance = 1;
+      const initialHp = enemy.hp;
+      state.projectiles.push(projectile);
+      state.enemies.push(enemy);
+
+      updateProjectiles(state, 1 / 60);
+      expect(enemy.hp).toBe(initialHp);
+      expect(projectile.vx).toBe(-450);
+      expect(projectile.vy).toBe(-350);
+      expect(projectile.metalBladeStopHit).toBe(true);
+      expect(state.projectiles).toContain(projectile);
+    });
+  });
+
   describe('Mega Man/Bass source projectile off-screen lifetime', () => {
     it.each([
       ['Mega Man Buster', 'mega_buster', 'megaman'],

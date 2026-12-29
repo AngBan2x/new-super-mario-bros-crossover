@@ -82,6 +82,11 @@ export function getScrewCrusherLaunch(player: { x: number; y: number; height: nu
   };
 }
 
+/** Original attackObjNonPiercing() reverses Metal Blade, or chooses ±SPEED for a vertical shot. */
+export function resolveMetalBladeContact(vx: number, projectileX: number, targetX: number) {
+  return { vx: vx === 0 ? (projectileX < targetX ? -450 : 450) : -vx, vy: -350, stopHit: true as const };
+}
+
 /** Original attackObjNonPiercing() deflects Screw Crusher once, then sets stopHit. */
 export function resolveScrewCrusherEnemyContact(vx: number) {
   return { vx: -vx, vy: -350, stopHit: true as const };
@@ -2701,9 +2706,10 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
             });
             if (blockHit) {
               hitBlockWithProjectile(state, blockHit.col, blockHit.row, pr.damage * 100);
-              pr.vx = -pr.vx;
-              pr.vy = -350;
-              pr.metalBladeStopHit = true;
+              const deflection = resolveMetalBladeContact(pr.vx, pr.x, blockHit.col * TILE_SIZE + TILE_SIZE / 2);
+              pr.vx = deflection.vx;
+              pr.vy = deflection.vy;
+              pr.metalBladeStopHit = deflection.stopHit;
             }
           }
         } else if (pr.kind === 'screw_crusher') {
@@ -2972,9 +2978,10 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
         if (pr.kind === 'metal_blade' && shouldMegaManProjectileDeflect(
           en.pierceResistance, en.armored, pr.pierceStrength ?? 0, Boolean(state.activeCheats?.allWeaponsPierce),
         )) {
-          pr.vx = -pr.vx;
-          pr.vy = -350;
-          pr.metalBladeStopHit = true;
+          const deflection = resolveMetalBladeContact(pr.vx, pr.x, en.x);
+          pr.vx = deflection.vx;
+          pr.vy = deflection.vy;
+          pr.metalBladeStopHit = deflection.stopHit;
           break;
         }
         if (isFlameBlast) {
