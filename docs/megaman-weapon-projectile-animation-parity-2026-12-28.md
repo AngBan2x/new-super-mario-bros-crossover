@@ -121,3 +121,10 @@ No proprietary media payloads were added.
 - The source projectile carries `PR_PIERCE_AGG` strength 10. A target that rejects this property routes to `MegaManProjectile.attackObjNonPiercing()`; Hard Knuckle has no special branch there, so it is neither reversed nor destroyed.
 - The port now preserves the projectile after a resistant contact while recording the enemy in `hitIds`, matching the source hit dictionary and allowing it to continue to later susceptible targets. The existing generic consume path remains for susceptible targets.
 - Added a regression with a resistance-11 target followed by a susceptible target at the same contact position.
+
+
+## Metal Blade and Screw Crusher off-screen lifetime parity
+
+- Both source constructors inherit `Projectile.destroyOffScreen=true`; neither `metalBladeSetDir()` nor `screwCrusher()` assigns a finite lifetime or disables off-screen destruction.
+- Removed the port's arbitrary 1.5 s Metal Blade and 1.6 s Screw Crusher expiries. They now remain active until leaving the viewport, with all four viewport edges checked.
+- Added parameterized regression coverage for remaining active beyond the old expiry and being removed after leaving the viewport.

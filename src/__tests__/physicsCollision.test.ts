@@ -1710,6 +1710,29 @@ describe('SWF hRect hitboxes & collision physics', () => {
     });
   });
 
+  describe('Mega Man projectile source off-screen lifetime', () => {
+    it.each(['metal_blade', 'screw_crusher'] as const)('%s has no arbitrary age expiry and is removed outside the viewport', weapon => {
+      const state = createTestState('megaman');
+      state.player.onGround = true;
+      state.player.subWeapon = weapon;
+      if (weapon === 'metal_blade') state.player.megaManWeaponEnergy.metalBlade = 16;
+      else state.player.megaManWeaponEnergy.screwCrusher = 16;
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      const projectile = state.projectiles.find(pr => pr.kind === weapon)!;
+      expect(projectile.maxAge).toBe(Number.MAX_SAFE_INTEGER);
+      projectile.age = 2;
+      projectile.vx = 0;
+      projectile.vy = 0;
+      projectile.gravityScale = 0;
+      updateProjectiles(state, 1 / 60);
+      expect(state.projectiles).toContain(projectile);
+
+      projectile.x = state.cameraX - projectile.width;
+      updateProjectiles(state, 1 / 60);
+      expect(state.projectiles).not.toContain(projectile);
+    });
+  });
+
   describe('Mega Man and Bass Water Shield lifecycle', () => {
     const beginWaterShield = (character: 'megaman' | 'bass', facing: -1 | 1 = 1) => {
       const state = createTestState(character);
