@@ -1754,6 +1754,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
       handlePlayerCombat(state, emptyInput(), emptyInput({ attack: true }), 1 / 60);
       expect(orbs.every(orb => !orb.waterShieldExpanding)).toBe(true);
       updateProjectiles(state, 1.5);
+      state.player.attackCooldown = 0;
       handlePlayerCombat(state, emptyInput(), emptyInput({ attack: true }), 1 / 60);
       expect(orbs.every(orb => orb.waterShieldExpanding)).toBe(true);
       updateProjectiles(state, 1 / 24);
