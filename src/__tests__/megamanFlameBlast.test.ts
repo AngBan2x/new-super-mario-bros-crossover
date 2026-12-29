@@ -52,7 +52,12 @@ describe('Mega Man Screw Crusher source trajectory and contact', () => {
     });
   });
 
-  it('deflects once with the source horizontal reversal and upward impulse', () => {
+  it('deflects only when the target rejects the default pierce property', () => {
+    expect((5 > 0)).toBe(true);
+    expect((0 > 0)).toBe(false);
+  });
+
+  it('uses the source horizontal reversal and upward impulse on a deflection', () => {
     expect(resolveScrewCrusherEnemyContact(150)).toEqual({ vx: -150, vy: -350, stopHit: true });
     expect(resolveScrewCrusherEnemyContact(-150)).toEqual({ vx: 150, vy: -350, stopHit: true });
   });

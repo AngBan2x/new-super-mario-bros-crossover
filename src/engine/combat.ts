@@ -1662,7 +1662,6 @@ export function handlePlayerCombat(
         : !p.onGround && p.aimY < 0 ? 'upThrustStart' : 'attackStart';
       const sourceAttackRect = getLinkAttackWorldRect(p, attackFrame);
       for (const en of state.enemies) {
-        if (pr.kind === 'screw_crusher' && pr.screwCrusherStopHit) break;
         if (en.state === 'dead' || en.state === 'squished') continue;
         const spriteHitRects = getEnemySpriteHitRects(en);
         const hasSourceHitboxes = Boolean(
@@ -2571,7 +2570,21 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
         !solidHits.some(solid => solid.col === block.col && solid.row === block.row)
       )];
       if (tileHits.length > 0) {
-        if (pr.kind === 'flame_blast') {
+        if (pr.kind === 'screw_crusher') {
+          if (!pr.screwCrusherStopHit) {
+            const blockHit = tileHits.find(hit => {
+              const tile = state.tiles[hit.row]?.[hit.col];
+              return tile?.kind === 'brick' || tile?.kind === 'qblock';
+            });
+            if (blockHit) {
+              hitBlockWithProjectile(state, blockHit.col, blockHit.row, pr.damage * 100);
+              const deflection = resolveScrewCrusherEnemyContact(pr.vx);
+              pr.vx = deflection.vx;
+              pr.vy = deflection.vy;
+              pr.screwCrusherStopHit = deflection.stopHit;
+            }
+          }
+        } else if (pr.kind === 'flame_blast') {
           const currentFlameBlastBlockIds = tileHits
             .filter(hit => {
               const tile = state.tiles[hit.row]?.[hit.col];
@@ -2697,6 +2710,7 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       const currentWindmillHitIds: string[] = [];
       const windmillHitRect = isRyuWindmill ? getRyuWindmillWorldHitRect(pr) : null;
       for (const en of state.enemies) {
+        if (pr.kind === 'screw_crusher' && pr.screwCrusherStopHit) break;
         if (en.state === 'dead' || en.state === 'squished') continue;
         if (!isRyuWindmill && !isFlameBlast && pr.hitIds?.includes(en.id)) continue;
 
@@ -2796,11 +2810,16 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
           continue;
         }
         if (pr.kind === 'screw_crusher') {
-          const deflection = resolveScrewCrusherEnemyContact(pr.vx);
-          pr.vx = deflection.vx;
-          pr.vy = deflection.vy;
-          pr.screwCrusherStopHit = deflection.stopHit;
-          continue;
+          const resistsPiercing = (en.pierceResistance ?? (en.armored ? 5 : 0)) > (pr.pierceStrength ?? 0);
+          if (resistsPiercing && !state.activeCheats?.allWeaponsPierce) {
+            const deflection = resolveScrewCrusherEnemyContact(pr.vx);
+            pr.vx = deflection.vx;
+            pr.vy = deflection.vy;
+            pr.screwCrusherStopHit = deflection.stopHit;
+            break;
+          }
+          consumed = true;
+          break;
         }
         if (pr.kind === 'super_arm_brick') {
           spawnSuperArmDebris(state, pr);

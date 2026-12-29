@@ -76,5 +76,7 @@ No proprietary media payloads were added.
 
 - The original `screwCrusher()` starts at `megaMan.hMidX + 48 * scaleX`, `megaMan.hMidY`, with horizontal velocity `450 / 3 * scaleX` and vertical velocity `-450 * 1.25`.
 - The original projectile uses gravity `1500`, source damage `MEGA_MAN_SCREW_CRUSHER = 175`, and `attackObjNonPiercing()` reverses horizontal velocity, sets vertical velocity to `-350`, and sets `stopHit = true`.
-- The port now maps gravity to its 1200 px/s² base (`gravityScale = 1.25`), converts source damage to 1.75, and prevents further enemy hits after the first deflection.
+- The port now maps gravity to its 1200 px/s² base (`gravityScale = 1.25`), converts source damage to 1.75, and stops further contacts after a deflection.
+- Brick and ItemBlock contacts use the source projectile hit path and deflect once; ordinary non-Brick terrain does not consume Screw Crusher.
+- Enemy contacts consume the projectile when the target accepts the default pierce property; targets with positive pierce resistance deflect it, following the port's existing resistance convention.
 - Regression tests cover both facing directions and the deflection impulse.
