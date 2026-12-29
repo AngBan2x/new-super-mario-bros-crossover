@@ -2251,7 +2251,7 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
           pr.vx = 0;
         }
       }
-      if (pr.visible === false && pr.kind !== 'super_arm_brick' && pr.kind !== 'water_shield_orb') continue;
+      if (pr.visible === false && (pr.kind as string) !== 'super_arm_brick') continue;
     }
     if (pr.kind === 'bill_red' && pr.spreadScale !== undefined) {
       pr.spreadScale = Math.min(1.6, pr.spreadScale + 0.018);
