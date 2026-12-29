@@ -27,7 +27,7 @@ describe('Magma Bazooka', () => {
     ]);
     expect(state.projectiles[0]).toMatchObject({
       kind: 'magma_bazooka', attackId: 'megaman_magma_bazooka',
-      x: 138, y: 74, width: 16, height: 12, damage: 1,
+      x: 138, y: 74, width: 16, height: 12, damage: 1, properties: [],
     });
     expect(player.megaManWeaponEnergy.magmaBazooka).toBe(18);
   });
@@ -48,7 +48,7 @@ describe('Magma Bazooka', () => {
     ]);
     expect(state.projectiles[3]).toMatchObject({
       kind: 'magma_bazooka_charge', attackId: 'megaman_magma_bazooka_charge',
-      width: 30, height: 25, damage: 3, properties: [],
+      width: 30, height: 25, damage: 3, properties: ['pierce_on_defeat'],
     });
     expect(player.megaManWeaponEnergy.magmaBazooka).toBe(6);
     expect(player.magmaBazookaChargeTimer).toBeUndefined();
@@ -136,5 +136,25 @@ describe('Magma Bazooka', () => {
     });
     handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true }, EMPTY_INPUT, 1 / 60);
     expect(state.projectiles).toHaveLength(1);
+  });
+});
+
+
+describe('Magma Bazooka source passthrough', () => {
+  it('lets the charged variant pass through only when an enemy is defeated', () => {
+    const { state } = setup('megaman', 20);
+    const held = { ...EMPTY_INPUT, attack: true };
+    handlePlayerCombat(state, held, EMPTY_INPUT, 1 / 60);
+    for (let frame = 0; frame < 87; frame++) {
+      handlePlayerCombat(state, held, held, 1 / 60);
+    }
+    handlePlayerCombat(state, EMPTY_INPUT, held, 1 / 60);
+    expect(state.projectiles.slice(3)).toHaveLength(3);
+    expect(state.projectiles.slice(3).every(projectile =>
+      projectile.properties.includes('pierce_on_defeat')
+    )).toBe(true);
+    expect(state.projectiles.slice(0, 3).every(projectile =>
+      !projectile.properties.includes('pierce_on_defeat')
+    )).toBe(true);
   });
 });

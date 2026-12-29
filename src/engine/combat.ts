@@ -173,7 +173,7 @@ function fireMagmaBazookaVolley(state: GameState, charged: boolean): boolean {
       maxAge: 1.6,
       bounces: 0,
       gravityScale: 0,
-      properties: [],
+      properties: charged ? ['pierce_on_defeat'] : [],
       pierceStrength: 0,
     });
   }

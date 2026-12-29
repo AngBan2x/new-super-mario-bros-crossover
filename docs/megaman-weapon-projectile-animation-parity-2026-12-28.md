@@ -90,3 +90,10 @@ No proprietary media payloads were added.
 - Metal Blade now uses `pierce_on_defeat`: it survives a lethal enemy hit but is consumed by a surviving susceptible enemy. A target that rejects the default pierce property deflects it once with `vx = -vx`, `vy = -350`, and stop-hit behavior.
 - Brick and ItemBlock contacts hit the block and deflect the blade; ordinary non-Brick terrain does not consume it.
 - Regression tests cover center origin, vertical/horizontal/diagonal vectors, facing, damage, and the shared pierce-resistance decision.
+
+
+## Magma Bazooka charged-shot passthrough correction
+
+- The original `magmaBazookaCharge()` adds `PR_PASSTHROUGH_DEFEAT`; the normal `magmaBazooka()` does not.
+- The charged volley now maps to `pierce_on_defeat`, while the normal volley remains non-piercing. Damage and three-direction launch values were already source-matched.
+- Regression tests assert the distinct normal/charged projectile properties.
