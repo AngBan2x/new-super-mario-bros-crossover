@@ -37,7 +37,7 @@ Behavior:
 - Added the 250 ms invisible/non-colliding delay, 100 ms animation progression, MEDIUM/FULL charge thresholds (400/700 ms after appearance, from MovieClip labels 43→47→50), and attached position leash.
 - Added release-to-launch, LOW cancellation, 8-energy debit, 2/4 HP damage tiers, directional 450 px/s launch with source diagonal 0.75 scaling, and source muzzle registration on launch.
 - Added slide-release deferral and launch when the slide timer ends.
-- Added balloon enemy-contact deflection using the source enemy-relative ±450 horizontal speed and -350 vertical impulse. The source `stopHit` state is now preserved so a detached balloon cannot damage a second enemy.
+- Added balloon enemy-contact deflection using the source enemy-relative ±450 horizontal speed and -350 vertical impulse. Deflection occurs only when the target rejects the default pierce property; a defeated susceptible target is passed through as required by `PR_PASSTHROUGH_DEFEAT`. The source `stopHit` state is preserved after deflection so a detached balloon cannot damage a second enemy.
 - Added conditional defeat pass-through only for FULL charged Pharaoh Shots.
 - Added source-frame-backed rendering for balloon and launched shot states. The hidden initial delay is also excluded from tile and enemy collision.
 
@@ -64,3 +64,10 @@ Behavior:
 - A full-charge released shot receives `pierce_on_defeat`; low/medium shots do not. This matches `pharaohShot()`, which adds `PR_PASSTHROUGH_DEFEAT` only for FULL.
 - On its first enemy contact, the attached balloon now records the original `stopHit = true` state as well as detaching and deflecting. Subsequent enemy overlaps no longer trigger repeated damage.
 - Regression tests cover the label-derived charge boundaries and both enemy-relative deflection directions.
+
+
+## Follow-up correction — Pharaoh Balloon pierce eligibility
+
+- The original `pharaohBalloon()` adds `PR_PASSTHROUGH_DEFEAT` before the balloon becomes visible. The port now carries `pierce_on_defeat` from creation.
+- Susceptible enemies defeated by the balloon no longer detach it; the balloon can continue to the next enemy. Surviving susceptible targets consume it, while targets that reject the property cause the source deflection/detach/stop-hit transition.
+- Collision regression coverage now distinguishes defeated susceptible enemies from armored/resistant enemies.

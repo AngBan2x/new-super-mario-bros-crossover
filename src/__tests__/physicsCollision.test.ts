@@ -1799,7 +1799,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
         attackId: 'megaman_pharaoh_shot',
         x: 200, y: 200, vx: 0, vy: 0, width: 32, height: 32,
         damage: charge === 2 ? 4 : 2, facing: 1, age: 0, maxAge: 2,
-        bounces: 0, gravityScale: 0, properties: [], pharaohChargeLevel: charge,
+        bounces: 0, gravityScale: 0, properties: charge === 2 ? ['pierce_on_defeat'] : [], pharaohChargeLevel: charge,
       });
       const full = createTestState('megaman');
       const defeated = makeEnemy('goomba', 200, 216);
@@ -1848,11 +1848,30 @@ describe('SWF hRect hitboxes & collision physics', () => {
       expect(state.player.megaManWeaponEnergy.pharaohShot).toBe(8);
     });
 
+    it('passes through a defeated susceptible enemy while retaining the attached balloon', () => {
+      const state = beginPharaohShot('megaman');
+      const balloon = state.projectiles.find(projectile => projectile.kind === 'pharaoh_balloon')!;
+      updateProjectiles(state, 0.25);
+      const defeated = makeEnemy('goomba', balloon.x + 10, balloon.y + 16);
+      defeated.hp = 1;
+      defeated.maxHp = 1;
+      const survivor = makeEnemy('goomba', balloon.x + 10, balloon.y + 16);
+      survivor.hp = 8;
+      survivor.maxHp = 8;
+      state.enemies.push(defeated, survivor);
+      updateProjectiles(state, 1 / 60);
+      expect(defeated.hp).toBe(0);
+      expect(survivor.hp).toBe(4);
+      expect(balloon.pharaohAttached).toBe(true);
+      expect(balloon.pharaohStopHit).not.toBe(true);
+    });
+
     it('deflects an attached balloon on enemy contact with the source vertical impulse', () => {
       const state = beginPharaohShot('bass');
       const balloon = state.projectiles.find(projectile => projectile.kind === 'pharaoh_balloon')!;
       updateProjectiles(state, 0.25);
       const enemy = makeEnemy('goomba', balloon.x + 10, balloon.y + 16);
+      enemy.armored = true;
       state.enemies.push(enemy);
       updateProjectiles(state, 1 / 60);
       expect(balloon.pharaohAttached).toBe(false);

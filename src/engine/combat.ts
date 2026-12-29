@@ -660,7 +660,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
           x: p.x, y: p.y - p.height - 30, vx: 0, vy: 0,
           width: 32, height: 32, damage: 4, facing: dir,
           age: 0, maxAge: 30, bounces: 0, gravityScale: 0,
-          properties: [], visible: false, pharaohChargeLevel: 0, pharaohAttached: true,
+          properties: ['pierce_on_defeat'], visible: false, pharaohChargeLevel: 0, pharaohAttached: true,
         });
       }
       break;
@@ -2913,7 +2913,9 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
           consumed = true;
           break;
         }
-        if (pr.kind === 'pharaoh_balloon') {
+        if (pr.kind === 'pharaoh_balloon' && shouldMegaManProjectileDeflect(
+          en.pierceResistance, en.armored, pr.pierceStrength ?? 0, Boolean(state.activeCheats?.allWeaponsPierce),
+        )) {
           const deflection = resolvePharaohBalloonEnemyContact(pr.x, en.x);
           pr.pharaohAttached = false;
           pr.pharaohDetached = true;
