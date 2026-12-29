@@ -1733,6 +1733,48 @@ describe('SWF hRect hitboxes & collision physics', () => {
     });
   });
 
+  describe('Mega Man/Bass source projectile off-screen lifetime', () => {
+    it.each([
+      ['Mega Man Buster', 'mega_buster', 'megaman'],
+      ['Bass Buster', 'bass_buster', 'bass'],
+      ['weak charge', 'mega_charge_weak', 'megaman'],
+      ['full charge', 'mega_charge', 'megaman'],
+      ['Pharaoh Shot', 'pharaoh_shot', 'megaman'],
+    ] as const)('%s has no age timeout and is removed after leaving the viewport', (_label, kind, character) => {
+      const state = createTestState(character);
+      const projectile: ProjectileEntity = {
+        id: `source-lifetime-${kind}`, owner: 'player', kind,
+        x: 200, y: 180, vx: 0, vy: 0, width: 16, height: 12,
+        damage: 1, facing: 1, age: 2, maxAge: Number.MAX_SAFE_INTEGER,
+        bounces: 0, gravityScale: 0, properties: [],
+      };
+      state.projectiles.push(projectile);
+
+      updateProjectiles(state, 1 / 60);
+      expect(state.projectiles).toContain(projectile);
+
+      projectile.x = state.cameraX - projectile.width;
+      updateProjectiles(state, 1 / 60);
+      expect(state.projectiles).not.toContain(projectile);
+    });
+
+    it('keeps an attached Pharaoh Balloon alive beyond the old 30-second timeout', () => {
+      const state = createTestState('megaman');
+      const balloon: ProjectileEntity = {
+        id: 'pharaoh-balloon-no-age-timeout', owner: 'player', kind: 'pharaoh_balloon',
+        x: state.player.x, y: state.player.y - state.player.height - 30,
+        vx: 0, vy: 0, width: 32, height: 32, damage: 4, facing: 1,
+        age: 31, maxAge: Number.MAX_SAFE_INTEGER, bounces: 0, gravityScale: 0,
+        properties: ['pierce_on_defeat'], visible: true, pharaohChargeLevel: 0,
+        pharaohAttached: true,
+      };
+      state.projectiles.push(balloon);
+
+      updateProjectiles(state, 1 / 60);
+      expect(state.projectiles).toContain(balloon);
+    });
+  });
+
   describe('Mega Man Magma Bazooka off-screen lifetime', () => {
     it.each(['magma_bazooka', 'magma_bazooka_charge'] as const)('%s remains until leaving the viewport', kind => {
       const state = createTestState('megaman');

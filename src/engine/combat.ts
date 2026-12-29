@@ -659,7 +659,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
           vx: dir * 450 * (input.up || input.down ? 0.75 : 1),
           vy: (input.up ? -450 : input.down ? 450 : 0) * (input.up || input.down ? 0.75 : 1),
           width: 32, height: 32, damage: 1.5, facing: dir,
-          age: 0, maxAge: 1.6, bounces: 0, gravityScale: 0, properties: [],
+          age: 0, maxAge: Number.MAX_SAFE_INTEGER, bounces: 0, gravityScale: 0, properties: [],
         });
       } else {
         p.shootAnimTimer = 0;
@@ -671,7 +671,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
           attackId: 'megaman_pharaoh_shot',
           x: p.x, y: p.y - p.height - 30, vx: 0, vy: 0,
           width: 32, height: 32, damage: 4, facing: dir,
-          age: 0, maxAge: 30, bounces: 0, gravityScale: 0,
+          age: 0, maxAge: Number.MAX_SAFE_INTEGER, bounces: 0, gravityScale: 0,
           properties: ['pierce_on_defeat'], visible: false, pharaohChargeLevel: 0, pharaohAttached: true,
         });
       }
@@ -1617,7 +1617,7 @@ export function handlePlayerCombat(
           damage: isFullCharge ? 3 : 2,
           facing: dir,
           age: 0,
-          maxAge: 1.3,
+          maxAge: Number.MAX_SAFE_INTEGER,
           bounces: 0,
           gravityScale: 0,
           properties,
@@ -1818,7 +1818,7 @@ export function handlePlayerCombat(
           damage: 1,
           facing: dir,
           age: 0,
-          maxAge: 1.1,
+          maxAge: Number.MAX_SAFE_INTEGER,
           bounces: 0,
           gravityScale: 0,
           properties: [],
@@ -1851,7 +1851,7 @@ export function handlePlayerCombat(
         damage: 1,
         facing: dir,
         age: 0,
-        maxAge: 1.0,
+        maxAge: Number.MAX_SAFE_INTEGER,
         bounces: 0,
         gravityScale: 0,
         properties: [],
@@ -2271,7 +2271,10 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       pr.kind !== 'super_arm_brick' && pr.kind !== 'super_arm_debris' &&
       pr.kind !== 'water_shield_orb' && pr.kind !== 'hard_knuckle' &&
       pr.kind !== 'metal_blade' && pr.kind !== 'screw_crusher' &&
-      pr.kind !== 'magma_bazooka' && pr.kind !== 'magma_bazooka_charge' && pr.age >= pr.maxAge) {
+      pr.kind !== 'magma_bazooka' && pr.kind !== 'magma_bazooka_charge' &&
+      pr.kind !== 'mega_buster' && pr.kind !== 'bass_buster' &&
+      pr.kind !== 'mega_charge_weak' && pr.kind !== 'mega_charge' &&
+      pr.kind !== 'pharaoh_shot' && pr.kind !== 'pharaoh_balloon' && pr.age >= pr.maxAge) {
       if (pr.kind === 'morph_bomb' || pr.kind === 'link_bomb') {
         triggerBombExplosion(state, pr);
       }
@@ -2561,7 +2564,9 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
     // Projectile's constructor defaults destroyOffScreen=true; these Mega Man weapons have no age timeout.
     const megaManOffScreen = (
       pr.kind === 'hard_knuckle' || pr.kind === 'metal_blade' || pr.kind === 'screw_crusher' ||
-      pr.kind === 'magma_bazooka' || pr.kind === 'magma_bazooka_charge'
+      pr.kind === 'magma_bazooka' || pr.kind === 'magma_bazooka_charge' ||
+      pr.kind === 'mega_buster' || pr.kind === 'bass_buster' ||
+      pr.kind === 'mega_charge_weak' || pr.kind === 'mega_charge' || pr.kind === 'pharaoh_shot'
     ) && (
       pr.x + pr.width / 2 < state.cameraX ||
       pr.x - pr.width / 2 > state.cameraX + SCREEN_WIDTH ||

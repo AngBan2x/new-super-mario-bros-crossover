@@ -141,3 +141,10 @@ No proprietary media payloads were added.
 - Both `magmaBazooka()` and `magmaBazookaCharge()` inherit the base `Projectile.destroyOffScreen=true` behavior and do not assign an age-based timeout.
 - Removed the port's arbitrary 1.6-second expiry for all three normal and charged volley projectiles. They now persist until leaving any viewport edge.
 - Added regression coverage for both volley variants, including their three-projectile count and off-screen cleanup.
+
+
+## Mega Man/Bass base projectile lifetime parity
+
+- `Projectile()` sets `destroyOffScreen=true` for player projectiles. Mega Buster, Bass Buster, weak/full charge shots and Pharaoh Shot do not override it or assign a finite age timeout.
+- Removed the port's arbitrary 1.0–1.6 second lifetimes for those projectiles. They now use viewport cleanup; the attached Pharaoh Balloon is exempt from age expiry and remains attached until its source release/contact lifecycle changes it.
+- Added regression coverage for all five travelling projectile kinds and an attached Pharaoh Balloon surviving beyond the previous 30-second timeout.
