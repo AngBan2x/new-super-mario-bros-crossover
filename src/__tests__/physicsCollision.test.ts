@@ -1751,11 +1751,14 @@ describe('SWF hRect hitboxes & collision physics', () => {
       const state = beginWaterShield('megaman');
       const orbs = state.projectiles.filter(projectile => projectile.kind === 'water_shield_orb');
       const energy = state.player.megaManWeaponEnergy.waterShield;
+      state.player.attackCooldown = 0;
       handlePlayerCombat(state, emptyInput(), emptyInput({ attack: true }), 1 / 60);
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
       expect(orbs.every(orb => !orb.waterShieldExpanding)).toBe(true);
       updateProjectiles(state, 1.5);
       state.player.attackCooldown = 0;
       handlePlayerCombat(state, emptyInput(), emptyInput({ attack: true }), 1 / 60);
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
       expect(orbs.every(orb => orb.waterShieldExpanding)).toBe(true);
       updateProjectiles(state, 1 / 24);
       expect(orbs[0].orbitRadius).toBeCloseTo(50);
