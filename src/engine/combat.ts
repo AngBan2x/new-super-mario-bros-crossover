@@ -181,6 +181,22 @@ function fireMagmaBazookaVolley(state: GameState, charged: boolean): boolean {
   return true;
 }
 
+/** Pharaoh Balloon's MovieClip advances on DEL_SLOW (100 ms).
+ * Labels 43 -> 47 -> 50 yield MEDIUM at 400 ms and FULL at 700 ms
+ * after the 250 ms visibility delay. */
+export function getPharaohChargeLevel(elapsedSinceVisible: number): 0 | 1 | 2 {
+  return elapsedSinceVisible >= 700 ? 2 : elapsedSinceVisible >= 400 ? 1 : 0;
+}
+
+/** Source attackObjNonPiercing(): stop further hits and deflect away from the enemy. */
+export function resolvePharaohBalloonEnemyContact(balloonX: number, enemyX: number) {
+  return {
+    vx: balloonX < enemyX ? -450 : 450,
+    vy: -350,
+    stopHit: true as const,
+  };
+}
+
 function launchPharaohBalloon(
   state: GameState,
   balloon: ProjectileEntity,
@@ -206,7 +222,8 @@ function launchPharaohBalloon(
   balloon.maxAge = 1.6;
   balloon.width = 32;
   balloon.height = 32;
-  balloon.properties = [];
+  balloon.properties = balloon.pharaohChargeLevel === 2 ? ['pierce_on_defeat'] : [];
+  balloon.pharaohStopHit = false;
   player.shootAnimTimer = 0.22;
   if (player.type === 'megaman' || player.type === 'bass') player.stopWhileShootingTimer = 0.2;
   return true;
@@ -1697,6 +1714,7 @@ export function handlePlayerCombat(
         : !p.onGround && p.aimY < 0 ? 'upThrustStart' : 'attackStart';
       const sourceAttackRect = getLinkAttackWorldRect(p, attackFrame);
       for (const en of state.enemies) {
+        if (pr.kind === 'pharaoh_balloon' && pr.pharaohStopHit) break;
         if (en.state === 'dead' || en.state === 'squished') continue;
         const spriteHitRects = getEnemySpriteHitRects(en);
         const hasSourceHitboxes = Boolean(
@@ -2189,7 +2207,11 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       } else {
         pr.visible = true;
         const chargeAge = pr.age - 0.25;
-        pr.pharaohChargeLevel = chargeAge >= 0.8 ? 2 : chargeAge >= 0.5 ? 1 : 0;
+        pr.pharaohChargeLevel = getPharaohChargeLevel(chargeAge);
+        // The source starts with BIG damage, switches to MEDIUM at label 47,
+        // and returns to BIG when the balloon animation reaches label 50.
+        if (pr.pharaohChargeLevel === 1) pr.damage = 2;
+        else if (pr.pharaohChargeLevel === 2) pr.damage = 4;
         if (pr.pharaohAttached) {
           const horizontalDirection = Math.sign(p.vx);
           if (horizontalDirection !== 0) {
@@ -2892,10 +2914,12 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
           break;
         }
         if (pr.kind === 'pharaoh_balloon') {
+          const deflection = resolvePharaohBalloonEnemyContact(pr.x, en.x);
           pr.pharaohAttached = false;
           pr.pharaohDetached = true;
-          pr.vx = pr.x < en.x ? -450 : 450;
-          pr.vy = -350;
+          pr.pharaohStopHit = deflection.stopHit;
+          pr.vx = deflection.vx;
+          pr.vy = deflection.vy;
           break;
         }
         if ((pr.kind === 'magma_bazooka_charge' ||

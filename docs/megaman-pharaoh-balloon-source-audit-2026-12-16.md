@@ -34,10 +34,10 @@ Behavior:
 - Added a distinct `pharaoh_balloon` projectile lifecycle for both Mega Man and Bass.
 - Preserved the ordinary 4-energy shot, source muzzle offset (±38 px, 26 px grounded / 34 px airborne), 450 px/s speed, 32×32 hitbox, and 1.5 HP damage.
 - Enforced the source one-active-`MegaManProjectile` initial-shot cap across the Mega Man projectile kinds currently represented in the port (Mega/Bass Buster, Metal Blade, Pharaoh Shot/Balloon, Flame Blast, Hard Knuckle, Screw Crusher, and Water Shield orb); unrelated character projectiles do not consume this cap. A suppressed initial shot is not charged, while a separately affordable balloon may still be created.
-- Added the 250 ms invisible/non-colliding delay, 100 ms animation progression, MEDIUM/FULL charge thresholds (500/800 ms after appearance), and attached position leash.
+- Added the 250 ms invisible/non-colliding delay, 100 ms animation progression, MEDIUM/FULL charge thresholds (400/700 ms after appearance, from MovieClip labels 43→47→50), and attached position leash.
 - Added release-to-launch, LOW cancellation, 8-energy debit, 2/4 HP damage tiers, directional 450 px/s launch with source diagonal 0.75 scaling, and source muzzle registration on launch.
 - Added slide-release deferral and launch when the slide timer ends.
-- Added balloon enemy-contact deflection using the source enemy-relative ±450 horizontal speed and -350 vertical impulse. Detached balloons stop applying further enemy hits.
+- Added balloon enemy-contact deflection using the source enemy-relative ±450 horizontal speed and -350 vertical impulse. The source `stopHit` state is now preserved so a detached balloon cannot damage a second enemy.
 - Added conditional defeat pass-through only for FULL charged Pharaoh Shots.
 - Added source-frame-backed rendering for balloon and launched shot states. The hidden initial delay is also excluded from tile and enemy collision.
 
@@ -55,3 +55,12 @@ Behavior:
 - Full Vitest suite: 731 passed across 24 files.
 - TypeScript lint/typecheck: passed.
 - Production build: passed (Vite reports the existing 500 kB chunk-size advisory; output JS is 608.25 kB). Playwright smoke: 4/4 passed, including the settings persistence test after making its title-screen interaction explicit. No Pharaoh-specific browser acceptance test or manual Flash comparison has been completed.
+
+
+## Follow-up correction — Pharaoh Balloon label timing and stop-hit state
+
+- Rechecked the extracted MovieClip labels against `PHARAOH_ANIM_TMR_DEL = DEL_SLOW = 100 ms`: `pharaohBalloonStart` is frame 43, `pharaohChargeLevel2` is frame 47, and `pharaohBalloonEnd` is frame 50. The corresponding charge transitions are 400 ms and 700 ms after the 250 ms appearance delay, not 500/800 ms.
+- The balloon now follows those exact label intervals and changes its damage to MEDIUM at the second label.
+- A full-charge released shot receives `pierce_on_defeat`; low/medium shots do not. This matches `pharaohShot()`, which adds `PR_PASSTHROUGH_DEFEAT` only for FULL.
+- On its first enemy contact, the attached balloon now records the original `stopHit = true` state as well as detaching and deflecting. Subsequent enemy overlaps no longer trigger repeated damage.
+- Regression tests cover the label-derived charge boundaries and both enemy-relative deflection directions.

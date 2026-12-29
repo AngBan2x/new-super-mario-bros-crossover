@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getMetalBladeLaunch, getScrewCrusherLaunch, resolveScrewCrusherEnemyContact, resolveFlameBlastGroundContact, shouldFlameBlastExplodeOnGround, shouldFlameBlastHitBlock, shouldMegaManProjectileDeflect } from '../engine/combat';
+import { getMetalBladeLaunch, getPharaohChargeLevel, getScrewCrusherLaunch, resolvePharaohBalloonEnemyContact, resolveScrewCrusherEnemyContact, resolveFlameBlastGroundContact, shouldFlameBlastExplodeOnGround, shouldFlameBlastHitBlock, shouldMegaManProjectileDeflect } from '../engine/combat';
 import { TileData } from '../types';
 
 function tile(kind: TileData['kind'], item?: string): TileData {
@@ -90,6 +90,25 @@ describe('Mega Man Metal Blade source launch', () => {
     });
     expect(getMetalBladeLaunch({ ...player, facing: -1 }, { up: false, down: false, horizontal: true })).toEqual({
       x: 200, y: 268, vx: -450, vy: 0, damage: 1.5,
+    });
+  });
+});
+
+
+describe('Mega Man Pharaoh Balloon source timing and deflection', () => {
+  it('uses the 100 ms MovieClip cadence and source frame labels', () => {
+    expect(getPharaohChargeLevel(399)).toBe(0);
+    expect(getPharaohChargeLevel(400)).toBe(1);
+    expect(getPharaohChargeLevel(699)).toBe(1);
+    expect(getPharaohChargeLevel(700)).toBe(2);
+  });
+
+  it('stops future enemy contacts after deflecting the balloon away from its target', () => {
+    expect(resolvePharaohBalloonEnemyContact(100, 140)).toEqual({
+      vx: -450, vy: -350, stopHit: true,
+    });
+    expect(resolvePharaohBalloonEnemyContact(180, 140)).toEqual({
+      vx: 450, vy: -350, stopHit: true,
     });
   });
 });

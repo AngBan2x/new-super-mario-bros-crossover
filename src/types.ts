@@ -911,6 +911,8 @@ export interface ProjectileEntity {
   pharaohChargeLevel?: 0 | 1 | 2;
   pharaohAttached?: boolean;
   pharaohDetached?: boolean;
+  /** Source stopHit flag after the balloon's first enemy deflection. */
+  pharaohStopHit?: boolean;
   pharaohReleasePending?: boolean;
   pharaohLaunchFacing?: -1 | 1;
   pharaohLaunchUp?: boolean;
