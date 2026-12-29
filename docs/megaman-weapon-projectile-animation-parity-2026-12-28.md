@@ -70,3 +70,11 @@ No proprietary media payloads were added.
 - The travelling Flame Blast now tracks the ordinary Brick/ItemBlock tiles it overlaps during each update.
 - It applies a block hit and reverses only on first contact; continued overlap does not repeatedly add Brick damage or re-trigger an ItemBlock bump. The ledger clears when no block remains overlapped, allowing a later, distinct contact.
 - This mirrors the source contact-dictionary behavior. Regression tests cover persistent overlap, separation, and a distinct adjacent block.
+
+
+## Screw Crusher trajectory/contact parity correction
+
+- The original `screwCrusher()` starts at `megaMan.hMidX + 48 * scaleX`, `megaMan.hMidY`, with horizontal velocity `450 / 3 * scaleX` and vertical velocity `-450 * 1.25`.
+- The original projectile uses gravity `1500`, source damage `MEGA_MAN_SCREW_CRUSHER = 175`, and `attackObjNonPiercing()` reverses horizontal velocity, sets vertical velocity to `-350`, and sets `stopHit = true`.
+- The port now maps gravity to its 1200 px/s² base (`gravityScale = 1.25`), converts source damage to 1.75, and prevents further enemy hits after the first deflection.
+- Regression tests cover both facing directions and the deflection impulse.

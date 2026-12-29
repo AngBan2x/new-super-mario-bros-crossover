@@ -37,6 +37,23 @@ const MEGAMAN_NON_DEFAULT_PROJECTILE_KINDS = new Set([
   'flame_blast', 'magma_bazooka', 'magma_bazooka_charge', 'water_shield_orb', 'screw_crusher',
 ]);
 
+/** Original MegaManProjectile.screwCrusher(): fixed launch vector and source damage. */
+export function getScrewCrusherLaunch(player: { x: number; y: number; height: number; facing: -1 | 1 }) {
+  return {
+    x: player.x + 48 * player.facing,
+    y: player.y - player.height / 2,
+    vx: 150 * player.facing,
+    vy: -562.5,
+    gravityScale: 1.25,
+    damage: 1.75,
+  };
+}
+
+/** Original attackObjNonPiercing() deflects Screw Crusher once, then sets stopHit. */
+export function resolveScrewCrusherEnemyContact(vx: number) {
+  return { vx: -vx, vy: -350, stopHit: true as const };
+}
+
 /** Original MegaManProjectile.hitGround(): explode on non-Brick ground or an item Brick. */
 export function shouldFlameBlastExplodeOnGround(tile: TileData | undefined): boolean {
   return !tile || (tile.kind !== 'brick' && tile.kind !== 'qblock') || Boolean(tile.item);
@@ -618,26 +635,27 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
       if (weapon === 'screw_crusher') soundManager.playSound('screwCrusher');
       else if (isHardKnuckle) soundManager.playSound('megaBuster');
       else soundManager.playSound('chargeShot');
+      const screwCrusherLaunch = weapon === 'screw_crusher' ? getScrewCrusherLaunch(p) : undefined;
       state.projectiles.push({
         id: nextUid('prj'),
         owner: 'player',
         kind: weapon,
 
-        x: isHardKnuckle ? p.x + dir * 38 : cx,
-        y: isHardKnuckle ? p.y - getMegaManHardKnuckleYOffset(p) : cy,
+        x: isHardKnuckle ? p.x + dir * 38 : screwCrusherLaunch?.x ?? cx,
+        y: isHardKnuckle ? p.y - getMegaManHardKnuckleYOffset(p) : screwCrusherLaunch?.y ?? cy,
         attackId: weapon === 'flame_blast' ? 'megaman_flame_blast'
           : isHardKnuckle ? 'megaman_hard_knuckle' : 'megaman_screw_crusher',
-        vx: isHardKnuckle ? 0 : dir * (weapon === 'screw_crusher' ? 280 : 450),
-        vy: weapon === 'screw_crusher' ? -260 : 0,
+        vx: isHardKnuckle ? 0 : screwCrusherLaunch?.vx ?? dir * 450,
+        vy: screwCrusherLaunch?.vy ?? 0,
         width: isHardKnuckle ? 16 : 26,
         height: isHardKnuckle ? 12 : 24,
-        damage: isHardKnuckle ? 8 : weapon === 'flame_blast' ? 3.5 : 3,
+        damage: isHardKnuckle ? 8 : screwCrusherLaunch?.damage ?? (weapon === 'flame_blast' ? 3.5 : 3),
         facing: dir,
         age: 0,
         maxAge: isHardKnuckle ? 1.76 : weapon === 'flame_blast' ? 30 : 1.6,
         ...(isHardKnuckle ? { startupTimer: 0.16, startupElapsed: 0 } : {}),
         bounces: 0,
-        gravityScale: weapon === 'screw_crusher' ? 0.7 : weapon === 'flame_blast' ? 1300 / 1200 : 0,
+        gravityScale: screwCrusherLaunch?.gravityScale ?? (weapon === 'flame_blast' ? 1300 / 1200 : 0),
         properties: weapon === 'flame_blast' ? ['fire'] : [],
         ...(weapon === 'flame_blast' ? { flameBlastHitIds: [] } : {}),
         pierceStrength: isHardKnuckle ? 10 : 0,
@@ -1644,6 +1662,7 @@ export function handlePlayerCombat(
         : !p.onGround && p.aimY < 0 ? 'upThrustStart' : 'attackStart';
       const sourceAttackRect = getLinkAttackWorldRect(p, attackFrame);
       for (const en of state.enemies) {
+        if (pr.kind === 'screw_crusher' && pr.screwCrusherStopHit) break;
         if (en.state === 'dead' || en.state === 'squished') continue;
         const spriteHitRects = getEnemySpriteHitRects(en);
         const hasSourceHitboxes = Boolean(
@@ -2774,6 +2793,13 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
         }
         if (isFlameBlast) {
           if (!pr.flameBlastExploded) pr.vx = -pr.vx;
+          continue;
+        }
+        if (pr.kind === 'screw_crusher') {
+          const deflection = resolveScrewCrusherEnemyContact(pr.vx);
+          pr.vx = deflection.vx;
+          pr.vy = deflection.vy;
+          pr.screwCrusherStopHit = deflection.stopHit;
           continue;
         }
         if (pr.kind === 'super_arm_brick') {

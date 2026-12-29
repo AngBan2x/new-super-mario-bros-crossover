@@ -876,6 +876,8 @@ export interface ProjectileEntity {
   flameBlastHitIds?: string[];
   /** Block contacts currently overlapping the Flame Blast bullet; cleared on separation. */
   flameBlastHitTileIds?: string[];
+  /** Original Screw Crusher attackObjNonPiercing() sets stopHit after its first enemy contact. */
+  screwCrusherStopHit?: boolean;
   /** Source StatFxFreeze duration in seconds; defaults to the generic 4.5s effect. */
   freezeDuration?: number;
   /** Original PR_PIERCE_AGG numeric strength; absent values use the source default 0. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveFlameBlastGroundContact, shouldFlameBlastExplodeOnGround, shouldFlameBlastHitBlock } from '../engine/combat';
+import { getScrewCrusherLaunch, resolveScrewCrusherEnemyContact, resolveFlameBlastGroundContact, shouldFlameBlastExplodeOnGround, shouldFlameBlastHitBlock } from '../engine/combat';
 import { TileData } from '../types';
 
 function tile(kind: TileData['kind'], item?: string): TileData {
@@ -38,5 +38,22 @@ describe('Mega Man Flame Blast block contact ledger', () => {
   });
   it('allows contact with a different block while retaining the current overlap ledger', () => {
     expect(shouldFlameBlastHitBlock(['4:7'], '5:7')).toBe(true);
+  });
+});
+
+
+describe('Mega Man Screw Crusher source trajectory and contact', () => {
+  it('uses the original center-relative launch point and ballistic values', () => {
+    expect(getScrewCrusherLaunch({ x: 200, y: 300, height: 64, facing: 1 })).toEqual({
+      x: 248, y: 268, vx: 150, vy: -562.5, gravityScale: 1.25, damage: 1.75,
+    });
+    expect(getScrewCrusherLaunch({ x: 200, y: 300, height: 64, facing: -1 })).toEqual({
+      x: 152, y: 268, vx: -150, vy: -562.5, gravityScale: 1.25, damage: 1.75,
+    });
+  });
+
+  it('deflects once with the source horizontal reversal and upward impulse', () => {
+    expect(resolveScrewCrusherEnemyContact(150)).toEqual({ vx: -150, vy: -350, stopHit: true });
+    expect(resolveScrewCrusherEnemyContact(-150)).toEqual({ vx: 150, vy: -350, stopHit: true });
   });
 });
