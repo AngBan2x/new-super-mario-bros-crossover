@@ -34,25 +34,25 @@ Frame numbers below are the original SWF's 1-based frame numbers.
 | Screw Crusher | `screwCrusherStart` (55) | `screwCrusherEnd` (56) | 2 |
 | Super Arm | `superArm` (57) | — | 1 |
 
-## Port status observed on `gpt/web-port`
+## Port status verified on `gpt/web-port` — 2026-12-29
 
-The renderer currently has explicit frame selection for charge shots, Magma Bazooka, Hard Knuckle, and Pharaoh shots/balloons. The following differences are directly visible in `drawProjectile`:
+The earlier status below has been superseded by the implementation now present in `src/engine/renderer.ts`:
 
-1. `metal_blade` selects only `metalBladeStart`; it does not advance across the extracted two-frame range.
-2. `flame_blast` has no dedicated `MegaManProjectile` clip/label mapping, despite the original 15-frame flame range and separate bullet frame.
-3. `screw_crusher` has no dedicated clip/label mapping, despite the original two-frame range.
+- `metal_blade` uses `getMegaManWeaponProjectileFrame()` to loop the original `metalBladeStart`–`metalBladeEnd` labels.
+- `screw_crusher` uses the same helper for `screwCrusherStart`–`screwCrusherEnd`.
+- `flame_blast` renders the original `flameBlastBullet` while traveling, then advances the `flameBlastFlameStart`–`flameBlastFlameEnd` burst after the source ground-contact transition.
+- The helper uses the original `ANIM_MODERATE_TMR` cadence (75 ms) for Metal Blade and Screw Crusher, and the original `DEL_MIN_FAST` cadence (50 ms) for the Flame Blast burst.
+- `src/__tests__/rendererSprites.test.ts` checks the two-frame Metal Blade/Screw Crusher loops, Flame Blast's 15-frame cadence, and fallback labels when extracted clip metadata is unavailable.
 
-For cases 2 and 3, the current renderer therefore reaches its generic projectile fallback rather than drawing the named original clip. This is a confirmed visual parity gap, not a statement about missing gameplay collision or damage behavior.
+These checks establish source-label selection and cadence in the renderer helper. They do not establish pixel-perfect visual equivalence against the original Flash runtime; that remains a separate validation task.
 
-## Timing and behavior deliberately left unresolved
+## Timing and behavior evidence
 
-The SWF timeline establishes labels and frame spans, but the labels alone do not prove the runtime timer used by each weapon. Do not infer a 30 fps cadence for Metal Blade, Flame Blast, or Screw Crusher merely because other Mega Man projectile animations use `ANIM_FAST_TMR`. Before implementing animation cadence or contact transitions, inspect the corresponding original ActionScript behavior/timer and the weapon's projectile lifecycle. Keep the default SWF 24 fps distinct from explicit runtime timer overrides.
+The timer choices are not inferred from the SWF's default 24 fps. They are read from the original ActionScript:
+- Metal Blade sets `mainAnimTmr = AnimationTimers.ANIM_MODERATE_TMR`.
+- Screw Crusher sets the same moderate timer.
+- Flame Blast sets `accurateAnimTmr = new GameLoopTimer(AnimationTimers.DEL_MIN_FAST)` and changes from its bullet label to the flame label range on the source ground-contact condition.
 
-## Next implementation order
-
-1. Recover the source timer and lifecycle for Metal Blade; animate its two-frame clip only after confirming whether the source advances it.
-2. Restore Flame Blast's bullet-to-flame visual transition and 15-frame flame playback using the source timer and transition trigger.
-3. Restore Screw Crusher's two-frame clip using its source timer.
-4. Add focused tests for frame boundaries, facing, and projectile removal/contact so rendering and combat remain independently verifiable.
+The original `checkFrame()` loops Metal Blade and Screw Crusher to their start labels after their end labels, and destroys Flame Blast after its flame end label.
 
 No original media payloads are included in this document.
