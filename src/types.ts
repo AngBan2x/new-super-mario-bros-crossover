@@ -872,6 +872,8 @@ export interface ProjectileEntity {
   /** Source Flame Blast ground-contact transition into its 15-frame flame burst. */
   flameBlastExploded?: boolean;
   flameBlastElapsed?: number;
+  /** Enemies currently overlapping Flame Blast; reset after separation like source hit dictionaries. */
+  flameBlastHitIds?: string[];
   /** Source StatFxFreeze duration in seconds; defaults to the generic 4.5s effect. */
   freezeDuration?: number;
   /** Original PR_PIERCE_AGG numeric strength; absent values use the source default 0. */

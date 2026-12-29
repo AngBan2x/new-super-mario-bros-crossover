@@ -1585,7 +1585,7 @@ function drawProjectile(ctx: CanvasRenderingContext2D, pr: ProjectileEntity, ela
       pr.kind === 'sophia_bullet' || pr.kind === 'sophia_hyper' ||
       pr.kind === 'sophia_crusher' || pr.kind === 'sophia_missile' ||
       pr.kind === 'homing_missile' || pr.kind === 'pharaoh_balloon' || pr.kind === 'pharaoh_shot' ||
-      pr.kind === 'magma_bazooka' || pr.kind === 'magma_bazooka_charge'
+      pr.kind === 'magma_bazooka' || pr.kind === 'magma_bazooka_charge' || pr.kind === 'flame_blast'
         ? pr.y
         : pr.y + pr.height / 2;
     const isSophiaProjectile =

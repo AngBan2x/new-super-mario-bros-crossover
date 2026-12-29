@@ -42,6 +42,34 @@ export function shouldFlameBlastExplodeOnGround(tile: TileData | undefined): boo
   return !tile || (tile.kind !== 'brick' && tile.kind !== 'qblock') || Boolean(tile.item);
 }
 
+export interface FlameBlastGroundContactInput {
+  currentX: number; currentY: number; previousX: number; previousY: number;
+  width: number; height: number; tileLeft: number; tileTop: number; tileSize: number;
+}
+/** Resolve the original Ground hit side and the Flame Blast registration point. */
+export function resolveFlameBlastGroundContact(input: FlameBlastGroundContactInput): {
+  x: number; y: number; rotationDeg: 0 | 90 | 180 | 270; side: 'bottom' | 'top' | 'left' | 'right';
+} {
+  const { currentX: x, currentY: y, previousX: px, previousY: py, width, height, tileLeft, tileTop, tileSize } = input;
+  const tileRight = tileLeft + tileSize, tileBottom = tileTop + tileSize;
+  const dx = x - px, dy = y - py;
+  const crossedRight = dx > 0 && px + width / 2 <= tileLeft && x + width / 2 >= tileLeft;
+  const crossedLeft = dx < 0 && px - width / 2 >= tileRight && x - width / 2 <= tileRight;
+  const crossedBottom = dy > 0 && py + height / 2 <= tileTop && y + height / 2 >= tileTop;
+  const crossedTop = dy < 0 && py - height / 2 >= tileBottom && y - height / 2 <= tileBottom;
+  if (crossedBottom) return { x, y: tileTop, rotationDeg: 0, side: 'bottom' };
+  if (crossedTop) return { x, y: tileBottom, rotationDeg: 180, side: 'top' };
+  if (crossedLeft) return { x: tileRight, y, rotationDeg: 90, side: 'left' };
+  if (crossedRight) return { x: tileLeft, y, rotationDeg: 270, side: 'right' };
+  const overlapX = Math.max(0, Math.min(x + width / 2, tileRight) - Math.max(x - width / 2, tileLeft));
+  const overlapY = Math.max(0, Math.min(y + height / 2, tileBottom) - Math.max(y - height / 2, tileTop));
+  if (dx !== 0 && (dy === 0 || overlapX <= overlapY)) return dx < 0
+    ? { x: tileRight, y, rotationDeg: 90, side: 'left' }
+    : { x: tileLeft, y, rotationDeg: 270, side: 'right' };
+  return dy < 0 ? { x, y: tileBottom, rotationDeg: 180, side: 'top' }
+    : { x, y: tileTop, rotationDeg: 0, side: 'bottom' };
+}
+
 function getMegaManHardKnuckleYOffset(player: GameState['player']): number {
   const grounded = player.onGround || player.onPlatform;
   if (player.type !== 'megaman' && player.type !== 'bass') return grounded ? 26 : 34;
@@ -594,18 +622,19 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
         y: isHardKnuckle ? p.y - getMegaManHardKnuckleYOffset(p) : cy,
         attackId: weapon === 'flame_blast' ? 'megaman_flame_blast'
           : isHardKnuckle ? 'megaman_hard_knuckle' : 'megaman_screw_crusher',
-        vx: isHardKnuckle ? 0 : dir * (weapon === 'screw_crusher' ? 280 : 390),
+        vx: isHardKnuckle ? 0 : dir * (weapon === 'screw_crusher' ? 280 : 450),
         vy: weapon === 'screw_crusher' ? -260 : 0,
         width: isHardKnuckle ? 16 : 26,
         height: isHardKnuckle ? 12 : 24,
-        damage: isHardKnuckle ? 8 : 3,
+        damage: isHardKnuckle ? 8 : weapon === 'flame_blast' ? 3.5 : 3,
         facing: dir,
         age: 0,
-        maxAge: isHardKnuckle ? 1.76 : 1.6,
+        maxAge: isHardKnuckle ? 1.76 : weapon === 'flame_blast' ? 30 : 1.6,
         ...(isHardKnuckle ? { startupTimer: 0.16, startupElapsed: 0 } : {}),
         bounces: 0,
-        gravityScale: weapon === 'screw_crusher' ? 0.7 : 0,
+        gravityScale: weapon === 'screw_crusher' ? 0.7 : weapon === 'flame_blast' ? 1300 / 1200 : 0,
         properties: weapon === 'flame_blast' ? ['fire'] : [],
+        ...(weapon === 'flame_blast' ? { flameBlastHitIds: [] } : {}),
         pierceStrength: isHardKnuckle ? 10 : 0,
       });
       break;
@@ -2054,6 +2083,8 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
 
   for (let i = state.projectiles.length - 1; i >= 0; i--) {
     const pr = state.projectiles[i];
+    const previousProjectileX = pr.x;
+    const previousProjectileY = pr.y;
     const isBillProjectile = pr.owner === 'player' &&
       (pr.kind === 'bill_normal' || pr.kind === 'bill_red' || pr.kind === 'bill_laser' || pr.kind === 'bill_flare');
     if (pr.billHitTimer !== undefined) {
@@ -2514,24 +2545,35 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
         !solidHits.some(solid => solid.col === block.col && solid.row === block.row)
       )];
       if (tileHits.length > 0) {
-        if (pr.kind === 'flame_blast' && !pr.flameBlastExploded) {
-          const impact = tileHits.find(hit => {
-            const tile = state.tiles[hit.row]?.[hit.col];
-            return tile?.kind !== 'brick' && tile?.kind !== 'qblock';
-          });
-          if (impact) {
-            pr.flameBlastExploded = true;
-            pr.flameBlastElapsed = 0;
-            pr.vx = 0;
-            pr.vy = 0;
-            pr.gravityScale = 0;
-            pr.y = impact.row * TILE_SIZE - hitboxHeight / 2;
+        if (pr.kind === 'flame_blast') {
+          if (!pr.flameBlastExploded) {
+            const impact = tileHits.find(hit => shouldFlameBlastExplodeOnGround(state.tiles[hit.row]?.[hit.col]));
+            if (impact) {
+              const tile = state.tiles[impact.row]?.[impact.col];
+              if (tile?.kind === 'brick' || tile?.kind === 'qblock') hitBlockWithProjectile(state, impact.col, impact.row, pr.damage * 100);
+              const contact = resolveFlameBlastGroundContact({
+                currentX: hitboxCenterX, currentY: hitboxCenterY,
+                previousX: previousProjectileX + (pr.hitboxOffsetX ?? 0), previousY: previousProjectileY + (pr.hitboxOffsetY ?? 0),
+                width: hitboxWidth, height: hitboxHeight,
+                tileLeft: impact.col * TILE_SIZE, tileTop: impact.row * TILE_SIZE, tileSize: TILE_SIZE,
+              });
+              pr.flameBlastExploded = true; pr.flameBlastElapsed = 0; pr.flameBlastHitIds = [];
+              pr.vx = 0; pr.vy = 0; pr.gravityScale = 0;
+              pr.x = contact.x - (pr.hitboxOffsetX ?? 0); pr.y = contact.y - (pr.hitboxOffsetY ?? 0);
+              pr.rotationDeg = contact.rotationDeg; pr.damage = 3.5;
+              continue;
+            }
+            const ordinaryBrick = tileHits.find(hit => {
+              const tile = state.tiles[hit.row]?.[hit.col];
+              return tile?.kind === 'brick' || tile?.kind === 'qblock';
+            });
+            if (ordinaryBrick) {
+              hitBlockWithProjectile(state, ordinaryBrick.col, ordinaryBrick.row, pr.damage * 100);
+              pr.vx = -pr.vx;
+            }
             continue;
           }
-        }
-        if (pr.kind === 'flame_blast' && pr.flameBlastExploded) {
-          // The source flame remains attached to the contacted surface until
-          // its 15-frame animation completes.
+          // The source burst no longer collides with terrain.
         } else if (pr.kind === 'super_arm_brick') {
           spawnSuperArmDebris(state, pr);
           state.projectiles.splice(i, 1);
@@ -2612,12 +2654,15 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       if (pr.pharaohDetached) continue;
       let consumed = false;
       const isRyuWindmill = pr.kind === 'windmill_shuriken';
+      const isFlameBlast = pr.kind === 'flame_blast';
       const previousWindmillHitIds = isRyuWindmill ? pr.hitIds ?? [] : [];
+      const previousFlameBlastHitIds = isFlameBlast ? pr.flameBlastHitIds ?? [] : [];
+      const currentFlameBlastHitIds: string[] = [];
       const currentWindmillHitIds: string[] = [];
       const windmillHitRect = isRyuWindmill ? getRyuWindmillWorldHitRect(pr) : null;
       for (const en of state.enemies) {
         if (en.state === 'dead' || en.state === 'squished') continue;
-        if (!isRyuWindmill && pr.hitIds?.includes(en.id)) continue;
+        if (!isRyuWindmill && !isFlameBlast && pr.hitIds?.includes(en.id)) continue;
 
         const enemySpriteHitRects = isRyuWindmill ? getEnemySpriteHitRects(en) : null;
         const hasSourceWindmillHitboxes = Boolean(
@@ -2658,7 +2703,9 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
               );
 
         if (isRyuWindmill && overlapsEnemy) currentWindmillHitIds.push(en.id);
+        if (isFlameBlast && overlapsEnemy && !currentFlameBlastHitIds.includes(en.id)) currentFlameBlastHitIds.push(en.id);
         if (!overlapsEnemy) continue;
+        if (isFlameBlast && previousFlameBlastHitIds.includes(en.id)) continue;
 
         if (isRyuWindmill) {
           if (!shouldRyuWindmillDamageEnemy(
@@ -2667,7 +2714,7 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
             en.ryuHitDelayTimer ?? 0,
           )) continue;
           if (enemySpriteHitRects?.secondary) en.ryuHitDelayTimer = 0.25;
-        } else {
+        } else if (!isFlameBlast) {
           if (!pr.hitIds) pr.hitIds = [];
           pr.hitIds.push(en.id);
         }
@@ -2708,6 +2755,10 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
           beginBillProjectileHitCleanup(pr);
           break;
         }
+        if (isFlameBlast) {
+          if (!pr.flameBlastExploded) pr.vx = -pr.vx;
+          continue;
+        }
         if (pr.kind === 'super_arm_brick') {
           spawnSuperArmDebris(state, pr);
           break;
@@ -2741,6 +2792,7 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
         }
       }
       if (isRyuWindmill) pr.hitIds = currentWindmillHitIds;
+      if (isFlameBlast) pr.flameBlastHitIds = currentFlameBlastHitIds;
       if (consumed) {
         state.projectiles.splice(i, 1);
         continue;

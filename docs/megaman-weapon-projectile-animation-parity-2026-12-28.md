@@ -29,13 +29,14 @@ Sources inspected:
 
 ### Flame Blast
 
-- Initial state: `flameBlastBullet`, `stopAnim = true`, gravity 1300, horizontal speed 450.
+- Initial state: `flameBlastBullet`, `stopAnim = true`, gravity 1300, horizontal speed 450; bullet and burst damage are both 350 source units.
 - `accurateAnimTmr = new GameLoopTimer(AnimationTimers.DEL_MIN_FAST)`; `DEL_MIN_FAST = 50` ms.
 - `LevObj.initiate()` assigns a `CustomTimer` accurate animation timer as `mainAnimTmr` and routes its ticks through `animate()` and `checkFrame()`.
-- On a valid ground contact (`!(ground is Brick) || Brick(ground).item`), `flameBlastExplode()` clears the hit de-duplication dictionaries, stops movement, starts `flameBlastFlameStart`, disables further non-brick/platform ground contacts, and changes damage to `MEGA_MAN_FLAME_BLAST_FLAME`.
+- On a valid ground contact (`!(ground is Brick) || Brick(ground).item`), `flameBlastExplode()` clears the hit de-duplication dictionaries, stops movement, starts `flameBlastFlameStart`, disables further non-brick/platform ground contacts, and changes damage to `MEGA_MAN_FLAME_BLAST_FLAME` (350 source units). It anchors to the surface and rotates 0°/180°/90°/270° for floor/ceiling/left/right contacts.
+- Before the burst, enemy contact reverses the bullet's horizontal velocity. The burst persists on enemy contact; source hit dictionaries prevent repeat damage while an enemy remains overlapped and permit a new hit after separation.
 - `checkFrame()` destroys the projectile immediately after `flameBlastFlameEnd`.
 - The burst spans 15 inclusive frames and uses the continuing 50 ms accurate timer: 750 ms total. It is not a looping animation.
-- A non-item Brick contact does not enter `flameBlastExplode()`; an item-bearing Brick does. The runtime checks `TileData.item` for both `brick` and `qblock`, and focused tests cover ordinary ground, ordinary/used blocks, and item-bearing blocks.
+- A non-item Brick contact does not enter `flameBlastExplode()`; it applies the block hit and reverses the bullet. An item-bearing Brick does enter the burst. The runtime checks `TileData.item` for both `brick` and `qblock`.
 
 ## Port changes
 
@@ -43,12 +44,22 @@ Commit `4809c71`:
 
 - Metal Blade now loops its two original labeled frames at 75 ms.
 - Screw Crusher now loops its two original labeled frames at 75 ms.
-- Flame Blast retains its bullet frame until a qualifying terrain impact, then plays the 15-frame burst at 50 ms and is removed at the source duration.
+- Flame Blast uses the source 450 px/s speed and 1300 px/s² gravity, retains its bullet frame until a qualifying terrain impact, then anchors and orients the 15-frame burst on the contacted surface at 50 ms and is removed at the source duration.
+- Bullet-to-enemy contact reverses direction; burst-to-enemy contact does not consume the projectile. Active overlap tracking permits repeat hits only after separation.
+- Both bullet and burst use the source 350 damage units (3.5 in the port's 100-unit scale).
 - Flame Blast's source burst state and elapsed time are explicit projectile fields, keeping rendering independent of generic projectile age.
 - Added focused frame-cadence and missing-manifest fallback tests.
 
 ## Scope limits
 
-This patch corrects the extracted clip selection and animation cadence. It does not claim complete 1:1 contact parity for the entire weapons: the port's existing projectile speeds, collision registration, surface anchoring, enemy-hit de-duplication, and contact response still require separate source-to-port audits. In particular, the exact Flash behavior for item-block contact and the visual orientation/registration of the Flame Blast burst need runtime comparison.
+The Flame Blast contact path now covers source bullet motion, block/non-block contact distinction, four-sided burst anchoring/orientation, and enemy-contact lifecycle. A pixel-for-pixel runtime comparison against the original executable is still required to certify visual registration; automated tests verify the collision-side mapping and timing.
 
 No proprietary media payloads were added.
+
+## Follow-up closure — Flame Blast contact parity
+
+- Ground contact resolves the source side and uses the source edge registration: floor top, ceiling bottom, contacted wall edge. The flame clip rotates 0°/180°/90°/270° respectively.
+- Ordinary/used bricks are hit and reverse the bullet; item-bearing blocks trigger the burst. Other ground surfaces trigger the burst.
+- Enemy contact reverses the travelling bullet. The stationary burst persists through enemy contact and tracks only currently overlapping enemies, allowing a later hit after separation.
+- Source flight constants (450 speed, 1300 gravity), source 350 damage units, 50 ms frame cadence, and 750 ms burst lifetime are represented in the port.
+- Focused tests cover each contact orientation and the item/non-item block trigger predicate.
