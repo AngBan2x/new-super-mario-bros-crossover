@@ -114,3 +114,10 @@ No proprietary media payloads were added.
 - The source `Projectile` constructor defaults `destroyOffScreen=true`. Hard Knuckle does not set a finite lifetime. Removed the port's arbitrary 1.76-second expiry; it now remains active until it leaves the viewport, where it is cleaned up.
 - Added regression coverage for no damage during appearance, contact activation at 160 ms, and viewport-only lifetime cleanup.
 - The source damage is `MEGA_MAN_HARD_KNUCKLE = 800` (8 HP after port normalization); source `PR_PIERCE_AGG` strength is 10, matching the port's current `pierceStrength: 10`.
+
+
+## Hard Knuckle resistant-enemy contact
+
+- The source projectile carries `PR_PIERCE_AGG` strength 10. A target that rejects this property routes to `MegaManProjectile.attackObjNonPiercing()`; Hard Knuckle has no special branch there, so it is neither reversed nor destroyed.
+- The port now preserves the projectile after a resistant contact while recording the enemy in `hitIds`, matching the source hit dictionary and allowing it to continue to later susceptible targets. The existing generic consume path remains for susceptible targets.
+- Added a regression with a resistance-11 target followed by a susceptible target at the same contact position.

@@ -2934,6 +2934,13 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
           beginBillProjectileHitCleanup(pr);
           break;
         }
+        if (pr.kind === 'hard_knuckle' && shouldMegaManProjectileDeflect(
+          en.pierceResistance, en.armored, pr.pierceStrength ?? 0, Boolean(state.activeCheats?.allWeaponsPierce),
+        )) {
+          // MegaManProjectile.attackObjNonPiercing() does not destroy or reverse Hard Knuckle.
+          // HIT_OBJS_DCT prevents repeat contact with this resistant target while it keeps flying.
+          break;
+        }
         if (pr.kind === 'metal_blade' && shouldMegaManProjectileDeflect(
           en.pierceResistance, en.armored, pr.pierceStrength ?? 0, Boolean(state.activeCheats?.allWeaponsPierce),
         )) {

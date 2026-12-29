@@ -2126,6 +2126,33 @@ describe('SWF hRect hitboxes & collision physics', () => {
       expect(enemy.hp).toBeLessThan(initialHp);
     });
 
+    it('keeps flying after a resistant target and can hit the next susceptible enemy', () => {
+      const state = createTestState('megaman');
+      state.player.x = 160;
+      state.player.y = 448;
+      state.player.onGround = true;
+      state.player.subWeapon = 'hard_knuckle';
+      state.player.megaManWeaponEnergy.hardKnuckle = 16;
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      const projectile = state.projectiles.find(pr => pr.kind === 'hard_knuckle')!;
+      const resistant = makeEnemy('goomba', projectile.x, projectile.y + 16);
+      resistant.pierceResistance = 11;
+      const susceptible = makeEnemy('goomba', projectile.x, projectile.y + 16);
+      const resistantHp = resistant.hp;
+      const susceptibleHp = susceptible.hp;
+      state.enemies.push(resistant, susceptible);
+
+      updateProjectiles(state, 0.16);
+      expect(resistant.hp).toBe(resistantHp);
+      expect(susceptible.hp).toBe(susceptibleHp);
+      expect(projectile.hitIds).toContain(resistant.id);
+      expect(state.projectiles).toContain(projectile);
+
+      updateProjectiles(state, 1 / 60);
+      expect(susceptible.hp).toBeLessThan(susceptibleHp);
+      expect(state.projectiles).not.toContain(projectile);
+    });
+
     it('has no arbitrary age expiry and is removed only after leaving the viewport', () => {
       const state = createTestState('megaman');
       state.player.subWeapon = 'hard_knuckle';
