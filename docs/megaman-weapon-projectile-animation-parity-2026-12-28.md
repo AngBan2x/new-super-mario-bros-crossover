@@ -128,3 +128,9 @@ No proprietary media payloads were added.
 - Both source constructors inherit `Projectile.destroyOffScreen=true`; neither `metalBladeSetDir()` nor `screwCrusher()` assigns a finite lifetime or disables off-screen destruction.
 - Removed the port's arbitrary 1.5 s Metal Blade and 1.6 s Screw Crusher expiries. They now remain active until leaving the viewport, with all four viewport edges checked.
 - Added parameterized regression coverage for remaining active beyond the old expiry and being removed after leaving the viewport.
+
+
+### Follow-up correction — Metal Blade spawn path
+
+- The first lifetime patch updated the shared Flame Blast/Hard Knuckle/Screw Crusher branch but missed Metal Blade's dedicated spawn branch, which still assigned `maxAge: 1.5`.
+- Updated the Metal Blade spawn to use the same no-age-expiry policy. The regression test exposed this omission before CI completion.

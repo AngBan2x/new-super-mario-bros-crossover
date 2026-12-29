@@ -631,7 +631,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
         damage: launch.damage,
         facing: dir,
         age: 0,
-        maxAge: 1.5,
+        maxAge: Number.MAX_SAFE_INTEGER,
         bounces: 0,
         gravityScale: 0,
         properties: ['pierce_on_defeat'],
