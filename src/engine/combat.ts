@@ -170,7 +170,7 @@ function fireMagmaBazookaVolley(state: GameState, charged: boolean): boolean {
       damage: charged ? 3 : 1,
       facing,
       age: 0,
-      maxAge: 1.6,
+      maxAge: Number.MAX_SAFE_INTEGER,
       bounces: 0,
       gravityScale: 0,
       properties: charged ? ['pierce_on_defeat'] : [],
@@ -2270,7 +2270,8 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
     if (!isBillProjectile && pr.kind !== 'homing_missile' && pr.kind !== 'sophia_missile' &&
       pr.kind !== 'super_arm_brick' && pr.kind !== 'super_arm_debris' &&
       pr.kind !== 'water_shield_orb' && pr.kind !== 'hard_knuckle' &&
-      pr.kind !== 'metal_blade' && pr.kind !== 'screw_crusher' && pr.age >= pr.maxAge) {
+      pr.kind !== 'metal_blade' && pr.kind !== 'screw_crusher' &&
+      pr.kind !== 'magma_bazooka' && pr.kind !== 'magma_bazooka_charge' && pr.age >= pr.maxAge) {
       if (pr.kind === 'morph_bomb' || pr.kind === 'link_bomb') {
         triggerBombExplosion(state, pr);
       }
@@ -2559,7 +2560,8 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
     const trackingHomingMissile = pr.kind === 'homing_missile' && pr.targetEnemyId !== undefined;
     // Projectile's constructor defaults destroyOffScreen=true; these Mega Man weapons have no age timeout.
     const megaManOffScreen = (
-      pr.kind === 'hard_knuckle' || pr.kind === 'metal_blade' || pr.kind === 'screw_crusher'
+      pr.kind === 'hard_knuckle' || pr.kind === 'metal_blade' || pr.kind === 'screw_crusher' ||
+      pr.kind === 'magma_bazooka' || pr.kind === 'magma_bazooka_charge'
     ) && (
       pr.x + pr.width / 2 < state.cameraX ||
       pr.x - pr.width / 2 > state.cameraX + SCREEN_WIDTH ||

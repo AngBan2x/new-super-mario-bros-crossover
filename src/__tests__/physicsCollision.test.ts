@@ -1733,6 +1733,35 @@ describe('SWF hRect hitboxes & collision physics', () => {
     });
   });
 
+  describe('Mega Man Magma Bazooka off-screen lifetime', () => {
+    it.each(['magma_bazooka', 'magma_bazooka_charge'] as const)('%s remains until leaving the viewport', kind => {
+      const state = createTestState('megaman');
+      state.player.subWeapon = 'magma_bazooka';
+      state.player.megaManWeaponEnergy.magmaBazooka = 20;
+      if (kind === 'magma_bazooka') {
+        handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      } else {
+        handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+        handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput({ attack: true }), 1.45);
+        handlePlayerCombat(state, emptyInput(), emptyInput({ attack: true }), 1 / 60);
+      }
+      const projectiles = state.projectiles.filter(pr => pr.kind === kind);
+      expect(projectiles).toHaveLength(3);
+      for (const projectile of projectiles) {
+        expect(projectile.maxAge).toBe(Number.MAX_SAFE_INTEGER);
+        projectile.age = 2;
+        projectile.vx = 0;
+        projectile.vy = 0;
+        projectile.gravityScale = 0;
+      }
+      updateProjectiles(state, 1 / 60);
+      expect(projectiles.every(projectile => state.projectiles.includes(projectile))).toBe(true);
+      for (const projectile of projectiles) projectile.x = state.cameraX - projectile.width;
+      updateProjectiles(state, 1 / 60);
+      expect(projectiles.every(projectile => !state.projectiles.includes(projectile))).toBe(true);
+    });
+  });
+
   describe('Mega Man and Bass Water Shield lifecycle', () => {
     const beginWaterShield = (character: 'megaman' | 'bass', facing: -1 | 1 = 1) => {
       const state = createTestState(character);

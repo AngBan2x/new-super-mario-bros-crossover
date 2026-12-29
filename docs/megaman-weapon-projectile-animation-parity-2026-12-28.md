@@ -134,3 +134,10 @@ No proprietary media payloads were added.
 
 - The first lifetime patch updated the shared Flame Blast/Hard Knuckle/Screw Crusher branch but missed Metal Blade's dedicated spawn branch, which still assigned `maxAge: 1.5`.
 - Updated the Metal Blade spawn to use the same no-age-expiry policy. The regression test exposed this omission before CI completion.
+
+
+## Magma Bazooka normal/charged lifetime parity
+
+- Both `magmaBazooka()` and `magmaBazookaCharge()` inherit the base `Projectile.destroyOffScreen=true` behavior and do not assign an age-based timeout.
+- Removed the port's arbitrary 1.6-second expiry for all three normal and charged volley projectiles. They now persist until leaving any viewport edge.
+- Added regression coverage for both volley variants, including their three-projectile count and off-screen cleanup.
