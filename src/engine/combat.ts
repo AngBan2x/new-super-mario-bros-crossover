@@ -716,8 +716,8 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
         damage: isHardKnuckle ? 8 : screwCrusherLaunch?.damage ?? (weapon === 'flame_blast' ? 3.5 : 3),
         facing: dir,
         age: 0,
-        maxAge: isHardKnuckle ? 1.76 : weapon === 'flame_blast' ? 30 : 1.6,
-        ...(isHardKnuckle ? { startupTimer: 0.16, startupElapsed: 0 } : {}),
+        maxAge: isHardKnuckle ? Number.MAX_SAFE_INTEGER : weapon === 'flame_blast' ? 30 : 1.6,
+        ...(isHardKnuckle ? { startupTimer: 0.16, startupElapsed: 0, stopHit: true } : {}),
         bounces: 0,
         gravityScale: screwCrusherLaunch?.gravityScale ?? (weapon === 'flame_blast' ? 1300 / 1200 : 0),
         properties: weapon === 'flame_blast' ? ['fire'] : [],
@@ -2213,6 +2213,7 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       projectileDt = Math.max(0, dt - remainingStartup);
       pr.vx = 0;
       pr.vy = 0;
+      pr.stopHit = false;
     }
     if (pr.kind === 'pharaoh_balloon' && pr.pharaohReleasePending && p.slideTimer <= 0) {
       if (!launchPharaohBalloon(
@@ -2267,7 +2268,7 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
     // their dedicated two-second inactive expiry timer.
     if (!isBillProjectile && pr.kind !== 'homing_missile' && pr.kind !== 'sophia_missile' &&
       pr.kind !== 'super_arm_brick' && pr.kind !== 'super_arm_debris' &&
-      pr.kind !== 'water_shield_orb' && pr.age >= pr.maxAge) {
+      pr.kind !== 'water_shield_orb' && pr.kind !== 'hard_knuckle' && pr.age >= pr.maxAge) {
       if (pr.kind === 'morph_bomb' || pr.kind === 'link_bomb') {
         triggerBombExplosion(state, pr);
       }
@@ -2554,6 +2555,13 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
     // Active homing missiles set destroyOffScreen=false in SophiaBullet; they
     // remain simulated outside the viewport while they still have a target.
     const trackingHomingMissile = pr.kind === 'homing_missile' && pr.targetEnemyId !== undefined;
+    // Projectile's constructor defaults destroyOffScreen=true; Hard Knuckle has no age timeout.
+    const hardKnuckleOffScreen = pr.kind === 'hard_knuckle' && (
+      pr.x + pr.width / 2 < state.cameraX ||
+      pr.x - pr.width / 2 > state.cameraX + SCREEN_WIDTH ||
+      pr.y + pr.height / 2 < state.cameraY ||
+      pr.y - pr.height / 2 > state.cameraY + SCREEN_HEIGHT
+    );
     const superArmOffScreen =
       (pr.kind === 'super_arm_brick' || pr.kind === 'super_arm_debris') &&
       (pr.x + pr.width / 2 < state.cameraX ||
@@ -2566,7 +2574,7 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       pr.y + pr.height / 2 < state.cameraY ||
       pr.y - pr.height / 2 > state.cameraY + SCREEN_HEIGHT
     );
-    if (billOffScreen || superArmOffScreen || (!isBillProjectile && !trackingHomingMissile &&
+    if (billOffScreen || superArmOffScreen || hardKnuckleOffScreen || (!isBillProjectile && !trackingHomingMissile &&
       pr.kind !== 'super_arm_brick' && pr.kind !== 'super_arm_debris' &&
       pr.kind !== 'windmill_shuriken' &&
       (pr.x < state.cameraX - 80 || pr.x > state.cameraX + 620 || pr.y > state.worldHeight + 60))) {
@@ -2827,6 +2835,7 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       const currentWindmillHitIds: string[] = [];
       const windmillHitRect = isRyuWindmill ? getRyuWindmillWorldHitRect(pr) : null;
       for (const en of state.enemies) {
+        if (pr.kind === 'hard_knuckle' && pr.stopHit) continue;
         if (pr.kind === 'water_shield_orb' && pr.stopHit) continue;
         if (pr.kind === 'pharaoh_balloon' && pr.pharaohStopHit) break;
         if ((pr.kind === 'screw_crusher' && pr.screwCrusherStopHit) ||

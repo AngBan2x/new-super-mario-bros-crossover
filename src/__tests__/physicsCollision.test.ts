@@ -2102,6 +2102,47 @@ describe('SWF hRect hitboxes & collision physics', () => {
       expect(projectile.y).toBeLessThan(startY);
     });
 
+    it('blocks enemy contact throughout appearance and enables it only after the 160ms source delay', () => {
+      const state = createTestState('megaman');
+      state.player.x = 160;
+      state.player.y = 448;
+      state.player.onGround = true;
+      state.player.subWeapon = 'hard_knuckle';
+      state.player.megaManWeaponEnergy.hardKnuckle = 16;
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      const projectile = state.projectiles.find(pr => pr.kind === 'hard_knuckle')!;
+      const enemy = makeEnemy('goomba', projectile.x, projectile.y + 16);
+      const initialHp = enemy.hp;
+      state.enemies.push(enemy);
+
+      expect(projectile.stopHit).toBe(true);
+      updateProjectiles(state, 0.08);
+      expect(enemy.hp).toBe(initialHp);
+      expect(projectile.stopHit).toBe(true);
+
+      updateProjectiles(state, 0.08);
+      expect(projectile.startupTimer).toBe(0);
+      expect(projectile.stopHit).toBe(false);
+      expect(enemy.hp).toBeLessThan(initialHp);
+    });
+
+    it('has no arbitrary age expiry and is removed only after leaving the viewport', () => {
+      const state = createTestState('megaman');
+      state.player.subWeapon = 'hard_knuckle';
+      state.player.megaManWeaponEnergy.hardKnuckle = 16;
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      const projectile = state.projectiles.find(pr => pr.kind === 'hard_knuckle')!;
+      projectile.startupTimer = 0;
+      projectile.stopHit = false;
+      projectile.age = 2;
+      updateProjectiles(state, 1 / 60);
+      expect(state.projectiles).toContain(projectile);
+
+      projectile.x = state.cameraX - projectile.width;
+      updateProjectiles(state, 1 / 60);
+      expect(state.projectiles).not.toContain(projectile);
+    });
+
     it('enforces the source one-non-default-projectile limit without spending more energy', () => {
       const state = createTestState('megaman');
       state.player.onGround = true;

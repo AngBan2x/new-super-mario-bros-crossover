@@ -106,3 +106,11 @@ No proprietary media payloads were added.
 - Source damage is `MEGA_MAN_WATER_SHIELD = 275`, normalized to 2.75 HP. The projectile has the base `PR_PIERCE_AGG` property, not `PR_PASSTHROUGH_ALWAYS`; an orb is consumed on its first eligible enemy contact.
 - Activating Water Shield again does not create another set or debit energy while orbs remain. If any orb is still hidden, the source cancels expansion; once all remaining orbs are visible, the second activation anchors their center and expands the radius by 5 px per source frame (120 px/s at 24 fps), after which they are destroyed when leaving the viewport.
 - The port now reproduces these count, registration, rotation, visibility, contact, reactivation, and expansion rules. Regression tests cover both facing directions, staged visibility, and expansion energy behavior.
+
+
+## Hard Knuckle collision-window and lifetime correction
+
+- The source constructor sets `stopHit=true` during `hardKnuckleAppearStart`; `hardKnuckleActivate()` changes to the active label and clears `stopHit` only after the appearance clip ends. The port now explicitly blocks enemy contacts during its 5 × 32 ms (160 ms) appearance window and enables contacts on activation.
+- The source `Projectile` constructor defaults `destroyOffScreen=true`. Hard Knuckle does not set a finite lifetime. Removed the port's arbitrary 1.76-second expiry; it now remains active until it leaves the viewport, where it is cleaned up.
+- Added regression coverage for no damage during appearance, contact activation at 160 ms, and viewport-only lifetime cleanup.
+- The source damage is `MEGA_MAN_HARD_KNUCKLE = 800` (8 HP after port normalization); source `PR_PIERCE_AGG` strength is 10, matching the port's current `pierceStrength: 10`.
