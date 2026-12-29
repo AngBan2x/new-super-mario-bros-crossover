@@ -8,6 +8,8 @@ export type Lang = 'en' | 'es';
 const en = {
   'hud.world': 'WORLD',
   'hud.time': 'TIME',
+  'input.jump': 'JUMP',
+  'input.run': 'RUN',
   'hud.difficulty': 'DIFFICULTY',
   'diff.easy': 'EASY',
   'diff.normal': 'NORMAL',
@@ -41,6 +43,8 @@ export type StringKey = keyof typeof en;
 const es: Record<StringKey, string> = {
   'hud.world': 'MUNDO',
   'hud.time': 'TIEMPO',
+  'input.jump': 'SALTO',
+  'input.run': 'CORRER',
   'hud.difficulty': 'DIFICULTAD',
   'diff.easy': 'FACIL',
   'diff.normal': 'NORMAL',

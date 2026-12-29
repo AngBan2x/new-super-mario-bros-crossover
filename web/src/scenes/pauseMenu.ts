@@ -8,7 +8,8 @@ import { BitmapText, TEXT_TYPE, type FontSet } from '../graphics/bitmapText.ts';
 
 type Screen = 'main' | 'levels';
 const MAIN: StringKey[] = ['pause.resume', 'pause.restart', 'pause.levels', 'pause.music', 'pause.sfx', 'pause.language'];
-const COLS = 8;
+/** One world per row in the level list. */
+const COLS = 4;
 
 export interface PauseActions { resume(): void; restart(): void; select(level: string): void
   /** State of the two sound switches, and flipping one. */
@@ -100,10 +101,12 @@ export class PauseMenu {
       });
       text(this.W / 2, this.H - 72, t('pause.hint'), TEXT_TYPE.NORMAL);
     } else {
+      // The rows shrink to fit every world between the title and the hint (the Lost Levels have thirteen).
+      const step = Math.min(36, Math.floor((this.H - 200) / Math.ceil(this.levels.length / COLS)));
       this.levels.forEach((id, i) => {
-        const x = 66 + (i % COLS) * 58, y = 140 + Math.floor(i / COLS) * 36;
-        text(x, y, id, pick(i));
-        if (i === this.sel) add(this.scene.add.rectangle(x, y + 8, 54, 28).setStrokeStyle(2, 0xffd23c).setScrollFactor(0).setDepth(41));
+        const x = this.W / 2 + (i % COLS - (COLS - 1) / 2) * 88, y = 116 + Math.floor(i / COLS) * step;
+        const line = text(x, y, id, pick(i));
+        if (i === this.sel) add(this.scene.add.rectangle(x, y + 8, line.width + 10, Math.min(28, step)).setStrokeStyle(2, 0xffd23c).setScrollFactor(0).setDepth(41));
       });
       text(this.W / 2, this.H - 72, t('pause.levelHint'), TEXT_TYPE.NORMAL);
     }

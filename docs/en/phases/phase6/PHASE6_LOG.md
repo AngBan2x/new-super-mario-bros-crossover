@@ -21,3 +21,21 @@
 - **SML2 text color:** the original draws its menus in a box of the skin's color (`MessageBox.changeBackgroundColor`, pixel 219,84 of the sheet); its black letters are meant for that light cyan box. The pause menu now has the box and the mushroom cursor. On the black game over screen SML2 uses the light (credits) coloring. The box frame comes with 6E.
 - **Skin 7 (invisible):** no HUD and no box, as in the original.
 - All 16 skins checked with a render of their composed letters.
+
+## L4. Level objects depending on the character (2026-12-29)
+- **Symptom:** 7-1 had one row of bricks too many (two rows where the original has one).
+- **Cause:** `core/levelParser.ts` only filtered by difficulty. The original also decides by character (`Level.determineHelperVisibility` / `getPropertyVisibility`): `charHorz`, `charVert`, `BadSwimmer` and `WideCharacter`.
+- **Fix:** the four rules are ported (`ParseOptions.traits`). Mario and Luigi have every trait off, so objects marked `charHorz=Show`, `charVert=Show`, `BadSwimmer=Hide` or `WideCharacter=Show` are not spawned. The other characters pass their traits in phase 7.
+- **Scope (normal difficulty):** 26 of the 33 SMB levels change (2-4 among almost all of them) and many in Lost Levels and Special, mostly helper platforms and ground.
+- **Test:** `tests/levelVisibility.ts`.
+
+## L5. Power-up and stomp in the same step (2026-12-29)
+- **Symptom:** taking a power-up while stomping an enemy damaged Mario and lost the power-up.
+- **Cause:** `Game.step` ended the step as soon as `collect` froze the world, without resolving the stomp; once grown, Mario was already inside the enemy. The original resolves every collision of the frame before `freezeGame()`.
+- **Fix:** the step that picks up the power-up still resolves the contacts.
+- **Test:** `tests/pickupStomp.ts`.
+
+## L6. HUD, input screen and level list (2026-12-29)
+- **TIEMPO against the edge:** the original position is meant for "TIME". A longer text now keeps a 16 px margin and the number goes centered under it (deliberate deviation for the translation).
+- **Input screen (debug):** also shows the up arrow and translates JUMP/RUN (`t('input.jump')`, `t('input.run')`); the rest of the debug HUD stays untranslated.
+- **Pause level list:** the eighth column overflowed the box. It is now one world per row (4 columns) and the rows shrink so the 13 worlds of the Lost Levels fit.

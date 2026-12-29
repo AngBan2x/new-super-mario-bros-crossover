@@ -8,6 +8,8 @@ import type { Atlas } from './atlas.ts';
 import { t } from '../i18n/index.ts';
 
 const X = 22, ROW1 = 14, ROW2 = 30, ROW3 = 48;
+/** Room kept right of "TIME": the original's x (398 + X) leaves no margin with a longer translation. */
+const RIGHT_MARGIN = 16;
 const DEPTH = 25;
 /** Interface and character sheet cells (1x) of the icons: PortraitSelectorMc "hudFrame", MarioBaseIconMc "portrait". */
 const FRAME_CELL = { x: 151, y: 97, w: 26, h: 26 }, PORTRAIT_CELL = { x: 6, y: 2, w: 24, h: 24 };
@@ -69,8 +71,11 @@ export class Hud {
     world.setText(t('hud.world'));
     worldNum.setText(s.world);
     time.setText(t('hud.time'));
-    time.setPosition(Math.min(398 + X, this.screenW - 2 - time.width), ROW1); // a longer translation moves left to fit
     timeNum.setText(String(s.time).padStart(3, '0'));
+    // A longer translation moves left to keep the margin, and the number then goes centered under it.
+    const timeX = Math.min(398 + X, this.screenW - RIGHT_MARGIN - time.width);
+    time.setPosition(timeX, ROW1);
+    timeNum.setPosition(timeX < 398 + X ? timeX + Math.round((time.width - timeNum.width) / 2) : 410 + X, ROW2);
     this.coin = this.sprite(this.coin, 'CoinSymbolMc', s.coinFrame, 200 + X, ROW2 + 10);
     if (s.power === 'big') this.icon = this.sprite(this.icon, 'UpgradeIconMc', this.atlas.indexOf('UpgradeIconMc', s.fire ? 'fireFlower' : 'mushroom'), 48 + X, ROW3);
     else this.icon?.setVisible(false);

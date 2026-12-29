@@ -184,17 +184,21 @@ export class Game {
     this.world.playerX = m0.x; this.world.playerY = m0.y; this.world.playerVx = m0.vx; this.world.playerLeft = input.left; this.world.playerRight = input.right; this.world.playerHalfW = m0.hitW / 2;
     this.checkHalfway();
     processHeadHits(this.world, this.mario.headHits, this.mario.x, this.mario.brickState);
+    const frozenBefore = this.mario.freezesWorld;
     this.collect();
+    // The original runs every hit test of a frame before freezeGame(): a power-up taken in this step must not put off
+    // Mario's other contacts, or a stomp made at the same time turns into damage once he has grown.
+    const pickedUp = !frozenBefore && this.mario.freezesWorld;
     this.checkTeleporters();
     this.checkFlag();
     this.checkAxe();
     this.stepSequence(dt);
     // A growing/shrinking Mario freezes the rest of the world (freezeGame() in the original).
-    if (this.mario.freezesWorld) return;
+    if (this.mario.freezesWorld && !pickedUp) return;
     this.world.update(dt);
     this.stepMusicState(dt);
     // Level.checkCollisions: enemies against fireballs, Mario and each other (only while the game is being played).
-    stepContacts(this.world, this.mario, last, this.stomps, this.stage === 'play' && this.mario.phase === 'normal' && !this.inTransit);
+    stepContacts(this.world, this.mario, last, this.stomps, this.stage === 'play' && (this.mario.phase === 'normal' || pickedUp) && !this.inTransit);
     stepHazards(this.world, this.mario, this.stage === 'play' && this.mario.phase === 'normal' && !this.inTransit);
     this.tickClock(dt);
   }

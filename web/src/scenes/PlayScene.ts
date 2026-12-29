@@ -396,9 +396,11 @@ export class PlayScene extends Phaser.Scene {
   /** Pantalla de entradas (debug, tecla I): botones que la simulacion ve ahora mismo, abajo a la izquierda. */
   private drawInputs(): void {
     const k = this.keys;
+    // Arrows as an inverted T on the left, the two action buttons beside it: [label, column, row, width, pressed].
     const btns: [string, number, number, number, boolean][] = [
+      ['\u2191', 1, 0, 1, k.UP!.isDown],
       ['\u2190', 0, 1, 1, k.LEFT!.isDown], ['\u2193', 1, 1, 1, k.DOWN!.isDown], ['\u2192', 2, 1, 1, k.RIGHT!.isDown],
-      ['SALTO', 0, 0, 2, k.Z!.isDown || k.SPACE!.isDown], ['CORRER', 2, 0, 2, k.X!.isDown || k.SHIFT!.isDown],
+      [t('input.jump'), 3, 1, 2, k.Z!.isDown || k.SPACE!.isDown], [t('input.run'), 5, 1, 2, k.X!.isDown || k.SHIFT!.isDown],
     ];
     const S = 26, G = 2, X0 = 8, Y0 = VIEW_H - 2 * (S + G) - 8;
     this.inputGfx ??= this.add.graphics().setScrollFactor(0).setDepth(21);

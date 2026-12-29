@@ -21,3 +21,21 @@
 - **Color del texto en SML2:** el original dibuja los menus en una caja del color del skin (`MessageBox.changeBackgroundColor`, pixel 219,84 de la hoja); sus letras negras son para esa caja celeste. La pausa usa ahora la caja y el cursor de hongo. En la pantalla negra de game over, SML2 usa la coloracion clara (creditos). El marco de la caja llega con 6E.
 - **Skin 7 (invisible):** sin HUD ni caja, como en el original.
 - Revisadas las 16 skins con un render de todas sus letras compuestas.
+
+## L4. Objetos de nivel segun el personaje (2026-12-29)
+- **Sintoma:** en 7-1 habia una fila de ladrillos de mas (dos filas donde el original tiene una).
+- **Causa:** `core/levelParser.ts` solo filtraba por dificultad. El original tambien decide por personaje (`Level.determineHelperVisibility` / `getPropertyVisibility`): `charHorz`, `charVert`, `BadSwimmer` y `WideCharacter`.
+- **Solucion:** se portan las cuatro reglas (`ParseOptions.traits`). Mario y Luigi tienen todo en falso, asi que no salen los objetos marcados `charHorz=Show`, `charVert=Show` ni `BadSwimmer=Hide`, ni `WideCharacter=Show`. Los demas personajes pasaran sus rasgos en la fase 7.
+- **Alcance (dificultad normal):** cambian 26 de los 33 niveles de SMB (2-4 en casi todos) y muchos de Lost Levels y Special, sobre todo plataformas y suelo de ayuda.
+- **Prueba:** `tests/levelVisibility.ts`.
+
+## L5. Power-up y pisoton en el mismo paso (2026-12-29)
+- **Sintoma:** al tomar un power-up y pisar un enemigo a la vez, Mario recibia dano y perdia el power-up.
+- **Causa:** `Game.step` cortaba el paso en cuanto `collect` congelaba el mundo, sin resolver el pisoton; al terminar de crecer, Mario ya estaba dentro del enemigo. El original resuelve todas las colisiones del fotograma antes de `freezeGame()`.
+- **Solucion:** el paso en que se recoge el power-up resuelve igualmente los contactos.
+- **Prueba:** `tests/pickupStomp.ts`.
+
+## L6. HUD, pantalla de entradas y selector de niveles (2026-12-29)
+- **TIEMPO pegado al borde:** la posicion del original es para "TIME". Un texto mas largo deja ahora 16 px de margen y el numero queda centrado debajo (desviacion deliberada por la traduccion).
+- **Pantalla de entradas (debug):** muestra tambien la flecha arriba y traduce SALTO/CORRER (`t('input.jump')`, `t('input.run')`); el resto del HUD de depuracion sigue sin traducir.
+- **Selector de niveles de la pausa:** la octava columna se salia de la caja. Ahora hay un mundo por fila (4 columnas) y las filas se encogen para que quepan los 13 mundos de Lost Levels.

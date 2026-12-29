@@ -33,7 +33,7 @@ Without `atlas.json` the game does not start. The theme tables (`web/src/data/th
 | O | drops the next pickup next to Mario (mushroom, flower, star, 1UP, poison, clock, atom, bee, hammer, wing, rabbit) to test them without hunting for blocks |
 | N | next skin (0..15); picks the theme its game assigns to the level |
 | T | next theme group of the skin's game (HUD: name and (theme,set)) |
-| I | shows/hides the input screen (arrows, JUMP, RUN) at the bottom left; turns on when a key is pressed |
+| I | shows/hides the input screen (the four arrows, JUMP and RUN, in the chosen language) at the bottom left; turns on when a key is pressed |
 | U | toggles between the simple HUD and the debug HUD (with `?debug`); the simple HUD (points, coins, lives, world, time) is always visible |
 | D | cycles the difficulty (easy/normal/hard) and reloads the level; saved between sessions. Affects time (+100 on easy), `HideOnDifficulties` objects, and whether the halfway point counts in levels with `LOCKED_CP` |
 | V | draws Mario's sprite frame (magenta) and the camera's left edge (cyan); useful for reporting the vertical bar |

@@ -32,7 +32,7 @@ Checklist before each commit:
 ## 2b. Language (decided 2026-12-01, see `docs/architecture/I18N.md`)
 - **New** code comments and commit messages **in English**; existing ones are translated when each file is touched.
 - Canonical documentation stays in Spanish; the `docs/en/` mirror is generated at the close of Phase 3 and then at the close of each phase.
-- All player-facing text goes through `web/src/i18n/` (`t('key')`, English by default), never hardcoded. The debug HUD is excluded.
+- All player-facing text goes through `web/src/i18n/` (`t('key')`, English by default), never hardcoded. The debug HUD is excluded (except the input screen labels).
 - From Phase 3 onward, each subphase ends with a short verification video (recorded by Claude) when it is visual.
 
 ## 3. Assets and legality
