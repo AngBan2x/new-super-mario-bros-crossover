@@ -182,10 +182,10 @@ function fireMagmaBazookaVolley(state: GameState, charged: boolean): boolean {
 }
 
 /** Pharaoh Balloon's MovieClip advances on DEL_SLOW (100 ms).
- * Frame 47 sets MEDIUM at 400 ms; frame 51 transitions beyond frame 50
+ * Frame 47 sets MEDIUM at 500 ms; frame 51 transitions beyond frame 50
  * and sets FULL at 800 ms after the 250 ms visibility delay. */
 export function getPharaohChargeLevel(elapsedSinceVisibleSeconds: number): 0 | 1 | 2 {
-  return elapsedSinceVisibleSeconds >= 0.8 ? 2 : elapsedSinceVisibleSeconds >= 0.4 ? 1 : 0;
+  return elapsedSinceVisibleSeconds >= 0.8 ? 2 : elapsedSinceVisibleSeconds >= 0.5 ? 1 : 0;
 }
 
 /** Source attackObjNonPiercing(): stop further hits and deflect away from the enemy. */

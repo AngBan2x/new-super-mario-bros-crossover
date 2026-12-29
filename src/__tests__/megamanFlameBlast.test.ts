@@ -97,8 +97,8 @@ describe('Mega Man Metal Blade source launch', () => {
 
 describe('Mega Man Pharaoh Balloon source timing and deflection', () => {
   it('uses the 100 ms MovieClip cadence and source frame labels', () => {
-    expect(getPharaohChargeLevel(0.399)).toBe(0);
-    expect(getPharaohChargeLevel(0.4)).toBe(1);
+    expect(getPharaohChargeLevel(0.499)).toBe(0);
+    expect(getPharaohChargeLevel(0.5)).toBe(1);
     expect(getPharaohChargeLevel(0.699)).toBe(1);
     expect(getPharaohChargeLevel(0.7)).toBe(1);
     expect(getPharaohChargeLevel(0.799)).toBe(1);

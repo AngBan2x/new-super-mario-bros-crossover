@@ -1983,11 +1983,15 @@ describe('SWF hRect hitboxes & collision physics', () => {
       if (!balloon) throw new Error('Pharaoh Balloon was not created');
 
       updateProjectiles(state, 0.25);
-      updateProjectiles(state, 0.7);
+      updateProjectiles(state, 0.49);
+      expect(balloon.pharaohChargeLevel).toBe(0);
+      updateProjectiles(state, 0.01);
       expect(balloon.pharaohChargeLevel).toBe(1);
       expect(balloon.damage).toBe(2);
 
-      updateProjectiles(state, 0.1);
+      updateProjectiles(state, 0.29);
+      expect(balloon.pharaohChargeLevel).toBe(1);
+      updateProjectiles(state, 0.01);
       expect(balloon.pharaohChargeLevel).toBe(2);
       expect(balloon.damage).toBe(4);
     });
