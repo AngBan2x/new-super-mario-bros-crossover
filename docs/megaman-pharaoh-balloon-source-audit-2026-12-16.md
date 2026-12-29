@@ -59,7 +59,7 @@ Behavior:
 
 ## Follow-up correction — Pharaoh Balloon label timing and stop-hit state
 
-- Rechecked the extracted MovieClip labels against `PHARAOH_ANIM_TMR_DEL = DEL_SLOW = 100 ms`: `pharaohBalloonStart` is frame 43, `pharaohChargeLevel2` is frame 47, and `pharaohBalloonEnd` is frame 50. The corresponding charge transitions are 500 ms and 800 ms after the 250 ms appearance delay, not 500/700 ms.
+- Rechecked the extracted MovieClip labels against `PHARAOH_ANIM_TMR_DEL = DEL_SLOW = 100 ms`: `pharaohBalloonStart` is frame 43, `pharaohChargeLevel2` is frame 47, and `pharaohBalloonEnd` is frame 50. The corresponding charge transitions are 500 ms and 800 ms after the 250 ms appearance delay, not 400/700 ms.
 - The balloon now follows those exact label intervals and changes its damage to MEDIUM at the second label.
 - A full-charge released shot receives `pierce_on_defeat`; low/medium shots do not. This matches `pharaohShot()`, which adds `PR_PASSTHROUGH_DEFEAT` only for FULL.
 - On its first enemy contact, the attached balloon now records the original `stopHit = true` state as well as detaching and deflecting. Subsequent enemy overlaps no longer trigger repeated damage.
