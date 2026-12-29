@@ -1773,15 +1773,32 @@ describe('SWF hRect hitboxes & collision physics', () => {
       ['weak charge', 'mega_charge_weak', 'megaman'],
       ['full charge', 'mega_charge', 'megaman'],
       ['Pharaoh Shot', 'pharaoh_shot', 'megaman'],
-    ] as const)('%s has no age timeout and is removed after leaving the viewport', (_label, kind, character) => {
+    ] as const)('%s uses the source off-screen lifetime', (_label, kind, character) => {
       const state = createTestState(character);
-      const projectile: ProjectileEntity = {
-        id: `source-lifetime-${kind}`, owner: 'player', kind,
-        x: 200, y: 180, vx: 0, vy: 0, width: 16, height: 12,
-        damage: 1, facing: 1, age: 2, maxAge: Number.MAX_SAFE_INTEGER,
-        bounces: 0, gravityScale: 0, properties: [],
-      };
-      state.projectiles.push(projectile);
+      if (kind === 'pharaoh_shot') {
+        state.player.subWeapon = 'pharaoh_shot';
+        state.player.megaManWeaponEnergy.pharaohShot = 20;
+        handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      } else if (kind === 'mega_charge_weak' || kind === 'mega_charge') {
+        state.player.upgrades.push('chargeShot');
+        const held = emptyInput({ attack: true });
+        handlePlayerCombat(state, held, emptyInput(), 0);
+        state.projectiles = [];
+        handlePlayerCombat(state, held, held, kind === 'mega_charge' ? 1.45 : 0.8);
+        handlePlayerCombat(state, emptyInput(), held, 0);
+      } else {
+        handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      }
+
+      const projectile = state.projectiles.find(candidate => candidate.kind === kind);
+      expect(projectile).toBeDefined();
+      expect(projectile?.maxAge).toBe(Number.MAX_SAFE_INTEGER);
+      if (!projectile) return;
+      projectile.x = 200;
+      projectile.y = 180;
+      projectile.vx = 0;
+      projectile.vy = 0;
+      projectile.age = 2;
 
       updateProjectiles(state, 1 / 60);
       expect(state.projectiles).toContain(projectile);
@@ -1793,16 +1810,14 @@ describe('SWF hRect hitboxes & collision physics', () => {
 
     it('keeps an attached Pharaoh Balloon alive beyond the old 30-second timeout', () => {
       const state = createTestState('megaman');
-      const balloon: ProjectileEntity = {
-        id: 'pharaoh-balloon-no-age-timeout', owner: 'player', kind: 'pharaoh_balloon',
-        x: state.player.x, y: state.player.y - state.player.height - 30,
-        vx: 0, vy: 0, width: 32, height: 32, damage: 4, facing: 1,
-        age: 31, maxAge: Number.MAX_SAFE_INTEGER, bounces: 0, gravityScale: 0,
-        properties: ['pierce_on_defeat'], visible: true, pharaohChargeLevel: 0,
-        pharaohAttached: true,
-      };
-      state.projectiles.push(balloon);
+      state.player.subWeapon = 'pharaoh_shot';
+      state.player.megaManWeaponEnergy.pharaohShot = 20;
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      const balloon = state.projectiles.find(projectile => projectile.kind === 'pharaoh_balloon');
+      expect(balloon?.maxAge).toBe(Number.MAX_SAFE_INTEGER);
+      if (!balloon) return;
 
+      balloon.age = 31;
       updateProjectiles(state, 1 / 60);
       expect(state.projectiles).toContain(balloon);
     });
