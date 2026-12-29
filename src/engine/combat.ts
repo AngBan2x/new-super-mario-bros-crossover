@@ -2578,7 +2578,7 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
           spawnSuperArmDebris(state, pr);
           state.projectiles.splice(i, 1);
           continue;
-        }
+        } else {
         const bottomRow = Math.floor((hitboxCenterY + hitboxHeight / 2 - 0.01) / TILE_SIZE);
         const prevX = hitboxCenterX - pr.vx * dt;
         const prevBottom = hitboxCenterY - pr.vy * dt + hitboxHeight / 2;
@@ -2644,6 +2644,7 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
           }
           state.projectiles.splice(i, 1);
           continue;
+        }
         }
       }
     }
