@@ -2558,6 +2558,8 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
       if (pr.gravityScale > 0) {
         pr.vy += 1200 * pr.gravityScale * dt;
       }
+      // BrickPiece.as caps Super Arm debris passive fall speed at 700 px/s.
+      if (pr.kind === 'super_arm_debris') pr.vy = Math.min(700, pr.vy);
       if (pr.kind === 'simon_axe') pr.vy = Math.min(900, pr.vy);
       pr.x += pr.vx * movementDt;
       pr.y += pr.vy * movementDt;
