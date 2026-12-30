@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export only Mega Man Super Arm geometry from a private extracted sprite manifest.
+"""Export Mega Man and discovered Bass Super Arm geometry from a private sprite manifest.
 
 The output contains timeline labels and transform/bounds metadata only. It never
 copies bitmap pixels, sprite sheets, SWF bytes, audio, or campaign content.
@@ -136,7 +136,7 @@ def extract_geometry(manifest: dict[str, Any]) -> dict[str, Any]:
     return {
         "schemaVersion": 1,
         "source": "original SWF sprite timeline extraction",
-        "scope": "MegaMan and MegaManArm transform/bounds metadata only",
+        "scope": "MegaMan and discovered Bass arm-related transform/bounds metadata only",
         "parentClip": {
             "name": "MegaMan",
             "labels": parent_labels,
@@ -170,7 +170,9 @@ def main() -> int:
     print(
         "Super Arm geometry exported: "
         f"{len(geometry['parentClip']['framesWithArmSubClip'])} parent frames, "
-        f"{len(geometry['armClip']['layers'])} arm layers; no image/audio data."
+        f"{len(geometry['armClip']['layers'])} MegaMan arm layers, "
+        f"{len(geometry['bass']['parentClipsWithArmSubClip'])} Bass parent clips, "
+        f"{len(geometry['bass']['armClipsWithSuperArmLabel'])} Bass arm clips; no image/audio data."
     )
     return 0
 
