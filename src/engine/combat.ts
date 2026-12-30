@@ -15,6 +15,8 @@ import {
   spawnStarBurst,
 } from './effects';
 import { damageEnemy } from './enemies';
+import { assets } from './assets';
+import { getSuperArmCarriedBrickPosition, getSuperArmParentFrameLabel, getSuperArmProjectileCenter } from './superArm';
 import {
   getEnemySpriteHitRects,
   getLinkAttackWorldRect,
@@ -1452,12 +1454,20 @@ export function handlePlayerCombat(
   }
 
   if (isMegaMan && p.superArmCarry && (pressedPrimary || (secondaryWeapon !== null && secondaryWeapon !== 'charge_kick' && pressedSecondary))) {
+    // Snapshot the carried-item origin before clearing carry or changing the pose.
+    const parentLabel = getSuperArmParentFrameLabel(p);
+    const arm = assets.getFrame('MegaMan', parentLabel)?.subClips?.find((clip) => clip.clip === 'MegaManArm');
+    const armLayers = assets.getFrame('MegaManArm', 'superArm')?.layers ?? [];
+    const armHeight = Math.max(0, ...armLayers.map((layer) => layer.uv[3] * 2));
+    if (!arm || armLayers.length === 0) return;
+    const brickPosition = getSuperArmCarriedBrickPosition(p, arm, armHeight);
+    const projectileCenter = getSuperArmProjectileCenter(brickPosition);
     if (!state.activeCheats?.infiniteAmmo && !spendMegaManWeaponEnergy(p, 'super_arm', 8)) return;
     const direction = p.facing;
     state.projectiles.push({
       id: nextUid('prj'), owner: 'player', kind: 'super_arm_brick',
-      attackId: 'megaman_super_arm', x: p.x + direction * 22,
-      y: p.y - p.height * 0.68, vx: direction * 280, vy: -320,
+      attackId: 'megaman_super_arm', x: projectileCenter.x,
+      y: projectileCenter.y, vx: direction * 280, vy: -320,
       width: 32, height: 32, damage: 8, facing: direction,
       age: 0, maxAge: Number.MAX_SAFE_INTEGER, bounces: 0, gravityScale: 4 / 3,
       properties: [], pierceStrength: 0,
