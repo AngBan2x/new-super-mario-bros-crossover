@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { assets } from '../engine/assets';
-import { getSuperArmParentFrameLabel } from '../engine/superArm';
 import { handlePlayerCombat } from '../engine/combat';
 import { EMPTY_INPUT } from '../engine/input';
 import { GameState, HeroEntity } from '../types';
