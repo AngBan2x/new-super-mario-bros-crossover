@@ -76,6 +76,21 @@ describe('Super Arm throw', () => {
     }
   });
 
+  it.each([
+    { facing: 1 as const, expectedX: 113 },
+    { facing: -1 as const, expectedX: 87 },
+  ])('uses the shared MegaMan source stand geometry for Bass facing $facing', ({ facing, expectedX }) => {
+    const { player, state } = setup('bass', 16);
+    player.facing = facing;
+    const getFrame = vi.mocked(assets.getFrame);
+
+    handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true }, EMPTY_INPUT, 1 / 60);
+
+    expect(state.projectiles[0]).toMatchObject({ x: expectedX, y: 37 });
+    expect(getFrame).toHaveBeenCalledWith('MegaMan', 'stand');
+    expect(getFrame).not.toHaveBeenCalledWith('MegaMan', 'throw');
+  });
+
   it('keeps the carried Brick when a quick Classic Select invokes Rush Coil', () => {
     const { player, state } = setup('megaman', 16);
     player.upgrades = ['UPG_superArm'];
@@ -100,8 +115,8 @@ describe('Super Arm throw', () => {
     expect(player.vy).toBe(-760);
   });
 
-  it('does not guess a launch origin or spend energy when source geometry is unavailable', () => {
-    const { player, state } = setup('megaman', 16);
+  it.each(['megaman', 'bass'] as const)('does not guess a launch origin or spend energy for %s when source geometry is unavailable', (type) => {
+    const { player, state } = setup(type, 16);
     vi.mocked(assets.getFrame).mockReturnValue(null);
     handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true }, EMPTY_INPUT, 1 / 60);
 
