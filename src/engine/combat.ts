@@ -2720,11 +2720,13 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
             });
             if (blockHit) {
               hitBlockWithProjectile(state, blockHit.col, blockHit.row, pr.damage * 100);
-              const deflection = resolveScrewCrusherEnemyContact(pr.vx);
-              pr.vx = deflection.vx;
-              pr.vy = deflection.vy;
-              pr.screwCrusherStopHit = deflection.stopHit;
             }
+            // The original Projectile ground handler deflects Screw Crusher on
+            // solid terrain as well as on Brick/ItemBlock contacts.
+            const deflection = resolveScrewCrusherEnemyContact(pr.vx);
+            pr.vx = deflection.vx;
+            pr.vy = deflection.vy;
+            pr.screwCrusherStopHit = deflection.stopHit;
           }
         } else if (pr.kind === 'flame_blast') {
           const currentFlameBlastBlockIds = tileHits

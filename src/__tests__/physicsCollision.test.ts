@@ -2263,6 +2263,26 @@ describe('SWF hRect hitboxes & collision physics', () => {
     });
   });
 
+    it('deflects from ordinary solid terrain, not only breakable blocks', () => {
+      const state = createTestState('megaman');
+      state.player.x = 160;
+      state.player.y = 448;
+      state.player.facing = 1;
+      state.player.subWeapon = 'screw_crusher';
+      state.player.megaManWeaponEnergy.screwCrusher = 16;
+      state.tiles[12][6] = makeTile('ground');
+
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      const projectile = state.projectiles.find(pr => pr.kind === 'screw_crusher')!;
+      updateProjectiles(state, 1 / 60);
+
+      expect(projectile.screwCrusherStopHit).toBe(true);
+      expect(projectile.vx).toBe(-150);
+      expect(projectile.vy).toBe(-350);
+      expect(state.projectiles).toContain(projectile);
+    });
+  });
+
   describe('Mega Man Hard Knuckle source startup', () => {
     it('uses source spawn offsets, hitbox, damage and airborne stopUpdate window', () => {
       const state = createTestState('megaman');
