@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { assets } from '../engine/assets';
 import { DEFAULT_SETTINGS } from '../data/catalog';
 import { handlePlayerCombat } from '../engine/combat';
 import { createHeroEntity } from '../engine/levels';
@@ -46,7 +47,14 @@ const UPGRADE_IDS: Record<SubWeaponId, string> = {
   crusher_beam: '',
 };
 
+afterEach(() => vi.restoreAllMocks());
+
 function setup(type: 'megaman' | 'bass', secondary: SubWeaponId = 'metal_blade') {
+  vi.spyOn(assets, 'getFrame').mockImplementation((clipName, label) => {
+    if (clipName === 'MegaManArm') return { layers: [{ uv: [307, 187, 17, 17] }] } as never;
+    if (clipName === 'MegaMan') return { subClips: [{ clip: 'MegaManArm', x: 9, y: -23 }] } as never;
+    return null;
+  });
   const player = createHeroEntity(type, 0, 100, 100);
   player.subWeapon = 'none';
   player.unlockedWeapons = [secondary];
