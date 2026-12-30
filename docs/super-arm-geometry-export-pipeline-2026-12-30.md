@@ -96,6 +96,7 @@ CI run #52780533001 for commit `9dff191722d042b3b81fa1b3937fa866a903dea2` has pa
 
 - Commit `d5c4c57149113ddd882b916df777750f97d83658` adds explicit Bass stand-launch checks in both facing directions. The expected projectile centers (113,37) and (87,37) are derived from the same extracted MegaMan stand transform already used by the shared MegaMan/Bass renderer path.
 - The regression asserts that the launch samples the `MegaMan/stand` parent frame and does not request a `throw` frame before the projectile is created.
+- Commit `1712d46ef975f10c8455a75371a3dbec3d27f21f` expands the five-pose launch matrix (stand, walk-1, walk-2, jump, jumpShoot) to both Mega Man and Bass, in both facing directions. This exercises 20 character/pose/direction combinations against the extracted MegaMan timeline.
 - Missing source geometry now has fail-closed coverage for both Mega Man and Bass; neither character may spend energy or launch from a guessed origin.
 - CI run `52783534682` for this test commit passed Vitest, TypeScript type-check, and production build. Playwright browser smoke tests were still running at the time this note was written.
 - Scope remains explicit: these checks verify the port's shared Bass/MegaMan runtime mapping, not an independently extracted Bass-specific source timeline. The original manifest scan found no Bass-named MovieClip candidates, so Bass-specific source parity is not claimed.
