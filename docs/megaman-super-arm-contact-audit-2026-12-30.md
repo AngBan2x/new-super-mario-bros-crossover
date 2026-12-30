@@ -1,0 +1,28 @@
+# Mega Man Super Arm contact audit — 2026-12-30
+
+## Source evidence
+
+The original `MegaManProjectile.as` creates the thrown brick with `new StatusProperty(PR_PIERCE_AGG)` and no explicit strength, so its piercing strength is 0. The source `Projectile` constructor also adds the same default property with strength 0.
+
+On enemy contact, `Projectile.confirmedHit()` calls `attackObjPiercing()` for susceptible targets and destroys the projectile unless it has pass-through properties. `MegaManProjectile.attackObjPiercing()` breaks the carried brick. On a target that rejects the piercing property, `MegaManProjectile.attackObjNonPiercing()` also breaks the carried brick but does not destroy the carrier; the thrown object can continue.
+
+The original `Brick.breakBrick(true)` creates four damaging `BrickPiece` objects. `BrickPiece` uses player projectile behavior when `damageEnemies` is true, sets damage to `MEGA_MAN_SUPER_ARM_DEBRIS`, and inherits the default zero-strength `PR_PIERCE_AGG` property. The pieces use horizontal speeds ±100 px/s, vertical launch speeds -600/-300 px/s, and gravity 1600 px/s².
+
+## Port correction
+
+The port previously assigned strength 10 to the thrown brick and its debris and kept the carrier alive after every enemy contact. That incorrectly allowed the Super Arm attack to pierce targets whose opposing property strength is greater than 0 and did not consume the carrier on susceptible targets.
+
+The port now uses strength 0 for both the carrier and debris. On enemy contact it always creates the four brick fragments once; the carrier is consumed for susceptible enemies and continues only when the enemy resists the source piercing property. A later susceptible contact consumes the still-flying carrier without creating a second fragment burst.
+
+## Regression coverage
+
+`superarmimpact.test.ts` now verifies:
+- A susceptible enemy takes the source damage, triggers one four-piece burst, and consumes the carrier.
+- A resistant enemy takes no damage; the carrier continues after the one-time burst and is consumed by a later susceptible enemy.
+- Damaging debris uses the source zero-strength piercing property and cannot damage a target with resistance 5.
+
+The existing terrain-impact and debris-damage tests remain in place.
+
+## Verification boundary
+
+The tests establish contact and property behavior against the ActionScript source. They do not establish pixel-perfect fragment animation or runtime registration against the original Flash build.
