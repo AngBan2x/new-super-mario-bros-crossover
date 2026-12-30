@@ -74,6 +74,7 @@ export function getSuperArmParentFrameLabel(
   walking = player.onGround && Math.abs(player.vx) > 12,
   shooting = player.shootAnimTimer > 0,
 ): string {
+  if (player.type !== 'megaman' && player.type !== 'bass') return 'stand';
   if (player.slideEndX !== undefined) {
     return hasMegaManDashJump(player.type, player.skinNum) ? 'dash' : 'slide';
   }
