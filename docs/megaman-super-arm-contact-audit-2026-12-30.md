@@ -27,6 +27,12 @@ The original Super Arm carrier is a `MegaManProjectile` using the base projectil
 
 The existing terrain-impact and debris-damage tests remain in place.
 
+## Debris physics parity
+
+The original `BrickPiece.as` sets `gravity = 1600` and `vyMaxPsv = 700`. The port already reproduced the 1600 px/s² gravity using `gravityScale: 4 / 3` with the engine's 1200 px/s² base, but it did not apply the 700 px/s terminal fall-speed cap. The update loop now clamps `super_arm_debris` to 700 px/s after gravity, and a regression test verifies the cap and resulting movement.
+
+The four fragment spawn offsets and velocities remain grounded in `BrickPiece.setDir()`: positions at the four quarter points of the original 32×32 brick, horizontal velocities ±100 px/s, and vertical launch velocities −600/−300 px/s. The source uses damaging player-owned pieces when `breakBrick(true)` is called, with `DamageValue.MEGA_MAN_SUPER_ARM_DEBRIS`; the port's damage value remains 2.5 pending any separate damage-constant audit.
+
 ## Verification boundary
 
 The tests establish contact and property behavior against the ActionScript source. They do not establish pixel-perfect fragment animation or runtime registration against the original Flash build.
