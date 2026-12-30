@@ -1876,6 +1876,28 @@ describe('SWF hRect hitboxes & collision physics', () => {
     });
   });
 
+  describe('Mega Man Magma Bazooka source launch vectors', () => {
+    it.each([-1, 1] as const)('launches the three normal trajectories with source speeds when facing %s', facing => {
+      const state = createTestState('megaman');
+      state.player.x = 160;
+      state.player.y = 448;
+      state.player.facing = facing;
+      state.player.subWeapon = 'magma_bazooka';
+      state.player.megaManWeaponEnergy.magmaBazooka = 20;
+
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+
+      const projectiles = state.projectiles.filter(pr => pr.kind === 'magma_bazooka');
+      expect(projectiles).toHaveLength(3);
+      expect(projectiles.map(pr => [pr.vx, pr.vy]).sort((a, b) => a[1] - b[1])).toEqual([
+        [facing * 337.5, -337.5],
+        [facing * 450, 0],
+        [facing * 337.5, 337.5],
+      ]);
+      expect(projectiles.every(pr => pr.damage === 1 && pr.properties.length === 0)).toBe(true);
+    });
+  });
+
   describe('Mega Man charged Magma Bazooka contact parity', () => {
     const fireChargedVolley = () => {
       const state = createTestState('megaman');
