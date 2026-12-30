@@ -133,6 +133,24 @@ describe('Super Arm projectile impact', () => {
     expect(state.projectiles).not.toContain(brick);
   });
 
+  it('caps damaging debris fall speed at the source 700px/s terminal velocity', () => {
+    const state = createState();
+    const debris: ProjectileEntity = {
+      id: 'super-arm-debris-terminal-speed', owner: 'player', kind: 'super_arm_debris',
+      attackId: 'megaman_super_arm_debris', x: 200, y: 200, vx: 0, vy: 695,
+      width: 16, height: 16, damage: 2.5, facing: 1,
+      age: 0, maxAge: Number.MAX_SAFE_INTEGER, bounces: 0, gravityScale: 4 / 3,
+      properties: [], pierceStrength: 0,
+    };
+    state.projectiles.push(debris);
+
+    updateProjectiles(state, 1 / 60);
+
+    expect(debris.vy).toBe(700);
+    expect(debris.y).toBeCloseTo(200 + 700 / 60);
+    expect(state.projectiles).toContain(debris);
+  });
+
   it('uses the source zero-strength pierce property for damaging debris', () => {
     const state = createState();
     const armoredEnemy = enemyAt(200, 200);
