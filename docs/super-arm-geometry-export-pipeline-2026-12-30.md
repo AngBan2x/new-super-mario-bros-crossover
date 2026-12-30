@@ -72,7 +72,7 @@ CI run #52780533001 for commit `9dff191722d042b3b81fa1b3937fa866a903dea2` has pa
 
 **Mega Man:** the tested source parent poses now share the same world-space transform for rendering and launch. The extraction artifact documents the exact MegaMan source values used by the fixtures.
 
-**Bass source-manifest inspection:** the extended exporter scanned the original extracted manifest (189 MovieClip timelines). It found zero Bass-named clip candidates, zero Bass parent clips with arm subclips, and zero Bass arm clips with a `superArm` label. The current port routes Bass through the `MegaMan` clip, and the extracted manifest exposes no separate Bass MovieClip timeline that would contradict that mapping. However, this does not independently prove the ActionScript class-to-clip mapping, so Bass remains explicitly unverified rather than being declared at full parity.
+**Bass source-manifest and ActionScript mapping:** the extended exporter scanned the original extracted manifest (189 MovieClip timelines). It found zero Bass-named clip candidates, zero Bass parent clips with arm subclips, and zero Bass arm clips with a `superArm` label. Inspection of the original ActionScript now resolves why: `Bass.as` extends `MegaManBase` and its constructor explicitly sets `inheritedForceShortClassName = "MegaMan"`. The shared base constructs the arm from `MovieClipInfo.MegaManArmMc`, while `MovieClipInfo.as` embeds the `MegaMan` and `MegaManArm` symbols from the original graphics SWF. `MegaManBase.mcReplacePrep()` identifies the embedded arm subclip and replaces it with `MegaManArm`. Bass also sets `showHead = false`, which is a presentation difference and does not select a separate arm timeline. This is direct source evidence that Bass intentionally reuses the MegaMan parent/arm timeline; the absence of Bass-named clips is expected, not missing extraction data. The port's shared `MegaMan`/arm timeline mapping for Bass is therefore source-backed. Remaining Bass validation is runtime parity across Bass skins and poses, not discovery of a separate Bass clip.
 
 **Visual proof:** the CI Playwright smoke test is a browser-level regression gate, not a pixel-diff against the original Flash runtime. Exact visual comparison of carried Brick and launched Brick remains a separate verification task.
 
@@ -99,3 +99,15 @@ CI run #52780533001 for commit `9dff191722d042b3b81fa1b3937fa866a903dea2` has pa
 - Missing source geometry now has fail-closed coverage for both Mega Man and Bass; neither character may spend energy or launch from a guessed origin.
 - CI run `52783534682` for this test commit passed Vitest, TypeScript type-check, and production build. Playwright browser smoke tests were still running at the time this note was written.
 - Scope remains explicit: these checks verify the port's shared Bass/MegaMan runtime mapping, not an independently extracted Bass-specific source timeline. The original manifest scan found no Bass-named MovieClip candidates, so Bass-specific source parity is not claimed.
+
+
+### Bass ActionScript asset-mapping resolution
+
+Source inspection of the original AS3 files establishes the shared timeline contract:
+
+- `src/com/smbc/characters/Bass.as`: `Bass extends MegaManBase`; its constructor sets `inheritedForceShortClassName = "MegaMan"` before calling `super()`. It also sets `showHead = false`.
+- `src/com/smbc/characters/base/MegaManBase.as`: `mcReplacePrep()` instantiates `MovieClipInfo.MegaManHeadMc` and `MovieClipInfo.MegaManArmMc`, finds the embedded arm MovieClip in the selected character clip by matching its frame count, and replaces it with the shared `MegaManArm` subclip wrapper.
+- `src/com/smbc/data/MovieClipInfo.as`: the embedded SWF symbols are explicitly named `MegaMan` and `MegaManArm`.
+- `src/com/smbc/characters/base/MegaManBase.as`: the same inherited implementation positions `carryingItem` from the live `arm.x`, `arm.y`, and `arm.height`, and creates the Super Arm projectile before clearing carry and invoking the throw animation.
+
+This evidence closes the earlier uncertainty about whether Bass should have a separately named parent clip. It does not by itself prove every Bass skin's rendered frame parity or facing-specific pixel output; those remain runtime/visual validation tasks.
