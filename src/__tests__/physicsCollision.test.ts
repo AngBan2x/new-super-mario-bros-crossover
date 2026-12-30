@@ -1876,6 +1876,49 @@ describe('SWF hRect hitboxes & collision physics', () => {
     });
   });
 
+  describe('Mega Man charged Magma Bazooka contact parity', () => {
+    const fireChargedVolley = () => {
+      const state = createTestState('megaman');
+      state.player.subWeapon = 'magma_bazooka';
+      state.player.megaManWeaponEnergy.magmaBazooka = 20;
+      const held = emptyInput({ attack: true });
+      handlePlayerCombat(state, held, emptyInput(), 1 / 60);
+      handlePlayerCombat(state, held, held, 1.45);
+      handlePlayerCombat(state, emptyInput(), held, 1 / 60);
+      const chargedProjectiles = state.projectiles.filter(pr => pr.kind === 'magma_bazooka_charge');
+      expect(chargedProjectiles).toHaveLength(3);
+      state.projectiles = [chargedProjectiles[1]];
+      return { state, projectile: chargedProjectiles[1] };
+    };
+
+    it('passes through a defeated enemy and continues to the next target', () => {
+      const { state, projectile } = fireChargedVolley();
+      const defeated = makeEnemy('goomba', projectile.x + 7.5, projectile.y + 16);
+      defeated.hp = 1;
+      const nextTarget = makeEnemy('goomba', projectile.x + 7.5, projectile.y + 16);
+      nextTarget.hp = 100;
+      state.enemies.push(defeated, nextTarget);
+
+      updateProjectiles(state, 1 / 60);
+
+      expect(defeated.hp).toBeLessThanOrEqual(0);
+      expect(nextTarget.hp).toBeLessThan(100);
+      expect(state.projectiles).not.toContain(projectile);
+    });
+
+    it('is consumed by an enemy that survives the charged hit', () => {
+      const { state, projectile } = fireChargedVolley();
+      const survivor = makeEnemy('goomba', projectile.x + 7.5, projectile.y + 16);
+      survivor.hp = 100;
+      state.enemies.push(survivor);
+
+      updateProjectiles(state, 1 / 60);
+
+      expect(survivor.hp).toBeLessThan(100);
+      expect(state.projectiles).not.toContain(projectile);
+    });
+  });
+
   describe('Mega Man and Bass Water Shield lifecycle', () => {
     const beginWaterShield = (character: 'megaman' | 'bass', facing: -1 | 1 = 1) => {
       const state = createTestState(character);
