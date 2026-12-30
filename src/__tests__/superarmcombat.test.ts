@@ -63,16 +63,18 @@ describe('Super Arm throw', () => {
     { pose: 'walk-2', sourceLabel: 'walk-2', expectedX: 112, expectedLeftX: 88, expectedY: 33, configure: (p: HeroEntity) => { p.onGround = true; p.vx = 20; p.walkFrame = 1; } },
     { pose: 'jump', sourceLabel: 'jump', expectedX: 112, expectedLeftX: 88, expectedY: 33, configure: (p: HeroEntity) => { p.onGround = false; p.vy = -100; } },
     { pose: 'jumpShoot', sourceLabel: 'jumpShoot', expectedX: 110, expectedLeftX: 90, expectedY: 21, configure: (p: HeroEntity) => { p.onGround = false; p.shootAnimTimer = 0.1; } },
-  ])('uses source $pose arm geometry in both directions before changing to throw pose', ({ expectedX, expectedLeftX, expectedY, sourceLabel, configure }) => {
-    for (const [facing, expectedSpawnX] of [[1, expectedX], [-1, expectedLeftX]] as const) {
-      const { player, state } = setup('megaman', 16);
-      player.facing = facing;
-      configure(player);
-      const getFrame = vi.mocked(assets.getFrame);
-      handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true }, EMPTY_INPUT, 1 / 60);
-      expect(state.projectiles[0]).toMatchObject({ x: expectedSpawnX, y: expectedY });
-      expect(getFrame).toHaveBeenCalledWith('MegaMan', sourceLabel);
-      expect(player.shootAnimTimer).toBe(0.24);
+  ])('uses source $pose arm geometry for Mega Man and Bass in both directions before changing to throw pose', ({ expectedX, expectedLeftX, expectedY, sourceLabel, configure }) => {
+    for (const type of ['megaman', 'bass'] as const) {
+      for (const [facing, expectedSpawnX] of [[1, expectedX], [-1, expectedLeftX]] as const) {
+        const { player, state } = setup(type, 16);
+        player.facing = facing;
+        configure(player);
+        const getFrame = vi.mocked(assets.getFrame);
+        handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true }, EMPTY_INPUT, 1 / 60);
+        expect(state.projectiles[0]).toMatchObject({ x: expectedSpawnX, y: expectedY });
+        expect(getFrame).toHaveBeenCalledWith('MegaMan', sourceLabel);
+        expect(player.shootAnimTimer).toBe(0.24);
+      }
     }
   });
 
