@@ -2388,7 +2388,8 @@ describe('SWF hRect hitboxes & collision physics', () => {
       state.player.megaManWeaponEnergy.hardKnuckle = 16;
       handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
       const projectile = state.projectiles.find(pr => pr.kind === 'hard_knuckle')!;
-      const startX = projectile.x;
+      const startX = 256;
+      projectile.x = startX;
       projectile.startupTimer = 0;
       projectile.stopHit = false;
 
