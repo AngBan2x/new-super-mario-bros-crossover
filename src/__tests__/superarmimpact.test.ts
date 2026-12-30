@@ -26,7 +26,7 @@ function brickProjectile(x: number, y: number): ProjectileEntity {
     id: 'super-arm-brick', owner: 'player', kind: 'super_arm_brick',
     attackId: 'megaman_super_arm', x, y, vx: 0, vy: 0,
     width: 32, height: 32, damage: 8, facing: 1,
-    age: 0, maxAge: 4, bounces: 0, gravityScale: 0,
+    age: 0, maxAge: Number.MAX_SAFE_INTEGER, bounces: 0, gravityScale: 0,
     properties: [], pierceStrength: 0,
   };
 }
@@ -112,6 +112,25 @@ describe('Super Arm projectile impact', () => {
     expect(susceptibleEnemy.hp).toBe(12);
     expect(state.projectiles).not.toContain(brick);
     expect(state.projectiles.filter((projectile) => projectile.kind === 'super_arm_debris')).toHaveLength(0);
+  });
+
+  it('keeps the carrier alive beyond four seconds while it remains on-screen', () => {
+    const state = createState();
+    const brick = brickProjectile(200, 200);
+    brick.vx = 0;
+    brick.vy = 0;
+    brick.gravityScale = 0;
+    brick.age = 4.25;
+    state.projectiles.push(brick);
+
+    updateProjectiles(state, 1 / 60);
+
+    expect(brick.maxAge).toBe(Number.MAX_SAFE_INTEGER);
+    expect(state.projectiles).toContain(brick);
+
+    brick.x = state.cameraX - brick.width - 1;
+    updateProjectiles(state, 1 / 60);
+    expect(state.projectiles).not.toContain(brick);
   });
 
   it('uses the source zero-strength pierce property for damaging debris', () => {

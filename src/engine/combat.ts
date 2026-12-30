@@ -1459,7 +1459,7 @@ export function handlePlayerCombat(
       attackId: 'megaman_super_arm', x: p.x + direction * 22,
       y: p.y - p.height * 0.68, vx: direction * 280, vy: -320,
       width: 32, height: 32, damage: 8, facing: direction,
-      age: 0, maxAge: 4, bounces: 0, gravityScale: 4 / 3,
+      age: 0, maxAge: Number.MAX_SAFE_INTEGER, bounces: 0, gravityScale: 4 / 3,
       properties: [], pierceStrength: 0,
       superArmBrickVariant: p.superArmCarry.variant,
     });
