@@ -62,6 +62,15 @@ CI run #52778626718 for commit `ac1a27186000062396e124bca5543e325c8782c0` has pa
 
 **Mega Man:** the tested source parent poses now share the same world-space transform for rendering and launch. The extraction artifact documents the exact MegaMan source values used by the fixtures.
 
-**Bass:** still not certified. The artifact contains no Bass-specific parent timeline. The current port routes Bass through the same `MegaMan` clip, but that implementation detail does not prove original Bass parity. Export and compare the original Bass timeline before closing this part of the gap.
+**Bass source-manifest inspection:** the extended exporter scanned the original extracted manifest (189 MovieClip timelines). It found zero Bass-named clip candidates, zero Bass parent clips with arm subclips, and zero Bass arm clips with a `superArm` label. The current port routes Bass through the `MegaMan` clip, and the extracted manifest exposes no separate Bass MovieClip timeline that would contradict that mapping. However, this does not independently prove the ActionScript class-to-clip mapping, so Bass remains explicitly unverified rather than being declared at full parity.
 
-**Visual proof:** the current CI smoke test is a browser-level regression gate, not a pixel-diff against the original Flash runtime. Exact visual comparison of carried Brick and launched Brick remains a separate verification task.
+**Visual proof:** the CI Playwright smoke test is a browser-level regression gate, not a pixel-diff against the original Flash runtime. Exact visual comparison of carried Brick and launched Brick remains a separate verification task.
+
+### Bass-capable extraction validation — run #11
+
+- Visual CI run `52779707292`, commit `a056ce71155d115bfafc1b206200bbf30c36817584771ff6c87723546a5f9ac7`, completed successfully.
+- All 14 workflow steps passed, including the Python exporter tests, original EXE SHA-256 verification, complete extraction/validation, expanded geometry export, preservation, and artifact upload.
+- Verified original EXE SHA-256: `9f3ee973f8588443cac937e62f22467706ebdcb12663acce5e31747216c4a9f7`.
+- Artifact: `super-arm-source-geometry-52779707292`, 1,150-byte ZIP containing only `super-arm-geometry.json` (11,675 bytes), SHA-256 `b3103e7fed0c3b9086f23249cb6b3da1808e79422d27428a581e6bb942c2dbcb`.
+- Exported 33 MegaMan parent frames and one MegaMan arm layer. Bass scan returned 0 candidate clip names, 0 parent clips with arm subclips, and 0 arm clips with a Super Arm label.
+- The original EXE and extracted media remained on the self-hosted runner; no original media was uploaded.
