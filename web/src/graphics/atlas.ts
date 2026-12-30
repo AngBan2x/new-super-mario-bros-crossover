@@ -1,3 +1,4 @@
+import { opaqueBounds } from '../core/spriteBounds.ts';
 import Phaser from 'phaser';
 import type { RawImage } from '../core/png.ts';
 
@@ -154,6 +155,17 @@ export class Atlas {
       for (let p = 3; p < d.length; p += 4) if (d[p]! > 0) return false;
     }
     return true;
+  }
+
+  /** Visible bounds of a frame relative to its anchor (2x px), or null when nothing is drawn. */
+  visibleBounds(clip: string, index: number, dropLayers: readonly number[] = []): { x0: number; y0: number; x1: number; y1: number } | null {
+    const layers = this.frameData(clip, index)?.layers.filter((_, i) => !dropLayers.includes(i)) ?? [];
+    return opaqueBounds(layers.flatMap((l) => {
+      const name = SHEET_BY_ID.get(l.sheet), raw = name ? this.raws[name] : undefined;
+      if (!raw) return [];
+      const r = this.region(l);
+      return [{ raw, x: r.x, y: r.y, w: r.w, h: r.h, offX: l.offX, offY: l.offY, flipX: l.flipX, flipY: l.flipY }];
+    }));
   }
 
   /** Cuts a rectangle (relative to the sprite, 2x px) out of a single-layer sprite, e.g. one quarter of a brick. */

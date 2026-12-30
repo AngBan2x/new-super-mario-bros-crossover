@@ -48,10 +48,15 @@
 ## L8. Pantallas "WORLD x-y" y "TIME UP" (2026-12-29)
 - Duran 2,5 s (campana de un personaje) y detienen la simulacion, sin musica. "WORLD x-y" sale al empezar cada nivel (inicio, muerte, tuberia de salto, nivel superado, continuar y selector); no al cambiar de area. "TIME UP" va antes de comprobar las vidas.
 - Posiciones de `InformativeBlackScreen` leidas del SWF. El HUD muestra el tiempo total del nivel, como el original.
-- La figura de la pantalla es Mario pequeno de la skin, con la paleta normal.
+- La figura es el personaje de la skin con su estado (pequeno, grande o de fuego, con su paleta), centrado en (206, 232) como en el original (ver L10).
 - Las traducciones van centradas donde queda el texto ingles.
 
 ## L9. Textos de las warp zones (2026-12-29)
 - **Sintoma:** no salian "Welcome to Warp Zone!" ni los numeros de las tuberias.
 - **Causa:** son objetos de decorado `sceneryText_*` cuyo clip esta vacio; el original les anade el texto al crearlos (`Scenery.as`) y el port no lo hacia.
 - **Solucion:** `core/sceneryText.ts` da texto y posicion (numeros media casilla mas arriba) y `LevelView` lo escribe con la fuente del HUD. Traducido; el cambio de idioma reconstruye la vista. Prueba: `tests/sceneryText.ts`.
+
+## L10. Figura de la pantalla "WORLD x-y" (2026-12-29)
+- **Sintoma:** Mario salia unos 20 px mas abajo que en el original y siempre pequeno.
+- **Causa:** se centraba el rectangulo completo del cuadro, que incluye margen transparente, y se forzaba el cuadro pequeno con paleta normal.
+- **Solucion:** `core/spriteBounds.ts` calcula los limites de lo dibujado a partir del PNG (sin leer el canvas) y la figura usa el cuadro y la paleta del estado actual. Prueba: `tests/spriteBounds.ts`.

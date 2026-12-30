@@ -1,3 +1,4 @@
+import { featherVisible } from '../graphics/featherFrames.ts';
 import { COIN_KEY_BY_SKIN, SKY_COLOR_BY_SKIN, blockSkyColor, clearExteriorSky, coinRects, skyRects } from '../graphics/skySheet.ts';
 import { BossCamera } from '../core/camera.ts';
 import { Bowser } from '../core/bowser.ts';
@@ -261,7 +262,7 @@ export class PlayScene extends Phaser.Scene {
       const n = marioFlashRows(pal, this.skin, star ? MARIO_STAR_ITEM : MARIO_FLASH_ITEM).length;
       if (n > 0) return `${star ? 's' : 'f'}${step % n}`;
     }
-    return this.mario.fire && step < 0 && !this.screen ? 'fire' : 'normal'; // the preview on the black screen is plain Mario
+    return this.mario.fire && step < 0 ? 'fire' : 'normal';
   }
 
   private fxSkin = -1;
@@ -496,8 +497,17 @@ export class PlayScene extends Phaser.Scene {
     text(247, 155, t('screen.world', { level: levelLabel(this.levelId) }), { center: true });
     text(242, 224, '*');
     text(269, 225, String(this.play.state.lives).padStart(2, ' '));
-    const s = this.atlas.sprite('MarioMc', this.atlas.indexOf('MarioMc', 'stand_1'));
-    if (s) this.screenObjs.push(this.add.image(206 - Math.round(s.w / 2), 232 - Math.round(s.h / 2), s.tex, s.frame).setOrigin(0).setScrollFactor(0).setDepth(26));
+    this.drawPreview();
+  }
+
+  /** The hero standing with the power he has, what is drawn of him centered on (206, 232). */
+  private drawPreview(): void {
+    const label = this.mario.power === 'big' ? 'stand_2' : 'stand_1', frame = this.atlas.indexOf('MarioMc', label);
+    const drop = featherVisible(this.mario.fire, this.skin, label) ? [] : [1];
+    const s = this.atlas.sprite('MarioMc', frame, drop), b = this.atlas.visibleBounds('MarioMc', frame, drop);
+    if (!s || !b) return;
+    const x = 206 - Math.round((b.x0 + b.x1) / 2), y = 232 - Math.round((b.y0 + b.y1) / 2);
+    this.screenObjs.push(this.add.image(x + s.offX, y + s.offY, s.tex, s.frame).setOrigin(0).setScrollFactor(0).setDepth(26));
   }
 
   /** TIME UP gives way to the lives check (ScreenManager.timeUpScreenFinished); "WORLD x-y" to the level. */

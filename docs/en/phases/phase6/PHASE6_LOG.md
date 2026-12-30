@@ -48,10 +48,15 @@
 ## L8. "WORLD x-y" and "TIME UP" screens (2026-12-29)
 - They last 2.5 s (single character campaign) and stop the simulation, with no music. "WORLD x-y" appears at the start of every level (new game, death, warp pipe, level completed, continue and level list); not on area changes. "TIME UP" comes before the lives check.
 - Positions of `InformativeBlackScreen` read from the SWF. The HUD shows the level's full time, as the original does.
-- The figure on the screen is the skin's small Mario with the normal palette.
+- The figure is the skin's character in its current state (small, big or fire, with its palette), centered on (206, 232) as in the original (see L10).
 - Translations are centered where the English text ends up.
 
 ## L9. Warp zone texts (2026-12-29)
 - **Symptom:** neither "Welcome to Warp Zone!" nor the pipe numbers appeared.
 - **Cause:** they are `sceneryText_*` scenery objects with an empty clip; the original adds the text when it creates them (`Scenery.as`) and the port did not.
 - **Fix:** `core/sceneryText.ts` gives text and position (numbers half a tile higher) and `LevelView` writes it with the HUD font. Translated; changing the language rebuilds the view. Test: `tests/sceneryText.ts`.
+
+## L10. Figure on the "WORLD x-y" screen (2026-12-29)
+- **Symptom:** Mario appeared about 20 px lower than in the original and always small.
+- **Cause:** the whole frame rectangle, transparent padding included, was centered, and the small frame with the normal palette was forced.
+- **Fix:** `core/spriteBounds.ts` computes the bounds of what is drawn from the PNG (never reading the canvas) and the figure uses the frame and palette of the current state. Test: `tests/spriteBounds.ts`.
