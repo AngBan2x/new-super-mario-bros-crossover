@@ -37,3 +37,24 @@ The first three attempts exposed workflow wiring issues (test discovery against 
 ## Next Super Arm implementation gate
 
 Use the extracted stand/throw transforms and source arm-layer bounds to replace the port's fixed launch offsets with a shared world-space carried-item position calculation. Preserve the original ordering: the projectile snapshots the carried block's current position before carry state is cleared and before the throw pose is applied. Validate both facing directions and separately inspect Bass before claiming complete parity. Do not infer unexported transforms or mirror offsets without verifying the renderer's coordinate convention.
+
+## Runtime parity audit — 2026-12-30
+
+Inspected the current port implementation in `src/engine/renderer.ts`, `src/engine/combat.ts`, and `src/__tests__/superarmcombat.test.ts` against the metadata artifact and the previously verified ActionScript call order.
+
+| Case | Evidence in current port | Result |
+|---|---|---|
+| Carried Brick render origin | Renderer derives the Brick draw point from the active `MegaMan` parent frame's `MegaManArm` subclip transform and the `MegaManArm/superArm` layer height. | Geometry-aware rendering exists for MegaMan parent frames. |
+| Projectile spawn origin | Combat still assigns `x = p.x + facing * 22` and `y = p.y - p.height * 0.68`. | **Not at parity**: launch origin is independent of the rendered carried Brick position. |
+| Spawn before carry clear / throw pose | Combat pushes the projectile before clearing `superArmCarry`; the render throw pose is subsequently driven by the shooting timer. | Ordering is consistent with the source sequence; position snapshot remains wrong/unverified. |
+| Left-facing launch | Combat mirrors the fixed X offset with `facing`; renderer applies its own arm/subclip transform and facing handling. | **Not validated**: no test compares the projectile origin to the rendered Brick in either direction. |
+| Stand / walk / jump MegaMan poses | Artifact records different source arm transforms, including stand `(9,-23)`, walk offsets, and jump `(8,-27)`; renderer selects parent labels at runtime. | **Not at parity**: combat ignores pose-specific geometry. |
+| Bass poses | Export artifact scope is explicitly MegaMan and MegaManArm only; no Bass parent-clip transforms are present. | **Not validated**; no Bass parity claim is supported by this artifact. |
+
+Existing `superarmcombat.test.ts` covers projectile existence, velocity/damage/size, energy spending, insufficient energy, and the Rush Coil carry exception. It does not assert spawn coordinates, rendered-vs-projectile alignment, facing symmetry, pose-specific origins, or the pre-pose position snapshot.
+
+The CI run triggered by the preceding documentation commit (#1525, run ID `52773893817`) has completed the Vitest suite, TypeScript type-check, and production build successfully. The Playwright browser smoke step was still running at the time of this audit; therefore the complete CI result is not yet claimed here.
+
+### Required next validation gate
+
+Before changing offsets, extract/verify the source coordinate convention that maps the carried Brick's display registration point to the projectile entity's center. Then add a shared pure world-space position helper used by renderer and combat, with tests asserting exact equality for each supported MegaMan pose and both facings. Extend the metadata exporter to include Bass parent-clip transforms from the original manifest before asserting Bass parity. Keep the projectile position snapshot before carry removal and before throw-pose mutation.
