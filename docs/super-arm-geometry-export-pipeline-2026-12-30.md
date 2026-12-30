@@ -24,7 +24,7 @@ The first three attempts exposed workflow wiring issues (test discovery against 
 
 - Run #10 (`52773516270`, commit `946f717`) completed successfully on the self-hosted Windows runner.
 - All 13 workflow steps passed, including the exporter tests, EXE hash verification, original asset extraction, validation, geometry export, preservation, and artifact upload.
-- Artifact: `super-arm-source-geometry-52773516270`, 1,095-byte ZIP containing only `super-arm-geometry.json` (11,533 bytes), SHA-256 `d243bacdf9669dd5f5d3fe55110f2377886cd048bcb9f35d012584057770ca28`.
+- Artifact: `super-arm-source-geometry-52773516270`, 1,095-byte ZIP containing only `super-arm-geometry.json` (11,533 bytes), SHA-256 `921143b0c4894e61f9844dad3615603b22e0954f3b6ddab95ab0553cf0bc256c`.
 - The original EXE remained local; no original media was uploaded.
 
 ## Extracted source facts
@@ -58,7 +58,7 @@ The regression fixtures use the source metadata values from the verified artifac
 
 ## Current validation and remaining scope
 
-CI run #52778626718 for commit `ac1a27186000062396e124bca5543e325c8782c0` has passed Vitest (all 44 files; 1,248 tests total, 5 skipped), TypeScript type-check, and production build. Playwright browser smoke tests were still running when this document was updated.
+CI run #52778626718 for commit `ac1a27186000062396e124bca5543e325c8782c0` has passed Vitest (44 files; 1,245 passed, 5 skipped), TypeScript type-check, production build, and Playwright browser smoke tests. All CI steps completed successfully.
 
 **Mega Man:** the tested source parent poses now share the same world-space transform for rendering and launch. The extraction artifact documents the exact MegaMan source values used by the fixtures.
 
