@@ -51,7 +51,7 @@ The fixed combat launch offsets have been removed. The renderer and combat now u
 Added/extended:
 
 - `src/__tests__/superarmposition.test.ts`: source pose-label selection, exact stand/walk/jump/jump-shoot geometry, mirrored X transform, and conversion from Brick draw origin to projectile center.
-- `src/__tests__/superarmcombat.test.ts`: launch alignment for both facings across stand, walk-1, walk-2, jump, and jumpShoot; also verifies the source pose is sampled before the throw timer is set, while retaining energy and Rush Coil regressions.
+- `src/__tests__/superarmcombat.test.ts`: launch alignment for both facings across stand, walk-1, walk-2, jump, and jumpShoot; verifies the source pose is sampled before the throw timer is set, that missing geometry does not trigger a guessed launch or energy spend, and retains energy/Rush Coil regressions.
 - `src/__tests__/classicMegaManControls.test.ts`: supplies extracted-geometry fixtures for the Classic secondary-button launch paths.
 
 The regression fixtures use the source metadata values from the verified artifact, not hand-estimated offsets. The runtime tests mock the manifest frames because the original media manifest is not committed to the repository.
