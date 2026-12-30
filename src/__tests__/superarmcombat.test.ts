@@ -68,7 +68,7 @@ describe('Super Arm throw', () => {
     const getFrame = vi.mocked(assets.getFrame);
     handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true }, EMPTY_INPUT, 1 / 60);
     expect(state.projectiles[0]).toMatchObject({ x: expectedX, y: expectedY });
-    expect(getFrame).toHaveBeenCalledWith('MegaMan', getSuperArmParentFrameLabel(player));
+    expect(getFrame).toHaveBeenCalledWith('MegaMan', 'stand');
     expect(player.shootAnimTimer).toBe(0.24);
   });
 
