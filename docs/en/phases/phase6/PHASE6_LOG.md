@@ -67,3 +67,7 @@
 - Any key or a click opens the menu (`ButtonManager`); up/down, jump to choose, attack to close. Box with the `MessageBoxBackground` frame and the skin's color, growing from the center (`graphics/titleOverlay.ts`). That frame can be reused in 6E.
 - `TITLE_SCREEN` music of the skin's game (`extract_music.py` now includes it as `title`). The browser plays nothing until the first key.
 - Not ported: the "use the arrow keys" message on a click with the menu open. The version shown is the port's (`package.json`).
+
+## L12. The logo stayed fixed and the demo walked on to the castle (2026-12-30)
+- The logo and version are added to the level (`addChild`), so they scroll away with the camera; only the prompt and the menu stay on the screen.
+- `Character.flagDelayTmrLsr` marks the title level as beaten when he lets go of the flag pole: the demo restarts there, without walking to the castle (`TitleDemo.over`).

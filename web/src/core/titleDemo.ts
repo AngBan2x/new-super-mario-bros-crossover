@@ -19,6 +19,9 @@ export class TitleDemo {
     game.mario.invincible = true;
   }
 
+  /** Character.flagDelayTmrLsr: on the title screen the level is beaten as soon as he lets go of the flag pole. */
+  get over(): boolean { return this.game.stage !== 'play' && this.game.stage !== 'flag'; }
+
   step(dt: number): void {
     const g = this.game, m = g.mario;
     this.time += dt;

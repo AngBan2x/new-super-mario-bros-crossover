@@ -67,3 +67,7 @@
 - Cualquier tecla o clic abre el menu (`ButtonManager`); arriba/abajo, salto para elegir, ataque para cerrar. Caja con el marco `MessageBoxBackground` y el color de la skin, que crece desde el centro (`graphics/titleOverlay.ts`). Ese marco queda para reutilizar en 6E.
 - Musica `TITLE_SCREEN` del juego de la skin (`extract_music.py` la incluye ahora como `title`). El navegador no deja sonar nada hasta la primera tecla.
 - No portado: el mensaje "usa las flechas" al hacer clic con el menu abierto. La version mostrada es la del port (`package.json`).
+
+## L12. El logo quedaba fijo y el recorrido llegaba hasta el castillo (2026-12-30)
+- El logo y la version se anaden al nivel (`addChild`), asi que se van con la camara; solo el aviso y el menu quedan fijos en pantalla.
+- `Character.flagDelayTmrLsr` marca el nivel del titulo como superado al soltarse del mastil: el recorrido reinicia ahi, sin caminar al castillo (`TitleDemo.over`).

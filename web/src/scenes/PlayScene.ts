@@ -749,7 +749,8 @@ export class PlayScene extends Phaser.Scene {
     this.drawScreen();
     this.drawGameOver();
     this.drawSelector();
-    if (this.play.stage === 'complete' && !this.completeHandled) { if (this.title) this.restartTitle(); else this.onLevelComplete(); }
+    if (this.demo?.over && !this.completeHandled) this.restartTitle();
+    if (this.play.stage === 'complete' && !this.completeHandled) this.onLevelComplete();
     this.titleOverlay?.draw(this.title!, `${this.settings.lang}:${this.skin}:${this.fonts.version}`);
     if (this.play.warpTo && !this.completeHandled) this.onWarp(this.play.warpTo);
 
