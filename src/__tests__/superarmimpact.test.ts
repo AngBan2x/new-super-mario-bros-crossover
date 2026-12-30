@@ -27,7 +27,7 @@ function brickProjectile(x: number, y: number): ProjectileEntity {
     attackId: 'megaman_super_arm', x, y, vx: 0, vy: 0,
     width: 32, height: 32, damage: 8, facing: 1,
     age: 0, maxAge: 4, bounces: 0, gravityScale: 0,
-    properties: [], pierceStrength: 10,
+    properties: [], pierceStrength: 0,
   };
 }
 
@@ -73,26 +73,63 @@ describe('Super Arm projectile impact', () => {
     expect(state.projectiles).toHaveLength(0);
   });
 
-  it('creates debris once on an enemy hit and keeps the invisible piercing carrier active', () => {
+  it('breaks into debris and consumes the carrier on a susceptible enemy', () => {
     const state = createState();
-    const firstEnemy = enemyAt(112, 112);
-    state.enemies.push(firstEnemy);
+    const enemy = enemyAt(112, 112);
+    state.enemies.push(enemy);
     const brick = brickProjectile(112, 112);
     state.projectiles.push(brick);
     updateProjectiles(state, 1 / 60);
 
-    expect(firstEnemy.hp).toBe(12);
+    expect(enemy.hp).toBe(12);
+    expect(brick.visible).toBe(false);
+    expect(brick.superArmImpactHandled).toBe(true);
+    expect(state.projectiles).not.toContain(brick);
+    expect(state.projectiles.filter((projectile) => projectile.kind === 'super_arm_debris')).toHaveLength(4);
+  });
+
+  it('breaks once but keeps flying after a resistant enemy, then consumes on a susceptible enemy', () => {
+    const state = createState();
+    const resistantEnemy = enemyAt(112, 112);
+    resistantEnemy.pierceResistance = 5;
+    state.enemies.push(resistantEnemy);
+    const brick = brickProjectile(112, 112);
+    state.projectiles.push(brick);
+    updateProjectiles(state, 1 / 60);
+
+    expect(resistantEnemy.hp).toBe(20);
     expect(brick.visible).toBe(false);
     expect(brick.superArmImpactHandled).toBe(true);
     expect(state.projectiles.filter((projectile) => projectile.kind === 'super_arm_debris')).toHaveLength(4);
-
-    firstEnemy.x = 500;
-    const secondEnemy = enemyAt(121, 112);
-    state.enemies.push(secondEnemy);
-    updateProjectiles(state, 1 / 60);
-    expect(secondEnemy.hp).toBeLessThan(20);
-    expect(brick.hitIds).toContain(secondEnemy.id);
     expect(state.projectiles).toContain(brick);
+
+    resistantEnemy.x = 500;
+    const susceptibleEnemy = enemyAt(121, 112);
+    state.enemies.push(susceptibleEnemy);
+    updateProjectiles(state, 1 / 60);
+
+    expect(susceptibleEnemy.hp).toBe(12);
+    expect(state.projectiles).not.toContain(brick);
+    expect(state.projectiles.filter((projectile) => projectile.kind === 'super_arm_debris')).toHaveLength(4);
+  });
+
+  it('uses the source zero-strength pierce property for damaging debris', () => {
+    const state = createState();
+    const armoredEnemy = enemyAt(200, 200);
+    armoredEnemy.pierceResistance = 5;
+    state.enemies.push(armoredEnemy);
+    state.projectiles.push({
+      id: 'super-arm-debris-armored', owner: 'player', kind: 'super_arm_debris',
+      attackId: 'megaman_super_arm_debris', x: 200, y: 200, vx: 0, vy: 0,
+      width: 16, height: 16, damage: 2.5, facing: 1,
+      age: 0, maxAge: Number.MAX_SAFE_INTEGER, bounces: 0, gravityScale: 0,
+      properties: [], pierceStrength: 0,
+    });
+
+    updateProjectiles(state, 1 / 60);
+
+    expect(armoredEnemy.hp).toBe(20);
+    expect(state.projectiles).toHaveLength(0);
   });
 
   it.each(['super_arm_brick', 'super_arm_debris'] as const)(
