@@ -1460,7 +1460,7 @@ export function handlePlayerCombat(
       y: p.y - p.height * 0.68, vx: direction * 280, vy: -320,
       width: 32, height: 32, damage: 8, facing: direction,
       age: 0, maxAge: 4, bounces: 0, gravityScale: 4 / 3,
-      properties: [], pierceStrength: 10,
+      properties: [], pierceStrength: 0,
       superArmBrickVariant: p.superArmCarry.variant,
     });
     p.superArmCarry = undefined;
@@ -2179,7 +2179,7 @@ function spawnSuperArmDebris(state: GameState, projectile: ProjectileEntity): vo
       vx: velocity.x, vy: velocity.y, width: 16, height: 16,
       damage: 2.5, facing: velocity.x < 0 ? -1 : 1,
       age: 0, maxAge: Number.MAX_SAFE_INTEGER, bounces: 0, gravityScale: 4 / 3,
-      properties: [], pierceStrength: 10,
+      properties: [], pierceStrength: 0,
     });
   });
 }
@@ -3006,6 +3006,14 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
         }
         if (pr.kind === 'super_arm_brick') {
           spawnSuperArmDebris(state, pr);
+          // Super Arm's source PR_PIERCE_AGG has strength 0: susceptible
+          // enemies consume the carrier; resistant enemies let it continue.
+          if (!shouldMegaManProjectileDeflect(
+            en.pierceResistance, en.armored, pr.pierceStrength ?? 0,
+            Boolean(state.activeCheats?.allWeaponsPierce),
+          )) {
+            consumed = true;
+          }
           break;
         }
         if (pr.kind === 'fire_dragon_ball' || pr.kind === 'fire_wheel') {
