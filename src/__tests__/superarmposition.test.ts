@@ -50,6 +50,18 @@ describe('Super Arm carried Brick geometry', () => {
     });
   });
 
+
+  it.each([
+    ...Array.from({ length: 27 }, (_, skinNum) => ['megaman', skinNum] as const),
+    ...Array.from({ length: 27 }, (_, skinNum) => ['bass', skinNum] as const),
+  ])('keeps source Super Arm geometry independent of %s skin %i', (type, skinNum) => {
+    const hero = player({ type, skinNum });
+    expect(getSuperArmParentFrameLabel(hero)).toBe('stand');
+    const position = getSuperArmCarriedBrickPosition(hero, { x: 9, y: -23 }, 34);
+    expect(position).toEqual({ x: 97, y: 21 });
+    expect(getSuperArmProjectileCenter(position)).toEqual({ x: 113, y: 37 });
+  });
+
   it('uses pose-specific source arm offsets rather than a player-height approximation', () => {
     const stand = getSuperArmCarriedBrickPosition(player(), { x: 9, y: -23 }, 34);
     const walk = getSuperArmCarriedBrickPosition(player(), { x: 8, y: -27 }, 34);
