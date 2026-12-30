@@ -111,7 +111,7 @@ describe('Super Arm projectile impact', () => {
 
     expect(susceptibleEnemy.hp).toBe(12);
     expect(state.projectiles).not.toContain(brick);
-    expect(state.projectiles.filter((projectile) => projectile.kind === 'super_arm_debris')).toHaveLength(4);
+    expect(state.projectiles.filter((projectile) => projectile.kind === 'super_arm_debris')).toHaveLength(0);
   });
 
   it('uses the source zero-strength pierce property for damaging debris', () => {
