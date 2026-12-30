@@ -1215,7 +1215,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
       const arm = assets.getFrame('MegaMan', label)?.subClips?.find((clip) => clip.clip === 'MegaManArm');
       const armLayers = assets.getFrame('MegaManArm', 'superArm')?.layers ?? [];
       const armHeight = Math.max(0, ...armLayers.map((layer) => layer.uv[3] * 2));
-      if (arm) {
+      if (arm && armLayers.length > 0) {
         const brickPosition = getSuperArmCarriedBrickPosition(p, arm, armHeight);
         assets.drawClipFrame(ctx, 'Brick', 0, brickPosition.x, brickPosition.y, env);
       }
