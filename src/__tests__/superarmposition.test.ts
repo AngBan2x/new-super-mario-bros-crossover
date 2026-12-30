@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import {
+  getSuperArmCarriedBrickPosition,
+  getSuperArmParentFrameLabel,
+  getSuperArmProjectileCenter,
+} from '../engine/superArm';
+import { HeroEntity } from '../types';
+
+function player(overrides: Partial<HeroEntity> = {}): HeroEntity {
+  return {
+    type: 'megaman',
+    skinNum: 0,
+    x: 100,
+    y: 100,
+    facing: 1,
+    slideEndX: undefined,
+    climbingVine: false,
+    onGround: true,
+    shootAnimTimer: 0,
+    vx: 0,
+    walkFrame: 0,
+    ...overrides,
+  } as HeroEntity;
+}
+
+describe('Super Arm carried Brick geometry', () => {
+  it.each([
+    ['stand', player(), 'stand'],
+    ['walk', player({ vx: 20, walkFrame: 0 }), 'walk-1'],
+    ['jump', player({ onGround: false, vy: -100 }), 'jump'],
+    ['jump shoot', player({ onGround: false, shootAnimTimer: 0.1 }), 'jumpShoot'],
+    ['ground shoot', player({ shootAnimTimer: 0.1 }), 'shoot'],
+  ])('selects the source %s parent frame', (_name, hero, expected) => {
+    expect(getSuperArmParentFrameLabel(hero)).toBe(expected);
+  });
+
+  it.each([
+    { facing: 1 as const, expectedX: 97 },
+    { facing: -1 as const, expectedX: 71 },
+  ])('mirrors the carried-item X transform for facing $facing', ({ facing, expectedX }) => {
+    const position = getSuperArmCarriedBrickPosition(
+      player({ facing }),
+      { x: 9, y: -23 },
+      34,
+    );
+    expect(position).toEqual({ x: expectedX, y: 21 });
+    expect(getSuperArmProjectileCenter(position)).toEqual({
+      x: expectedX + 16,
+      y: 37,
+    });
+  });
+
+  it('uses pose-specific source arm offsets rather than a player-height approximation', () => {
+    const stand = getSuperArmCarriedBrickPosition(player(), { x: 9, y: -23 }, 34);
+    const walk = getSuperArmCarriedBrickPosition(player(), { x: 8, y: -27 }, 34);
+    const jumpShoot = getSuperArmCarriedBrickPosition(
+      player({ onGround: false, shootAnimTimer: 0.1 }),
+      { x: 6, y: -39 },
+      34,
+    );
+
+    expect(stand).toEqual({ x: 97, y: 21 });
+    expect(walk).toEqual({ x: 96, y: 17 });
+    expect(jumpShoot).toEqual({ x: 94, y: 5 });
+  });
+});
