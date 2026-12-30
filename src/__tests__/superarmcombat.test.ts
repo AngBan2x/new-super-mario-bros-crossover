@@ -58,16 +58,16 @@ describe('Super Arm throw', () => {
   });
 
   it.each([
-    { pose: 'stand', expectedX: 113, expectedY: 37, configure: (p: HeroEntity) => { p.onGround = true; p.vx = 0; } },
-    { pose: 'walk-1', expectedX: 112, expectedY: 37, configure: (p: HeroEntity) => { p.onGround = true; p.vx = 20; p.walkFrame = 0; } },
-    { pose: 'jump', expectedX: 112, expectedY: 33, configure: (p: HeroEntity) => { p.onGround = false; p.vy = -100; } },
-  ])('uses source $pose arm geometry before changing to throw pose', ({ expectedX, expectedY, configure }) => {
+    { pose: 'stand', sourceLabel: 'stand', expectedX: 113, expectedY: 37, configure: (p: HeroEntity) => { p.onGround = true; p.vx = 0; } },
+    { pose: 'walk-1', sourceLabel: 'walk-1', expectedX: 112, expectedY: 37, configure: (p: HeroEntity) => { p.onGround = true; p.vx = 20; p.walkFrame = 0; } },
+    { pose: 'jump', sourceLabel: 'jump', expectedX: 112, expectedY: 33, configure: (p: HeroEntity) => { p.onGround = false; p.vy = -100; } },
+  ])('uses source $pose arm geometry before changing to throw pose', ({ expectedX, expectedY, sourceLabel, configure }) => {
     const { player, state } = setup('megaman', 16);
     configure(player);
     const getFrame = vi.mocked(assets.getFrame);
     handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true }, EMPTY_INPUT, 1 / 60);
     expect(state.projectiles[0]).toMatchObject({ x: expectedX, y: expectedY });
-    expect(getFrame).toHaveBeenCalledWith('MegaMan', 'stand');
+    expect(getFrame).toHaveBeenCalledWith('MegaMan', sourceLabel);
     expect(player.shootAnimTimer).toBe(0.24);
   });
 
