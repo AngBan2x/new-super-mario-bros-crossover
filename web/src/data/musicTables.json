@@ -539,6 +539,7 @@
     "pipeBonus": "GameBlasterMaster.SngArea2UnderGround",
     "platform": "GameBlasterMaster.SngArea3Robots",
     "star": "GameBlasterMaster.SngBossHard",
+    "title": "GameBlasterMaster.SngIntro",
     "underGround": "GameBlasterMaster.SngArea2UnderGround",
     "water": "GameBlasterMaster.SngArea5Water",
     "win": "GameBlasterMaster.SngVictory",
@@ -562,6 +563,7 @@
     "pipeBonus": "GameCastlevania.SngPrison",
     "platform": "GameCastlevania.SngOutOfTime",
     "star": "GameCastlevania.SngBoss",
+    "title": "GameCastlevania.SngArmory",
     "underGround": "GameCastlevania.SngPrison",
     "water": "GameCastlevania.SngSwamp",
     "win": "GameCastlevania.SngVictory",
@@ -585,6 +587,7 @@
     "pipeBonus": "GameGimmick.SngGoodNightTake2",
     "platform": "GameGimmick.SngLongTomorrow",
     "star": "GameSuperMarioBros3.SngInvincible",
+    "title": "GameGimmick.SngGoodMorning",
     "underGround": "GameGimmick.SngParadigm",
     "water": "GameGimmick.SngGoodWeather",
     "win": "GameGimmick.SngCadburyNoIntro",
@@ -614,6 +617,7 @@
     "pipeBonus": "GameSuperMarioBros.SngUnderGround",
     "platform": "GameSuperMarioBros.SngOverworld",
     "star": "GameSuperMarioBros.SngInvincible",
+    "title": "GameSuperMarioBros.SngOverworld",
     "underGround": "GameSuperMarioBros.SngUnderGround",
     "water": "GameSuperMarioBros.SngWater",
     "win": "GameSuperMarioBros.SngBeatLevel",
@@ -670,6 +674,7 @@
     "pipeBonus": "GameSuperMarioBros2.SngUnderGround",
     "platform": "GameSuperMarioBros2.SngOverworld",
     "star": "GameSuperMarioBros2.SngInvincible",
+    "title": "GameSuperMarioBros2.SngOverworld",
     "underGround": "GameSuperMarioBros2.SngUnderGround",
     "water": "GameSuperMarioBros2.SngPotionLand",
     "win": "GameSuperMarioBros2.SngBonusGameWin",
@@ -702,6 +707,7 @@
     "pipeBonus": "GameSuperMarioBros2Snes.SngUnderworld",
     "platform": "GameSuperMarioBros2Snes.SngOverworld",
     "star": "GameSuperMarioBrosSnes.SngInvincible",
+    "title": "GameSuperMarioBros2Snes.SngOverworld",
     "underGround": "GameSuperMarioBros2Snes.SngUnderworld",
     "water": "GameSuperMarioBros2Snes.SngSubspace",
     "win": "GameSuperMarioBros2Snes.SngVictory",
@@ -778,6 +784,7 @@
     "pipeBonus": "GameSuperMarioBros3.SngUnderground",
     "platform": "GameSuperMarioBros3.SngAthletic",
     "star": "GameSuperMarioBros3.SngInvincible",
+    "title": "GameSuperMarioBros3.SngOverWorld",
     "underGround": "GameSuperMarioBros3.SngUnderground",
     "water": "GameSuperMarioBros3.SngSwimming",
     "win": "GameSuperMarioBros3.SngBeatLevel",
@@ -872,6 +879,7 @@
     "pipeBonus": "GameSuperMarioBros3Snes.SngUnderworld",
     "platform": "GameSuperMarioBros3Snes.SngAthletic",
     "star": "GameSuperMarioBros3Snes.SngInvincible",
+    "title": "GameSuperMarioBros3Snes.SngTitle",
     "underGround": "GameSuperMarioBros3Snes.SngUnderworld",
     "water": "GameSuperMarioBros3Snes.SngSwimming",
     "win": "GameSuperMarioBros3Snes.SngCourseClear",
@@ -904,6 +912,7 @@
     "pipeBonus": "GameSuperMarioBrosAtari.SngDrMarioUnderground",
     "platform": "GameSuperMarioBrosAtari.SngOverworld",
     "star": "GameSuperMarioBrosAtari.SngDrMarioMain",
+    "title": "GameSuperMarioBrosAtari.SngOverworld",
     "underGround": "GameSuperMarioBrosAtari.SngDrMarioUnderground",
     "water": "GameSuperMarioBrosAtari.SngDrMarioHappy",
     "win": "GameSuperMarioBrosAtari.SngMarioBrosWin",
@@ -945,6 +954,7 @@
     "pipeBonus": "GameSuperMarioBrosSnes.SngBonus",
     "platform": "GameSuperMarioBrosSnes.SngOverworld",
     "star": "GameSuperMarioBrosSnes.SngInvincible",
+    "title": "GameSuperMarioBrosSnes.SngTitle",
     "underGround": "GameSuperMarioBrosSnes.SngUnderGround",
     "water": "GameSuperMarioBrosSnes.SngWater",
     "win": "GameSuperMarioBrosSnes.SngCourseClear",
@@ -974,6 +984,7 @@
     "pipeBonus": "GameSuperMarioBrosDeluxe.SngUnderground",
     "platform": "GameSuperMarioBrosDeluxe.SngOverworld",
     "star": "GameSuperMarioBrosDeluxe.SngInvincible",
+    "title": "GameSuperMarioBrosDeluxe.SngTitle",
     "underGround": "GameSuperMarioBrosDeluxe.SngUnderground",
     "water": "GameSuperMarioBrosDeluxe.SngWater",
     "win": "GameSuperMarioBrosDeluxe.SngLevelClear",
@@ -1058,6 +1069,7 @@
     "pipeBonus": "GameSuperMarioLand2.SngMachine",
     "platform": "GameSuperMarioLand2.SngTreeTop",
     "star": "GameSuperMarioLand2.SngInvincible",
+    "title": "GameSuperMarioLand2.SngAthletic",
     "underGround": "GameSuperMarioLand2.SngHauntedHouse",
     "water": "GameSuperMarioLand2.SngSeaShore",
     "win": "GameSuperMarioLand2.SngLevelClear",
@@ -1154,6 +1166,7 @@
     "pipeBonus": "GameSuperMarioWorld.SngBonus",
     "platform": "GameSuperMarioWorld.SngAthletic",
     "star": "GameSuperMarioWorld.SngInvincible",
+    "title": "GameSuperMarioWorld.SngTitle",
     "underGround": "GameSuperMarioWorld.SngUnderground",
     "water": "GameSuperMarioWorld.SngWater",
     "win": "GameSuperMarioWorld.SngCourseClear",
@@ -1244,6 +1257,7 @@
     "pipeBonus": "GameZeldaAdventureOfLink.SngWater",
     "platform": "GameZeldaAdventureOfLink.SngAction2",
     "star": "GameZeldaAdventureOfLink.SngBowser",
+    "title": "GameZeldaAdventureOfLink.SngTitle",
     "underGround": "GameZeldaAdventureOfLink.SngAction1",
     "water": "GameZeldaAdventureOfLink.SngWater",
     "win": "GameZeldaAdventureOfLink.SngLevelWin",
@@ -1336,6 +1350,11 @@
    16,
    70
   ],
+  "GameBlasterMaster.SngIntro": [
+   "GameBlasterMaster_Nsf.bin",
+   1,
+   70
+  ],
   "GameBlasterMaster.SngVictory": [
    "GameBlasterMaster_Nsf.bin",
    14,
@@ -1409,6 +1428,11 @@
   "GameGimmick.SngCadburyNoIntro": [
    "GameGimmick_Nsfe.bin",
    18,
+   65
+  ],
+  "GameGimmick.SngGoodMorning": [
+   "GameGimmick_Nsfe.bin",
+   0,
    65
   ],
   "GameGimmick.SngGoodNightTake2": [
@@ -1891,6 +1915,11 @@
    0,
    80
   ],
+  "GameSuperMarioBros3Snes.SngTitle": [
+   "GameSuperMarioBros3Snes_TitleData.bin",
+   0,
+   80
+  ],
   "GameSuperMarioBros3Snes.SngUnderworld": [
    "GameSuperMarioBros3Snes_UnderworldData.bin",
    0,
@@ -1996,6 +2025,11 @@
    15,
    60
   ],
+  "GameSuperMarioBrosDeluxe.SngTitle": [
+   "GameSuperMarioBrosDeluxe_Gbs.bin",
+   20,
+   60
+  ],
   "GameSuperMarioBrosDeluxe.SngUnderground": [
    "GameSuperMarioBrosDeluxe_Gbs.bin",
    1,
@@ -2088,6 +2122,11 @@
   ],
   "GameSuperMarioBrosSnes.SngTimeUpWarning": [
    "GameSuperMarioBrosSnes_TimeUpWarningData.bin",
+   0,
+   80
+  ],
+  "GameSuperMarioBrosSnes.SngTitle": [
+   "GameSuperMarioBrosSnes_TitleData.bin",
    0,
    80
   ],
@@ -2311,6 +2350,11 @@
    0,
    100
   ],
+  "GameSuperMarioWorld.SngTitle": [
+   "GameSuperMarioWorld_TitleData.bin",
+   0,
+   100
+  ],
   "GameSuperMarioWorld.SngUnderGroundFast": [
    "GameSuperMarioWorld_UnderGroundFastData.bin",
    0,
@@ -2394,6 +2438,11 @@
   "GameZeldaAdventureOfLink.SngPalaceWin": [
    "GameZeldaAdventureOfLink_Nsf.bin",
    21,
+   60
+  ],
+  "GameZeldaAdventureOfLink.SngTitle": [
+   "GameZeldaAdventureOfLink_Nsf.bin",
+   0,
    60
   ],
   "GameZeldaAdventureOfLink.SngWater": [

@@ -4,8 +4,8 @@
 
 ## Subphases
 - [x] **6A. Text and HUD** (2026-12-28, tested on 2026-12-29): the original fonts (`core/bitmapFont.ts`, `graphics/bitmapText.ts`), the `TopScreenText` HUD (`graphics/hud.ts`) and the es/en language in the pause menu. Details in [`PHASE6_LOG.md`](PHASE6_LOG.md).
-- [x] **6B. Screens between levels** (2026-12-29, awaiting the user's test): "WORLD x-y" with lives and "TIME UP" (`InformativeBlackScreen`; `core/blackScreen.ts`).
-- [ ] **6C. Title and start menu:** `TitleLevel`, `StartMenu` (quick play, new game, level select); NO on game over returns here.
+- [x] **6B. Screens between levels** (2026-12-29, tested on 2026-12-29): "WORLD x-y" with lives and "TIME UP" (`InformativeBlackScreen`; `core/blackScreen.ts`).
+- [x] **6C. Title and start menu** (2026-12-30, awaiting the user's test): `TitleLevel` and `StartMenu`; NO on game over returns here. The original's menu is "new game, load game, options, links" (quick play and level select are commented out in the AS3; this plan listed them by mistake). "load game" (6G) and "options" (6E) are grayed out; "links" is not ported.
 - [ ] **6D. Game options:** `NewGameOptionsMenu`, `DifficultyMenu` (5 difficulties; the port has 3), `DifficultySettingsMenu`.
 - [ ] **6E. Pause, options and cheats:** `PauseMenu`, `OptionsMenu`, sound, graphics, character and map skins, `CheatMenu`.
 - [ ] **6F. Character select:** `CharacterSelect` with Mario (the others arrive in Phase 7); music by character and skin.

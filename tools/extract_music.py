@@ -24,7 +24,7 @@ LT = {'LT_CASTLE': 'castle', 'LT_CHEEP_CHEEP': 'cheepCheep', 'LT_COIN_HEAVEN': '
       'LT_NORMAL': 'normal', 'LT_PIPE_BONUS': 'pipeBonus', 'LT_PLATFORM': 'platform', 'LT_UNDER_GROUND': 'underGround',
       'LT_WATER': 'water'}
 OTHER = {'BOSS': 'boss', 'FINAL_BOSS': 'finalBoss', 'DIE': 'die', 'GAME_OVER': 'gameOver', 'HURRY': 'hurry', 'STAR': 'star',
-         'WIN': 'win', 'WIN_CASTLE': 'winCastle'}
+         'WIN': 'win', 'WIN_CASTLE': 'winCastle', 'TITLE_SCREEN': 'title'}
 
 name_to_class = dict(re.findall(r'const (\w+):\w+ = storeGame\(\s*new (Game\w+)\(', code(games_dir / 'Games.as')))
 

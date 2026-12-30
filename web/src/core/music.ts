@@ -54,6 +54,8 @@ export function levelSong(skin: number, areaType: string, hurry: boolean, theme?
 export interface MusicState {
   stage: string; alive: boolean; areaId: string; mainArea: string; areaType: string; gameOver?: boolean;
   skin: number; theme?: { theme: number; set: number };
+  /** The title screen plays its own song whatever happens in the level behind it. */
+  title?: boolean;
   /** Seconds since the time ran short (99), -1 before that. */
   hurry: number;
   star: boolean; boss: boolean; finalBoss: boolean;
@@ -66,6 +68,7 @@ export function musicFor(s: MusicState): { channel: 'main' | 'minor'; song: Song
   const area = s.areaId === s.mainArea ? 'main' : 'minor';
   const on = (x: Song | null, channel: 'main' | 'minor' = area) => (x ? { channel, song: x } : null);
   const type = (kind: string) => song(gameOf(s.skin).types[kind]);
+  if (s.title) return on(type('title'), 'main');
   if (s.gameOver) return on(type('gameOver'));
   if (!s.alive) return on(type('die') ?? song(MARIO_DIE[SKINS[String(s.skin)]!]));
   // Character.getAxe: all sounds off, MusicType.WIN_CASTLE.

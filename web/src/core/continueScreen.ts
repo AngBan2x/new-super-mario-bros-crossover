@@ -33,8 +33,9 @@ export class ContinueScreen {
   }
 }
 
-/** Level to start after the choice. `NO` goes to the title screen in the original: here, the first level. */
-export function continueLevel(ids: string[], current: string, yes: boolean): string {
+/** Level to start after the choice; null = `NO`, back to the title screen. */
+export function continueLevel(ids: string[], current: string, yes: boolean): string | null {
+  if (!yes) return null;
   const world = `${current.split('-')[0]}-1`;
-  return yes && ids.includes(world) ? world : ids[0] ?? current;
+  return ids.includes(world) ? world : ids[0] ?? current;
 }

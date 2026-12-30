@@ -13,5 +13,5 @@ ok(after(600).phase === 'ask', 'it waits for the player as long as needed');
   ok(c.confirm() === null, 'only one choice'); }
 const ids = ['1-1', '1-2', '2-1', '3-1', '3-3'];
 ok(continueLevel(ids, '3-3', true) === '3-1' && continueLevel(ids, '1-2', true) === '1-1', 'YES goes back to the first level of the world');
-ok(continueLevel(ids, '3-3', false) === '1-1', 'NO starts again from 1-1 (no title screen yet)');
+ok(continueLevel(ids, '3-3', false) === null, 'NO goes back to the title screen');
 done();

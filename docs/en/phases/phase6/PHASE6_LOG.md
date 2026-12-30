@@ -60,3 +60,10 @@
 - **Symptom:** Mario appeared about 20 px lower than in the original and always small.
 - **Cause:** the whole frame rectangle, transparent padding included, was centered, and the small frame with the normal palette was forced.
 - **Fix:** `core/spriteBounds.ts` computes the bounds of what is drawn from the PNG (never reading the canvas) and the figure uses the frame and palette of the current state. Test: `tests/spriteBounds.ts`.
+
+## L11. Title screen and start menu (2026-12-30)
+- Background: level 1-1 with Mario on his own (`TitleLevel.gameLoop`/`checkForJump`): waits 5 s, walks at 110 px/s, jumps walls and pits, takes no damage; when the level ends or he falls it starts over (`core/titleDemo.ts`). The other characters' recorded runs arrive with them (Phase 7).
+- `TitleBmp` logo at y=60; version at (16, bottom-26) until "Click screen or press any key to begin" appears at 5.5 s, blinking every 0.5 s (`core/titleScreen.ts`).
+- Any key or a click opens the menu (`ButtonManager`); up/down, jump to choose, attack to close. Box with the `MessageBoxBackground` frame and the skin's color, growing from the center (`graphics/titleOverlay.ts`). That frame can be reused in 6E.
+- `TITLE_SCREEN` music of the skin's game (`extract_music.py` now includes it as `title`). The browser plays nothing until the first key.
+- Not ported: the "use the arrow keys" message on a click with the menu open. The version shown is the port's (`package.json`).

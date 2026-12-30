@@ -113,5 +113,11 @@ export class BitmapText {
     return this;
   }
 
+  /** Hands the glyphs to a container, placed relative to it (the menu boxes grow as one piece). */
+  moveInto(box: Phaser.GameObjects.Container, x: number, y: number): void {
+    for (const i of this.imgs) { i.setPosition(i.x - this.x + x, i.y - this.y + y); box.add(i); }
+    this.imgs = [];
+  }
+
   destroy(): void { for (const i of this.imgs) i.destroy(); this.imgs = []; this.drawn = ''; }
 }

@@ -60,3 +60,10 @@
 - **Sintoma:** Mario salia unos 20 px mas abajo que en el original y siempre pequeno.
 - **Causa:** se centraba el rectangulo completo del cuadro, que incluye margen transparente, y se forzaba el cuadro pequeno con paleta normal.
 - **Solucion:** `core/spriteBounds.ts` calcula los limites de lo dibujado a partir del PNG (sin leer el canvas) y la figura usa el cuadro y la paleta del estado actual. Prueba: `tests/spriteBounds.ts`.
+
+## L11. Titulo y menu de inicio (2026-12-30)
+- Fondo: nivel 1-1 con Mario solo (`TitleLevel.gameLoop`/`checkForJump`): espera 5 s, camina a 110 px/s, salta paredes y pozos, no recibe dano; al acabar el nivel o caer, empieza otra vez (`core/titleDemo.ts`). Los recorridos grabados de los demas personajes llegan con ellos (Fase 7).
+- Logo `TitleBmp` en y=60; version en (16, abajo-26) hasta que a los 5,5 s aparece "Click screen or press any key to begin", parpadeando cada 0,5 s (`core/titleScreen.ts`).
+- Cualquier tecla o clic abre el menu (`ButtonManager`); arriba/abajo, salto para elegir, ataque para cerrar. Caja con el marco `MessageBoxBackground` y el color de la skin, que crece desde el centro (`graphics/titleOverlay.ts`). Ese marco queda para reutilizar en 6E.
+- Musica `TITLE_SCREEN` del juego de la skin (`extract_music.py` la incluye ahora como `title`). El navegador no deja sonar nada hasta la primera tecla.
+- No portado: el mensaje "usa las flechas" al hacer clic con el menu abierto. La version mostrada es la del port (`package.json`).

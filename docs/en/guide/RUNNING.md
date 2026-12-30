@@ -24,6 +24,7 @@ Without `atlas.json` the game does not start. The theme tables (`web/src/data/th
 | W | left wall ON/OFF (temporary until the Pause menu) |
 | Esc / P | pause menu: Resume / Restart level / Level select / Music on-off / Sound effects on-off (arrows + Enter) |
 
+- Title screen: any key or a click opens the menu; up/down, jump to choose, X/Shift to close it.
 - Game over: answer "CONTINUE?" with up/down and jump (Z / Space), Enter or Esc.
 
 ## Debug (only in `npm run dev` or with `?debug` in the URL)
@@ -38,6 +39,7 @@ Without `atlas.json` the game does not start. The theme tables (`web/src/data/th
 | D | cycles the difficulty (easy/normal/hard) and reloads the level; saved between sessions. Affects time (+100 on easy), `HideOnDifficulties` objects, and whether the halfway point counts in levels with `LOCKED_CP` |
 | V | draws Mario's sprite frame (magenta) and the camera's left edge (cyan); useful for reporting the vertical bar |
 | `?debug&pack=LostLevels` or `?debug&pack=Special` | loads another level collection (debug only; the real selector is Phase 9). Combinable with `level=` and `col=` |
+| `?debug&level=`, `col=` or `pack=` | skip the title screen and go straight to the level |
 | `?debug&col=N` (starting column) and `?debug&level=2-1` (level) | places Mario on the floor at column N, or the nearest one without pits, walls or enemies (e.g. `col=192` next to the flag) |
 
 The debug HUD (in the chosen language) shows Mario's x, camera, death count and the cause of the last one (also in the console as `[smbc] muerte #N`). In the console, `window.__smbc` exposes `{x, y, vx, world, sim, cam, power, phase, atlas, state, game}`.

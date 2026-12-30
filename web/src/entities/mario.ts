@@ -99,6 +99,8 @@ export class Mario {
   phase: Phase = 'normal';
   phaseTime = 0;
   invuln = 0;
+  /** Title screen demo (Character.takeNoDamage). */
+  invincible = false;
   /** Seconds since the star was taken (-1 = no star power) and Character.flash tick counter of its palette cycle. */
   starT = -1;
   starTick = 0;
@@ -278,7 +280,7 @@ export class Mario {
 
   /** Recibe un golpe: grande -> chico (con animacion e invulnerabilidad); chico -> muere. */
   hit(): void {
-    if (this.phase !== 'normal' || this.invuln > 0 || this.star) return; // starPwr: damage does nothing
+    if (this.invincible || this.phase !== 'normal' || this.invuln > 0 || this.star) return; // starPwr: damage does nothing
     if (this.power === 'big') { this.world.state.sfx.add('pipe'); this.fire = false; this.phase = 'shrinking'; this.phaseTime = 0; this.crouching = false; }
     else this.die();
   }

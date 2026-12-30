@@ -62,6 +62,12 @@ export class Hud {
     return img.setTexture(s.tex, s.frame).setPosition(x + s.offX, y + s.offY).setVisible(true);
   }
 
+  /** The title screen has no HUD. */
+  hide(): void {
+    for (const t of this.texts) t.setVisible(false);
+    for (const i of [this.frame, this.portrait, this.coin, this.icon]) i?.setVisible(false);
+  }
+
   update(s: HudState): void {
     if (!this.fonts.ready || this.skin < 0) return;
     const [name, score, coins, world, worldNum, time, timeNum] = this.texts as [BitmapText, BitmapText, BitmapText, BitmapText, BitmapText, BitmapText, BitmapText];

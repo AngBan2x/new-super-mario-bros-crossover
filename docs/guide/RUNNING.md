@@ -24,6 +24,7 @@ Sin `atlas.json` el juego no arranca. Las tablas de tema (`web/src/data/themeTab
 | W | pared izquierda ON/OFF (temporal hasta el menu de Pausa) |
 | Esc / P | menu de pausa: Continuar / Reiniciar nivel / Selector de niveles / Musica si-no / Efectos si-no (flechas + Enter) |
 
+- Titulo: cualquier tecla o clic abre el menu; arriba/abajo, salto para elegir, X/Shift para cerrarlo.
 - Game over: "CONTINUE?" se elige con arriba/abajo y salto (Z / Espacio), Enter o Esc.
 
 ## Depuracion (solo en `npm run dev` o con `?debug` en la URL)
@@ -38,6 +39,7 @@ Sin `atlas.json` el juego no arranca. Las tablas de tema (`web/src/data/themeTab
 | D | cicla la dificultad (facil/normal/dificil) y recarga el nivel; se guarda entre sesiones. Afecta al tiempo (+100 en facil), a los objetos `HideOnDifficulties` y a si el punto medio cuenta en niveles con `LOCKED_CP` |
 | V | dibuja el marco del sprite de Mario (magenta) y el borde izquierdo de la camara (cian); util para reportar la barra vertical |
 | `?debug&pack=LostLevels` o `?debug&pack=Special` | carga otra coleccion de niveles (solo depuracion; el selector real es la Fase 9). Combinable con `level=` y `col=` |
+| `?debug&level=`, `col=` o `pack=` | se saltan la pantalla de titulo y entran directo al nivel |
 | `?debug&col=N` (columna inicial) y `?debug&level=2-1` (nivel) | coloca a Mario en el suelo en la columna N, o en la mas cercana sin pozos, paredes ni enemigos (p. ej. `col=192` junto a la bandera) |
 
 El HUD de depuracion (en el idioma elegido) muestra x de Mario, camara, numero de muertes y la causa de la ultima (tambien en la consola como `[smbc] muerte #N`). En consola, `window.__smbc` expone `{x, y, vx, world, sim, cam, power, phase, atlas, state, game}`.

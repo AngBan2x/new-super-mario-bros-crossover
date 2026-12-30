@@ -1,3 +1,6 @@
+import { TitleScreen } from '../core/titleScreen.ts';
+import { TitleDemo } from '../core/titleDemo.ts';
+import { TitleOverlay } from '../graphics/titleOverlay.ts';
 import { featherVisible } from '../graphics/featherFrames.ts';
 import { COIN_KEY_BY_SKIN, SKY_COLOR_BY_SKIN, blockSkyColor, clearExteriorSky, coinRects, skyRects } from '../graphics/skySheet.ts';
 import { BossCamera } from '../core/camera.ts';
@@ -89,6 +92,10 @@ export class PlayScene extends Phaser.Scene {
   private screen?: BlackScreen;
   private screenObjs: { destroy(): void }[] = [];
   private screenShown = false;
+  /** Title screen: its state, the demo that walks Mario and what is drawn over the level. */
+  private title?: TitleScreen;
+  private demo?: TitleDemo;
+  private titleOverlay?: TitleOverlay;
   /** Level collection loaded (`?pack=` when debugging). */
   private pack = 'Smb';
   private pal = new Map<number, PaletteSheet>();
@@ -108,9 +115,16 @@ export class PlayScene extends Phaser.Scene {
   constructor() { super('play'); }
 
   /** Scene data: `{ level, carry }` when moving on to the next level; `?debug&level=2-1` picks a level for testing. */
-  init(data?: { level?: string; carry?: { state: GameState; power: 'small' | 'big'; fire: boolean } }): void {
+  init(data?: { level?: string; title?: TitleScreen | true; carry?: { state: GameState; power: 'small' | 'big'; fire: boolean } }): void {
     const q = this.debug ? new URLSearchParams(location.search).get('level') : null;
     this.levelId = data?.level ?? q ?? '1-1';
+    // The game opens on the title screen, unless a debug URL asks for a level.
+    const params = new URLSearchParams(location.search);
+    const direct = this.debug && ['level', 'col', 'pack'].some((p) => params.has(p));
+    const title = data?.title ?? (!data?.level && !direct ? true : undefined);
+    if (title) this.levelId = '1-1';
+    this.title = title === true ? new TitleScreen() : title;
+    this.demo = undefined; this.titleOverlay = undefined;
     this.carry = data?.carry;
     this.completeHandled = false; this.thanksTxt = []; this.over = undefined; this.overObjs = []; this.overShown = ''; this.selector = undefined; this.screen = undefined; this.screenObjs = []; this.screenShown = false;
     // A restarted scene keeps this instance: drop display objects of the previous run (they are destroyed with it).
@@ -157,6 +171,7 @@ export class PlayScene extends Phaser.Scene {
     if (this.carry) { this.mario.power = this.carry.power; this.mario.fire = this.carry.fire; }
     this.respawn();
     this.marioSprite = new MarioSprite(this, this.atlas, this.mario);
+    if (this.title) this.demo = new TitleDemo(this.play);
 
     this.fonts = new FontSet(this);
     this.gameHud = new Hud(this, this.fonts, this.atlas, VIEW_W);
@@ -169,18 +184,21 @@ export class PlayScene extends Phaser.Scene {
       resume: () => { this.lastNow = performance.now(); },
       restart: () => this.scene.restart({ level: this.levelId }),
       select: (id) => this.scene.restart({ level: id }),
-      blocked: () => this.over !== undefined || this.screen !== undefined,
+      blocked: () => this.over !== undefined || this.screen !== undefined || this.title !== undefined,
       isOn: (what) => this.settings[what],
       toggle: (what) => { this.settings[what] = !this.settings[what]; saveSettings(this.settings); },
       nextLanguage: () => { this.settings.lang = this.settings.lang === 'en' ? 'es' : 'en'; setLanguage(this.settings.lang); saveSettings(this.settings); this.rebuildView(); }, // the warp zone text is part of the level view
     }, this.fonts);
-    const onKey = (e: KeyboardEvent): void => this.onContinueKey(e);
+    const onKey = (e: KeyboardEvent): void => { this.onContinueKey(e); this.onTitleKey(e); };
     kb.on('keydown', onKey);
-    this.events.once('shutdown', () => kb.off('keydown', onKey));
+    const onClick = (): void => { if (this.title && !this.title.menuOpen) this.title.press('confirm'); };
+    this.input.on('pointerdown', onClick);
+    this.events.once('shutdown', () => { kb.off('keydown', onKey); this.input.off('pointerdown', onClick); });
+    if (this.title) this.titleOverlay = new TitleOverlay(this, this.atlas, this.fonts, VIEW_W, VIEW_H);
     this.applySettings();
     this.cameras.main.setBounds(0, 0, this.area.cols * TILE, VIEW_H);
     this.useSkin(this.skin);
-    this.showScreen('preLevel'); // every level starts with it, as ScreenManager.createLevel does for a new level
+    if (!this.title) this.showScreen('preLevel'); // every level starts with it, as ScreenManager.createLevel does for a new level
     // Depuracion/pruebas automaticas: estado legible desde la consola o Playwright.
     if (this.debug) Object.defineProperty(window, '__smbc', { configurable: true, get: () => ({ x: this.mario.x, y: this.mario.y, vx: this.mario.vx, world: this.worldTime, sim: this.simTime, atlas: this.atlas, group: this.group?.name, skin: this.skin, loadingSkin: this.loadingSkin, cam: this.cameraX, power: this.mario.power, phase: this.mario.phase, w: this.world, state: this.play.state, game: this.play, missing: [...this.view.missing] }) });
   }
@@ -449,6 +467,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private updateHud(): void {
+    if (this.title) { this.gameHud.hide(); return; }
     if (this.over) return; // the black screen keeps the score and coins of the lost game
     this.updatePortrait();
     const st = this.play.state;
@@ -542,7 +561,27 @@ export class PlayScene extends Phaser.Scene {
     if (!choice) return;
     this.play.state.sfx.add(choice.sfx);
     updateSfx(this.play.state.sfx, false, this.settings.sfx); // now: the restart drops this game's state
-    this.scene.restart({ level: continueLevel(this.levelList(), this.levelId, choice.yes) });
+    const level = continueLevel(this.levelList(), this.levelId, choice.yes);
+    this.scene.restart(level ? { level } : { title: true });
+  }
+
+  /** Any key opens the start menu; in it, up/down, jump to choose and attack to close (ButtonManager, StartMenu). */
+  private onTitleKey(e: KeyboardEvent): void {
+    if (!this.title || e.repeat) return;
+    const key = e.code === 'ArrowUp' ? 'up' : e.code === 'ArrowDown' ? 'down'
+      : ['KeyZ', 'Space', 'Enter', 'NumpadEnter'].includes(e.code) ? 'confirm' : ['KeyX', 'ShiftLeft', 'ShiftRight'].includes(e.code) ? 'cancel' : 'other';
+    const r = this.title.press(key);
+    if (r?.sfx) this.play.state.sfx.add(r.sfx);
+    if (r?.choice === 'newGame') {
+      updateSfx(this.play.state.sfx, false, this.settings.sfx); // now: the restart drops the demo's state
+      this.scene.restart({ level: this.levelList()[0] });
+    }
+  }
+
+  /** The level behind the title starts over (TitleLevel.completeLevel); an open menu stays. */
+  private restartTitle(): void {
+    this.completeHandled = true;
+    this.scene.restart({ title: this.title?.menuOpen ? this.title : true });
   }
 
   private drawGameOver(): void {
@@ -565,12 +604,12 @@ export class PlayScene extends Phaser.Scene {
   /** MushroomSelector beside the chosen answer or menu line: its four interface frames on the slow timer. */
   private drawSelector(): void {
     const o = this.over;
-    const at = this.pauseMenu.open ? this.pauseMenu.cursor : o?.phase === 'ask' ? { x: VIEW_W / 2 - 60, y: o.yes ? 250 : 300 } : undefined;
+    const at = this.title ? this.titleOverlay?.cursor : this.pauseMenu.open ? this.pauseMenu.cursor : o?.phase === 'ask' ? { x: VIEW_W / 2 - 60, y: o.yes ? 250 : 300 } : undefined;
     const f = Math.floor(performance.now() / 1000 / timerPeriod(DEL.SLOW)) % this.atlas.frameCount('MushroomSelectorMc');
     const s = at && this.atlas.sprite('MushroomSelectorMc', f);
     if (!at || !s) { this.selector?.setVisible(false); return; }
     if (!this.selector?.scene) this.selector = this.add.image(0, 0, s.tex, s.frame).setOrigin(0).setScrollFactor(0);
-    this.selector.setTexture(s.tex, s.frame).setPosition(at.x + s.offX, at.y + s.offY).setDepth(this.pauseMenu.open ? 42 : 26).setVisible(true);
+    this.selector.setTexture(s.tex, s.frame).setPosition(at.x + s.offX, at.y + s.offY).setDepth(this.title || this.pauseMenu.open ? 42 : 26).setVisible(true);
   }
 
   /** A warp pipe leads to another level: load it carrying score, lives and power. */
@@ -662,7 +701,7 @@ export class PlayScene extends Phaser.Scene {
     const g = this.play;
     updateMusic(g, this.screen ? null : musicFor({ // the black screens are silent
       stage: g.stage, alive: this.mario.alive, areaId: g.areaId, mainArea: g.mainArea, areaType: this.world.area.type, gameOver: this.over !== undefined,
-      skin: this.skin, theme: this.group, hurry: g.hurryTime, star: this.mario.starMusic, boss: g.bossSeen, finalBoss: g.finalBoss, winSong: g.winSong,
+      skin: this.skin, theme: this.group, title: this.title !== undefined, hurry: g.hurryTime, star: this.mario.starMusic, boss: g.bossSeen, finalBoss: g.finalBoss, winSong: g.winSong,
     }));
     this.drawSelector();
     if (this.pauseMenu.open) return; // paused: the simulation and views stay frozen
@@ -673,7 +712,7 @@ export class PlayScene extends Phaser.Scene {
       run: k.X!.isDown || k.SHIFT!.isDown, jump: k.Z!.isDown || k.SPACE!.isDown, down: k.DOWN!.isDown, up: k.UP!.isDown,
     };
     // Teclas de depuracion (solo en desarrollo o con ?debug): G crecer, H recibir golpe, K morir, O soltar el siguiente pickup
-    if (this.debug && !this.screen) {
+    if (this.debug && !this.screen && !this.title) {
       const JD = Phaser.Input.Keyboard.JustDown;
       if (JD(k.G!)) { this.mario.grow(); if (this.mario.phase === 'growing') this.play.state.sfx.add('powerUp'); }
       if (JD(k.H!)) this.mario.hit();
@@ -692,7 +731,7 @@ export class PlayScene extends Phaser.Scene {
       if (this.over) { this.over.step(dt); return; }
       if (this.screen) { this.stepScreen(dt); return; }
       this.simTime += dt;
-      this.play.step(dt, inp);
+      if (this.demo) { this.title!.step(dt); this.demo.step(dt); } else this.play.step(dt, inp);
       if (this.mario.crushed) this.mario.die();
       else if (this.mario.alive && !this.play.inTransit && this.mario.y > (this.area.rows + 2) * TILE) this.mario.die(true);
       if (this.mario.needsRespawn) {
@@ -700,7 +739,7 @@ export class PlayScene extends Phaser.Scene {
         this.lastDeath = `x ${this.mario.x.toFixed(0)} y ${this.mario.y.toFixed(0)} cam ${this.cameraX.toFixed(0)} -> (${this.start.x}, ${this.start.y})`;
         if (this.debug) console.info(`[smbc] muerte #${this.deaths}: ${this.lastDeath}`);
         this.mario.needsRespawn = false;
-        if (this.play.timeUp) this.showScreen('timeUp'); else this.afterDeath();
+        if (this.title) this.restartTitle(); else if (this.play.timeUp) this.showScreen('timeUp'); else this.afterDeath();
       }
       this.marioSprite.update(dt);
     });
@@ -710,7 +749,8 @@ export class PlayScene extends Phaser.Scene {
     this.drawScreen();
     this.drawGameOver();
     this.drawSelector();
-    if (this.play.stage === 'complete' && !this.completeHandled) this.onLevelComplete();
+    if (this.play.stage === 'complete' && !this.completeHandled) { if (this.title) this.restartTitle(); else this.onLevelComplete(); }
+    this.titleOverlay?.draw(this.title!, `${this.settings.lang}:${this.skin}:${this.fonts.version}`);
     if (this.play.warpTo && !this.completeHandled) this.onWarp(this.play.warpTo);
 
     const m = this.mario;
@@ -740,10 +780,10 @@ export class PlayScene extends Phaser.Scene {
       this.outline.clear().lineStyle(1, 0xff00ff, 1).strokeRect(b.x, b.y, b.width, b.height)
         .lineStyle(1, 0x00ffff, 1).lineBetween(this.cameraX, 0, this.cameraX, VIEW_H);
     }
-    if (this.debug && this.showInput) this.drawInputs();
+    if (this.debug && this.showInput && !this.title) this.drawInputs();
     this.updateHud();
     const onOff = (v: boolean) => t(v ? 'debug.on' : 'debug.off');
-    this.hud.setVisible(!this.screen && (this.showDebugHud || !this.debug)).setText(
+    this.hud.setVisible(!this.screen && !this.title && (this.showDebugHud || !this.debug)).setText(
       `${t('hud.difficulty')} ${t(`diff.${this.settings.difficulty}`)} (D) · ${t('debug.settings', { fps: String(this.settings.fps), skip: onOff(this.settings.frameskip), wall: onOff(this.settings.leftWall) })}\n` +
       t('debug.controls') +
       (this.debug
