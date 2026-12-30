@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { CHAR_META, SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE, hasMegaManDashJump, resolveAreaTheme } from '../data/catalog';
+import { CHAR_META, SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE, resolveAreaTheme } from '../data/catalog';
 import {
   EnemyEntity,
   GameSettingsState,
