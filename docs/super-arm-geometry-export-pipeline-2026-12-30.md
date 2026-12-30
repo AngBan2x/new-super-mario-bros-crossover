@@ -91,3 +91,11 @@ CI run #52780533001 for commit `9dff191722d042b3b81fa1b3937fa866a903dea2` has pa
 - Fixed the push-triggered workflow's preservation step to use the same default `EXPECTED_SHA256` as the verification step. The preserved `extraction-summary.json` now records the verified original EXE hash instead of an empty value.
 - The artifact remained metadata-only and byte-identical to run #11: 11,675-byte JSON, SHA-256 `b3103e7fed0c3b9086f23249cb6b3da1808e79422d27428a581e6bb942c2dbcb`.
 - The summary now records `sourceSha256=9f3ee973f8588443cac937e62f22467706ebdcb12663acce5e31747216c4a9f7`, 189 sprite timelines, and zero Bass-named candidates/arm clips. No original media was uploaded.
+
+### Bass launch regression follow-up
+
+- Commit `d5c4c57149113ddd882b916df777750f97d83658` adds explicit Bass stand-launch checks in both facing directions. The expected projectile centers (113,37) and (87,37) are derived from the same extracted MegaMan stand transform already used by the shared MegaMan/Bass renderer path.
+- The regression asserts that the launch samples the `MegaMan/stand` parent frame and does not request a `throw` frame before the projectile is created.
+- Missing source geometry now has fail-closed coverage for both Mega Man and Bass; neither character may spend energy or launch from a guessed origin.
+- CI run `52783534682` for this test commit passed Vitest, TypeScript type-check, and production build. Playwright browser smoke tests were still running at the time this note was written.
+- Scope remains explicit: these checks verify the port's shared Bass/MegaMan runtime mapping, not an independently extracted Bass-specific source timeline. The original manifest scan found no Bass-named MovieClip candidates, so Bass-specific source parity is not claimed.
