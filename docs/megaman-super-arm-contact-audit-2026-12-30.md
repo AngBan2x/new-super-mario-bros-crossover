@@ -33,6 +33,10 @@ The original `BrickPiece.as` sets `gravity = 1600` and `vyMaxPsv = 700`. The por
 
 The four fragment spawn offsets and velocities remain grounded in `BrickPiece.setDir()`: positions at the four quarter points of the original 32×32 brick, horizontal velocities ±100 px/s, and vertical launch velocities −600/−300 px/s. The source uses damaging player-owned pieces when `breakBrick(true)` is called, with `DamageValue.MEGA_MAN_SUPER_ARM_DEBRIS`; the port's damage value remains 2.5 pending any separate damage-constant audit.
 
+## Debris terrain contacts
+
+`BrickPiece.as` inherits the player-projectile target set (enemies and Bricks) and does not enable accurate ground-hit handling. Consequently, ordinary solid terrain is not a terminal contact for these fragments; Brick/ItemBlock contacts are. The port now lets `super_arm_debris` pass ordinary solid terrain without generating the generic fireball impact effect, while a Brick/ItemBlock overlap applies projectile damage and consumes that fragment. Regression tests cover both paths.
+
 ## Verification boundary
 
 The tests establish contact and property behavior against the ActionScript source. They do not establish pixel-perfect fragment animation or runtime registration against the original Flash build.
