@@ -72,6 +72,67 @@ def extract_geometry(manifest: dict[str, Any]) -> dict[str, Any]:
     if not parent_frames:
         raise ValueError("MegaMan contains no MegaManArm subclip references")
 
+    bass_candidate_names = sorted(name for name in manifest if "bass" in name.lower())
+    bass_parent_clips = []
+    bass_arm_clip_names: set[str] = set()
+    for clip_name in bass_candidate_names:
+        clip = manifest[clip_name]
+        frames = clip.get("frames", []) if isinstance(clip, dict) else []
+        if not isinstance(frames, list):
+            continue
+        parent_frames_for_bass = []
+        for frame in frames:
+            if not isinstance(frame, dict):
+                continue
+            arm_refs = [
+                {key: ref.get(key) for key in ("clip", "x", "y", "scaleX", "scaleY", "rotation") if key in ref}
+                for ref in frame.get("subClips", [])
+                if isinstance(ref, dict) and isinstance(ref.get("clip"), str) and "arm" in ref["clip"].lower()
+            ]
+            if arm_refs:
+                bass_arm_clip_names.update(ref["clip"] for ref in arm_refs)
+                parent_frames_for_bass.append({
+                    "frame": frame.get("frame"),
+                    "label": frame.get("label"),
+                    "armSubClips": arm_refs,
+                })
+        if parent_frames_for_bass:
+            bass_parent_clips.append({
+                "name": clip_name,
+                "labels": clip.get("labels", {}),
+                "framesWithArmSubClip": parent_frames_for_bass,
+            })
+
+    bass_arm_clips = []
+    for clip_name in sorted(bass_arm_clip_names):
+        clip = manifest.get(clip_name)
+        if not isinstance(clip, dict) or not isinstance(clip.get("frames"), list):
+            continue
+        labels = clip.get("labels", {})
+        frame_number = labels.get("superArm") if isinstance(labels, dict) else None
+        if not isinstance(frame_number, int) or not 1 <= frame_number <= len(clip["frames"]):
+            continue
+        frame = clip["frames"][frame_number - 1]
+        layers = frame.get("layers", []) if isinstance(frame, dict) else []
+        if not isinstance(layers, list) or not layers:
+            continue
+        exported_layers = []
+        for index, layer in enumerate(layers):
+            if not isinstance(layer, dict) or not isinstance(layer.get("uv"), list) or len(layer["uv"]) != 4:
+                raise ValueError(f"{clip_name}/superArm layer {index} has no UV bounds")
+            exported_layers.append({
+                key: layer.get(key)
+                for key in ("name", "bmpCid", "uv", "x", "y", "scaleX", "scaleY", "rotation", "transformOrigin")
+                if key in layer
+            })
+        bass_arm_clips.append({
+            "name": clip_name,
+            "superArmFrame": frame_number,
+            "superArmLabel": "superArm",
+            "layers": exported_layers,
+            "runtimeCurrentMaxLayerHeight": max(layer["uv"][3] * 2 for layer in exported_layers),
+        })
+
     return {
         "schemaVersion": 1,
         "source": "original SWF sprite timeline extraction",
@@ -87,6 +148,11 @@ def extract_geometry(manifest: dict[str, Any]) -> dict[str, Any]:
             "superArmLabel": "superArm",
             "layers": layer_geometry,
             "runtimeCurrentMaxLayerHeight": max(layer["uv"][3] * 2 for layer in arm_layers),
+        },
+        "bass": {
+            "candidateClipNames": bass_candidate_names,
+            "parentClipsWithArmSubClip": bass_parent_clips,
+            "armClipsWithSuperArmLabel": bass_arm_clips,
         },
     }
 
