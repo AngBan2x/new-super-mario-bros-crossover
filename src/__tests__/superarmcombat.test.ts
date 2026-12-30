@@ -29,6 +29,30 @@ describe('Super Arm throw', () => {
     expect(player.superArmCarry).toBeUndefined();
   });
 
+  it('keeps the carried Brick when a quick Classic Select invokes Rush Coil', () => {
+    const { player, state } = setup('megaman', 16);
+    player.upgrades = ['UPG_superArm'];
+    player.unlockedWeapons = ['super_arm'];
+    player.megaManWeaponEnergy.rushCoil = 112;
+    state.settingsSnapshot = {
+      powerupMode: 'classic',
+      megaManWeapon: 'super_arm',
+    } as GameState['settingsSnapshot'];
+
+    handlePlayerCombat(state, { ...EMPTY_INPUT, select: true }, EMPTY_INPUT, 1 / 60);
+    handlePlayerCombat(
+      state,
+      EMPTY_INPUT,
+      { ...EMPTY_INPUT, select: true },
+      1 / 60,
+    );
+
+    expect(state.projectiles.some(projectile => projectile.kind === 'super_arm_brick')).toBe(false);
+    expect(player.superArmCarry).toEqual({ variant: 'brown' });
+    expect(player.megaManWeaponEnergy.superArm).toBe(16);
+    expect(player.vy).toBe(-760);
+  });
+
   it('keeps the Brick and energy when the throw cost is unavailable', () => {
     const { player, state } = setup('megaman', 7);
     handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true }, EMPTY_INPUT, 1 / 60);
