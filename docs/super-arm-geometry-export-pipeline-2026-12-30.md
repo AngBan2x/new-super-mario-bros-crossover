@@ -117,3 +117,21 @@ This evidence closes the earlier uncertainty about whether Bass should have a se
 ## Fail-closed rendering consistency — 2026-12-30
 
 A follow-up audit found that combat already refused to launch when the source `MegaManArm/superArm` layer metadata was unavailable, but the carried-Brick renderer could still draw using a zero-height fallback. Rendering now requires both the parent `MegaManArm` transform and at least one source `superArm` layer, matching combat's fail-closed condition. This prevents a fabricated visual carry position when the source layer geometry is absent. The change does not alter valid extracted geometry or launch coordinates.
+
+## Skin/timeline mapping audit — 2026-12-30
+
+Original ActionScript inspection narrows the remaining skin question:
+
+- `MegaMan.as` declares 27 Mega Man skin indices (`0` through `26`) and its character constructor delegates to `MegaManBase`.
+- `MegaManBase.setCurrentBmdSkin()` calls `updatePalettes()`. That method selects palette rows with `paletteSheet.getPaletteFromRow(index, skinNum)`, so skin identity explicitly participates in recoloring.
+- The same method sets special behavior flags for Proto Man-style and Ice Man skins (`throwUsesNonShootFrames`, `customThrowFrames`, `showHead`), which means pose/throw presentation is not necessarily identical across skins.
+- `MegaManBase.mcReplacePrep(thisMc)` creates the shared `MovieClipInfo.MegaManArmMc`, locates the embedded arm MovieClip by matching its frame count, and replaces that embedded child with the `MegaManArm` wrapper. The arm symbol itself is embedded once in `MovieClipInfo.as` as `MegaManArm`.
+- `Bass.as` sets `inheritedForceShortClassName = "MegaMan"` before `super()`, so Bass resolves the same MegaMan parent timeline and shared arm symbol. Bass's `showHead = false` is a presentation distinction.
+
+**What this establishes:** source code supports one shared Super Arm arm timeline/geometry source for Mega Man and Bass rather than independent per-skin arm symbols. Skin-specific palettes and special throw-frame behavior remain real differences and must not be conflated with arm geometry. This source audit does not establish pixel-identical output for every skin, nor prove that all skins select the same parent-frame label at every point in their custom throw animations.
+
+### Skin-index geometry regression
+
+- Commit `55db8df458109fba90723c7674e2e1d4fbbd0002` adds regression coverage that the shared geometry transform remains unchanged across the Mega Man skin-index range and representative Bass skin indices.
+- The test exercises the shared pose resolver and draw-origin/projectile-center conversion using the extracted `MegaMan/stand` and `MegaManArm/superArm` source transforms.
+- This is a deterministic transform-level test, not a rendered pixel comparison. The next visual-parity step is to capture the carried Brick and throw transitions for the special-frame skins (especially Proto Man-style and Ice Man) and compare them with the original Flash runtime through Visual CI.
