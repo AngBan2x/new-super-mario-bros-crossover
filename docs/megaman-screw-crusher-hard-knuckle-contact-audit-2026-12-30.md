@@ -24,7 +24,7 @@ The source starts at `hardKnuckleAppearStart` and uses `EXPLOSION_ANIM_TMR_DEL =
 
 At activation the source switches to `hardKnuckleStart`, clears `stopHit`, and resumes the player's update. During flight it accelerates horizontally at 450 px/s², caps horizontal speed at 350 px/s, and reads up/down input for vertical velocity of -50/+50 px/s. Its piercing property is `PR_PIERCE_AGG` with strength 10.
 
-The existing port tests cover the 160 ms startup and contact gate, the skin-specific spawn offsets, horizontal acceleration and cap path, vertical aim, and passage through a resistant target so it can reach a later susceptible target. The port deliberately does not reverse or destroy Hard Knuckle on a resistant target, matching the source override.
+The existing port tests cover the 160 ms startup and contact gate, the skin-specific spawn offsets, horizontal acceleration and cap path, vertical aim, and passage through a resistant target so it can reach a later susceptible target. Additional regression tests now assert the exact ±350 px/s horizontal cap in both facing directions and the source's up-before-down vertical input priority. The port deliberately does not reverse or destroy Hard Knuckle on a resistant target, matching the source override.
 
 ## Verification boundary
 
