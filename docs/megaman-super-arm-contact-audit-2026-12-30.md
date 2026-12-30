@@ -37,6 +37,13 @@ The four fragment spawn offsets and velocities remain grounded in `BrickPiece.se
 
 `BrickPiece.as` inherits the player-projectile target set (enemies and Bricks) and does not enable accurate ground-hit handling. Consequently, ordinary solid terrain is not a terminal contact for these fragments; Brick/ItemBlock contacts are. The port now lets `super_arm_debris` pass ordinary solid terrain without generating the generic fireball impact effect, while a Brick/ItemBlock overlap applies projectile damage and consumes that fragment. Regression tests cover both paths.
 
+## Remaining carry/throw registration gap
+
+The original `MegaManBase.drawObj()` positions the carried Brick from the live arm MovieClip transform:
+`brick.x = nx - TILE_SIZE/2 + (abs(arm.x) + 4) * scaleX` and
+`brick.y = ny - abs(arm.y) - arm.height - TILE_SIZE + 10`.
+When thrown, `MegaManProjectile(TYPE_SUPER_ARM)` uses the Brick's current top-left plus half a tile as its projectile center. The port currently stores only the Brick variant and derives a fixed launch point from the hero body (`x + facing * 22`, `y - height * 0.68`). This does not yet prove source registration across arm frames, facing directions, skins, and grounded/airborne poses. Closing it requires extracting the original arm MovieClip transforms for the Super Arm carry pose and reproducing the same live registration; the current fixed offset must not be described as 1:1.
+
 ## Verification boundary
 
 The tests establish contact and property behavior against the ActionScript source. They do not establish pixel-perfect fragment animation or runtime registration against the original Flash build.
