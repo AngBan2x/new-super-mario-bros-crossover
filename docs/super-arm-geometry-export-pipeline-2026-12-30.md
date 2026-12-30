@@ -2,14 +2,14 @@
 
 ## Purpose
 
-Make the original Super Arm launch-origin investigation reproducible without committing or publishing copyrighted game media. The extraction workflow now emits a small JSON artifact containing only source timeline labels, MegaManArm subclip transforms, and the Super Arm layer transform/bounds metadata.
+Make the original Super Arm launch-origin investigation reproducible without committing or publishing copyrighted game media. The extraction workflow emits a small JSON artifact containing MegaMan source timeline labels, MegaManArm transforms and Super Arm layer bounds, plus discovery-only Bass-named clip candidates and any related arm transforms. It never includes bitmap pixels, sprite sheets, SWF bytes, audio, or campaign content.
 
 ## Visual CI changes
 
 Repository: `AngBan2x/new-super-mario-bros-crossover-visual-ci`, branch `main`.
 
 - `scripts/export_super_arm_geometry.py` reads the locally extracted `sprites-manifest.json` and writes `super-arm-geometry.json`.
-- `scripts/test_super_arm_geometry.py` covers successful metadata extraction and missing-source-data failures.
+- `scripts/test_super_arm_geometry.py` covers MegaMan metadata, optional Bass parent/arm metadata, and missing-source-data failures.
 - `.github/workflows/original-asset-extraction.yml` runs the unit tests, exports the metadata after original asset validation, preserves it at `C:\SMBC-Original\extracted\latest\super-arm-geometry.json`, and uploads only that JSON as a 14-day workflow artifact.
 - The full sprites manifest, SWF, bitmap sheets, audio, and other original media are not uploaded by this new artifact step.
 
