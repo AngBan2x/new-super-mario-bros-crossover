@@ -74,3 +74,10 @@ CI run #52778626718 for commit `ac1a27186000062396e124bca5543e325c8782c0` has pa
 - Artifact: `super-arm-source-geometry-52779707292`, 1,150-byte ZIP containing only `super-arm-geometry.json` (11,675 bytes), SHA-256 `b3103e7fed0c3b9086f23249cb6b3da1808e79422d27428a581e6bb942c2dbcb`.
 - Exported 33 MegaMan parent frames and one MegaMan arm layer. Bass scan returned 0 candidate clip names, 0 parent clips with arm subclips, and 0 arm clips with a Super Arm label.
 - The original EXE and extracted media remained on the self-hosted runner; no original media was uploaded.
+
+### Extraction summary integrity fix — run #12
+
+- Visual CI run `52780309745`, commit `5f9ea8c98f5341ec0b382a0592155bc9b74ae1e805ff4ee2fcf91145f5ac1ee8`, completed successfully with all 14 steps passing.
+- Fixed the push-triggered workflow's preservation step to use the same default `EXPECTED_SHA256` as the verification step. The preserved `extraction-summary.json` now records the verified original EXE hash instead of an empty value.
+- The artifact remained metadata-only and byte-identical to run #11: 11,675-byte JSON, SHA-256 `b3103e7fed0c3b9086f23249cb6b3da1808e79422d27428a581e6bb942c2dbcb`.
+- The summary now records `sourceSha256=9f3ee973f8588443cac937e62f22467706ebdcb12663acce5e31747216c4a9f7`, 189 sprite timelines, and zero Bass-named candidates/arm clips. No original media was uploaded.
