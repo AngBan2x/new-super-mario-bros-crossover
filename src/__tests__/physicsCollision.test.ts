@@ -2217,6 +2217,52 @@ describe('SWF hRect hitboxes & collision physics', () => {
     });
   });
 
+  describe('Mega Man Screw Crusher source launch and deflection', () => {
+    it.each([
+      { facing: 1 as const, launchVx: 150, deflectedVx: -150 },
+      { facing: -1 as const, launchVx: -150, deflectedVx: 150 },
+    ])('matches the source launch vector and one-time resistant-target deflection when facing $facing', ({ facing, launchVx, deflectedVx }) => {
+      const state = createTestState('megaman');
+      const player = state.player;
+      player.x = 160;
+      player.y = 448;
+      player.facing = facing;
+      player.subWeapon = 'screw_crusher';
+      player.megaManWeaponEnergy.screwCrusher = 16;
+
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      const projectile = state.projectiles.find(pr => pr.kind === 'screw_crusher')!;
+      expect(projectile).toMatchObject({
+        x: player.x + 48 * facing,
+        y: player.y - player.height / 2,
+        vx: launchVx,
+        vy: -562.5,
+        gravityScale: 1.25,
+        damage: 1.75,
+      });
+
+      projectile.vy = 0;
+      projectile.gravityScale = 0;
+      const resistant = makeEnemy('goomba', projectile.x + launchVx / 60, projectile.y);
+      resistant.pierceResistance = 1;
+      const resistantHp = resistant.hp;
+      state.enemies.push(resistant);
+
+      updateProjectiles(state, 1 / 60);
+      expect(resistant.hp).toBe(resistantHp);
+      expect(projectile.vx).toBe(deflectedVx);
+      expect(projectile.vy).toBe(-350);
+      expect(projectile.screwCrusherStopHit).toBe(true);
+      expect(state.projectiles).toContain(projectile);
+
+      const laterTarget = makeEnemy('goomba', projectile.x, projectile.y);
+      const laterTargetHp = laterTarget.hp;
+      state.enemies.push(laterTarget);
+      updateProjectiles(state, 1 / 60);
+      expect(laterTarget.hp).toBe(laterTargetHp);
+    });
+  });
+
   describe('Mega Man Hard Knuckle source startup', () => {
     it('uses source spawn offsets, hitbox, damage and airborne stopUpdate window', () => {
       const state = createTestState('megaman');
