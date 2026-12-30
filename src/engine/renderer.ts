@@ -16,6 +16,7 @@ import {
   TileData,
 } from '../types';
 import { assets } from './assets';
+import { getSuperArmCarriedBrickPosition, getSuperArmParentFrameLabel } from './superArm';
 import { getMegaManEnergyKey } from './megaManEnergy';
 import { getMegaManEnergyBarY, getMegaManWeaponIconFrame } from './megaManWeapons';
 import { getSophiaBackWheelFrame, getSophiaDamagePaletteColumn, getSophiaHoverBarFrame, getSophiaRenderPose, getSophiaRenderTransform, getSophiaSelectedAmmo } from './sophia';
@@ -1199,16 +1200,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
       });
     }
   } else if (p.type === 'megaman' || p.type === 'bass') {
-    let label = 'stand';
-    if (p.slideEndX !== undefined) label = hasMegaManDashJump(p.type, p.skinNum) ? 'dash' : 'slide';
-    else if (p.climbingVine) label = 'climbStart';
-    else if (!p.onGround) label = shooting ? 'jumpShoot' : 'jump';
-    else if (walking) {
-      const wf = (p.walkFrame % 4) + 1;
-      label = shooting ? `walkShoot-${wf}` : `walk-${wf}`;
-    } else if (shooting) {
-      label = 'shoot';
-    }
+    const label = getSuperArmParentFrameLabel(p, walking, shooting);
     const armLabel = p.superArmCarry ? 'superArm' : shooting ? 'shoot' : walking ? `walk-${(p.walkFrame % 3) + 1}` : 'normal';
     drew = assets.drawClipFrame(ctx, 'MegaMan', label, p.x, p.y, {
       ...env,
@@ -1224,9 +1216,8 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
       const armLayers = assets.getFrame('MegaManArm', 'superArm')?.layers ?? [];
       const armHeight = Math.max(0, ...armLayers.map((layer) => layer.uv[3] * 2));
       if (arm) {
-        const brickX = p.x - TILE_SIZE / 2 + (Math.abs(arm.x) + 4) * p.facing;
-        const brickY = p.y - Math.abs(arm.y) - armHeight - TILE_SIZE + 10;
-        assets.drawClipFrame(ctx, 'Brick', 0, brickX, brickY, env);
+        const brickPosition = getSuperArmCarriedBrickPosition(p, arm, armHeight);
+        assets.drawClipFrame(ctx, 'Brick', 0, brickPosition.x, brickPosition.y, env);
       }
     }
     if (p.chargeTimer > 0.35 && Math.floor(elapsed * 20) % 2 === 0) {
