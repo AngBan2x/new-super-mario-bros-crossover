@@ -2388,6 +2388,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
       state.player.megaManWeaponEnergy.hardKnuckle = 16;
       handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
       const projectile = state.projectiles.find(pr => pr.kind === 'hard_knuckle')!;
+      const startX = projectile.x;
       projectile.startupTimer = 0;
       projectile.stopHit = false;
 
@@ -2396,7 +2397,7 @@ describe('SWF hRect hitboxes & collision physics', () => {
       }
 
       expect(projectile.vx).toBe(expectedVx);
-      expect(projectile.x).toBeGreaterThan(160);
+      expect((projectile.x - startX) * facing).toBeGreaterThan(0);
     });
 
     it('gives up input priority over down input for the source vertical aim', () => {
