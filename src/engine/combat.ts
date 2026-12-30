@@ -2772,6 +2772,18 @@ export function updateProjectiles(state: GameState, dt: number, input?: InputSna
           spawnSuperArmDebris(state, pr);
           state.projectiles.splice(i, 1);
           continue;
+        } else if (pr.kind === 'super_arm_debris') {
+          // BrickPiece.as is a player projectile targeting enemies and Bricks,
+          // not ordinary terrain. Only Brick/ItemBlock contacts consume a piece.
+          const blockHit = tileHits.find(hit => {
+            const tile = state.tiles[hit.row]?.[hit.col];
+            return tile?.kind === 'brick' || tile?.kind === 'qblock';
+          });
+          if (blockHit) {
+            hitBlockWithProjectile(state, blockHit.col, blockHit.row, pr.damage * 100);
+            state.projectiles.splice(i, 1);
+            continue;
+          }
         } else {
         const bottomRow = Math.floor((hitboxCenterY + hitboxHeight / 2 - 0.01) / TILE_SIZE);
         const prevX = hitboxCenterX - pr.vx * dt;
