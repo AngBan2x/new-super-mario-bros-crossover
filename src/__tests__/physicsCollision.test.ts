@@ -1883,7 +1883,9 @@ describe('SWF hRect hitboxes & collision physics', () => {
       state.player.megaManWeaponEnergy.magmaBazooka = 20;
       const held = emptyInput({ attack: true });
       handlePlayerCombat(state, held, emptyInput(), 1 / 60);
-      handlePlayerCombat(state, held, held, 1.45);
+      for (let frame = 0; frame < 87; frame++) {
+        handlePlayerCombat(state, held, held, 1 / 60);
+      }
       handlePlayerCombat(state, emptyInput(), held, 1 / 60);
       const chargedProjectiles = state.projectiles.filter(pr => pr.kind === 'magma_bazooka_charge');
       expect(chargedProjectiles).toHaveLength(3);
