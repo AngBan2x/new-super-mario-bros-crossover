@@ -34,27 +34,34 @@ The first three attempts exposed workflow wiring issues (test discovery against 
 - `MegaManArm` source label `superArm` is frame 3. Its only exported layer is `skin`, with UV bounds `[307,187,17,17]`, transform `(x=-6, y=-24, scaleX=1, scaleY=1, rotation=0)`, and `runtimeCurrentMaxLayerHeight=34`.
 - The export currently contains Mega Man parent-clip transforms only. It does not establish Bass-specific pose transforms or left-facing runtime behavior; those remain separate validation requirements.
 
-## Next Super Arm implementation gate
+## Runtime implementation — 2026-12-30
 
-Use the extracted stand/throw transforms and source arm-layer bounds to replace the port's fixed launch offsets with a shared world-space carried-item position calculation. Preserve the original ordering: the projectile snapshots the carried block's current position before carry state is cleared and before the throw pose is applied. Validate both facing directions and separately inspect Bass before claiming complete parity. Do not infer unexported transforms or mirror offsets without verifying the renderer's coordinate convention.
+The fixed combat launch offsets have been removed. The renderer and combat now use the same functions in `src/engine/superArm.ts`:
 
-## Runtime parity audit — 2026-12-30
+- `getSuperArmParentFrameLabel()` resolves the same current parent pose for both paths.
+- `getSuperArmCarriedBrickPosition()` applies the original `MegaManBase.finalCheck()` transform:
+  `x = player.x - TILE_SIZE/2 + (abs(arm.x) + 4) * facing`
+  and
+  `y = player.y - abs(arm.y) - armHeight - TILE_SIZE + 10`.
+- `getSuperArmProjectileCenter()` converts the carried Brick draw origin to the projectile entity's center, matching the projectile renderer's `x - width/2`, `y - height/2` convention for its 32×32 Brick.
+- Combat reads the active parent frame's `MegaManArm` transform and the `superArm` layer height, snapshots the projectile position, and only then clears `superArmCarry` and starts the shooting animation. If required source geometry is unavailable, it does not spend energy or create a projectile using a guessed fallback.
 
-Inspected the current port implementation in `src/engine/renderer.ts`, `src/engine/combat.ts`, and `src/__tests__/superarmcombat.test.ts` against the metadata artifact and the previously verified ActionScript call order.
+## Runtime regression coverage
 
-| Case | Evidence in current port | Result |
-|---|---|---|
-| Carried Brick render origin | Renderer derives the Brick draw point from the active `MegaMan` parent frame's `MegaManArm` subclip transform and the `MegaManArm/superArm` layer height. | Geometry-aware rendering exists for MegaMan parent frames. |
-| Projectile spawn origin | Combat still assigns `x = p.x + facing * 22` and `y = p.y - p.height * 0.68`. | **Not at parity**: launch origin is independent of the rendered carried Brick position. |
-| Spawn before carry clear / throw pose | Combat pushes the projectile before clearing `superArmCarry`; the render throw pose is subsequently driven by the shooting timer. | Ordering is consistent with the source sequence; position snapshot remains wrong/unverified. |
-| Left-facing launch | Combat mirrors the fixed X offset with `facing`; renderer applies its own arm/subclip transform and facing handling. | **Not validated**: no test compares the projectile origin to the rendered Brick in either direction. |
-| Stand / walk / jump MegaMan poses | Artifact records different source arm transforms, including stand `(9,-23)`, walk offsets, and jump `(8,-27)`; renderer selects parent labels at runtime. | **Not at parity**: combat ignores pose-specific geometry. |
-| Bass poses | Export artifact scope is explicitly MegaMan and MegaManArm only; no Bass parent-clip transforms are present. | **Not validated**; no Bass parity claim is supported by this artifact. |
+Added/extended:
 
-Existing `superarmcombat.test.ts` covers projectile existence, velocity/damage/size, energy spending, insufficient energy, and the Rush Coil carry exception. It does not assert spawn coordinates, rendered-vs-projectile alignment, facing symmetry, pose-specific origins, or the pre-pose position snapshot.
+- `src/__tests__/superarmposition.test.ts`: source pose-label selection, exact stand/walk/jump/jump-shoot geometry, mirrored X transform, and conversion from Brick draw origin to projectile center.
+- `src/__tests__/superarmcombat.test.ts`: launch alignment for both facings across stand, walk-1, walk-2, jump, and jumpShoot; also verifies the source pose is sampled before the throw timer is set, while retaining energy and Rush Coil regressions.
+- `src/__tests__/classicMegaManControls.test.ts`: supplies extracted-geometry fixtures for the Classic secondary-button launch paths.
 
-The CI run triggered by the preceding documentation commit (#1525, run ID `52773893817`) has completed the Vitest suite, TypeScript type-check, and production build successfully. The Playwright browser smoke step was still running at the time of this audit; therefore the complete CI result is not yet claimed here.
+The regression fixtures use the source metadata values from the verified artifact, not hand-estimated offsets. The runtime tests mock the manifest frames because the original media manifest is not committed to the repository.
 
-### Required next validation gate
+## Current validation and remaining scope
 
-Before changing offsets, extract/verify the source coordinate convention that maps the carried Brick's display registration point to the projectile entity's center. Then add a shared pure world-space position helper used by renderer and combat, with tests asserting exact equality for each supported MegaMan pose and both facings. Extend the metadata exporter to include Bass parent-clip transforms from the original manifest before asserting Bass parity. Keep the projectile position snapshot before carry removal and before throw-pose mutation.
+CI run #52778626718 for commit `ac1a27186000062396e124bca5543e325c8782c0` has passed Vitest (all 44 files; 1,248 tests total, 5 skipped), TypeScript type-check, and production build. Playwright browser smoke tests were still running when this document was updated.
+
+**Mega Man:** the tested source parent poses now share the same world-space transform for rendering and launch. The extraction artifact documents the exact MegaMan source values used by the fixtures.
+
+**Bass:** still not certified. The artifact contains no Bass-specific parent timeline. The current port routes Bass through the same `MegaMan` clip, but that implementation detail does not prove original Bass parity. Export and compare the original Bass timeline before closing this part of the gap.
+
+**Visual proof:** the current CI smoke test is a browser-level regression gate, not a pixel-diff against the original Flash runtime. Exact visual comparison of carried Brick and launched Brick remains a separate verification task.
