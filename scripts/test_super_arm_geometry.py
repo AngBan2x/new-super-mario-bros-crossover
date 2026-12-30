@@ -38,6 +38,28 @@ class SuperArmGeometryTests(unittest.TestCase):
                     }],
                 }],
             },
+            "Bass": {
+                "labels": {"stand": 1},
+                "frames": [{
+                    "frame": 1,
+                    "label": "stand",
+                    "subClips": [{
+                        "clip": "BassArm", "x": 11, "y": -25,
+                        "scaleX": 1, "scaleY": 1, "rotation": 0,
+                    }],
+                }],
+            },
+            "BassArm": {
+                "labels": {"superArm": 1},
+                "frames": [{
+                    "frame": 1,
+                    "label": "superArm",
+                    "layers": [{
+                        "name": "arm", "bmpCid": 18, "uv": [0, 0, 12, 18],
+                        "x": -5, "y": -22, "scaleX": 1, "scaleY": 1, "rotation": 0,
+                    }],
+                }],
+            },
         }
 
     def test_exports_only_arm_parent_transforms_and_super_arm_bounds(self):
@@ -50,6 +72,29 @@ class SuperArmGeometryTests(unittest.TestCase):
         self.assertEqual(result["armClip"]["runtimeCurrentMaxLayerHeight"], 40)
         self.assertNotIn("pixels", result)
         self.assertNotIn("image", result)
+
+    def test_exports_bass_parent_and_arm_super_arm_geometry_when_present(self):
+        result = extract_geometry(self.manifest)
+
+        self.assertEqual(result["bass"]["candidateClipNames"], ["Bass", "BassArm"])
+        self.assertEqual(
+            result["bass"]["parentClipsWithArmSubClip"][0]["framesWithArmSubClip"][0]["armSubClips"][0]["x"],
+            11,
+        )
+        self.assertEqual(result["bass"]["armClipsWithSuperArmLabel"][0]["name"], "BassArm")
+        self.assertEqual(result["bass"]["armClipsWithSuperArmLabel"][0]["runtimeCurrentMaxLayerHeight"], 36)
+
+    def test_bass_metadata_is_empty_when_source_manifest_has_no_bass_clips(self):
+        del self.manifest["Bass"]
+        del self.manifest["BassArm"]
+
+        result = extract_geometry(self.manifest)
+
+        self.assertEqual(result["bass"], {
+            "candidateClipNames": [],
+            "parentClipsWithArmSubClip": [],
+            "armClipsWithSuperArmLabel": [],
+        })
 
     def test_rejects_missing_super_arm_label(self):
         self.manifest["MegaManArm"]["labels"] = {}
