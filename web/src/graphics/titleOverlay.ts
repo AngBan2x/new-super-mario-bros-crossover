@@ -45,7 +45,9 @@ export class TitleOverlay {
     this.clear();
     const cx = this.w / 2;
     const logo = this.atlas.sprite('TitleBmpMc', 0);
-    if (logo) this.objs.push(this.scene.add.image(cx - Math.round(logo.w / 2) + logo.offX, LOGO_Y + logo.offY, logo.tex, logo.frame).setOrigin(0).setScrollFactor(0).setDepth(24));
+    // The frame has transparent room on the right: what is drawn is what gets centered.
+    const b = this.atlas.visibleBounds('TitleBmpMc', 0);
+    if (logo && b) this.objs.push(this.scene.add.image(cx - Math.round((b.x0 + b.x1) / 2) + logo.offX, LOGO_Y + logo.offY, logo.tex, logo.frame).setOrigin(0).setScrollFactor(0).setDepth(24));
     const text = (x: number, y: number, s: string, center = false) =>
       this.objs.push(new BitmapText(this.scene, this.fonts, x, y, { kind: center ? 'hud' : 'menu', depth: 25, center }).setText(s));
     if (state.version) text(16, this.h - 26, `Ver ${version}`);
