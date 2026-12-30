@@ -12,7 +12,7 @@ function setup(type: 'megaman' | 'bass' = 'megaman', energy = 16) {
     megaManWeaponEnergy: { superArm: energy },
     shootAnimTimer: 0, attackCooldown: 0,
   } as unknown as HeroEntity;
-  const state = { player, projectiles: [], activeCheats: undefined } as unknown as GameState;
+  const state = { player, projectiles: [], effects: [], activeCheats: undefined } as unknown as GameState;
   return { player, state };
 }
 
