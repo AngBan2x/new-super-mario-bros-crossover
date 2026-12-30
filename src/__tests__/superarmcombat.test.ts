@@ -100,6 +100,16 @@ describe('Super Arm throw', () => {
     expect(player.vy).toBe(-760);
   });
 
+  it('does not guess a launch origin or spend energy when source geometry is unavailable', () => {
+    const { player, state } = setup('megaman', 16);
+    vi.mocked(assets.getFrame).mockReturnValue(null);
+    handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true }, EMPTY_INPUT, 1 / 60);
+
+    expect(state.projectiles).toHaveLength(0);
+    expect(player.superArmCarry).toEqual({ variant: 'brown' });
+    expect(player.megaManWeaponEnergy.superArm).toBe(16);
+  });
+
   it('keeps the Brick and energy when the throw cost is unavailable', () => {
     const { player, state } = setup('megaman', 7);
     handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true }, EMPTY_INPUT, 1 / 60);
