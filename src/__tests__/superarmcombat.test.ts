@@ -1,11 +1,30 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { assets } from '../engine/assets';
+import { getSuperArmParentFrameLabel } from '../engine/superArm';
 import { handlePlayerCombat } from '../engine/combat';
 import { EMPTY_INPUT } from '../engine/input';
 import { GameState, HeroEntity } from '../types';
 
+afterEach(() => vi.restoreAllMocks());
+
 function setup(type: 'megaman' | 'bass' = 'megaman', energy = 16) {
+  vi.spyOn(assets, 'getFrame').mockImplementation((clipName, label) => {
+    if (clipName === 'MegaManArm') return { layers: [{ uv: [307, 187, 17, 17] }] } as never;
+    if (clipName === 'MegaMan') {
+      const transforms: Record<string, { x: number; y: number }> = {
+        stand: { x: 9, y: -23 },
+        'walk-1': { x: 8, y: -23 },
+        'walk-2': { x: 8, y: -27 },
+        jump: { x: 8, y: -27 },
+        jumpShoot: { x: 6, y: -39 },
+      };
+      const transform = transforms[String(label)] ?? transforms.stand;
+      return { subClips: [{ clip: 'MegaManArm', ...transform }] } as never;
+    }
+    return null;
+  });
   const player = {
-    type, x: 100, y: 100, width: 24, height: 32, facing: 1,
+    type, skinNum: 0, x: 100, y: 100, width: 24, height: 32, facing: 1, vx: 0, vy: 0, onGround: true, walkFrame: 0, climbingVine: false,
     dead: false, slideTimer: 0, chargeKickSlideStarted: false,
     chargeKickActive: false, chargeKickElapsed: 0, chargeKickHitIds: [],
     superArmCarry: { variant: 'brown' },
@@ -27,6 +46,30 @@ describe('Super Arm throw', () => {
     });
     expect(player.megaManWeaponEnergy.superArm).toBe(8);
     expect(player.superArmCarry).toBeUndefined();
+  });
+
+  it.each([
+    { facing: 1 as const, expectedX: 113, expectedY: 37 },
+    { facing: -1 as const, expectedX: 87, expectedY: 37 },
+  ])('spawns from the rendered stand Brick center when facing $facing', ({ facing, expectedX, expectedY }) => {
+    const { player, state } = setup('megaman', 16);
+    player.facing = facing;
+    handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true }, EMPTY_INPUT, 1 / 60);
+    expect(state.projectiles[0]).toMatchObject({ x: expectedX, y: expectedY });
+  });
+
+  it.each([
+    { pose: 'stand', expectedX: 113, expectedY: 37, configure: (p: HeroEntity) => { p.onGround = true; p.vx = 0; } },
+    { pose: 'walk-1', expectedX: 112, expectedY: 37, configure: (p: HeroEntity) => { p.onGround = true; p.vx = 20; p.walkFrame = 0; } },
+    { pose: 'jump', expectedX: 112, expectedY: 33, configure: (p: HeroEntity) => { p.onGround = false; p.vy = -100; } },
+  ])('uses source $pose arm geometry before changing to throw pose', ({ expectedX, expectedY, configure }) => {
+    const { player, state } = setup('megaman', 16);
+    configure(player);
+    const getFrame = vi.mocked(assets.getFrame);
+    handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true }, EMPTY_INPUT, 1 / 60);
+    expect(state.projectiles[0]).toMatchObject({ x: expectedX, y: expectedY });
+    expect(getFrame).toHaveBeenCalledWith('MegaMan', getSuperArmParentFrameLabel(player));
+    expect(player.shootAnimTimer).toBe(0.24);
   });
 
   it('keeps the carried Brick when a quick Classic Select invokes Rush Coil', () => {
