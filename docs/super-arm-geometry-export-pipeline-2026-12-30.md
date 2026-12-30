@@ -68,7 +68,7 @@ For a reproducible fixture player at `(100,100)`, `TILE_SIZE=32`, source arm hei
 
 ## Current validation and remaining scope
 
-CI run #52778626718 for commit `ac1a27186000062396e124bca5543e325c8782c0` has passed Vitest (44 files; 1,245 passed, 5 skipped), TypeScript type-check, production build, and Playwright browser smoke tests. All CI steps completed successfully.
+CI run #52780533001 for commit `9dff191722d042b3b81fa1b3937fa866a903dea2` has passed Vitest (44 files; 1,246 passed, 5 skipped), TypeScript type-check, production build, and Playwright browser smoke tests (11 passed). All CI steps completed successfully.
 
 **Mega Man:** the tested source parent poses now share the same world-space transform for rendering and launch. The extraction artifact documents the exact MegaMan source values used by the fixtures.
 
