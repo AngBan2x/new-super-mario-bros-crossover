@@ -133,6 +133,41 @@ describe('Super Arm projectile impact', () => {
     expect(state.projectiles).not.toContain(brick);
   });
 
+  it('continues through ordinary solid terrain without a generic impact pop', () => {
+    const state = createState();
+    state.tiles[4][3] = { kind: 'ground', token: 'groundBlock', mods: {} };
+    const debris: ProjectileEntity = {
+      id: 'super-arm-debris-ground', owner: 'player', kind: 'super_arm_debris',
+      attackId: 'megaman_super_arm_debris', x: 112, y: 136, vx: 0, vy: 0,
+      width: 16, height: 16, damage: 2.5, facing: 1,
+      age: 0, maxAge: Number.MAX_SAFE_INTEGER, bounces: 0, gravityScale: 0,
+      properties: [], pierceStrength: 0,
+    };
+    state.projectiles.push(debris);
+
+    updateProjectiles(state, 1 / 60);
+
+    expect(state.projectiles).toContain(debris);
+    expect(state.effects).toHaveLength(0);
+  });
+
+  it('consumes a debris piece on Brick contact', () => {
+    const state = createState();
+    state.tiles[4][3] = { kind: 'brick', token: 'brick', mods: {} };
+    const debris: ProjectileEntity = {
+      id: 'super-arm-debris-brick', owner: 'player', kind: 'super_arm_debris',
+      attackId: 'megaman_super_arm_debris', x: 112, y: 136, vx: 0, vy: 0,
+      width: 16, height: 16, damage: 2.5, facing: 1,
+      age: 0, maxAge: Number.MAX_SAFE_INTEGER, bounces: 0, gravityScale: 0,
+      properties: [], pierceStrength: 0,
+    };
+    state.projectiles.push(debris);
+
+    updateProjectiles(state, 1 / 60);
+
+    expect(state.projectiles).not.toContain(debris);
+  });
+
   it('caps damaging debris fall speed at the source 700px/s terminal velocity', () => {
     const state = createState();
     const debris: ProjectileEntity = {
