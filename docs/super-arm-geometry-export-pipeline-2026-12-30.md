@@ -56,6 +56,16 @@ Added/extended:
 
 The regression fixtures use the source metadata values from the verified artifact, not hand-estimated offsets. The runtime tests mock the manifest frames because the original media manifest is not committed to the repository.
 
+For a reproducible fixture player at `(100,100)`, `TILE_SIZE=32`, source arm height `34`, and a 32×32 Brick, the expected projectile centers are:
+
+| Source pose | Arm subclip `(x,y)` | Facing right center | Facing left center |
+|---|---:|---:|---:|
+| stand | `(9,-23)` | `(113,37)` | `(87,37)` |
+| walk-1 | `(8,-23)` | `(112,37)` | `(88,37)` |
+| walk-2 | `(8,-27)` | `(112,33)` | `(88,33)` |
+| jump | `(8,-27)` | `(112,33)` | `(88,33)` |
+| jumpShoot | `(6,-39)` | `(110,21)` | `(90,21)` |
+
 ## Current validation and remaining scope
 
 CI run #52778626718 for commit `ac1a27186000062396e124bca5543e325c8782c0` has passed Vitest (44 files; 1,245 passed, 5 skipped), TypeScript type-check, production build, and Playwright browser smoke tests. All CI steps completed successfully.
