@@ -47,3 +47,13 @@ When thrown, `MegaManProjectile(TYPE_SUPER_ARM)` uses the Brick's current top-le
 ## Verification boundary
 
 The tests establish contact and property behavior against the ActionScript source. They do not establish pixel-perfect fragment animation or runtime registration against the original Flash build.
+
+## Rush Coil while carrying a Brick
+
+The source `MegaManBase.attackIfPossible()` checks `carryingItem` before weapon dispatch, but explicitly excludes `MM_RUSH_COIL` from the Super Arm throw path. A quick Classic Select release requests Rush Coil; it must not consume or throw the carried Brick.
+
+The port previously included `rushCoilRequested` in the Super Arm throw condition. This caused a quick Select/Rush Coil action to spend eight Super Arm energy and launch the Brick instead of activating Rush Coil.
+
+The condition now launches the Brick only for a pressed primary or eligible secondary attack. Rush Coil continues through its own dispatch path. Regression coverage simulates the quick Select press/release and asserts that the Brick remains carried, Super Arm energy is unchanged, and the Rush Coil jump velocity is applied.
+
+This correction is functional/source parity; it does not resolve the separate fixed launch-point registration gap described above.
