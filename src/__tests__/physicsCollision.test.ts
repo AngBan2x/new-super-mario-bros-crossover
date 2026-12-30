@@ -2261,7 +2261,6 @@ describe('SWF hRect hitboxes & collision physics', () => {
       updateProjectiles(state, 1 / 60);
       expect(laterTarget.hp).toBe(laterTargetHp);
     });
-  });
 
     it('deflects from ordinary solid terrain, not only breakable blocks', () => {
       const state = createTestState('megaman');
