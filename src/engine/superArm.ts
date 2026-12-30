@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { TILE_SIZE } from '../data/catalog';
+import { TILE_SIZE, hasMegaManDashJump } from '../data/catalog';
 import { GameState, HeroEntity } from '../types';
 import { getMegaManClassicSecondaryWeapon } from './megaManWeapons';
 
@@ -59,3 +59,52 @@ export function tryPickUpSuperArmBrick(
   }
   return false;
 }
+
+type SuperArmPose = Pick<
+  HeroEntity,
+  'type' | 'skinNum' | 'x' | 'y' | 'facing' | 'slideEndX' |
+  'climbingVine' | 'onGround' | 'shootAnimTimer' | 'vx' | 'walkFrame'
+>;
+
+type ArmSubClipTransform = { x: number; y: number };
+
+/** Resolves the same parent timeline frame used by the Mega Man/Bass renderer. */
+export function getSuperArmParentFrameLabel(
+  player: SuperArmPose,
+  walking = player.onGround && Math.abs(player.vx) > 12,
+  shooting = player.shootAnimTimer > 0,
+): string {
+  if (player.slideEndX !== undefined) {
+    return hasMegaManDashJump(player.type, player.skinNum) ? 'dash' : 'slide';
+  }
+  if (player.climbingVine) return 'climbStart';
+  if (!player.onGround) return shooting ? 'jumpShoot' : 'jump';
+  if (walking) {
+    const frame = (player.walkFrame % 4) + 1;
+    return shooting ? `walkShoot-${frame}` : `walk-${frame}`;
+  }
+  return shooting ? 'shoot' : 'stand';
+}
+
+/**
+ * Source MegaManBase.finalCheck() carried-item transform, expressed as the
+ * Brick MovieClip's draw origin. Keep this shared by render and throw spawn.
+ */
+export function getSuperArmCarriedBrickPosition(
+  player: Pick<HeroEntity, 'x' | 'y' | 'facing'>,
+  arm: ArmSubClipTransform,
+  armHeight: number,
+): { x: number; y: number } {
+  return {
+    x: player.x - TILE_SIZE / 2 + (Math.abs(arm.x) + 4) * player.facing,
+    y: player.y - Math.abs(arm.y) - armHeight - TILE_SIZE + 10,
+  };
+}
+
+/** Projectile entities store the Brick center; carried Brick rendering uses its draw origin. */
+export function getSuperArmProjectileCenter(
+  brickDrawOrigin: { x: number; y: number },
+): { x: number; y: number } {
+  return { x: brickDrawOrigin.x + 16, y: brickDrawOrigin.y + 16 };
+}
+
