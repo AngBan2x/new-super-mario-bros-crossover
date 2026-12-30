@@ -133,7 +133,8 @@ export class Game {
   private readonly worldNum: number;
   private readonly lockedCp: boolean;
   private readonly extraCheckpoints: boolean;
-  private readonly levelTime: number;
+  /** Seconds the level starts with (difficulty bonus included). */
+  readonly levelTime: number;
   private timeAcc = 0;
   stage: Stage = 'play';
   private stageTime = 0;

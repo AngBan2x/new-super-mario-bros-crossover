@@ -1,3 +1,5 @@
+import { BitmapText, type FontSet } from './bitmapText.ts';
+import { sceneryText } from '../core/sceneryText.ts';
 import { castleHidden } from './castles.ts';
 import { waveVeil, wavesInFront, WAVES_FRONT_DEPTH } from './backgrounds.ts';
 import { BRIDGE_BREAK_FRAME, BRIDGE_BREAK_FRAMES } from '../core/game.ts';
@@ -42,10 +44,11 @@ export class LevelView {
   private breakViews = new Map<object, Phaser.GameObjects.Image[]>();
   private coinViews: { e: LevelEntity; imgs: Phaser.GameObjects.Image[]; done: boolean }[] = [];
   private objs: (Phaser.GameObjects.Image | Phaser.GameObjects.Layer)[] = [];
+  private texts: BitmapText[] = [];
   /** etiquetas pedidas que no existen en el atlas (para pruebas y depuracion) */
   readonly missing = new Set<string>();
 
-  constructor(private scene: Phaser.Scene, private atlas: Atlas, private area: Area, private world: World, private delays: FrameDelays = { itemBlock: 0, coin: 0, brick: 0 }, private skin = 0) {
+  constructor(private scene: Phaser.Scene, private atlas: Atlas, private area: Area, private world: World, private delays: FrameDelays = { itemBlock: 0, coin: 0, brick: 0 }, private skin = 0, private fonts?: FontSet) {
     for (let r = 0; r < area.rows; r++) for (let c = 0; c < area.cols; c++) this.drawCell(r, c, area.cells[r]![c]!);
   }
 
@@ -122,7 +125,7 @@ export class LevelView {
   private veil: Phaser.GameObjects.Layer | null = null;
   private hazeOn = false;
 
-  destroy(): void { for (const o of this.objs) o.destroy(); this.veil = null; this.objs = []; this.anim = []; this.blockViews = []; this.coinViews = []; this.flagViews = null; this.axeViews = []; this.bridgeViews = []; this.chainViews = []; this.breakViews.clear(); this.castleImgs = []; this.castleFirst = 0; this.castles = []; }
+  destroy(): void { for (const o of this.objs) o.destroy(); for (const s of this.texts) s.destroy(); this.texts = []; this.veil = null; this.objs = []; this.anim = []; this.blockViews = []; this.coinViews = []; this.flagViews = null; this.axeViews = []; this.bridgeViews = []; this.chainViews = []; this.breakViews.clear(); this.castleImgs = []; this.castleFirst = 0; this.castles = []; }
 
   private sameGround(cell: Cell | undefined, base: string): boolean {
     if (!cell) return false;
@@ -319,6 +322,9 @@ export class LevelView {
           const a = this.animate(img, 'CoinMc', 'start', DEL.SLOWEST, this.delays.coin, cx, cy, 4, undefined, undefined, e);
           if (e) this.coinViews.push({ e, imgs: a ? a.imgs.filter((i): i is Phaser.GameObjects.Image => !!i) : [img], done: false });
         }
+      } else if (n.startsWith('sceneryText')) {
+        const sign = sceneryText(n, o.props['shiftRight'] !== undefined);
+        if (sign && this.fonts) this.texts.push(new BitmapText(this.scene, this.fonts, x + sign.cx, y + sign.dy, { depth: DEPTH.scenery + 0.25, center: true, world: true }).setText(sign.text));
       } else if (n === 'bushGreen') {
         const bl = this.bushLabel(r, c);
         s = this.sprite('SceneryThemeMc', bl);

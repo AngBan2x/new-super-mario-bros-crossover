@@ -40,7 +40,7 @@ Sin `atlas.json` el juego no arranca. Las tablas de tema (`web/src/data/themeTab
 | `?debug&pack=LostLevels` o `?debug&pack=Special` | carga otra coleccion de niveles (solo depuracion; el selector real es la Fase 9). Combinable con `level=` y `col=` |
 | `?debug&col=N` (columna inicial) y `?debug&level=2-1` (nivel) | coloca a Mario en el suelo en la columna N, o en la mas cercana sin pozos, paredes ni enemigos (p. ej. `col=192` junto a la bandera) |
 
-El HUD de depuracion muestra x de Mario, camara, numero de muertes y la causa de la ultima (tambien en la consola como `[smbc] muerte #N`). En consola, `window.__smbc` expone `{x, y, vx, world, sim, cam, power, phase, atlas, state, game}`.
+El HUD de depuracion (en el idioma elegido) muestra x de Mario, camara, numero de muertes y la causa de la ultima (tambien en la consola como `[smbc] muerte #N`). En consola, `window.__smbc` expone `{x, y, vx, world, sim, cam, power, phase, atlas, state, game}`.
 
 Si las teclas no responden, hacer clic en el juego para darle foco.
 

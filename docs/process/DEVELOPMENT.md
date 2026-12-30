@@ -32,7 +32,7 @@ Lista de comprobacion antes de cada commit:
 ## 2b. Idioma (decidido 2026-12-01, ver `docs/architecture/I18N.md`)
 - Comentarios de codigo y mensajes de commit **nuevos en ingles**; lo existente se traduce al tocar cada archivo.
 - La documentacion canonica sigue en espanol; el espejo `docs/en/` se genera al cerrar la Fase 3 y despues al cerrar cada fase.
-- Todo texto de cara al jugador va por `web/src/i18n/` (`t('key')`, ingles por defecto), nunca incrustado. El HUD de depuracion queda fuera (salvo las etiquetas de la pantalla de entradas).
+- Todo texto de cara al jugador va por `web/src/i18n/` (`t('key')`, ingles por defecto), nunca incrustado. Incluye el HUD de depuracion.
 - Cada subfase de la Fase 3 en adelante termina con un video corto de comprobacion (grabado por Claude) cuando sea visual.
 
 ## 3. Assets y legalidad

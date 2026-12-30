@@ -40,7 +40,7 @@ Without `atlas.json` the game does not start. The theme tables (`web/src/data/th
 | `?debug&pack=LostLevels` or `?debug&pack=Special` | loads another level collection (debug only; the real selector is Phase 9). Combinable with `level=` and `col=` |
 | `?debug&col=N` (starting column) and `?debug&level=2-1` (level) | places Mario on the floor at column N, or the nearest one without pits, walls or enemies (e.g. `col=192` next to the flag) |
 
-The debug HUD shows Mario's x, camera, death count and the cause of the last one (also in the console as `[smbc] muerte #N`). In the console, `window.__smbc` exposes `{x, y, vx, world, sim, cam, power, phase, atlas, state, game}`.
+The debug HUD (in the chosen language) shows Mario's x, camera, death count and the cause of the last one (also in the console as `[smbc] muerte #N`). In the console, `window.__smbc` exposes `{x, y, vx, world, sim, cam, power, phase, atlas, state, game}`.
 
 If the keys do not respond, click on the game to give it focus.
 

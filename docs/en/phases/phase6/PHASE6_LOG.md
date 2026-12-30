@@ -39,3 +39,19 @@
 - **TIEMPO against the edge:** the original position is meant for "TIME". A longer text now keeps a 16 px margin and the number goes centered under it (deliberate deviation for the translation).
 - **Input screen (debug):** also shows the up arrow and translates JUMP/RUN (`t('input.jump')`, `t('input.run')`); the rest of the debug HUD stays untranslated.
 - **Pause level list:** the eighth column overflowed the box. It is now one world per row (4 columns) and the rows shrink so the 13 worlds of the Lost Levels fit.
+
+## L7. Worlds A-D, 9-1 and debug HUD (2026-12-29)
+- **The HUD showed "13-":** the level name was cut at three characters. `levelLabel` (`core/names.ts`) shows worlds 10-13 as A-D in the HUD, the level list and the "WORLD" screen.
+- **SMB 9-1:** it is the character select map; `selectableLevels` removes it from the list and from the progression (finishing 8-4 no longer enters 9-1). `?level=9-1` still works for debugging.
+- **Debug HUD:** translated like the rest (user's decision; replaces the earlier rule).
+
+## L8. "WORLD x-y" and "TIME UP" screens (2026-12-29)
+- They last 2.5 s (single character campaign) and stop the simulation, with no music. "WORLD x-y" appears at the start of every level (new game, death, warp pipe, level completed, continue and level list); not on area changes. "TIME UP" comes before the lives check.
+- Positions of `InformativeBlackScreen` read from the SWF. The HUD shows the level's full time, as the original does.
+- The figure on the screen is the skin's small Mario with the normal palette.
+- Translations are centered where the English text ends up.
+
+## L9. Warp zone texts (2026-12-29)
+- **Symptom:** neither "Welcome to Warp Zone!" nor the pipe numbers appeared.
+- **Cause:** they are `sceneryText_*` scenery objects with an empty clip; the original adds the text when it creates them (`Scenery.as`) and the port did not.
+- **Fix:** `core/sceneryText.ts` gives text and position (numbers half a tile higher) and `LevelView` writes it with the HUD font. Translated; changing the language rebuilds the view. Test: `tests/sceneryText.ts`.

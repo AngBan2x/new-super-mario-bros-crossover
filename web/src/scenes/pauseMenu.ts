@@ -1,3 +1,4 @@
+import { levelLabel } from '../core/names.ts';
 /**
  * Pause menu (Phase 3 closing): Resume / Restart level / Level select / music and effects on-off (SoundOptions). Opened with ESC (or P).
  * Pure overlay: the scene stops stepping the simulation while `open` is true.
@@ -105,7 +106,7 @@ export class PauseMenu {
       const step = Math.min(36, Math.floor((this.H - 200) / Math.ceil(this.levels.length / COLS)));
       this.levels.forEach((id, i) => {
         const x = this.W / 2 + (i % COLS - (COLS - 1) / 2) * 88, y = 116 + Math.floor(i / COLS) * step;
-        const line = text(x, y, id, pick(i));
+        const line = text(x, y, levelLabel(id), pick(i));
         if (i === this.sel) add(this.scene.add.rectangle(x, y + 8, line.width + 10, Math.min(28, step)).setStrokeStyle(2, 0xffd23c).setScrollFactor(0).setDepth(41));
       });
       text(this.W / 2, this.H - 72, t('pause.levelHint'), TEXT_TYPE.NORMAL);

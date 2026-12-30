@@ -65,7 +65,7 @@ export class FontSet {
 }
 
 /** `center`: every line centered on x. `block`: left-aligned lines, the block centered on x (ScreenManager's messages). */
-export interface TextStyle { kind?: FontKind; type?: number; depth?: number; center?: boolean; block?: boolean; maxWidth?: number }
+export interface TextStyle { kind?: FontKind; type?: number; depth?: number; center?: boolean; block?: boolean; maxWidth?: number; /** Level coordinates: scrolls with the camera. */ world?: boolean }
 
 /** A block of bitmap text at screen coordinates (the top of the glyph cells, as in the original's TextFieldContainer). */
 export class BitmapText {
@@ -79,11 +79,12 @@ export class BitmapText {
   private shown = true;
   private block: boolean;
   private maxWidth: number;
+  private scroll: number;
   width = 0;
 
   constructor(private scene: Phaser.Scene, private fonts: FontSet, private x: number, private y: number, style: TextStyle = {}) {
     this.kind = style.kind ?? 'hud'; this.type = style.type ?? TEXT_TYPE.NORMAL; this.depth = style.depth ?? 25; this.center = style.center ?? false;
-    this.block = style.block ?? false; this.maxWidth = style.maxWidth ?? Infinity;
+    this.block = style.block ?? false; this.maxWidth = style.maxWidth ?? Infinity; this.scroll = style.world ? 1 : 0;
   }
 
   setText(text: string): this { this.text = text; return this.draw(); }
@@ -107,7 +108,7 @@ export class BitmapText {
     for (const p of placed) {
       const shift = this.center ? -Math.round(lines[p.y / LINE_HEIGHT]! / 2) : this.block ? -Math.round(this.width / 2) : 0;
       this.imgs.push(this.scene.add.image(this.x + p.x + shift, this.y + p.y - PAD * 2, this.fonts.glyph(this.kind, this.type, p.ch).key)
-        .setOrigin(0).setScale(2).setScrollFactor(0).setDepth(this.depth).setVisible(this.shown));
+        .setOrigin(0).setScale(2).setScrollFactor(this.scroll).setDepth(this.depth).setVisible(this.shown));
     }
     return this;
   }

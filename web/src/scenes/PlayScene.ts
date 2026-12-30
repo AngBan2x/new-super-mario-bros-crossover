@@ -6,6 +6,7 @@ import { BackgroundView, textureKey } from '../graphics/backgroundView.ts';
 import Phaser from 'phaser';
 import type { PickupKind } from '../core/pickups.ts';
 import { parseLevel, levelIds, type Area } from '../core/levelParser.ts';
+import { BlackScreen, type BlackScreenKind } from '../core/blackScreen.ts';
 import { Game, THANKS_LINE_DELAY } from '../core/game.ts';
 import type { GameState } from '../core/gameState.ts';
 import type { World } from '../core/world.ts';
@@ -20,7 +21,7 @@ import { musicFor } from '../core/music.ts';
 import { t, setLanguage } from '../i18n/index.ts';
 import { BitmapText, FontSet, TEXT_TYPE, type TextStyle } from '../graphics/bitmapText.ts';
 import { Hud } from '../graphics/hud.ts';
-import { playerName, princessName } from '../core/names.ts';
+import { playerName, princessName, levelLabel, selectableLevels } from '../core/names.ts';
 import { TILE } from '../core/tiles.ts';
 import { FixedStep } from '../core/fixedStep.ts';
 import { FPS_OPTIONS, DIFFICULTIES, loadSettings, saveSettings } from '../core/settings.ts';
@@ -83,6 +84,12 @@ export class PlayScene extends Phaser.Scene {
   private overObjs: { destroy(): void }[] = [];
   private overShown = '';
   private selector?: Phaser.GameObjects.Image;
+  /** "WORLD x-y" with the lives, or "TIME UP": like the game over screen, it stops the simulation. */
+  private screen?: BlackScreen;
+  private screenObjs: { destroy(): void }[] = [];
+  private screenShown = false;
+  /** Level collection loaded (`?pack=` when debugging). */
+  private pack = 'Smb';
   private pal = new Map<number, PaletteSheet>();
   /** PNG decodificados sin canvas (clave `src:...`). Ver core/png.ts. */
   private raws = new Map<string, RawImage>();
@@ -104,7 +111,7 @@ export class PlayScene extends Phaser.Scene {
     const q = this.debug ? new URLSearchParams(location.search).get('level') : null;
     this.levelId = data?.level ?? q ?? '1-1';
     this.carry = data?.carry;
-    this.completeHandled = false; this.thanksTxt = []; this.over = undefined; this.overObjs = []; this.overShown = ''; this.selector = undefined;
+    this.completeHandled = false; this.thanksTxt = []; this.over = undefined; this.overObjs = []; this.overShown = ''; this.selector = undefined; this.screen = undefined; this.screenObjs = []; this.screenShown = false;
     // A restarted scene keeps this instance: drop display objects of the previous run (they are destroyed with it).
     this.bgView = undefined; this.fgView = undefined; this.haze = false; this.bgSig = ''; this.inputGfx = undefined; this.inputLabels = []; this.outline = undefined; this.bannerTxt = undefined; this.loadingSkin = false;
   }
@@ -112,7 +119,8 @@ export class PlayScene extends Phaser.Scene {
   preload(): void {
     // Debug only: `?pack=LostLevels|Special` loads another level collection (Phase 9 will add a real selector).
     const pack = this.debug ? new URLSearchParams(location.search).get('pack') : null;
-    this.load.text('lvl', `assets/level/${pack === 'LostLevels' || pack === 'Special' ? pack : 'Smb'}.xml`);
+    this.pack = pack === 'LostLevels' || pack === 'Special' ? pack : 'Smb';
+    this.load.text('lvl', `assets/level/${this.pack}.xml`);
     this.load.json('atlas', 'assets/atlas.json');
     this.load.binary('bin:src:mpal', 'assets/images/BmdInfo_mario_palette.png'); // Mario's power-up palettes (one row per skin)
     this.loadSkinFiles(0);
@@ -156,14 +164,14 @@ export class PlayScene extends Phaser.Scene {
 
     const kb = this.input.keyboard!;
     this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,SHIFT,Z,X,F,W,DOWN,G,H,K,N,T,OPEN_BRACKET,CLOSED_BRACKET,V,I,U,D,O') as Record<string, Phaser.Input.Keyboard.Key>;
-    this.pauseMenu = new PauseMenu(this, VIEW_W, VIEW_H, levelIds(this.cache.text.get('lvl') as string), {
+    this.pauseMenu = new PauseMenu(this, VIEW_W, VIEW_H, this.levelList(), {
       resume: () => { this.lastNow = performance.now(); },
       restart: () => this.scene.restart({ level: this.levelId }),
       select: (id) => this.scene.restart({ level: id }),
-      blocked: () => this.over !== undefined,
+      blocked: () => this.over !== undefined || this.screen !== undefined,
       isOn: (what) => this.settings[what],
       toggle: (what) => { this.settings[what] = !this.settings[what]; saveSettings(this.settings); },
-      nextLanguage: () => { this.settings.lang = this.settings.lang === 'en' ? 'es' : 'en'; setLanguage(this.settings.lang); saveSettings(this.settings); },
+      nextLanguage: () => { this.settings.lang = this.settings.lang === 'en' ? 'es' : 'en'; setLanguage(this.settings.lang); saveSettings(this.settings); this.rebuildView(); }, // the warp zone text is part of the level view
     }, this.fonts);
     const onKey = (e: KeyboardEvent): void => this.onContinueKey(e);
     kb.on('keydown', onKey);
@@ -171,6 +179,7 @@ export class PlayScene extends Phaser.Scene {
     this.applySettings();
     this.cameras.main.setBounds(0, 0, this.area.cols * TILE, VIEW_H);
     this.useSkin(this.skin);
+    this.showScreen('preLevel'); // every level starts with it, as ScreenManager.createLevel does for a new level
     // Depuracion/pruebas automaticas: estado legible desde la consola o Playwright.
     if (this.debug) Object.defineProperty(window, '__smbc', { configurable: true, get: () => ({ x: this.mario.x, y: this.mario.y, vx: this.mario.vx, world: this.worldTime, sim: this.simTime, atlas: this.atlas, group: this.group?.name, skin: this.skin, loadingSkin: this.loadingSkin, cam: this.cameraX, power: this.mario.power, phase: this.mario.phase, w: this.world, state: this.play.state, game: this.play, missing: [...this.view.missing] }) });
   }
@@ -252,7 +261,7 @@ export class PlayScene extends Phaser.Scene {
       const n = marioFlashRows(pal, this.skin, star ? MARIO_STAR_ITEM : MARIO_FLASH_ITEM).length;
       if (n > 0) return `${star ? 's' : 'f'}${step % n}`;
     }
-    return this.mario.fire && step < 0 ? 'fire' : 'normal';
+    return this.mario.fire && step < 0 && !this.screen ? 'fire' : 'normal'; // the preview on the black screen is plain Mario
   }
 
   private fxSkin = -1;
@@ -382,7 +391,7 @@ export class PlayScene extends Phaser.Scene {
     this.actorsView?.destroy(); // composite sprites (platforms) die with the recolored sheets; views are recreated on the next sync
     const pal = this.paletteOf(this.skin);
     // ItemBlock=55, Coin=57, Brick=51 (MapInfo.as): ticks extra del primer frame segun la hoja de paletas del skin.
-    this.view = new LevelView(this, this.atlas, this.area, this.world, { itemBlock: frameDelay(pal, 55), coin: frameDelay(pal, 57), brick: frameDelay(pal, 51) }, this.skin);
+    this.view = new LevelView(this, this.atlas, this.area, this.world, { itemBlock: frameDelay(pal, 55), coin: frameDelay(pal, 57), brick: frameDelay(pal, 51) }, this.skin, this.fonts);
     this.view.setHaze(this.haze);
     this.marioSprite.skin = this.skin;
     this.marioSprite.refresh();
@@ -443,7 +452,7 @@ export class PlayScene extends Phaser.Scene {
     this.updatePortrait();
     const st = this.play.state;
     const pal = this.raws.get(`src:pal${this.skin}`) ? this.paletteOf(this.skin) : undefined;
-    this.gameHud.update({ name: playerName(this.skin), score: st.score, coins: st.coins, world: this.levelFullId.slice(0, 3), time: st.time,
+    this.gameHud.update({ name: playerName(this.skin), score: st.score, coins: st.coins, world: levelLabel(this.levelId), time: this.screen ? this.play.levelTime : st.time, // the black screens show the level's full time
       power: this.mario.power, fire: this.mario.fire, coinFrame: pal ? cycleFrame(tickAt(this.worldTime, DEL.SLOWEST), 4, frameDelay(pal, 57)) : 0 });
     if (this.bannerTxt && performance.now() > this.bannerUntil) { this.bannerTxt.destroy(); this.bannerTxt = undefined; }
   }
@@ -453,10 +462,55 @@ export class PlayScene extends Phaser.Scene {
     this.completeHandled = true;
     const castle = this.levelId.endsWith('-4'); // castle levels end with Toad's message instead of the banner
     if (!castle) this.banner(t('game.levelClear'));
-    const ids = levelIds(this.cache.text.get('lvl') as string);
+    const ids = this.levelList();
     const next = ids[ids.indexOf(this.levelId) + 1];
     if (!next) return;
     this.time.delayedCall(castle ? 500 : 2500, () => this.scene.restart({ level: next, carry: { state: this.play.state, power: this.mario.power, fire: this.mario.fire } }));
+  }
+
+  private levelList(): string[] {
+    return selectableLevels(this.pack, levelIds(this.cache.text.get('lvl') as string));
+  }
+
+  private showScreen(kind: BlackScreenKind): void {
+    this.hideScreen();
+    this.screen = new BlackScreen(kind);
+    this.screenObjs = [this.add.rectangle(0, 0, VIEW_W, VIEW_H, 0x000000).setOrigin(0).setScrollFactor(0).setDepth(23)];
+  }
+
+  private hideScreen(): void {
+    for (const x of this.screenObjs) x.destroy();
+    this.screenObjs = []; this.screen = undefined; this.screenShown = false;
+  }
+
+  /** The skin's sheets and fonts arrive after the scene starts: the timer waits for them. */
+  private get screenReady(): boolean { return this.fonts.ready && !this.loadingSkin && this.raws.has(`src:mario${this.skin}`); }
+
+  /** Texts and positions of InformativeBlackScreen (WORLD at 175,155; "x" at 242,224; lives at 269,225; TIME UP at y 251). */
+  private drawScreen(): void {
+    if (!this.screen || this.screenShown || !this.screenReady) return;
+    this.screenShown = true;
+    const text = (x: number, y: number, s: string, style: TextStyle = {}) =>
+      this.screenObjs.push(new BitmapText(this, this.fonts, x, y, { depth: 26, ...style }).setText(s));
+    if (this.screen.kind === 'timeUp') { text(247, 251, t('game.timeUp'), { center: true }); return; }
+    text(247, 155, t('screen.world', { level: levelLabel(this.levelId) }), { center: true });
+    text(242, 224, '*');
+    text(269, 225, String(this.play.state.lives).padStart(2, ' '));
+    const s = this.atlas.sprite('MarioMc', this.atlas.indexOf('MarioMc', 'stand_1'));
+    if (s) this.screenObjs.push(this.add.image(206 - Math.round(s.w / 2), 232 - Math.round(s.h / 2), s.tex, s.frame).setOrigin(0).setScrollFactor(0).setDepth(26));
+  }
+
+  /** TIME UP gives way to the lives check (ScreenManager.timeUpScreenFinished); "WORLD x-y" to the level. */
+  private stepScreen(dt: number): void {
+    if (!this.screen || !this.screenShown || !this.screen.step(dt)) return;
+    const kind = this.screen.kind;
+    this.hideScreen();
+    if (kind === 'timeUp') this.afterDeath();
+  }
+
+  /** A life is lost: the level starts again, or the game is over. */
+  private afterDeath(): void {
+    if (this.play.onMarioDied() === 'gameOver') this.onGameOver(); else this.showScreen('preLevel');
   }
 
   /** No lives left: GAME OVER, then CONTINUE? (core/continueScreen.ts). Either answer starts a fresh game (score, coins, lives). */
@@ -478,7 +532,7 @@ export class PlayScene extends Phaser.Scene {
     if (!choice) return;
     this.play.state.sfx.add(choice.sfx);
     updateSfx(this.play.state.sfx, false, this.settings.sfx); // now: the restart drops this game's state
-    this.scene.restart({ level: continueLevel(levelIds(this.cache.text.get('lvl') as string), this.levelId, choice.yes) });
+    this.scene.restart({ level: continueLevel(this.levelList(), this.levelId, choice.yes) });
   }
 
   private drawGameOver(): void {
@@ -596,7 +650,7 @@ export class PlayScene extends Phaser.Scene {
     updateSfx(this.play.state.sfx, this.play.stage === 'timeScore' && this.play.state.time > 0 && !this.pauseMenu.open, this.settings.sfx);
     pauseMusic(this.pauseMenu.open || !this.settings.music);
     const g = this.play;
-    updateMusic(g, musicFor({
+    updateMusic(g, this.screen ? null : musicFor({ // the black screens are silent
       stage: g.stage, alive: this.mario.alive, areaId: g.areaId, mainArea: g.mainArea, areaType: this.world.area.type, gameOver: this.over !== undefined,
       skin: this.skin, theme: this.group, hurry: g.hurryTime, star: this.mario.starMusic, boss: g.bossSeen, finalBoss: g.finalBoss, winSong: g.winSong,
     }));
@@ -609,7 +663,7 @@ export class PlayScene extends Phaser.Scene {
       run: k.X!.isDown || k.SHIFT!.isDown, jump: k.Z!.isDown || k.SPACE!.isDown, down: k.DOWN!.isDown, up: k.UP!.isDown,
     };
     // Teclas de depuracion (solo en desarrollo o con ?debug): G crecer, H recibir golpe, K morir, O soltar el siguiente pickup
-    if (this.debug) {
+    if (this.debug && !this.screen) {
       const JD = Phaser.Input.Keyboard.JustDown;
       if (JD(k.G!)) { this.mario.grow(); if (this.mario.phase === 'growing') this.play.state.sfx.add('powerUp'); }
       if (JD(k.H!)) this.mario.hit();
@@ -626,23 +680,24 @@ export class PlayScene extends Phaser.Scene {
     this.world.viewLeft = this.cameraX;
     this.loop.advance(delta, (dt) => {
       if (this.over) { this.over.step(dt); return; }
+      if (this.screen) { this.stepScreen(dt); return; }
       this.simTime += dt;
       this.play.step(dt, inp);
       if (this.mario.crushed) this.mario.die();
       else if (this.mario.alive && !this.play.inTransit && this.mario.y > (this.area.rows + 2) * TILE) this.mario.die(true);
       if (this.mario.needsRespawn) {
         this.deaths++;
-        this.lastDeath = `x ${this.mario.x.toFixed(0)} y ${this.mario.y.toFixed(0)} cam ${this.cameraX.toFixed(0)} -> inicio (${this.start.x}, ${this.start.y})`;
+        this.lastDeath = `x ${this.mario.x.toFixed(0)} y ${this.mario.y.toFixed(0)} cam ${this.cameraX.toFixed(0)} -> (${this.start.x}, ${this.start.y})`;
         if (this.debug) console.info(`[smbc] muerte #${this.deaths}: ${this.lastDeath}`);
-        const cause = this.play.timeUp ? 'game.timeUp' : null;
-        const out = this.play.onMarioDied();
-        if (out === 'gameOver') this.onGameOver(); else if (cause) this.banner(t(cause));
+        this.mario.needsRespawn = false;
+        if (this.play.timeUp) this.showScreen('timeUp'); else this.afterDeath();
       }
       this.marioSprite.update(dt);
     });
     // A palette swap recreates Mario's images: redraw him in the same frame or he would vanish for one render per swap.
     if (this.wantedMarioPalKey() !== this.marioPalKey) { this.applyMarioPalette(); this.marioSprite.update(0); }
     this.updateThanks();
+    this.drawScreen();
     this.drawGameOver();
     this.drawSelector();
     if (this.play.stage === 'complete' && !this.completeHandled) this.onLevelComplete();
@@ -677,13 +732,14 @@ export class PlayScene extends Phaser.Scene {
     }
     if (this.debug && this.showInput) this.drawInputs();
     this.updateHud();
-    this.hud.setVisible(this.showDebugHud || !this.debug).setText(
-      `${t('hud.difficulty')} ${t(`diff.${this.settings.difficulty}`)} (D) · fps max ${this.settings.fps} ([ ]) · frameskip ${this.settings.frameskip ? 'ON' : 'OFF'} (F) · pared izq. ${this.settings.leftWall ? 'ON' : 'OFF'} (W)\n` +
-      '← → mover · ↓ agacharse · ↑ mirar arriba · Z/Espacio saltar · X/Shift correr y disparar · Esc/P pausa' +
+    const onOff = (v: boolean) => t(v ? 'debug.on' : 'debug.off');
+    this.hud.setVisible(!this.screen && (this.showDebugHud || !this.debug)).setText(
+      `${t('hud.difficulty')} ${t(`diff.${this.settings.difficulty}`)} (D) · ${t('debug.settings', { fps: String(this.settings.fps), skip: onOff(this.settings.frameskip), wall: onOff(this.settings.leftWall) })}\n` +
+      t('debug.controls') +
       (this.debug
-        ? `\nDEBUG: G crecer · H golpe · K morir · O pickup · N skin · T tema · V marco · U HUD\n${m.power} ${m.phase} · vx ${m.vx.toFixed(0)} · vy ${m.vy.toFixed(0)}\n` +
-          `x ${m.x.toFixed(0)} · y ${m.y.toFixed(0)} · camara ${this.cameraX.toFixed(0)} · muertes ${this.deaths}${this.lastDeath ? ' (' + this.lastDeath + ')' : ''}\n` +
-          `skin ${this.skin + 1}/${Math.min(NUM_SKINS, 16)} [${this.skin}] (${gameOfSkin(this.skin).replace('Game', '')})\ntema ${this.groupIdx + 1}/${this.groupsOfSkin.length} ${this.group.name} (${this.group.theme},${this.group.set})`
+        ? `\n${t('debug.keys')}\n${t(`debug.power.${m.power}`)} · ${t(`debug.phase.${m.phase}`)} · vx ${m.vx.toFixed(0)} · vy ${m.vy.toFixed(0)}\n` +
+          `x ${m.x.toFixed(0)} · y ${m.y.toFixed(0)} · ${t('debug.camera')} ${this.cameraX.toFixed(0)} · ${t('debug.deaths')} ${this.deaths}${this.lastDeath ? ' (' + this.lastDeath + ')' : ''}\n` +
+          `skin ${this.skin + 1}/${Math.min(NUM_SKINS, 16)} [${this.skin}] (${gameOfSkin(this.skin).replace('Game', '')})\n${t('debug.theme')} ${this.groupIdx + 1}/${this.groupsOfSkin.length} ${this.group.name} (${this.group.theme},${this.group.set})`
         : ''),
     );
   }

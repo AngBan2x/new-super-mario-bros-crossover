@@ -39,3 +39,19 @@
 - **TIEMPO pegado al borde:** la posicion del original es para "TIME". Un texto mas largo deja ahora 16 px de margen y el numero queda centrado debajo (desviacion deliberada por la traduccion).
 - **Pantalla de entradas (debug):** muestra tambien la flecha arriba y traduce SALTO/CORRER (`t('input.jump')`, `t('input.run')`); el resto del HUD de depuracion sigue sin traducir.
 - **Selector de niveles de la pausa:** la octava columna se salia de la caja. Ahora hay un mundo por fila (4 columnas) y las filas se encogen para que quepan los 13 mundos de Lost Levels.
+
+## L7. Mundos A-D, 9-1 y HUD de depuracion (2026-12-29)
+- **HUD mostraba "13-":** se cortaban los tres primeros caracteres del nivel. `levelLabel` (`core/names.ts`) muestra los mundos 10-13 como A-D en el HUD, el selector y la pantalla "WORLD".
+- **9-1 de SMB:** es el mapa del selector de personajes; `selectableLevels` lo quita del selector y de la progresion (despues de 8-4 ya no se entra en 9-1). `?level=9-1` sigue sirviendo para depurar.
+- **HUD de depuracion:** se traduce como el resto (decision del usuario; cambia la regla anterior).
+
+## L8. Pantallas "WORLD x-y" y "TIME UP" (2026-12-29)
+- Duran 2,5 s (campana de un personaje) y detienen la simulacion, sin musica. "WORLD x-y" sale al empezar cada nivel (inicio, muerte, tuberia de salto, nivel superado, continuar y selector); no al cambiar de area. "TIME UP" va antes de comprobar las vidas.
+- Posiciones de `InformativeBlackScreen` leidas del SWF. El HUD muestra el tiempo total del nivel, como el original.
+- La figura de la pantalla es Mario pequeno de la skin, con la paleta normal.
+- Las traducciones van centradas donde queda el texto ingles.
+
+## L9. Textos de las warp zones (2026-12-29)
+- **Sintoma:** no salian "Welcome to Warp Zone!" ni los numeros de las tuberias.
+- **Causa:** son objetos de decorado `sceneryText_*` cuyo clip esta vacio; el original les anade el texto al crearlos (`Scenery.as`) y el port no lo hacia.
+- **Solucion:** `core/sceneryText.ts` da texto y posicion (numeros media casilla mas arriba) y `LevelView` lo escribe con la fuente del HUD. Traducido; el cambio de idioma reconstruye la vista. Prueba: `tests/sceneryText.ts`.
