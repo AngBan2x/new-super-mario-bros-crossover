@@ -103,8 +103,9 @@ describe('Super Arm projectile impact', () => {
     expect(state.projectiles.filter((projectile) => projectile.kind === 'super_arm_debris')).toHaveLength(4);
     expect(state.projectiles).toContain(brick);
 
+    state.projectiles = state.projectiles.filter((projectile) => projectile === brick);
     resistantEnemy.x = 500;
-    const susceptibleEnemy = enemyAt(121, 112);
+    const susceptibleEnemy = enemyAt(brick.x + brick.vx / 60, brick.y + brick.vy / 60 + 16);
     state.enemies.push(susceptibleEnemy);
     updateProjectiles(state, 1 / 60);
 
