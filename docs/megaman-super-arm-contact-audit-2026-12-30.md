@@ -14,6 +14,10 @@ The port previously assigned strength 10 to the thrown brick and its debris and 
 
 The port now uses strength 0 for both the carrier and debris. On enemy contact it always creates the four brick fragments once; the carrier is consumed for susceptible enemies and continues only when the enemy resists the source piercing property. A later susceptible contact consumes the still-flying carrier without creating a second fragment burst.
 
+## Carrier lifetime
+
+The original Super Arm carrier is a `MegaManProjectile` using the base projectile off-screen cleanup; the source does not assign a four-second age timeout. The port's carrier previously used `maxAge: 4`, which could destroy it while still in view. It now uses the same non-expiring age sentinel as other source-driven projectiles and is removed by viewport culling. A regression test holds it stationary on-screen beyond 4 seconds, then confirms off-screen cleanup still removes it.
+
 ## Regression coverage
 
 `superarmimpact.test.ts` now verifies:
