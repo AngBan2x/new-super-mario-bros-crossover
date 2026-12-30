@@ -16,7 +16,7 @@ The original `screwCrusher()` launch behavior is:
 
 The original `attackObjNonPiercing()` includes Screw Crusher in its deflection branch. On a resistant contact it reverses horizontal velocity, sets vertical velocity to -350, and sets `stopHit = true`. The shared zero-horizontal-velocity fallback selects ±450 based on the projectile's position relative to the target; Screw Crusher's normal launch is nonzero horizontally.
 
-The port already implements the source launch vector and damage in `getScrewCrusherLaunch()`, applies the equivalent gravity scale, and uses `screwCrusherStopHit` to prevent subsequent enemy or block contacts after deflection. The added integration test now exercises both facing directions, the launch values, resistant-enemy deflection, and the one-contact stop behavior.
+The port implements the source launch vector and damage in `getScrewCrusherLaunch()` and applies the equivalent gravity scale. The follow-up audit found that ordinary solid terrain contacts were not yet routed through the same deflection transition as Brick/ItemBlock contacts. The fix now applies the source deflection to every solid-tile contact, while retaining block damage for breakable tiles, and `screwCrusherStopHit` prevents subsequent enemy or terrain contacts after deflection. Integration tests exercise both facing directions, the launch values, resistant-enemy deflection, one-contact stop behavior, and ordinary solid-terrain deflection.
 
 ## Hard Knuckle
 
