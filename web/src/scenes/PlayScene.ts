@@ -96,6 +96,8 @@ export class PlayScene extends Phaser.Scene {
   private title?: TitleScreen;
   private demo?: TitleDemo;
   private titleOverlay?: TitleOverlay;
+  /** Seconds the title banner has scrolled; it carries on when the demo starts over. */
+  private tickerTime = 0;
   /** Level collection loaded (`?pack=` when debugging). */
   private pack = 'Smb';
   private pal = new Map<number, PaletteSheet>();
@@ -124,6 +126,7 @@ export class PlayScene extends Phaser.Scene {
     const title = data?.title ?? (!data?.level && !direct ? true : undefined);
     if (title) this.levelId = '1-1';
     this.title = title === true ? new TitleScreen() : title;
+    if (!title) this.tickerTime = 0;
     this.demo = undefined; this.titleOverlay = undefined;
     this.carry = data?.carry;
     this.completeHandled = false; this.thanksTxt = []; this.over = undefined; this.overObjs = []; this.overShown = ''; this.selector = undefined; this.screen = undefined; this.screenObjs = []; this.screenShown = false;
@@ -731,7 +734,7 @@ export class PlayScene extends Phaser.Scene {
       if (this.over) { this.over.step(dt); return; }
       if (this.screen) { this.stepScreen(dt); return; }
       this.simTime += dt;
-      if (this.demo) { this.title!.step(dt); this.demo.step(dt); } else this.play.step(dt, inp);
+      if (this.demo) { this.title!.step(dt); this.tickerTime += dt; this.demo.step(dt); } else this.play.step(dt, inp);
       if (this.mario.crushed) this.mario.die();
       else if (this.mario.alive && !this.play.inTransit && this.mario.y > (this.area.rows + 2) * TILE) this.mario.die(true);
       if (this.mario.needsRespawn) {
@@ -752,6 +755,7 @@ export class PlayScene extends Phaser.Scene {
     if (this.demo?.over && !this.completeHandled) this.restartTitle();
     if (this.play.stage === 'complete' && !this.completeHandled) this.onLevelComplete();
     this.titleOverlay?.draw(this.title!, `${this.settings.lang}:${this.skin}:${this.fonts.version}`);
+    this.titleOverlay?.drawTicker(this.tickerTime);
     if (this.play.warpTo && !this.completeHandled) this.onWarp(this.play.warpTo);
 
     const m = this.mario;

@@ -71,3 +71,7 @@
 ## L12. The logo stayed fixed and the demo walked on to the castle (2026-12-30)
 - The logo and version are added to the level (`addChild`), so they scroll away with the camera; only the prompt and the menu stay on the screen.
 - `Character.flagDelayTmrLsr` marks the title level as beaten when he lets go of the flag pole: the demo restarts there, without walking to the castle (`TitleDemo.over`).
+
+## L13. Title banner (2026-12-30)
+- `NewsTicker`: a 450x18 box centered at y=40, menu-font text coming in from the right at 75 px/s and repeating 10 px behind, cut to the box. It does not start over when the demo does (`core/newsTicker.ts`, `graphics/newsTicker.ts`).
+- The original downloaded the text from its website; the port shows a fixed credit chosen by the user (`title.ticker`, en/es).

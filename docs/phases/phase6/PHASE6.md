@@ -5,7 +5,7 @@
 ## Subfases
 - [x] **6A. Texto y HUD** (2026-12-28, probada el 2026-12-29): fuentes del original (`core/bitmapFont.ts`, `graphics/bitmapText.ts`), HUD de `TopScreenText` (`graphics/hud.ts`) e idioma es/en en el menu de pausa. Detalle en [`PHASE6_LOG.md`](PHASE6_LOG.md).
 - [x] **6B. Pantallas entre niveles** (2026-12-29, probada el 2026-12-29): "WORLD x-y" con las vidas y "TIME UP" (`InformativeBlackScreen`; `core/blackScreen.ts`).
-- [x] **6C. Titulo y menu de inicio** (2026-12-30, pendiente de prueba del usuario): `TitleLevel` y `StartMenu`; el NO del game over vuelve aqui. El menu del original es "new game, load game, options, links" (partida rapida y seleccion de nivel estan comentadas en el AS3; este plan las citaba por error). "load game" (6G) y "options" (6E) salen en gris; "links" no se porta.
+- [x] **6C. Titulo y menu de inicio** (2026-12-30, probada el 2026-12-30): `TitleLevel` y `StartMenu`; el NO del game over vuelve aqui. El menu del original es "new game, load game, options, links" (partida rapida y seleccion de nivel estan comentadas en el AS3; este plan las citaba por error). "load game" (6G) y "options" (6E) salen en gris; "links" no se porta.
 - [ ] **6D. Opciones de partida:** `NewGameOptionsMenu`, `DifficultyMenu` (5 dificultades; el port tiene 3), `DifficultySettingsMenu`.
 - [ ] **6E. Pausa, opciones y trucos:** `PauseMenu`, `OptionsMenu`, sonido, graficos, skins de personaje y escenario, `CheatMenu`.
 - [ ] **6F. Seleccion de personaje:** `CharacterSelect` con Mario (los demas llegan en la Fase 7); musica segun personaje y skin.

@@ -71,3 +71,7 @@
 ## L12. El logo quedaba fijo y el recorrido llegaba hasta el castillo (2026-12-30)
 - El logo y la version se anaden al nivel (`addChild`), asi que se van con la camara; solo el aviso y el menu quedan fijos en pantalla.
 - `Character.flagDelayTmrLsr` marca el nivel del titulo como superado al soltarse del mastil: el recorrido reinicia ahi, sin caminar al castillo (`TitleDemo.over`).
+
+## L13. Cartel del titulo (2026-12-30)
+- `NewsTicker`: caja de 450x18 centrada en y=40, texto del menu que entra por la derecha a 75 px/s y se repite 10 px detras, recortado a la caja. No se reinicia cuando el recorrido vuelve a empezar (`core/newsTicker.ts`, `graphics/newsTicker.ts`).
+- El original descargaba el texto de su web; el port muestra un credito fijo elegido por el usuario (`title.ticker`, en/es).

@@ -113,6 +113,15 @@ export class BitmapText {
     return this;
   }
 
+  /** Cuts the glyphs to the screen columns [left, right). */
+  clip(left: number, right: number): this {
+    for (const i of this.imgs) {
+      const from = Math.max(0, Math.ceil((left - i.x) / i.scaleX)), to = Math.min(i.frame.width, Math.floor((right - i.x) / i.scaleX));
+      i.setCrop(from, 0, Math.max(0, to - from), i.frame.height);
+    }
+    return this;
+  }
+
   /** Hands the glyphs to a container, placed relative to it (the menu boxes grow as one piece). */
   moveInto(box: Phaser.GameObjects.Container, x: number, y: number): void {
     for (const i of this.imgs) { i.setPosition(i.x - this.x + x, i.y - this.y + y); box.add(i); }

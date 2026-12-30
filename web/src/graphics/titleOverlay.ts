@@ -2,6 +2,8 @@
 import type Phaser from 'phaser';
 import type { Atlas } from './atlas.ts';
 import { BitmapText, TEXT_TYPE, type FontSet, type TextStyle } from './bitmapText.ts';
+import { addBoxFrame } from './boxFrame.ts';
+import { NewsTicker } from './newsTicker.ts';
 import { AVAILABLE, START_ITEMS, type TitleScreen } from '../core/titleScreen.ts';
 import { t } from '../i18n/index.ts';
 import { version } from '../../package.json';
@@ -15,6 +17,8 @@ export class TitleOverlay {
   private objs: { destroy(): void }[] = [];
   private box?: Phaser.GameObjects.Container;
   private drawn = '';
+  private ticker?: NewsTicker;
+  private skinVersion = -1;
   /** Where the mushroom cursor goes, once the box has grown. */
   cursor: { x: number; y: number } | undefined;
   private scene: Phaser.Scene;
@@ -33,6 +37,14 @@ export class TitleOverlay {
     this.box?.setScale(Math.max(0.01, state.boxScale));
     if (state.boxScale < 1) this.cursor = undefined;
     else if (this.box) this.cursor = { x: this.box.x + (this.box.getData('cursorX') as number), y: this.box.y + (this.box.getData('cursorY') as number) };
+  }
+
+  /** The banner above the logo; `time`: seconds it has been scrolling. */
+  drawTicker(time: number): void {
+    if (!this.fonts.ready) return;
+    if (this.skinVersion !== this.fonts.version) { this.skinVersion = this.fonts.version; this.ticker?.destroy(); this.ticker = undefined; }
+    this.ticker ??= new NewsTicker(this.scene, this.atlas, this.fonts, this.w);
+    this.ticker.draw(time, t('title.ticker'));
   }
 
   clear(): void {
@@ -66,19 +78,7 @@ export class TitleOverlay {
     const x = Math.round((this.w - w) / 2), y = Math.round((this.h - h) / 2);
     const box = this.scene.add.container(this.w / 2, this.h / 2).setScrollFactor(0).setDepth(40);
     const ox = x - this.w / 2, oy = y - this.h / 2; // inner corner, relative to the center the box grows from
-    const color = this.fonts.boxColor;
-    if (color !== undefined) box.add(this.scene.add.rectangle(ox, oy, w, h, color).setOrigin(0));
-    // MessageBoxBackground frames: corners, and the edges stretched along the inner side.
-    const piece = (frame: number, px: number, py: number, sw?: number, sh?: number): void => {
-      const s = this.atlas.sprite('MessageBoxBackgroundMc', frame);
-      if (!s) return;
-      const img = this.scene.add.image(ox + px + s.offX, oy + py + s.offY, s.tex, s.frame).setOrigin(0);
-      if (sw !== undefined) img.setDisplaySize(sw, img.height);
-      if (sh !== undefined) img.setDisplaySize(img.width, sh);
-      box.add(img);
-    };
-    piece(1, 0, 0, w); piece(5, w, 0, undefined, h); piece(7, 0, h, w); piece(3, 0, 0, undefined, h);
-    piece(0, 0, 0); piece(2, w, 0); piece(6, 0, h); piece(8, w, h);
+    addBoxFrame(this.scene, this.atlas, this.fonts, box, ox, oy, w, h);
     lines.forEach((l, i) => l.moveInto(box, ox + LEFT, oy + i * LINE));
     box.setData('cursorX', ox + 8).setData('cursorY', oy + state.cursor * LINE + 8);
     this.box = box;
