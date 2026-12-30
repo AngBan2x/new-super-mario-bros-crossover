@@ -1451,7 +1451,7 @@ export function handlePlayerCombat(
     }
   }
 
-  if (isMegaMan && p.superArmCarry && (pressedPrimary || (secondaryWeapon !== null && secondaryWeapon !== 'charge_kick' && pressedSecondary) || rushCoilRequested)) {
+  if (isMegaMan && p.superArmCarry && (pressedPrimary || (secondaryWeapon !== null && secondaryWeapon !== 'charge_kick' && pressedSecondary))) {
     if (!state.activeCheats?.infiniteAmmo && !spendMegaManWeaponEnergy(p, 'super_arm', 8)) return;
     const direction = p.facing;
     state.projectiles.push({
