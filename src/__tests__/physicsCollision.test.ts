@@ -2375,6 +2375,45 @@ describe('SWF hRect hitboxes & collision physics', () => {
       expect(projectile.y).toBeLessThan(startY);
     });
 
+    it.each([
+      { facing: 1 as const, expectedVx: 350 },
+      { facing: -1 as const, expectedVx: -350 },
+    ])('caps horizontal acceleration at 350px/s in the facing direction ($facing)', ({ facing, expectedVx }) => {
+      const state = createTestState('megaman');
+      state.player.x = 160;
+      state.player.y = 448;
+      state.player.facing = facing;
+      state.player.onGround = true;
+      state.player.subWeapon = 'hard_knuckle';
+      state.player.megaManWeaponEnergy.hardKnuckle = 16;
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      const projectile = state.projectiles.find(pr => pr.kind === 'hard_knuckle')!;
+      projectile.startupTimer = 0;
+      projectile.stopHit = false;
+
+      for (let frame = 0; frame < 60; frame++) {
+        updateProjectiles(state, 1 / 60);
+      }
+
+      expect(projectile.vx).toBe(expectedVx);
+      expect(projectile.x).toBeGreaterThan(160);
+    });
+
+    it('gives up input priority over down input for the source vertical aim', () => {
+      const state = createTestState('megaman');
+      state.player.onGround = true;
+      state.player.subWeapon = 'hard_knuckle';
+      state.player.megaManWeaponEnergy.hardKnuckle = 16;
+      handlePlayerCombat(state, emptyInput({ attack: true }), emptyInput(), 1 / 60);
+      const projectile = state.projectiles.find(pr => pr.kind === 'hard_knuckle')!;
+      projectile.startupTimer = 0;
+      projectile.stopHit = false;
+
+      updateProjectiles(state, 1 / 60, emptyInput({ up: true, down: true }));
+
+      expect(projectile.vy).toBe(-50);
+    });
+
     it('blocks enemy contact throughout appearance and enables it only after the 160ms source delay', () => {
       const state = createTestState('megaman');
       state.player.x = 160;
