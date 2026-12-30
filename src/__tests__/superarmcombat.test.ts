@@ -60,7 +60,9 @@ describe('Super Arm throw', () => {
   it.each([
     { pose: 'stand', sourceLabel: 'stand', expectedX: 113, expectedY: 37, configure: (p: HeroEntity) => { p.onGround = true; p.vx = 0; } },
     { pose: 'walk-1', sourceLabel: 'walk-1', expectedX: 112, expectedY: 37, configure: (p: HeroEntity) => { p.onGround = true; p.vx = 20; p.walkFrame = 0; } },
+    { pose: 'walk-2', sourceLabel: 'walk-2', expectedX: 112, expectedY: 33, configure: (p: HeroEntity) => { p.onGround = true; p.vx = 20; p.walkFrame = 1; } },
     { pose: 'jump', sourceLabel: 'jump', expectedX: 112, expectedY: 33, configure: (p: HeroEntity) => { p.onGround = false; p.vy = -100; } },
+    { pose: 'jumpShoot', sourceLabel: 'jumpShoot', expectedX: 110, expectedY: 21, configure: (p: HeroEntity) => { p.onGround = false; p.shootAnimTimer = 0.1; } },
   ])('uses source $pose arm geometry before changing to throw pose', ({ expectedX, expectedY, sourceLabel, configure }) => {
     const { player, state } = setup('megaman', 16);
     configure(player);
