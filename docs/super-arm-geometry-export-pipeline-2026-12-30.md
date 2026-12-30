@@ -112,3 +112,8 @@ Source inspection of the original AS3 files establishes the shared timeline cont
 - `src/com/smbc/characters/base/MegaManBase.as`: the same inherited implementation positions `carryingItem` from the live `arm.x`, `arm.y`, and `arm.height`, and creates the Super Arm projectile before clearing carry and invoking the throw animation.
 
 This evidence closes the earlier uncertainty about whether Bass should have a separately named parent clip. It does not by itself prove every Bass skin's rendered frame parity or facing-specific pixel output; those remain runtime/visual validation tasks.
+
+
+## Fail-closed rendering consistency — 2026-12-30
+
+A follow-up audit found that combat already refused to launch when the source `MegaManArm/superArm` layer metadata was unavailable, but the carried-Brick renderer could still draw using a zero-height fallback. Rendering now requires both the parent `MegaManArm` transform and at least one source `superArm` layer, matching combat's fail-closed condition. This prevents a fabricated visual carry position when the source layer geometry is absent. The change does not alter valid extracted geometry or launch coordinates.
