@@ -81,6 +81,7 @@ describe('Super Arm throw', () => {
         expect(getFrame).toHaveBeenCalledWith('MegaMan', sourceLabel);
         expect(player.shootAnimTimer).toBe(0.2);
     expect(player.superArmThrowTimer).toBe(0.2);
+    expect(player.superArmAirThrowPose).toBe(!player.onGround);
       }
     }
   });

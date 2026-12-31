@@ -63,7 +63,7 @@ export function tryPickUpSuperArmBrick(
 type SuperArmPose = Pick<
   HeroEntity,
   'type' | 'skinNum' | 'x' | 'y' | 'facing' | 'slideEndX' |
-  'climbingVine' | 'onGround' | 'shootAnimTimer' | 'superArmThrowTimer' | 'vx' | 'walkFrame' | 'superArmCarry'
+  'climbingVine' | 'onGround' | 'shootAnimTimer' | 'superArmThrowTimer' | 'superArmAirThrowPose' | 'vx' | 'walkFrame' | 'superArmCarry'
 >;
 
 /**
@@ -93,8 +93,10 @@ export function getSuperArmParentFrameLabel(
   const usesNonShootCarryFrames = player.superArmCarry && usesNonShootSuperArmCarryFrames(player);
   const usesCustomThrowFrames = usesNonShootSuperArmCarryFrames(player);
   const throwingSuperArm = (player.superArmThrowTimer ?? 0) > 0;
+  const airborneThrowPose = player.superArmAirThrowPose === true && !player.onGround;
   if (!player.onGround) {
     if (throwingSuperArm) return usesCustomThrowFrames ? 'jumpThrow' : 'jumpShoot';
+    if (airborneThrowPose) return usesCustomThrowFrames ? 'jumpThrow' : 'jump';
     if (player.superArmCarry) return usesNonShootCarryFrames ? 'jumpThrow' : 'jumpShoot';
     return shooting ? 'jumpShoot' : 'jump';
   }
@@ -117,6 +119,7 @@ export function getSuperArmArmFrameLabel(
 ): string {
   if (player.type !== 'megaman' && player.type !== 'bass') return 'normal';
   if (player.superArmCarry) return 'superArm';
+  if (player.superArmAirThrowPose === true && !player.onGround) return 'throw';
   if ((player.superArmThrowTimer ?? 0) > 0) return player.onGround ? 'standThrow' : 'throw';
   if (shooting) return 'shoot';
   if (walking) return `walk-${(player.walkFrame % 3) + 1}`;
