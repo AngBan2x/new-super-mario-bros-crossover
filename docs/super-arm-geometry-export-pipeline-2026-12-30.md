@@ -157,3 +157,16 @@ This is source-backed pose-selection logic and deterministic unit coverage. It i
 ### Extracted parent-frame transform cross-check
 
 The Visual CI source-geometry artifact `super-arm-source-geometry-52773516270` includes the original parent timeline transforms for `walkShoot-1` and `walkShoot-2` (both x=8, y=-23/-27), and confirms that `jumpShoot` and `jumpThrow` both use x=6, y=-39. The combat regression fixture now includes these shoot-frame transforms and asserts the actual carry-selected labels (`walkShoot-*` for ordinary Mega Man/Bass and `jumpShoot` for ordinary airborne carry). The artifact contains geometry metadata only; no original bitmap or audio data is committed.
+## Super Arm post-launch throw pose — 2026-12-31
+
+Original `MegaManBase.as` provides the transition contract:
+
+- `SHOOT_TMR_DUR` is 200ms.
+- `shootStart(..., stopWalking=true, armType=FL_ARM_THROW)` sets `armCustomFrame`, selects the arm's `throw` frame (or `standThrow` when grounded), and locks grounded movement.
+- For a Mega Man Proto Man-style or Ice Man skin, `customThrowFrames=true`: the parent clip uses `throw` while grounded and `jumpThrow` while airborne.
+- For ordinary Mega Man skins and Bass, `customThrowFrames=false`: the parent clip remains `shoot` / `jumpShoot`, while the arm still uses `standThrow` / `throw`.
+- `landOnGround()` changes the arm to `standThrow` and the parent to `throw` for the custom-frame skins; other skins remain on the shoot parent frame.
+
+The port now records a dedicated `superArmThrowTimer` for the source 200ms window. The renderer resolves parent and arm labels separately, preserving the original distinction between Proto Man/Ice Man parent poses and the shared thrown-arm pose used by all Mega Man/Bass skins. The combat launch timer is aligned to 200ms and the timer is advanced by the physics update.
+
+Regression tests cover grounded and airborne parent/arm labels for Proto Man, ordinary Mega Man, and Bass. This validates deterministic state-to-frame selection; visual comparison of the actual Flash and browser frames remains outstanding.
