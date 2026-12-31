@@ -46,6 +46,25 @@ The fixed combat launch offsets have been removed. The renderer and combat now u
 - `getSuperArmProjectileCenter()` converts the carried Brick draw origin to the projectile entity's center, matching the projectile renderer's `x - width/2`, `y - height/2` convention for its 32×32 Brick.
 - Combat reads the active parent frame's `MegaManArm` transform and the `superArm` layer height, snapshots the projectile position, and only then clears `superArmCarry` and starts the shooting animation. If required source geometry is unavailable, it does not spend energy or create a projectile using a guessed fallback.
 
+## Full walking carry cycle — 2026-12-31
+
+The source geometry export contains all four walking labels, not only the first two:
+
+| MegaMan parent label | Arm subclip `(x,y)` | Brick center facing right | Brick center facing left |
+|---|---:|---:|---:|
+| `walk-1` | `(8,-23)` | `(112,37)` | `(88,37)` |
+| `walk-2` | `(8,-27)` | `(112,33)` | `(88,33)` |
+| `walk-3` | `(8,-23)` | `(112,37)` | `(88,37)` |
+| `walk-4` | `(8,-27)` | `(112,33)` | `(88,33)` |
+| `walkShoot-1` | `(8,-23)` | `(112,37)` | `(88,37)` |
+| `walkShoot-2` | `(8,-27)` | `(112,33)` | `(88,33)` |
+| `walkShoot-3` | `(8,-23)` | `(112,37)` | `(88,37)` |
+| `walkShoot-4` | `(8,-27)` | `(112,33)` | `(88,33)` |
+
+The source `MegaManBase.checkFrame()` cycles the parent timeline between `walk-N` and `walkShoot-N` according to whether the character is shooting or carrying an item. `throwUsesNonShootFrames` selects the non-shooting parent cycle only for Mega Man's Proto Man-style skins and Ice Man NES; ordinary Mega Man skins and Bass use the shooting cycle while carrying. The new combat regression test covers all four frame indices, both facings, Proto Man skin 3, ordinary Mega Man skin 0, and Bass skin 3.
+
+These assertions validate the source-derived launch origin and parent-label selection. They are not a pixel-difference comparison of the original Flash render and the web renderer.
+
 ## Runtime regression coverage
 
 Added/extended:
