@@ -135,3 +135,22 @@ Original ActionScript inspection narrows the remaining skin question:
 - Commit `55db8df458109fba90723c7674e2e1d4fbbd0002` adds regression coverage that the shared geometry transform remains unchanged across the Mega Man skin-index range and representative Bass skin indices.
 - The test exercises the shared pose resolver and draw-origin/projectile-center conversion using the extracted `MegaMan/stand` and `MegaManArm/superArm` source transforms.
 - This is a deterministic transform-level test, not a rendered pixel comparison. The next visual-parity step is to capture the carried Brick and throw transitions for the special-frame skins (especially Proto Man-style and Ice Man) and compare them with the original Flash runtime through Visual CI.
+## Source-specific Super Arm carry poses — 2026-12-31
+
+A focused re-read of the original `MegaManBase.as` confirms that carried-item parent poses differ by skin:
+
+- `PROTO_MAN_SKIN` is exactly `[3, 4, 5, 8, 9, 19]`.
+- `setCurrentBmdSkin()` sets both `throwUsesNonShootFrames` and `customThrowFrames` for a Mega Man instance when `skinProtoMan` is true or the skin is `MegaMan.SKIN_ICE_MAN_NES` (`14`).
+- `Bass` does not satisfy `this is MegaMan`; it retains both flags as false, even though it shares the Mega Man parent timeline.
+- In the grounded walking path, `checkFrame()` / `checkState()` use the normal `walk` sequence for carrying Proto Man/Ice Man and the `walkShoot` sequence for ordinary Mega Man/Bass.
+- In the airborne path, carrying with `throwUsesNonShootFrames` selects `jumpThrow`; the other carrying case selects `jumpShoot`.
+
+The port now models this distinction in `usesNonShootSuperArmCarryFrames()` and `getSuperArmParentFrameLabel()`. It applies only to Mega Man source indices `[3, 4, 5, 8, 9, 14, 19]`; Bass remains on the default shoot-frame carry path. The helper also retains the original shared arm geometry and does not alter the pre-throw Brick position.
+
+### Regression coverage
+
+`src/__tests__/superarmposition.test.ts` now verifies:
+- all six original Proto Man indices and Ice Man index 14 select normal walking and `jumpThrow` while carrying;
+- ordinary Mega Man and Bass select `walkShoot` and `jumpShoot` while carrying.
+
+This is source-backed pose-selection logic and deterministic unit coverage. It is not a pixel-level comparison of the original Flash and web renderers, and it does not yet model the separate post-launch `armCustomFrame` / `customThrowFrames` throw animation state.
