@@ -14,6 +14,8 @@ function setup(type: 'megaman' | 'bass' = 'megaman', energy = 16) {
         stand: { x: 9, y: -23 },
         'walk-1': { x: 8, y: -23 },
         'walk-2': { x: 8, y: -27 },
+        'walkShoot-1': { x: 8, y: -23 },
+        'walkShoot-2': { x: 8, y: -27 },
         jump: { x: 8, y: -27 },
         jumpShoot: { x: 6, y: -39 },
       };
@@ -59,9 +61,9 @@ describe('Super Arm throw', () => {
 
   it.each([
     { pose: 'stand', sourceLabel: 'stand', expectedX: 113, expectedLeftX: 87, expectedY: 37, configure: (p: HeroEntity) => { p.onGround = true; p.vx = 0; } },
-    { pose: 'walk-1', sourceLabel: 'walk-1', expectedX: 112, expectedLeftX: 88, expectedY: 37, configure: (p: HeroEntity) => { p.onGround = true; p.vx = 20; p.walkFrame = 0; } },
-    { pose: 'walk-2', sourceLabel: 'walk-2', expectedX: 112, expectedLeftX: 88, expectedY: 33, configure: (p: HeroEntity) => { p.onGround = true; p.vx = 20; p.walkFrame = 1; } },
-    { pose: 'jump', sourceLabel: 'jump', expectedX: 112, expectedLeftX: 88, expectedY: 33, configure: (p: HeroEntity) => { p.onGround = false; p.vy = -100; } },
+    { pose: 'walkShoot-1', sourceLabel: 'walkShoot-1', expectedX: 112, expectedLeftX: 88, expectedY: 37, configure: (p: HeroEntity) => { p.onGround = true; p.vx = 20; p.walkFrame = 0; } },
+    { pose: 'walkShoot-2', sourceLabel: 'walkShoot-2', expectedX: 112, expectedLeftX: 88, expectedY: 33, configure: (p: HeroEntity) => { p.onGround = true; p.vx = 20; p.walkFrame = 1; } },
+    { pose: 'jump carry', sourceLabel: 'jumpShoot', expectedX: 110, expectedLeftX: 90, expectedY: 21, configure: (p: HeroEntity) => { p.onGround = false; p.vy = -100; } },
     { pose: 'jumpShoot', sourceLabel: 'jumpShoot', expectedX: 110, expectedLeftX: 90, expectedY: 21, configure: (p: HeroEntity) => { p.onGround = false; p.shootAnimTimer = 0.1; } },
   ])('uses source $pose arm geometry for Mega Man and Bass in both directions before changing to throw pose', ({ expectedX, expectedLeftX, expectedY, sourceLabel, configure }) => {
     for (const type of ['megaman', 'bass'] as const) {
