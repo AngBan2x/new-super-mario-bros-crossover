@@ -34,7 +34,7 @@ export function extraPiranhas(entities: readonly LevelEntity[], rules: Rules): P
 
 export function makeEnemy(cell: LevelEntity, areaType = 'normal', rules: Rules = DEFAULT_RULES): Enemy | null {
   if (cell.name.startsWith('enemyGoomba')) {
-    if (rules.goombas === 'buzzy') return new Beetle(cell);
+    if (rules.goombas === 'buzzy') return new Beetle({ ...cell, name: 'enemyBeetle' }); // Koopa takes its clip from the name
     if (rules.goombas === 'spiny') return Spiney.walking(cell);
     if (rules.goombas === 'spikeTop') return new SpikeTop(cell);
     return new Goomba(cell);

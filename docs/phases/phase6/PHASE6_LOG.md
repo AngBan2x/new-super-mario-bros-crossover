@@ -88,3 +88,6 @@
 ## L16. El titulo usaba las opciones de la partida y la D lo reiniciaba (2026-12-30)
 - La D (depuracion, dificultad) no comprobaba la pantalla: en el titulo recargaba la escena sin el y empezaba la partida. Ahora en el titulo todas las teclas son del menu, y la D solo vale con depuracion y fuera de las pantallas negras.
 - El fondo del titulo se construia con la dificultad elegida. `TitleLevel`/`Level.buildLevel` fuerzan SMB, NORMAL, "Some Pipes" y Goombas (`titleChoices`, `core/newGameMenu.ts`); la velocidad de enemigos no se fuerza, como en el original. Las opciones del menu no se reinician: el original solo las restablece al arrancar (`setDefaults`); el port las recuerda entre sesiones.
+
+## L17. Los Buzzy Beetle que sustituian a los Goombas se veian como Koopas verdes (2026-12-31)
+- Causa: `Koopa` elige el clip por el nombre de la celda, y la sustitucion dejaba `enemyGoomba`. La fabrica ahora crea el Beetle con nombre `enemyBeetle`; prueba del clip en `tests/rules.ts`.

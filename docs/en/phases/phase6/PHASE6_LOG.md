@@ -88,3 +88,6 @@
 ## L16. The title used the game choices, and D restarted it (2026-12-30)
 - D (debug, difficulty) did not check the screen: on the title it reloaded the scene without it and started the game. Now every key on the title belongs to the menu, and D works only in debug and outside the black screens.
 - The title background was built with the chosen difficulty. `TitleLevel`/`Level.buildLevel` force SMB, NORMAL, "Some Pipes" and Goombas (`titleChoices`, `core/newGameMenu.ts`); enemy speed is not forced, as in the original. The menu choices are not reset: the original only restores them at launch (`setDefaults`); the port remembers them between sessions.
+
+## L17. Buzzy Beetles replacing Goombas looked like green Koopas (2026-12-31)
+- Cause: `Koopa` picks its clip from the cell name, and the replacement kept `enemyGoomba`. The factory now creates the Beetle with the name `enemyBeetle`; clip check in `tests/rules.ts`.
