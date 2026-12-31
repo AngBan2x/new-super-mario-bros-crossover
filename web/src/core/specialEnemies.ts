@@ -3,8 +3,9 @@
  * SpikeTop.as, data/HealthValue.as, data/ScoreValue.as; hit boxes are the HRect of each clip.
  * The data has no `barrelSpawner`, so BarrelSpawner.as is not ported.
  */
+import { active, damage } from './rules.ts';
 import type { Fireball } from './actors.ts';
-import { Enemy, Goomba, rng, ENEMY_WALK_SPEED, FIREBALL_DAMAGE } from './enemies.ts';
+import { Enemy, Goomba, rng, FIREBALL_DAMAGE } from './enemies.ts';
 import type { LevelEntity } from './levelEntities.ts';
 import type { World } from './world.ts';
 import { TILE } from './tiles.ts';
@@ -13,7 +14,7 @@ import { DEL, timerPeriod } from './animTiming.ts';
 const BOUNCE_AMT = 350, BOUNCE_GRAVITY = 1500;
 const CRAB_ANGRY_SPEED = 1.66, CRAB_ANGRY_HEALTH = 400;
 const FIRE_ENEMY_TURN = timerPeriod(250) / 1000;
-const FLY_GRAVITY = 560, FLY_JUMP = 240, FLY_SPEED = ENEMY_WALK_SPEED * 1.25, FLY_FRICTION_X = 0.1;
+const FLY_GRAVITY = 560, FLY_JUMP = 240, FLY_FRICTION_X = 0.1;
 const FLY_WAIT = timerPeriod(150) / 1000;
 const ICICLE_GRAVITY = 400, ICICLE_TRIGGER = TILE * 3;
 
@@ -61,7 +62,7 @@ export class SpikeTop extends Bouncer {
     super(cell);
     this.health = 600; this.scoreStar = 200;
   }
-  protected override preMove(_dt: number, world: World): void { this.aimAfterFall(world, ENEMY_WALK_SPEED, true); }
+  protected override preMove(_dt: number, world: World): void { this.aimAfterFall(world, active.walkSpeed, true); }
   override hitByFireball(_world: World, fb: Fireball): void { if (this.live) fb.hitEnemy(true); }
 }
 
@@ -72,7 +73,7 @@ export class Crab extends Bouncer {
     super(cell);
     this.health = 600; this.scoreAttack = 200; this.scoreStar = 200;
   }
-  protected override preMove(_dt: number, world: World): void { this.aimAfterFall(world, ENEMY_WALK_SPEED * CRAB_ANGRY_SPEED, this.angry); }
+  protected override preMove(_dt: number, world: World): void { this.aimAfterFall(world, active.walkSpeed * CRAB_ANGRY_SPEED, this.angry); }
   /** Frames: walk 0-1, angry walk 2-3. */
   override animFrame(): number { return (this.angry ? 2 : 0) + this.walkFrame; }
   private enrage(world: World): void {
@@ -84,7 +85,7 @@ export class Crab extends Bouncer {
   /** Crab.takeDamage: the first fireball only angers it and leaves 400 health. */
   override hitByFireball(world: World, fb: Fireball): void {
     if (!this.live) return;
-    if (!this.angry) { this.health = CRAB_ANGRY_HEALTH + FIREBALL_DAMAGE; this.enrage(world); }
+    if (!this.angry) { this.health = CRAB_ANGRY_HEALTH + damage(FIREBALL_DAMAGE); this.enrage(world); }
     super.hitByFireball(world, fb);
   }
   protected override bumpedFromBelow(world: World, block: LevelEntity): void {
@@ -109,7 +110,7 @@ export class FireEnemy extends Bouncer {
     if (this.turnIn > 0) return;
     this.turnIn += FIRE_ENEMY_TURN;
     const r = rng.next();
-    this.vx = r < 0.33 ? -ENEMY_WALK_SPEED : r < 0.66 ? ENEMY_WALK_SPEED : 0;
+    this.vx = r < 0.33 ? -active.walkSpeed : r < 0.66 ? active.walkSpeed : 0;
     this.updDirection();
   }
   /** PIERCE 11 and health int.MAX_VALUE: no weapon of Mario's gets through. */
@@ -137,7 +138,7 @@ export class Fly extends Enemy {
     if (this.wait > 0) return;
     this.wait = -1;
     this.facing = world.playerX >= this.x ? 1 : -1;
-    this.vx = FLY_SPEED * this.facing; this.vy = -FLY_JUMP;
+    this.vx = (active.walkSpeed * 1.25) * this.facing; this.vy = -FLY_JUMP;
     this.jumpStartY = this.y; this.onGround = false; this.standingOn = null;
   }
   private land(): void { this.vx = 0; this.wait = FLY_WAIT; }

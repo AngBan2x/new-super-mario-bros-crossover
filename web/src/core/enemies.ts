@@ -11,6 +11,7 @@
  *  - Death (fireball, block below): flipped, hops away from Mario and falls through everything.
  *  - Enemy against enemy: the one heading into the other turns around.
  */
+import { active, damage } from './rules.ts';
 import { ActorBase, Fireball, ScorePop, StarBurst, STAR_BURST_OFFSET } from './actors.ts';
 import type { LevelEntity } from './levelEntities.ts';
 import type { World } from './world.ts';
@@ -18,7 +19,8 @@ import { platformCeiling, platformSide, PLATFORM_HEIGHT, type MovingPlatform } f
 import { TILE } from './tiles.ts';
 import { DEL, tickAt } from './animTiming.ts';
 
-export const ENEMY_WALK_SPEED = 65; // Enemy.ENEMY_WALK_SPEED_NORMAL
+/** Enemy.ENEMY_WALK_SPEED_NORMAL (what they use while playing is `active.walkSpeed`, core/rules.ts). */
+export const ENEMY_WALK_SPEED = 65;
 export const ENEMY_DIE_BOOST_X = 100;
 export const ENEMY_DIE_BOOST_Y = 200;
 /** Enemy.SP_Y_OFFSET: score pop-ups appear this far above the enemy's box. */
@@ -95,7 +97,7 @@ export abstract class Enemy extends ActorBase {
   constructor(cell: LevelEntity) {
     super();
     this.x = cell.x + TILE / 2; this.y = cell.y + TILE;
-    this.vx = -ENEMY_WALK_SPEED;
+    this.vx = -active.walkSpeed;
     this.last = this.box;
   }
 
@@ -235,7 +237,7 @@ export abstract class Enemy extends ActorBase {
   /** Enemy.takeDamage: health runs out -> attack score and death. */
   hitByFireball(world: World, fb: Fireball): void {
     if (!this.live) return;
-    this.health -= FIREBALL_DAMAGE;
+    this.health -= damage(FIREBALL_DAMAGE);
     if (this.health <= 0) {
       awardScore(world, this.scoreAttack, this.x, this.y - this.h - SCORE_POP_OFFSET_Y);
       world.add(new StarBurst(fb.x < this.x ? this.x + STAR_BURST_OFFSET : this.x - STAR_BURST_OFFSET, this.y)); // StarBurst.TYPE_FIREBALL

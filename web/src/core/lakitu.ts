@@ -2,7 +2,8 @@
  * Lakitu and Spiny (Phase 4D, part 3).
  * AS3 sources: enemies/Lakitu.as, enemies/Spiney.as (extends Goomba), level/LakituSpawner.as (in spawners.ts).
  */
-import { Enemy, Goomba, ACTIVE_MARGIN, SCREEN_W, ENEMY_WALK_SPEED } from './enemies.ts';
+import { active } from './rules.ts';
+import { Enemy, Goomba, ACTIVE_MARGIN, SCREEN_W } from './enemies.ts';
 import type { LevelEntity } from './levelEntities.ts';
 import type { World } from './world.ts';
 import type { Difficulty } from './levelParser.ts';
@@ -33,6 +34,13 @@ export class Spiney extends Goomba {
     this.halfW = 14; this.h = 31.9;
     this.destroyOffScreen = true;
   }
+  /** Level.as "Replace Goombas": a Spiny with no Lakitu walks from the start. */
+  static walking(cell: LevelEntity): Spiney {
+    const s = new Spiney(cell.x + TILE / 2, cell.y + TILE);
+    s.mode = 'neutral'; s.vx = -active.walkSpeed; s.vy = 0; s.destroyOffScreen = false;
+    s.updDirection();
+    return s;
+  }
   override animFrame(): number {
     if (this.state === 'die') return 2;
     return this.mode === 'ball' ? this.walkFrame : 2 + this.walkFrame;
@@ -42,11 +50,11 @@ export class Spiney extends Goomba {
     if (this.mode === 'ball') {
       if (this.onGround) {
         this.mode = 'neutral'; this.h = 26; this.walkFrame = 0;
-        this.vx = this.x > world.playerX ? -ENEMY_WALK_SPEED : ENEMY_WALK_SPEED; this.updDirection();
+        this.vx = this.x > world.playerX ? -active.walkSpeed : active.walkSpeed; this.updDirection();
       }
     } else if (!this.onGround) this.falling = true;
     else {
-      if (this.falling && !this.bounced) { this.vx = this.x > world.playerX ? -ENEMY_WALK_SPEED : ENEMY_WALK_SPEED; this.updDirection(); } else this.bounced = false;
+      if (this.falling && !this.bounced) { this.vx = this.x > world.playerX ? -active.walkSpeed : active.walkSpeed; this.updDirection(); } else this.bounced = false;
       this.falling = false;
     }
   }

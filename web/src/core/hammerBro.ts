@@ -7,6 +7,7 @@
  *  - Hammer: arc (vx 120, vy -200, gravity 500), spins, passes through everything and hurts Mario.
  *  - Bullet Bill: flies left at 170 px/s ignoring terrain and enemies; the spawner makes one at a time at the right edge of the screen.
  */
+import { active } from './rules.ts';
 import { Enemy, rng, SCREEN_W, ACTIVE_MARGIN } from './enemies.ts';
 import type { Box } from './enemies.ts';
 import { ActorBase } from './actors.ts';
@@ -106,7 +107,7 @@ export class HammerBro extends Enemy {
     if (this.y - this.startJumpLoc > TILE * 2 || this.y > bottom - TILE * 2.9) this.passThrough = false;
     if (this.cannotPassThrough) this.passThrough = false;
   }
-  private get chaseSpeed(): number { return 65; } // Enemy.defaultWalkSpeed
+  private get chaseSpeed(): number { return active.walkSpeed; } // Enemy.defaultWalkSpeed
   private resetWave(): void { this.xWaveLeft = this.x - TILE / 2; this.xWaveRight = this.x + TILE / 2; }
 
   private jump(world: World): void {

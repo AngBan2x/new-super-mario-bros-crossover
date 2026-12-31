@@ -75,3 +75,12 @@
 ## L13. Cartel del titulo (2026-12-30)
 - `NewsTicker`: caja de 450x18 centrada en y=40, texto del menu que entra por la derecha a 75 px/s y se repite 10 px detras, recortado a la caja. No se reinicia cuando el recorrido vuelve a empezar (`core/newsTicker.ts`, `graphics/newsTicker.ts`).
 - El original descargaba el texto de su web; el port muestra un credito fijo elegido por el usuario (`title.ticker`, en/es).
+
+## L14. Opciones de nueva partida (2026-12-30)
+- "new game" abre `NewGameOptionsMenu` (antes empezaba directamente): Map Set (Smb, Special, Lost Levels), Map Difficulty, More Settings, pantalla completa y Start Game. Salto o derecha: valor siguiente; izquierda: anterior; ataque: volver. Cada submenu es una caja nueva que crece.
+- More Settings (modo clasico): Lives (1, 3, 5, 7, 10), Attack Strength (x0,66 a x3 sobre `int(dano)`; con Mario solo se nota en Bowser), When Hit, Piranhas (6 variantes; "All Pipes" pone una en cada boca sin piranha), Replace Goombas (Buzzy Beetle, Spiny, Spike Top) y Enemy Speed (65 o 90). El nivel del titulo fuerza piranhas y goombas normales, como `Level.buildLevel`.
+- Los ajustes se guardan en `smbc.settings` (`pack`, `rules`). Special y Lost Levels se pueden elegir, pero su revision a fondo es de la Fase 9.
+- La pantalla completa usa la del navegador, sin el aviso "como salir" del original.
+
+## L15. Con la flor, un golpe no encogia a Mario como el original (2026-12-30)
+- Causa: `Mario.hit` pasaba de fuego a chico. `Character.takeDamage` (clasico, "Previous State", por defecto) quita solo la flor: Mario sigue grande, con el destello de color y sin animacion de encoger (`MarioBase.takeDamageStart`). Corregido; la prueba de `tests/pickups.ts` afirmaba el comportamiento erroneo.

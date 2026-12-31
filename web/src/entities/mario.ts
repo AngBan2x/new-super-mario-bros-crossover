@@ -1,6 +1,7 @@
 import { DEL, timerPeriod } from '../core/animTiming.ts';
 import { TILE } from '../core/tiles.ts';
 import { World } from '../core/world.ts';
+import type { Rules } from '../core/rules.ts';
 import type { BrickState } from '../core/blocks.ts';
 import type { Area } from '../core/levelParser.ts';
 import { Spring, platformCeiling, platformSide, PLATFORM_HEIGHT, type MovingPlatform } from '../core/platforms.ts';
@@ -99,6 +100,10 @@ export class Mario {
   phase: Phase = 'normal';
   phaseTime = 0;
   invuln = 0;
+  /** "When Hit" (ClassicDamageResponse). */
+  whenHit: Rules['whenHit'] = 'previousState';
+  /** The `powering` flash is a hit that took the fire flower: the no-damage time follows it. */
+  private hurtFlash = false;
   /** Title screen demo (Character.takeNoDamage). */
   invincible = false;
   /** Seconds since the star was taken (-1 = no star power) and Character.flash tick counter of its palette cycle. */
@@ -275,14 +280,18 @@ export class Mario {
 
   /** Character.TD_ALPHA applies from the hit (MarioBase.takeDamageStart) until the no-damage timer ends. */
   get translucent(): boolean {
-    return this.phase === 'shrinking' || this.invuln > 0;
+    return this.phase === 'shrinking' || this.hurtFlash || this.invuln > 0;
   }
 
-  /** Recibe un golpe: grande -> chico (con animacion e invulnerabilidad); chico -> muere. */
+  /** Character.takeDamage (classic): fire -> big -> small -> death; see `whenHit`. */
   hit(): void {
     if (this.invincible || this.phase !== 'normal' || this.invuln > 0 || this.star) return; // starPwr: damage does nothing
-    if (this.power === 'big') { this.world.state.sfx.add('pipe'); this.fire = false; this.phase = 'shrinking'; this.phaseTime = 0; this.crouching = false; }
-    else this.die();
+    if (this.power !== 'big' || this.whenHit === 'instantDeath') { this.die(); return; }
+    this.world.state.sfx.add('pipe');
+    const losesOnlyFlower = this.fire && this.whenHit === 'previousState';
+    this.fire = false; this.phaseTime = 0;
+    if (losesOnlyFlower) { this.phase = 'powering'; this.hurtFlash = true; } // MarioBase.takeDamageStart: color flash, no shrinking
+    else { this.phase = 'shrinking'; this.crouching = false; }
   }
 
   /** Muerte: congelado 250 ms, salto de -500 px/s y caida sin colisiones. En un pozo no hay pausa ni salto. */
@@ -296,7 +305,7 @@ export class Mario {
 
   /** Vuelve al estado inicial (reaparicion). */
   reset(x: number, y: number): void {
-    Object.assign(this, { x, y, vx: 0, vy: 0, power: 'small', fire: false, visible: true, fireAfterGrow: false, shootTime: 0, phase: 'normal', phaseTime: 0, pipeMode: null, pipeDone: false, invuln: 0, starT: -1, starTick: 0, starAcc: 0, crouching: false,
+    Object.assign(this, { x, y, vx: 0, vy: 0, power: 'small', fire: false, visible: true, fireAfterGrow: false, hurtFlash: false, shootTime: 0, phase: 'normal', phaseTime: 0, pipeMode: null, pipeDone: false, invuln: 0, starT: -1, starTick: 0, starAcc: 0, crouching: false,
       skidding: false, needsRespawn: false, onGround: false });
     this.jumpRise = false; this.frictionY = false; this.releasedJump = true; this.jumpHeld = false; this.vxMax = MAX_WALK;
     this.dry();
@@ -305,7 +314,10 @@ export class Mario {
   private stepPhase(dt: number): boolean {
     this.phaseTime += dt;
     if (this.phase === 'powering') {
-      if (this.phaseTime >= POWER_UP_FREEZE) this.phase = 'normal';
+      if (this.phaseTime >= POWER_UP_FREEZE) {
+        this.phase = 'normal';
+        if (this.hurtFlash) { this.hurtFlash = false; this.invuln = INVULN_TIME; }
+      }
       return true;
     }
     if (this.phase === 'growing') {

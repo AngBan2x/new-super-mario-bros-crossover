@@ -6,6 +6,7 @@
  * It only rises while Mario is not near its pipe (within 2 tiles horizontally, 1.4 for the red one, and below the stop height) nor standing on top of it.
  * It cannot be stomped; fireballs kill it; it ignores the terrain and the other enemies.
  */
+import { damage } from './rules.ts';
 import { Enemy, awardScore, SCORE_POP_OFFSET_Y, SCREEN_W, type Box } from './enemies.ts';
 import { StarBurst, STAR_BURST_OFFSET, type Fireball } from './actors.ts';
 import type { LevelEntity } from './levelEntities.ts';
@@ -118,7 +119,7 @@ export class Piranha extends Enemy {
   /** Enemy.takeDamage + Piranha.die: destroyed on the spot (points and the star burst, no flip). */
   override hitByFireball(world: World, fb: Fireball): void {
     if (!this.live) return;
-    this.health -= 1000;
+    this.health -= damage(1000);
     if (this.health <= 0) {
       awardScore(world, this.scoreAttack, this.x, this.box.top - SCORE_POP_OFFSET_Y + 0);
       world.add(new StarBurst(fb.x < this.x ? this.x + STAR_BURST_OFFSET : this.x - STAR_BURST_OFFSET, this.box.bot));

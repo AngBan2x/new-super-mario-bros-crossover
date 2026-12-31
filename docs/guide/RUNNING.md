@@ -24,7 +24,7 @@ Sin `atlas.json` el juego no arranca. Las tablas de tema (`web/src/data/themeTab
 | W | pared izquierda ON/OFF (temporal hasta el menu de Pausa) |
 | Esc / P | menu de pausa: Continuar / Reiniciar nivel / Selector de niveles / Musica si-no / Efectos si-no (flechas + Enter) |
 
-- Titulo: cualquier tecla o clic abre el menu; arriba/abajo, salto para elegir, X/Shift para cerrarlo.
+- Titulo: cualquier tecla o clic abre el menu; arriba/abajo, salto (Z / Espacio / Enter) para elegir, izquierda/derecha para cambiar un valor, X/Shift para volver. "new game" abre las opciones de partida y "Start Game" empieza.
 - Game over: "CONTINUE?" se elige con arriba/abajo y salto (Z / Espacio), Enter o Esc.
 
 ## Depuracion (solo en `npm run dev` o con `?debug` en la URL)

@@ -4,14 +4,21 @@ import type { Atlas } from './atlas.ts';
 import { BitmapText, TEXT_TYPE, type FontSet, type TextStyle } from './bitmapText.ts';
 import { addBoxFrame } from './boxFrame.ts';
 import { NewsTicker } from './newsTicker.ts';
-import { AVAILABLE, START_ITEMS, type TitleScreen } from '../core/titleScreen.ts';
-import { t } from '../i18n/index.ts';
+import type { TitleScreen } from '../core/titleScreen.ts';
+import { t, type StringKey } from '../i18n/index.ts';
+import type { MenuLine } from '../core/newGameMenu.ts';
 import { version } from '../../package.json';
 
 /** TitleLevel: TITLE_Y_POS, CLICK_SCREEN_TXT_Y_POS and VERSION_TFC_PNT. */
 const LOGO_Y = 60;
 /** MenuBox: SPACE_BTWN_ITEMS, LEFT_MARGIN, selector at (8, line + 8); the selector sticks out 1 px on the left. */
 const LINE = 34, LEFT = 20, CELL = 16;
+
+/** MenuBox: `name + VALUE_SEP + value`. */
+function label(line: MenuLine): string {
+  const name = t(`menu.${line.id}` as StringKey), v = line.value;
+  return v === undefined ? name : `${name}:  ${/^\d+$/.test(v) ? v : t(`val.${v}` as StringKey)}`;
+}
 
 export class TitleOverlay {
   private objs: { destroy(): void }[] = [];
@@ -32,7 +39,7 @@ export class TitleOverlay {
 
   /** `key` covers what else can change the picture (language, skin). */
   draw(state: TitleScreen, key: string): void {
-    const id = `${key}:${state.prompt}:${state.version}:${state.menuOpen}:${state.cursor}`;
+    const id = `${key}:${state.prompt}:${state.version}:${state.menuOpen}:${state.cursor}:${state.menuOpen ? JSON.stringify(state.lines) : ''}`;
     if (id !== this.drawn) { this.rebuild(state); this.drawn = id; }
     this.box?.setScale(Math.max(0.01, state.boxScale));
     if (state.boxScale < 1) this.cursor = undefined;
@@ -70,9 +77,9 @@ export class TitleOverlay {
 
   /** The box is centered on the screen; its inner size follows the text (bg.width = TXT_CONT.width + LEFT_MARGIN). */
   private menu(state: TitleScreen): void {
-    const lines = START_ITEMS.map((item, i) => {
-      const type = !AVAILABLE.has(item) ? TEXT_TYPE.DISABLED : i === state.cursor ? TEXT_TYPE.SELECTED : TEXT_TYPE.NORMAL;
-      return new BitmapText(this.scene, this.fonts, 0, 0, { kind: 'menu', type, depth: 41 }).setText(t(`title.${item}`));
+    const lines = state.lines.map((item, i) => {
+      const type = item.disabled ? TEXT_TYPE.DISABLED : i === state.cursor ? TEXT_TYPE.SELECTED : TEXT_TYPE.NORMAL;
+      return new BitmapText(this.scene, this.fonts, 0, 0, { kind: 'menu', type, depth: 41 }).setText(label(item));
     });
     const w = LEFT + Math.max(...lines.map((l) => l.width)) + 1 + LEFT, h = LINE * (lines.length - 1) + CELL + 1;
     const x = Math.round((this.w - w) / 2), y = Math.round((this.h - h) / 2);

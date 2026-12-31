@@ -28,8 +28,7 @@ ok(s.cursor === 2, 'also upwards');
 ok(s.press('cancel')?.sfx === undefined && !s.menuOpen, 'attack closes the menu');
 s.press('other'); wait(0.2);
 const c = s.press('confirm');
-ok(c?.choice === 'newGame' && c.sfx === 'coin', 'new game');
-ok(s.press('confirm') === null, 'only once');
+ok(c?.sfx === 'coin' && s.lines[0]!.id === 'mapPack', 'new game opens its options (tests/newGameMenu.ts)');
 
 // Demo: Mario waits 5 s, walks right no faster than 110 px/s, jumps walls and gaps and nothing hurts him.
 const area = mkArea([[7, 6, 'groundNormal']]);

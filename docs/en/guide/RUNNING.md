@@ -24,7 +24,7 @@ Without `atlas.json` the game does not start. The theme tables (`web/src/data/th
 | W | left wall ON/OFF (temporary until the Pause menu) |
 | Esc / P | pause menu: Resume / Restart level / Level select / Music on-off / Sound effects on-off (arrows + Enter) |
 
-- Title screen: any key or a click opens the menu; up/down, jump to choose, X/Shift to close it.
+- Title screen: any key or a click opens the menu; up/down, jump (Z / Space / Enter) to choose, left/right to change a value, X/Shift to go back. "new game" opens the game options and "Start Game" begins.
 - Game over: answer "CONTINUE?" with up/down and jump (Z / Space), Enter or Esc.
 
 ## Debug (only in `npm run dev` or with `?debug` in the URL)

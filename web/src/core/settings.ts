@@ -1,10 +1,14 @@
+import { DEFAULT_RULES, validRules, type Rules } from './rules.ts';
 import type { Difficulty } from './levelParser.ts';
 import type { Lang } from '../i18n/index.ts';
 export const FPS_OPTIONS = [15, 20, 30, 45, 60] as const; // maximo 60
 export const DIFFICULTIES: readonly Difficulty[] = ['easy', 'normal', 'hard'];
-export interface Settings { fps: number; frameskip: boolean; leftWall: boolean; difficulty: Difficulty; music: boolean; sfx: boolean; lang: Lang }
+export interface Settings { fps: number; frameskip: boolean; leftWall: boolean; difficulty: Difficulty; music: boolean; sfx: boolean; lang: Lang; pack: Pack; rules: Rules }
+/** MapPack. */
+export const PACKS = ['Smb', 'Special', 'LostLevels'] as const;
+export type Pack = (typeof PACKS)[number];
 const KEY = 'smbc.settings';
-const DEFAULTS: Settings = { fps: 60, frameskip: true, leftWall: true, difficulty: 'normal', music: true, sfx: true, lang: 'en' };
+const DEFAULTS: Settings = { fps: 60, frameskip: true, leftWall: true, difficulty: 'normal', music: true, sfx: true, lang: 'en', pack: 'Smb', rules: { ...DEFAULT_RULES } };
 
 export function loadSettings(): Settings {
   try {
@@ -14,8 +18,9 @@ export function loadSettings(): Settings {
       leftWall: typeof s.leftWall === 'boolean' ? s.leftWall : DEFAULTS.leftWall,
       difficulty: DIFFICULTIES.includes(s.difficulty as Difficulty) ? s.difficulty! : DEFAULTS.difficulty,
       music: typeof s.music === 'boolean' ? s.music : DEFAULTS.music, sfx: typeof s.sfx === 'boolean' ? s.sfx : DEFAULTS.sfx,
-      lang: s.lang === 'es' ? 'es' : DEFAULTS.lang };
-  } catch { return { ...DEFAULTS }; }
+      lang: s.lang === 'es' ? 'es' : DEFAULTS.lang,
+      pack: PACKS.includes(s.pack as Pack) ? s.pack! : DEFAULTS.pack, rules: validRules(s.rules) };
+  } catch { return { ...DEFAULTS, rules: { ...DEFAULT_RULES } }; }
 }
 export function saveSettings(s: Settings): void {
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* sin almacenamiento: se ignora */ }

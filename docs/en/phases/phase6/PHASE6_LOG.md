@@ -75,3 +75,12 @@
 ## L13. Title banner (2026-12-30)
 - `NewsTicker`: a 450x18 box centered at y=40, menu-font text coming in from the right at 75 px/s and repeating 10 px behind, cut to the box. It does not start over when the demo does (`core/newsTicker.ts`, `graphics/newsTicker.ts`).
 - The original downloaded the text from its website; the port shows a fixed credit chosen by the user (`title.ticker`, en/es).
+
+## L14. New game options (2026-12-30)
+- "new game" opens `NewGameOptionsMenu` (it used to start right away): Map Set (Smb, Special, Lost Levels), Map Difficulty, More Settings, full screen and Start Game. Jump or right: next value; left: previous; attack: back. Each submenu is a new box that grows.
+- More Settings (classic mode): Lives (1, 3, 5, 7, 10), Attack Strength (x0.66 to x3 on `int(damage)`; with Mario only Bowser shows it), When Hit, Piranhas (6 variants; "All Pipes" adds one to every mouth without a piranha), Replace Goombas (Buzzy Beetle, Spiny, Spike Top) and Enemy Speed (65 or 90). The title level forces normal piranhas and goombas, as `Level.buildLevel` does.
+- Choices are saved in `smbc.settings` (`pack`, `rules`). Special and Lost Levels can be picked, but their full review belongs to Phase 9.
+- Full screen uses the browser's, without the original's "how to leave" message.
+
+## L15. With the fire flower, a hit did not leave Mario as in the original (2026-12-30)
+- Cause: `Mario.hit` went from fire to small. `Character.takeDamage` (classic, "Previous State", the default) takes only the flower: Mario stays big, with the color flash and no shrinking animation (`MarioBase.takeDamageStart`). Fixed; the check in `tests/pickups.ts` asserted the wrong behavior.

@@ -15,7 +15,8 @@
  *    red "vertical" moves on a sine wave up and down. The two scripted ones ignore the terrain, like the original (they hover in open air).
  *  - Timers (CustomTimer) are paused while the object is off screen (LevObj.removedLsr -> stopTimers), so they only run while it is active.
  */
-import { Enemy, ENEMY_WALK_SPEED, ONE_UP, SCORE_POP_OFFSET_Y, awardScore, type MarioBody, type StompState } from './enemies.ts';
+import { active } from './rules.ts';
+import { Enemy, ONE_UP, SCORE_POP_OFFSET_Y, awardScore, type MarioBody, type StompState } from './enemies.ts';
 import { StarBurst, STAR_BURST_OFFSET, type Fireball } from './actors.ts';
 import type { LevelEntity } from './levelEntities.ts';
 import type { World } from './world.ts';
@@ -148,7 +149,7 @@ export class Koopa extends Enemy {
     } else {
       if (this.state === 'fly' && this.flyType === 'jump') this.vy = -JUMP_SPEED;
       else if (this.state === 'walk') {
-        if (this.falling) this.vx = world.playerX >= this.x ? ENEMY_WALK_SPEED : -ENEMY_WALK_SPEED;
+        if (this.falling) this.vx = world.playerX >= this.x ? active.walkSpeed : -active.walkSpeed;
         if (this.red && !this.groundAhead(world)) { this.vx = -this.vx; this.updDirection(); }
       }
       this.falling = false;
@@ -200,8 +201,8 @@ export class Koopa extends Enemy {
     this.defyGrav = false; this.destroyOffScreen = false;
     this.walkFrame = 0; this.state = 'walk'; this.stompable = true;
     this.legsActive = false; this.legsFeet = false; this.flyType = null;
-    this.vx = this.facing > 0 ? ENEMY_WALK_SPEED : -ENEMY_WALK_SPEED;
-    if (!this.onGround) { this.vy = 0; this.vx = world.playerX > this.x ? ENEMY_WALK_SPEED : -ENEMY_WALK_SPEED; }
+    this.vx = this.facing > 0 ? active.walkSpeed : -active.walkSpeed;
+    if (!this.onGround) { this.vy = 0; this.vx = world.playerX > this.x ? active.walkSpeed : -active.walkSpeed; }
     this.facing = this.vx > 0 ? 1 : -1;
   }
 
@@ -235,7 +236,7 @@ export class Koopa extends Enemy {
     this.vy = -BOUNCE_AMT; this.gravity = BOUNCE_GRAVITY;
     this.onGround = false; this.standingOn = null; this.bounced = true;
     this.y += this.vy / 60; // updateLoc()
-    this.vx = block.x + TILE / 2 > this.x ? -ENEMY_WALK_SPEED : ENEMY_WALK_SPEED;
+    this.vx = block.x + TILE / 2 > this.x ? -active.walkSpeed : active.walkSpeed;
     this.enterShell();
     void world;
   }

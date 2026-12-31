@@ -28,7 +28,7 @@ import { Hud } from '../graphics/hud.ts';
 import { playerName, princessName, levelLabel, selectableLevels } from '../core/names.ts';
 import { TILE } from '../core/tiles.ts';
 import { FixedStep } from '../core/fixedStep.ts';
-import { FPS_OPTIONS, DIFFICULTIES, loadSettings, saveSettings } from '../core/settings.ts';
+import { FPS_OPTIONS, DIFFICULTIES, PACKS, loadSettings, saveSettings } from '../core/settings.ts';
 import { Mario, type Input } from '../entities/mario.ts';
 import { MarioSprite } from '../graphics/marioSprite.ts';
 import { Atlas, SHEET_IDS, type AtlasData } from '../graphics/atlas.ts';
@@ -125,7 +125,7 @@ export class PlayScene extends Phaser.Scene {
     const direct = this.debug && ['level', 'col', 'pack'].some((p) => params.has(p));
     const title = data?.title ?? (!data?.level && !direct ? true : undefined);
     if (title) this.levelId = '1-1';
-    this.title = title === true ? new TitleScreen() : title;
+    this.title = title === true ? new TitleScreen(this.settings) : title;
     if (!title) this.tickerTime = 0;
     this.demo = undefined; this.titleOverlay = undefined;
     this.carry = data?.carry;
@@ -135,10 +135,12 @@ export class PlayScene extends Phaser.Scene {
   }
 
   preload(): void {
-    // Debug only: `?pack=LostLevels|Special` loads another level collection (Phase 9 will add a real selector).
-    const pack = this.debug ? new URLSearchParams(location.search).get('pack') : null;
-    this.pack = pack === 'LostLevels' || pack === 'Special' ? pack : 'Smb';
-    this.load.text('lvl', `assets/level/${this.pack}.xml`);
+    // The map set of the new game; the title level is always SMB's. Debug URLs: `?pack=`, or SMB when only a level is asked for.
+    const params = new URLSearchParams(location.search);
+    const asked = this.debug ? PACKS.find((p) => p === params.get('pack')) : undefined;
+    const direct = this.debug && (params.has('level') || params.has('col'));
+    this.pack = this.title ? 'Smb' : asked ?? (direct ? 'Smb' : this.settings.pack);
+    this.load.text(`lvl:${this.pack}`, `assets/level/${this.pack}.xml`);
     this.load.json('atlas', 'assets/atlas.json');
     this.load.binary('bin:src:mpal', 'assets/images/BmdInfo_mario_palette.png'); // Mario's power-up palettes (one row per skin)
     this.loadSkinFiles(0);
@@ -152,12 +154,12 @@ export class PlayScene extends Phaser.Scene {
 
   create(): void {
     setLanguage(this.settings.lang);
-    const level = parseLevel(this.cache.text.get('lvl') as string, this.levelId, { difficulty: this.settings.difficulty });
+    const level = parseLevel(this.cache.text.get(`lvl:${this.pack}`) as string, this.levelId, { difficulty: this.settings.difficulty });
     this.area = level.areas.get(level.mainArea)!;
     this.levelFullId = `${this.levelId}${this.area.id}`;
     this.atlas = new Atlas(this, this.cache.json.get('atlas') as AtlasData,
       { theme: 'src:theme0', map: 'src:map0', mario: 'src:mario0', enemy: 'src:enemy0', interface: 'src:iface0' });
-    this.play = new Game(this.area, { time: level.time, state: this.carry?.state, difficulty: this.settings.difficulty, levelId: level.id, lockedCp: level.lockedCp, areas: level.areas, mainArea: level.mainArea, hwArea: level.hwArea });
+    this.play = new Game(this.area, { time: level.time, state: this.carry?.state, difficulty: this.settings.difficulty, rules: this.title ? { ...this.settings.rules, piranhas: 'somePipes', goombas: 'off' } : this.settings.rules, levelId: level.id, lockedCp: level.lockedCp, areas: level.areas, mainArea: level.mainArea, hwArea: level.hwArea });
     this.world = this.play.world;
     this.mario = this.play.mario;
     this.play.onAreaChange = () => this.syncArea();
@@ -492,7 +494,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private levelList(): string[] {
-    return selectableLevels(this.pack, levelIds(this.cache.text.get('lvl') as string));
+    return selectableLevels(this.pack, levelIds(this.cache.text.get(`lvl:${this.pack}`) as string));
   }
 
   private showScreen(kind: BlackScreenKind): void {
@@ -571,13 +573,15 @@ export class PlayScene extends Phaser.Scene {
   /** Any key opens the start menu; in it, up/down, jump to choose and attack to close (ButtonManager, StartMenu). */
   private onTitleKey(e: KeyboardEvent): void {
     if (!this.title || e.repeat) return;
-    const key = e.code === 'ArrowUp' ? 'up' : e.code === 'ArrowDown' ? 'down'
+    const key = e.code === 'ArrowUp' ? 'up' : e.code === 'ArrowDown' ? 'down' : e.code === 'ArrowLeft' ? 'left' : e.code === 'ArrowRight' ? 'right'
       : ['KeyZ', 'Space', 'Enter', 'NumpadEnter'].includes(e.code) ? 'confirm' : ['KeyX', 'ShiftLeft', 'ShiftRight'].includes(e.code) ? 'cancel' : 'other';
     const r = this.title.press(key);
     if (r?.sfx) this.play.state.sfx.add(r.sfx);
+    if (r?.changed) saveSettings(this.settings);
+    if (r?.fullscreen) this.scale.toggleFullscreen();
     if (r?.choice === 'newGame') {
       updateSfx(this.play.state.sfx, false, this.settings.sfx); // now: the restart drops the demo's state
-      this.scene.restart({ level: this.levelList()[0] });
+      this.scene.restart({ level: '1-1' }); // every map set starts there
     }
   }
 

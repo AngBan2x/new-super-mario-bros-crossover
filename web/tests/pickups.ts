@@ -47,7 +47,7 @@ function hit(g: Game, x: number, big = false, secs = 1.0): void {
   run(g, 1.2);
   ok(g.mario.fire && (g.mario.power as string) === 'big' && p.removed, 'collecting the flower gives fire power');
   g.mario.hit(); run(g, 2);
-  ok(!g.mario.fire && (g.mario.power as string) === 'small', 'getting hit removes fire power');
+  ok(!g.mario.fire && (g.mario.power as string) === 'big', 'getting hit removes fire power only ("Previous State": he stays big)');
 }
 // 4. Small Mario collecting a flower: only a mushroom (MarioBase.hitPickup)
 {

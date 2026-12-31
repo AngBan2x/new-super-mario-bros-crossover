@@ -2,11 +2,12 @@
  * Game = one play session of an area: world + Mario + state, advanced one fixed step at a time.
  * The scene only feeds input and draws; tests drive this class directly (no Phaser).
  */
+import { DEFAULT_RULES, applyRules, type Rules } from './rules.ts';
 import { rng } from './enemies.ts';
 import { Bubble, BUBBLE_DELAY_MIN, BUBBLE_DELAY_MAX } from './water.ts';
 import type { Area, Difficulty } from './levelParser.ts';
 import { World } from './world.ts';
-import { GameState, INITIAL_LIVES } from './gameState.ts';
+import { GameState } from './gameState.ts';
 import { Mario, type Input } from '../entities/mario.ts';
 import { processHeadHits } from './blocks.ts';
 import { Piranha } from './piranha.ts';
@@ -16,7 +17,7 @@ import { Pickup, pickupKindFor, CLOCK_TIME, type PickupKind } from './pickups.ts
 import { touchTeleporters } from './teleporters.ts';
 import { ScorePop, Fireball, BrickPiece, FlyingCoin, MAX_FIREBALLS } from './actors.ts';
 import { Enemy, awardScore, SCORE_POP_OFFSET_Y, stepContacts, type Box, type StompState } from './enemies.ts';
-import { makeEnemy } from './enemyFactory.ts';
+import { makeEnemy, extraPiranhas } from './enemyFactory.ts';
 import { makeHazard, stepHazards, Hazard } from './hazards.ts';
 import { makeSpawners } from './spawners.ts';
 import { makeBillSpawner, Canon } from './hammerBro.ts';
@@ -35,6 +36,7 @@ export type { Difficulty };
 export const EXTRA_TIME: Record<Difficulty, number> = { easy: 100, normal: 0, hard: 0 };
 
 export interface GameOptions {
+  rules?: Rules;
   state?: GameState;
   /** Level TIME attribute (400 for most levels). */
   time?: number;
@@ -145,9 +147,13 @@ export class Game {
   /** Seconds since Toad's message started (the scene shows the lines by time). */
   get thanksTime(): number { return this.stage === 'thanks' ? this.stageTime : -1; }
 
+  readonly rules: Rules;
+
   constructor(area: Area, opts: GameOptions = {}) {
     this.area = area;
-    this.state = opts.state ?? new GameState();
+    this.rules = opts.rules ?? DEFAULT_RULES;
+    applyRules(this.rules); // before any enemy exists
+    this.state = opts.state ?? new GameState(this.rules.lives);
     this.difficulty = opts.difficulty ?? 'normal';
     this.levNum = Number(opts.levelId?.split('-')[1] ?? 0) || 0;
     this.worldNum = Number(opts.levelId?.split('-')[0] ?? 1) || 1;
@@ -162,6 +168,7 @@ export class Game {
     this.world = new World(area, this.state);
     this.worlds.set(area.id, this.world);
     this.mario = new Mario(area, this.world);
+    this.mario.whenHit = this.rules.whenHit;
     this.hookWorld(this.world);
     const ps = this.world.byKind('playerStart')[0];
     this.start = opts.start ?? (ps ? { x: ps.x + 16, y: ps.y + 32 } : { x: 48, y: 0 });
@@ -280,7 +287,8 @@ export class Game {
   private hookWorld(world: World): void {
     world.initPlatforms(this.difficulty, this.levNum);
     world.onPulleyBreak = (x, y) => { this.state.addPoints(1000); world.add(new ScorePop(1000, x, y, true)); };
-    for (const e of world.entities) { const en = makeEnemy(e, world.area.type) ?? makeHazard(e, world.area.rows * TILE); if (en) world.add(en); }
+    for (const e of world.entities) { const en = makeEnemy(e, world.area.type, this.rules) ?? makeHazard(e, world.area.rows * TILE); if (en) world.add(en); }
+    for (const p of extraPiranhas(world.entities, this.rules)) world.add(p);
     for (const e of world.entities) if (e.name === 'enemyBowser' || e.name === 'enemyBowserFake') world.add(makeBowser(e, world.entities, this.worldNum));
     for (const sp of makeSpawners(world.entities, this.difficulty)) world.add(sp);
     for (const e of world.entities) if (e.name === 'groundBillBlasterTop') world.add(new Canon(e.col, e.row));
@@ -676,7 +684,7 @@ export class Game {
   onMarioDied(): DeathOutcome {
     this.state.loseLife();
     if (this.state.lives <= 0) {
-      Object.assign(this.state, { coins: 0, score: 0, lives: INITIAL_LIVES });
+      Object.assign(this.state, { coins: 0, score: 0, lives: this.rules.lives });
       this.passedHw = false;
       this.restart();
       return 'gameOver';

@@ -17,13 +17,15 @@ export type GameEvent = { type: 'coin' } | { type: 'life' } | { type: 'points'; 
 export class GameState {
   coins = 0;
   score = 0;
-  lives = INITIAL_LIVES;
+  lives: number;
   /** Seconds left on the level clock (the original counts in 1 s ticks of the 400-unit TIME). */
   time = 0;
   /** Sound effects asked for since the audio last played them (core/sfx.ts). */
   readonly sfx = new Set<Sfx>();
   /** Listener for UI later (Phases 5/6). */
   onEvent?: (e: GameEvent) => void;
+
+  constructor(lives: number = INITIAL_LIVES) { this.lives = lives; }
 
   addPoints(points: number): void {
     this.score = Math.min(SCORE_MAX, this.score + points);
