@@ -3,6 +3,7 @@ import {
   getSuperArmCarriedBrickPosition,
   getSuperArmParentFrameLabel,
   getSuperArmProjectileCenter,
+  usesNonShootSuperArmCarryFrames,
 } from '../engine/superArm';
 import { HeroEntity } from '../types';
 
@@ -60,6 +61,28 @@ describe('Super Arm carried Brick geometry', () => {
     const position = getSuperArmCarriedBrickPosition(hero, { x: 9, y: -23 }, 34);
     expect(position).toEqual({ x: 97, y: 21 });
     expect(getSuperArmProjectileCenter(position)).toEqual({ x: 113, y: 37 });
+  });
+
+  it.each([3, 4, 5, 8, 9, 14, 19])(
+    'uses original non-shoot carry frames for Mega Man source skin %i',
+    (skinNum) => {
+      const hero = player({ skinNum, superArmCarry: { variant: 'red' } });
+      expect(usesNonShootSuperArmCarryFrames(hero)).toBe(true);
+      expect(getSuperArmParentFrameLabel(hero, true, false)).toBe('walk-1');
+      expect(getSuperArmParentFrameLabel({ ...hero, onGround: false }, false, false)).toBe('jumpThrow');
+    },
+  );
+
+  it('keeps shoot carry frames for ordinary Mega Man skins and every Bass skin', () => {
+    const ordinaryMegaMan = player({ skinNum: 0, superArmCarry: { variant: 'red' } });
+    const protoIndexedBass = player({ type: 'bass', skinNum: 3, superArmCarry: { variant: 'red' } });
+
+    expect(usesNonShootSuperArmCarryFrames(ordinaryMegaMan)).toBe(false);
+    expect(getSuperArmParentFrameLabel(ordinaryMegaMan, true, false)).toBe('walkShoot-1');
+    expect(getSuperArmParentFrameLabel({ ...ordinaryMegaMan, onGround: false }, false, false)).toBe('jumpShoot');
+    expect(usesNonShootSuperArmCarryFrames(protoIndexedBass)).toBe(false);
+    expect(getSuperArmParentFrameLabel(protoIndexedBass, true, false)).toBe('walkShoot-1');
+    expect(getSuperArmParentFrameLabel({ ...protoIndexedBass, onGround: false }, false, false)).toBe('jumpShoot');
   });
 
   it('uses pose-specific source arm offsets rather than a player-height approximation', () => {
