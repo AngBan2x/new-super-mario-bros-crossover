@@ -46,6 +46,12 @@ The fixed combat launch offsets have been removed. The renderer and combat now u
 - `getSuperArmProjectileCenter()` converts the carried Brick draw origin to the projectile entity's center, matching the projectile renderer's `x - width/2`, `y - height/2` convention for its 32×32 Brick.
 - Combat reads the active parent frame's `MegaManArm` transform and the `superArm` layer height, snapshots the projectile position, and only then clears `superArmCarry` and starts the shooting animation. If required source geometry is unavailable, it does not spend energy or create a projectile using a guessed fallback.
 
+## Airborne throw pose persistence — 2026-12-31
+
+Source inspection of `MegaManBase.shootTmrHandler()`, `checkFrame()`, and `finalCheck()` shows that the 200ms `shootTmr` expiry does not reset the arm while airborne. `finalCheck()` restores the normal arm only for the parent labels `stand`/`walk-0` and the walking labels; it does not reset it for `jump`, `jumpShoot`, or `jumpThrow`. `checkFrame()` explicitly changes `jumpShoot` back to `jump` when shooting ends, but does not make that transition for `jumpThrow`. Therefore, after an airborne Super Arm throw timer expires, the arm remains on `throw` until landing; Proto Man-style skins also remain on `jumpThrow`, while ordinary Mega Man and Bass return to the non-shooting `jump` parent frame.
+
+The port now records an airborne Super Arm throw pose and keeps it until ground contact. The 200ms timer still controls the initial throw transition; after expiry, the persisted pose follows the original per-skin parent-frame behavior. On landing, the persisted airborne state is cleared and the normal grounded arm pose resumes. Regression coverage asserts the post-timer airborne labels for Proto Man and ordinary Mega Man, plus the landing reset.
+
 ## Full walking carry cycle — 2026-12-31
 
 The source geometry export contains all four walking labels, not only the first two:

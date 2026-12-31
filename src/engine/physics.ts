@@ -1980,8 +1980,6 @@ export function updatePlayerPhysics(
   if ((p.superArmThrowTimer ?? 0) > 0) {
     p.superArmThrowTimer = Math.max(0, p.superArmThrowTimer - dt);
   }
-  if (p.superArmAirThrowPose && p.onGround) p.superArmAirThrowPose = undefined;
-  if ((p.superArmThrowTimer ?? 0) > 0 && !p.onGround) p.superArmAirThrowPose = true;
   if ((p.stopWhileShootingTimer ?? 0) > 0) {
     p.stopWhileShootingTimer = Math.max(0, (p.stopWhileShootingTimer ?? 0) - dt);
   }
