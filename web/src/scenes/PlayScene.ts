@@ -1,3 +1,4 @@
+import { titleChoices } from '../core/newGameMenu.ts';
 import { TitleScreen } from '../core/titleScreen.ts';
 import { TitleDemo } from '../core/titleDemo.ts';
 import { TitleOverlay } from '../graphics/titleOverlay.ts';
@@ -139,7 +140,7 @@ export class PlayScene extends Phaser.Scene {
     const params = new URLSearchParams(location.search);
     const asked = this.debug ? PACKS.find((p) => p === params.get('pack')) : undefined;
     const direct = this.debug && (params.has('level') || params.has('col'));
-    this.pack = this.title ? 'Smb' : asked ?? (direct ? 'Smb' : this.settings.pack);
+    this.pack = this.title ? titleChoices(this.settings).pack : asked ?? (direct ? 'Smb' : this.settings.pack);
     this.load.text(`lvl:${this.pack}`, `assets/level/${this.pack}.xml`);
     this.load.json('atlas', 'assets/atlas.json');
     this.load.binary('bin:src:mpal', 'assets/images/BmdInfo_mario_palette.png'); // Mario's power-up palettes (one row per skin)
@@ -154,12 +155,12 @@ export class PlayScene extends Phaser.Scene {
 
   create(): void {
     setLanguage(this.settings.lang);
-    const level = parseLevel(this.cache.text.get(`lvl:${this.pack}`) as string, this.levelId, { difficulty: this.settings.difficulty });
+    const level = parseLevel(this.cache.text.get(`lvl:${this.pack}`) as string, this.levelId, { difficulty: this.choices.difficulty });
     this.area = level.areas.get(level.mainArea)!;
     this.levelFullId = `${this.levelId}${this.area.id}`;
     this.atlas = new Atlas(this, this.cache.json.get('atlas') as AtlasData,
       { theme: 'src:theme0', map: 'src:map0', mario: 'src:mario0', enemy: 'src:enemy0', interface: 'src:iface0' });
-    this.play = new Game(this.area, { time: level.time, state: this.carry?.state, difficulty: this.settings.difficulty, rules: this.title ? { ...this.settings.rules, piranhas: 'somePipes', goombas: 'off' } : this.settings.rules, levelId: level.id, lockedCp: level.lockedCp, areas: level.areas, mainArea: level.mainArea, hwArea: level.hwArea });
+    this.play = new Game(this.area, { time: level.time, state: this.carry?.state, difficulty: this.choices.difficulty, rules: this.choices.rules, levelId: level.id, lockedCp: level.lockedCp, areas: level.areas, mainArea: level.mainArea, hwArea: level.hwArea });
     this.world = this.play.world;
     this.mario = this.play.mario;
     this.play.onAreaChange = () => this.syncArea();
@@ -672,7 +673,11 @@ export class PlayScene extends Phaser.Scene {
     saveSettings(this.settings);
   }
 
+  /** The choices the current level is built with. */
+  private get choices() { return this.title ? titleChoices(this.settings) : this.settings; }
+
   private readSettingsKeys(): void {
+    if (this.title) return; // on the title every key belongs to the menu
     const JD = Phaser.Input.Keyboard.JustDown;
     let changed = false;
     if (JD(this.keys.F!)) { this.settings.frameskip = !this.settings.frameskip; changed = true; }
@@ -684,7 +689,7 @@ export class PlayScene extends Phaser.Scene {
     if (changed) this.applySettings();
     // Minimal difficulty selector (the real menu comes in Phase 6): changing it reloads the level, since
     // difficulty decides which objects exist and the clock bonus.
-    if (JD(this.keys.D!)) {
+    if (this.debug && !this.screen && JD(this.keys.D!)) {
       this.settings.difficulty = DIFFICULTIES[(DIFFICULTIES.indexOf(this.settings.difficulty) + 1) % DIFFICULTIES.length]!;
       saveSettings(this.settings);
       this.scene.restart({ level: this.levelId });

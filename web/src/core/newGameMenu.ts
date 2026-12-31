@@ -11,6 +11,11 @@ import type { Sfx } from './sfx.ts';
 /** The part of the settings these menus change. */
 export interface NewGameChoices { pack: Pack; difficulty: Difficulty; rules: Rules }
 
+/** What the title level is built with: TitleLevel loads SMB and forces NORMAL; Level.buildLevel, its piranhas and goombas. */
+export function titleChoices(c: NewGameChoices): NewGameChoices {
+  return { pack: 'Smb', difficulty: 'normal', rules: { ...c.rules, piranhas: 'somePipes', goombas: 'off' } };
+}
+
 export interface MenuLine { id: string; value?: string; disabled?: boolean }
 export interface MenuResult { sfx?: Sfx; action?: 'start' | 'fullscreen' | 'close' }
 export type MenuKey = 'up' | 'down' | 'left' | 'right' | 'confirm' | 'cancel' | 'other';

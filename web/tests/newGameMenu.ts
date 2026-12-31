@@ -2,6 +2,7 @@
 import { TitleScreen, type TitleKey } from '../src/core/titleScreen.ts';
 import { DEFAULT_RULES } from '../src/core/rules.ts';
 import { SIM_DT } from '../src/core/fixedStep.ts';
+import { titleChoices } from '../src/core/newGameMenu.ts';
 import { t, setLanguage, type StringKey } from '../src/i18n/index.ts';
 import { ok, done } from './helpers.ts';
 
@@ -58,4 +59,11 @@ all.press('confirm'); step();
 for (let i = 0; i < 8; i++) { for (let v = 0; v < 6; v++) { collect(); all.press('right'); } all.press('down'); }
 const missing = (['en', 'es'] as const).flatMap((lang) => { setLanguage(lang); return seen.filter((k) => { try { return !t(k as StringKey); } catch { return true; } }); });
 ok(missing.length === 0, `every menu line has its text (${[...new Set(missing)].join()})`);
+
+// The title level ignores the choices (Level.buildLevel / TitleLevel): SMB, NORMAL, its own piranhas and goombas.
+const mine = { pack: 'LostLevels' as const, difficulty: 'hard' as const, rules: { ...DEFAULT_RULES, piranhas: 'redAll' as const, goombas: 'spiny' as const, fastEnemies: true } };
+const bg = titleChoices(mine);
+ok(bg.pack === 'Smb' && bg.difficulty === 'normal' && bg.rules.piranhas === 'somePipes' && bg.rules.goombas === 'off', 'the demo is always SMB in normal');
+ok(bg.rules.fastEnemies, 'enemy speed is not forced, as in the original');
+ok(mine.pack === 'LostLevels' && mine.difficulty === 'hard' && mine.rules.goombas === 'spiny', 'and the choices are kept');
 done();

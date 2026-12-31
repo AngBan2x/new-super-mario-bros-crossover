@@ -84,3 +84,7 @@
 
 ## L15. With the fire flower, a hit did not leave Mario as in the original (2026-12-30)
 - Cause: `Mario.hit` went from fire to small. `Character.takeDamage` (classic, "Previous State", the default) takes only the flower: Mario stays big, with the color flash and no shrinking animation (`MarioBase.takeDamageStart`). Fixed; the check in `tests/pickups.ts` asserted the wrong behavior.
+
+## L16. The title used the game choices, and D restarted it (2026-12-30)
+- D (debug, difficulty) did not check the screen: on the title it reloaded the scene without it and started the game. Now every key on the title belongs to the menu, and D works only in debug and outside the black screens.
+- The title background was built with the chosen difficulty. `TitleLevel`/`Level.buildLevel` force SMB, NORMAL, "Some Pipes" and Goombas (`titleChoices`, `core/newGameMenu.ts`); enemy speed is not forced, as in the original. The menu choices are not reset: the original only restores them at launch (`setDefaults`); the port remembers them between sessions.
