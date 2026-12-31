@@ -154,3 +154,6 @@ The port now models this distinction in `usesNonShootSuperArmCarryFrames()` and 
 - ordinary Mega Man and Bass select `walkShoot` and `jumpShoot` while carrying.
 
 This is source-backed pose-selection logic and deterministic unit coverage. It is not a pixel-level comparison of the original Flash and web renderers, and it does not yet model the separate post-launch `armCustomFrame` / `customThrowFrames` throw animation state.
+### Extracted parent-frame transform cross-check
+
+The Visual CI source-geometry artifact `super-arm-source-geometry-52773516270` includes the original parent timeline transforms for `walkShoot-1` and `walkShoot-2` (both x=8, y=-23/-27), and confirms that `jumpShoot` and `jumpThrow` both use x=6, y=-39. The combat regression fixture now includes these shoot-frame transforms and asserts the actual carry-selected labels (`walkShoot-*` for ordinary Mega Man/Bass and `jumpShoot` for ordinary airborne carry). The artifact contains geometry metadata only; no original bitmap or audio data is committed.
