@@ -3,12 +3,15 @@ import type { Difficulty } from './levelParser.ts';
 import type { Lang } from '../i18n/index.ts';
 export const FPS_OPTIONS = [15, 20, 30, 45, 60] as const; // maximo 60
 export const DIFFICULTIES: readonly Difficulty[] = ['easy', 'normal', 'hard'];
-export interface Settings { fps: number; frameskip: boolean; leftWall: boolean; difficulty: Difficulty; music: boolean; sfx: boolean; lang: Lang; pack: Pack; rules: Rules }
+export interface Settings { fps: number; frameskip: boolean; leftWall: boolean; difficulty: Difficulty; music: boolean; sfx: boolean; lang: Lang; coinSound: CoinSound; pack: Pack; rules: Rules }
+/** CoinSoundType. */
+export const COIN_SOUNDS = ['normal', 'quiet', 'off'] as const;
+export type CoinSound = (typeof COIN_SOUNDS)[number];
 /** MapPack. */
 export const PACKS = ['Smb', 'Special', 'LostLevels'] as const;
 export type Pack = (typeof PACKS)[number];
 const KEY = 'smbc.settings';
-const DEFAULTS: Settings = { fps: 60, frameskip: true, leftWall: true, difficulty: 'normal', music: true, sfx: true, lang: 'en', pack: 'Smb', rules: { ...DEFAULT_RULES } };
+const DEFAULTS: Settings = { fps: 60, frameskip: true, leftWall: true, difficulty: 'normal', music: true, sfx: true, lang: 'en', coinSound: 'normal', pack: 'Smb', rules: { ...DEFAULT_RULES } };
 
 export function loadSettings(): Settings {
   try {
@@ -19,6 +22,7 @@ export function loadSettings(): Settings {
       difficulty: DIFFICULTIES.includes(s.difficulty as Difficulty) ? s.difficulty! : DEFAULTS.difficulty,
       music: typeof s.music === 'boolean' ? s.music : DEFAULTS.music, sfx: typeof s.sfx === 'boolean' ? s.sfx : DEFAULTS.sfx,
       lang: s.lang === 'es' ? 'es' : DEFAULTS.lang,
+      coinSound: COIN_SOUNDS.includes(s.coinSound as CoinSound) ? s.coinSound! : DEFAULTS.coinSound,
       pack: PACKS.includes(s.pack as Pack) ? s.pack! : DEFAULTS.pack, rules: validRules(s.rules) };
   } catch { return { ...DEFAULTS, rules: { ...DEFAULT_RULES } }; }
 }

@@ -7,7 +7,10 @@
 - [x] **6B. Screens between levels** (2026-12-29, tested on 2026-12-29): "WORLD x-y" with lives and "TIME UP" (`InformativeBlackScreen`; `core/blackScreen.ts`).
 - [x] **6C. Title and start menu** (2026-12-30, tested on 2026-12-30): `TitleLevel` and `StartMenu`; NO on game over returns here. The original's menu is "new game, load game, options, links" (quick play and level select are commented out in the AS3; this plan listed them by mistake). "load game" (6G) and "options" (6E) are grayed out; "links" is not ported.
 - [x] **6D. Game options** (2026-12-30, waiting for testing): `NewGameOptionsMenu` and `DifficultySettingsMenu` (`core/newGameMenu.ts`, `core/rules.ts`). `DifficultyMenu` (5 difficulties) is dead code in the original (the plan listed it by mistake). What depends on the other characters is greyed out: Game Mode, Powerup Mode (fixed to Classic), weapons and item drop rate (Phase 7).
-- [ ] **6E. Pause, options and cheats:** `PauseMenu`, `OptionsMenu`, sound, graphics, character and map skins, `CheatMenu`.
+- [ ] **6E. Pause, options and cheats:** `PauseMenu`, `OptionsMenu`, sound, graphics, character and map skins, `CheatMenu`. Delivered in three parts:
+  - [x] 6E.1 Pause menu, general and sound options (2026-12-31, waiting for testing): `core/pauseMenu.ts`, `graphics/menuBox.ts`. Removes the temporary keys W, F, `[` and `]`.
+  - [ ] 6E.2 Skins (`GraphicsOptions`).
+  - [ ] 6E.3 Cheats (`CheatMenu`).
 - [ ] **6F. Character select:** `CharacterSelect` with Mario (the others arrive in Phase 7); music by character and skin.
 - [ ] **6G. Save and load:** progress and settings; remove the temporary keys.
 

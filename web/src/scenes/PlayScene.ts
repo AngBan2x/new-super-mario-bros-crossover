@@ -29,7 +29,7 @@ import { Hud } from '../graphics/hud.ts';
 import { playerName, princessName, levelLabel, selectableLevels } from '../core/names.ts';
 import { TILE } from '../core/tiles.ts';
 import { FixedStep } from '../core/fixedStep.ts';
-import { FPS_OPTIONS, DIFFICULTIES, PACKS, loadSettings, saveSettings } from '../core/settings.ts';
+import { DIFFICULTIES, PACKS, loadSettings, saveSettings } from '../core/settings.ts';
 import { Mario, type Input } from '../entities/mario.ts';
 import { MarioSprite } from '../graphics/marioSprite.ts';
 import { Atlas, SHEET_IDS, type AtlasData } from '../graphics/atlas.ts';
@@ -185,16 +185,24 @@ export class PlayScene extends Phaser.Scene {
       .setScrollFactor(0).setDepth(20);
 
     const kb = this.input.keyboard!;
-    this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,SHIFT,Z,X,F,W,DOWN,G,H,K,N,T,OPEN_BRACKET,CLOSED_BRACKET,V,I,U,D,O') as Record<string, Phaser.Input.Keyboard.Key>;
-    this.pauseMenu = new PauseMenu(this, VIEW_W, VIEW_H, this.levelList(), {
-      resume: () => { this.lastNow = performance.now(); },
-      restart: () => this.scene.restart({ level: this.levelId }),
-      select: (id) => this.scene.restart({ level: id }),
+    this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,SHIFT,Z,X,DOWN,G,H,K,N,T,V,I,U,D,O') as Record<string, Phaser.Input.Keyboard.Key>;
+    let lang = this.settings.lang;
+    this.wasPaused = false;
+    this.pauseMenu = new PauseMenu(this, this.atlas, this.fonts, VIEW_W, VIEW_H, this.levelList(), this.settings, {
       blocked: () => this.over !== undefined || this.screen !== undefined || this.title !== undefined,
-      isOn: (what) => this.settings[what],
-      toggle: (what) => { this.settings[what] = !this.settings[what]; saveSettings(this.settings); },
-      nextLanguage: () => { this.settings.lang = this.settings.lang === 'en' ? 'es' : 'en'; setLanguage(this.settings.lang); saveSettings(this.settings); this.rebuildView(); }, // the warp zone text is part of the level view
-    }, this.fonts);
+      resume: () => { this.lastNow = performance.now(); this.input.keyboard!.resetKeys(); }, // a menu key still held must not act in the game
+      restart: () => this.scene.restart({ level: this.levelId }),
+      quit: () => { updateSfx(this.play.state.sfx, false, false); this.scene.restart({ title: true }); },
+      fullScreen: () => this.scale.toggleFullscreen(),
+      select: (id) => this.scene.restart({ level: id }),
+      sound: (name) => this.play.state.sfx.add(name),
+      changed: () => {
+        setLanguage(this.settings.lang);
+        this.applySettings();
+        this.mario.wallX = this.settings.leftWall ? this.cameraX : null;
+        if (lang !== this.settings.lang) { lang = this.settings.lang; this.rebuildView(); } // the warp zone text is part of the level view
+      },
+    });
     const onKey = (e: KeyboardEvent): void => { this.onContinueKey(e); this.onTitleKey(e); };
     kb.on('keydown', onKey);
     const onClick = (): void => { if (this.title && !this.title.menuOpen) this.title.press('confirm'); };
@@ -679,14 +687,6 @@ export class PlayScene extends Phaser.Scene {
   private readSettingsKeys(): void {
     if (this.title) return; // on the title every key belongs to the menu
     const JD = Phaser.Input.Keyboard.JustDown;
-    let changed = false;
-    if (JD(this.keys.F!)) { this.settings.frameskip = !this.settings.frameskip; changed = true; }
-    // TEMPORAL: cuando exista el menu de pausa, esta opcion se movera ahi y se quitara la tecla W.
-    if (JD(this.keys.W!)) { this.settings.leftWall = !this.settings.leftWall; changed = true; }
-    const i = (FPS_OPTIONS as readonly number[]).indexOf(this.settings.fps);
-    if (JD(this.keys.OPEN_BRACKET!) && i > 0) { this.settings.fps = FPS_OPTIONS[i - 1]!; changed = true; }
-    if (JD(this.keys.CLOSED_BRACKET!) && i < FPS_OPTIONS.length - 1) { this.settings.fps = FPS_OPTIONS[i + 1]!; changed = true; }
-    if (changed) this.applySettings();
     // Minimal difficulty selector (the real menu comes in Phase 6): changing it reloads the level, since
     // difficulty decides which objects exist and the clock bonus.
     if (this.debug && !this.screen && JD(this.keys.D!)) {
@@ -708,7 +708,9 @@ export class PlayScene extends Phaser.Scene {
     const delta = this.lastNow ? now - this.lastNow : 1000 / 60;
     this.lastNow = now;
     if (this.pauseMenu.open !== this.wasPaused) { this.wasPaused = this.pauseMenu.open; this.play.state.sfx.add('pause'); } // SoundManager.pauseGame / resumeGame
-    updateSfx(this.play.state.sfx, this.play.stage === 'timeScore' && this.play.state.time > 0 && !this.pauseMenu.open, this.settings.sfx);
+    updateSfx(this.play.state.sfx, this.play.stage === 'timeScore' && this.play.state.time > 0 && !this.pauseMenu.open, this.settings.sfx,
+      this.pauseMenu.open ? 'normal' : this.settings.coinSound); // SoundContainer: menus always chime at full volume
+    this.pauseMenu.step(delta / 1000);
     pauseMusic(this.pauseMenu.open || !this.settings.music);
     const g = this.play;
     updateMusic(g, this.screen ? null : musicFor({ // the black screens are silent
@@ -796,9 +798,8 @@ export class PlayScene extends Phaser.Scene {
     }
     if (this.debug && this.showInput && !this.title) this.drawInputs();
     this.updateHud();
-    const onOff = (v: boolean) => t(v ? 'debug.on' : 'debug.off');
     this.hud.setVisible(!this.screen && !this.title && (this.showDebugHud || !this.debug)).setText(
-      `${t('hud.difficulty')} ${t(`diff.${this.settings.difficulty}`)} (D) · ${t('debug.settings', { fps: String(this.settings.fps), skip: onOff(this.settings.frameskip), wall: onOff(this.settings.leftWall) })}\n` +
+      `${t('hud.difficulty')} ${t(`diff.${this.settings.difficulty}`)} (D) · ${t('debug.settings')}\n` +
       t('debug.controls') +
       (this.debug
         ? `\n${t('debug.keys')}\n${t(`debug.power.${m.power}`)} · ${t(`debug.phase.${m.phase}`)} · vx ${m.vx.toFixed(0)} · vy ${m.vy.toFixed(0)}\n` +

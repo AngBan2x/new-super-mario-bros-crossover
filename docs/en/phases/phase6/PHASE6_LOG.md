@@ -91,3 +91,9 @@
 
 ## L17. Buzzy Beetles replacing Goombas looked like green Koopas (2026-12-31)
 - Cause: `Koopa` picks its clip from the cell name, and the replacement kept `enemyGoomba`. The factory now creates the Beetle with the name `enemyBeetle`; clip check in `tests/rules.ts`.
+
+## L18. Pause menu and options (2026-12-31)
+- As in `MenuBox`: the cursor also rests on greyed out lines (it does not skip them) and the pause button closes from any page. The pause page remembers its line (`PauseMenu.lastIndex`).
+- Additions of the port: restart level, FPS, frameskip, left wall and language. Level select is still the port's grid, available without a cheat until 6E.3.
+- Coin sound (normal/quiet/off): as in the original it only applies outside the pause (menus chime at normal volume).
+- Spanish texts: "Goomba será" and "Velocidad enemiga"; English stays as in the original.

@@ -76,6 +76,9 @@ The camera's left edge as a limit for Mario (ON by default, like the NES). It on
 ### Image options: smoothing / antialiasing (not implemented)
 User idea (mentioned in Phase 2, never implemented or documented; **not** the deferred 2B.4 of Phase 8, which is render interpolation). Today everything is drawn without smoothing (`pixelArt: true`, `roundPixels: true`, x2 sheets without `imageSmoothing`). Proposal: a `settings` option with *Sharp* (current), *Integer scaling* (no distortion, with black borders) and *Smoothing* (linear filter over the final canvas, not over the textures, to avoid the texel bleeding already fixed in P5). Suggested place: Phase 6 options panel, with the fullscreen/scaling part in Phase 8.
 
+### "New" on the title logo (deferred, 2026-12-31)
+The user wants "New" added to the logo later; it must apply to every skin. Recommendation: draw our own "NEW" in the logo's style (not a romhack's art nor Nintendo's New Super Mario Bros.) and show a capture for approval first.
+
 ### Launcher / initialization script
 A single command (e.g. `python3 tools/setup.py` or `npm run setup` + `npm run play`) that leaves the project playable from scratch:
 1. Create `original/` if it does not exist and look there for the `.exe` (or a `.zip` containing it, unzipping it).

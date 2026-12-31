@@ -81,6 +81,8 @@ export class BitmapText {
   private maxWidth: number;
   private scroll: number;
   width = 0;
+  /** From the top of the first line to the bottom of the last one. */
+  height = 0;
 
   constructor(private scene: Phaser.Scene, private fonts: FontSet, private x: number, private y: number, style: TextStyle = {}) {
     this.kind = style.kind ?? 'hud'; this.type = style.type ?? TEXT_TYPE.NORMAL; this.depth = style.depth ?? 25; this.center = style.center ?? false;
@@ -104,6 +106,7 @@ export class BitmapText {
     const placed = layoutText(this.text, adv, this.maxWidth);
     const lines: number[] = [];
     for (const g of placed) lines[g.y / LINE_HEIGHT] = g.x + adv(g.ch);
+    this.height = lines.length * LINE_HEIGHT;
     this.width = Math.max(0, ...lines.filter((w) => w !== undefined));
     for (const p of placed) {
       const shift = this.center ? -Math.round(lines[p.y / LINE_HEIGHT]! / 2) : this.block ? -Math.round(this.width / 2) : 0;

@@ -19,10 +19,7 @@ Without `atlas.json` the game does not start. The theme tables (`web/src/data/th
 | ↑ | look up (standing still), climb a vine |
 | Z / Space | jump (Z is the original's) |
 | X / Shift | run and fire (X is the original's) |
-| `[` `]` | lower/raise the FPS cap (15/20/30/45/60) |
-| F | frameskip ON/OFF |
-| W | left wall ON/OFF (temporary until the Pause menu) |
-| Esc / P | pause menu: Resume / Restart level / Level select / Music on-off / Sound effects on-off (arrows + Enter) |
+| Esc / P | pause menu (arrows; jump or Enter chooses, left/right changes a value, X/Shift goes back). Options > General: full screen, left wall, FPS, frameskip, language. Options > Sound: effects, music, coin sound |
 
 - Title screen: any key or a click opens the menu; up/down, jump (Z / Space / Enter) to choose, left/right to change a value, X/Shift to go back. "new game" opens the game options and "Start Game" begins.
 - Game over: answer "CONTINUE?" with up/down and jump (Z / Space), Enter or Esc.

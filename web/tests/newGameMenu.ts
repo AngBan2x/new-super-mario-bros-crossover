@@ -2,6 +2,7 @@
 import { TitleScreen, type TitleKey } from '../src/core/titleScreen.ts';
 import { DEFAULT_RULES } from '../src/core/rules.ts';
 import { SIM_DT } from '../src/core/fixedStep.ts';
+import { PauseState } from '../src/core/pauseMenu.ts';
 import { titleChoices } from '../src/core/newGameMenu.ts';
 import { t, setLanguage, type StringKey } from '../src/i18n/index.ts';
 import { ok, done } from './helpers.ts';
@@ -35,7 +36,7 @@ go('fullScreen'); ok(press('confirm')?.fullscreen === true, 'full screen');
 
 go('more'); press('confirm');
 ok(ids() === 'lives,strength,whenHit,dropRate,piranhas,goombas,enemySpeed,back', 'more settings');
-ok(value('lives') === '3' && value('strength') === 'normal' && value('whenHit') === 'previousState' && value('piranhas') === 'somePipes' && value('goombas') === 'off' && value('enemySpeed') === 'normal', 'their defaults');
+ok(value('lives') === '3' && value('strength') === 'normal' && value('whenHit') === 'previousState' && value('piranhas') === 'somePipes' && value('goombas') === 'goomba' && value('enemySpeed') === 'normal', 'their defaults');
 press('confirm'); ok(choices.rules.lives === 5, 'lives 1, 3, 5, 7, 10');
 go('enemySpeed'); press('confirm'); ok(choices.rules.fastEnemies && value('enemySpeed') === 'fast', 'enemy speed');
 go('goombas'); press('left'); ok(choices.rules.goombas === 'spikeTop', 'goombas');
@@ -58,6 +59,14 @@ while (all.lines[all.cursor]!.id !== 'more') { all.press('down'); }
 all.press('confirm'); step();
 for (let i = 0; i < 8; i++) { for (let v = 0; v < 6; v++) { collect(); all.press('right'); } all.press('down'); }
 const missing = (['en', 'es'] as const).flatMap((lang) => { setLanguage(lang); return seen.filter((k) => { try { return !t(k as StringKey); } catch { return true; } }); });
+const pause = new PauseState({ sfx: true, music: true, coinSound: 'normal', fps: 60, frameskip: true, leftWall: true, lang: 'en' });
+const growPause = () => { for (let i = 0; i < 20; i++) pause.step(SIM_DT); };
+pause.press('pause'); growPause();
+const visit = () => { for (const l of pause.lines) for (let v = 0; v < 6; v++) { seen.push(`menu.${l.id}`); if (l.value && !/^\d+$/.test(l.value)) seen.push(`val.${l.value}`); } };
+const enter = (id: string) => { while (pause.lines[pause.cursor]!.id !== id) pause.press('down'); pause.press('confirm'); growPause(); visit(); };
+visit(); enter('options'); enter('general'); pause.press('cancel'); growPause(); enter('sound');
+seen.push('val.quiet', 'val.off', 'val.es', 'menu.quitConfirm');
+missing.push(...(['en', 'es'] as const).flatMap((lang) => { setLanguage(lang); return seen.filter((k) => { try { return !t(k as StringKey); } catch { return true; } }); }));
 ok(missing.length === 0, `every menu line has its text (${[...new Set(missing)].join()})`);
 
 // The title level ignores the choices (Level.buildLevel / TitleLevel): SMB, NORMAL, its own piranhas and goombas.

@@ -16,6 +16,7 @@ export const TITLE_WAIT = 5;
 const BLINK = 0.5;
 /** MessageBox.SCALE_INC: the box grows from nothing at this scale per second. */
 const GROW_RATE = 7;
+export function boxScale(opened: number): number { return Math.min(1, opened * GROW_RATE); }
 
 export type TitleKey = MenuKey;
 export interface TitleResult { sfx?: Sfx; choice?: StartItem; fullscreen?: boolean; changed?: boolean }
@@ -48,7 +49,7 @@ export class TitleScreen {
   get version(): boolean { return this.time < TITLE_WAIT + BLINK; }
 
   /** 0..1 */
-  get boxScale(): number { return Math.min(1, this.opened * GROW_RATE); }
+  get boxScale(): number { return boxScale(this.opened); }
 
   press(key: TitleKey): TitleResult | null {
     if (this.chosen) return null;

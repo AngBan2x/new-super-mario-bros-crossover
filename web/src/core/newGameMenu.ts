@@ -38,7 +38,7 @@ export class NewGameMenu {
     ];
     return [
       { id: 'lives', value: String(r.lives) }, { id: 'strength', value: r.strength }, { id: 'whenHit', value: r.whenHit },
-      { id: 'dropRate', value: 'normal', disabled: true }, { id: 'piranhas', value: r.piranhas }, { id: 'goombas', value: r.goombas },
+      { id: 'dropRate', value: 'normal', disabled: true }, { id: 'piranhas', value: r.piranhas }, { id: 'goombas', value: r.goombas === 'off' ? 'goomba' : r.goombas },
       { id: 'enemySpeed', value: r.fastEnemies ? 'fast' : 'normal' }, { id: 'back' },
     ];
   }

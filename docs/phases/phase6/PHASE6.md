@@ -7,7 +7,10 @@
 - [x] **6B. Pantallas entre niveles** (2026-12-29, probada el 2026-12-29): "WORLD x-y" con las vidas y "TIME UP" (`InformativeBlackScreen`; `core/blackScreen.ts`).
 - [x] **6C. Titulo y menu de inicio** (2026-12-30, probada el 2026-12-30): `TitleLevel` y `StartMenu`; el NO del game over vuelve aqui. El menu del original es "new game, load game, options, links" (partida rapida y seleccion de nivel estan comentadas en el AS3; este plan las citaba por error). "load game" (6G) y "options" (6E) salen en gris; "links" no se porta.
 - [x] **6D. Opciones de partida** (2026-12-30, pendiente de prueba): `NewGameOptionsMenu` y `DifficultySettingsMenu` (`core/newGameMenu.ts`, `core/rules.ts`). `DifficultyMenu` (5 dificultades) es codigo muerto en el original (el plan lo citaba por error). Lo que depende de otros personajes sale en gris: Game Mode, Powerup Mode (fijo en Classic), armas y frecuencia de objetos (Fase 7).
-- [ ] **6E. Pausa, opciones y trucos:** `PauseMenu`, `OptionsMenu`, sonido, graficos, skins de personaje y escenario, `CheatMenu`.
+- [ ] **6E. Pausa, opciones y trucos:** `PauseMenu`, `OptionsMenu`, sonido, graficos, skins de personaje y escenario, `CheatMenu`. Se entrega en tres partes:
+  - [x] 6E.1 Menu de pausa, opciones generales y de sonido (2026-12-31, pendiente de prueba): `core/pauseMenu.ts`, `graphics/menuBox.ts`. Retira las teclas temporales W, F, `[` y `]`.
+  - [ ] 6E.2 Skins (`GraphicsOptions`).
+  - [ ] 6E.3 Trucos (`CheatMenu`).
 - [ ] **6F. Seleccion de personaje:** `CharacterSelect` con Mario (los demas llegan en la Fase 7); musica segun personaje y skin.
 - [ ] **6G. Guardar y cargar:** progreso y ajustes; retirar las teclas temporales.
 

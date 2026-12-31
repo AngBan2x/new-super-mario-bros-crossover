@@ -8,7 +8,10 @@ import { decodeAdpcm } from '../core/adpcm.ts';
 import { renderSfx } from './renderSfx.ts';
 import { NSF_SFX, SAMPLE_SFX, sfxGain, type Sfx } from '../core/sfx.ts';
 import { SMB_NES_FILE } from '../core/music.ts';
+import type { CoinSound } from '../core/settings.ts';
 
+/** SoundContainer.QUIET_COINS_VOLUME. */
+const QUIET_COINS = 0.25;
 let ctx: AudioContext | null = null;
 const buffers = new Map<Sfx, AudioBuffer>();
 const playing = new Map<Sfx, AudioBufferSourceNode>();
@@ -47,25 +50,25 @@ function stop(name: Sfx): void {
   playing.delete(name);
 }
 
-function play(name: Sfx, loop = false): void {
+function play(name: Sfx, loop = false, volume = sfxGain(name)): void {
   const buffer = buffers.get(name);
   if (!ctx || !buffer) return;
   stop(name);
   const src = ctx.createBufferSource(), gain = ctx.createGain();
-  src.buffer = buffer; src.loop = loop; gain.gain.value = sfxGain(name);
+  src.buffer = buffer; src.loop = loop; gain.gain.value = volume;
   src.connect(gain).connect(output(ctx));
   src.start();
   playing.set(name, src);
 }
 
 /** Plays and empties what the game asked for this frame; `tally` = the time is being turned into points (looping sound). */
-export function updateSfx(wanted: Set<Sfx>, tally: boolean, enabled: boolean): void {
+export function updateSfx(wanted: Set<Sfx>, tally: boolean, enabled: boolean, coins: CoinSound = 'normal'): void {
   if (!enabled) { // SoundManager.playStoredSounds: what was asked for is dropped
     wanted.clear();
     for (const name of [...playing.keys()]) stop(name);
     return;
   }
-  for (const name of wanted) play(name);
+  for (const name of wanted) play(name, false, name === 'coin' && coins !== 'normal' ? (coins === 'quiet' ? QUIET_COINS : 0) : sfxGain(name));
   wanted.clear();
   if (tally && !playing.has('points')) play('points', true);
   else if (!tally && playing.has('points')) stop('points');

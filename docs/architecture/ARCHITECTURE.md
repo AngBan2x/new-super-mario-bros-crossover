@@ -76,6 +76,9 @@ Borde izquierdo de la camara como limite para Mario (ON por defecto, como la NES
 ### Opciones de imagen: suavizado / antialiasing (no implementado)
 Idea del usuario (mencionada en la Fase 2, nunca llego a implementarse ni a documentarse; **no es** el diferido 2B.4 de la Fase 8, que es la interpolacion de render). Hoy todo se dibuja sin suavizado (`pixelArt: true`, `roundPixels: true`, hojas x2 sin `imageSmoothing`). Propuesta: ajuste en `settings` con *Nitido* (actual), *Escalado entero* (sin deformar con bordes negros) y *Suavizado* (filtro lineal sobre el lienzo final, no sobre las texturas, para evitar el sangrado entre texels ya corregido en P5). Lugar sugerido: panel de opciones de la Fase 6, con la parte de pantalla completa/escalado en la Fase 8.
 
+### "New" en el logo del titulo (diferido, 2026-12-31)
+El usuario quiere anadir "New" al logo mas adelante; debe aplicarse a todas las skins. Recomendacion: dibujar un "NEW" propio en el estilo del logo (no usar el arte de un romhack ni el de New Super Mario Bros. de Nintendo) y mostrar una captura para aprobarlo antes.
+
 ### Launcher / script de inicializacion
 Un unico comando (p. ej. `python3 tools/setup.py` o `npm run setup` + `npm run play`) que deje el proyecto jugable desde cero:
 1. Crear `original/` si no existe y buscar ahi el `.exe` (o un `.zip` que lo contenga, descomprimiendolo).

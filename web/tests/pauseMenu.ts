@@ -1,0 +1,55 @@
+// PauseMenu → OptionsMenu → General / Sound options, and the quit confirmation.
+import { PauseState, type PauseKey } from '../src/core/pauseMenu.ts';
+import { SIM_DT } from '../src/core/fixedStep.ts';
+import { ok, done } from './helpers.ts';
+
+const c = { sfx: true, music: true, coinSound: 'normal' as 'normal' | 'quiet' | 'off', fps: 60, frameskip: true, leftWall: true, lang: 'en' as 'en' | 'es' };
+const m = new PauseState(c);
+const grow = () => { for (let i = 0; i < 20; i++) m.step(SIM_DT); };
+const press = (k: PauseKey) => { const r = m.press(k); grow(); return r; };
+const ids = () => m.lines.map((l) => l.id).join();
+const at = () => m.lines[m.cursor]!.id;
+const value = (id: string) => m.lines.find((l) => l.id === id)!.value;
+const go = (id: string) => { while (at() !== id) press('down'); };
+
+ok(!m.open && press('confirm') === null, 'closed: keys do nothing');
+m.press('pause'); ok(m.open && m.boxScale < 1, 'the pause button opens a box that grows');
+grow();
+ok(ids() === 'resume,loadSave,options,links,levelSelect,restart,quit' && at() === 'resume', 'PauseMenu items');
+ok(press('confirm')?.action === 'resume' && !m.open, 'resume');
+press('pause'); go('loadSave'); ok(press('confirm') === null, 'load/save waits for 6G');
+go('options'); ok(press('confirm')?.sfx === 'coin', 'options');
+ok(ids() === 'setButtons,general,sound,skins,cheats,back' && at() === 'setButtons', 'OptionsMenu items');
+ok(m.lines.filter((l) => l.disabled).map((l) => l.id).join() === 'setButtons,skins,cheats', 'still to come');
+
+go('general'); press('confirm');
+ok(ids() === 'fullScreen,leftWall,frameRate,frameskip,language,disableCharacters,classicSpecial,tutorials,cheatNotify,gameBoyFilter,back', 'general options');
+ok(value('leftWall') === 'on' && value('frameRate') === '60' && value('language') === 'en', 'values');
+go('fullScreen'); ok(press('confirm')?.action === 'fullscreen', 'full screen');
+go('leftWall'); ok(press('confirm')?.changed === true && !c.leftWall && value('leftWall') === 'off', 'left wall');
+go('frameRate'); press('left'); ok(c.fps === 45, 'frame rate'); press('right'); press('right'); ok(c.fps === 15, 'wraps');
+go('frameskip'); press('right'); ok(!c.frameskip, 'frameskip');
+go('language'); press('right'); ok(c.lang === 'es' && value('language') === 'es', 'language');
+go('back'); press('confirm'); ok(at() === 'general', 'back returns to the same item');
+
+go('sound'); press('confirm');
+ok(ids() === 'sfx,music,musicType,musicSet,coinSound,back', 'sound options');
+press('confirm'); ok(!c.sfx && value('sfx') === 'off', 'sfx');
+go('music'); press('confirm'); ok(!c.music, 'music');
+go('coinSound'); press('right'); ok(c.coinSound === 'quiet', 'coin sound'); press('left'); press('left'); ok(c.coinSound === 'off', 'wraps');
+ok(press('cancel')?.sfx === 'hitCeiling' && at() === 'sound', 'attack goes back');
+press('cancel'); ok(at() === 'options', 'to the pause menu');
+
+go('levelSelect'); ok(press('confirm')?.action === 'levels', 'level select');
+m.press('pause'); m.press('pause'); grow(); ok(at() === 'levelSelect', 'the pause menu remembers its line');
+go('restart'); ok(press('confirm')?.action === 'restart' && !m.open, 'restart level (port addition)');
+press('pause'); go('quit'); press('confirm');
+ok(ids() === 'cancel,okay' && m.message === 'quit' && at() === 'cancel', 'quitting asks first');
+press('confirm'); ok(at() === 'quit' && !m.message, 'cancel');
+press('confirm'); go('okay'); ok(press('confirm')?.action === 'quit' && !m.open, 'okay');
+
+press('pause'); go('options'); press('confirm'); go('sound'); press('confirm');
+ok(press('pause')?.action === 'resume' && !m.open, 'the pause button closes from any depth');
+press('pause'); ok(ids().startsWith('resume'), 'and reopens on the pause menu');
+ok(press('cancel')?.action === 'resume', 'attack on the pause menu resumes');
+done();
