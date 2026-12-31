@@ -9869,3 +9869,23 @@ describe('Mega Man source charge-shot timing', () => {
     });
   });
 });
+
+
+describe('Mega Man / Bass airborne Super Arm throw pose lifecycle', () => {
+  it('keeps the airborne throw pose after the timer and clears it on landing', () => {
+    const state = createTestState('megaman');
+    const player = state.player;
+    player.onGround = false;
+    player.y = 200;
+    player.vy = 0;
+    player.superArmThrowTimer = 0.1;
+
+    updatePlayerPhysics(state, emptyInput(), 1 / 60);
+    expect(player.superArmAirThrowPose).toBe(true);
+
+    player.onGround = true;
+    player.superArmThrowTimer = 0;
+    updatePlayerPhysics(state, emptyInput(), 1 / 60);
+    expect(player.superArmAirThrowPose).toBeUndefined();
+  });
+});
