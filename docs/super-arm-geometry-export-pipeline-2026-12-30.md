@@ -46,6 +46,10 @@ The fixed combat launch offsets have been removed. The renderer and combat now u
 - `getSuperArmProjectileCenter()` converts the carried Brick draw origin to the projectile entity's center, matching the projectile renderer's `x - width/2`, `y - height/2` convention for its 32×32 Brick.
 - Combat reads the active parent frame's `MegaManArm` transform and the `superArm` layer height, snapshots the projectile position, and only then clears `superArmCarry` and starts the shooting animation. If required source geometry is unavailable, it does not spend energy or create a projectile using a guessed fallback.
 
+## Mega Man arm walking-frame mapping — 2026-12-31
+
+`MegaManBase.finalCheck()` maps parent `walk-1` to arm `walk-1`, parent `walk-2` and `walk-4` to arm `walk-2`, and parent `walk-3` to arm `walk-3`. This is not a modulo-three cycle: the parent has four walking frames while the arm has three pose labels. The renderer now derives the arm pose from the same four-frame parent index and applies the source mapping, including the `walk-4` to `walk-2` case and the correct cycle restart. Tests cover indices 0 through 4 to assert the four source parent labels and corresponding arm labels.
+
 ## Airborne throw pose persistence — 2026-12-31
 
 Source inspection of `MegaManBase.shootTmrHandler()`, `checkFrame()`, and `finalCheck()` shows that the 200ms `shootTmr` expiry does not reset the arm while airborne. `finalCheck()` restores the normal arm only for the parent labels `stand`/`walk-0` and the walking labels; it does not reset it for `jump`, `jumpShoot`, or `jumpThrow`. `checkFrame()` explicitly changes `jumpShoot` back to `jump` when shooting ends, but does not make that transition for `jumpThrow`. Therefore, after an airborne Super Arm throw timer expires, the arm remains on `throw` until landing; Proto Man-style skins also remain on `jumpThrow`, while ordinary Mega Man and Bass return to the non-shooting `jump` parent frame.

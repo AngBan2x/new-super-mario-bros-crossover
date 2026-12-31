@@ -100,6 +100,18 @@ describe('Super Arm carried Brick geometry', () => {
     expect(getSuperArmArmFrameLabel(landed)).toBe('normal');
   });
 
+  it.each([
+    { walkFrame: 0, parent: 'walk-1', arm: 'walk-1' },
+    { walkFrame: 1, parent: 'walk-2', arm: 'walk-2' },
+    { walkFrame: 2, parent: 'walk-3', arm: 'walk-3' },
+    { walkFrame: 3, parent: 'walk-4', arm: 'walk-2' },
+    { walkFrame: 4, parent: 'walk-1', arm: 'walk-1' },
+  ])('maps parent $parent to the source arm pose $arm', ({ walkFrame, parent, arm }) => {
+    const hero = player({ vx: 20, walkFrame });
+    expect(getSuperArmParentFrameLabel(hero)).toBe(parent);
+    expect(getSuperArmArmFrameLabel(hero)).toBe(arm);
+  });
+
   it('uses source Super Arm throw parent and arm frames across skin rules and landing', () => {
     const protoGround = player({ skinNum: 3, shootAnimTimer: 0.2, superArmThrowTimer: 0.2 });
     const protoAir = { ...protoGround, onGround: false };

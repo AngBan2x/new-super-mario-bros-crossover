@@ -122,7 +122,10 @@ export function getSuperArmArmFrameLabel(
   if (player.superArmAirThrowPose === true && !player.onGround) return 'throw';
   if ((player.superArmThrowTimer ?? 0) > 0) return player.onGround ? 'standThrow' : 'throw';
   if (shooting) return 'shoot';
-  if (walking) return `walk-${(player.walkFrame % 3) + 1}`;
+  if (walking) {
+    const parentWalkFrame = (player.walkFrame % 4) + 1;
+    return parentWalkFrame === 1 ? 'walk-1' : parentWalkFrame === 3 ? 'walk-3' : 'walk-2';
+  }
   return 'normal';
 }
 
