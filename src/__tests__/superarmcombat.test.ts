@@ -75,7 +75,8 @@ describe('Super Arm throw', () => {
         handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true }, EMPTY_INPUT, 1 / 60);
         expect(state.projectiles[0]).toMatchObject({ x: expectedSpawnX, y: expectedY });
         expect(getFrame).toHaveBeenCalledWith('MegaMan', sourceLabel);
-        expect(player.shootAnimTimer).toBe(0.24);
+        expect(player.shootAnimTimer).toBe(0.2);
+    expect(player.superArmThrowTimer).toBe(0.2);
       }
     }
   });

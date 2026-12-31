@@ -16,7 +16,7 @@ import {
   TileData,
 } from '../types';
 import { assets } from './assets';
-import { getSuperArmCarriedBrickPosition, getSuperArmParentFrameLabel } from './superArm';
+import { getSuperArmArmFrameLabel, getSuperArmCarriedBrickPosition, getSuperArmParentFrameLabel } from './superArm';
 import { getMegaManEnergyKey } from './megaManEnergy';
 import { getMegaManEnergyBarY, getMegaManWeaponIconFrame } from './megaManWeapons';
 import { getSophiaBackWheelFrame, getSophiaDamagePaletteColumn, getSophiaHoverBarFrame, getSophiaRenderPose, getSophiaRenderTransform, getSophiaSelectedAmmo } from './sophia';
@@ -1201,7 +1201,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: HeroEntity, elapsed: numbe
     }
   } else if (p.type === 'megaman' || p.type === 'bass') {
     const label = getSuperArmParentFrameLabel(p, walking, shooting);
-    const armLabel = p.superArmCarry ? 'superArm' : shooting ? 'shoot' : walking ? `walk-${(p.walkFrame % 3) + 1}` : 'normal';
+    const armLabel = getSuperArmArmFrameLabel(p, walking, shooting);
     drew = assets.drawClipFrame(ctx, 'MegaMan', label, p.x, p.y, {
       ...env,
       facing: p.facing,

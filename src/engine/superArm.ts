@@ -63,7 +63,7 @@ export function tryPickUpSuperArmBrick(
 type SuperArmPose = Pick<
   HeroEntity,
   'type' | 'skinNum' | 'x' | 'y' | 'facing' | 'slideEndX' |
-  'climbingVine' | 'onGround' | 'shootAnimTimer' | 'vx' | 'walkFrame' | 'superArmCarry'
+  'climbingVine' | 'onGround' | 'shootAnimTimer' | 'superArmThrowTimer' | 'vx' | 'walkFrame' | 'superArmCarry'
 >;
 
 /**
@@ -91,7 +91,10 @@ export function getSuperArmParentFrameLabel(
   }
   if (player.climbingVine) return 'climbStart';
   const usesNonShootCarryFrames = player.superArmCarry && usesNonShootSuperArmCarryFrames(player);
+  const usesCustomThrowFrames = usesNonShootSuperArmCarryFrames(player);
+  const throwingSuperArm = (player.superArmThrowTimer ?? 0) > 0;
   if (!player.onGround) {
+    if (throwingSuperArm) return usesCustomThrowFrames ? 'jumpThrow' : 'jumpShoot';
     if (player.superArmCarry) return usesNonShootCarryFrames ? 'jumpThrow' : 'jumpShoot';
     return shooting ? 'jumpShoot' : 'jump';
   }
@@ -101,7 +104,23 @@ export function getSuperArmParentFrameLabel(
       ? `walkShoot-${frame}`
       : `walk-${frame}`;
   }
-  return shooting ? 'shoot' : 'stand';
+  return shooting
+    ? throwingSuperArm && usesCustomThrowFrames ? 'throw' : 'shoot'
+    : 'stand';
+}
+
+/** Resolves MegaManArm's source frame for carry, throw, shooting and movement. */
+export function getSuperArmArmFrameLabel(
+  player: SuperArmPose,
+  walking = player.onGround && Math.abs(player.vx) > 12,
+  shooting = player.shootAnimTimer > 0,
+): string {
+  if (player.type !== 'megaman' && player.type !== 'bass') return 'normal';
+  if (player.superArmCarry) return 'superArm';
+  if ((player.superArmThrowTimer ?? 0) > 0) return player.onGround ? 'standThrow' : 'throw';
+  if (shooting) return 'shoot';
+  if (walking) return `walk-${(player.walkFrame % 3) + 1}`;
+  return 'normal';
 }
 
 /**

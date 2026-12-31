@@ -1977,6 +1977,9 @@ export function updatePlayerPhysics(
   if (p.attackTimer > 0) p.attackTimer = Math.max(0, p.attackTimer - dt);
   if (p.attackCooldown > 0) p.attackCooldown = Math.max(0, p.attackCooldown - dt);
   if (p.shootAnimTimer > 0) p.shootAnimTimer = Math.max(0, p.shootAnimTimer - dt);
+  if ((p.superArmThrowTimer ?? 0) > 0) {
+    p.superArmThrowTimer = Math.max(0, p.superArmThrowTimer - dt);
+  }
   if ((p.stopWhileShootingTimer ?? 0) > 0) {
     p.stopWhileShootingTimer = Math.max(0, (p.stopWhileShootingTimer ?? 0) - dt);
   }

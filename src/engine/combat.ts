@@ -1474,7 +1474,8 @@ export function handlePlayerCombat(
       superArmBrickVariant: p.superArmCarry.variant,
     });
     p.superArmCarry = undefined;
-    p.shootAnimTimer = 0.24;
+    p.shootAnimTimer = 0.2;
+    p.superArmThrowTimer = 0.2;
     p.stopWhileShootingTimer = 0.2;
     p.attackCooldown = 0.22;
     return;

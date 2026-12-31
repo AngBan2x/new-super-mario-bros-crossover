@@ -517,6 +517,8 @@ export interface HeroEntity {
   attackCooldown: number;
   attackStep: number;
   shootAnimTimer: number;
+  /** Source MegaManBase Super Arm throw pose timer (200ms shootTmr). */
+  superArmThrowTimer?: number;
   /** MegaManBase.shootStart(stopWalking=true): 200ms movement lock while grounded. */
   stopWhileShootingTimer?: number;
   /** MegaManBase.stopUpdate while an airborne Hard Knuckle appears (5 × 32ms). */

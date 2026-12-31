@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  getSuperArmArmFrameLabel,
   getSuperArmCarriedBrickPosition,
   getSuperArmParentFrameLabel,
   getSuperArmProjectileCenter,
@@ -83,6 +84,31 @@ describe('Super Arm carried Brick geometry', () => {
     expect(usesNonShootSuperArmCarryFrames(protoIndexedBass)).toBe(false);
     expect(getSuperArmParentFrameLabel(protoIndexedBass, true, false)).toBe('walkShoot-1');
     expect(getSuperArmParentFrameLabel({ ...protoIndexedBass, onGround: false }, false, false)).toBe('jumpShoot');
+  });
+
+
+  it('uses source Super Arm throw parent and arm frames across skin rules and landing', () => {
+    const protoGround = player({ skinNum: 3, shootAnimTimer: 0.2, superArmThrowTimer: 0.2 });
+    const protoAir = { ...protoGround, onGround: false };
+    const ordinaryGround = player({ shootAnimTimer: 0.2, superArmThrowTimer: 0.2 });
+    const ordinaryAir = { ...ordinaryGround, onGround: false };
+    const bassGround = player({ type: 'bass', skinNum: 3, shootAnimTimer: 0.2, superArmThrowTimer: 0.2 });
+    const bassAir = { ...bassGround, onGround: false };
+
+    expect(getSuperArmParentFrameLabel(protoGround)).toBe('throw');
+    expect(getSuperArmArmFrameLabel(protoGround)).toBe('standThrow');
+    expect(getSuperArmParentFrameLabel(protoAir)).toBe('jumpThrow');
+    expect(getSuperArmArmFrameLabel(protoAir)).toBe('throw');
+
+    expect(getSuperArmParentFrameLabel(ordinaryGround)).toBe('shoot');
+    expect(getSuperArmArmFrameLabel(ordinaryGround)).toBe('standThrow');
+    expect(getSuperArmParentFrameLabel(ordinaryAir)).toBe('jumpShoot');
+    expect(getSuperArmArmFrameLabel(ordinaryAir)).toBe('throw');
+
+    expect(getSuperArmParentFrameLabel(bassGround)).toBe('shoot');
+    expect(getSuperArmArmFrameLabel(bassGround)).toBe('standThrow');
+    expect(getSuperArmParentFrameLabel(bassAir)).toBe('jumpShoot');
+    expect(getSuperArmArmFrameLabel(bassAir)).toBe('throw');
   });
 
   it('uses pose-specific source arm offsets rather than a player-height approximation', () => {
