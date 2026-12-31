@@ -87,6 +87,19 @@ describe('Super Arm carried Brick geometry', () => {
   });
 
 
+  it('retains the source airborne throw pose after the 200ms timer until landing', () => {
+    const protoAir = player({ skinNum: 3, onGround: false, superArmAirThrowPose: true });
+    const standardAir = player({ onGround: false, superArmAirThrowPose: true });
+    const landed = player({ onGround: true, superArmAirThrowPose: true });
+
+    expect(getSuperArmParentFrameLabel(protoAir)).toBe('jumpThrow');
+    expect(getSuperArmArmFrameLabel(protoAir)).toBe('throw');
+    expect(getSuperArmParentFrameLabel(standardAir)).toBe('jump');
+    expect(getSuperArmArmFrameLabel(standardAir)).toBe('throw');
+    expect(getSuperArmParentFrameLabel(landed)).toBe('stand');
+    expect(getSuperArmArmFrameLabel(landed)).toBe('normal');
+  });
+
   it('uses source Super Arm throw parent and arm frames across skin rules and landing', () => {
     const protoGround = player({ skinNum: 3, shootAnimTimer: 0.2, superArmThrowTimer: 0.2 });
     const protoAir = { ...protoGround, onGround: false };
