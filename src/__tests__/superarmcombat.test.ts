@@ -14,8 +14,12 @@ function setup(type: 'megaman' | 'bass' = 'megaman', energy = 16) {
         stand: { x: 9, y: -23 },
         'walk-1': { x: 8, y: -23 },
         'walk-2': { x: 8, y: -27 },
+        'walk-3': { x: 8, y: -23 },
+        'walk-4': { x: 8, y: -27 },
         'walkShoot-1': { x: 8, y: -23 },
         'walkShoot-2': { x: 8, y: -27 },
+        'walkShoot-3': { x: 8, y: -23 },
+        'walkShoot-4': { x: 8, y: -27 },
         jump: { x: 8, y: -27 },
         jumpShoot: { x: 6, y: -39 },
       };
@@ -77,6 +81,30 @@ describe('Super Arm throw', () => {
         expect(getFrame).toHaveBeenCalledWith('MegaMan', sourceLabel);
         expect(player.shootAnimTimer).toBe(0.2);
     expect(player.superArmThrowTimer).toBe(0.2);
+      }
+    }
+  });
+
+  it.each([
+    { walkFrame: 0, megaManLabel: 'walk-1', bassLabel: 'walkShoot-1', expectedY: 37 },
+    { walkFrame: 1, megaManLabel: 'walk-2', bassLabel: 'walkShoot-2', expectedY: 33 },
+    { walkFrame: 2, megaManLabel: 'walk-3', bassLabel: 'walkShoot-3', expectedY: 37 },
+    { walkFrame: 3, megaManLabel: 'walk-4', bassLabel: 'walkShoot-4', expectedY: 33 },
+  ])('uses the original four-frame carry cycle at walkFrame $walkFrame in both directions', ({ walkFrame, megaManLabel, bassLabel, expectedY }) => {
+    for (const scenario of [
+      { type: 'megaman' as const, skinNum: 3, expectedLabel: megaManLabel },
+      { type: 'megaman' as const, skinNum: 0, expectedLabel: bassLabel },
+      { type: 'bass' as const, skinNum: 3, expectedLabel: bassLabel },
+    ]) {
+      for (const [facing, expectedX] of [[1, 112], [-1, 88]] as const) {
+        const { player, state } = setup(scenario.type, 16);
+        player.skinNum = scenario.skinNum;
+        player.facing = facing;
+        player.vx = 20;
+        player.walkFrame = walkFrame;
+        handlePlayerCombat(state, { ...EMPTY_INPUT, attack: true }, EMPTY_INPUT, 1 / 60);
+        expect(state.projectiles[0]).toMatchObject({ x: expectedX, y: expectedY });
+        expect(vi.mocked(assets.getFrame)).toHaveBeenCalledWith('MegaMan', scenario.expectedLabel);
       }
     }
   });
