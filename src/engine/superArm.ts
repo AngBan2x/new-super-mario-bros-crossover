@@ -63,7 +63,7 @@ export function tryPickUpSuperArmBrick(
 type SuperArmPose = Pick<
   HeroEntity,
   'type' | 'skinNum' | 'x' | 'y' | 'facing' | 'slideEndX' |
-  'climbingVine' | 'onGround' | 'shootAnimTimer' | 'superArmThrowTimer' | 'superArmAirThrowPose' | 'vx' | 'walkFrame' | 'superArmCarry'
+  'climbingVine' | 'vineAnimElapsed' | 'onGround' | 'shootAnimTimer' | 'superArmThrowTimer' | 'superArmAirThrowPose' | 'vx' | 'walkFrame' | 'superArmCarry'
 >;
 
 /**
@@ -89,7 +89,11 @@ export function getSuperArmParentFrameLabel(
   if (player.slideEndX !== undefined) {
     return hasMegaManDashJump(player.type, player.skinNum) ? 'dash' : 'slide';
   }
-  if (player.climbingVine) return 'climbStart';
+  if (player.climbingVine) {
+    // MegaManBase.checkState() uses DEL_SLOWEST (130ms) and checkFrame()
+    // loops the two inclusive source labels, climbStart -> climbEnd.
+    return (player.vineAnimElapsed ?? 0) % 0.26 < 0.13 ? 'climbStart' : 'climbEnd';
+  }
   const usesNonShootCarryFrames = player.superArmCarry && usesNonShootSuperArmCarryFrames(player);
   const usesCustomThrowFrames = usesNonShootSuperArmCarryFrames(player);
   const throwingSuperArm = (player.superArmThrowTimer ?? 0) > 0;

@@ -186,6 +186,14 @@ This is source-backed pose-selection logic and deterministic unit coverage. It i
 ### Extracted parent-frame transform cross-check
 
 The Visual CI source-geometry artifact `super-arm-source-geometry-52773516270` includes the original parent timeline transforms for `walkShoot-1` and `walkShoot-2` (both x=8, y=-23/-27), and confirms that `jumpShoot` and `jumpThrow` both use x=6, y=-39. The combat regression fixture now includes these shoot-frame transforms and asserts the actual carry-selected labels (`walkShoot-*` for ordinary Mega Man/Bass and `jumpShoot` for ordinary airborne carry). The artifact contains geometry metadata only; no original bitmap or audio data is committed.
+## Mega Man/Bass vine animation cadence — 2026-12-31
+
+`MegaManBase` assigns `vineAnimTmr = AnimationTimers.ANIM_SLOWEST_TMR`; `AnimationTimers.DEL_SLOWEST` is 130ms. While `cState == ST_VINE`, `checkState()` uses that timer, and `checkFrame()` loops from the `climbStart` label to `climbEnd` and back to `climbStart`. The extracted source geometry confirms these labels are adjacent parent frames 18 and 19 and that both use the same MegaManArm transform `(6,-39)`.
+
+The renderer previously selected `climbStart` for every vine frame. The port now advances a dedicated per-hero vine animation phase at the source 130ms cadence and alternates the two source labels, wrapping every 260ms. The arm remains on the same source frame and the carried Brick transform is unchanged across the two labels. Tests cover both sides of each 130ms boundary and the 260ms loop reset.
+
+This closes frame-label cadence selection for Mega Man and Bass; it does not certify pixel-identical animation timing against a live Flash runtime.
+
 ## Super Arm post-launch throw pose — 2026-12-31
 
 Original `MegaManBase.as` provides the transition contract:

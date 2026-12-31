@@ -497,6 +497,8 @@ export interface HeroEntity {
   climbingVine: boolean;
   vineHidden?: boolean;
   vineId?: string;
+  /** MegaManBase.vineAnimTmr phase; source climbStart/climbEnd frames advance every 130ms. */
+  vineAnimElapsed?: number;
   vineExitPending?: boolean;
   vineAutoClimb?: boolean;
   wallClinging: boolean;

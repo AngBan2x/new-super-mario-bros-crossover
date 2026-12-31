@@ -2200,6 +2200,12 @@ export function updatePlayerPhysics(
   }
 
   if (p.climbingVine) {
+    p.vineAnimElapsed = ((p.vineAnimElapsed ?? 0) + dt) % 0.26;
+  } else {
+    p.vineAnimElapsed = undefined;
+  }
+
+  if (p.climbingVine) {
     if (p.type === 'sophia') {
       // Sophia.getOnVine() deactivates hover; jump input is ignored on vines.
       deactivateSophiaHover(p);

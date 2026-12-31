@@ -112,6 +112,18 @@ describe('Super Arm carried Brick geometry', () => {
     expect(getSuperArmArmFrameLabel(hero)).toBe(arm);
   });
 
+  it.each([
+    { elapsed: 0, expected: 'climbStart' },
+    { elapsed: 0.129, expected: 'climbStart' },
+    { elapsed: 0.13, expected: 'climbEnd' },
+    { elapsed: 0.259, expected: 'climbEnd' },
+    { elapsed: 0.26, expected: 'climbStart' },
+  ])('loops source vine frames at 130ms (elapsed $elapsed)', ({ elapsed, expected }) => {
+    const hero = player({ climbingVine: true, vineAnimElapsed: elapsed });
+    expect(getSuperArmParentFrameLabel(hero)).toBe(expected);
+    expect(getSuperArmArmFrameLabel(hero)).toBe('normal');
+  });
+
   it('uses source Super Arm throw parent and arm frames across skin rules and landing', () => {
     const protoGround = player({ skinNum: 3, shootAnimTimer: 0.2, superArmThrowTimer: 0.2 });
     const protoAir = { ...protoGround, onGround: false };
