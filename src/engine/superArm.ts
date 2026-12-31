@@ -63,8 +63,19 @@ export function tryPickUpSuperArmBrick(
 type SuperArmPose = Pick<
   HeroEntity,
   'type' | 'skinNum' | 'x' | 'y' | 'facing' | 'slideEndX' |
-  'climbingVine' | 'onGround' | 'shootAnimTimer' | 'vx' | 'walkFrame'
+  'climbingVine' | 'onGround' | 'shootAnimTimer' | 'vx' | 'walkFrame' | 'superArmCarry'
 >;
+
+/**
+ * MegaManBase.setCurrentBmdSkin(): only Mega Man's Proto Man-style skins
+ * and Ice Man set throwUsesNonShootFrames. Bass keeps the default (false).
+ */
+export function usesNonShootSuperArmCarryFrames(
+  player: Pick<HeroEntity, 'type' | 'skinNum'>,
+): boolean {
+  if (player.type !== 'megaman') return false;
+  return [3, 4, 5, 8, 9, 14, 19].includes(player.skinNum);
+}
 
 type ArmSubClipTransform = { x: number; y: number };
 
@@ -79,10 +90,16 @@ export function getSuperArmParentFrameLabel(
     return hasMegaManDashJump(player.type, player.skinNum) ? 'dash' : 'slide';
   }
   if (player.climbingVine) return 'climbStart';
-  if (!player.onGround) return shooting ? 'jumpShoot' : 'jump';
+  const usesNonShootCarryFrames = player.superArmCarry && usesNonShootSuperArmCarryFrames(player);
+  if (!player.onGround) {
+    if (player.superArmCarry) return usesNonShootCarryFrames ? 'jumpThrow' : 'jumpShoot';
+    return shooting ? 'jumpShoot' : 'jump';
+  }
   if (walking) {
     const frame = (player.walkFrame % 4) + 1;
-    return shooting ? `walkShoot-${frame}` : `walk-${frame}`;
+    return shooting || (player.superArmCarry && !usesNonShootCarryFrames)
+      ? `walkShoot-${frame}`
+      : `walk-${frame}`;
   }
   return shooting ? 'shoot' : 'stand';
 }
