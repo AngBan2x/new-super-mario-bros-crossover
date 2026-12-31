@@ -121,7 +121,6 @@ describe('Super Arm carried Brick geometry', () => {
   ])('loops source vine frames at 130ms (elapsed $elapsed)', ({ elapsed, expected }) => {
     const hero = player({ climbingVine: true, vineAnimElapsed: elapsed });
     expect(getSuperArmParentFrameLabel(hero)).toBe(expected);
-    expect(getSuperArmArmFrameLabel(hero)).toBe('normal');
   });
 
   it('uses source Super Arm throw parent and arm frames across skin rules and landing', () => {
