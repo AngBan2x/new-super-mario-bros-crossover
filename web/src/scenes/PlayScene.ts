@@ -13,12 +13,12 @@ import type { PickupKind } from '../core/pickups.ts';
 import { parseLevel, levelIds, type Area } from '../core/levelParser.ts';
 import { BlackScreen, type BlackScreenKind } from '../core/blackScreen.ts';
 import { Game, THANKS_LINE_DELAY } from '../core/game.ts';
-import type { GameState } from '../core/gameState.ts';
 import type { World } from '../core/world.ts';
 import { ActorsView } from '../graphics/actorsView.ts';
 import { PauseMenu } from './pauseMenu.ts';
 import { pauseMusic, updateMusic } from '../audio/music.ts';
 import { updateSfx } from '../audio/sfx.ts';
+import { levelStats, restoreState, type LevelStats } from '../core/levelStats.ts';
 import { DEL, timerPeriod, cycleFrame, tickAt } from '../core/animTiming.ts';
 import { glyphAdvance } from '../core/scoreFont.ts';
 import { ContinueScreen, continueLevel } from '../core/continueScreen.ts';
@@ -82,7 +82,10 @@ export class PlayScene extends Phaser.Scene {
   private groupIdx = 0;
   private levelFullId = '1-1a';
   private levelId = '1-1';
-  private carry?: { state: GameState; power: 'small' | 'big'; fire: boolean };
+  private carry?: LevelStats;
+  /** What this level was entered with: restart level goes back to it. */
+  private entry!: LevelStats;
+  private coinPreview = false;
   private completeHandled = false;
   /** Game over screen: while it is up the simulation is stopped, until the player answers "continue?". */
   private over?: ContinueScreen;
@@ -118,7 +121,7 @@ export class PlayScene extends Phaser.Scene {
   constructor() { super('play'); }
 
   /** Scene data: `{ level, carry }` when moving on to the next level; `?debug&level=2-1` picks a level for testing. */
-  init(data?: { level?: string; title?: TitleScreen | true; carry?: { state: GameState; power: 'small' | 'big'; fire: boolean } }): void {
+  init(data?: { level?: string; title?: TitleScreen | true; carry?: LevelStats }): void {
     const q = this.debug ? new URLSearchParams(location.search).get('level') : null;
     this.levelId = data?.level ?? q ?? '1-1';
     // The game opens on the title screen, unless a debug URL asks for a level.
@@ -160,7 +163,7 @@ export class PlayScene extends Phaser.Scene {
     this.levelFullId = `${this.levelId}${this.area.id}`;
     this.atlas = new Atlas(this, this.cache.json.get('atlas') as AtlasData,
       { theme: 'src:theme0', map: 'src:map0', mario: 'src:mario0', enemy: 'src:enemy0', interface: 'src:iface0' });
-    this.play = new Game(this.area, { time: level.time, state: this.carry?.state, difficulty: this.choices.difficulty, rules: this.choices.rules, levelId: level.id, lockedCp: level.lockedCp, areas: level.areas, mainArea: level.mainArea, hwArea: level.hwArea });
+    this.play = new Game(this.area, { time: level.time, state: this.carry && restoreState(this.carry), difficulty: this.choices.difficulty, rules: this.choices.rules, levelId: level.id, lockedCp: level.lockedCp, areas: level.areas, mainArea: level.mainArea, hwArea: level.hwArea });
     this.world = this.play.world;
     this.mario = this.play.mario;
     this.play.onAreaChange = () => this.syncArea();
@@ -175,6 +178,7 @@ export class PlayScene extends Phaser.Scene {
     this.play.start = { ...this.start };
     this.mario.reset(this.start.x, this.start.y);
     if (this.carry) { this.mario.power = this.carry.power; this.mario.fire = this.carry.fire; }
+    this.entry = levelStats(this.play.state, this.mario);
     this.respawn();
     this.marioSprite = new MarioSprite(this, this.atlas, this.mario);
     if (this.title) this.demo = new TitleDemo(this.play);
@@ -191,11 +195,11 @@ export class PlayScene extends Phaser.Scene {
     this.pauseMenu = new PauseMenu(this, this.atlas, this.fonts, VIEW_W, VIEW_H, this.levelList(), this.settings, {
       blocked: () => this.over !== undefined || this.screen !== undefined || this.title !== undefined,
       resume: () => { this.lastNow = performance.now(); this.input.keyboard!.resetKeys(); }, // a menu key still held must not act in the game
-      restart: () => this.scene.restart({ level: this.levelId }),
+      restart: () => this.goTo(this.levelId, this.entry),
       quit: () => { updateSfx(this.play.state.sfx, false, false); this.scene.restart({ title: true }); },
       fullScreen: () => this.scale.toggleFullscreen(),
-      select: (id) => this.scene.restart({ level: id }),
-      sound: (name) => this.play.state.sfx.add(name),
+      select: (id) => this.goTo(id, levelStats(this.play.state, this.mario)),
+      sound: (name, previewCoin) => { this.play.state.sfx.add(name); this.coinPreview = !!previewCoin; },
       changed: () => {
         setLanguage(this.settings.lang);
         this.applySettings();
@@ -499,7 +503,7 @@ export class PlayScene extends Phaser.Scene {
     const ids = this.levelList();
     const next = ids[ids.indexOf(this.levelId) + 1];
     if (!next) return;
-    this.time.delayedCall(castle ? 500 : 2500, () => this.scene.restart({ level: next, carry: { state: this.play.state, power: this.mario.power, fire: this.mario.fire } }));
+    this.time.delayedCall(castle ? 500 : 2500, () => this.goTo(next, levelStats(this.play.state, this.mario)));
   }
 
   private levelList(): string[] {
@@ -628,10 +632,15 @@ export class PlayScene extends Phaser.Scene {
     this.selector.setTexture(s.tex, s.frame).setPosition(at.x + s.offX, at.y + s.offY).setDepth(this.title || this.pauseMenu.open ? 42 : 26).setVisible(true);
   }
 
+  private goTo(level: string, carry: LevelStats): void {
+    updateSfx(this.play.state.sfx, false, this.settings.sfx); // now: the restart drops this game's state
+    this.scene.restart({ level, carry });
+  }
+
   /** A warp pipe leads to another level: load it carrying score, lives and power. */
   private onWarp(level: string): void {
     this.completeHandled = true;
-    this.scene.restart({ level, carry: { state: this.play.state, power: this.mario.power, fire: this.mario.fire } });
+    this.goTo(level, levelStats(this.play.state, this.mario));
   }
 
   /** ScreenManager.displayThankYouText: the thanks at y 150, then (1.5 s later) the princess line at y 220; the last world says the quest is over. */
@@ -709,7 +718,8 @@ export class PlayScene extends Phaser.Scene {
     this.lastNow = now;
     if (this.pauseMenu.open !== this.wasPaused) { this.wasPaused = this.pauseMenu.open; this.play.state.sfx.add('pause'); } // SoundManager.pauseGame / resumeGame
     updateSfx(this.play.state.sfx, this.play.stage === 'timeScore' && this.play.state.time > 0 && !this.pauseMenu.open, this.settings.sfx,
-      this.pauseMenu.open ? 'normal' : this.settings.coinSound); // SoundContainer: menus always chime at full volume
+      this.pauseMenu.open && !this.coinPreview ? 'normal' : this.settings.coinSound); // SoundContainer: menus always chime at full volume
+    this.coinPreview = false;
     this.pauseMenu.step(delta / 1000);
     pauseMusic(this.pauseMenu.open || !this.settings.music);
     const g = this.play;

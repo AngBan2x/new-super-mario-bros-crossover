@@ -12,7 +12,7 @@ import type { Sfx } from './sfx.ts';
 
 export interface PauseChoices { sfx: boolean; music: boolean; coinSound: CoinSound; fps: number; frameskip: boolean; leftWall: boolean; lang: Lang }
 export type PauseKey = MenuKey | 'pause';
-export interface PauseResult { sfx?: Sfx; changed?: boolean; action?: 'resume' | 'restart' | 'levels' | 'quit' | 'fullscreen' }
+export interface PauseResult { sfx?: Sfx; changed?: boolean; previewCoin?: boolean; action?: 'resume' | 'restart' | 'levels' | 'quit' | 'fullscreen' }
 type Page = 'pause' | 'options' | 'general' | 'sound' | 'quit';
 
 /** The line of the parent page that opens each page. */
@@ -75,11 +75,14 @@ export class PauseState {
     if (key === 'cancel') return this.page === 'pause' ? this.close() : this.back('hitCeiling');
     const line = this.lines[this.cursor]!;
     if (line.disabled) return null;
-    if (line.value !== undefined) { this.change(line.id, key === 'left' ? -1 : 1); return { sfx: 'coin', changed: true }; }
+    if (line.value !== undefined) {
+      this.change(line.id, key === 'left' ? -1 : 1);
+      return { sfx: 'coin', changed: true, previewCoin: line.id === 'coinSound' }; // addition of the port: otherwise the setting cannot be heard from the menu
+    }
     if (key !== 'confirm') return null;
     switch (line.id) {
       case 'options': case 'general': case 'sound': case 'quit': return this.show(line.id, 0, 'coin');
-      case 'back': case 'cancel': return this.back('coin');
+      case 'back': case 'cancel': return this.back('hitCeiling');
       case 'resume': return this.close();
       case 'restart': return this.close('restart');
       case 'okay': return this.close('quit');

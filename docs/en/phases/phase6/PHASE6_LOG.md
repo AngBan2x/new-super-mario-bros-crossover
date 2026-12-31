@@ -97,3 +97,8 @@
 - Additions of the port: restart level, FPS, frameskip, left wall and language. Level select is still the port's grid, available without a cheat until 6E.3.
 - Coin sound (normal/quiet/off): as in the original it only applies outside the pause (menus chime at normal volume).
 - Spanish texts: "Goomba será" and "Velocidad enemiga"; English stays as in the original.
+
+## L19. Fixes after testing 6E.1 (2026-12-31)
+- Coin sound: it did apply in game (measured gain 0.55 / 0.25 / 0), but menus always chime at normal volume, so the change was not heard while choosing it. Port addition: changing that setting chimes at the new volume.
+- "Back" (and "cancel") sound like a bumped block, as the run button does; also when leaving the level grid.
+- Level select keeps the current score, coins, lives and power. Restart level goes back to the ones the level was entered with (`StatManager.startLevelStats`, `core/levelStats.ts`).

@@ -53,7 +53,7 @@ export class NewGameMenu {
     if (line.value !== undefined) { this.change(line.id, key === 'left' ? -1 : 1); return { sfx: 'coin' }; }
     if (key !== 'confirm') return null;
     if (line.id === 'more') return this.open('more', 'coin');
-    if (line.id === 'back') return this.open('main', 'coin');
+    if (line.id === 'back') return this.open('main', 'hitCeiling');
     return { sfx: 'coin', action: line.id === 'start' ? 'start' : 'fullscreen' };
   }
 

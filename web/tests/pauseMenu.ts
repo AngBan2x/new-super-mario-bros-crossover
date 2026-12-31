@@ -52,4 +52,11 @@ press('pause'); go('options'); press('confirm'); go('sound'); press('confirm');
 ok(press('pause')?.action === 'resume' && !m.open, 'the pause button closes from any depth');
 press('pause'); ok(ids().startsWith('resume'), 'and reopens on the pause menu');
 ok(press('cancel')?.action === 'resume', 'attack on the pause menu resumes');
+// "back" sounds like the run button, whichever way it is chosen
+m.press('pause'); if (!m.open) m.press('pause');
+grow(); go('options'); press('confirm'); go('back'); ok(press('confirm')?.sfx === 'hitCeiling', 'back line: block sound');
+go('quit'); press('confirm'); go('cancel'); ok(press('confirm')?.sfx === 'hitCeiling', 'cancel line: block sound');
+go('options'); press('confirm'); go('sound'); press('confirm'); go('coinSound');
+ok(press('right')?.previewCoin === true, 'the coin sound setting is heard at its new volume');
+go('sfx'); ok(!press('right')?.previewCoin, 'other menu chimes keep full volume');
 done();

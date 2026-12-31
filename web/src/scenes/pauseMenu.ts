@@ -23,7 +23,7 @@ export interface PauseActions {
   resume(): void; restart(): void; quit(): void; fullScreen(): void; select(level: string): void;
   /** A setting changed in a menu. */
   changed(): void;
-  sound(name: NonNullable<PauseResult['sfx']>): void;
+  sound(name: NonNullable<PauseResult['sfx']>, previewCoin?: boolean): void;
 }
 
 export class PauseMenu {
@@ -67,7 +67,7 @@ export class PauseMenu {
     if (this.level !== undefined) { this.onLevelKey(key); return; }
     const r = this.state.press(key);
     if (!r) return;
-    if (r.sfx) this.act.sound(r.sfx);
+    if (r.sfx) this.act.sound(r.sfx, r.previewCoin);
     if (r.changed) this.act.changed();
     if (r.action === 'fullscreen') this.act.fullScreen();
     if (r.action === 'levels') this.level = 0;
@@ -79,7 +79,7 @@ export class PauseMenu {
 
   private onLevelKey(key: PauseKey): void {
     const n = this.levels.length, i = this.level!;
-    if (key === 'pause' || key === 'cancel') this.level = undefined;
+    if (key === 'pause' || key === 'cancel') { this.level = undefined; this.act.sound('hitCeiling'); }
     else if (key === 'left') this.level = (i + n - 1) % n;
     else if (key === 'right') this.level = (i + 1) % n;
     else if (key === 'up') this.level = Math.max(0, i - COLS);

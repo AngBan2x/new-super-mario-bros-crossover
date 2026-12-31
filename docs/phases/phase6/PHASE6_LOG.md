@@ -97,3 +97,8 @@
 - Anadidos del port: reiniciar nivel, FPS, frameskip, pared izquierda e idioma. La seleccion de nivel sigue siendo la rejilla del port y disponible sin truco hasta 6E.3.
 - Sonido de moneda (normal/bajo/no): como el original, solo actua fuera de la pausa (los menus suenan a volumen normal).
 - Textos en espanol: "Goomba será" y "Velocidad enemiga"; el ingles queda como en el original.
+
+## L19. Ajustes tras probar 6E.1 (2026-12-31)
+- Sonido de moneda: en juego si se aplicaba (medido: ganancia 0.55 / 0.25 / 0), pero los menus suenan siempre a volumen normal y el cambio no se oia al elegirlo. Anadido del port: al cambiar ese ajuste, el timbre suena ya con el volumen nuevo.
+- "Volver" (y "cancelar") suenan a golpe de bloque, igual que la tecla de correr; tambien al salir de la rejilla de niveles.
+- Elegir nivel conserva puntos, monedas, vidas y poder actuales. Reiniciar nivel vuelve a los de la entrada al nivel (`StatManager.startLevelStats`, `core/levelStats.ts`).

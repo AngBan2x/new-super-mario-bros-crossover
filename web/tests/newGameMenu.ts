@@ -41,7 +41,7 @@ press('confirm'); ok(choices.rules.lives === 5, 'lives 1, 3, 5, 7, 10');
 go('enemySpeed'); press('confirm'); ok(choices.rules.fastEnemies && value('enemySpeed') === 'fast', 'enemy speed');
 go('goombas'); press('left'); ok(choices.rules.goombas === 'spikeTop', 'goombas');
 go('dropRate'); ok(press('confirm') === null, 'item drop rate is for other characters');
-go('back'); ok(press('confirm')?.sfx === 'coin', 'back');
+go('back'); ok(press('confirm')?.sfx === 'hitCeiling', 'back');
 ok(s.lines[s.cursor]!.id === 'more', 'returns to the options on the same item');
 press('confirm');
 ok(press('cancel')?.sfx === 'hitCeiling' && s.lines[s.cursor]!.id === 'more', 'attack also goes back');
