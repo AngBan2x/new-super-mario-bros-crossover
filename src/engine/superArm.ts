@@ -104,9 +104,9 @@ export function getSuperArmParentFrameLabel(
       ? `walkShoot-${frame}`
       : `walk-${frame}`;
   }
-  return shooting
-    ? throwingSuperArm && usesCustomThrowFrames ? 'throw' : 'shoot'
-    : 'stand';
+  if (!shooting) return 'stand';
+  if (throwingSuperArm && usesCustomThrowFrames) return 'throw';
+  return 'shoot';
 }
 
 /** Resolves MegaManArm's source frame for carry, throw, shooting and movement. */
