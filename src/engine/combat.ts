@@ -1832,7 +1832,7 @@ export function handlePlayerCombat(
       if (count < 3) {
         p.attackCooldown = 0.12;
         p.shootAnimTimer = 0.22;
-        p.superArmRetainedArmFrame = 'shoot';
+        setMegaManArmFrame(p, 'shoot');
         soundManager.playSound('megaBuster');
         state.projectiles.push({
           id: nextUid('prj'),
@@ -1863,7 +1863,7 @@ export function handlePlayerCombat(
       if (activeBusterShots >= maxBusterShots) break;
       p.attackCooldown = 0.11;
       p.shootAnimTimer = 0.18;
-      p.superArmRetainedArmFrame = 'shoot';
+      setMegaManArmFrame(p, 'shoot');
       soundManager.playSound('megaBuster');
       const ax = p.aimX || dir;
       const ay = p.aimY;
