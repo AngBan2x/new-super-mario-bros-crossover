@@ -65,3 +65,20 @@ Original Flash uses its configured jump key (Z); the port uses its configured ju
 ## Conclusion and next validation
 
 The controlled comparison confirms that the prior Bass discrepancy was a test-setup error. Mega Man and Bass both show close qualitative pose correspondence for idle, walk, and walk-to-jump with matching SMB NES map and character skin indices. Continue by isolating the arm subclip and validating vine-climb/slide on levels that actually contain those transitions.
+
+## Follow-up verification — 2027-01-01
+
+The follow-up resumed from `gpt/web-port` at `3ae9a49` (`refactor(megaman): remove duplicate arm pose assignment`). The isolated clone was clean and its remote branch pointed to the same commit.
+
+Checks rerun against that commit:
+
+- `bun test src/__tests__/superarmposition.test.ts src/__tests__/superarmcombat.test.ts src/__tests__/superArm.test.ts src/__tests__/classicMegaManControls.test.ts` — 134 passed, 0 failed (494 assertions).
+- `bun run lint` — passed (`tsc --noEmit`).
+- `bun run build` — passed; Vite emitted the existing advisory that the main minified JS chunk exceeds 500 kB.
+- `bun run test:e2e -- e2e/smoke.spec.ts` — 3 passed: application boot, launch a Mario run, and Mega Man weapon selection/attack input.
+
+The local web build was reachable at `http://127.0.0.1:3000` through the isolated browser runner. This confirms browser availability and the smoke path, but it is not a visual arm-frame comparison.
+
+A direct Flash-versus-web capture of `shoot`, `throw`, `standThrow`, and `fist` in both facing directions could not be performed in this pass: the linked-computer desktop capture endpoint returned `PLAN_UPGRADE_REQUIRED` for computer use. The browser runner is headless and does not expose a screenshot of the Flash desktop window. No source geometry or pose values were changed based on an unobserved comparison. Those four arm states and both directions remain explicitly unverified against Flash; the existing controlled idle/walk/walk-jump evidence above is not a substitute.
+
+GitHub Actions lookup for commits `b2e640d` and `3ae9a49` returned no associated push workflow runs, and the combined status endpoint returned no status checks. The local checks above are therefore recorded as local verification, not CI success.
