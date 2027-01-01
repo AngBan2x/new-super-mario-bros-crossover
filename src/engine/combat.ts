@@ -1476,6 +1476,7 @@ export function handlePlayerCombat(
     p.superArmCarry = undefined;
     p.shootAnimTimer = 0.2;
     p.superArmThrowTimer = 0.2;
+    p.superArmRetainedArmFrame = p.onGround ? 'standThrow' : 'throw';
     p.superArmAirThrowPose = !p.onGround;
     p.stopWhileShootingTimer = 0.2;
     p.attackCooldown = 0.22;

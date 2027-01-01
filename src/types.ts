@@ -523,6 +523,8 @@ export interface HeroEntity {
   superArmThrowTimer?: number;
   /** Airborne Super Arm throws retain their arm pose until landing; Proto Man skins also retain jumpThrow. */
   superArmAirThrowPose?: boolean;
+  /** MegaManBase.finalCheck() leaves the arm subclip unchanged outside stand/walk frames. */
+  superArmRetainedArmFrame?: 'throw' | 'standThrow';
   /** MegaManBase.shootStart(stopWalking=true): 200ms movement lock while grounded. */
   stopWhileShootingTimer?: number;
   /** MegaManBase.stopUpdate while an airborne Hard Knuckle appears (5 × 32ms). */

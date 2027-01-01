@@ -207,3 +207,12 @@ Original `MegaManBase.as` provides the transition contract:
 The port now records a dedicated `superArmThrowTimer` for the source 200ms window. The renderer resolves parent and arm labels separately, preserving the original distinction between Proto Man/Ice Man parent poses and the shared thrown-arm pose used by all Mega Man/Bass skins. The combat launch timer is aligned to 200ms and the timer is advanced by the physics update.
 
 Regression tests cover grounded and airborne parent/arm labels for Proto Man, ordinary Mega Man, and Bass. This validates deterministic state-to-frame selection; visual comparison of the actual Flash and browser frames remains outstanding.
+
+
+## Super Arm retained arm-frame lifecycle — 2027-01-01
+
+A source re-read of `MegaManBase.finalCheck()`, `checkState()`, `checkFrame()`, and `shootTmrHandler()` identified an additional stateful detail: `finalCheck()` only assigns an arm frame for parent labels `stand`/`walk-0` and the four `walk-N` labels (when not shooting or carrying). For other parent labels—including `jump` and `climbStart`/`climbEnd`—it does not assign a replacement frame. Also, `shootTmrHandler()` clears the `shoot` and `armCustomFrame` flags but deliberately does not reset the arm MovieClip. Thus, the arm subclip retains its last explicit pose until a later source frame/state performs an assignment.
+
+The web port now records the explicit Super Arm throw arm frame (`throw` airborne or `standThrow` grounded) separately from the 200ms timer. After the timer, the retained frame remains available across airborne and vine parent labels; it is released only when the derived grounded parent frame reaches `stand` or `walk-1` through `walk-4`, matching the labels that `finalCheck()` explicitly restores. Carry still has priority and selects `superArm`. Added regression coverage checks airborne, vine, standing, and walking release conditions.
+
+This change models the source's arm-frame persistence contract; it is not a pixel-difference comparison against a live Flash runtime. Exact phase alignment and visual parity remain pending Visual CI capture/comparison.

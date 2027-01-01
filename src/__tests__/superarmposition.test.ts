@@ -4,6 +4,7 @@ import {
   getSuperArmCarriedBrickPosition,
   getSuperArmParentFrameLabel,
   getSuperArmProjectileCenter,
+  shouldReleaseSuperArmRetainedArmFrame,
   usesNonShootSuperArmCarryFrames,
 } from '../engine/superArm';
 import { HeroEntity } from '../types';
@@ -86,6 +87,21 @@ describe('Super Arm carried Brick geometry', () => {
     expect(getSuperArmParentFrameLabel({ ...protoIndexedBass, onGround: false }, false, false)).toBe('jumpShoot');
   });
 
+
+  it('retains a thrown arm frame through jump and vine labels until source stand/walk restoration', () => {
+    const retained = { superArmRetainedArmFrame: 'throw' as const, shootAnimTimer: 0 };
+    const airborne = player({ ...retained, onGround: false });
+    const climbing = player({ ...retained, climbingVine: true });
+    const standing = player(retained);
+    const walking = player({ ...retained, vx: 20, walkFrame: 1 });
+
+    expect(getSuperArmArmFrameLabel(airborne)).toBe('throw');
+    expect(getSuperArmArmFrameLabel(climbing)).toBe('throw');
+    expect(shouldReleaseSuperArmRetainedArmFrame(airborne)).toBe(false);
+    expect(shouldReleaseSuperArmRetainedArmFrame(climbing)).toBe(false);
+    expect(shouldReleaseSuperArmRetainedArmFrame(standing)).toBe(true);
+    expect(shouldReleaseSuperArmRetainedArmFrame(walking)).toBe(true);
+  });
 
   it('retains the source airborne throw pose after the 200ms timer until landing', () => {
     const protoAir = player({ skinNum: 3, onGround: false, superArmAirThrowPose: true });

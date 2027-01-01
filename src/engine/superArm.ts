@@ -63,7 +63,7 @@ export function tryPickUpSuperArmBrick(
 type SuperArmPose = Pick<
   HeroEntity,
   'type' | 'skinNum' | 'x' | 'y' | 'facing' | 'slideEndX' |
-  'climbingVine' | 'vineAnimElapsed' | 'onGround' | 'shootAnimTimer' | 'superArmThrowTimer' | 'superArmAirThrowPose' | 'vx' | 'walkFrame' | 'superArmCarry'
+  'climbingVine' | 'vineAnimElapsed' | 'onGround' | 'shootAnimTimer' | 'superArmThrowTimer' | 'superArmAirThrowPose' | 'superArmRetainedArmFrame' | 'vx' | 'walkFrame' | 'superArmCarry'
 >;
 
 /**
@@ -115,6 +115,18 @@ export function getSuperArmParentFrameLabel(
   return 'shoot';
 }
 
+/**
+ * MegaManBase.finalCheck() only restores the arm on stand/step/walk parent
+ * labels. On jump, climb, and other labels it leaves the previous arm frame
+ * untouched, so the web state must retain the explicit Super Arm throw pose.
+ */
+export function shouldReleaseSuperArmRetainedArmFrame(player: SuperArmPose): boolean {
+  if (player.type !== 'megaman' && player.type !== 'bass') return true;
+  if (player.superArmCarry || player.shootAnimTimer > 0 || !player.onGround) return false;
+  const parent = getSuperArmParentFrameLabel(player);
+  return parent === 'stand' || /^walk-[1-4]$/.test(parent);
+}
+
 /** Resolves MegaManArm's source frame for carry, throw, shooting and movement. */
 export function getSuperArmArmFrameLabel(
   player: SuperArmPose,
@@ -123,8 +135,9 @@ export function getSuperArmArmFrameLabel(
 ): string {
   if (player.type !== 'megaman' && player.type !== 'bass') return 'normal';
   if (player.superArmCarry) return 'superArm';
-  if (player.superArmAirThrowPose === true && !player.onGround) return 'throw';
   if ((player.superArmThrowTimer ?? 0) > 0) return player.onGround ? 'standThrow' : 'throw';
+  if (player.superArmRetainedArmFrame && !shooting) return player.superArmRetainedArmFrame;
+  if (player.superArmAirThrowPose === true && !player.onGround) return 'throw';
   if (shooting) return 'shoot';
   if (walking) {
     const parentWalkFrame = (player.walkFrame % 4) + 1;

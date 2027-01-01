@@ -22,7 +22,7 @@ import { InputSnapshot, isJustPressed } from './input';
 import { cancelSophiaWallTransition, detachSophiaFromCeiling, detachSophiaFromSurface, setSophiaGeometry, attachSophiaToSurfaceImmediately, canSophiaTransitionToSurface, canSophiaTransitionToCeilingWithinViewport, evaluateSophiaGroundContact, evaluateSophiaHorizontalSurfaceClimb, evaluateSophiaVerticalWallClimb, getSophiaGeometry, getSophiaWheelFrameDelay, shouldAdvanceSophiaBaseBounce, shouldAnimateSophiaWheels, getSophiaWorldHitbox, getSophiaWallJumpMotion, getSophiaWallPlatformTransition, mapSophiaDirectionalInput, SOPHIA_MAIN_HITBOX_LOCAL, startSophiaWallTransition, updateSophiaCameraOffset, updateSophiaTangentialVelocity, updateSophiaWallTransitionOffset } from './sophia';
 import { getEnemyDimensions, nextUid } from './levels';
 import { spawnSophiaAmmoDrop } from './sophiaDrops';
-import { tryPickUpSuperArmBrick } from './superArm';
+import { shouldReleaseSuperArmRetainedArmFrame, tryPickUpSuperArmBrick } from './superArm';
 import { getSurvivalCharacterUpgradeCatalog } from './survivalUpgradeCatalog';
 
 export interface PhysicsCallbacks {
@@ -1979,6 +1979,9 @@ export function updatePlayerPhysics(
   if (p.shootAnimTimer > 0) p.shootAnimTimer = Math.max(0, p.shootAnimTimer - dt);
   if ((p.superArmThrowTimer ?? 0) > 0) {
     p.superArmThrowTimer = Math.max(0, p.superArmThrowTimer - dt);
+  }
+  if (p.superArmRetainedArmFrame && shouldReleaseSuperArmRetainedArmFrame(p)) {
+    p.superArmRetainedArmFrame = undefined;
   }
   if (p.superArmAirThrowPose && p.onGround) p.superArmAirThrowPose = undefined;
   if ((p.superArmThrowTimer ?? 0) > 0 && !p.onGround) p.superArmAirThrowPose = true;
