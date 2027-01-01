@@ -97,9 +97,15 @@ export function getSuperArmParentFrameLabel(
   const usesNonShootCarryFrames = player.superArmCarry && usesNonShootSuperArmCarryFrames(player);
   const usesCustomThrowFrames = usesNonShootSuperArmCarryFrames(player);
   const throwingSuperArm = (player.superArmThrowTimer ?? 0) > 0;
+  const retainedCustomThrowPose = usesCustomThrowFrames && (
+    player.superArmRetainedArmFrame === 'throw' ||
+    player.superArmRetainedArmFrame === 'fist' ||
+    player.superArmRetainedArmFrame === 'standThrow'
+  );
   const airborneThrowPose = player.superArmAirThrowPose === true && !player.onGround;
   if (!player.onGround) {
     if (throwingSuperArm) return usesCustomThrowFrames ? 'jumpThrow' : 'jumpShoot';
+    if (shooting && retainedCustomThrowPose) return 'jumpThrow';
     if (airborneThrowPose) return usesCustomThrowFrames ? 'jumpThrow' : 'jump';
     if (player.superArmCarry) return usesNonShootCarryFrames ? 'jumpThrow' : 'jumpShoot';
     return shooting ? 'jumpShoot' : 'jump';
@@ -111,7 +117,7 @@ export function getSuperArmParentFrameLabel(
       : `walk-${frame}`;
   }
   if (!shooting) return 'stand';
-  if (throwingSuperArm && usesCustomThrowFrames) return 'throw';
+  if ((throwingSuperArm || retainedCustomThrowPose) && usesCustomThrowFrames) return 'throw';
   return 'shoot';
 }
 

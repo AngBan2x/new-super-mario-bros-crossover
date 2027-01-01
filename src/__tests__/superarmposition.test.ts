@@ -89,6 +89,18 @@ describe('Super Arm carried Brick geometry', () => {
   });
 
 
+  it.each([
+    { type: 'megaman' as const, skinNum: 3, arm: 'throw' as const, grounded: 'throw', airborne: 'jumpThrow' },
+    { type: 'megaman' as const, skinNum: 3, arm: 'fist' as const, grounded: 'throw', airborne: 'jumpThrow' },
+    { type: 'megaman' as const, skinNum: 3, arm: 'standThrow' as const, grounded: 'throw', airborne: 'jumpThrow' },
+    { type: 'megaman' as const, skinNum: 0, arm: 'throw' as const, grounded: 'shoot', airborne: 'jumpShoot' },
+    { type: 'bass' as const, skinNum: 3, arm: 'fist' as const, grounded: 'shoot', airborne: 'jumpShoot' },
+  ])('selects source custom parent throw labels for $type skin $skinNum with retained $arm arm', ({ type, skinNum, arm, grounded, airborne }) => {
+    const base = { type, skinNum, superArmRetainedArmFrame: arm, shootAnimTimer: 0.1 };
+    expect(getSuperArmParentFrameLabel(player(base))).toBe(grounded);
+    expect(getSuperArmParentFrameLabel(player({ ...base, onGround: false }))).toBe(airborne);
+  });
+
   it('replaces an old Super Arm throw timer and airborne hold when a new source shot starts', () => {
     const hero = player({
       superArmThrowTimer: 0.14,

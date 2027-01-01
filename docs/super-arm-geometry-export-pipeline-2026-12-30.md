@@ -230,3 +230,8 @@ The implementation follows source call-site mappings; live Flash-vs-web pixel co
 ### Replacing a transient throw pose with a subsequent source shot
 
 A follow-up state-transition review found that the web-only `superArmThrowTimer` and `superArmAirThrowPose` must not outlive a later `shootStart()`. The original has one shoot timer reset by each new shot; a subsequent buster/weapon attack immediately assigns its own arm frame. Added `setMegaManArmFrame()` as the single transition for new explicit source arm poses. It stores the new pose and clears the previous Super Arm-only timer/airborne hold. A regression test starts from an active airborne Super Arm throw and verifies that a new Hard Knuckle `fist` pose replaces it.
+
+
+### Custom throw parent timelines for non-Super-Arm weapons
+
+A further source call-site check confirmed that `shootStart()` selects the parent `throw`/`jumpThrow` timeline for custom-throw skins whenever `armCustomFrame` is set by a `throw` or `fist` arm type and `stopWalking` is true. This applies beyond Super Arm to Metal Blade, Pharaoh Shot, Hard Knuckle and Screw Crusher. The port now derives that parent label from the retained arm type while the shot timer is active: custom Mega Man skins use `throw` on ground and `jumpThrow` in air; standard Mega Man skins and all Bass skins retain `shoot`/`jumpShoot`. Added source-skin and grounded/airborne regression cases.
