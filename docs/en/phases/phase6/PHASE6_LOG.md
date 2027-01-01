@@ -113,3 +113,8 @@
 ## L21. Coin volume in menus and classic screen scroll (2026-12-31)
 - The "coin sound" setting was not heard in menus: the port copied the original, whose menus always chime at normal volume. At the user's request the setting now applies everywhere (including "off"). Supersedes L18 and L19 on this.
 - The "left wall" option is now "classic screen scroll" (in the original a `CheatMenu` cheat; `Cheats.classicScreenScroll`). The behaviour was already the same: on, the camera only advances and Mario pushes it at x=240; off, it follows him both ways. It stays in Options > General and on by default (the user's earlier decision; the original ships it off). A choice saved as `leftWall` is kept.
+
+## L22. HUD coin, SMW cursor and grid names (2027-01-01)
+- HUD coin: the original skips the blank frames at the end of the animation (`CoinSymbol.setUpStatics`); the port played all four, so the SML2 coin kept vanishing (same for SMB SNES, one frame). Level coins and blocks already did it.
+- SMW cursor: the cursor animation used seconds where the timer is in milliseconds, changing frame every ~133 s. SMW has two blank frames, so it stayed invisible for minutes. It now blinks as in the original. The same bug kept the grid frame still.
+- Map skin grid: the top name is the game's (`MapSkinMenu.generateTopText`), not the menu's short label. The "enemy/interface skin" lines keep the short one, as the original does (`SkinNames`).

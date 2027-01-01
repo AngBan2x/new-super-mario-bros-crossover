@@ -10,7 +10,7 @@ import { BitmapText, TEXT_TYPE, type FontSet } from '../graphics/bitmapText.ts';
 import { drawMenuBox } from '../graphics/menuBox.ts';
 import type { Atlas } from '../graphics/atlas.ts';
 import { drawSkinGrid, type SkinGridView } from '../graphics/skinGrid.ts';
-import { DEL, timerPeriod } from '../core/animTiming.ts';
+import { DEL, tickAt } from '../core/animTiming.ts';
 import type { SkinKind } from '../core/skins.ts';
 
 /** One world per row in the level list. */
@@ -71,8 +71,8 @@ export class PauseMenu {
     if (!this.open) return;
     this.state.step(dt);
     this.box?.setScale(Math.max(0.01, this.state.boxScale));
-    this.time += dt;
-    const frame = Math.floor(this.time / timerPeriod(DEL.SLOWEST)) % 6;
+    this.time += dt * 1000;
+    const frame = tickAt(this.time, DEL.SLOWEST) % 6;
     if (this.grid && frame !== this.gridFrame) this.grid.redraw(this.gridFrame = frame);
   }
 

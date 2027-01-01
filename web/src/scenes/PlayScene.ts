@@ -19,7 +19,7 @@ import { PauseMenu } from './pauseMenu.ts';
 import { pauseMusic, updateMusic } from '../audio/music.ts';
 import { updateSfx } from '../audio/sfx.ts';
 import { levelStats, restoreState, type LevelStats } from '../core/levelStats.ts';
-import { DEL, timerPeriod, cycleFrame, tickAt } from '../core/animTiming.ts';
+import { DEL, cycleFrame, trimmedFrames, tickAt } from '../core/animTiming.ts';
 import { glyphAdvance } from '../core/scoreFont.ts';
 import { ContinueScreen, continueLevel } from '../core/continueScreen.ts';
 import { musicFor } from '../core/music.ts';
@@ -586,7 +586,7 @@ export class PlayScene extends Phaser.Scene {
     const st = this.play.state;
     const pal = this.raws.get(`src:pal${this.use.iface}`) ? this.paletteOf(this.use.iface) : undefined;
     this.gameHud.update({ name: playerName(this.use.char), score: st.score, coins: st.coins, world: levelLabel(this.levelId), time: this.screen ? this.play.levelTime : st.time, // the black screens show the level's full time
-      power: this.mario.power, fire: this.mario.fire, coinFrame: pal ? cycleFrame(tickAt(this.worldTime, DEL.SLOWEST), 4, frameDelay(pal, 57)) : 0 });
+      power: this.mario.power, fire: this.mario.fire, coinFrame: pal ? cycleFrame(tickAt(this.worldTime, DEL.SLOWEST), trimmedFrames(4, (i) => this.atlas.frameIsEmpty('CoinSymbolMc', i)), frameDelay(pal, 57)) : 0 });
     if (this.bannerTxt && performance.now() > this.bannerUntil) { this.bannerTxt.destroy(); this.bannerTxt = undefined; }
   }
 
@@ -725,7 +725,7 @@ export class PlayScene extends Phaser.Scene {
   private drawSelector(): void {
     const o = this.over;
     const at = this.pauseMenu.open ? this.pauseMenu.cursor : this.title ? this.titleOverlay?.cursor : o?.phase === 'ask' ? { x: VIEW_W / 2 - 60, y: o.yes ? 250 : 300 } : undefined;
-    const f = Math.floor(performance.now() / 1000 / timerPeriod(DEL.SLOW)) % this.atlas.frameCount('MushroomSelectorMc');
+    const f = tickAt(performance.now(), DEL.SLOW) % this.atlas.frameCount('MushroomSelectorMc');
     const s = at && this.atlas.sprite('MushroomSelectorMc', f);
     if (!at || !s) { this.selector?.setVisible(false); return; }
     if (!this.selector?.scene) this.selector = this.add.image(0, 0, s.tex, s.frame).setOrigin(0).setScrollFactor(0);

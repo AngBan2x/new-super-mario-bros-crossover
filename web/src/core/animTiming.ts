@@ -49,6 +49,12 @@ export function cycleFrame(tick: number, n: number, startDelay = 0): number {
   return p <= startDelay ? 0 : p - startDelay;
 }
 
+/** CustomMovieClip.animEndFrameNum: the frames a skin leaves blank at the end of an animation are not played. */
+export function trimmedFrames(n: number, isEmpty: (frame: number) => boolean): number {
+  while (n > 1 && isEmpty(n - 1)) n--;
+  return n;
+}
+
 /** Tick actual de un timer de periodo `timerPeriod(delayMs)` a los `timeMs` de juego. */
 export function tickAt(timeMs: number, delayMs: number): number {
   return Math.floor(timeMs / timerPeriod(delayMs));

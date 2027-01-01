@@ -8,6 +8,7 @@ ok(MAP_ORDER.length === 17 && CHAR_ORDER.length === 16, '17 map skins, 16 of Mar
 ok(MAP_ORDER.slice(0, 4).join() === '0,1,12,13' && CHAR_ORDER.slice(0, 4).join() === '0,1,7,8', 'menu order');
 ok(fresh().charSkin === 0 && fresh().mapSkin === 0 && fresh().enemySkin === USE_MAP_SKIN && fresh().interfaceSkin === USE_MAP_SKIN, 'defaults');
 ok(!mapEnabled(fresh(), INVISIBLE_SKIN) && mapEnabled(fresh(), 16) && charEnabled(fresh(), 15), 'only invisible starts hidden');
+ok(mapSkinInfo(10).game === 'Super Mario World' && mapSkinInfo(7).game === 'SMB (Invisible)' && mapSkinInfo(2).game === 'Super Mario Land 2', 'the grid shows the name of the game (Game.shortName or fullName)');
 ok(skinName(0) === 'SMB NES' && skinName(RANDOM_SKIN) === 'random' && skinName(USE_MAP_SKIN) === 'map skin', 'names');
 ok(mapSkinInfo(12).game === 'Super Mario Bros. 2' && charSkinInfo(10).name === 'Toad' && charSkinInfo(0).name === 'Mario' && charSkinInfo(2).game === 'Super Mario Land 2', 'name and source game');
 

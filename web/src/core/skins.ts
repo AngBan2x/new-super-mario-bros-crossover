@@ -22,7 +22,7 @@ const MAP_NAMES = ['SMB NES', 'SMB SNES', 'SML2', 'SMB3 NES', 'SMB3 SNES', 'Demo
 /** Console of each sheet and the game it comes from (BmdInfo, Games), indexed by skin number. */
 const MAPS: readonly [Console, string][] = [
   ['8', 'Super Mario Bros.'], ['16', 'Super Mario Bros. (SNES)'], ['gb', 'Super Mario Land 2'], ['8', 'Super Mario Bros. 3'], ['16', 'SMB3 (SNES)'], ['8', 'Demon Returns'],
-  ['8', 'Blaster Master'], ['8', 'Invisible'], ['8', 'SMB (Atari)'], ['8', 'Zelda II'], ['16', 'Super Mario World'], ['8', 'SMB: Lost Levels'],
+  ['8', 'Blaster Master'], ['8', 'SMB (Invisible)'], ['8', 'SMB (Atari)'], ['8', 'Zelda II'], ['16', 'Super Mario World'], ['8', 'SMB: Lost Levels'],
   ['8', 'Super Mario Bros. 2'], ['16', 'SMB2 (SNES)'], ['8', 'SMB Special'], ['8', 'Castlevania'], ['8', 'SMB: All Night Nippon'],
 ];
 const CHARS: readonly [Console, string, string?][] = [

@@ -113,3 +113,8 @@
 ## L21. Volumen de monedas en los menus y scroll clasico (2026-12-31)
 - El ajuste "sonido de moneda" no se oia en los menus: el port copiaba que el original los hace sonar siempre a volumen normal. A peticion del usuario, ahora el ajuste vale en todas partes (incluido "no"). Sustituye lo dicho en L18 y L19.
 - La opcion "pared izquierda" pasa a llamarse "scroll clasico" (`classic screen scroll`, en el original un truco de `CheatMenu`; `Cheats.classicScreenScroll`). El comportamiento ya era el mismo: activado, la camara solo avanza y empuja a Mario en x=240; desactivado, lo sigue en ambos sentidos. Sigue en Opciones > General y activado por defecto (decision anterior del usuario; en el original viene desactivado). La eleccion guardada como `leftWall` se conserva.
+
+## L22. Moneda del HUD, cursor de SMW y nombres de las rejillas (2027-01-01)
+- Moneda del HUD: el original salta los cuadros vacios del final de la animacion (`CoinSymbol.setUpStatics`); el port reproducia los cuatro y en SML2 la moneda desaparecia a ratos (igual en SMB SNES, un cuadro). Las monedas y bloques del nivel ya lo hacian.
+- Cursor de SMW: la animacion del cursor usaba segundos donde el temporizador va en milisegundos y cambiaba de cuadro cada ~133 s. SMW tiene dos cuadros en blanco, asi que quedaba invisible varios minutos. Ahora parpadea como en el original. El mismo error dejaba quieto el marco de las rejillas.
+- Rejilla de skins de mapa: el nombre de arriba es el del juego (`MapSkinMenu.generateTopText`), no la etiqueta corta del menu. Las lineas "skin de enemigos/interfaz" conservan la corta, como el original (`SkinNames`).

@@ -7,7 +7,7 @@ import type { Atlas } from './atlas.ts';
 import { BitmapText, TEXT_TYPE, type FontSet } from './bitmapText.ts';
 import { addBoxFrame } from './boxFrame.ts';
 import { GRID_LAYOUT, type SkinGrid } from '../core/pauseMenu.ts';
-import { charSkinInfo, skinName, type SkinChoices } from '../core/skins.ts';
+import { charSkinInfo, mapSkinInfo, type SkinChoices } from '../core/skins.ts';
 
 /** Room for the scroll arrows above and below the cells, and for a text line. */
 const ARROW = 12, TEXT = 16, SPACE = 8;
@@ -28,7 +28,7 @@ export function drawSkinGrid(scene: Phaser.Scene, atlas: Atlas, fonts: FontSet, 
 
   const text = (s: string, type: number) => new BitmapText(scene, fonts, 0, 0, { kind: 'menu', type, depth: 41 }).setText(s);
   const info = grid.kind === 'char' ? charSkinInfo(skin) : undefined;
-  const name = text(info ? info.name : skinName(skin), hidden.includes(skin) ? TEXT_TYPE.DISABLED : TEXT_TYPE.SELECTED);
+  const name = text(info ? info.name : mapSkinInfo(skin).game, hidden.includes(skin) ? TEXT_TYPE.DISABLED : TEXT_TYPE.SELECTED);
   const game = info ? text(info.game, TEXT_TYPE.NORMAL) : undefined;
   const w = Math.max(gw, name.width, game?.width ?? 0) + 24, h = TEXT + SPACE + gh + (game ? SPACE + TEXT : 0);
 
