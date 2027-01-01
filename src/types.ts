@@ -525,6 +525,8 @@ export interface HeroEntity {
   superArmAirThrowPose?: boolean;
   /** MegaManBase.finalCheck() leaves the arm subclip unchanged outside stand/walk frames. */
   superArmRetainedArmFrame?: 'shoot' | 'throw' | 'fist' | 'standThrow';
+  /** Last arm pose explicitly assigned by finalCheck() on grounded stand/walk frames. */
+  superArmGroundArmFrame?: 'normal' | 'walk-1' | 'walk-2' | 'walk-3';
   /** MegaManBase.shootStart(stopWalking=true): 200ms movement lock while grounded. */
   stopWhileShootingTimer?: number;
   /** MegaManBase.stopUpdate while an airborne Hard Knuckle appears (5 × 32ms). */
