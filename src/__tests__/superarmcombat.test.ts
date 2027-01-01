@@ -128,6 +128,7 @@ describe('Super Arm throw', () => {
   it('does not start a Mega Man arm shooting pose when Classic Select activates Rush Coil', () => {
     const { player, state } = setup('megaman', 16);
     player.superArmCarry = undefined;
+    player.upgrades = [];
     player.megaManWeaponEnergy.rushCoil = 8;
     player.shootAnimTimer = 0;
     player.superArmRetainedArmFrame = undefined;
