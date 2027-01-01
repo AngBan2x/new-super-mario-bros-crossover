@@ -115,6 +115,18 @@ export function getSuperArmParentFrameLabel(
   return 'shoot';
 }
 
+export type MegaManArmFrame = 'shoot' | 'throw' | 'fist' | 'standThrow';
+
+/** A new source shootStart() replaces any previous transient Super Arm throw pose. */
+export function setMegaManArmFrame(
+  player: Pick<HeroEntity, 'superArmRetainedArmFrame' | 'superArmThrowTimer' | 'superArmAirThrowPose'>,
+  frame: MegaManArmFrame,
+): void {
+  player.superArmRetainedArmFrame = frame;
+  player.superArmThrowTimer = 0;
+  player.superArmAirThrowPose = undefined;
+}
+
 /**
  * MegaManBase.finalCheck() only restores the arm on stand/step/walk parent
  * labels. On jump, climb, and other labels it leaves the previous arm frame

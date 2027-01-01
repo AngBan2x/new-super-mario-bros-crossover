@@ -5,6 +5,7 @@ import {
   getSuperArmParentFrameLabel,
   getSuperArmProjectileCenter,
   shouldReleaseSuperArmRetainedArmFrame,
+  setMegaManArmFrame,
   usesNonShootSuperArmCarryFrames,
 } from '../engine/superArm';
 import { HeroEntity } from '../types';
@@ -87,6 +88,19 @@ describe('Super Arm carried Brick geometry', () => {
     expect(getSuperArmParentFrameLabel({ ...protoIndexedBass, onGround: false }, false, false)).toBe('jumpShoot');
   });
 
+
+  it('replaces an old Super Arm throw timer and airborne hold when a new source shot starts', () => {
+    const hero = player({
+      superArmThrowTimer: 0.14,
+      superArmAirThrowPose: true,
+      superArmRetainedArmFrame: 'throw',
+    });
+    setMegaManArmFrame(hero, 'fist');
+    expect(hero.superArmRetainedArmFrame).toBe('fist');
+    expect(hero.superArmThrowTimer).toBe(0);
+    expect(hero.superArmAirThrowPose).toBeUndefined();
+    expect(getSuperArmArmFrameLabel(hero)).toBe('fist');
+  });
 
   it.each([
     ['shoot', 'shoot'],

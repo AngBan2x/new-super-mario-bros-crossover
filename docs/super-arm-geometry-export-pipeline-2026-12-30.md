@@ -225,3 +225,8 @@ The original `MegaManBase.shootStart()` assigns `MegaManArm` to its `armType` (d
 The port now tracks all four source arm outcomes (`shoot`, `throw`, `fist`, `standThrow`) for Mega Man/Bass attacks that create the corresponding source projectile/weapon state: default Mega Buster, Bass Buster, charge shots, Metal Blade, Pharaoh Shot/charged balloon release, Hard Knuckle, Flame Blast, Screw Crusher, Magma Bazooka, and initial Water Shield. Explicit retained frames take precedence over the generic shoot timer, preserving throw/fist poses during the timer as well as after it. The retained pose is still cleared only when a grounded source stand/walk parent label would cause `finalCheck()` to restore the arm.
 
 The implementation follows source call-site mappings; live Flash-vs-web pixel comparison and exact runtime frame-phase validation remain outstanding.
+
+
+### Replacing a transient throw pose with a subsequent source shot
+
+A follow-up state-transition review found that the web-only `superArmThrowTimer` and `superArmAirThrowPose` must not outlive a later `shootStart()`. The original has one shoot timer reset by each new shot; a subsequent buster/weapon attack immediately assigns its own arm frame. Added `setMegaManArmFrame()` as the single transition for new explicit source arm poses. It stores the new pose and clears the previous Super Arm-only timer/airborne hold. A regression test starts from an active airborne Super Arm throw and verifies that a new Hard Knuckle `fist` pose replaces it.
