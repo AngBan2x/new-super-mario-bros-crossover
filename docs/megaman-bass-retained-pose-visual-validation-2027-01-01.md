@@ -1,5 +1,7 @@
 # Mega Man / Bass retained-pose visual validation — 2027-01-01
 
+> **Superseded for skin/palette conclusions:** this initial comparison did not normalize the randomly selected map and character skins. Its Bass palette-mismatch observation is not a valid parity finding. See the corrected, controlled comparison in [megaman-bass-retained-pose-visual-validation-controlled-smb-2027-01-01.md](./megaman-bass-retained-pose-visual-validation-controlled-smb-2027-01-01.md). The pose observations below are retained only as historical notes; use the controlled report for current conclusions.
+
 ## Scope and method
 
 Compared the original Flash movie at `original/smbc-original-extracted.swf` in Adobe Flash Player 32 with the web port running from the `gpt/web-port` checkout. Both runs used SMB World 1-1 and were captured at the native 512×480 stage size (the browser canvas capture was normalized from its CSS-scaled 667.7×625.75 screenshot).
