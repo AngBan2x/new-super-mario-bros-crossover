@@ -63,7 +63,7 @@ export function tryPickUpSuperArmBrick(
 type SuperArmPose = Pick<
   HeroEntity,
   'type' | 'skinNum' | 'x' | 'y' | 'facing' | 'slideEndX' |
-  'climbingVine' | 'vineAnimElapsed' | 'onGround' | 'shootAnimTimer' | 'superArmThrowTimer' | 'superArmAirThrowPose' | 'superArmRetainedArmFrame' | 'vx' | 'walkFrame' | 'superArmCarry'
+  'climbingVine' | 'vineAnimElapsed' | 'onGround' | 'shootAnimTimer' | 'superArmThrowTimer' | 'superArmAirThrowPose' | 'superArmRetainedArmFrame' | 'superArmGroundArmFrame' | 'vx' | 'walkFrame' | 'superArmCarry'
 >;
 
 /**
@@ -122,6 +122,35 @@ export function getSuperArmParentFrameLabel(
 }
 
 export type MegaManArmFrame = 'shoot' | 'throw' | 'fist' | 'standThrow';
+export type SuperArmGroundArmFrame = 'normal' | 'walk-1' | 'walk-2' | 'walk-3';
+
+function getCurrentSuperArmGroundArmFrame(player: Pick<HeroEntity, 'vx' | 'walkFrame'>): SuperArmGroundArmFrame {
+  if (Math.abs(player.vx) <= 12) return 'normal';
+  const parentWalkFrame = (player.walkFrame % 4) + 1;
+  return parentWalkFrame === 1 ? 'walk-1' : parentWalkFrame === 3 ? 'walk-3' : 'walk-2';
+}
+
+/**
+ * Mirrors the assignments made by MegaManBase.finalCheck() on grounded
+ * stand/walk labels. Call before movement (to retain the departing pose) and
+ * after collision resolution (to capture a landing pose in the same tick).
+ */
+export function updateSuperArmGroundArmFrame(
+  player: Pick<HeroEntity,
+    'type' | 'onGround' | 'slideEndX' | 'climbingVine' | 'shootAnimTimer' |
+    'superArmCarry' | 'superArmRetainedArmFrame' | 'superArmGroundArmFrame' | 'vx' | 'walkFrame'
+  >,
+): void {
+  if (player.type !== 'megaman' && player.type !== 'bass') return;
+  if (
+    !player.onGround || player.slideEndX !== undefined || player.climbingVine ||
+    player.superArmCarry || player.shootAnimTimer > 0
+  ) return;
+  // In this eligible state the source parent label is stand or walk-N, so
+  // finalCheck() replaces any prior custom arm frame with its grounded pose.
+  player.superArmRetainedArmFrame = undefined;
+  player.superArmGroundArmFrame = getCurrentSuperArmGroundArmFrame(player);
+}
 
 /** A new source shootStart() replaces any previous transient Super Arm throw pose. */
 export function setMegaManArmFrame(
@@ -157,10 +186,12 @@ export function getSuperArmArmFrameLabel(
   if (player.superArmRetainedArmFrame) return player.superArmRetainedArmFrame;
   if (player.superArmAirThrowPose === true && !player.onGround) return 'throw';
   if (shooting) return 'shoot';
-  if (walking) {
-    const parentWalkFrame = (player.walkFrame % 4) + 1;
-    return parentWalkFrame === 1 ? 'walk-1' : parentWalkFrame === 3 ? 'walk-3' : 'walk-2';
-  }
+  if (
+    player.onGround && player.slideEndX === undefined && !player.climbingVine &&
+    !player.superArmRetainedArmFrame
+  ) return getCurrentSuperArmGroundArmFrame(player);
+  if (player.superArmGroundArmFrame) return player.superArmGroundArmFrame;
+  if (walking) return getCurrentSuperArmGroundArmFrame(player);
   return 'normal';
 }
 
