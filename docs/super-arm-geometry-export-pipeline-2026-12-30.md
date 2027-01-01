@@ -235,3 +235,8 @@ A follow-up state-transition review found that the web-only `superArmThrowTimer`
 ### Custom throw parent timelines for non-Super-Arm weapons
 
 A further source call-site check confirmed that `shootStart()` selects the parent `throw`/`jumpThrow` timeline for custom-throw skins whenever `armCustomFrame` is set by a `throw` or `fist` arm type and `stopWalking` is true. This applies beyond Super Arm to Metal Blade, Pharaoh Shot, Hard Knuckle and Screw Crusher. The port now derives that parent label from the retained arm type while the shot timer is active: custom Mega Man skins use `throw` on ground and `jumpThrow` in air; standard Mega Man skins and all Bass skins retain `shoot`/`jumpShoot`. Added source-skin and grounded/airborne regression cases.
+
+
+### Distinguishing source weapon shots from non-shot secondary actions
+
+The original `MegaManBase` call-site inventory shows that Rush Coil activation does not call `shootStart()`; likewise, expanding an already-created Water Shield does not start a new arm shot. The shared web `fireSubWeapon()` previously set `shootAnimTimer` before dispatching every secondary weapon, incorrectly assigning a shooting pose to these non-shot actions and also starting the timer before some failed/empty branches. The timer is now started only for non-Mega-Man character subweapons at the shared entry point; Mega Man/Bass source projectile cases start their timer and retained arm frame together after their success checks. Added a regression test for Classic Rush Coil proving it applies the bounce without creating a shooting pose.

@@ -125,6 +125,22 @@ describe('Super Arm throw', () => {
     expect(getFrame).not.toHaveBeenCalledWith('MegaMan', 'throw');
   });
 
+  it('does not start a Mega Man arm shooting pose when Classic Select activates Rush Coil', () => {
+    const { player, state } = setup('megaman', 16);
+    player.superArmCarry = undefined;
+    player.megaManWeaponEnergy.rushCoil = 8;
+    player.shootAnimTimer = 0;
+    player.superArmRetainedArmFrame = undefined;
+    state.settingsSnapshot = { powerupMode: 'classic' } as GameState['settingsSnapshot'];
+
+    handlePlayerCombat(state, { ...EMPTY_INPUT, select: true }, EMPTY_INPUT, 1 / 60);
+    handlePlayerCombat(state, EMPTY_INPUT, { ...EMPTY_INPUT, select: true }, 1 / 60);
+
+    expect(player.vy).toBe(-760);
+    expect(player.shootAnimTimer).toBe(0);
+    expect(player.superArmRetainedArmFrame).toBeUndefined();
+  });
+
   it('keeps the carried Brick when a quick Classic Select invokes Rush Coil', () => {
     const { player, state } = setup('megaman', 16);
     player.upgrades = ['UPG_superArm'];
