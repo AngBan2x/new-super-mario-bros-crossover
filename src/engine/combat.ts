@@ -664,7 +664,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
       if (canCreateInitialShot) {
         if (!spendAmmo(4, 'pharaoh_shot')) return;
         startMegaManStopWhileShooting();
-        p.superArmRetainedArmFrame = p.onGround ? 'standThrow' : 'throw';
+        setMegaManArmFrame(p, p.onGround ? 'standThrow' : 'throw');
         state.projectiles.push({
           id: nextUid('prj'), owner: 'player', kind: 'pharaoh_shot',
           attackId: 'megaman_pharaoh_shot',
@@ -1627,7 +1627,7 @@ export function handlePlayerCombat(
 
         soundManager.playSound('chargeShot');
         p.shootAnimTimer = 0.28;
-        p.superArmRetainedArmFrame = 'shoot';
+        setMegaManArmFrame(p, 'shoot');
         state.projectiles.push({
           id: nextUid('prj'),
           owner: 'player',
