@@ -34,6 +34,8 @@ ok(c?.sfx === 'coin' && s.lines[0]!.id === 'mapPack', 'new game opens its option
   o.press('down'); o.press('down');
   const r = o.press('confirm');
   ok(r?.openOptions === true && r.sfx === 'coin' && o.menuOpen, 'options opens the options menus (tests/pauseMenu.ts)');
+  o.step(1); o.optionsClosed();
+  ok(o.menuOpen && o.cursor === 2 && o.boxScale === 0, 'back from the options the start menu grows again');
 }
 
 // Demo: Mario waits 5 s, walks right no faster than 110 px/s, jumps walls and gaps and nothing hurts him.

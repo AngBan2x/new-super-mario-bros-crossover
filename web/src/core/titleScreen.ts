@@ -59,6 +59,9 @@ export class TitleScreen {
     return this.options ? this.pressOptions(this.options, key) : this.pressStart(key);
   }
 
+  /** The options over the start menu were closed: its box appears anew, and every box grows. */
+  optionsClosed(): void { this.opened = 0; }
+
   private pressStart(key: TitleKey): TitleResult | null {
     const n = START_ITEMS.length;
     if (key === 'up' || key === 'down') { this.startCursor = (this.startCursor + (key === 'up' ? n - 1 : 1)) % n; return { sfx: 'fireball' }; }

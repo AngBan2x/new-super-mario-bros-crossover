@@ -217,7 +217,7 @@ export class PlayScene extends Phaser.Scene {
     this.wasPaused = false;
     this.pauseMenu = new PauseMenu(this, this.atlas, this.fonts, VIEW_W, VIEW_H, this.levelList(), this.settings, () => this.title !== undefined, {
       blocked: () => this.over !== undefined || this.screen !== undefined || this.title !== undefined,
-      resume: () => { this.swallowKey = this.title !== undefined; this.lastNow = performance.now(); this.input.keyboard!.resetKeys(); }, // a menu key still held must not act in the game
+      resume: () => { this.title?.optionsClosed(); this.swallowKey = this.title !== undefined; this.lastNow = performance.now(); this.input.keyboard!.resetKeys(); }, // a menu key still held must not act in the game
       restart: () => this.goTo(this.levelId, this.entry),
       quit: () => { updateSfx(this.play.state.sfx, false, false); this.scene.restart({ title: true }); },
       fullScreen: () => this.scale.toggleFullscreen(),

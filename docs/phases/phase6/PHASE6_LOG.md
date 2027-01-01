@@ -122,3 +122,7 @@
 ## L23. El demo sigue detras de las opciones del titulo (2027-01-01)
 - El port congelaba la simulacion con cualquier menu abierto. En el original solo `pauseGame` detiene el nivel; las opciones del titulo no, y `TitleLevel` vuelve a empezar al terminar aunque esten abiertas (`allowRestart`).
 - `PauseState.freezesWorld` distingue ambos casos. Al reiniciarse el demo, el menu abierto pasa a la escena nueva.
+
+## L24. Muro derecho y animacion al volver de las opciones (2027-01-01)
+- Se podia pasar del final del nivel y caer. Faltaba el muro de `Level.checkCollisions`: 6 px (`SCREEN_UNWALKABLE_BUFFER`) dentro del borde derecho del desplazamiento, que es el fin del nivel o, mientras esta el hacha, 8 px despues de ella. `Game` lo fija cada paso (`mario.wallRight`). La excepcion del original (seleccion de personajes) no esta portada.
+- Al cerrar las opciones del titulo, el menu de inicio no volvia a crecer: `TitleScreen.optionsClosed`.

@@ -85,6 +85,8 @@ export class Mario {
   private prevStanding: MovingPlatform | Spring | null = null;
   /** Pared invisible izquierda (borde izquierdo de la camara). null = desactivada. */
   wallX: number | null = null;
+  /** Right end of where he can walk (the game sets it every step). */
+  wallRight: number | null = null;
   /** true si la pared lo dejo atrapado contra un solido en este paso (aplastado). */
   crushed = false;
   private vxMax = MAX_WALK;
@@ -597,6 +599,10 @@ export class Mario {
     nx = this.springSides(this.x, nx);
     this.x = nx;
     this.crushed = false;
+    if (this.wallRight !== null && this.x + this.hitW / 2 > this.wallRight) {
+      this.x = this.wallRight - this.hitW / 2;
+      if (this.vx > 0) this.vx = 0;
+    }
     if (this.wallX !== null && this.x - this.hitW / 2 < this.wallX) {
       this.x = this.wallX + this.hitW / 2;
       if (this.vx < 0) this.vx = 0;

@@ -122,3 +122,7 @@
 ## L23. The demo goes on behind the title's options (2027-01-01)
 - The port froze the simulation with any menu open. In the original only `pauseGame` stops the level; the title options do not, and `TitleLevel` starts over when it ends even with them open (`allowRestart`).
 - `PauseState.freezesWorld` tells both cases apart. When the demo restarts, the open menu is handed to the new scene.
+
+## L24. Right wall and the animation back from the options (2027-01-01)
+- One could walk past the level's end and fall. The wall of `Level.checkCollisions` was missing: 6 px (`SCREEN_UNWALKABLE_BUFFER`) inside the right end of the scroll, which is the level's end or, while the axe is there, 8 px past it. `Game` sets it every step (`mario.wallRight`). The original's exception (character select) is not ported.
+- Closing the title's options did not grow the start menu again: `TitleScreen.optionsClosed`.

@@ -84,6 +84,8 @@ export const BRIDGE_BREAK_FRAME = timerPeriod(50) / 1000;
 export const BRIDGE_BREAK_FRAMES = 9;
 /** Level.HW_ENEMY_REMOVAL_DIST: enemies this close to the halfway spawn are removed. */
 const HW_ENEMY_REMOVAL_DIST = TILE * 6;
+/** Level.SCREEN_UNWALKABLE_BUFFER and BOWSER_AXE_SCREEN_SCROLL_OFFSET. */
+const UNWALKABLE_BUFFER = 6, AXE_SCROLL_OFFSET = 8;
 const AXE_WALK_SPEED = 175; // vx = vxMax (walk) when the axe is grabbed
 /** ScreenManager.ADD_TXT_TMR_DUR: delay between "Thank you" and the princess line. */
 export const THANKS_LINE_DELAY = 1.5;
@@ -174,9 +176,16 @@ export class Game {
     this.start = opts.start ?? (ps ? { x: ps.x + 16, y: ps.y + 32 } : { x: 48, y: 0 });
   }
 
+  /** Level.checkCollisions: invisible wall just inside the right end of the scroll, which is the axe while it is there. */
+  private rightWall(): number {
+    const axe = this.world.byKind('axe')[0]; // removed when grabbed
+    return (axe ? axe.x + TILE + AXE_SCROLL_OFFSET : this.world.area.cols * TILE) - UNWALKABLE_BUFFER;
+  }
+
   step(dt: number, input: Input): void {
     if (this.stage !== 'play') input = this.sequenceInput();
     this.tryFire(input);
+    this.mario.wallRight = this.rightWall();
     if (!this.transfer?.frozen && !this.mario.freezesWorld) this.world.advancePlatforms(dt);
     const m0 = this.mario, last: Box = { top: m0.y - m0.hitH, bot: m0.y, lft: m0.x - m0.hitW / 2, rht: m0.x + m0.hitW / 2 };
     this.stomps.thisCycle = false;
