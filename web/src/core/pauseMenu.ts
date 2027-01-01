@@ -1,7 +1,7 @@
 /**
  * The in-game menus. AS3: messageBoxes/PauseMenu, OptionsMenu, GeneralOptions, SoundOptions and the quit confirmation
  * (PlainMessageMenuBox). Jump or right takes the next value, left the previous one, attack goes back and the pause button
- * closes from anywhere. Restart level, frame rate, frameskip, left wall and language are additions of the port.
+ * closes from anywhere. Restart level, frame rate, frameskip and language are additions of the port.
  * The skin menus are GraphicsOptions, DisableSkinsMenu and the preview grids. Lines of what is not ported yet are greyed out.
  */
 import { boxScale } from './titleScreen.ts';
@@ -13,7 +13,7 @@ import { GridState } from './gridMenu.ts';
 import { CHAR_ORDER, MAP_ORDER, RANDOM_SKIN, USE_MAP_SKIN, applyPreset, enabledSkins, nextSkinSetting, randomEnabled, skinName, toggleSkin, validSkins,
   type SkinChoices, type SkinKind, type SkinPreset } from './skins.ts';
 
-export interface PauseChoices extends SkinChoices { sfx: boolean; music: boolean; coinSound: CoinSound; fps: number; frameskip: boolean; leftWall: boolean; lang: Lang }
+export interface PauseChoices extends SkinChoices { sfx: boolean; music: boolean; coinSound: CoinSound; fps: number; frameskip: boolean; classicScroll: boolean; lang: Lang }
 /** `special`: the original's special button (a random skin in the grids). */
 export type PauseKey = MenuKey | 'pause' | 'special';
 /** MapSkinMenu / CharacterSkinMenu: `disable` shows every skin, to hide or show them. */
@@ -23,7 +23,7 @@ export const GRID_LAYOUT: Record<SkinKind, { itemW: number; itemH: number; gap: 
   map: { itemW: 68, itemH: 68, gap: 8, perRow: 5, visible: 3 },
   char: { itemW: 56, itemH: 76, gap: 4, perRow: 7, visible: 3 },
 };
-export interface PauseResult { sfx?: Sfx; changed?: boolean; previewCoin?: boolean; action?: 'resume' | 'restart' | 'levels' | 'quit' | 'fullscreen' | 'closed' }
+export interface PauseResult { sfx?: Sfx; changed?: boolean; action?: 'resume' | 'restart' | 'levels' | 'quit' | 'fullscreen' | 'closed' }
 type Page = 'pause' | 'options' | 'general' | 'sound' | 'quit' | 'skins' | 'disable' | 'noMapSkin' | 'grid';
 
 /** The line of the parent page that opens each page. */
@@ -69,7 +69,7 @@ export class PauseState {
       case 'pause': return [{ id: 'resume' }, ...off('loadSave'), { id: 'options' }, ...off('links'), { id: 'levelSelect' }, { id: 'restart' }, { id: 'quit' }];
       case 'options': return [...off('setButtons'), { id: 'general' }, { id: 'sound' }, { id: 'skins' }, ...off('cheats'), { id: 'back' }];
       case 'general': return [
-        { id: 'fullScreen' }, { id: 'leftWall', value: onOff(c.leftWall) }, { id: 'frameRate', value: String(c.fps) },
+        { id: 'fullScreen' }, { id: 'classicScroll', value: onOff(c.classicScroll) }, { id: 'frameRate', value: String(c.fps) },
         { id: 'frameskip', value: onOff(c.frameskip) }, { id: 'language', value: c.lang },
         ...off('disableCharacters', 'classicSpecial', 'tutorials', 'cheatNotify', 'gameBoyFilter'), { id: 'back' },
       ];
@@ -116,7 +116,7 @@ export class PauseState {
     if (line.disabled) return null;
     if (line.value !== undefined) {
       this.change(line.id, key === 'left' ? -1 : 1);
-      return { sfx: 'coin', changed: true, previewCoin: line.id === 'coinSound' }; // addition of the port: otherwise the setting cannot be heard from the menu
+      return { sfx: 'coin', changed: true };
     }
     if (key !== 'confirm') return null;
     switch (line.id) {
@@ -206,7 +206,7 @@ export class PauseState {
 
   private change(id: string, dir: number): void {
     const c = this.choices;
-    if (id === 'leftWall') c.leftWall = !c.leftWall;
+    if (id === 'classicScroll') c.classicScroll = !c.classicScroll;
     else if (id === 'frameRate') c.fps = step<number>(FPS_OPTIONS, c.fps, dir);
     else if (id === 'frameskip') c.frameskip = !c.frameskip;
     else if (id === 'language') c.lang = c.lang === 'en' ? 'es' : 'en';

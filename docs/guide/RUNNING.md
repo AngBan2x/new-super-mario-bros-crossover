@@ -19,7 +19,7 @@ Sin `atlas.json` el juego no arranca. Las tablas de tema (`web/src/data/themeTab
 | ↑ | mirar arriba (quieto), trepar la liana |
 | Z / Espacio | saltar (Z es la del original) |
 | X / Shift | correr y disparar (X es la del original) |
-| Esc / P | menu de pausa (flechas; saltar o Enter elige, izquierda/derecha cambia un valor, X/Shift vuelve). Opciones > General: pantalla completa, pared izquierda, FPS, frameskip, idioma. Opciones > Sonido: efectos, musica, sonido de moneda. Opciones > Skins: personaje, mapa, ocultar/mostrar, mapa al azar, enemigos, interfaz (en las rejillas: C = al azar) |
+| Esc / P | menu de pausa (flechas; saltar o Enter elige, izquierda/derecha cambia un valor, X/Shift vuelve). Opciones > General: pantalla completa, scroll clasico, FPS, frameskip, idioma. Opciones > Sonido: efectos, musica, sonido de moneda. Opciones > Skins: personaje, mapa, ocultar/mostrar, mapa al azar, enemigos, interfaz (en las rejillas: C = al azar) |
 
 - Titulo: cualquier tecla o clic abre el menu; arriba/abajo, salto (Z / Espacio / Enter) para elegir, izquierda/derecha para cambiar un valor, X/Shift para volver. "new game" abre las opciones de partida y "Start Game" empieza.
 - Game over: "CONTINUE?" se elige con arriba/abajo y salto (Z / Espacio), Enter o Esc.

@@ -109,3 +109,7 @@
 - Las elecciones se guardan en los ajustes (`validSkins` corrige valores imposibles). El titulo usa las guardadas; el original sortea un skin al arrancar, y eso no se porto.
 - No portado: la caja de descripcion que desfila bajo la rejilla (`SkinDescriptionBox`) y el sonido propio del cursor de las rejillas (se usa el de los demas menus).
 - En las rejillas, la tecla C es el boton especial del original (skin al azar).
+
+## L21. Volumen de monedas en los menus y scroll clasico (2026-12-31)
+- El ajuste "sonido de moneda" no se oia en los menus: el port copiaba que el original los hace sonar siempre a volumen normal. A peticion del usuario, ahora el ajuste vale en todas partes (incluido "no"). Sustituye lo dicho en L18 y L19.
+- La opcion "pared izquierda" pasa a llamarse "scroll clasico" (`classic screen scroll`, en el original un truco de `CheatMenu`; `Cheats.classicScreenScroll`). El comportamiento ya era el mismo: activado, la camara solo avanza y empuja a Mario en x=240; desactivado, lo sigue en ambos sentidos. Sigue en Opciones > General y activado por defecto (decision anterior del usuario; en el original viene desactivado). La eleccion guardada como `leftWall` se conserva.

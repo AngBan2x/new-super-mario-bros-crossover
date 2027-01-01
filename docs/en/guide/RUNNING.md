@@ -19,7 +19,7 @@ Without `atlas.json` the game does not start. The theme tables (`web/src/data/th
 | ↑ | look up (standing still), climb a vine |
 | Z / Space | jump (Z is the original's) |
 | X / Shift | run and fire (X is the original's) |
-| Esc / P | pause menu (arrows; jump or Enter chooses, left/right changes a value, X/Shift goes back). Options > General: full screen, left wall, FPS, frameskip, language. Options > Sound: effects, music, coin sound. Options > Skins: character, map, hide/show, random map skin, enemies, interface (in the grids: C = random) |
+| Esc / P | pause menu (arrows; jump or Enter chooses, left/right changes a value, X/Shift goes back). Options > General: full screen, classic screen scroll, FPS, frameskip, language. Options > Sound: effects, music, coin sound. Options > Skins: character, map, hide/show, random map skin, enemies, interface (in the grids: C = random) |
 
 - Title screen: any key or a click opens the menu; up/down, jump (Z / Space / Enter) to choose, left/right to change a value, X/Shift to go back. "new game" opens the game options and "Start Game" begins.
 - Game over: answer "CONTINUE?" with up/down and jump (Z / Space), Enter or Esc.

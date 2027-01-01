@@ -26,7 +26,7 @@ export interface PauseActions {
   resume(): void; restart(): void; quit(): void; fullScreen(): void; select(level: string): void;
   /** A setting changed in a menu. */
   changed(): void;
-  sound(name: NonNullable<PauseResult['sfx']>, previewCoin?: boolean): void;
+  sound(name: NonNullable<PauseResult['sfx']>): void;
   /** Loads the sheets the previews of a skin grid need, then calls `ready`. */
   loadPreviews(kind: SkinKind, skins: readonly number[], ready: () => void): void;
   /** What one cell of a skin grid shows, once loaded. */
@@ -88,7 +88,7 @@ export class PauseMenu {
     if (this.level !== undefined) { this.onLevelKey(key); return; }
     const r = this.state.press(key);
     if (!r) return;
-    if (r.sfx) this.act.sound(r.sfx, r.previewCoin);
+    if (r.sfx) this.act.sound(r.sfx);
     if (r.changed) this.act.changed();
     if (r.action === 'fullscreen') this.act.fullScreen();
     if (r.action === 'levels') this.level = 0;

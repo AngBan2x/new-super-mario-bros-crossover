@@ -109,3 +109,7 @@
 - Choices are saved with the settings (`validSkins` replaces impossible values). The title uses the saved ones; the original draws a random skin at startup, which was not ported.
 - Not ported: the description box scrolling under the grid (`SkinDescriptionBox`) and the grids' own cursor sound (the one of the other menus is used).
 - In the grids, the C key is the original's special button (random skin).
+
+## L21. Coin volume in menus and classic screen scroll (2026-12-31)
+- The "coin sound" setting was not heard in menus: the port copied the original, whose menus always chime at normal volume. At the user's request the setting now applies everywhere (including "off"). Supersedes L18 and L19 on this.
+- The "left wall" option is now "classic screen scroll" (in the original a `CheatMenu` cheat; `Cheats.classicScreenScroll`). The behaviour was already the same: on, the camera only advances and Mario pushes it at x=240; off, it follows him both ways. It stays in Options > General and on by default (the user's earlier decision; the original ships it off). A choice saved as `leftWall` is kept.

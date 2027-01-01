@@ -4,7 +4,7 @@ import { DEFAULT_SKINS, RANDOM_SKIN } from '../src/core/skins.ts';
 import { SIM_DT } from '../src/core/fixedStep.ts';
 import { ok, done } from './helpers.ts';
 
-const c = { sfx: true, music: true, coinSound: 'normal' as 'normal' | 'quiet' | 'off', fps: 60, frameskip: true, leftWall: true, lang: 'en' as 'en' | 'es', ...structuredClone(DEFAULT_SKINS) };
+const c = { sfx: true, music: true, coinSound: 'normal' as 'normal' | 'quiet' | 'off', fps: 60, frameskip: true, classicScroll: true, lang: 'en' as 'en' | 'es', ...structuredClone(DEFAULT_SKINS) };
 const m = new PauseState(c);
 const grow = () => { for (let i = 0; i < 20; i++) m.step(SIM_DT); };
 const press = (k: PauseKey) => { const r = m.press(k); grow(); return r; };
@@ -24,10 +24,10 @@ ok(ids() === 'setButtons,general,sound,skins,cheats,back' && at() === 'setButton
 ok(m.lines.filter((l) => l.disabled).map((l) => l.id).join() === 'setButtons,cheats', 'still to come');
 
 go('general'); press('confirm');
-ok(ids() === 'fullScreen,leftWall,frameRate,frameskip,language,disableCharacters,classicSpecial,tutorials,cheatNotify,gameBoyFilter,back', 'general options');
-ok(value('leftWall') === 'on' && value('frameRate') === '60' && value('language') === 'en', 'values');
+ok(ids() === 'fullScreen,classicScroll,frameRate,frameskip,language,disableCharacters,classicSpecial,tutorials,cheatNotify,gameBoyFilter,back', 'general options');
+ok(value('classicScroll') === 'on' && value('frameRate') === '60' && value('language') === 'en', 'values');
 go('fullScreen'); ok(press('confirm')?.action === 'fullscreen', 'full screen');
-go('leftWall'); ok(press('confirm')?.changed === true && !c.leftWall && value('leftWall') === 'off', 'left wall');
+go('classicScroll'); ok(press('confirm')?.changed === true && !c.classicScroll && value('classicScroll') === 'off', 'classic screen scroll');
 go('frameRate'); press('left'); ok(c.fps === 45, 'frame rate'); press('right'); press('right'); ok(c.fps === 15, 'wraps');
 go('frameskip'); press('right'); ok(!c.frameskip, 'frameskip');
 go('language'); press('right'); ok(c.lang === 'es' && value('language') === 'es', 'language');
@@ -58,8 +58,7 @@ m.press('pause'); if (!m.open) m.press('pause');
 grow(); go('options'); press('confirm'); go('back'); ok(press('confirm')?.sfx === 'hitCeiling', 'back line: block sound');
 go('quit'); press('confirm'); go('cancel'); ok(press('confirm')?.sfx === 'hitCeiling', 'cancel line: block sound');
 go('options'); press('confirm'); go('sound'); press('confirm'); go('coinSound');
-ok(press('right')?.previewCoin === true, 'the coin sound setting is heard at its new volume');
-go('sfx'); ok(!press('right')?.previewCoin, 'other menu chimes keep full volume');
+ok(press('right')?.sfx === 'coin', 'changing the coin sound chimes, at the new volume');
 // GraphicsOptions
 {
   const c2 = { ...c, ...structuredClone(DEFAULT_SKINS) };

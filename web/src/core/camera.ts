@@ -1,6 +1,6 @@
 /**
  * Port of Level.scrollScreen (positions are screen x in a 512 px wide view; `cam` is the world x of the left edge).
- *  - Default: Mario is centred at 256 (`DEFAULT_*_SCROLL_POS`). With the invisible left wall ON (`scrollsLeft` false) the camera never goes back
+ *  - Default: Mario is centred at 256 (`DEFAULT_*_SCROLL_POS`). With "classic screen scroll" ON (`scrollsLeft` false) the camera never goes back
  *    and Mario pushes it at 240 (`DEFAULT_RIGHT_SCROLL_POS_NO_LEFT_SCROLL`); with it OFF the camera follows him both ways.
  *  - Bowser on screen (arena, only when it scrolls left): the camera advances by itself at 150 px/s while Mario is right of x=51.2 (Mario can
  *    move between 51.2 and 504); once Bowser is gone Mario is re-centred smoothly (`playerUncentered`).
@@ -25,7 +25,7 @@ export interface CamInput {
   /** Mario touched the level exit and stopped (Level: player.touchedExit && player.vx == 0). */
   atExit?: boolean;
   marioVx?: number;
-  /** The camera also scrolls left (invisible wall off). */
+  /** The camera also scrolls left (classic screen scroll off). */
   scrollsLeft: boolean;
   mapW: number;
 }
