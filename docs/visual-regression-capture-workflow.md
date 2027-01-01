@@ -1,0 +1,59 @@
+# Local visual-regression capture workflow
+
+## Purpose
+
+Create repeatable web-port screenshots and compare them with original Flash frames without uploading videos or images to ChatGPT. Original/reference captures remain on the developer's computer. Playwright artifacts are written under the ignored `test-results/` directory and are not committed.
+
+## Web-port capture (Playwright)
+
+The dedicated test fixes the SMB map skin and selected character skin to index 0, launches the requested character, and captures the game canvas at three checkpoints:
+
+- idle (after a short settling period),
+- walk (Right held for 420 ms),
+- walk-jump (Jump/X pressed for 160 ms while Right remains held).
+
+Run from the repository root:
+
+```powershell
+$env:SMBC_VISUAL_CHARACTER = "megaman"
+bun run test:e2e -- e2e/visual-capture.spec.ts
+```
+
+For Bass, set `SMBC_VISUAL_CHARACTER` to `bass`. The output PNGs are saved to `test-results/visual-port/`. The test uses the app's normal settings bootstrap and browser keyboard input; it does not automate the Flash desktop application.
+
+## Compare locally stored frames
+
+Install Pillow only if it is not already available:
+
+```powershell
+python -m pip install Pillow
+```
+
+Capture/crop the original Flash stage to PNG locally, then compare matching states:
+
+```powershell
+python scripts/compare_visual_frames.py .\references\megaman-idle.png .\test-results\visual-port\megaman-idle.png --out .\test-results\visual-diff --size 512x480
+```
+
+The comparison utility normalizes both frames to the requested dimensions using nearest-neighbor resampling and emits:
+
+- side-by-side image,
+- 50/50 overlay,
+- raw difference image,
+- contrast-amplified difference image,
+- JSON report with MAE, RMSE and percentage of pixels above the selected channel threshold.
+
+These metrics are triage aids, not proof of parity. Crop/align the same stage area, use matching skins and gameplay state, and account for animation timing before interpreting differences. Do not compare screenshots containing different browser/Flash window chrome.
+
+## OBS and original Flash capture
+
+OBS is optional and is not a dependency of Playwright or CI. Configure one OBS scene with a dedicated Game Capture or Window Capture source for the Flash Player, and set the source/canvas to preserve the original 512x480 stage without scaling or overlays. Keep recordings and exported PNG frames on the local PC. For repeatable snapshots, use OBS's screenshot hotkey or its obs-websocket screenshot request against the named capture source; this can be driven by a local script once the OBS WebSocket server is enabled and its password is stored locally. Never put the WebSocket password in the repository.
+
+This repository deliberately does not automate mouse/keyboard interaction with the Flash desktop window: the current Remote Arc connection does not grant desktop-control capability. Playwright capture remains fully independent of OBS.
+
+## Current scope and known limits
+
+- The automated port capture currently covers Mega Man/Bass idle, walk and walk-jump only.
+- It does not yet isolate the nested `MegaManArm` subclip or create the original `shoot`, `throw`, `standThrow`, and `fist` states.
+- Those four poses in both facing directions still require a deterministic in-game setup and original Flash reference captures before claiming visual parity.
+- Captures are local, ignored test artifacts; only scripts, tests and this workflow documentation belong in Git.
