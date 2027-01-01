@@ -1,47 +1,46 @@
-# Mega Man arm subclip parity audit — 2027-01-01
+# Mega Man arm subclip parity audit — corrected 2027-01-01
 
-## Scope
+## Correction to the previous audit
 
-Read-only comparison of the original ActionScript source and the current TypeScript renderer on `gpt/web-port`. This is a source audit, not a visual or pixel-diff validation.
+The original finding in this document was incorrect for the current `gpt/web-port` branch: the arm-subclip implementation was already present before the audit commit. The audit was based on an outdated renderer snapshot and must not be used to claim that the renderer only supports `normal`, walk, `shoot`, and `superArm`.
 
-## Original source facts
+This correction supersedes the earlier "Current web renderer finding" and "Required implementation" sections. No production source changes were needed in this follow-up.
 
-The extracted sprite manifest `public/assets/extracted/sprites-manifest.json` contains:
-- `MegaMan`: 33 frames, with `MegaManArm` nested in the body frames.
-- `MegaManArm`: 10 frames: `normal`, `standThrow`, `superArm`, `shoot`, `throw`, `fist`, `noHand`, `walk-1`, `walk-2`, `walk-3`.
+## Verified implementation on `gpt/web-port`
 
-The original `src/com/smbc/characters/base/MegaManBase.as` establishes these semantics:
-- `finalCheck()` sets the arm to `normal` on `stand` / `step`, and to the appropriate walk frame on walk labels. If no arm frame is assigned (e.g. jump, climb, slide), Flash retains the arm MovieClip's previous frame.
-- When carrying an object, the arm is set to `superArm`.
-- `shootStart()` assigns an explicit arm frame. It defaults to `shoot`, and converts `throw` to `standThrow` for grounded throws while stationary or when the attack stops walking.
-- The attack call sites include Super Arm release, Metal Blade, Pharaoh Shot, Screw Crusher (throw poses), and Hard Knuckle (fist pose).
-- Proto Man-family Mega Man skins and Ice Man NES enable `customThrowFrames` / `throwUsesNonShootFrames`; other skins still use the explicit arm frame selected by `shootStart()`, even when the parent body clip remains `shoot`.
+The branch contains an explicit arm-subclip state and transition helpers:
 
-The original source's relevant methods are `finalCheck()` and `shootStart()` in `MegaManBase.as`, plus `setCurrentBmdSkin()` for the skin-specific custom-throw behavior.
+- `HeroEntity.superArmRetainedArmFrame` stores the explicit `shoot`, `throw`, `fist`, or `standThrow` arm frame.
+- `HeroEntity.superArmGroundArmFrame` stores the last grounded `normal` / `walk-1` / `walk-2` / `walk-3` arm frame.
+- `setMegaManArmFrame()` models the source `shootStart()` assignment and clears the old Super Arm throw timer / airborne hold.
+- `updateSuperArmGroundArmFrame()` models the grounded `finalCheck()` restoration and does not overwrite the retained frame while airborne, climbing, sliding, carrying, or shooting.
+- `getSuperArmArmFrameLabel()` resolves the nested `MegaManArm` frame independently from the parent `MegaMan` frame.
+- `getSuperArmParentFrameLabel()` keeps the source distinction between custom parent throw labels and arm-subclip labels, including Proto Man-family / Ice Man Mega Man skins; Bass uses the default parent-frame rule.
+- The renderer passes the selected arm frame through `overrideSubClipFrames.MegaManArm`.
+- Combat transitions assign explicit arm frames for buster shots, Super Arm release, Pharaoh Shot, Screw Crusher, and Hard Knuckle. Physics updates the grounded retained pose before movement and after collision resolution.
 
-## Current web renderer finding
+Relevant implementation:
+- `src/engine/superArm.ts`
+- `src/engine/combat.ts`
+- `src/engine/physics.ts`
+- `src/engine/renderer.ts`
+- `src/types.ts`
 
-In `src/engine/renderer.ts`, the Mega Man / Bass branch currently computes `armLabel` as only:
-- `superArm` while carrying,
-- `shoot` while `shootAnimTimer` is active,
-- one of `walk-1`, `walk-2`, `walk-3` while walking,
-- otherwise `normal`.
+## Verification performed
 
-This does not represent the original explicit `standThrow`, `throw`, or `fist` arm-frame assignments. It also recomputes the arm frame from the current body state rather than carrying an independently retained arm-frame value across body labels that do not assign a new arm pose.
+On a clean isolated clone of the remote `gpt/web-port` branch at the audit commit:
 
-This is a concrete source-level parity gap. The earlier visual comparison of idle / walk / walk-to-jump did not exercise these attack-specific arm frames and therefore cannot close it.
+- `bun test src/__tests__/superarmposition.test.ts src/__tests__/superarmcombat.test.ts src/__tests__/superArm.test.ts`: **124 passed, 0 failed**.
+- `bun run lint`: passed (`tsc --noEmit`).
+- `bun run build`: passed. Vite emitted the existing large-chunk advisory; build completed successfully.
+- GitHub Actions run #1596 for commit `54fbadd`: tests, type-check, build, Chromium installation, and browser smoke tests all completed successfully.
 
-## Required implementation and verification
+A broader ad-hoc run that included `physicsCollision.test.ts` outside the repository's CI setup failed 11 unrelated cases because the test process had no browser `window` global when audio fallback BGM started. This is not evidence of an arm-subclip regression; those failures were not included in the targeted result above.
 
-1. Add an explicit Mega Man/Bass arm-frame state with a constrained union matching the original arm clip labels.
-2. Update that state only at source-equivalent transitions: stand/step, walk frame changes, pickup/carry, and each attack's `shootStart` equivalent. Do not reset it merely because the body enters jump/climb/slide/damage labels.
-3. Preserve the original distinction between body labels and arm labels. In particular, skin-specific `customThrowFrames` changes the parent body clip, not the set of arm frames that `shootStart()` assigns.
-4. Keep Bass behavior on the shared base rules unless the Bass source overrides them.
-5. Add unit tests for each arm-frame transition, retention across jump/climb/slide, and reset on return to stand/walk.
-6. Re-run the controlled Flash-vs-web capture with fixed SMB NES map skin and fixed character skin, sampling each supported arm pose and both facing directions. Keep full-scene and isolated-subclip comparisons distinct.
+## Remaining validation boundary
 
-## Non-goals
+The unit tests verify state transitions and pose selection, including jump/vine/slide retention, landing restoration, facing directions for carried-brick geometry, and skin-specific parent labels. They do not prove pixel-perfect runtime parity of the isolated nested arm clip. A controlled Flash-vs-web visual capture of each explicit arm pose remains the outstanding visual validation.
 
-- Do not infer missing animation frames from the screenshot.
-- Do not change global character animation visibility rules to force the arm visible in states where the original hides it.
-- Do not claim pixel parity from this source audit alone.
+## Original source references
+
+The extracted ActionScript source is in `src/com/smbc/characters/base/MegaManBase.as`. The relevant behavior is implemented by `finalCheck()`, `shootStart()`, and the skin setup in `setCurrentBmdSkin()`; attack call sites in the same file select the throw/fist arm variants.
