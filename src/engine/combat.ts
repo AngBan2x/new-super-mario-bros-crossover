@@ -719,9 +719,6 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
         : weapon === 'screw_crusher' ? (p.onGround ? 'standThrow' : 'throw')
           : 'shoot');
       if (isHardKnuckle && !p.onGround && !p.onPlatform) p.hardKnuckleStopUpdateTimer = 0.16;
-      setMegaManArmFrame(p, isHardKnuckle ? 'fist'
-        : weapon === 'screw_crusher' ? (p.onGround ? 'standThrow' : 'throw')
-          : 'shoot');
       if (weapon === 'screw_crusher') soundManager.playSound('screwCrusher');
       else if (isHardKnuckle) soundManager.playSound('megaBuster');
       else soundManager.playSound('chargeShot');
