@@ -28,12 +28,12 @@ export class TitleOverlay {
     this.scene = scene; this.atlas = atlas; this.fonts = fonts; this.w = w; this.h = h;
   }
 
-  /** `key` covers what else can change the picture (language, skin). */
-  draw(state: TitleScreen, key: string): void {
-    const id = `${key}:${state.prompt}:${state.version}:${state.menuOpen}:${state.cursor}:${state.menuOpen ? JSON.stringify(state.lines) : ''}`;
-    if (id !== this.drawn) { this.rebuild(state); this.drawn = id; }
+  /** `key` covers what else can change the picture (language, skin); `covered`: the options menus are open over the start menu. */
+  draw(state: TitleScreen, key: string, covered = false): void {
+    const id = `${key}:${covered}:${state.prompt}:${state.version}:${state.menuOpen}:${state.cursor}:${state.menuOpen ? JSON.stringify(state.lines) : ''}`;
+    if (id !== this.drawn) { this.rebuild(state, covered); this.drawn = id; }
     this.box?.setScale(Math.max(0.01, state.boxScale));
-    if (state.boxScale < 1) this.cursor = undefined;
+    if (state.boxScale < 1 || covered) this.cursor = undefined;
     else if (this.box) this.cursor = this.boxCursor;
   }
 
@@ -51,7 +51,7 @@ export class TitleOverlay {
     this.objs = []; this.box = undefined; this.drawn = ''; this.cursor = undefined;
   }
 
-  private rebuild(state: TitleScreen): void {
+  private rebuild(state: TitleScreen, covered: boolean): void {
     this.clear();
     const cx = this.w / 2;
     const logo = this.atlas.sprite('TitleBmpMc', 0);
@@ -63,7 +63,7 @@ export class TitleOverlay {
       this.objs.push(new BitmapText(this.scene, this.fonts, x, y, { depth: 25, ...style }).setText(s));
     if (state.version) text(16, this.h - 26, `Ver ${version}`, { kind: 'menu', world: true });
     if (state.prompt) text(cx, this.h / 2, t('title.prompt'), { center: true });
-    if (state.menuOpen) this.menu(state);
+    if (state.menuOpen && !covered) this.menu(state);
   }
 
   private menu(state: TitleScreen): void {

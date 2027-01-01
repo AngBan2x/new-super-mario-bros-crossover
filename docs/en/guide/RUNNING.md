@@ -19,7 +19,7 @@ Without `atlas.json` the game does not start. The theme tables (`web/src/data/th
 | ↑ | look up (standing still), climb a vine |
 | Z / Space | jump (Z is the original's) |
 | X / Shift | run and fire (X is the original's) |
-| Esc / P | pause menu (arrows; jump or Enter chooses, left/right changes a value, X/Shift goes back). Options > General: full screen, left wall, FPS, frameskip, language. Options > Sound: effects, music, coin sound |
+| Esc / P | pause menu (arrows; jump or Enter chooses, left/right changes a value, X/Shift goes back). Options > General: full screen, left wall, FPS, frameskip, language. Options > Sound: effects, music, coin sound. Options > Skins: character, map, hide/show, random map skin, enemies, interface (in the grids: C = random) |
 
 - Title screen: any key or a click opens the menu; up/down, jump (Z / Space / Enter) to choose, left/right to change a value, X/Shift to go back. "new game" opens the game options and "Start Game" begins.
 - Game over: answer "CONTINUE?" with up/down and jump (Z / Space), Enter or Esc.
@@ -29,7 +29,7 @@ Without `atlas.json` the game does not start. The theme tables (`web/src/data/th
 |---|---|
 | G / H / K | grow / take a hit / die |
 | O | drops the next pickup next to Mario (mushroom, flower, star, 1UP, poison, clock, atom, bee, hammer, wing, rabbit) to test them without hunting for blocks |
-| N | next skin (0..15); picks the theme its game assigns to the level |
+| N | next map skin (0..16); picks the theme its game assigns to the level |
 | T | next theme group of the skin's game (HUD: name and (theme,set)) |
 | I | shows/hides the input screen (the four arrows, JUMP and RUN, in the chosen language) at the bottom left; turns on when a key is pressed |
 | U | toggles between the simple HUD and the debug HUD (with `?debug`); the simple HUD (points, coins, lives, world, time) is always visible |

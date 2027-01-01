@@ -8,8 +8,8 @@ import { DEFAULT_RULES } from './rules.ts';
 
 export const START_ITEMS = ['newGame', 'loadGame', 'options'] as const;
 export type StartItem = (typeof START_ITEMS)[number];
-/** Load game arrives in 6G and options in 6E. */
-export const AVAILABLE: ReadonlySet<StartItem> = new Set(['newGame']);
+/** Load game arrives in 6G. */
+export const AVAILABLE: ReadonlySet<StartItem> = new Set(['newGame', 'options']);
 
 /** MARIO_WAIT_TMR_DEL and clickScreenTxtTmr (seconds). */
 export const TITLE_WAIT = 5;
@@ -19,7 +19,7 @@ const GROW_RATE = 7;
 export function boxScale(opened: number): number { return Math.min(1, opened * GROW_RATE); }
 
 export type TitleKey = MenuKey;
-export interface TitleResult { sfx?: Sfx; choice?: StartItem; fullscreen?: boolean; changed?: boolean }
+export interface TitleResult { sfx?: Sfx; choice?: StartItem; fullscreen?: boolean; changed?: boolean; openOptions?: boolean }
 
 export class TitleScreen {
   private time = 0;
@@ -63,7 +63,9 @@ export class TitleScreen {
     const n = START_ITEMS.length;
     if (key === 'up' || key === 'down') { this.startCursor = (this.startCursor + (key === 'up' ? n - 1 : 1)) % n; return { sfx: 'fireball' }; }
     if (key === 'cancel') { this.menuOpen = false; return {}; }
-    if (key !== 'confirm' || START_ITEMS[this.startCursor] !== 'newGame') return null;
+    if (key !== 'confirm') return null;
+    if (START_ITEMS[this.startCursor] === 'options') return { sfx: 'coin', openOptions: true };
+    if (START_ITEMS[this.startCursor] !== 'newGame') return null;
     this.options = new NewGameMenu(this.choices); this.opened = 0;
     return { sfx: 'coin' };
   }

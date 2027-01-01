@@ -102,3 +102,10 @@
 - Coin sound: it did apply in game (measured gain 0.55 / 0.25 / 0), but menus always chime at normal volume, so the change was not heard while choosing it. Port addition: changing that setting chimes at the new volume.
 - "Back" (and "cancel") sound like a bumped block, as the run button does; also when leaving the level grid.
 - Level select keeps the current score, coins, lives and power. Restart level goes back to the ones the level was entered with (`StatManager.startLevelStats`, `core/levelStats.ts`).
+
+## L20. Skins (6E.2, 2026-12-31)
+- Two numberings: map skins (17) and Mario skins (16) do not match (map 7 is "invisible", Mario 7 is the SMB2 one). The N debug key loaded the same number for both; it now changes the map only.
+- Each part uses its own skin: theme and map (with their palette), Mario, enemies (with their game's palette and theme) and interface. Random: the map is drawn on every level load; so are enemies and interface.
+- Choices are saved with the settings (`validSkins` replaces impossible values). The title uses the saved ones; the original draws a random skin at startup, which was not ported.
+- Not ported: the description box scrolling under the grid (`SkinDescriptionBox`) and the grids' own cursor sound (the one of the other menus is used).
+- In the grids, the C key is the original's special button (random skin).

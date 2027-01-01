@@ -39,8 +39,10 @@ import { PaletteSheet, frameDelay, THEME_TYPE, replacementsFor } from '../core/p
 import { decodePng, type RawImage } from '../core/png.ts';
 import { recolorSheet, recolorEnemySheet, recolorMario, MARIO_PORTRAIT_RECTS, recolorMarioFlash, marioFlashRows, MARIO_PAL_COL, MARIO_STAR_ITEM, MARIO_FLASH_ITEM, SCORE_DIGITS, recolorScoreDigits } from '../graphics/recolor.ts';
 import { debugStart } from '../core/debugStart.ts';
-import { skinFiles } from '../graphics/skinSheets.ts';
-import { gameOfSkin, themeFor, themeGroupsOfSkin, NUM_SKINS, type ThemeGroup } from '../core/themes.ts';
+import { skinFiles, mapSheet, marioSheet, type SkinSet } from '../graphics/skinSheets.ts';
+import { CHAR_ORDER, MAP_ORDER, randomEnabled, resolveSkin, type SkinKind } from '../core/skins.ts';
+import { GRID_LAYOUT } from '../core/pauseMenu.ts';
+import { gameOfSkin, themeFor, themeGroupsOfSkin, type ThemeGroup } from '../core/themes.ts';
 
 export const VIEW_W = 512, VIEW_H = 480;
 
@@ -77,7 +79,17 @@ export class PlayScene extends Phaser.Scene {
   private inputLabels: Phaser.GameObjects.Text[] = [];
   private atlas!: Atlas;
   private view!: LevelView;
-  private skin = 0;
+  /** The skins on screen (map, Mario, enemies, interface). */
+  private use: SkinSet = { map: 0, char: 0, enemy: 0, iface: 0 };
+  /** This level's draw for enemy and interface skins set to random. */
+  private rolls: [number, number] = [0, 0];
+  private skinsReady = false;
+  /** The choice changed while sheets were still loading. */
+  private skinsStale = false;
+  /** The options were closed by this key event, which the title must not read as well. */
+  private swallowKey = false;
+  /** Grid previews already composed. */
+  private previews = new Map<string, HTMLCanvasElement>();
   private group: ThemeGroup = { name: '?', theme: 1, set: 1 };
   private groupIdx = 0;
   private levelFullId = '1-1a';
@@ -116,7 +128,6 @@ export class PlayScene extends Phaser.Scene {
 
   private loadingSkin = false;
   private debugPickup = -1;
-  private skinCursor = 0;
 
   constructor() { super('play'); }
 
@@ -135,7 +146,7 @@ export class PlayScene extends Phaser.Scene {
     this.carry = data?.carry;
     this.completeHandled = false; this.thanksTxt = []; this.over = undefined; this.overObjs = []; this.overShown = ''; this.selector = undefined; this.screen = undefined; this.screenObjs = []; this.screenShown = false;
     // A restarted scene keeps this instance: drop display objects of the previous run (they are destroyed with it).
-    this.bgView = undefined; this.fgView = undefined; this.haze = false; this.bgSig = ''; this.inputGfx = undefined; this.inputLabels = []; this.outline = undefined; this.bannerTxt = undefined; this.loadingSkin = false;
+    this.bgView = undefined; this.fgView = undefined; this.haze = false; this.bgSig = ''; this.inputGfx = undefined; this.inputLabels = []; this.outline = undefined; this.bannerTxt = undefined; this.loadingSkin = false; this.skinsReady = false; this.skinsStale = false; this.swallowKey = false;
   }
 
   preload(): void {
@@ -147,11 +158,23 @@ export class PlayScene extends Phaser.Scene {
     this.load.text(`lvl:${this.pack}`, `assets/level/${this.pack}.xml`);
     this.load.json('atlas', 'assets/atlas.json');
     this.load.binary('bin:src:mpal', 'assets/images/BmdInfo_mario_palette.png'); // Mario's power-up palettes (one row per skin)
-    this.loadSkinFiles(0);
+    // A random map skin is drawn again for every level that loads.
+    const s = this.settings;
+    this.rolls = [Math.random(), Math.random()];
+    if (s.randomMapSkin && !this.title) { s.mapSkin = randomEnabled(s, 'map', Math.random); saveSettings(s); }
+    this.loadFiles(skinFiles({ map: 0, char: 0, enemy: 0, iface: 0 })); // the atlas is built on these
+    this.use = this.wantedSkins();
+    this.loadFiles(skinFiles(this.use));
   }
 
-  private loadSkinFiles(n: number): boolean {
-    const todo = skinFiles(n).filter(([k]) => !this.textures.exists(k));
+  private wantedSkins(): SkinSet {
+    const s = this.settings, map = s.mapSkin;
+    return { map, char: s.charSkin, enemy: resolveSkin(s, s.enemySkin, map, () => this.rolls[0]), iface: resolveSkin(s, s.interfaceSkin, map, () => this.rolls[1]) };
+  }
+
+  /** Queues the files not loaded yet; true if there are any. */
+  private loadFiles(files: [string, string][]): boolean {
+    const todo = files.filter(([k]) => !this.textures.exists(k));
     for (const [k, f] of todo) { this.load.image(k, f); this.load.binary(`bin:${k}`, f); }
     return todo.length > 0;
   }
@@ -192,16 +215,19 @@ export class PlayScene extends Phaser.Scene {
     this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,SHIFT,Z,X,DOWN,G,H,K,N,T,V,I,U,D,O') as Record<string, Phaser.Input.Keyboard.Key>;
     let lang = this.settings.lang;
     this.wasPaused = false;
-    this.pauseMenu = new PauseMenu(this, this.atlas, this.fonts, VIEW_W, VIEW_H, this.levelList(), this.settings, {
+    this.pauseMenu = new PauseMenu(this, this.atlas, this.fonts, VIEW_W, VIEW_H, this.levelList(), this.settings, () => this.title !== undefined, {
       blocked: () => this.over !== undefined || this.screen !== undefined || this.title !== undefined,
-      resume: () => { this.lastNow = performance.now(); this.input.keyboard!.resetKeys(); }, // a menu key still held must not act in the game
+      resume: () => { this.swallowKey = this.title !== undefined; this.lastNow = performance.now(); this.input.keyboard!.resetKeys(); }, // a menu key still held must not act in the game
       restart: () => this.goTo(this.levelId, this.entry),
       quit: () => { updateSfx(this.play.state.sfx, false, false); this.scene.restart({ title: true }); },
       fullScreen: () => this.scale.toggleFullscreen(),
       select: (id) => this.goTo(id, levelStats(this.play.state, this.mario)),
       sound: (name, previewCoin) => { this.play.state.sfx.add(name); this.coinPreview = !!previewCoin; },
+      loadPreviews: (kind, skins, ready) => this.loadPreviews(kind, skins, ready),
+      preview: (kind, skin) => this.preview(kind, skin),
       changed: () => {
         setLanguage(this.settings.lang);
+        this.applySkins();
         this.applySettings();
         this.mario.wallX = this.settings.leftWall ? this.cameraX : null;
         if (lang !== this.settings.lang) { lang = this.settings.lang; this.rebuildView(); } // the warp zone text is part of the level view
@@ -215,10 +241,10 @@ export class PlayScene extends Phaser.Scene {
     if (this.title) this.titleOverlay = new TitleOverlay(this, this.atlas, this.fonts, VIEW_W, VIEW_H);
     this.applySettings();
     this.cameras.main.setBounds(0, 0, this.area.cols * TILE, VIEW_H);
-    this.useSkin(this.skin);
+    this.applySkins();
     if (!this.title) this.showScreen('preLevel'); // every level starts with it, as ScreenManager.createLevel does for a new level
     // Depuracion/pruebas automaticas: estado legible desde la consola o Playwright.
-    if (this.debug) Object.defineProperty(window, '__smbc', { configurable: true, get: () => ({ x: this.mario.x, y: this.mario.y, vx: this.mario.vx, world: this.worldTime, sim: this.simTime, atlas: this.atlas, group: this.group?.name, skin: this.skin, loadingSkin: this.loadingSkin, cam: this.cameraX, power: this.mario.power, phase: this.mario.phase, w: this.world, state: this.play.state, game: this.play, missing: [...this.view.missing] }) });
+    if (this.debug) Object.defineProperty(window, '__smbc', { configurable: true, get: () => ({ x: this.mario.x, y: this.mario.y, vx: this.mario.vx, world: this.worldTime, sim: this.simTime, atlas: this.atlas, group: this.group?.name, skin: this.use.map, charSkin: this.use.char, use: this.use, loadingSkin: this.loadingSkin, cam: this.cameraX, power: this.mario.power, phase: this.mario.phase, w: this.world, state: this.play.state, game: this.play, missing: [...this.view.missing] }) });
   }
 
   /** Color de cielo provisional segun el grupo de tema (los fondos reales `bg_*` llegan en 2C.4). */
@@ -228,7 +254,6 @@ export class PlayScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(dark ? 0x000000 : 0x5c94fc);
   }
 
-  /** Selecciona un skin: carga sus hojas si hace falta, elige el tema del nivel segun el juego del skin y recolorea. */
   /** Interface sheet of the skin (menu cursor, score digits): recolored with its palette, digit spacing measured. */
   private applyInterface(n: number): void {
     const src = this.raws.get(`src:iface${n}`)!;
@@ -248,30 +273,98 @@ export class PlayScene extends Phaser.Scene {
     this.atlas.scoreAdvance = [...Array(10).keys()].map((d) => glyphAdvance(img, SCORE_DIGITS.x + d * SCORE_DIGITS.pitch, SCORE_DIGITS.y, SCORE_DIGITS.cellW, SCORE_DIGITS.h, colors));
   }
 
-  private useSkin(n: number): void {
-    if (this.loadingSkin) return;
+  /** Brings what is on screen in line with the chosen skins, loading the sheets they need. */
+  private applySkins(): void {
+    if (this.loadingSkin) { this.skinsStale = true; return; }
+    const want = this.wantedSkins(), old = this.use, first = !this.skinsReady;
+    if (!first && old.map === want.map && old.char === want.char && old.enemy === want.enemy && old.iface === want.iface) return;
+    const files = skinFiles(want);
     const go = async (): Promise<void> => {
-      try { await go0(); } catch (e) { this.loadingSkin = false; console.warn(`[smbc] skin ${n} could not be loaded (missing sheets?)`, e); } // never leave the selector locked
+      try {
+        // Decoded before use: all the recoloring works on these exact pixels.
+        await Promise.all(files.map(([k]) => this.raw(k)));
+        await this.raw('src:mpal');
+        this.loadingSkin = false; this.skinsReady = true; this.use = want;
+        this.showSkins(old, first);
+      } catch (e) { this.loadingSkin = false; console.warn('[smbc] a skin could not be loaded (missing sheets?)', e); }
+      if (this.skinsStale) { this.skinsStale = false; this.applySkins(); }
     };
-    const go0 = async (): Promise<void> => {
-      // Se decodifican las hojas del skin antes de usarlas (todo el recoloreado trabaja sobre estos pixeles exactos).
-      await Promise.all(skinFiles(n).map(([k]) => this.raw(k)));
-      await this.raw('src:mpal');
-      this.skin = n; this.loadingSkin = false;
-      this.atlas.swapSheet('mario', `src:mario${n}`, this.raws.get(`src:mario${n}`));
-      this.applyInterface(n);
-      this.marioPalKey = 'normal'; this.marioFlashCache.clear(); this.applyMarioPalette();
-      this.groupsOfSkin = themeGroupsOfSkin(n);
-      const g = themeFor(n, this.levelFullId, this.area.type);
-      this.groupIdx = Math.max(0, this.groupsOfSkin.findIndex((x) => x.name === g?.name));
-      this.applyGroup(g ?? this.groupsOfSkin[0] ?? { name: '?', theme: 1, set: 1 });
-    };
-    if (this.loadSkinFiles(n)) {
-      this.loadingSkin = true;
+    this.loadingSkin = true;
+    if (this.loadFiles(files)) {
       this.load.once('complete', () => { void go(); });
-      this.load.once('loaderror', (f: { key: string }) => { console.warn(`[smbc] skin ${n}: missing file ${f.key}`); });
       this.load.start();
     } else void go();
+  }
+
+  private showSkins(old: SkinSet, first: boolean): void {
+    const { map, char, enemy, iface } = this.use;
+    if (first || old.char !== char) {
+      this.atlas.swapSheet('mario', `src:mario${char}`, this.raws.get(`src:mario${char}`));
+      this.marioPalKey = 'normal'; this.marioFlashCache.clear(); this.applyMarioPalette();
+      this.marioSprite.skin = char; this.portraitKey = '';
+    }
+    if (first || old.iface !== iface) this.applyInterface(iface);
+    if (first || old.map !== map || old.enemy !== enemy) {
+      this.groupsOfSkin = themeGroupsOfSkin(map);
+      const g = themeFor(map, this.levelFullId, this.area.type);
+      this.groupIdx = Math.max(0, this.groupsOfSkin.findIndex((x) => x.name === g?.name));
+      this.applyGroup(g ?? this.groupsOfSkin[0] ?? { name: '?', theme: 1, set: 1 });
+    } else this.marioSprite.refresh();
+    if (this.pauseMenu.open) this.redrawFrozen();
+  }
+
+  /** The menus freeze the game: a skin chosen in them is drawn at once. */
+  private redrawFrozen(): void {
+    this.marioSprite.update(0);
+    this.view.update(this.worldTime); this.view.syncBlocks(this.worldTime);
+    this.actorsView.sync(this.world);
+    this.bgView?.update(this.worldTime); this.fgView?.update(this.worldTime);
+    this.updateHud();
+    this.titleOverlay?.draw(this.title!, this.overlayKey(), true);
+    this.pauseMenu.redraw();
+  }
+
+  private overlayKey(): string { return `${this.settings.lang}:${this.use.map}:${this.use.iface}:${this.fonts.version}`; }
+
+  /** The sheets the cells of a skin grid are cut from. */
+  private loadPreviews(kind: SkinKind, skins: readonly number[], ready: () => void): void {
+    const files = skins.map((n) => (kind === 'map' ? mapSheet(n) : marioSheet(n)));
+    const go = async (): Promise<void> => {
+      try {
+        await Promise.all(files.map(([k]) => this.raw(k)));
+        ready();
+      } catch (e) { console.warn('[smbc] a skin preview could not be loaded', e); }
+    };
+    if (this.loadFiles(files)) { this.load.once('complete', () => { void go(); }); this.load.start(); }
+    else if (skins.some((n) => !this.preview(kind, n))) void go();
+  }
+
+  /** MapSkinMenu: a 32x32 piece of the map sheet. CharacterSkinMenu: Mario standing, with the power he has. */
+  private preview(kind: SkinKind, skin: number): HTMLCanvasElement | undefined {
+    const big = this.mario.power === 'big', fire = this.mario.fire;
+    const key = kind === 'map' ? `map${skin}` : `char${skin}:${big}:${fire}`;
+    let c = this.previews.get(key);
+    if (c) return c;
+    const { itemW, itemH } = GRID_LAYOUT[kind];
+    c = document.createElement('canvas'); c.width = itemW; c.height = itemH;
+    const ctx = c.getContext('2d')!; ctx.imageSmoothingEnabled = false;
+    if (kind === 'map') {
+      if (!this.textures.exists(`src:map${skin}`)) return undefined;
+      ctx.drawImage(this.textures.get(`src:map${skin}`).getSourceImage() as HTMLImageElement, 154, 7, 32, 32, 2, 2, 64, 64);
+    } else {
+      const raw = this.raws.get(`src:mario${skin}`), pal = this.characterPalette();
+      if (!raw || !pal || !CHAR_ORDER.includes(skin)) return undefined;
+      const img = new ImageData(new Uint8ClampedArray(raw.data), raw.width, raw.height);
+      recolorMario(img, pal, skin, fire ? MARIO_PAL_COL.fire : MARIO_PAL_COL.normal);
+      const sheet = document.createElement('canvas'); sheet.width = raw.width; sheet.height = raw.height;
+      sheet.getContext('2d')!.putImageData(img, 0, 0);
+      const label = big ? 'stand_2' : 'stand_1';
+      const layers = this.atlas.frameData('MarioMc', this.atlas.indexOf('MarioMc', label))?.layers ?? [];
+      (featherVisible(fire, skin, label) ? layers : layers.slice(0, 1)).forEach((l) =>
+        ctx.drawImage(sheet, l.srcX / 2, l.srcY / 2, l.w / 2, l.h / 2, itemW / 2 + l.offX, itemH - 4 + l.offY, l.w, l.h));
+    }
+    this.previews.set(key, c);
+    return c;
   }
 
   /** Palette key currently applied to Mario's sheet: 'normal', 'fire' or `f<step>` (power-up flash). */
@@ -295,7 +388,7 @@ export class PlayScene extends Phaser.Scene {
     const pal = this.characterPalette();
     if (step >= 0 && pal) {
       const star = this.mario.flashPalette === 'star';
-      const n = marioFlashRows(pal, this.skin, star ? MARIO_STAR_ITEM : MARIO_FLASH_ITEM).length;
+      const n = marioFlashRows(pal, this.use.char, star ? MARIO_STAR_ITEM : MARIO_FLASH_ITEM).length;
       if (n > 0) return `${star ? 's' : 'f'}${step % n}`;
     }
     return this.mario.fire && step < 0 ? 'fire' : 'normal';
@@ -304,29 +397,29 @@ export class PlayScene extends Phaser.Scene {
   private fxSkin = -1;
   /** Mario's projectiles use the fire column of the character palette, whatever Mario himself is flashing. */
   private applyProjectilePalette(raw: RawImage, pal: PaletteSheet | undefined): void {
-    if (this.fxSkin === this.skin) return;
+    if (this.fxSkin === this.use.char) return;
     const img = new ImageData(new Uint8ClampedArray(raw.data), raw.width, raw.height);
-    if (pal) recolorMario(img, pal, this.skin, MARIO_PAL_COL.fire);
+    if (pal) recolorMario(img, pal, this.use.char, MARIO_PAL_COL.fire);
     const c = document.createElement('canvas'); c.width = raw.width; c.height = raw.height;
     c.getContext('2d')!.putImageData(img, 0, 0);
-    this.atlas.setFxSheet(c); this.fxSkin = this.skin;
+    this.atlas.setFxSheet(c); this.fxSkin = this.use.char;
   }
 
   /** Recolors Mario's sheet to match his power. */
   private applyMarioPalette(): void {
     const key = this.wantedMarioPalKey();
     this.marioPalKey = key;
-    const raw = this.raws.get(`src:mario${this.skin}`), pr = this.raws.get('src:mpal');
+    const raw = this.raws.get(`src:mario${this.use.char}`), pr = this.raws.get('src:mpal');
     if (!raw || !pr) return;
     const pal = this.characterPalette();
     this.applyProjectilePalette(raw, pal);
     // Normal power is the sheet recoloured to the 'normal' column too (MarioBase.setPowerState); it differs from the raw sheet in skins 12 and 15.
-    if (!pal) { if (key === 'normal') { this.atlas.swapSheet('mario', `src:mario${this.skin}`, raw); this.marioSprite?.refresh(); } return; }
-    const cacheKey = `${this.skin}|${key}`;
+    if (!pal) { if (key === 'normal') { this.atlas.swapSheet('mario', `src:mario${this.use.char}`, raw); this.marioSprite?.refresh(); } return; }
+    const cacheKey = `${this.use.char}|${key}`;
     let hit = this.marioFlashCache.get(cacheKey);
     if (!hit) {
       const img = new ImageData(new Uint8ClampedArray(raw.data), raw.width, raw.height);
-      const ok = key === 'fire' ? recolorMario(img, pal, this.skin, MARIO_PAL_COL.fire) : key === 'normal' ? recolorMario(img, pal, this.skin, MARIO_PAL_COL.normal) : recolorMarioFlash(img, pal, this.skin, Number(key.slice(1)), key[0] === 's' ? MARIO_STAR_ITEM : MARIO_FLASH_ITEM);
+      const ok = key === 'fire' ? recolorMario(img, pal, this.use.char, MARIO_PAL_COL.fire) : key === 'normal' ? recolorMario(img, pal, this.use.char, MARIO_PAL_COL.normal) : recolorMarioFlash(img, pal, this.use.char, Number(key.slice(1)), key[0] === 's' ? MARIO_STAR_ITEM : MARIO_FLASH_ITEM);
       if (!ok) return;
       const c = document.createElement('canvas'); c.width = raw.width; c.height = raw.height;
       c.getContext('2d')!.putImageData(img, 0, 0);
@@ -358,20 +451,20 @@ export class PlayScene extends Phaser.Scene {
   /** Aplica un grupo de tema (bloque de tema + set de color) recoloreando las hojas de tema y de mapa. */
   private applyGroup(g: ThemeGroup): void {
     this.group = g;
-    const pal = this.paletteOf(this.skin);
+    const map = this.use.map, pal = this.paletteOf(map);
     const sh = themeShift(g.theme); // px a 2x del bloque del tema respecto al bloque 1
     for (const kind of ['theme', 'map'] as const) {
-      const raw = this.raws.get(`src:${kind}${this.skin}`)!;
+      const raw = this.raws.get(`src:${kind}${map}`)!;
       const c = document.createElement('canvas'); c.width = raw.width; c.height = raw.height;
       const img = new ImageData(new Uint8ClampedArray(raw.data), raw.width, raw.height);
-      const sky = SKY_COLOR_BY_SKIN[this.skin];
-      const blockSky = kind === 'theme' ? blockSkyColor(this.skin, g.theme) : sky;
+      const sky = SKY_COLOR_BY_SKIN[map];
+      const blockSky = kind === 'theme' ? blockSkyColor(map, g.theme) : sky;
       if (blockSky !== undefined) { // transparent sprite corners (before the recolor, while the sky still has the sheet's own colour)
         const ox = kind === 'theme' ? sh.dx / 2 : 0, oy = kind === 'theme' ? sh.dy / 2 : 0;
         const rects = skyRects((this.cache.json.get('atlas') as AtlasData).clips, SHEET_IDS[kind]);
         clearExteriorSky(img, rects.map((r) => ({ ...r, x: r.x + ox, y: r.y + oy })), blockSky);
       }
-      const coinKey = COIN_KEY_BY_SKIN[this.skin];
+      const coinKey = COIN_KEY_BY_SKIN[map];
       if (kind === 'map' && coinKey !== undefined) clearExteriorSky(img, coinRects((this.cache.json.get('atlas') as AtlasData).clips, SHEET_IDS.map), coinKey);
       recolorSheet(img, pal, kind, g.set, g.theme, sh.dx / 2, sh.dy / 2);
       c.getContext('2d')!.putImageData(img, 0, 0);
@@ -386,9 +479,11 @@ export class PlayScene extends Phaser.Scene {
 
   /** Draws the skin's own enemy sheet, recolored with its palette for this level's theme (GraphicsManager.recolorItems, TYPE_ENEMY). */
   private applyEnemyPalette(g: ThemeGroup): void {
-    const raw = this.raws.get(`src:enemy${this.skin}`); if (!raw) return;
+    const n = this.use.enemy, raw = this.raws.get(`src:enemy${n}`); if (!raw) return;
+    // Another game's enemies take their own palette and theme for this level.
+    const own = n === this.use.map ? g : themeFor(n, this.levelFullId, this.area.type) ?? g;
     const img = new ImageData(new Uint8ClampedArray(raw.data), raw.width, raw.height);
-    recolorEnemySheet(img, this.paletteOf(this.skin), g.set, g.theme);
+    recolorEnemySheet(img, this.paletteOf(n), own.set, own.theme);
     const c = document.createElement('canvas'); c.width = raw.width; c.height = raw.height;
     c.getContext('2d')!.putImageData(img, 0, 0);
     this.atlas.swapSheetSource('enemy', c, { width: img.width, height: img.height, data: img.data });
@@ -397,8 +492,8 @@ export class PlayScene extends Phaser.Scene {
   /** Level backgrounds of the current skin / theme / set (parallax and animated layers in water areas only); images load on demand. */
   private applyBackgrounds(): void {
     const water = this.world.area.type === 'water' ? this.cache.json.get('atlas') as AtlasData : undefined;
-    const layers = (['bg', 'fg'] as const).flatMap((k) => backgroundLayers(this.skin, this.group.theme, this.group.set, k, water));
-    const sig = `${this.skin}|${this.area.cols}|` + layers.map((l) => l.file).join();
+    const layers = (['bg', 'fg'] as const).flatMap((k) => backgroundLayers(this.use.map, this.group.theme, this.group.set, k, water));
+    const sig = `${this.use.map}|${this.area.cols}|` + layers.map((l) => l.file).join();
     if (sig === this.bgSig) return;
     this.bgSig = sig;
     const missing = layers.filter((l) => !this.textures.exists(textureKey(l.file)));
@@ -408,6 +503,7 @@ export class PlayScene extends Phaser.Scene {
       this.bgView = new BackgroundView(this, layers.filter((l) => l.kind === 'bg'), this.area.cols * TILE);
       this.fgView?.destroy();
       this.fgView = new BackgroundView(this, layers.filter((l) => l.kind === 'fg'), this.area.cols * TILE, FG_DEPTH);
+      this.bgView.update(this.worldTime); this.fgView.update(this.worldTime);
       this.haze = layers.some((l) => l.haze);
       this.view.setHaze(this.haze);
     };
@@ -426,11 +522,11 @@ export class PlayScene extends Phaser.Scene {
   private rebuildView(): void {
     this.view.destroy();
     this.actorsView?.destroy(); // composite sprites (platforms) die with the recolored sheets; views are recreated on the next sync
-    const pal = this.paletteOf(this.skin);
+    const pal = this.paletteOf(this.use.map);
     // ItemBlock=55, Coin=57, Brick=51 (MapInfo.as): ticks extra del primer frame segun la hoja de paletas del skin.
-    this.view = new LevelView(this, this.atlas, this.area, this.world, { itemBlock: frameDelay(pal, 55), coin: frameDelay(pal, 57), brick: frameDelay(pal, 51) }, this.skin, this.fonts);
+    this.view = new LevelView(this, this.atlas, this.area, this.world, { itemBlock: frameDelay(pal, 55), coin: frameDelay(pal, 57), brick: frameDelay(pal, 51) }, this.use.map, this.fonts);
     this.view.setHaze(this.haze);
-    this.marioSprite.skin = this.skin;
+    this.marioSprite.skin = this.use.char;
     this.marioSprite.refresh();
   }
 
@@ -472,12 +568,12 @@ export class PlayScene extends Phaser.Scene {
   private portraitKey = '';
   /** The HUD face follows Mario's power colors (not the star or power-up flashes). */
   private updatePortrait(): void {
-    const key = `${this.skin}|${this.mario.fire ? 'fire' : 'normal'}`;
-    const raw = this.raws.get(`src:mario${this.skin}`);
+    const key = `${this.use.char}|${this.mario.fire ? 'fire' : 'normal'}`;
+    const raw = this.raws.get(`src:mario${this.use.char}`);
     if (key === this.portraitKey || !raw) return;
     const img = new ImageData(new Uint8ClampedArray(raw.data), raw.width, raw.height);
     const pal = this.characterPalette();
-    if (pal) recolorMario(img, pal, this.skin, this.mario.fire ? MARIO_PAL_COL.fire : MARIO_PAL_COL.normal, MARIO_PORTRAIT_RECTS);
+    if (pal) recolorMario(img, pal, this.use.char, this.mario.fire ? MARIO_PAL_COL.fire : MARIO_PAL_COL.normal, MARIO_PORTRAIT_RECTS);
     const c = document.createElement('canvas'); c.width = raw.width; c.height = raw.height;
     c.getContext('2d')!.putImageData(img, 0, 0);
     this.gameHud.setPortrait(key, c);
@@ -489,8 +585,8 @@ export class PlayScene extends Phaser.Scene {
     if (this.over) return; // the black screen keeps the score and coins of the lost game
     this.updatePortrait();
     const st = this.play.state;
-    const pal = this.raws.get(`src:pal${this.skin}`) ? this.paletteOf(this.skin) : undefined;
-    this.gameHud.update({ name: playerName(this.skin), score: st.score, coins: st.coins, world: levelLabel(this.levelId), time: this.screen ? this.play.levelTime : st.time, // the black screens show the level's full time
+    const pal = this.raws.get(`src:pal${this.use.iface}`) ? this.paletteOf(this.use.iface) : undefined;
+    this.gameHud.update({ name: playerName(this.use.char), score: st.score, coins: st.coins, world: levelLabel(this.levelId), time: this.screen ? this.play.levelTime : st.time, // the black screens show the level's full time
       power: this.mario.power, fire: this.mario.fire, coinFrame: pal ? cycleFrame(tickAt(this.worldTime, DEL.SLOWEST), 4, frameDelay(pal, 57)) : 0 });
     if (this.bannerTxt && performance.now() > this.bannerUntil) { this.bannerTxt.destroy(); this.bannerTxt = undefined; }
   }
@@ -522,7 +618,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   /** The skin's sheets and fonts arrive after the scene starts: the timer waits for them. */
-  private get screenReady(): boolean { return this.fonts.ready && !this.loadingSkin && this.raws.has(`src:mario${this.skin}`); }
+  private get screenReady(): boolean { return this.fonts.ready && !this.loadingSkin && this.raws.has(`src:mario${this.use.char}`); }
 
   /** Texts and positions of InformativeBlackScreen (WORLD at 175,155; "x" at 242,224; lives at 269,225; TIME UP at y 251). */
   private drawScreen(): void {
@@ -540,7 +636,7 @@ export class PlayScene extends Phaser.Scene {
   /** The hero standing with the power he has, what is drawn of him centered on (206, 232). */
   private drawPreview(): void {
     const label = this.mario.power === 'big' ? 'stand_2' : 'stand_1', frame = this.atlas.indexOf('MarioMc', label);
-    const drop = featherVisible(this.mario.fire, this.skin, label) ? [] : [1];
+    const drop = featherVisible(this.mario.fire, this.use.char, label) ? [] : [1];
     const s = this.atlas.sprite('MarioMc', frame, drop), b = this.atlas.visibleBounds('MarioMc', frame, drop);
     if (!s || !b) return;
     const x = 206 - Math.round((b.x0 + b.x1) / 2), y = 232 - Math.round((b.y0 + b.y1) / 2);
@@ -585,13 +681,18 @@ export class PlayScene extends Phaser.Scene {
 
   /** Any key opens the start menu; in it, up/down, jump to choose and attack to close (ButtonManager, StartMenu). */
   private onTitleKey(e: KeyboardEvent): void {
-    if (!this.title || e.repeat) return;
+    if (this.swallowKey) { this.swallowKey = false; return; }
+    if (!this.title || this.pauseMenu.open || e.repeat) return;
     const key = e.code === 'ArrowUp' ? 'up' : e.code === 'ArrowDown' ? 'down' : e.code === 'ArrowLeft' ? 'left' : e.code === 'ArrowRight' ? 'right'
       : ['KeyZ', 'Space', 'Enter', 'NumpadEnter'].includes(e.code) ? 'confirm' : ['KeyX', 'ShiftLeft', 'ShiftRight'].includes(e.code) ? 'cancel' : 'other';
     const r = this.title.press(key);
     if (r?.sfx) this.play.state.sfx.add(r.sfx);
     if (r?.changed) saveSettings(this.settings);
     if (r?.fullscreen) this.scale.toggleFullscreen();
+    if (r?.openOptions) {
+      this.titleOverlay?.draw(this.title, this.overlayKey(), true);
+      this.pauseMenu.openOptions();
+    }
     if (r?.choice === 'newGame') {
       updateSfx(this.play.state.sfx, false, this.settings.sfx); // now: the restart drops the demo's state
       this.scene.restart({ level: '1-1' }); // every map set starts there
@@ -624,7 +725,7 @@ export class PlayScene extends Phaser.Scene {
   /** MushroomSelector beside the chosen answer or menu line: its four interface frames on the slow timer. */
   private drawSelector(): void {
     const o = this.over;
-    const at = this.title ? this.titleOverlay?.cursor : this.pauseMenu.open ? this.pauseMenu.cursor : o?.phase === 'ask' ? { x: VIEW_W / 2 - 60, y: o.yes ? 250 : 300 } : undefined;
+    const at = this.pauseMenu.open ? this.pauseMenu.cursor : this.title ? this.titleOverlay?.cursor : o?.phase === 'ask' ? { x: VIEW_W / 2 - 60, y: o.yes ? 250 : 300 } : undefined;
     const f = Math.floor(performance.now() / 1000 / timerPeriod(DEL.SLOW)) % this.atlas.frameCount('MushroomSelectorMc');
     const s = at && this.atlas.sprite('MushroomSelectorMc', f);
     if (!at || !s) { this.selector?.setVisible(false); return; }
@@ -648,10 +749,10 @@ export class PlayScene extends Phaser.Scene {
     const tt = this.play.thanksTime;
     if (tt < 0) return;
     const text = (y: number, s: string) => new BitmapText(this, this.fonts, VIEW_W / 2, y, { depth: 30, block: true, maxWidth: CASTLE_TEXT_WIDTH }).setText(s);
-    this.thanksTxt[0] ??= text(150, t('castle.thanks', { name: playerName(this.skin) }));
+    this.thanksTxt[0] ??= text(150, t('castle.thanks', { name: playerName(this.use.char) }));
     if (tt >= THANKS_LINE_DELAY && !this.thanksTxt[1]) {
       const last = this.levelId.startsWith('8-');
-      this.thanksTxt[1] = text(last ? 200 : 220, last ? t('castle.questOver') : t('castle.princess', { princess: princessName(this.skin) ?? t('castle.ourPrincess') }));
+      this.thanksTxt[1] = text(last ? 200 : 220, last ? t('castle.questOver') : t('castle.princess', { princess: princessName(this.use.char) ?? t('castle.ourPrincess') }));
     }
   }
 
@@ -667,7 +768,7 @@ export class PlayScene extends Phaser.Scene {
     this.world = this.play.world;
     this.cameras.main.setBounds(0, 0, this.area.cols * TILE, VIEW_H);
     this.levelFullId = `${this.levelId}${this.area.id}`;
-    const g = this.groupsOfSkin.length ? themeFor(this.skin, this.levelFullId, this.area.type) : undefined;
+    const g = this.groupsOfSkin.length ? themeFor(this.use.map, this.levelFullId, this.area.type) : undefined;
     if (g && g.name !== this.group?.name) { this.groupIdx = Math.max(0, this.groupsOfSkin.findIndex((x) => x.name === g.name)); this.applyGroup(g); } // recolors and rebuilds the view
     else if (this.view) { this.applyBackgrounds(); this.rebuildView(); }
     this.bossCam.reset();
@@ -725,7 +826,7 @@ export class PlayScene extends Phaser.Scene {
     const g = this.play;
     updateMusic(g, this.screen ? null : musicFor({ // the black screens are silent
       stage: g.stage, alive: this.mario.alive, areaId: g.areaId, mainArea: g.mainArea, areaType: this.world.area.type, gameOver: this.over !== undefined,
-      skin: this.skin, theme: this.group, title: this.title !== undefined, hurry: g.hurryTime, star: this.mario.starMusic, boss: g.bossSeen, finalBoss: g.finalBoss, winSong: g.winSong,
+      skin: this.use.map, theme: this.group, title: this.title !== undefined, hurry: g.hurryTime, star: this.mario.starMusic, boss: g.bossSeen, finalBoss: g.finalBoss, winSong: g.winSong,
     }));
     this.drawSelector();
     if (this.pauseMenu.open) return; // paused: the simulation and views stay frozen
@@ -742,7 +843,7 @@ export class PlayScene extends Phaser.Scene {
       if (JD(k.H!)) this.mario.hit();
       if (JD(k.K!)) this.mario.die();
       if (JD(k.O!)) { this.debugPickup = (this.debugPickup + 1) % DEBUG_PICKUPS.length; this.play.debugDrop(DEBUG_PICKUPS[this.debugPickup]!); }
-      if (JD(k.N!)) { this.skinCursor = (this.skinCursor + 1) % Math.min(NUM_SKINS, 16); this.useSkin(this.skinCursor); } // the cursor moves on even if a skin fails to load
+      if (JD(k.N!)) { this.settings.mapSkin = (this.settings.mapSkin + 1) % MAP_ORDER.length; this.settings.randomMapSkin = false; saveSettings(this.settings); this.applySkins(); }
       if (JD(k.T!)) this.cycleGroup();
       if (JD(k.I!)) { this.showInput = !this.showInput; if (!this.showInput) { this.inputGfx?.clear(); this.inputLabels.forEach((t) => t.setVisible(false)); } }
       if (JD(k.U!)) this.showDebugHud = !this.showDebugHud;
@@ -775,7 +876,7 @@ export class PlayScene extends Phaser.Scene {
     this.drawSelector();
     if (this.demo?.over && !this.completeHandled) this.restartTitle();
     if (this.play.stage === 'complete' && !this.completeHandled) this.onLevelComplete();
-    this.titleOverlay?.draw(this.title!, `${this.settings.lang}:${this.skin}:${this.fonts.version}`);
+    this.titleOverlay?.draw(this.title!, this.overlayKey());
     this.titleOverlay?.drawTicker(this.tickerTime);
     if (this.play.warpTo && !this.completeHandled) this.onWarp(this.play.warpTo);
 
@@ -814,7 +915,7 @@ export class PlayScene extends Phaser.Scene {
       (this.debug
         ? `\n${t('debug.keys')}\n${t(`debug.power.${m.power}`)} · ${t(`debug.phase.${m.phase}`)} · vx ${m.vx.toFixed(0)} · vy ${m.vy.toFixed(0)}\n` +
           `x ${m.x.toFixed(0)} · y ${m.y.toFixed(0)} · ${t('debug.camera')} ${this.cameraX.toFixed(0)} · ${t('debug.deaths')} ${this.deaths}${this.lastDeath ? ' (' + this.lastDeath + ')' : ''}\n` +
-          `skin ${this.skin + 1}/${Math.min(NUM_SKINS, 16)} [${this.skin}] (${gameOfSkin(this.skin).replace('Game', '')})\n${t('debug.theme')} ${this.groupIdx + 1}/${this.groupsOfSkin.length} ${this.group.name} (${this.group.theme},${this.group.set})`
+          `skin ${this.use.map + 1}/${MAP_ORDER.length} [${this.use.map}] (${gameOfSkin(this.use.map).replace('Game', '')}) · Mario ${this.use.char}\n${t('debug.theme')} ${this.groupIdx + 1}/${this.groupsOfSkin.length} ${this.group.name} (${this.group.theme},${this.group.set})`
         : ''),
     );
   }

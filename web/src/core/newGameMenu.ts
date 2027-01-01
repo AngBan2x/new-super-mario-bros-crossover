@@ -16,7 +16,8 @@ export function titleChoices(c: NewGameChoices): NewGameChoices {
   return { pack: 'Smb', difficulty: 'normal', rules: { ...c.rules, piranhas: 'somePipes', goombas: 'off' } };
 }
 
-export interface MenuLine { id: string; value?: string; disabled?: boolean }
+/** `literal`: the value is a proper name, shown as it is instead of translated. */
+export interface MenuLine { id: string; value?: string; disabled?: boolean; literal?: boolean }
 export interface MenuResult { sfx?: Sfx; action?: 'start' | 'fullscreen' | 'close' }
 export type MenuKey = 'up' | 'down' | 'left' | 'right' | 'confirm' | 'cancel' | 'other';
 

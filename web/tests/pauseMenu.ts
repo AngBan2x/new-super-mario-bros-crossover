@@ -1,9 +1,10 @@
 // PauseMenu → OptionsMenu → General / Sound options, and the quit confirmation.
 import { PauseState, type PauseKey } from '../src/core/pauseMenu.ts';
+import { DEFAULT_SKINS, RANDOM_SKIN } from '../src/core/skins.ts';
 import { SIM_DT } from '../src/core/fixedStep.ts';
 import { ok, done } from './helpers.ts';
 
-const c = { sfx: true, music: true, coinSound: 'normal' as 'normal' | 'quiet' | 'off', fps: 60, frameskip: true, leftWall: true, lang: 'en' as 'en' | 'es' };
+const c = { sfx: true, music: true, coinSound: 'normal' as 'normal' | 'quiet' | 'off', fps: 60, frameskip: true, leftWall: true, lang: 'en' as 'en' | 'es', ...structuredClone(DEFAULT_SKINS) };
 const m = new PauseState(c);
 const grow = () => { for (let i = 0; i < 20; i++) m.step(SIM_DT); };
 const press = (k: PauseKey) => { const r = m.press(k); grow(); return r; };
@@ -20,7 +21,7 @@ ok(press('confirm')?.action === 'resume' && !m.open, 'resume');
 press('pause'); go('loadSave'); ok(press('confirm') === null, 'load/save waits for 6G');
 go('options'); ok(press('confirm')?.sfx === 'coin', 'options');
 ok(ids() === 'setButtons,general,sound,skins,cheats,back' && at() === 'setButtons', 'OptionsMenu items');
-ok(m.lines.filter((l) => l.disabled).map((l) => l.id).join() === 'setButtons,skins,cheats', 'still to come');
+ok(m.lines.filter((l) => l.disabled).map((l) => l.id).join() === 'setButtons,cheats', 'still to come');
 
 go('general'); press('confirm');
 ok(ids() === 'fullScreen,leftWall,frameRate,frameskip,language,disableCharacters,classicSpecial,tutorials,cheatNotify,gameBoyFilter,back', 'general options');
@@ -59,4 +60,48 @@ go('quit'); press('confirm'); go('cancel'); ok(press('confirm')?.sfx === 'hitCei
 go('options'); press('confirm'); go('sound'); press('confirm'); go('coinSound');
 ok(press('right')?.previewCoin === true, 'the coin sound setting is heard at its new volume');
 go('sfx'); ok(!press('right')?.previewCoin, 'other menu chimes keep full volume');
+// GraphicsOptions
+{
+  const c2 = { ...c, ...structuredClone(DEFAULT_SKINS) };
+  let inTitle = false;
+  const p = new PauseState(c2, () => inTitle, () => 0);
+  const grow2 = () => { for (let i = 0; i < 20; i++) p.step(SIM_DT); };
+  const key = (k: PauseKey) => { const r = p.press(k); grow2(); return r; };
+  const to = (id: string) => { while (p.lines[p.cursor]!.id !== id) key('down'); };
+  const list = () => p.lines.map((l) => l.id).join();
+  const skins = () => { if (p.open) key('pause'); key('pause'); to('options'); key('confirm'); to('skins'); key('confirm'); };
+  skins();
+  ok(list() === 'changeCharSkin,changeMapSkin,disableSkins,randomMapSkin,enemySkin,interfaceSkin,back', 'GraphicsOptions items');
+  to('enemySkin'); ok(p.lines[p.cursor]!.value === 'mapSkin', 'enemies follow the map skin');
+  key('right'); ok(c2.enemySkin === 0 && p.lines[p.cursor]!.value === 'SMB NES' && p.lines[p.cursor]!.literal === true, 'next enemy skin');
+  key('left'); key('left'); ok(c2.enemySkin === RANDOM_SKIN && p.lines[p.cursor]!.value === 'random', 'back to random');
+  to('interfaceSkin'); key('right'); ok(c2.interfaceSkin === 0, 'interface skin');
+  to('changeCharSkin'); key('confirm');
+  ok(p.grid?.kind === 'char' && !p.grid.disable && p.grid.items[p.grid.state.index] === 0 && p.lines.length === 0, "Mario's skin grid");
+  key('right'); ok(c2.charSkin === 1, 'the skin changes as the cursor moves');
+  ok(key('cancel')?.sfx === 'hitCeiling' && c2.charSkin === 0 && p.page === 'skins', 'attack puts the old skin back');
+  key('confirm'); key('right'); ok(key('confirm')?.sfx === 'coin' && c2.charSkin === 1 && p.page === 'skins', 'jump keeps it');
+  key('confirm'); key('right'); ok(key('pause')?.action === 'resume' && c2.charSkin === 1, 'pause puts it back and closes');
+  skins(); to('changeMapSkin'); key('confirm'); key('right');
+  ok(p.grid?.kind === 'map' && c2.mapSkin === 0, 'the map skin waits for the choice');
+  ok(key('confirm')?.changed === true && c2.mapSkin === 1, 'chosen map skin');
+  key('confirm'); key('special'); ok(c2.mapSkin === 0 && !c2.randomMapSkin, 'special: a random one, without turning the setting on');
+  to('randomMapSkin'); key('confirm'); to('changeMapSkin'); key('confirm');
+  ok(p.page === 'noMapSkin' && p.message === 'noMapSkin' && list() === 'okay', 'cannot change it while random');
+  key('confirm'); ok(p.page === 'skins', 'okay returns');
+  to('randomMapSkin'); key('confirm');
+  to('disableSkins'); key('confirm');
+  ok(list() === 'disableCharSkins,disableMapSkins,enableAll,only8bit,only16bit,onlyGb,classic,classic16,onlySharp,onlyAtari,back', 'DisableSkinsMenu');
+  to('disableMapSkins'); key('confirm'); ok(p.grid?.disable === true && p.grid.items.length === 17, 'every map skin is listed');
+  key('confirm'); ok(c2.hiddenMaps.includes(0) && c2.mapSkin !== 0, 'hiding the current skin moves to another');
+  key('confirm'); ok(!c2.hiddenMaps.includes(0), 'and back');
+  key('cancel'); to('classic'); key('confirm'); ok(c2.mapSkin === 0 && c2.charSkin === 0 && c2.hiddenMaps.length === 16, 'preset');
+  key('cancel'); ok(list() === 'disableSkins,randomMapSkin,enemySkin,interfaceSkin,back', 'one skin left: nothing to change');
+  to('disableSkins'); key('confirm'); to('enableAll'); key('confirm'); key('cancel');
+  key('pause'); inTitle = true; skins(); ok(!list().includes('changeCharSkin'), 'not on the title screen');
+  // from the title's start menu
+  key('pause'); p.openOptions(); grow2(); ok(p.open && p.page === 'options', 'title options');
+  to('back'); ok(key('confirm')?.action === 'closed' && !p.open, 'back returns to the title');
+  p.openOptions(); grow2(); ok(key('cancel')?.action === 'closed', 'so does attack');
+}
 done();

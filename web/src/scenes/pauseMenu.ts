@@ -1,5 +1,5 @@
 /**
- * Draws the in-game menus (core/pauseMenu.ts) and reads their keys; Esc or P is the pause button. The level list is still the
+ * Draws the in-game menus (core/pauseMenu.ts) and reads their keys; Esc or P is the pause button, C the special button. The level list is still the
  * port's own grid (the original's LevelSelectMenu arrives with the cheats). The simulation stops while `open`.
  */
 import Phaser from 'phaser';
@@ -9,12 +9,15 @@ import { PauseState, type PauseChoices, type PauseKey, type PauseResult } from '
 import { BitmapText, TEXT_TYPE, type FontSet } from '../graphics/bitmapText.ts';
 import { drawMenuBox } from '../graphics/menuBox.ts';
 import type { Atlas } from '../graphics/atlas.ts';
+import { drawSkinGrid, type SkinGridView } from '../graphics/skinGrid.ts';
+import { DEL, timerPeriod } from '../core/animTiming.ts';
+import type { SkinKind } from '../core/skins.ts';
 
 /** One world per row in the level list. */
 const COLS = 4;
 const KEYS: Record<string, PauseKey> = {
   Escape: 'pause', KeyP: 'pause', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
-  Enter: 'confirm', NumpadEnter: 'confirm', KeyZ: 'confirm', Space: 'confirm', KeyX: 'cancel', ShiftLeft: 'cancel', ShiftRight: 'cancel',
+  Enter: 'confirm', NumpadEnter: 'confirm', KeyZ: 'confirm', Space: 'confirm', KeyX: 'cancel', ShiftLeft: 'cancel', ShiftRight: 'cancel', KeyC: 'special',
 };
 
 export interface PauseActions {
@@ -24,6 +27,10 @@ export interface PauseActions {
   /** A setting changed in a menu. */
   changed(): void;
   sound(name: NonNullable<PauseResult['sfx']>, previewCoin?: boolean): void;
+  /** Loads the sheets the previews of a skin grid need, then calls `ready`. */
+  loadPreviews(kind: SkinKind, skins: readonly number[], ready: () => void): void;
+  /** What one cell of a skin grid shows, once loaded. */
+  preview(kind: SkinKind, skin: number): HTMLCanvasElement | undefined;
 }
 
 export class PauseMenu {
@@ -33,14 +40,19 @@ export class PauseMenu {
   private objs: { destroy(): void }[] = [];
   private box?: Phaser.GameObjects.Container;
   private boxCursor?: { x: number; y: number };
+  private grid?: SkinGridView;
+  private gridFrame = 0;
+  private time = 0;
+  private choices: PauseChoices;
   private scene: Phaser.Scene; private atlas: Atlas; private fonts: FontSet;
   private W: number; private H: number;
   private levels: string[];
   private act: PauseActions;
 
-  constructor(scene: Phaser.Scene, atlas: Atlas, fonts: FontSet, w: number, h: number, levels: string[], choices: PauseChoices, act: PauseActions) {
+  constructor(scene: Phaser.Scene, atlas: Atlas, fonts: FontSet, w: number, h: number, levels: string[], choices: PauseChoices, onTitle: () => boolean, act: PauseActions) {
     this.scene = scene; this.atlas = atlas; this.fonts = fonts; this.W = w; this.H = h; this.levels = levels; this.act = act;
-    this.state = new PauseState(choices);
+    this.choices = choices;
+    this.state = new PauseState(choices, onTitle);
     const kb = scene.input.keyboard!;
     const onKey = (e: KeyboardEvent): void => { if (!e.repeat) this.onKey(e.code); };
     kb.on('keydown', onKey);
@@ -59,11 +71,20 @@ export class PauseMenu {
     if (!this.open) return;
     this.state.step(dt);
     this.box?.setScale(Math.max(0.01, this.state.boxScale));
+    this.time += dt;
+    const frame = Math.floor(this.time / timerPeriod(DEL.SLOWEST)) % 6;
+    if (this.grid && frame !== this.gridFrame) this.grid.redraw(this.gridFrame = frame);
   }
+
+  /** The title's "options": the options menus without the pause page. */
+  openOptions(): void { this.state.openOptions(); this.draw(); }
+
+  /** Draws the open menu again (the skin under it changed). */
+  redraw(): void { this.draw(); }
 
   private onKey(code: string): void {
     const key = KEYS[code];
-    if (!key || this.act.blocked()) return;
+    if (!key || (!this.state.open && this.act.blocked())) return;
     if (this.level !== undefined) { this.onLevelKey(key); return; }
     const r = this.state.press(key);
     if (!r) return;
@@ -72,7 +93,9 @@ export class PauseMenu {
     if (r.action === 'fullscreen') this.act.fullScreen();
     if (r.action === 'levels') this.level = 0;
     this.draw();
-    if (r.action === 'resume') this.act.resume();
+    const g = this.state.grid;
+    if (g) this.act.loadPreviews(g.kind, g.items, () => { if (this.state.grid === g) this.draw(); });
+    if (r.action === 'resume' || r.action === 'closed') this.act.resume();
     else if (r.action === 'restart') this.act.restart();
     else if (r.action === 'quit') this.act.quit();
   }
@@ -91,15 +114,21 @@ export class PauseMenu {
   private clear(): void {
     for (const o of this.objs) o.destroy();
     this.box?.destroy();
-    this.objs = []; this.box = undefined; this.boxCursor = undefined;
+    this.objs = []; this.box = undefined; this.boxCursor = undefined; this.grid = undefined;
   }
 
   private draw(): void {
     this.clear();
     if (!this.open) return;
+    if (this.state.grid) {
+      const g = this.state.grid;
+      this.grid = drawSkinGrid(this.scene, this.atlas, this.fonts, { w: this.W, h: this.H }, g, this.choices, (n) => this.act.preview(g.kind, n), this.gridFrame);
+      this.box = this.grid.box.setScale(Math.max(0.01, this.state.boxScale));
+      return;
+    }
     if (this.level === undefined) {
       const view = drawMenuBox(this.scene, this.atlas, this.fonts, { w: this.W, h: this.H }, this.state.lines, this.state.cursor,
-        this.state.message ? t('menu.quitConfirm') : undefined);
+        this.state.message ? t(this.state.message === 'quit' ? 'menu.quitConfirm' : 'menu.noMapSkin') : undefined);
       this.box = view.box.setScale(Math.max(0.01, this.state.boxScale)); this.boxCursor = view.cursor;
       return;
     }

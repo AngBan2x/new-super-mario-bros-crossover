@@ -102,3 +102,10 @@
 - Sonido de moneda: en juego si se aplicaba (medido: ganancia 0.55 / 0.25 / 0), pero los menus suenan siempre a volumen normal y el cambio no se oia al elegirlo. Anadido del port: al cambiar ese ajuste, el timbre suena ya con el volumen nuevo.
 - "Volver" (y "cancelar") suenan a golpe de bloque, igual que la tecla de correr; tambien al salir de la rejilla de niveles.
 - Elegir nivel conserva puntos, monedas, vidas y poder actuales. Reiniciar nivel vuelve a los de la entrada al nivel (`StatManager.startLevelStats`, `core/levelStats.ts`).
+
+## L20. Skins (6E.2, 2026-12-31)
+- Dos numeraciones: skins de mapa (17) y skins de Mario (16) no coinciden (mapa 7 es "invisible", Mario 7 es el de SMB2). La tecla N de depuracion cargaba la misma para ambos; ahora solo cambia el mapa.
+- Cada parte usa su skin: tema y mapa (con su paleta), Mario, enemigos (con la paleta y el tema de su juego) e interfaz. Al azar: el mapa se sortea en cada carga de nivel; enemigos e interfaz tambien.
+- Las elecciones se guardan en los ajustes (`validSkins` corrige valores imposibles). El titulo usa las guardadas; el original sortea un skin al arrancar, y eso no se porto.
+- No portado: la caja de descripcion que desfila bajo la rejilla (`SkinDescriptionBox`) y el sonido propio del cursor de las rejillas (se usa el de los demas menus).
+- En las rejillas, la tecla C es el boton especial del original (skin al azar).

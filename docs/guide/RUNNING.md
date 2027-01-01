@@ -19,7 +19,7 @@ Sin `atlas.json` el juego no arranca. Las tablas de tema (`web/src/data/themeTab
 | ↑ | mirar arriba (quieto), trepar la liana |
 | Z / Espacio | saltar (Z es la del original) |
 | X / Shift | correr y disparar (X es la del original) |
-| Esc / P | menu de pausa (flechas; saltar o Enter elige, izquierda/derecha cambia un valor, X/Shift vuelve). Opciones > General: pantalla completa, pared izquierda, FPS, frameskip, idioma. Opciones > Sonido: efectos, musica, sonido de moneda |
+| Esc / P | menu de pausa (flechas; saltar o Enter elige, izquierda/derecha cambia un valor, X/Shift vuelve). Opciones > General: pantalla completa, pared izquierda, FPS, frameskip, idioma. Opciones > Sonido: efectos, musica, sonido de moneda. Opciones > Skins: personaje, mapa, ocultar/mostrar, mapa al azar, enemigos, interfaz (en las rejillas: C = al azar) |
 
 - Titulo: cualquier tecla o clic abre el menu; arriba/abajo, salto (Z / Espacio / Enter) para elegir, izquierda/derecha para cambiar un valor, X/Shift para volver. "new game" abre las opciones de partida y "Start Game" empieza.
 - Game over: "CONTINUE?" se elige con arriba/abajo y salto (Z / Espacio), Enter o Esc.
@@ -29,7 +29,7 @@ Sin `atlas.json` el juego no arranca. Las tablas de tema (`web/src/data/themeTab
 |---|---|
 | G / H / K | crecer / recibir golpe / morir |
 | O | suelta junto a Mario el siguiente pickup (hongo, flor, estrella, 1UP, veneno, reloj, atomo, abeja, martillo, ala, conejo) para probarlos sin buscar bloques |
-| N | siguiente skin (0..15); elige el tema que su juego asigna al nivel |
+| N | siguiente skin de mapa (0..16); elige el tema que su juego asigna al nivel |
 | T | siguiente grupo de tema del juego del skin (HUD: nombre y (tema,set)) |
 | I | muestra/oculta la pantalla de entradas (las cuatro flechas, SALTO y CORRER, en el idioma elegido) abajo a la izquierda; se enciende al pulsar |
 | U | alterna entre HUD sencillo y HUD de depuracion (con `?debug`); el HUD sencillo (puntos, monedas, vidas, mundo, tiempo) siempre se ve |

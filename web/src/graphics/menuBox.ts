@@ -13,7 +13,7 @@ const MESSAGE_WIDTH = 400;
 /** MenuBox: `name + VALUE_SEP + value`. */
 function label(line: MenuLine): string {
   const name = t(`menu.${line.id}` as StringKey), v = line.value;
-  return v === undefined ? name : `${name}:  ${/^\d+$/.test(v) ? v : t(`val.${v}` as StringKey)}`;
+  return v === undefined ? name : `${name}:  ${line.literal || /^\d+$/.test(v) ? v : t(`val.${v}` as StringKey)}`;
 }
 
 export interface MenuBoxView {
