@@ -41,7 +41,7 @@ import { recolorSheet, recolorEnemySheet, recolorMario, MARIO_PORTRAIT_RECTS, re
 import { debugStart } from '../core/debugStart.ts';
 import { skinFiles, mapSheet, marioSheet, type SkinSet } from '../graphics/skinSheets.ts';
 import { CHAR_ORDER, MAP_ORDER, randomEnabled, resolveSkin, type SkinKind } from '../core/skins.ts';
-import { GRID_LAYOUT } from '../core/pauseMenu.ts';
+import { GRID_LAYOUT, type PauseState } from '../core/pauseMenu.ts';
 import { gameOfSkin, themeFor, themeGroupsOfSkin, type ThemeGroup } from '../core/themes.ts';
 
 export const VIEW_W = 512, VIEW_H = 480;
@@ -131,7 +131,7 @@ export class PlayScene extends Phaser.Scene {
   constructor() { super('play'); }
 
   /** Scene data: `{ level, carry }` when moving on to the next level; `?debug&level=2-1` picks a level for testing. */
-  init(data?: { level?: string; title?: TitleScreen | true; carry?: LevelStats }): void {
+  init(data?: { level?: string; title?: TitleScreen | true; carry?: LevelStats; menu?: PauseState }): void {
     const q = this.debug ? new URLSearchParams(location.search).get('level') : null;
     this.levelId = data?.level ?? q ?? '1-1';
     // The game opens on the title screen, unless a debug URL asks for a level.
@@ -143,6 +143,7 @@ export class PlayScene extends Phaser.Scene {
     if (!title) this.tickerTime = 0;
     this.demo = undefined; this.titleOverlay = undefined;
     this.carry = data?.carry;
+    this.keptMenu = data?.menu;
     this.completeHandled = false; this.thanksTxt = []; this.over = undefined; this.overObjs = []; this.overShown = ''; this.selector = undefined; this.screen = undefined; this.screenObjs = []; this.screenShown = false;
     // A restarted scene keeps this instance: drop display objects of the previous run (they are destroyed with it).
     this.bgView = undefined; this.fgView = undefined; this.haze = false; this.bgSig = ''; this.inputGfx = undefined; this.inputLabels = []; this.outline = undefined; this.bannerTxt = undefined; this.loadingSkin = false; this.skinsReady = false; this.skinsStale = false; this.swallowKey = false;
@@ -231,7 +232,7 @@ export class PlayScene extends Phaser.Scene {
         this.mario.wallX = this.settings.classicScroll ? this.cameraX : null;
         if (lang !== this.settings.lang) { lang = this.settings.lang; this.rebuildView(); } // the warp zone text is part of the level view
       },
-    });
+    }, this.keptMenu);
     const onKey = (e: KeyboardEvent): void => { this.onContinueKey(e); this.onTitleKey(e); };
     kb.on('keydown', onKey);
     const onClick = (): void => { if (this.title && !this.title.menuOpen) this.title.press('confirm'); };
@@ -701,7 +702,7 @@ export class PlayScene extends Phaser.Scene {
   /** The level behind the title starts over (TitleLevel.completeLevel); an open menu stays. */
   private restartTitle(): void {
     this.completeHandled = true;
-    this.scene.restart({ title: this.title?.menuOpen ? this.title : true });
+    this.scene.restart({ title: this.title?.menuOpen ? this.title : true, menu: this.pauseMenu.kept });
   }
 
   private drawGameOver(): void {
@@ -808,6 +809,8 @@ export class PlayScene extends Phaser.Scene {
   /** Instante (performance.now) del ultimo update, para medir el tiempo real transcurrido. */
   private lastNow = 0;
   private pauseMenu!: PauseMenu;
+  /** Title options that stay open while the demo starts over. */
+  private keptMenu?: PauseState;
   private wasPaused = false;
 
   override update(): void {
@@ -816,17 +819,18 @@ export class PlayScene extends Phaser.Scene {
     const now = performance.now();
     const delta = this.lastNow ? now - this.lastNow : 1000 / 60;
     this.lastNow = now;
-    if (this.pauseMenu.open !== this.wasPaused) { this.wasPaused = this.pauseMenu.open; this.play.state.sfx.add('pause'); } // SoundManager.pauseGame / resumeGame
-    updateSfx(this.play.state.sfx, this.play.stage === 'timeScore' && this.play.state.time > 0 && !this.pauseMenu.open, this.settings.sfx, this.settings.coinSound);
+    const frozen = this.pauseMenu.freezesWorld;
+    if (frozen !== this.wasPaused) { this.wasPaused = frozen; this.play.state.sfx.add('pause'); } // SoundManager.pauseGame / resumeGame
+    updateSfx(this.play.state.sfx, this.play.stage === 'timeScore' && this.play.state.time > 0 && !frozen, this.settings.sfx, this.settings.coinSound);
     this.pauseMenu.step(delta / 1000);
-    pauseMusic(this.pauseMenu.open || !this.settings.music);
+    pauseMusic(frozen || !this.settings.music);
     const g = this.play;
     updateMusic(g, this.screen ? null : musicFor({ // the black screens are silent
       stage: g.stage, alive: this.mario.alive, areaId: g.areaId, mainArea: g.mainArea, areaType: this.world.area.type, gameOver: this.over !== undefined,
       skin: this.use.map, theme: this.group, title: this.title !== undefined, hurry: g.hurryTime, star: this.mario.starMusic, boss: g.bossSeen, finalBoss: g.finalBoss, winSong: g.winSong,
     }));
     this.drawSelector();
-    if (this.pauseMenu.open) return; // paused: the simulation and views stay frozen
+    if (frozen) return; // paused: the simulation and views stay frozen
     this.readSettingsKeys();
     const k = this.keys;
     const inp: Input = {
@@ -873,7 +877,7 @@ export class PlayScene extends Phaser.Scene {
     this.drawSelector();
     if (this.demo?.over && !this.completeHandled) this.restartTitle();
     if (this.play.stage === 'complete' && !this.completeHandled) this.onLevelComplete();
-    this.titleOverlay?.draw(this.title!, this.overlayKey());
+    this.titleOverlay?.draw(this.title!, this.overlayKey(), this.pauseMenu.open);
     this.titleOverlay?.drawTicker(this.tickerTime);
     if (this.play.warpTo && !this.completeHandled) this.onWarp(this.play.warpTo);
 

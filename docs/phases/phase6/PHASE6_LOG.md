@@ -118,3 +118,7 @@
 - Moneda del HUD: el original salta los cuadros vacios del final de la animacion (`CoinSymbol.setUpStatics`); el port reproducia los cuatro y en SML2 la moneda desaparecia a ratos (igual en SMB SNES, un cuadro). Las monedas y bloques del nivel ya lo hacian.
 - Cursor de SMW: la animacion del cursor usaba segundos donde el temporizador va en milisegundos y cambiaba de cuadro cada ~133 s. SMW tiene dos cuadros en blanco, asi que quedaba invisible varios minutos. Ahora parpadea como en el original. El mismo error dejaba quieto el marco de las rejillas.
 - Rejilla de skins de mapa: el nombre de arriba es el del juego (`MapSkinMenu.generateTopText`), no la etiqueta corta del menu. Las lineas "skin de enemigos/interfaz" conservan la corta, como el original (`SkinNames`).
+
+## L23. El demo sigue detras de las opciones del titulo (2027-01-01)
+- El port congelaba la simulacion con cualquier menu abierto. En el original solo `pauseGame` detiene el nivel; las opciones del titulo no, y `TitleLevel` vuelve a empezar al terminar aunque esten abiertas (`allowRestart`).
+- `PauseState.freezesWorld` distingue ambos casos. Al reiniciarse el demo, el menu abierto pasa a la escena nueva.

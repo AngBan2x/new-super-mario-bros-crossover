@@ -100,7 +100,10 @@ ok(press('right')?.sfx === 'coin', 'changing the coin sound chimes, at the new v
   key('pause'); inTitle = true; skins(); ok(!list().includes('changeCharSkin'), 'not on the title screen');
   // from the title's start menu
   key('pause'); p.openOptions(); grow2(); ok(p.open && p.page === 'options', 'title options');
+  ok(!p.freezesWorld, 'the title demo goes on behind its options');
   to('back'); ok(key('confirm')?.action === 'closed' && !p.open, 'back returns to the title');
+  key('pause'); ok(p.open && p.freezesWorld, 'the pause menu freezes the game'); key('pause'); ok(!p.freezesWorld, 'closed again');
+  inTitle = true;
   p.openOptions(); grow2(); ok(key('cancel')?.action === 'closed', 'so does attack');
 }
 done();

@@ -49,10 +49,10 @@ export class PauseMenu {
   private levels: string[];
   private act: PauseActions;
 
-  constructor(scene: Phaser.Scene, atlas: Atlas, fonts: FontSet, w: number, h: number, levels: string[], choices: PauseChoices, onTitle: () => boolean, act: PauseActions) {
+  constructor(scene: Phaser.Scene, atlas: Atlas, fonts: FontSet, w: number, h: number, levels: string[], choices: PauseChoices, onTitle: () => boolean, act: PauseActions, kept?: PauseState) {
     this.scene = scene; this.atlas = atlas; this.fonts = fonts; this.W = w; this.H = h; this.levels = levels; this.act = act;
     this.choices = choices;
-    this.state = new PauseState(choices, onTitle);
+    this.state = kept ?? new PauseState(choices, onTitle);
     const kb = scene.input.keyboard!;
     const onKey = (e: KeyboardEvent): void => { if (!e.repeat) this.onKey(e.code); };
     kb.on('keydown', onKey);
@@ -60,6 +60,9 @@ export class PauseMenu {
   }
 
   get open(): boolean { return this.state.open; }
+  get freezesWorld(): boolean { return this.state.freezesWorld; }
+  /** The open menus, to hand over to the next scene when the title demo starts over under them. */
+  get kept(): PauseState | undefined { return this.open ? this.state : undefined; }
 
   /** Where the mushroom cursor goes (MenuBox SELECTOR), once the box has grown. Undefined on the level grid. */
   get cursor(): { x: number; y: number } | undefined {
@@ -80,7 +83,12 @@ export class PauseMenu {
   openOptions(): void { this.state.openOptions(); this.draw(); }
 
   /** Draws the open menu again (the skin under it changed). */
-  redraw(): void { this.draw(); }
+  redraw(): void { this.draw(); this.loadGridPreviews(); }
+
+  private loadGridPreviews(): void {
+    const g = this.state.grid;
+    if (g) this.act.loadPreviews(g.kind, g.items, () => { if (this.state.grid === g) this.draw(); });
+  }
 
   private onKey(code: string): void {
     const key = KEYS[code];
@@ -93,8 +101,7 @@ export class PauseMenu {
     if (r.action === 'fullscreen') this.act.fullScreen();
     if (r.action === 'levels') this.level = 0;
     this.draw();
-    const g = this.state.grid;
-    if (g) this.act.loadPreviews(g.kind, g.items, () => { if (this.state.grid === g) this.draw(); });
+    this.loadGridPreviews();
     if (r.action === 'resume' || r.action === 'closed') this.act.resume();
     else if (r.action === 'restart') this.act.restart();
     else if (r.action === 'quit') this.act.quit();

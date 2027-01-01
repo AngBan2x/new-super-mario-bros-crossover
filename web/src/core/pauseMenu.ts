@@ -55,6 +55,9 @@ export class PauseState {
 
   constructor(choices: PauseChoices, onTitle: () => boolean = () => false, rng: () => number = Math.random) { this.choices = choices; this.onTitle = onTitle; this.rng = rng; }
 
+  /** The menus stop the game; the title screen's options do not stop its demo (AS3: only pauseGame does). */
+  get freezesWorld(): boolean { return this.open && !this.fromTitle; }
+
   openOptions(): void { this.open = true; this.fromTitle = true; this.grid = undefined; this.page = 'options'; this.cursor = 1; this.opened = 0; }
 
   /** Question shown above the lines. */

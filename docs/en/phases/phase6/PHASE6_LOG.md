@@ -118,3 +118,7 @@
 - HUD coin: the original skips the blank frames at the end of the animation (`CoinSymbol.setUpStatics`); the port played all four, so the SML2 coin kept vanishing (same for SMB SNES, one frame). Level coins and blocks already did it.
 - SMW cursor: the cursor animation used seconds where the timer is in milliseconds, changing frame every ~133 s. SMW has two blank frames, so it stayed invisible for minutes. It now blinks as in the original. The same bug kept the grid frame still.
 - Map skin grid: the top name is the game's (`MapSkinMenu.generateTopText`), not the menu's short label. The "enemy/interface skin" lines keep the short one, as the original does (`SkinNames`).
+
+## L23. The demo goes on behind the title's options (2027-01-01)
+- The port froze the simulation with any menu open. In the original only `pauseGame` stops the level; the title options do not, and `TitleLevel` starts over when it ends even with them open (`allowRestart`).
+- `PauseState.freezesWorld` tells both cases apart. When the demo restarts, the open menu is handed to the new scene.
