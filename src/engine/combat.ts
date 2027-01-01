@@ -185,6 +185,7 @@ function fireMagmaBazookaVolley(state: GameState, charged: boolean): boolean {
     });
   }
   player.shootAnimTimer = 0.22;
+  player.superArmRetainedArmFrame = 'shoot';
   return true;
 }
 
@@ -244,7 +245,10 @@ function launchPharaohBalloon(
   balloon.properties = balloon.pharaohChargeLevel === 2 ? ['pierce_on_defeat'] : [];
   balloon.pharaohStopHit = false;
   player.shootAnimTimer = 0.22;
-  if (player.type === 'megaman' || player.type === 'bass') player.stopWhileShootingTimer = 0.2;
+  if (player.type === 'megaman' || player.type === 'bass') {
+    player.superArmRetainedArmFrame = player.onGround ? 'standThrow' : 'throw';
+    player.stopWhileShootingTimer = 0.2;
+  }
   return true;
 }
 
@@ -624,6 +628,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
         down: input.down,
         horizontal: input.left || input.right,
       });
+      p.superArmRetainedArmFrame = p.onGround ? 'standThrow' : 'throw';
       state.projectiles.push({
         id: nextUid('prj'),
         owner: 'player',
@@ -659,6 +664,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
       if (canCreateInitialShot) {
         if (!spendAmmo(4, 'pharaoh_shot')) return;
         startMegaManStopWhileShooting();
+        p.superArmRetainedArmFrame = p.onGround ? 'standThrow' : 'throw';
         state.projectiles.push({
           id: nextUid('prj'), owner: 'player', kind: 'pharaoh_shot',
           attackId: 'megaman_pharaoh_shot',
@@ -703,6 +709,9 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
       if (!spendAmmo(energyCost, weapon)) return;
       if (isHardKnuckle || weapon === 'screw_crusher') startMegaManStopWhileShooting();
       if (isHardKnuckle && !p.onGround && !p.onPlatform) p.hardKnuckleStopUpdateTimer = 0.16;
+      p.superArmRetainedArmFrame = isHardKnuckle ? 'fist'
+        : weapon === 'screw_crusher' ? (p.onGround ? 'standThrow' : 'throw')
+          : 'shoot';
       if (weapon === 'screw_crusher') soundManager.playSound('screwCrusher');
       else if (isHardKnuckle) soundManager.playSound('megaBuster');
       else soundManager.playSound('chargeShot');
@@ -748,6 +757,7 @@ function fireSubWeapon(state: GameState, input: InputSnapshot, weaponOverride?: 
         break;
       }
       if (!spendAmmo(16, 'water_shield')) return;
+      p.superArmRetainedArmFrame = 'shoot';
       soundManager.playSound('waterShield');
       for (let i = 0; i < 8; i++) {
         const orbit = getWaterShieldOrbInitialState(dir, i);
@@ -1617,6 +1627,7 @@ export function handlePlayerCombat(
 
         soundManager.playSound('chargeShot');
         p.shootAnimTimer = 0.28;
+        p.superArmRetainedArmFrame = 'shoot';
         state.projectiles.push({
           id: nextUid('prj'),
           owner: 'player',
@@ -1821,6 +1832,7 @@ export function handlePlayerCombat(
       if (count < 3) {
         p.attackCooldown = 0.12;
         p.shootAnimTimer = 0.22;
+        p.superArmRetainedArmFrame = 'shoot';
         soundManager.playSound('megaBuster');
         state.projectiles.push({
           id: nextUid('prj'),
@@ -1851,6 +1863,7 @@ export function handlePlayerCombat(
       if (activeBusterShots >= maxBusterShots) break;
       p.attackCooldown = 0.11;
       p.shootAnimTimer = 0.18;
+      p.superArmRetainedArmFrame = 'shoot';
       soundManager.playSound('megaBuster');
       const ax = p.aimX || dir;
       const ay = p.aimY;

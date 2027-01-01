@@ -136,7 +136,7 @@ export function getSuperArmArmFrameLabel(
   if (player.type !== 'megaman' && player.type !== 'bass') return 'normal';
   if (player.superArmCarry) return 'superArm';
   if ((player.superArmThrowTimer ?? 0) > 0) return player.onGround ? 'standThrow' : 'throw';
-  if (player.superArmRetainedArmFrame && !shooting) return player.superArmRetainedArmFrame;
+  if (player.superArmRetainedArmFrame) return player.superArmRetainedArmFrame;
   if (player.superArmAirThrowPose === true && !player.onGround) return 'throw';
   if (shooting) return 'shoot';
   if (walking) {

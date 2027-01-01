@@ -88,6 +88,16 @@ describe('Super Arm carried Brick geometry', () => {
   });
 
 
+  it.each([
+    ['shoot', 'shoot'],
+    ['throw', 'throw'],
+    ['fist', 'fist'],
+    ['standThrow', 'standThrow'],
+  ] as const)('keeps the explicit source arm pose %s while its shot timer is active', (pose, expected) => {
+    const hero = player({ superArmRetainedArmFrame: pose, shootAnimTimer: 0.18 });
+    expect(getSuperArmArmFrameLabel(hero)).toBe(expected);
+  });
+
   it('retains a thrown arm frame through jump and vine labels until source stand/walk restoration', () => {
     const retained = { superArmRetainedArmFrame: 'throw' as const, shootAnimTimer: 0 };
     const airborne = player({ ...retained, onGround: false });

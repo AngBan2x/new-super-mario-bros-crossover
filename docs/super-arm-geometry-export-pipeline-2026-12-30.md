@@ -216,3 +216,12 @@ A source re-read of `MegaManBase.finalCheck()`, `checkState()`, `checkFrame()`, 
 The web port now records the explicit Super Arm throw arm frame (`throw` airborne or `standThrow` grounded) separately from the 200ms timer. After the timer, the retained frame remains available across airborne and vine parent labels; it is released only when the derived grounded parent frame reaches `stand` or `walk-1` through `walk-4`, matching the labels that `finalCheck()` explicitly restores. Carry still has priority and selects `superArm`. Added regression coverage checks airborne, vine, standing, and walking release conditions.
 
 This change models the source's arm-frame persistence contract; it is not a pixel-difference comparison against a live Flash runtime. Exact phase alignment and visual parity remain pending Visual CI capture/comparison.
+
+
+## Mega Man/Bass non-Super-Arm attack pose persistence — 2027-01-01
+
+The original `MegaManBase.shootStart()` assigns `MegaManArm` to its `armType` (default `shoot`); the weapon call sites explicitly pass `throw` for Metal Blade, Pharaoh Shot, Screw Crusher and Super Arm, and `fist` for Hard Knuckle. A grounded `throw` with `stopWalking=true` is remapped to `standThrow`. `shootTmrHandler()` clears `shoot` and `armCustomFrame` after the timer but its direct arm reset is commented out. `finalCheck()` only assigns `normal`/walk arm frames on stand/step/walk parent labels, so the last explicit arm frame remains visible on other parent labels until the character returns to one of those restoring labels.
+
+The port now tracks all four source arm outcomes (`shoot`, `throw`, `fist`, `standThrow`) for Mega Man/Bass attacks that create the corresponding source projectile/weapon state: default Mega Buster, Bass Buster, charge shots, Metal Blade, Pharaoh Shot/charged balloon release, Hard Knuckle, Flame Blast, Screw Crusher, Magma Bazooka, and initial Water Shield. Explicit retained frames take precedence over the generic shoot timer, preserving throw/fist poses during the timer as well as after it. The retained pose is still cleared only when a grounded source stand/walk parent label would cause `finalCheck()` to restore the arm.
+
+The implementation follows source call-site mappings; live Flash-vs-web pixel comparison and exact runtime frame-phase validation remain outstanding.
