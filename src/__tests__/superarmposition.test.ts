@@ -6,6 +6,7 @@ import {
   getSuperArmProjectileCenter,
   shouldReleaseSuperArmRetainedArmFrame,
   setMegaManArmFrame,
+  updateSuperArmGroundArmFrame,
   usesNonShootSuperArmCarryFrames,
 } from '../engine/superArm';
 import { HeroEntity } from '../types';
@@ -122,6 +123,57 @@ describe('Super Arm carried Brick geometry', () => {
   ] as const)('keeps the explicit source arm pose %s while its shot timer is active', (pose, expected) => {
     const hero = player({ superArmRetainedArmFrame: pose, shootAnimTimer: 0.18 });
     expect(getSuperArmArmFrameLabel(hero)).toBe(expected);
+  });
+
+  it('retains the last grounded normal/walk arm frame through jump, vine and slide, then restores on landing', () => {
+    const walking = player({ vx: 20, walkFrame: 2 });
+    updateSuperArmGroundArmFrame(walking);
+    expect(walking.superArmGroundArmFrame).toBe('walk-3');
+
+    const airborne = { ...walking, onGround: false, vy: -120 };
+    const climbing = { ...airborne, climbingVine: true };
+    const sliding = { ...walking, slideEndX: 180 };
+
+    expect(getSuperArmArmFrameLabel(airborne)).toBe('walk-3');
+    expect(getSuperArmArmFrameLabel(climbing)).toBe('walk-3');
+    expect(getSuperArmArmFrameLabel(sliding)).toBe('walk-3');
+
+    const landed = { ...airborne, onGround: true, vx: 0 };
+    updateSuperArmGroundArmFrame(landed);
+    expect(landed.superArmGroundArmFrame).toBe('normal');
+    expect(getSuperArmArmFrameLabel(landed)).toBe('normal');
+  });
+
+  it('captures the current grounded walk phase and replaces an expired custom attack pose', () => {
+    const hero = player({
+      vx: 20,
+      walkFrame: 1,
+      shootAnimTimer: 0,
+      superArmRetainedArmFrame: 'throw',
+    });
+    updateSuperArmGroundArmFrame(hero);
+    expect(hero.superArmRetainedArmFrame).toBeUndefined();
+    expect(hero.superArmGroundArmFrame).toBe('walk-2');
+    expect(getSuperArmArmFrameLabel(hero)).toBe('walk-2');
+  });
+
+  it('does not overwrite the retained grounded arm frame while shooting or carrying', () => {
+    const shooting = player({
+      vx: 20,
+      walkFrame: 2,
+      shootAnimTimer: 0.1,
+      superArmGroundArmFrame: 'walk-1',
+    });
+    const carrying = player({
+      vx: 20,
+      walkFrame: 2,
+      superArmCarry: { variant: 'red' },
+      superArmGroundArmFrame: 'walk-1',
+    });
+    updateSuperArmGroundArmFrame(shooting);
+    updateSuperArmGroundArmFrame(carrying);
+    expect(shooting.superArmGroundArmFrame).toBe('walk-1');
+    expect(carrying.superArmGroundArmFrame).toBe('walk-1');
   });
 
   it('retains a thrown arm frame through jump and vine labels until source stand/walk restoration', () => {
