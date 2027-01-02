@@ -57,3 +57,12 @@ This repository deliberately does not automate mouse/keyboard interaction with t
 - It does not yet isolate the nested `MegaManArm` subclip or create the original `shoot`, `throw`, `standThrow`, and `fist` states.
 - Those four poses in both facing directions still require a deterministic in-game setup and original Flash reference captures before claiming visual parity.
 - Captures are local, ignored test artifacts; only scripts, tests and this workflow documentation belong in Git.
+
+
+## Required local assets and false-positive prevention
+
+The visual Playwright test requires the extracted original sprite metadata and bitmap sheets. These files are intentionally not committed to Git. In a clean local worktree, copy `public/assets/extracted/*.json` and the `public/assets/extracted/images/` directory from the developer's asset-prepared checkout before running the visual capture. Do not copy or commit private source executables, audio, or unrelated extracted content for this purpose.
+
+Without the sprite manifest and Mega Man bitmap sheet, the renderer intentionally draws a colored fallback rectangle for the player. A Playwright test can still complete successfully while capturing that fallback, so `e2e/visual-capture.spec.ts` now checks the extracted manifests and skips with an explicit reason when required assets are unavailable. A skipped run is not visual evidence and must not be reported as a successful character capture.
+
+On 2027-01-02, the isolated worktree was missing all extracted manifests and images even though the primary developer checkout had them. Copying the five extracted JSON manifests and 574 image files restored the actual Mega Man sprite. The rerun produced a visible Mega Man idle frame and passed the visual capture test. Local PNGs remain ignored under `test-results/`.

@@ -11,6 +11,19 @@ test('captures deterministic idle, walk and walk-jump reference frames', async (
   page.setDefaultTimeout(20_000);
   page.setDefaultNavigationTimeout(60_000);
 
+  // The renderer intentionally falls back to a colored rectangle when extracted
+  // sprite metadata is absent. Do not let that degraded state pass as a visual
+  // capture of the original character.
+  const spritesResponse = await page.request.get('/assets/extracted/sprites-manifest.json');
+  test.skip(!spritesResponse.ok(), 'Extracted sprite assets are unavailable in this checkout.');
+  const sprites = await spritesResponse.json() as Record<string, unknown>;
+  test.skip(!sprites.MegaMan || !sprites.MegaManArm, 'Mega Man sprite clips are missing from the extracted manifest.');
+
+  const assetsResponse = await page.request.get('/assets/extracted/assets-manifest.json');
+  test.skip(!assetsResponse.ok(), 'Extracted bitmap assets are unavailable in this checkout.');
+  const assets = await assetsResponse.json() as { bmd?: Record<string, string> };
+  test.skip(!assets.bmd?.MegaMan000, 'Mega Man bitmap sheet is missing from the extracted asset manifest.');
+
   await page.addInitScript((selectedCharacter) => {
     const key = 'smbc_settings_v3';
     const current = JSON.parse(localStorage.getItem(key) || '{}') as Partial<GameSettingsState>;
@@ -26,7 +39,7 @@ test('captures deterministic idle, walk and walk-jump reference frames', async (
   await page.getByText(/Click screen or press any key to begin/i).click();
   await page.getByRole('button', { name: /New Game/ }).click();
   await page.getByRole('button', { name: /Choose Character/ }).click();
-  await page.locator(`button[aria-label="${characterLabel}"]:visible`).first().click();
+  await page.locator('button[aria-label="' + characterLabel + '"]:visible').first().click();
 
   const preLevel = page.getByText(/^WORLD\s+\S+$/);
   await expect(preLevel).toBeVisible();
@@ -36,7 +49,7 @@ test('captures deterministic idle, walk and walk-jump reference frames', async (
   const canvas = page.locator('canvas').first();
   await expect(canvas).toBeVisible();
   await page.waitForTimeout(500);
-  const output = (pose: string) => `test-results/visual-port/${character}-${pose}.png`;
+  const output = (pose: string) => 'test-results/visual-port/' + character + '-' + pose + '.png';
 
   await canvas.screenshot({ path: output('idle') });
 
