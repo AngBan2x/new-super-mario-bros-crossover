@@ -11,12 +11,26 @@
 - `GetSourceScreenshot` returned a valid PNG for the Flash window after an initial black frame.
 - Valid foreground/visible capture: `test-results/obs-probe/flash-window-retry.png` (1280x720, 91,975 bytes).
 - Follow-up capture after the user was asked to cover the Flash window: `test-results/obs-probe/flash-window-covered-test.png` (1280x720, 91,091 bytes). The image still contains the game scene, and the character pose changed between captures, consistent with a live source rather than a stale still.
-- The capture API is now operational without video uploads; PNGs are saved locally and the directory is gitignored.
+- A five-frame probe returned five valid PNGs with five distinct SHA-256 hashes, demonstrating that the source can deliver changing frames.
+- A subsequent three-frame run using the reusable script returned three valid PNGs; two hashes repeated because the observed selection/menu screen can remain static between samples. Repeated hashes are therefore not treated as a capture failure.
+- The capture API is operational without video uploads; PNGs are saved locally and the directory is gitignored.
 
-## Limitation
-The remote agent did not independently verify which window was in the foreground at the instant of the second capture. The user was asked to cover Flash and then requested the next capture, so the result is evidence consistent with successful covered-window capture, but not a fully instrumented foreground-state assertion. Do not claim minimized-window support; it has not been tested.
+## Reusable capture script
+`scripts/capture_obs_source.mjs` uses Node's built-in WebSocket client and OBS WebSocket v5 protocol; it adds no npm dependencies.
+
+Example:
+```powershell
+node scripts/capture_obs_source.mjs --source "Captura de ventana" --out test-results/obs-captures --count 5 --interval 1000 --width 1280 --height 720
+```
+
+If OBS authentication is enabled, set `OBS_WEBSOCKET_PASSWORD` in the process environment. Do not commit credentials. Optional `OBS_WEBSOCKET_URL` overrides the default `ws://127.0.0.1:4455`. Use `--source`, `--out`, `--count`, `--interval`, `--width`, and `--height` to configure the capture.
+
+## Limitations
+- The remote agent did not independently verify which window was in the foreground at the instant of the second capture. The user was asked to cover Flash and then requested the next capture, so the result is evidence consistent with successful covered-window capture, but not a fully instrumented foreground-state assertion.
+- Do not claim minimized-window support; it has not been tested.
+- The first capture after selecting the Flash source was black; a later request produced the valid frame. Callers should treat an empty/black first frame as transient and retry only after checking source/window readiness.
 
 ## Next
-1. Keep Flash unminimized and covered by another window; repeat several PNG captures and confirm changing game frames.
+1. Keep Flash unminimized and covered by another window; repeat PNG captures and confirm changing game frames.
 2. Test minimized state separately; do not assume it works.
-3. If covered capture remains stable, use OBS PNG capture as the original-game reference source for controlled visual comparisons.
+3. Use OBS PNG capture as the original-game reference source for controlled visual comparisons.
