@@ -6,7 +6,7 @@
 - OBS scene: `Escena`; window source: `Captura de ventana`.
 - Source configured to `Adobe Flash Player 32:ShockwaveFlash:supermariobroscrossover.exe`.
 
-## Results
+## Capture results
 - OBS WebSocket connection and unauthenticated Identify succeeded.
 - `GetSourceScreenshot` returned a valid PNG for the Flash window after an initial black frame.
 - Valid foreground/visible capture: `test-results/obs-probe/flash-window-retry.png` (1280x720, 91,975 bytes).
@@ -24,6 +24,16 @@ node scripts/capture_obs_source.mjs --source "Captura de ventana" --out test-res
 ```
 
 If OBS authentication is enabled, set `OBS_WEBSOCKET_PASSWORD` in the process environment. Do not commit credentials. Optional `OBS_WEBSOCKET_URL` overrides the default `ws://127.0.0.1:4455`. Use `--source`, `--out`, `--count`, `--interval`, `--width`, and `--height` to configure the capture.
+
+## Repository validation
+On the clean `gpt/web-port` checkout outside the parent repository's `.git` directory:
+- `bun run test`: 44 files passed; 1,342 tests passed, 5 skipped.
+- `bun run lint`: passed (`tsc --noEmit`).
+- `bun run build`: passed; Vite reports the existing >500 kB JS chunk warning.
+- `SMBC_VISUAL_CHARACTER=megaman bun run test:e2e -- e2e/visual-capture.spec.ts`: 1 passed.
+- `SMBC_VISUAL_CHARACTER=bass bun run test:e2e -- e2e/visual-capture.spec.ts`: 1 passed.
+- `node --check scripts/capture_obs_source.mjs`: passed.
+- The initial unit-test invocation from a checkout nested inside `.git` could not resolve test modules because Vite treated that location as an internal path. Re-running from a clean sibling checkout resolved the environment issue; no application source change was needed.
 
 ## Limitations
 - The remote agent did not independently verify which window was in the foreground at the instant of the second capture. The user was asked to cover Flash and then requested the next capture, so the result is evidence consistent with successful covered-window capture, but not a fully instrumented foreground-state assertion.
