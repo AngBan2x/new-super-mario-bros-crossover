@@ -132,3 +132,8 @@
 - With an effect: all weapons pierce, always break bricks, bouncy pits, evil Hammer Bros, extra checkpoints, infinite lives and time, invincible. Greyed: those for other characters (Phase 7) and, until the second batch, ground of bricks, all Hammer Bros and water mode.
 - `MenuBox` shows 9 lines and scrolls the rest.
 - Differences: entering the code does not play the Contra music; the unlock counts are kept in the browser (not per save file, that comes in 6G).
+
+## L26. Notes on the first batch of cheats (2027-01-02)
+- HUD and options live: with the world frozen `updateHud` was not called; every change in the menu now redraws the scene (`redrawFrozen`).
+- Invincible: `forceTakeNoDamage` leaves the character at alpha .75 (`marioAlpha`), also on the title screen when the cheat is on. The demo's own invincibility stays opaque (`TitleLevel` does not touch it).
+- Infinite time: `StatManager.convertTimeToScore` does not count the seconds left; it raises the castle flag at once. The port was converting them with the clock hidden.

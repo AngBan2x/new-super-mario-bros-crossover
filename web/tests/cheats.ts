@@ -1,6 +1,6 @@
 // data/Cheats.as + the unlock conditions of StatManager / Level, and what each ported cheat does in the game.
 import { readFileSync } from 'node:fs';
-import { newCheats, newProgress, isUnlocked, unlockAll, levelBeaten, gameBeaten, absorb, konami } from '../src/core/cheats.ts';
+import { newCheats, newProgress, isUnlocked, unlockAll, levelBeaten, gameBeaten, absorb, konami, marioAlpha } from '../src/core/cheats.ts';
 import { GameState } from '../src/core/gameState.ts';
 import { parseLevel } from '../src/core/levelParser.ts';
 import { Game } from '../src/core/game.ts';
@@ -56,6 +56,20 @@ const pit = load('1-1', { bouncyPits: true }); pit.mario.reset(100, 13 * TILE);
 const col = 69; // the first pit of 1-1
 pit.mario.reset(col * TILE + TILE / 2, 13 * TILE); run(pit, 0.6);
 ok(pit.mario.alive && pit.mario.vy < 0, `bouncy pits throw Mario back up (y ${pit.mario.y.toFixed(0)}, vy ${pit.mario.vy.toFixed(0)})`);
+ok(marioAlpha(false, false) === 1 && marioAlpha(true, false) === 0.65, 'Mario is opaque, translucent after a hit');
+ok(marioAlpha(false, true) === 0.75 && marioAlpha(true, true) === 0.75, 'with the invincibility cheat: forceTakeNoDamage alpha');
+
+// StatManager.convertTimeToScore: with infinite time the flag is raised at once and the seconds left are not counted
+const inf = load('1-1', { infiniteTime: true });
+const pole = inf.world.pole!;
+inf.mario.reset(pole.x - 20, pole.base);
+for (let i = 0; i < 60 * 2 && inf.stage !== 'flag'; i++) inf.step(SIM_DT, { ...idle, right: true });
+for (let i = 0; i < 60 * 5 && inf.stage !== 'walk'; i++) inf.step(SIM_DT, idle);
+const score = inf.state.score, left = inf.state.time;
+for (let i = 0; i < 60 * 15 && inf.stage === 'walk'; i++) inf.step(SIM_DT, idle);
+for (let i = 0; i < 120; i++) inf.step(SIM_DT, idle);
+ok(left > 0 && (inf.stage as string) !== 'walk' && (inf.stage as string) !== 'timeScore' && inf.state.score === score, `infinite time: no time bonus (${inf.stage}, +${inf.state.score - score}, ${left} left)`);
+
 const keysUsed = [...CHEAT_IDS.map((id) => `menu.${id}`), ...CHEAT_IDS.filter((id) => !isUnlocked(newCheats(), id)).map((id) => `lock.${id}`),
   ...['enterCode', 'worldNumber', 'levelNumber', 'goToWorld', 'backToMain'].map((id) => `menu.${id}`), 'cheat.unlocked'];
 const missing = (['en', 'es'] as const).flatMap((l) => { setLanguage(l); return keysUsed.filter((k) => { try { return !t(k as StringKey); } catch { return true; } }); });

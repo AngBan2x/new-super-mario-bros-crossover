@@ -206,6 +206,7 @@ export class PlayScene extends Phaser.Scene {
     this.entry = levelStats(this.play.state, this.mario);
     this.respawn();
     this.marioSprite = new MarioSprite(this, this.atlas, this.mario);
+    this.marioSprite.invincibleCheat = this.settings.cheats.on.invincible === true;
     if (this.title) this.demo = new TitleDemo(this.play);
 
     this.fonts = new FontSet(this);
@@ -233,6 +234,7 @@ export class PlayScene extends Phaser.Scene {
         this.applySettings();
         this.mario.wallX = this.settings.classicScroll ? this.cameraX : null;
         if (lang !== this.settings.lang) { lang = this.settings.lang; this.rebuildView(); } // the warp zone text is part of the level view
+        if (this.pauseMenu.open) this.redrawFrozen(); // options and cheats show at once, not on resume
       },
     }, this.keptMenu);
     const onKey = (e: KeyboardEvent): void => { this.onContinueKey(e); this.onTitleKey(e); };
@@ -317,6 +319,7 @@ export class PlayScene extends Phaser.Scene {
 
   /** The menus freeze the game: a skin chosen in them is drawn at once. */
   private redrawFrozen(): void {
+    this.marioSprite.invincibleCheat = this.settings.cheats.on.invincible === true;
     this.marioSprite.update(0);
     this.view.update(this.worldTime); this.view.syncBlocks(this.worldTime);
     this.actorsView.sync(this.world);

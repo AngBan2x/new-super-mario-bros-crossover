@@ -132,3 +132,8 @@
 - Con efecto: todo atraviesa, romper siempre, pozos elasticos, Hammer Bros malos, puntos medios extra, vidas y tiempo infinitos, invencible. En gris: los de otros personajes (Fase 7) y, hasta la segunda tanda, suelo de ladrillos, todos Hammer Bros y modo agua.
 - `MenuBox` muestra 9 lineas y desplaza el resto.
 - Diferencias: al ingresar el codigo no suena la musica de Contra; los contadores de desbloqueo se guardan en el navegador (no por partida, eso llega en 6G).
+
+## L26. Observaciones de la primera tanda de trucos (2027-01-02)
+- HUD y opciones en vivo: con el mundo congelado no se llamaba a `updateHud`; ahora cada cambio en el menu redibuja la escena (`redrawFrozen`).
+- Invencible: `forceTakeNoDamage` deja al personaje con alfa .75 (`marioAlpha`), tambien en la pantalla de inicio si el truco esta activo. La invencibilidad propia del demo sigue opaca (`TitleLevel` no la toca).
+- Tiempo infinito: `StatManager.convertTimeToScore` no cuenta los segundos restantes; iza la bandera del castillo directamente. El port los estaba convirtiendo con el reloj oculto.

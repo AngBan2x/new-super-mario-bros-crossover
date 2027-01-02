@@ -428,7 +428,10 @@ export class Game {
       const inDoor = exit ? m.x + m.hitW / 2 >= exit.x : false;
       if (inDoor || this.stageTime > WALK_TIMEOUT) {
         // Character.touchLevelExit (flag pole levels): hidden and stopped dead (vx = vy = 0, stopUpdate), no sliding.
-        m.visible = false; m.vx = 0; m.vy = 0; this.stage = 'timeScore'; this.stageTime = 0; this.scoreTimer = 0; }
+        m.visible = false; m.vx = 0; m.vy = 0; this.stageTime = 0; this.scoreTimer = 0;
+        // StatManager.convertTimeToScore: with infinite time nothing is counted, the castle flag goes up at once.
+        if (this.state.cheats.infiniteTime) this.raiseCastleFlag(); else this.stage = 'timeScore';
+      }
     } else if (this.stage === 'axe') {
       this.axeTime += dt;
       const axeSpot = this.axeSpot;
@@ -451,13 +454,16 @@ export class Game {
       this.scoreTimer += dt;
       const period = TIME_SCORE_PERIOD;
       while (this.scoreTimer >= period && this.state.time > 0) { this.scoreTimer -= period; this.state.time--; this.state.addPoints(TIME_SCORE_VALUE); }
-      if (this.state.time <= 0) {
-        this.stage = 'castle'; this.stageTime = 0;
-        if (this.world.castle) this.world.castle.raising = true;
-      }
+      if (this.state.time <= 0) this.raiseCastleFlag();
     } else if (this.stage === 'castle') {
       if (!this.world.castle?.raising && this.stageTime >= WIN_END_DELAY && this.winSongTime >= WIN_SONG_DELAY + WIN_SONG_DUR + WIN_MUSIC_TAIL) { this.stage = 'complete'; this.stageTime = 0; }
     }
+  }
+
+  /** Level.raiseFlag: the last stage of a flag pole level. */
+  private raiseCastleFlag(): void {
+    this.stage = 'castle'; this.stageTime = 0;
+    if (this.world.castle) this.world.castle.raising = true;
   }
 
   /** Where the axe was (it is removed when grabbed). */

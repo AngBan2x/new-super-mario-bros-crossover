@@ -70,3 +70,6 @@ export function konami(index: number, key: string): { index: number; state: 'ent
   if (CODE[index] !== key) return { index: 0, state: 'wrong' };
   return index + 1 === CODE.length ? { index: 0, state: 'done' } : { index: index + 1, state: 'entering' };
 }
+
+/** Character.alpha: forceTakeNoDamage (.75, the invincibility cheat) is never reset; otherwise TD_ALPHA (.65) after a hit. */
+export const marioAlpha = (translucent: boolean, invincible: boolean): number => (invincible ? 0.75 : translucent ? 0.65 : 1);

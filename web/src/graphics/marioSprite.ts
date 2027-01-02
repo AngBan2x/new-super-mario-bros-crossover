@@ -4,6 +4,7 @@ import Phaser from 'phaser';
 import type { Atlas } from './atlas.ts';
 import { swimLabel } from '../core/water.ts';
 import { GROW_FRAME_TIME, HURT_FRAME_TIME, type HitSize, type Mario } from '../entities/mario.ts';
+import { marioAlpha } from '../core/cheats.ts';
 
 const CLIP = 'MarioMc';
 
@@ -139,6 +140,9 @@ export class MarioSprite {
     return by(`walk-${(Math.floor(this.walkPhase) % this.walkLen) + 1}${suf}`);
   }
 
+  /** Cheats.invincible (also on the title screen; the demo's own invincibility stays opaque). */
+  invincibleCheat = false;
+
   update(dt: number): void {
     const m = this.mario;
     if (m.phase === 'flagSlide') { if (m.vy !== 0) this.climbPhase += dt * 1000 / timerPeriod(DEL.MIN_FAST); }
@@ -165,6 +169,6 @@ export class MarioSprite {
     const left = flip ? m.x - (s.offX + s.w) : m.x + s.offX;
     img.setPosition(Math.round(left), Math.round(m.y + s.offY)); // posicion entera: con coordenadas fraccionarias el muestreo se sale del frame y aparecen columnas del frame vecino
     // Hurt Mario is only translucent (TD_ALPHA): no flicker, which the original keeps for Samus and Mega Man.
-    img.setVisible(m.visible).setAlpha(m.translucent ? 0.65 : 1);
+    img.setVisible(m.visible).setAlpha(marioAlpha(m.translucent, this.invincibleCheat));
   }
 }
