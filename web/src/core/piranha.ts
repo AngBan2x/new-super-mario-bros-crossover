@@ -131,6 +131,6 @@ export class Piranha extends Enemy {
   rearm(): void {
     this.phase = 'below'; this.y = this.inY; this.vy = 0; this.readyToRise = true; this.wait = -1;
   }
-  override die(world: World): void { world.state.sfx.add('kickShell'); this.state = 'die'; this.removed = true; }
+  override die(world: World): void { if (this.state !== 'die') world.state.tally.defeated++; world.state.sfx.add('kickShell'); this.state = 'die'; this.removed = true; }
   override stomp(): void { /* nothing */ }
 }

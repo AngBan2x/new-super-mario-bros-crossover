@@ -17,7 +17,7 @@ export function titleChoices(c: NewGameChoices): NewGameChoices {
 }
 
 /** `literal`: the value is a proper name, shown as it is instead of translated. */
-export interface MenuLine { id: string; value?: string; disabled?: boolean; literal?: boolean }
+export interface MenuLine { id: string; value?: string; disabled?: boolean; literal?: boolean; /** A locked cheat: its name is not shown. */ hidden?: boolean }
 export interface MenuResult { sfx?: Sfx; action?: 'start' | 'fullscreen' | 'close' }
 export type MenuKey = 'up' | 'down' | 'left' | 'right' | 'confirm' | 'cancel' | 'other';
 

@@ -126,3 +126,9 @@
 ## L24. Right wall and the animation back from the options (2027-01-01)
 - One could walk past the level's end and fall. The wall of `Level.checkCollisions` was missing: 6 px (`SCREEN_UNWALKABLE_BUFFER`) inside the right end of the scroll, which is the level's end or, while the axe is there, 8 px past it. `Game` sets it every step (`mario.wallRight`). The original's exception (character select) is not ported.
 - Closing the title's options did not grow the start menu again: `TitleScreen.optionsClosed`.
+
+## L25. Cheats, first batch (2027-01-01)
+- As in the original: they start locked (`? ? ?`, choosing one says how to unlock it), unlock by playing or with the code, and "level select" is in the pause menu only once unlocked. `LevelSelectMenu` replaces the port's own level grid. Classic screen scroll moves from General to Cheats (still on by default in the port).
+- With an effect: all weapons pierce, always break bricks, bouncy pits, evil Hammer Bros, extra checkpoints, infinite lives and time, invincible. Greyed: those for other characters (Phase 7) and, until the second batch, ground of bricks, all Hammer Bros and water mode.
+- `MenuBox` shows 9 lines and scrolls the rest.
+- Differences: entering the code does not play the Contra music; the unlock counts are kept in the browser (not per save file, that comes in 6G).

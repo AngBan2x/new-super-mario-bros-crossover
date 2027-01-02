@@ -10,7 +10,7 @@
 import { active } from './rules.ts';
 import { Enemy, rng, SCREEN_W, ACTIVE_MARGIN } from './enemies.ts';
 import type { Box } from './enemies.ts';
-import { ActorBase } from './actors.ts';
+import { ActorBase, type Fireball } from './actors.ts';
 import { Hazard } from './hazards.ts';
 import { EnemySpawner } from './spawners.ts';
 import type { LevelEntity } from './levelEntities.ts';
@@ -57,6 +57,7 @@ export class HammerBro extends Enemy {
   /** `throw-N` while the arm is up, else `walk-N`; the walk cycle freezes while airborne (stopAnim). */
   animFrame(): number { return this.hammerDelT >= 0 ? 2 + this.throwFrame : this.walkFrame; }
   protected override bodyHeight(): number { return BRO_HEIGHT; }
+  override die(world: World): void { if (this.state !== 'die') world.state.tally.hammerBros++; super.die(world); }
   /** The Hammer Bro never turns by itself: `scaleX` follows Mario (HammerBro.updDirection is empty). */
   protected override updDirection(): void { /* none */ }
   protected onStomped(world: World): void { this.die(world); world.state.sfx.delete('kickShell'); this.vx = 0; this.vy = 0; }
@@ -85,8 +86,12 @@ export class HammerBro extends Enemy {
     }
     if (this.hammerT < 0 && this.hammerDelT < 0) this.hammerT = rand(HAMMER_MIN, HAMMER_MAX);
     const pLeft = world.playerX - world.playerHalfW, pRight = world.playerX + world.playerHalfW;
-    if (pRight < this.x) {
-      if (this.chase) { this.vx = -this.chaseSpeed; this.mode = 'chase'; } else this.mode = 'normal';
+    const evil = world.state.cheats.evilHammerBros === true; // always after the player, to either side
+    if (evil && pRight >= this.x) {
+      this.mode = 'chase'; this.vx = pLeft > this.x ? this.chaseSpeed : 0;
+      this.facing = world.playerX < this.x ? -1 : 1;
+    } else if (pRight < this.x) {
+      if (this.chase || evil) { this.vx = -this.chaseSpeed; this.mode = 'chase'; } else this.mode = 'normal';
       this.facing = -1;
     } else if (pLeft > this.x) {
       if (this.mode === 'chase') { this.mode = 'normal'; this.resetWave(); }
@@ -177,7 +182,10 @@ export class BulletBill extends Enemy {
   override get collidesEnemies(): boolean { return false; }
   protected onStomped(world: World): void { this.die(world); world.state.sfx.delete('kickShell'); this.vx = 0; this.vy = 0; }
   /** Armored (PIERCE_STR_ARMORED): the fireball is spent and the Bullet Bill takes no damage. */
-  override hitByFireball(_world: World, fb: { hitEnemy(armored?: boolean): void }): void { if (this.live) fb.hitEnemy(true); }
+  override readonly armored = true;
+  override hitByFireball(world: World, fb: Fireball): void {
+    if (world.state.cheats.allWeaponsPierce) super.hitByFireball(world, fb); else if (this.live) fb.hitEnemy(true);
+  }
   protected override preMove(): void {
     if (this.behindGround && Math.abs(this.x - this.startX) > TILE) this.behindGround = false;
   }

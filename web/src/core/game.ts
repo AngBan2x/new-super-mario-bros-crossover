@@ -136,7 +136,7 @@ export class Game {
   private readonly levNum: number;
   private readonly worldNum: number;
   private readonly lockedCp: boolean;
-  private readonly extraCheckpoints: boolean;
+  private readonly extraCheckpointsOpt: boolean;
   /** Seconds the level starts with (difficulty bonus included). */
   readonly levelTime: number;
   private timeAcc = 0;
@@ -160,7 +160,7 @@ export class Game {
     this.levNum = Number(opts.levelId?.split('-')[1] ?? 0) || 0;
     this.worldNum = Number(opts.levelId?.split('-')[0] ?? 1) || 1;
     this.lockedCp = opts.lockedCp ?? false;
-    this.extraCheckpoints = opts.extraCheckpoints ?? false;
+    this.extraCheckpointsOpt = opts.extraCheckpoints ?? false;
     this.levelTime = (opts.time ?? 400) + EXTRA_TIME[this.difficulty];
     this.state.time = this.levelTime;
     this.areas = opts.areas ?? new Map([[area.id, area]]);
@@ -192,6 +192,7 @@ export class Game {
     if (this.vineMode) input = this.vineInput(input);
     if (!this.transfer?.frozen && this.stage !== 'bridge') this.mario.step(dt, input); // freezePlayer: stopUpdate
     this.checkVinePosition();
+    this.bouncePit();
     this.stepVines();
     for (const b of this.world.bridgeBreaks) b.t += dt;
     while (this.world.bridgeBreaks.length && this.world.bridgeBreaks[0]!.t >= BRIDGE_BREAK_FRAMES * BRIDGE_BREAK_FRAME) this.world.bridgeBreaks.shift();
@@ -219,6 +220,8 @@ export class Game {
     stepHazards(this.world, this.mario, this.stage === 'play' && this.mario.phase === 'normal' && !this.inTransit);
     this.tickClock(dt);
   }
+
+  get extraCheckpoints(): boolean { return this.extraCheckpointsOpt || this.state.cheats.extraCheckpoints === true; }
 
   /** Level.shouldStartAtCheckPoint: easy/hard (or the cheat) ignore LOCKED_CP; on normal a locked level restarts from the beginning. */
   get shouldStartAtCheckpoint(): boolean {
@@ -309,6 +312,14 @@ export class Game {
       else if (item === 'Vine') { world.add(new Vine(block.x, block.y, block.pTransDest ?? '', true)); this.state.sfx.add('vine'); }
       // Star, clock, poison mushroom, Hudson bee, atom, vine, wing: Phase 4 (the block still counts as hit).
     };
+  }
+
+  /** Character.checkStgPos with the bouncy pits cheat: the bottom of the screen throws him back up (not where a pit leads somewhere). */
+  private bouncePit(): void {
+    const m = this.mario, floor = this.world.area.rows * TILE;
+    if (!this.state.cheats.bouncyPits || !m.alive || this.inTransit || m.y <= floor || m.vy < 0) return;
+    if (this.world.byKind('pipe').some((e) => e.name === 'pitTransferStart')) return;
+    m.y = floor; m.bouncePit();
   }
 
   private checkTeleporters(): void {
@@ -664,7 +675,7 @@ export class Game {
   }
 
   private stepMusicState(dt: number): void {
-    if (this.state.time > HURRY_AT) this.hurryTime = -1;
+    if (this.state.time > HURRY_AT || this.state.cheats.infiniteTime) this.hurryTime = -1;
     else this.hurryTime = this.hurryTime < 0 ? 0 : this.hurryTime + dt;
     const left = this.world.viewLeft;
     if (this.stage === 'play' && left !== null && !this.bossSeen) {
@@ -681,7 +692,7 @@ export class Game {
     while (this.timeAcc >= TIME_UNIT_MS) {
       this.timeAcc -= TIME_UNIT_MS;
       this.state.time = Math.max(0, this.state.time - 1);
-      if (this.state.time === 0) { this.timeUp = true; this.mario.die(); break; }
+      if (this.state.time === 0 && !this.state.cheats.infiniteTime) { this.timeUp = true; this.mario.die(); break; }
     }
   }
 

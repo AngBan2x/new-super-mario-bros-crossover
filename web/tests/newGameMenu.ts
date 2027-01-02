@@ -1,4 +1,5 @@
 // NewGameOptionsMenu + DifficultySettingsMenu, opened by "new game" on the title screen.
+import { newProgress } from '../src/core/cheats.ts';
 import { DEFAULT_SKINS } from '../src/core/skins.ts';
 import { TitleScreen, type TitleKey } from '../src/core/titleScreen.ts';
 import { DEFAULT_RULES } from '../src/core/rules.ts';
@@ -60,7 +61,7 @@ while (all.lines[all.cursor]!.id !== 'more') { all.press('down'); }
 all.press('confirm'); step();
 for (let i = 0; i < 8; i++) { for (let v = 0; v < 6; v++) { collect(); all.press('right'); } all.press('down'); }
 const missing = (['en', 'es'] as const).flatMap((lang) => { setLanguage(lang); return seen.filter((k) => { try { return !t(k as StringKey); } catch { return true; } }); });
-const pause = new PauseState({ sfx: true, music: true, coinSound: 'normal', fps: 60, frameskip: true, classicScroll: true, lang: 'en', ...structuredClone(DEFAULT_SKINS) });
+const pause = new PauseState({ sfx: true, music: true, coinSound: 'normal', fps: 60, frameskip: true, classicScroll: true, lang: 'en', cheatNotify: true, cheats: { on: {}, unlocked: [] }, progress: newProgress(), pack: 'Smb' as const, difficulty: 'normal' as const, ...structuredClone(DEFAULT_SKINS) });
 const growPause = () => { for (let i = 0; i < 20; i++) pause.step(SIM_DT); };
 pause.press('pause'); growPause();
 const visit = () => { for (const l of pause.lines) for (let v = 0; v < 6; v++) { seen.push(`menu.${l.id}`); if (l.value && !/^\d+$/.test(l.value)) seen.push(`val.${l.value}`); } };

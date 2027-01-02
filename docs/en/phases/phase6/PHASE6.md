@@ -10,7 +10,7 @@
 - [ ] **6E. Pause, options and cheats:** `PauseMenu`, `OptionsMenu`, sound, graphics, character and map skins, `CheatMenu`. Delivered in three parts:
   - [x] 6E.1 Pause menu, general and sound options (2026-12-31, waiting for testing): `core/pauseMenu.ts`, `graphics/menuBox.ts`. Removes the temporary keys W, F, `[` and `]`.
   - [x] 6E.2 Skins (`GraphicsOptions`, 2026-12-31, waiting for testing): Mario and map skins with previews, hide/show, random map skin, enemy and interface skins. `core/skins.ts`, `core/gridMenu.ts`, `graphics/skinGrid.ts`. The title's "options" are enabled.
-  - [ ] 6E.3 Cheats (`CheatMenu`).
+  - [ ] 6E.3 Cheats (`CheatMenu`), in two batches: (a) menu, locks, code, unlocks, level select and the simple cheats (2027-01-01, waiting for testing; `core/cheats.ts`); (b) ground of bricks, all Hammer Bros and water mode.
 - [ ] **6F. Character select:** `CharacterSelect` with Mario (the others arrive in Phase 7); music by character and skin.
 - [ ] **6G. Save and load:** progress and settings; remove the temporary keys.
 

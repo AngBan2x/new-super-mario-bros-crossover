@@ -38,6 +38,7 @@ export const SCREEN_W = 512;
 const GOOMBA_SQUASH_TIME = 0.75; // Goomba.destroyDur
 const BODY_HEIGHT = 48; // bitmap height of the enemy clips (DisplayObject.height used by dosBot)
 
+const BOUNCY_PIT_VY = 1000; // AnimatedObject.bouncyPitsVy
 export interface Box { top: number; bot: number; lft: number; rht: number }
 
 export const overlaps = (a: Box, b: Box): boolean => a.top <= b.bot && a.bot >= b.top && a.lft <= b.rht && a.rht >= b.lft;
@@ -74,6 +75,8 @@ export abstract class Enemy extends ActorBase {
   health = 250;
   scoreStomp = 100; scoreAttack = 100; scoreBelow = 100; scoreStar = 100;
   stompable = true;
+  /** PR_PIERCE_PAS armored: fireballs bounce off. */
+  readonly armored: boolean = false;
   /** Goomba / Beetle: two stomped in the same cycle score at least DOUBLE_STOMP. */
   doubleStompable = false;
   gravity = 1400;
@@ -146,7 +149,9 @@ export abstract class Enemy extends ActorBase {
     this.tickAnim(world, this.animDelay, this.animCycle());
     this.preMove(dt, world);
     this.walk(dt, world);
-    if (this.y - this.bodyHeight() > world.area.rows * TILE) this.removed = true; // dosBot
+    const floor = world.area.rows * TILE;
+    if (world.state.cheats.bouncyPits && this.y > floor && this.vy >= 0) { this.y = floor; this.vy = -BOUNCY_PIT_VY; this.onGround = false; } // activateBouncyPit
+    if (this.y - this.bodyHeight() > floor) this.removed = true; // dosBot
   }
 
   /** Per-class logic that runs before the physics step (AnimatedObject.updateStats: timers, checkState). */
@@ -224,6 +229,7 @@ export abstract class Enemy extends ActorBase {
 
   /** Enemy.die: flips (mirrored about its feet, then lifted by its bitmap height), hops away from Mario and falls through everything. */
   die(world: World): void {
+    if (this.state !== 'die') { world.state.tally.defeated++; if (this.armored) world.state.tally.armored++; }
     if (this.state === 'die') return;
     this.state = 'die'; this.stompable = false;
     world.state.sfx.add('kickShell');
@@ -272,6 +278,7 @@ export abstract class Enemy extends ActorBase {
     const double = st.thisCycle && this.doubleStompable;
     st.streak++; st.thisCycle = true;
     world.state.sfx.add('stomp');
+    world.state.tally.stomped++;
     awardScore(world, stompPoints(st.streak, this.scoreStomp, double), this.x, this.y - this.h - SCORE_POP_OFFSET_Y);
     this.onStomped(world);
   }

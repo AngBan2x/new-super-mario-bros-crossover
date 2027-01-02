@@ -14,7 +14,7 @@ const DEPTH = 25;
 /** Interface and character sheet cells (1x) of the icons: PortraitSelectorMc "hudFrame", MarioBaseIconMc "portrait". */
 const FRAME_CELL = { x: 151, y: 97, w: 26, h: 26 }, PORTRAIT_CELL = { x: 6, y: 2, w: 24, h: 24 };
 
-export interface HudState { name: string; score: number; coins: number; world: string; time: number; power: 'small' | 'big'; fire: boolean; coinFrame: number }
+export interface HudState { name: string; score: number; coins: number; world: string; /** null: no clock (infinite time cheat). */ time: number | null; power: 'small' | 'big'; fire: boolean; coinFrame: number }
 
 export class Hud {
   private texts: BitmapText[];
@@ -77,7 +77,7 @@ export class Hud {
     world.setText(t('hud.world'));
     worldNum.setText(s.world);
     time.setText(t('hud.time'));
-    timeNum.setText(String(s.time).padStart(3, '0'));
+    timeNum.setText(s.time === null ? '' : String(s.time).padStart(3, '0'));
     // A longer translation moves left to keep the margin, and the number then goes centered under it.
     const timeX = Math.min(398 + X, this.screenW - RIGHT_MARGIN - time.width);
     time.setPosition(timeX, ROW1);

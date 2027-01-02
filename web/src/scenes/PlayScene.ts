@@ -40,6 +40,7 @@ import { decodePng, type RawImage } from '../core/png.ts';
 import { recolorSheet, recolorEnemySheet, recolorMario, MARIO_PORTRAIT_RECTS, recolorMarioFlash, marioFlashRows, MARIO_PAL_COL, MARIO_STAR_ITEM, MARIO_FLASH_ITEM, SCORE_DIGITS, recolorScoreDigits } from '../graphics/recolor.ts';
 import { debugStart } from '../core/debugStart.ts';
 import { skinFiles, mapSheet, marioSheet, type SkinSet } from '../graphics/skinSheets.ts';
+import { absorb, gameBeaten, levelBeaten, type CheatId } from '../core/cheats.ts';
 import { CHAR_ORDER, MAP_ORDER, randomEnabled, resolveSkin, type SkinKind } from '../core/skins.ts';
 import { GRID_LAYOUT, type PauseState } from '../core/pauseMenu.ts';
 import { gameOfSkin, themeFor, themeGroupsOfSkin, type ThemeGroup } from '../core/themes.ts';
@@ -153,7 +154,7 @@ export class PlayScene extends Phaser.Scene {
     // The map set of the new game; the title level is always SMB's. Debug URLs: `?pack=`, or SMB when only a level is asked for.
     const params = new URLSearchParams(location.search);
     const asked = this.debug ? PACKS.find((p) => p === params.get('pack')) : undefined;
-    const direct = this.debug && (params.has('level') || params.has('col'));
+    const direct = this.debug && !this.carry && (params.has('level') || params.has('col'));
     this.pack = this.title ? titleChoices(this.settings).pack : asked ?? (direct ? 'Smb' : this.settings.pack);
     this.load.text(`lvl:${this.pack}`, `assets/level/${this.pack}.xml`);
     this.load.json('atlas', 'assets/atlas.json');
@@ -187,6 +188,7 @@ export class PlayScene extends Phaser.Scene {
     this.atlas = new Atlas(this, this.cache.json.get('atlas') as AtlasData,
       { theme: 'src:theme0', map: 'src:map0', mario: 'src:mario0', enemy: 'src:enemy0', interface: 'src:iface0' });
     this.play = new Game(this.area, { time: level.time, state: this.carry && restoreState(this.carry), difficulty: this.choices.difficulty, rules: this.choices.rules, levelId: level.id, lockedCp: level.lockedCp, areas: level.areas, mainArea: level.mainArea, hwArea: level.hwArea });
+    this.play.state.cheats = this.title ? {} : this.settings.cheats.on;
     this.world = this.play.world;
     this.mario = this.play.mario;
     this.play.onAreaChange = () => this.syncArea();
@@ -215,7 +217,7 @@ export class PlayScene extends Phaser.Scene {
     this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,SHIFT,Z,X,DOWN,G,H,K,N,T,V,I,U,D,O') as Record<string, Phaser.Input.Keyboard.Key>;
     let lang = this.settings.lang;
     this.wasPaused = false;
-    this.pauseMenu = new PauseMenu(this, this.atlas, this.fonts, VIEW_W, VIEW_H, this.levelList(), this.settings, () => this.title !== undefined, {
+    this.pauseMenu = new PauseMenu(this, this.atlas, this.fonts, VIEW_W, VIEW_H, this.settings, () => this.title !== undefined, () => this.levelId, {
       blocked: () => this.over !== undefined || this.screen !== undefined || this.title !== undefined,
       resume: () => { this.title?.optionsClosed(); this.swallowKey = this.title !== undefined; this.lastNow = performance.now(); this.input.keyboard!.resetKeys(); }, // a menu key still held must not act in the game
       restart: () => this.goTo(this.levelId, this.entry),
@@ -586,7 +588,7 @@ export class PlayScene extends Phaser.Scene {
     this.updatePortrait();
     const st = this.play.state;
     const pal = this.raws.get(`src:pal${this.use.iface}`) ? this.paletteOf(this.use.iface) : undefined;
-    this.gameHud.update({ name: playerName(this.use.char), score: st.score, coins: st.coins, world: levelLabel(this.levelId), time: this.screen ? this.play.levelTime : st.time, // the black screens show the level's full time
+    this.gameHud.update({ name: playerName(this.use.char), score: st.score, coins: st.coins, world: levelLabel(this.levelId), time: st.cheats.infiniteTime ? null : this.screen ? this.play.levelTime : st.time, // the black screens show the level's full time
       power: this.mario.power, fire: this.mario.fire, coinFrame: pal ? cycleFrame(tickAt(this.worldTime, DEL.SLOWEST), trimmedFrames(4, (i) => this.atlas.frameIsEmpty('CoinSymbolMc', i)), frameDelay(pal, 57)) : 0 });
     if (this.bannerTxt && performance.now() > this.bannerUntil) { this.bannerTxt.destroy(); this.bannerTxt = undefined; }
   }
@@ -598,8 +600,19 @@ export class PlayScene extends Phaser.Scene {
     if (!castle) this.banner(t('game.levelClear'));
     const ids = this.levelList();
     const next = ids[ids.indexOf(this.levelId) + 1];
+    const { cheats, progress } = this.settings;
+    this.announce([
+      ...levelBeaten(cheats, Number(this.levelId.split('-')[1])),
+      ...(next ? [] : gameBeaten(cheats, progress, this.pack, this.settings.difficulty)),
+    ]);
     if (!next) return;
     this.time.delayedCall(castle ? 500 : 2500, () => this.goTo(next, levelStats(this.play.state, this.mario)));
+  }
+
+  /** Cheats just unlocked: saved, and said on screen if "cheat notify" is on. */
+  private announce(ids: CheatId[]): void {
+    saveSettings(this.settings);
+    if (ids.length && this.settings.cheatNotify) this.banner(ids.map((id) => t('cheat.unlocked', { name: t(`menu.${id}`) })).join(' '));
   }
 
   private levelList(): string[] {
@@ -676,6 +689,7 @@ export class PlayScene extends Phaser.Scene {
     this.play.state.sfx.add(choice.sfx);
     updateSfx(this.play.state.sfx, false, this.settings.sfx); // now: the restart drops this game's state
     const level = continueLevel(this.levelList(), this.levelId, choice.yes);
+    if (choice.yes) { this.settings.progress.continues++; saveSettings(this.settings); } // StatManager.continueAfterDyingHandler
     this.scene.restart(level ? { level } : { title: true });
   }
 
@@ -695,6 +709,7 @@ export class PlayScene extends Phaser.Scene {
     }
     if (r?.choice === 'newGame') {
       updateSfx(this.play.state.sfx, false, this.settings.sfx); // now: the restart drops the demo's state
+      this.settings.progress.continues = 0; saveSettings(this.settings);
       this.scene.restart({ level: '1-1' }); // every map set starts there
     }
   }
@@ -876,6 +891,10 @@ export class PlayScene extends Phaser.Scene {
     this.drawGameOver();
     this.drawSelector();
     if (this.demo?.over && !this.completeHandled) this.restartTitle();
+    if (!this.title) {
+      const found = absorb(this.settings.cheats, this.settings.progress, this.play.state.tally);
+      if (found.length) this.announce(found);
+    }
     if (this.play.stage === 'complete' && !this.completeHandled) this.onLevelComplete();
     this.titleOverlay?.draw(this.title!, this.overlayKey(), this.pauseMenu.open);
     this.titleOverlay?.drawTicker(this.tickerTime);

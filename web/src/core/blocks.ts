@@ -80,6 +80,7 @@ function spawnCoin(world: World, e: LevelEntity): void {
 
 /** Brick.bounce(): the block reacts to a hit (also used by projectiles/attacks later). */
 export function bounce(world: World, e: LevelEntity): void {
+  if (world.state.cheats.alwaysBreakBricks && e.kind === 'brick' && e.block && !e.block.item && !e.removed && !e.block.spent) { breakBrick(world, e); return; }
   const b = e.block;
   if (!b || e.removed || b.spent) return;
   if (!b.revealed) { b.revealed = true; world.setEntitySolid(e, true); }
@@ -109,6 +110,7 @@ export function breakBrick(world: World, e: LevelEntity): void {
   world.hitObjectsAbove(e);
   for (const c of ['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const) world.add(new BrickPiece(c, e.x, e.y));
   world.state.addPoints(BREAK_BRICK_SCORE);
+  world.state.tally.bricks++;
   world.state.sfx.add('brickBreak');
 }
 

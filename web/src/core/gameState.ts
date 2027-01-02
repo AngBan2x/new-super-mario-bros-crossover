@@ -3,6 +3,7 @@
  * Pure logic, no Phaser: runs in Node tests.
  */
 import type { Sfx } from './sfx.ts';
+import { newTally, type CheatFlags } from './cheats.ts';
 
 export const COIN_SCORE = 200;            // ScoreValue.COIN
 export const BREAK_BRICK_SCORE = 50;      // ScoreValue.BREAK_BRICK
@@ -24,6 +25,10 @@ export class GameState {
   readonly sfx = new Set<Sfx>();
   /** Listener for UI later (Phases 5/6). */
   onEvent?: (e: GameEvent) => void;
+  /** The cheats switched on; shared with the settings, so a change in the menu is seen at once. */
+  cheats: CheatFlags = {};
+  /** Counted for the cheats' unlock conditions until the scene takes them. */
+  readonly tally = newTally();
 
   constructor(lives: number = INITIAL_LIVES) { this.lives = lives; }
 
@@ -47,5 +52,5 @@ export class GameState {
     this.onEvent?.({ type: 'life' });
   }
 
-  loseLife(): void { this.lives = Math.max(0, this.lives - 1); }
+  loseLife(): void { if (!this.cheats.infiniteLives) this.lives = Math.max(0, this.lives - 1); }
 }

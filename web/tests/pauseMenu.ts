@@ -4,7 +4,8 @@ import { DEFAULT_SKINS, RANDOM_SKIN } from '../src/core/skins.ts';
 import { SIM_DT } from '../src/core/fixedStep.ts';
 import { ok, done } from './helpers.ts';
 
-const c = { sfx: true, music: true, coinSound: 'normal' as 'normal' | 'quiet' | 'off', fps: 60, frameskip: true, classicScroll: true, lang: 'en' as 'en' | 'es', ...structuredClone(DEFAULT_SKINS) };
+import { newProgress, type Cheats } from '../src/core/cheats.ts';
+const c = { sfx: true, music: true, coinSound: 'normal' as 'normal' | 'quiet' | 'off', fps: 60, frameskip: true, classicScroll: true, lang: 'en' as 'en' | 'es', cheatNotify: true, cheats: { on: {}, unlocked: ['levelSelect'] } as Cheats, progress: newProgress(), pack: 'Smb' as 'Smb' | 'Special' | 'LostLevels', difficulty: 'normal' as 'easy' | 'normal' | 'hard', ...structuredClone(DEFAULT_SKINS) };
 const m = new PauseState(c);
 const grow = () => { for (let i = 0; i < 20; i++) m.step(SIM_DT); };
 const press = (k: PauseKey) => { const r = m.press(k); grow(); return r; };
@@ -21,13 +22,13 @@ ok(press('confirm')?.action === 'resume' && !m.open, 'resume');
 press('pause'); go('loadSave'); ok(press('confirm') === null, 'load/save waits for 6G');
 go('options'); ok(press('confirm')?.sfx === 'coin', 'options');
 ok(ids() === 'setButtons,general,sound,skins,cheats,back' && at() === 'setButtons', 'OptionsMenu items');
-ok(m.lines.filter((l) => l.disabled).map((l) => l.id).join() === 'setButtons,cheats', 'still to come');
+ok(m.lines.filter((l) => l.disabled).map((l) => l.id).join() === 'setButtons', 'still to come');
 
 go('general'); press('confirm');
-ok(ids() === 'fullScreen,classicScroll,frameRate,frameskip,language,disableCharacters,classicSpecial,tutorials,cheatNotify,gameBoyFilter,back', 'general options');
-ok(value('classicScroll') === 'on' && value('frameRate') === '60' && value('language') === 'en', 'values');
+ok(ids() === 'fullScreen,frameRate,frameskip,language,disableCharacters,classicSpecial,tutorials,cheatNotify,gameBoyFilter,back', 'general options');
+ok(value('cheatNotify') === 'on' && value('frameRate') === '60' && value('language') === 'en', 'values');
 go('fullScreen'); ok(press('confirm')?.action === 'fullscreen', 'full screen');
-go('classicScroll'); ok(press('confirm')?.changed === true && !c.classicScroll && value('classicScroll') === 'off', 'classic screen scroll');
+go('cheatNotify'); ok(press('confirm')?.changed === true && !c.cheatNotify && value('cheatNotify') === 'off', 'cheat notify');
 go('frameRate'); press('left'); ok(c.fps === 45, 'frame rate'); press('right'); press('right'); ok(c.fps === 15, 'wraps');
 go('frameskip'); press('right'); ok(!c.frameskip, 'frameskip');
 go('language'); press('right'); ok(c.lang === 'es' && value('language') === 'es', 'language');
@@ -41,7 +42,8 @@ go('coinSound'); press('right'); ok(c.coinSound === 'quiet', 'coin sound'); pres
 ok(press('cancel')?.sfx === 'hitCeiling' && at() === 'sound', 'attack goes back');
 press('cancel'); ok(at() === 'options', 'to the pause menu');
 
-go('levelSelect'); ok(press('confirm')?.action === 'levels', 'level select');
+go('levelSelect'); ok(press('confirm')?.sfx === 'coin' && ids() === 'mapPack,mapDifficulty,worldNumber,levelNumber,goToWorld,backToMain', 'LevelSelectMenu');
+go('backToMain'); press('confirm'); ok(at() === 'levelSelect', 'back to the pause menu');
 m.press('pause'); m.press('pause'); grow(); ok(at() === 'levelSelect', 'the pause menu remembers its line');
 go('restart'); ok(press('confirm')?.action === 'restart' && !m.open, 'restart level (port addition)');
 press('pause'); go('quit'); press('confirm');
@@ -105,5 +107,45 @@ ok(press('right')?.sfx === 'coin', 'changing the coin sound chimes, at the new v
   key('pause'); ok(p.open && p.freezesWorld, 'the pause menu freezes the game'); key('pause'); ok(!p.freezesWorld, 'closed again');
   inTitle = true;
   p.openOptions(); grow2(); ok(key('cancel')?.action === 'closed', 'so does attack');
+}
+// CheatMenu and LevelSelectMenu
+{
+  const c3 = { ...c, ...structuredClone(DEFAULT_SKINS), cheats: { on: {}, unlocked: [] } as Cheats, classicScroll: true };
+  const p = new PauseState(c3, () => false, () => 0, () => '3-2');
+  const grow3 = () => { for (let i = 0; i < 20; i++) p.step(SIM_DT); };
+  const key = (k: PauseKey) => { const r = p.press(k); grow3(); return r; };
+  const to = (id: string) => { while (p.lines[p.cursor]!.id !== id) key('down'); };
+  const line = (id: string) => p.lines.find((l) => l.id === id);
+  key('pause'); ok(!line('levelSelect'), 'level select is not in the pause menu until unlocked');
+  to('options'); key('confirm'); to('cheats'); ok(key('confirm')?.sfx === 'coin' && p.lines[0]!.id === 'levelSelect' && p.lines[0]!.hidden === true, 'its line is in the cheats, hidden');
+  ok(p.scrollTop() === 0, 'MenuBox shows nine lines');
+  for (let i = 0; i < 9; i++) key('down');
+  ok(p.scrollTop() === 1, 'and scrolls by one past the last shown');
+  key('up'); ok(p.scrollTop() === 1, 'moving back inside does not scroll');
+  for (let i = 0; i < 8; i++) key('up');
+  ok(p.scrollTop() === 0 && p.cursor === 0, 'to the first');
+  key('up'); ok(p.scrollTop() === p.lines.length - 9, 'wrapping to the last shows the end');
+  key('down');
+  ok(line('invincible')!.hidden === true && line('classicScroll')!.value === 'on', 'locked cheats hide their name and value');
+  to('invincible'); key('confirm'); ok(p.message === 'lock.invincible' && p.lines[0]!.id === 'okay', 'a locked cheat says how to unlock it');
+  key('confirm'); ok(p.lines[p.cursor]!.id === 'invincible' && !p.message, 'and comes back');
+  to('classicScroll'); key('confirm'); ok(!c3.classicScroll && line('classicScroll')!.value === 'off', 'classic screen scroll is a cheat');
+  to('enterCode'); key('confirm'); ok(p.enteringCode, 'entering the code');
+  ok(key('down')?.sfx === 'hitCeiling' && !p.enteringCode && c3.cheats.unlocked.length === 0, 'a wrong key ends it');
+  key('confirm');
+  let last;
+  for (const k of ['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right', 'cancel', 'confirm'] as const) last = key(k);
+  ok(last?.sfx === 'newLife' && !line('enterCode') && !line('levelSelect') && !line('invincible')!.hidden, 'the code unlocks everything');
+  to('invincible'); key('confirm'); ok(c3.cheats.on.invincible === true && line('invincible')!.value === 'on', 'switched on');
+  ok(line('everyoneCanStomp')!.disabled === true, 'what Mario has no use for is greyed');
+  key('cancel'); ok(p.lines[p.cursor]!.id === 'cheats', 'attack goes back to the options');
+  key('cancel'); to('levelSelect'); key('confirm');
+  ok(line('worldNumber')!.value === '3' && line('levelNumber')!.value === '2' && line('goToWorld')!.value === '3-2', 'starts at the current level');
+  to('worldNumber'); key('left'); key('left'); key('left'); ok(line('worldNumber')!.value === '8', 'SMB has eight worlds');
+  to('mapPack'); key('right'); key('right'); ok(line('mapPack')!.value === 'LostLevels' && c3.pack === 'Smb', 'nothing changes before going');
+  to('worldNumber'); key('left'); key('right'); key('right'); key('right'); key('right'); key('right'); key('right');
+  ok(line('worldNumber')!.value === 'D', 'Lost Levels reach world D');
+  to('goToWorld'); const r = key('confirm');
+  ok(r?.action === 'goToLevel' && r.level === '13-2' && c3.pack === 'LostLevels' && !p.open, 'go to world');
 }
 done();

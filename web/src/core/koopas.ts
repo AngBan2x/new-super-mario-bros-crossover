@@ -287,5 +287,8 @@ export class Beetle extends Koopa {
   protected override bodyHeight(): number { return 48; }
   protected override shellTmr1(): void { this.t2 = SHELL_TMR_2; }
   /** Armored: the fireball is spent but the Beetle takes no damage. */
-  override hitByFireball(_world: World, fb: Fireball): void { if (this.live) fb.hitEnemy(true); }
+  override readonly armored = true;
+  override hitByFireball(world: World, fb: Fireball): void {
+    if (world.state.cheats.allWeaponsPierce) super.hitByFireball(world, fb); else if (this.live) fb.hitEnemy(true);
+  }
 }

@@ -126,3 +126,9 @@
 ## L24. Muro derecho y animacion al volver de las opciones (2027-01-01)
 - Se podia pasar del final del nivel y caer. Faltaba el muro de `Level.checkCollisions`: 6 px (`SCREEN_UNWALKABLE_BUFFER`) dentro del borde derecho del desplazamiento, que es el fin del nivel o, mientras esta el hacha, 8 px despues de ella. `Game` lo fija cada paso (`mario.wallRight`). La excepcion del original (seleccion de personajes) no esta portada.
 - Al cerrar las opciones del titulo, el menu de inicio no volvia a crecer: `TitleScreen.optionsClosed`.
+
+## L25. Trucos, primera tanda (2027-01-01)
+- Como en el original: empiezan bloqueados (`? ? ?`, con su condicion al elegirlos), se desbloquean jugando o con el codigo, y "elegir nivel" solo sale en la pausa ya desbloqueado. `LevelSelectMenu` sustituye a la rejilla de niveles propia del port. El scroll clasico pasa de General a Trucos (sigue activado por defecto en el port).
+- Con efecto: todo atraviesa, romper siempre, pozos elasticos, Hammer Bros malos, puntos medios extra, vidas y tiempo infinitos, invencible. En gris: los de otros personajes (Fase 7) y, hasta la segunda tanda, suelo de ladrillos, todos Hammer Bros y modo agua.
+- `MenuBox` muestra 9 lineas y desplaza el resto.
+- Diferencias: al ingresar el codigo no suena la musica de Contra; los contadores de desbloqueo se guardan en el navegador (no por partida, eso llega en 6G).

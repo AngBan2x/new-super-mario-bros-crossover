@@ -287,7 +287,7 @@ export class Mario {
 
   /** Character.takeDamage (classic): fire -> big -> small -> death; see `whenHit`. */
   hit(): void {
-    if (this.invincible || this.phase !== 'normal' || this.invuln > 0 || this.star) return; // starPwr: damage does nothing
+    if (this.invincible || this.world.state.cheats.invincible || this.phase !== 'normal' || this.invuln > 0 || this.star) return; // starPwr: damage does nothing
     if (this.power !== 'big' || this.whenHit === 'instantDeath') { this.die(); return; }
     this.world.state.sfx.add('pipe');
     const losesOnlyFlower = this.fire && this.whenHit === 'previousState';
@@ -462,6 +462,9 @@ export class Mario {
     }
     return null;
   }
+
+  /** Character.bouncePit (bouncy pits cheat): vy = -boostSpringPwr, which MarioBase sets to 950. */
+  bouncePit(): void { this.vy = -950; this.onGround = false; this.jumpRise = false; this.frictionY = false; this.releasedJump = true; }
 
   /** Called by the spring when it launches Mario (Character.springLaunch). */
   springLaunched(): void { this.standingOn = null; this.onSpring = false; this.jumpRise = false; this.frictionY = false; }

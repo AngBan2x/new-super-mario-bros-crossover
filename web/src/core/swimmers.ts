@@ -11,6 +11,7 @@ import { TILE } from './tiles.ts';
 import { timerPeriod } from './animTiming.ts';
 
 export class Cheep extends Enemy {
+  override die(world: World): void { if (this.state !== 'die') world.state.tally.cheeps++; super.die(world); }
   readonly clip: string;
   readonly fast: boolean;
   private readonly wave: boolean;
