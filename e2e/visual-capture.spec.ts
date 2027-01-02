@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { GameSettingsState } from '../src/types';
+import { DEFAULT_KEY_MAPPINGS } from '../src/engine/menuState';
 
 const character = process.env.SMBC_VISUAL_CHARACTER === 'bass' ? 'bass' : 'megaman';
 const characterLabel = character === 'bass' ? 'Bass' : 'Mega Man';
@@ -28,7 +29,8 @@ test('captures deterministic idle, walk and walk-jump reference frames', async (
   const assets = await assetsResponse.json() as { bmd?: Record<string, string> };
   test.skip(!assets.bmd?.MegaMan000, 'Mega Man bitmap sheet is missing from the extracted asset manifest.');
 
-  await page.addInitScript((selectedCharacter) => {
+  await page.addInitScript(({ selectedCharacter, keyMappings }) => {
+    localStorage.setItem('smbc_key_mappings_v3', JSON.stringify(keyMappings));
     const key = 'smbc_settings_v3';
     const current = JSON.parse(localStorage.getItem(key) || '{}') as Partial<GameSettingsState>;
     localStorage.setItem(key, JSON.stringify({
@@ -37,7 +39,7 @@ test('captures deterministic idle, walk and walk-jump reference frames', async (
       randomMapSkin: false,
       perCharSkin: { ...(current.perCharSkin || {}), [selectedCharacter]: 0 },
     }));
-  }, character);
+  }, { selectedCharacter: character, keyMappings: DEFAULT_KEY_MAPPINGS });
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByText(/Click screen or press any key to begin/i).click();
@@ -61,9 +63,9 @@ test('captures deterministic idle, walk and walk-jump reference frames', async (
   await page.waitForTimeout(420);
   await canvas.screenshot({ path: output('walk') });
 
-  await page.keyboard.down('x');
+  await page.keyboard.down('z');
   await page.waitForTimeout(160);
-  await page.keyboard.up('x');
+  await page.keyboard.up('z');
   await canvas.screenshot({ path: output('walk-jump') });
   await page.keyboard.up('ArrowRight');
 });
