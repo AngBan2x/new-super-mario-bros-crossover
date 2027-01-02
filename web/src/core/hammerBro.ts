@@ -18,6 +18,7 @@ import type { World } from './world.ts';
 import { TILE } from './tiles.ts';
 import { DEL, timerPeriod, tickAt } from './animTiming.ts';
 
+const FLY_SPEED = 1000, BILL_SPEED = 170, HB_BILL_DELAY = 2;
 const WALK_SPEED = 30, JUMP_PWR = 625, SMALL_JUMP_PWR = 200;
 const JUMP_MIN = 600, JUMP_MAX = 2000, HAMMER_MIN = 300, HAMMER_MAX = 1200;
 const HAMMER_DELAY = timerPeriod(250) / 1000, CHASE_AFTER = timerPeriod(27000) / 1000;
@@ -41,6 +42,12 @@ export class HammerBro extends Enemy {
   private impassableBelow = false;
   private readonly cannotPassThrough: boolean;
   private animTick = -1;
+  /** Sent by the "all Hammer Bros" cheat instead of another enemy. */
+  spawnedBySomething = false;
+  /** Fired by a Bill Blaster (counts towards its two). */
+  fromCanon = false;
+  /** HammerBro(null, true): in the air, touching no enemy and not yet waving, until he first lands. */
+  flying = false;
 
   constructor(cell: LevelEntity, areaType = 'normal') {
     super(cell);
@@ -54,6 +61,17 @@ export class HammerBro extends Enemy {
     this.jumpT = rand(JUMP_MIN, JUMP_MAX);
     this.xWaveLeft = this.x - TILE / 2; this.xWaveRight = this.x + TILE / 2;
   }
+  /** The Hammer Bro that BulletBillSpawner, Canon, CheepFast or Lakitu create with the cheat; `flying` starts him upwards. */
+  static sent(world: World, x: number, y: number, vx: number, flying: boolean): HammerBro {
+    const h = new HammerBro({ x: 0, y: 0, name: '' } as LevelEntity, world.area.type);
+    h.x = x; h.y = y; h.vx = vx; h.facing = vx > 0 ? 1 : -1;
+    h.xWaveLeft = x - TILE / 2; h.xWaveRight = x + TILE / 2;
+    h.spawnedBySomething = true; h.flying = flying; h.destroyOffScreen = true; h.onGround = false;
+    if (flying) h.vy = -FLY_SPEED;
+    return h;
+  }
+  override get collidesEnemies(): boolean { return !this.flying; }
+
   /** `throw-N` while the arm is up, else `walk-N`; the walk cycle freezes while airborne (stopAnim). */
   animFrame(): number { return this.hammerDelT >= 0 ? 2 + this.throwFrame : this.walkFrame; }
   protected override bodyHeight(): number { return BRO_HEIGHT; }
@@ -80,11 +98,17 @@ export class HammerBro extends Enemy {
       if (this.hammerDelT <= 0) { this.hammerDelT = -1; world.add(new Hammer(this)); }
     }
     // updateStats
+    if (this.flying && this.onGround && this.vy === 0) { this.flying = false; this.resetWave(); } // lands for the first time
     if (this.onGround) {
       this.jumped = false;
       if (this.jumpT < 0) this.jumpT = rand(JUMP_MIN, JUMP_MAX);
     }
     if (this.hammerT < 0 && this.hammerDelT < 0) this.hammerT = rand(HAMMER_MIN, HAMMER_MAX);
+    if (this.flying) {
+      this.passThrough = this.vy < 0 && !this.cannotPassThrough;
+      this.jumpT = -1;
+      return;
+    }
     const pLeft = world.playerX - world.playerHalfW, pRight = world.playerX + world.playerHalfW;
     const evil = world.state.cheats.evilHammerBros === true; // always after the player, to either side
     if (evil && pRight >= this.x) {
@@ -215,11 +239,14 @@ export class Canon extends ActorBase {
     this.shootT -= dt;
     if (this.shootT > 0) return;
     this.shootT = rand(1000, 3500);
-    const bills = world.actors.filter((a) => a instanceof BulletBill && a.fromCanon && !a.removed).length;
+    const bills = world.actors.filter((a) => (a instanceof BulletBill || a instanceof HammerBro) && a.fromCanon && !a.removed).length;
     const stop = TILE * 2;
     if (bills >= 2 || !(world.playerX < this.midX - stop || world.playerX > this.midX + stop)) return;
     const right = world.playerX >= this.midX;
-    world.add(new BulletBill(this.x + TILE / 2, this.y + TILE, right, true));
+    if (world.state.cheats.allHammerBros) {
+      const h = HammerBro.sent(world, right ? this.x + TILE + 10 : this.x - 10, this.y + TILE - 2, right ? BILL_SPEED : -BILL_SPEED, true);
+      h.vy = 0; h.fromCanon = true; world.add(h);
+    } else world.add(new BulletBill(this.x + TILE / 2, this.y + TILE, right, true));
     world.state.sfx.add('canon');
     world.add(new CanonSmoke(right ? this.x + TILE * 1.3 : this.x - TILE * 0.3, this.y + TILE / 2, right));
   }
@@ -233,7 +260,7 @@ export class BulletBillSpawner extends EnemySpawner {
     if (this.timer >= 0) {
       this.timer -= dt;
       if (this.timer <= 0) { this.timer = -1; if (this.inZone) this.makeBill(world); }
-    } else if (this.inZone && this.alive === 0) this.timer = BILL_DELAY;
+    } else if (this.inZone && this.alive === 0) this.timer = world.state.cheats.allHammerBros ? HB_BILL_DELAY : BILL_DELAY;
   }
   private makeBill(world: World): void {
     const yNum = Math.min(5, Math.floor(rng.next() * 5) + 1) - 3; // -2..2 tiles around Mario's row
@@ -241,7 +268,10 @@ export class BulletBillSpawner extends EnemySpawner {
     let y = Math.round(world.playerY / TILE) * TILE + yNum * TILE;
     while (y > world.area.rows * TILE - TILE) y -= TILE;
     while (y < TILE * 3) y += TILE;
-    this.spawn(world, new BulletBill(x, y));
+    if (world.state.cheats.allHammerBros) {
+      const h = HammerBro.sent(world, x, TILE * 3, -BILL_SPEED, true); h.vy = 0;
+      this.spawn(world, h);
+    } else this.spawn(world, new BulletBill(x, y));
     world.state.sfx.add('canon');
   }
 }

@@ -233,7 +233,7 @@ export abstract class Enemy extends ActorBase {
     if (this.state === 'die') return;
     this.state = 'die'; this.stompable = false;
     world.state.sfx.add('kickShell');
-    this.vx = world.playerX > this.x ? -ENEMY_DIE_BOOST_X : ENEMY_DIE_BOOST_X;
+    this.vx = world.waterLevel ? 0 : world.playerX > this.x ? -ENEMY_DIE_BOOST_X : ENEMY_DIE_BOOST_X; // Enemy.die
     this.vy = -ENEMY_DIE_BOOST_Y;
     this.y -= this.bodyHeight(); // `scaleY = -1; ny -= height`: the flipped sprite hangs from its origin, so it ends up above where it stood
     this.onGround = false; this.standingOn = null;

@@ -16,7 +16,7 @@ function recolored(cell: LevelEntity, rules: Rules): LevelEntity {
 }
 
 /** "All Pipes": Level.addPiranhaAtLocationIfNotThere for every pipe mouth without a piranha of its own. */
-export function extraPiranhas(entities: readonly LevelEntity[], rules: Rules): Piranha[] {
+export function extraPiranhas(entities: readonly LevelEntity[], rules: Rules, allHammerBros = false): Piranha[] {
   if (rules.piranhas !== 'allPipes' && !rules.piranhas.endsWith('All')) return [];
   const out: Piranha[] = [];
   for (const e of entities) {
@@ -24,7 +24,8 @@ export function extraPiranhas(entities: readonly LevelEntity[], rules: Rules): P
     if (!up && !e.name.includes('PipeTopLeft')) continue;
     // The level puts an upright piranha one row above the pipe mouth and an upside-down one in the mouth's own cell.
     const row = up ? e.row : e.row - 1;
-    const own = entities.some((o) => o.col === e.col && o.row === row && o.name.startsWith('enemyPiranha') && o.name.includes('UpsideDown') === up);
+    // With "all Hammer Bros" the map's piranhas are not there, so every pipe mouth gets one.
+    const own = !allHammerBros && entities.some((o) => o.col === e.col && o.row === row && o.name.startsWith('enemyPiranha') && o.name.includes('UpsideDown') === up);
     if (own) continue;
     const name = `enemyPiranha${rules.piranhas.startsWith('red') ? 'Red' : 'Green'}${up ? 'UpsideDown' : ''}`;
     out.push(new Piranha(makeEntity({ name, props: { shiftRight: 'true' } }, e.col, row)));
@@ -32,7 +33,8 @@ export function extraPiranhas(entities: readonly LevelEntity[], rules: Rules): P
   return out;
 }
 
-export function makeEnemy(cell: LevelEntity, areaType = 'normal', rules: Rules = DEFAULT_RULES): Enemy | null {
+export function makeEnemy(cell: LevelEntity, areaType = 'normal', rules: Rules = DEFAULT_RULES, allHammerBros = false): Enemy | null {
+  if (allHammerBros && cell.name.startsWith('enemy') && !cell.name.includes('Bowser')) return new HammerBro(cell, areaType); // Level.buildLevel
   if (cell.name.startsWith('enemyGoomba')) {
     if (rules.goombas === 'buzzy') return new Beetle({ ...cell, name: 'enemyBeetle' }); // Koopa takes its clip from the name
     if (rules.goombas === 'spiny') return Spiney.walking(cell);

@@ -137,3 +137,11 @@
 - HUD and options live: with the world frozen `updateHud` was not called; every change in the menu now redraws the scene (`redrawFrozen`).
 - Invincible: `forceTakeNoDamage` leaves the character at alpha .75 (`marioAlpha`), also on the title screen when the cheat is on. The demo's own invincibility stays opaque (`TitleLevel` does not touch it).
 - Infinite time: `StatManager.convertTimeToScore` does not count the seconds left; it raises the castle flag at once. The port was converting them with the clock hidden.
+
+## L27. Cheats, second batch (2027-01-02)
+- Spanish names changed at the user's request: "rebote en pozos" and "armas perforantes" (the English originals stay).
+- Ground of bricks (`brickGround`): as in `Level.buildLevel`, pipes, Bill Blasters, unbreakable bricks and everything from the flag (or one tile before the axe) on stay as they are; the original builds the map row by row, so the ceiling rows above the axe change too. The brick under the side of a pipe keeps a coin. Applied when the level is built.
+- All Hammer Bros: every enemy of the map but Bowser; Bullet Bill zones (every 2 s), Bill Blasters, flying Cheep Cheeps and Lakitu send them too. The launched ones touch no enemy until they land.
+- Water mode: water physics in any level, can be switched while playing; defeated enemies do not hop aside (`Enemy.die`, now also in water areas).
+- The title screen applies these cheats, as in the original.
+- `Game` takes the cheats in its options: the map and the enemies are created before the scene could assign them.

@@ -137,3 +137,11 @@
 - HUD y opciones en vivo: con el mundo congelado no se llamaba a `updateHud`; ahora cada cambio en el menu redibuja la escena (`redrawFrozen`).
 - Invencible: `forceTakeNoDamage` deja al personaje con alfa .75 (`marioAlpha`), tambien en la pantalla de inicio si el truco esta activo. La invencibilidad propia del demo sigue opaca (`TitleLevel` no la toca).
 - Tiempo infinito: `StatManager.convertTimeToScore` no cuenta los segundos restantes; iza la bandera del castillo directamente. El port los estaba convirtiendo con el reloj oculto.
+
+## L27. Trucos, segunda tanda (2027-01-02)
+- Nombres en espanol cambiados a pedido del usuario: "rebote en pozos" y "armas perforantes" (el ingles original se conserva).
+- Suelo de ladrillos (`brickGround`): como `Level.buildLevel`, quedan fuera tuberias, cañones, ladrillos irrompibles y todo lo que esta de la bandera (o una baldosa antes del hacha) en adelante; el original arma el mapa fila por fila, asi que el techo de filas anteriores al hacha tambien cambia. Bajo el costado de una tuberia el ladrillo guarda una moneda. Se aplica al construir el nivel.
+- Todos Hammer Bros: cada enemigo del mapa menos Bowser; tambien los sustituyen las zonas de Bullet Bill (cada 2 s), los cañones, los Cheep Cheeps voladores y Lakitu. Los lanzados no chocan con otros enemigos hasta tocar suelo.
+- Modo agua: fisica de agua en cualquier nivel, activable en plena partida; los enemigos derrotados no saltan hacia un lado (`Enemy.die`, ahora tambien en las areas de agua).
+- La pantalla de inicio aplica estos trucos, como en el original.
+- `Game` recibe los trucos en sus opciones: el mapa y los enemigos se crean antes de que la escena pudiera asignarlos.

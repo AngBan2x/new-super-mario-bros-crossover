@@ -10,7 +10,7 @@
 - [ ] **6E. Pausa, opciones y trucos:** `PauseMenu`, `OptionsMenu`, sonido, graficos, skins de personaje y escenario, `CheatMenu`. Se entrega en tres partes:
   - [x] 6E.1 Menu de pausa, opciones generales y de sonido (2026-12-31, pendiente de prueba): `core/pauseMenu.ts`, `graphics/menuBox.ts`. Retira las teclas temporales W, F, `[` y `]`.
   - [x] 6E.2 Skins (`GraphicsOptions`, 2026-12-31, pendiente de prueba): skins de Mario y de mapa con vista previa, ocultar/mostrar, mapa al azar, skin de enemigos e interfaz. `core/skins.ts`, `core/gridMenu.ts`, `graphics/skinGrid.ts`. Las "options" del titulo quedan activas.
-  - [ ] 6E.3 Trucos (`CheatMenu`), en dos tandas: (a) menu, bloqueos, codigo, desbloqueos, seleccion de nivel y trucos simples (2027-01-01, pendiente de prueba; `core/cheats.ts`); (b) suelo de ladrillos, todos Hammer Bros y modo agua.
+  - [ ] 6E.3 Trucos (`CheatMenu`), en dos tandas: (a) menu, bloqueos, codigo, desbloqueos, seleccion de nivel y trucos simples (2027-01-01, pendiente de prueba; `core/cheats.ts`); (b) suelo de ladrillos, todos Hammer Bros y modo agua (2027-01-02, pendiente de prueba; `core/cheatLevel.ts`).
 - [ ] **6F. Seleccion de personaje:** `CharacterSelect` con Mario (los demas llegan en la Fase 7); musica segun personaje y skin.
 - [ ] **6G. Guardar y cargar:** progreso y ajustes; retirar las teclas temporales.
 

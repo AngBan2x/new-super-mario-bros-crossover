@@ -8,6 +8,7 @@ import type { LevelEntity } from './levelEntities.ts';
 import type { World } from './world.ts';
 import type { Difficulty } from './levelParser.ts';
 import { TILE } from './tiles.ts';
+import { HammerBro } from './hammerBro.ts';
 import { timerPeriod } from './animTiming.ts';
 
 const MAX_SPINEYS: Record<Difficulty, number> = { easy: 2, normal: 4, hard: 6 };
@@ -68,7 +69,7 @@ export class Spiney extends Goomba {
 
 export class Lakitu extends Enemy {
   readonly clip = 'Lakitu';
-  readonly spineys: Spiney[] = [];
+  readonly spineys: Enemy[] = []; // SPINEY_DCT (Hammer Bros with the cheat)
   private readonly host: LakituHost;
   private hide = HIDE; private throwT = -1; private followT = -1;
   private waiting = false;
@@ -143,7 +144,7 @@ export class Lakitu extends Enemy {
     }
   }
   private throwSpiney(world: World): void {
-    const s = new Spiney(this.x, this.y);
+    const s = world.state.cheats.allHammerBros ? HammerBro.sent(world, this.x, this.y, -30, false) : new Spiney(this.x, this.y);
     world.add(s); this.spineys.push(s);
     this.frame = 0; this.waiting = false; this.hide = HIDE;
   }

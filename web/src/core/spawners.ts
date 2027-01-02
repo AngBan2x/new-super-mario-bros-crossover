@@ -11,6 +11,7 @@ import type { Difficulty } from './levelParser.ts';
 import { TILE } from './tiles.ts';
 import { timerPeriod } from './animTiming.ts';
 import { Lakitu } from './lakitu.ts';
+import { HammerBro } from './hammerBro.ts';
 
 export abstract class EnemySpawner extends ActorBase {
   readonly type = 'spawner';
@@ -80,11 +81,16 @@ export class FlyingCheepSpawner extends EnemySpawner {
   constructor(startX: number, endX: number, difficulty: Difficulty) { super(startX, endX); this.max = MAX_CHEEP[difficulty]; }
   /** Mario must not have moved right for 2 s before the cheeps may fly against his direction (canReverseDirection). */
   get canReverse(): boolean { return this.sinceRight >= CAN_REVERSE_DELAY; }
+  /** CheepFast with "all Hammer Bros": the cheep turns into one where it was going to appear. */
+  private make(world: World): void {
+    const c = new FlyingCheep(world, this);
+    this.spawn(world, world.state.cheats.allHammerBros ? HammerBro.sent(world, c.x, c.y, c.vx, true) : c);
+  }
   protected run(dt: number, world: World): void {
     if (world.playerVx > 0) this.sinceRight = 0; else this.sinceRight += dt;
     if (this.delay >= 0) {
       this.delay -= dt;
-      if (this.delay <= 0) { this.delay = -1; if (this.inZone && this.alive < this.max) this.spawn(world, new FlyingCheep(world, this)); }
+      if (this.delay <= 0) { this.delay = -1; if (this.inZone && this.alive < this.max) this.make(world); }
     } else if (this.inZone && this.alive < this.max) {
       // (sic) the original adds MAX_SPWN_DEL instead of MIN_SPWN_DEL: 600..1050 ms
       this.delay = timerPeriod(rng.next() * (MAX_SPAWN_DELAY - MIN_SPAWN_DELAY) + MAX_SPAWN_DELAY) / 1000;

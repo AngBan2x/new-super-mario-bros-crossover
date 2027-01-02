@@ -187,8 +187,8 @@ export class PlayScene extends Phaser.Scene {
     this.levelFullId = `${this.levelId}${this.area.id}`;
     this.atlas = new Atlas(this, this.cache.json.get('atlas') as AtlasData,
       { theme: 'src:theme0', map: 'src:map0', mario: 'src:mario0', enemy: 'src:enemy0', interface: 'src:iface0' });
-    this.play = new Game(this.area, { time: level.time, state: this.carry && restoreState(this.carry), difficulty: this.choices.difficulty, rules: this.choices.rules, levelId: level.id, lockedCp: level.lockedCp, areas: level.areas, mainArea: level.mainArea, hwArea: level.hwArea });
-    this.play.state.cheats = this.title ? {} : this.settings.cheats.on;
+    this.play = new Game(this.area, { time: level.time, state: this.carry && restoreState(this.carry), difficulty: this.choices.difficulty, rules: this.choices.rules, levelId: level.id, cheats: this.title ? { ...this.settings.cheats.on } : this.settings.cheats.on, lockedCp: level.lockedCp, areas: level.areas, mainArea: level.mainArea, hwArea: level.hwArea });
+    this.area = this.play.area; // the cheats may have changed the map
     this.world = this.play.world;
     this.mario = this.play.mario;
     this.play.onAreaChange = () => this.syncArea();

@@ -165,6 +165,14 @@ export class Mario {
     if (this.area.type === 'water') return;
     this.underWater = false; this.noStomp = false; this.stroke = -1; this.landGravity = W.AFTER_WING_GRAVITY;
   }
+  /** Cheats.waterMode: forceWaterLevel while it is on, forceNonwaterLevel when it is switched off. */
+  private cheatWater = false;
+  private checkWaterMode(): void {
+    const on = this.world.state.cheats.waterMode === true;
+    if (on && !this.wingWater) this.forceWater();
+    else if (!on && this.cheatWater) this.forceNonwater();
+    this.cheatWater = on;
+  }
   /** Forgets every water state (new area or new life: the original builds a new character). */
   private dry(): void { this.wingWater = false; this.underWater = false; this.noStomp = false; this.stroke = -1; this.landGravity = GRAVITY; }
 
@@ -357,6 +365,7 @@ export class Mario {
   }
 
   step(dt: number, inp: Input): void {
+    this.checkWaterMode();
     if (this.starT >= 0) {
       this.starT += dt; this.starAcc += dt;
       const period = this.starT < STAR_FAST_TIME ? POWER_FLASH_TIME : STAR_SLOW_FLASH_TIME;

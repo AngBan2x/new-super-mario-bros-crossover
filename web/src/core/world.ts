@@ -40,6 +40,8 @@ export class World {
   axeTouched: LevelEntity | null = null;
   /** Bridge pieces that are breaking (BowserBridge.startBreak): position and seconds since the break started. */
   readonly bridgeBreaks: { x: number; y: number; t: number }[] = [];
+  /** Level.waterLevel (water area, Wing or cheat). */
+  waterLevel = false;
   /** Mario's x, for enemies that fly away from him when they die. */
   playerX = 0;
   /** Mario's feet y and half hit width (Piranha: rises only when he is not on top of / next to its pipe). */

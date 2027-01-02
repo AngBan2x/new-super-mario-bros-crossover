@@ -20,6 +20,8 @@ import { Enemy, awardScore, SCORE_POP_OFFSET_Y, stepContacts, type Box, type Sto
 import { makeEnemy, extraPiranhas } from './enemyFactory.ts';
 import { makeHazard, stepHazards, Hazard } from './hazards.ts';
 import { makeSpawners } from './spawners.ts';
+import { brickGround } from './cheatLevel.ts';
+import type { CheatFlags } from './cheats.ts';
 import { makeBillSpawner, Canon } from './hammerBro.ts';
 import { makeBowser, Bowser, BowserSpark } from './bowser.ts';
 import { timerPeriod } from './animTiming.ts';
@@ -36,6 +38,8 @@ export type { Difficulty };
 export const EXTRA_TIME: Record<Difficulty, number> = { easy: 100, normal: 0, hard: 0 };
 
 export interface GameOptions {
+  /** The switches that are on (needed before the level is built). */
+  cheats?: CheatFlags;
   rules?: Rules;
   state?: GameState;
   /** Level TIME attribute (400 for most levels). */
@@ -167,6 +171,8 @@ export class Game {
     this.mainArea = opts.mainArea ?? area.id;
     this.hwArea = opts.hwArea ?? this.mainArea;
     this.areaId = area.id;
+    if (opts.cheats) this.state.cheats = opts.cheats;
+    this.area = area = this.built(area);
     this.world = new World(area, this.state);
     this.worlds.set(area.id, this.world);
     this.mario = new Mario(area, this.world);
@@ -186,6 +192,7 @@ export class Game {
     if (this.stage !== 'play') input = this.sequenceInput();
     this.tryFire(input);
     this.mario.wallRight = this.rightWall();
+    this.world.waterLevel = this.mario.waterLevel;
     if (!this.transfer?.frozen && !this.mario.freezesWorld) this.world.advancePlatforms(dt);
     const m0 = this.mario, last: Box = { top: m0.y - m0.hitH, bot: m0.y, lft: m0.x - m0.hitW / 2, rht: m0.x + m0.hitW / 2 };
     this.stomps.thisCycle = false;
@@ -299,8 +306,8 @@ export class Game {
   private hookWorld(world: World): void {
     world.initPlatforms(this.difficulty, this.levNum);
     world.onPulleyBreak = (x, y) => { this.state.addPoints(1000); world.add(new ScorePop(1000, x, y, true)); };
-    for (const e of world.entities) { const en = makeEnemy(e, world.area.type, this.rules) ?? makeHazard(e, world.area.rows * TILE); if (en) world.add(en); }
-    for (const p of extraPiranhas(world.entities, this.rules)) world.add(p);
+    for (const e of world.entities) { const en = makeEnemy(e, world.area.type, this.rules, this.state.cheats.allHammerBros) ?? makeHazard(e, world.area.rows * TILE); if (en) world.add(en); }
+    for (const p of extraPiranhas(world.entities, this.rules, this.state.cheats.allHammerBros)) world.add(p);
     for (const e of world.entities) if (e.name === 'enemyBowser' || e.name === 'enemyBowserFake') world.add(makeBowser(e, world.entities, this.worldNum));
     for (const sp of makeSpawners(world.entities, this.difficulty)) world.add(sp);
     for (const e of world.entities) if (e.name === 'groundBillBlasterTop') world.add(new Canon(e.col, e.row));
@@ -624,8 +631,8 @@ export class Game {
   changeArea(id: string, exit: number): void {
     this.worlds.set(this.areaId, this.world);
     if (id !== this.areaId) this.leftAreas.add(this.areaId);
-    const area = this.areas.get(id)!;
     let world = this.worlds.get(id);
+    const area = world?.area ?? this.built(this.areas.get(id)!);
     if (!world) { world = new World(area, this.state); this.hookWorld(world); this.worlds.set(id, world); }
     else if (this.leftAreas.has(id)) {
       for (const a of world.actors) if (a instanceof Piranha) a.rearm(); // AnimatedObject.rearm in Level.rebuildLevel
@@ -690,7 +697,7 @@ export class Game {
   }
 
   private tickClock(dt: number): void {
-    if (this.wingTime > 0) { this.wingTime = Math.max(0, this.wingTime - dt); if (this.wingTime === 0) this.mario.forceNonwater(); }
+    if (this.wingTime > 0) { this.wingTime = Math.max(0, this.wingTime - dt); if (this.wingTime === 0 && !this.state.cheats.waterMode) this.mario.forceNonwater(); }
     this.stepBubbles(dt);
     if (this.hammer && (this.hammer.removed || !this.mario.alive)) { this.hammer.removed = true; this.hammer = null; }
     if (!this.clockRunning || !this.mario.alive || this.inTransit) return;
@@ -719,13 +726,17 @@ export class Game {
     return 'respawn';
   }
 
+  /** Level.buildLevel: the cheats that change the map itself. */
+  private built(area: Area): Area { return this.state.cheats.allGroundIsBricks ? brickGround(area) : area; }
+
   /** Rebuilds the world and puts Mario at the start position with a fresh clock. */
   restart(): void {
     // Level.reloadLevel: the halfway area if the checkpoint counts, else the main area; all areas are rebuilt.
     this.worlds.clear(); this.leftAreas.clear(); this.vineMode = null; this.pendingVineArrival = false; this.transfer = null; this.warpTo = null; this.wingTime = 0;
     const useHw = this.shouldStartAtCheckpoint && this.areas.has(this.hwArea);
     this.areaId = useHw ? this.hwArea : this.mainArea;
-    this.area = this.areas.get(this.areaId) ?? this.area;
+    const raw = this.areas.get(this.areaId);
+    if (raw) this.area = this.built(raw);
     this.world = new World(this.area, this.state);
     this.worlds.set(this.areaId, this.world);
     this.mario.attach(this.world, this.area);

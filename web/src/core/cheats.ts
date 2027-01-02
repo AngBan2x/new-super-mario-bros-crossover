@@ -6,7 +6,7 @@ export const CHEAT_IDS = ['levelSelect', 'allGroundIsBricks', 'allHammerBros', '
 export type CheatId = (typeof CHEAT_IDS)[number];
 const OPEN: ReadonlySet<CheatId> = new Set(['classicSamus', 'classicScroll', 'classicSimon', 'everyoneCanStomp']);
 /** Without an effect yet: they are for the other characters (Phase 7), or not ported. */
-export const NOT_PORTED: ReadonlySet<CheatId> = new Set(['allGroundIsBricks', 'allHammerBros', 'classicSamus', 'classicSimon', 'everyoneCanStomp', 'infiniteAmmo', 'waterMode']);
+export const NOT_PORTED: ReadonlySet<CheatId> = new Set(['classicSamus', 'classicSimon', 'everyoneCanStomp', 'infiniteAmmo']);
 
 export type CheatFlags = Partial<Record<CheatId, boolean>>;
 export interface Cheats { on: CheatFlags; unlocked: CheatId[] }
